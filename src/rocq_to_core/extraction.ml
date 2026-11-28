@@ -405,17 +405,41 @@ let schema_view r schema =
 
 (** {1 Management of type variable contexts} *)
 
-(* A De Bruijn variable context (db) is a context for translating Rocq [Rel]
-   into Core type [Core.Type.Variable]. *)
+(** A de Bruijn variable context (db): what each Rocq [Rel] in scope reads
+    as in a type {!extract_type} extracts, innermost first. *)
+module Db = struct
+  (** What one [Rel] reads as. *)
+  type entry =
+    | Opaque
+        (** a value or a proof, or a type binder Core has no name for: read
+            as [Core.Type.Unknown] *)
+    | Variable of int  (** the declaration's scheme variable of this number *)
+    | Quantified
+        (** a type binder of a {!Core.Type.Forall} (or a
+            {!Core.Expr.Type_lambda}) around the read: read as the
+            {!Core.Type.Bound} counting such binders out to it *)
+
+  (** A context, innermost binder first. *)
+  type t = entry list
+
+  (** [opaque p db] is [db] under [p] more binders read as nothing. *)
+  let opaque p db = iterate (fun l -> Opaque :: l) p db
+
+  (** The scheme variable a [Rel n] stands for, if it stands for one. *)
+  let variable db n =
+    match List.nth_opt db (n - 1) with
+    | Some (Variable i) -> Some i
+    | Some (Opaque | Quantified) | None -> None
+end
 
 (** {2 From a type signature toward a type variable context (db)} *)
 
 (** Builds a de Bruijn variable context from a type signature. *)
-let db_from_sign s =
+let db_from_sign s : Db.t =
   let rec make i acc = function
     | [] -> acc
-    | Core.Signature.Argument.Runtime :: l -> make (i + 1) (i :: acc) l
-    | Core.Signature.Argument.Erased _ :: l -> make i (0 :: acc) l
+    | Core.Signature.Argument.Runtime :: l -> make (i + 1) (Db.Variable i :: acc) l
+    | Core.Signature.Argument.Erased _ :: l -> make i (Db.Opaque :: acc) l
   in
   make 1 [] s
 
@@ -456,16 +480,16 @@ let db_from_rel_context env =
        (fun (rank, acc) decl ->
          if Context.Rel.Declaration.is_local_def decl
             || not (returns_type_sort (Context.Rel.Declaration.get_type decl)) then
-           (rank, 0 :: acc)
+           (rank, Db.Opaque :: acc)
          else
            match Context.Rel.Declaration.get_name decl with
            | Names.Name.Name id when List.mem_assoc id !seen ->
-             (rank, List.assoc id !seen :: acc)
+             (rank, Db.Variable (List.assoc id !seen) :: acc)
            | name ->
              ( match name with
              | Names.Name.Name id -> seen := (id, rank) :: !seen
              | Names.Name.Anonymous -> () );
-             (rank + 1, rank :: acc) )
+             (rank + 1, Db.Variable rank :: acc) )
        (1, []) outer_first )
 
 (* The number of type binders in the Rocq context a constant's body is
@@ -528,7 +552,7 @@ let rec db_from_ind dbmap i =
   if Int.equal i 0 then
     []
   else
-    (try Int.Map.find i dbmap with Not_found -> 0) :: db_from_ind dbmap (i - 1)
+    (match Int.Map.find_opt i dbmap with Some j -> Db.Variable j | None -> Db.Opaque) :: db_from_ind dbmap (i - 1)
 
 (** {2 [parse_ind_args] builds a map: [i->j] iff the i-th Rocq argument of a
     constructor corresponds to the j-th type var of the Core inductive} *)
@@ -684,6 +708,23 @@ let arg_is_type env sg a =
   try EConstr.isSort sg (whd_all env sg (type_of env sg a))
   with Retyping.RetypeError _ -> false
 
+(** Whether the binder type [t] ranges over types themselves ([Type],
+    [Set]), not over type constructors ([Type -> Type]): a quantifier over
+    it is one {!Core.Type.Forall} can say. *)
+let binds_a_type env sg t = EConstr.isSort sg (whd_all env sg t)
+
+(** Whether {!extract_type} reads a quantifier inside a type (where it
+    numbers no scheme variable) as a {!Core.Type.Forall}, rather than as an
+    erased argument slot whose variable is [Unknown].  Set only around the
+    extractions that ask for it ({!with_quantifiers}). *)
+let quantifiers = ref false
+
+(** [with_quantifiers b f] runs [f] with {!quantifiers} set to [b]. *)
+let with_quantifiers b f =
+  let saved = !quantifiers in
+  quantifiers := b;
+  Fun.protect ~finally:(fun () -> quantifiers := saved) f
+
 (* [extract_type env db c args] is used to produce a Core type from the Rocq term
    [(c args)], which is supposed to be a Rocq type. *)
 
@@ -773,18 +814,35 @@ and extract_spine env sg db j c args =
     | Info, Default ->
       (* Standard case: two [extract_type] ... *)
       let dom = lazy (extract_type env sg db 0 t []) in
-      let ((extracted_ty, _) as res) = arrow dom (extract_spine env' sg (0 :: db) j d []) in
+      let ((extracted_ty, _) as res) = arrow dom (extract_spine env' sg (Db.Opaque :: db) j d []) in
       binder ~tvar:None (match extracted_ty with Core.Type.Arrow _ -> Some (Lazy.force dom) | _ -> None) res
     | Info, TypeScheme when j > 0 ->
       (* A new type var. *)
       let dom = Core.Type.Erased Core.Erasure_reason.Type_argument in
       binder ~tvar:(Some j) (Some dom)
-        (arrow (lazy dom) (extract_spine env' sg (j :: db) (j + 1) d []))
+        (arrow (lazy dom) (extract_spine env' sg (Db.Variable j :: db) (j + 1) d []))
+    | Info, TypeScheme when Int.equal j 0 && !quantifiers && binds_a_type env sg t ->
+      (* A quantifier inside a type -- in a parameter, an argument, an
+         abbreviation's body -- where no scheme variable is numbered: its
+         variable is read as [Bound].  Over a type constructor
+         ([forall M : Type -> Type]) it is not one: such a binder stays
+         erased, its variable unknown. *)
+      let body = extract_type env' sg (Db.Quantified :: db) 0 d [] in
+      leaf
+        ( match expand env body with
+        | Core.Type.Erased k -> Core.Type.Erased k
+        | _ ->
+          let binder =
+            match n.binder_name with
+            | Name.Name id -> Core.Binder_name.Source id
+            | Name.Anonymous -> Core.Binder_name.Anonymous
+          in
+          Core.Type.Forall {binder; body} )
     | _, lvl ->
       let reason = if lvl == TypeScheme then Core.Erasure_reason.Type_argument else Core.Erasure_reason.Proof in
       let dom = Core.Type.Erased reason in
       binder ~tvar:None (Some dom)
-        (arrow (lazy dom) (extract_spine env' sg (0 :: db) j d [])) )
+        (arrow (lazy dom) (extract_spine env' sg (Db.Opaque :: db) j d [])) )
   | Sort _ -> leaf (Core.Type.Erased Core.Erasure_reason.Type_argument) (* The two logical cases. *)
   | _ when info_of_quality (sort_of env sg (applistc c args)) == Logic ->
     leaf (Core.Type.Erased Core.Erasure_reason.Proof)
@@ -795,13 +853,14 @@ and extract_spine env sg db j c args =
     | _ ->
       (* Asks [db] a translation for [n]. *)
       leaf @@
-      if n > List.length db then
-        Core.Type.Unknown
-      else
-        let n' = List.nth db (n - 1) in
-        if Int.equal n' 0 then
-          Core.Type.Unknown
-        else if List.is_empty args || not (List.for_all (arg_is_type env sg) args)
+      match List.nth_opt db (n - 1) with
+      | None | Some Db.Opaque -> Core.Type.Unknown
+      | Some Db.Quantified ->
+        (* Its de Bruijn index counts the quantifiers between the read and
+           its binder. *)
+        Core.Type.Bound (1 + List.count (function Db.Quantified -> true | _ -> false) (List.firstn (n - 1) db))
+      | Some (Db.Variable n') ->
+        if List.is_empty args || not (List.for_all (arg_is_type env sg) args)
         then
           (* No arguments, or arguments that are values: nothing a type-level
              application can hold, so the variable stands alone as before. *)
@@ -1007,7 +1066,7 @@ and extract_type_app env sg db (r, s) args =
           let p =
             List.length (fst (whd_decompose_prod env sg (type_of env sg c)))
           in
-          let db = iterate (fun l -> 0 :: l) p db in
+          let db = Db.opaque p db in
           extract_type_scheme env sg db c p :: a
         else
           a )
@@ -1028,7 +1087,7 @@ and extract_type_app env sg db (r, s) args =
             let p =
               List.length (fst (whd_decompose_prod env sg (type_of env sg c)))
             in
-            let db = iterate (fun l -> 0 :: l) p db in
+            let db = Db.opaque p db in
             let ty = type_of env sg c in
             let ty = extract_type_scheme env sg db ty p in
             Core_passes.Spines.spine (extract_term env sg Type_env.empty ty c []) :: a
@@ -1099,7 +1158,7 @@ and extract_family_type env sg db c =
   let rec peel env db n has_value c =
     match EConstr.kind sg (whd_betaiotazeta env sg c) with
     | Lambda (x, t, d) ->
-      peel (push_rel_assum (x, t) env) (0 :: db) (n + 1)
+      peel (push_rel_assum (x, t) env) (Db.Opaque :: db) (n + 1)
         (has_value || snd (flag_of_type env sg t) == Default) d
     | _ when has_value || (n > 0 && EConstr.Vars.noccur_between sg 1 n c) ->
       Some (extract_type env sg db 0 c [])
@@ -1123,7 +1182,9 @@ and extract_ind env kn =
   match lookup_ind kn mib with
   | Some core_ind -> core_ind
   | None ->
-  try extract_really_ind env kn mib
+  (* Constructor field types keep their quantifiers erased: a field is
+     storage, which C++ cannot make polymorphic. *)
+  try with_quantifiers false (fun () -> extract_really_ind env kn mib)
   with SingletonInductiveBecomesProp ind -> error_singleton_become_prop ind
 
 (* Then the real function *)
@@ -1582,7 +1643,7 @@ and extract_type_cons env sg db dbmap c i =
   match EConstr.kind sg (whd_all env sg c) with
   | Prod (n, t, d) ->
     let env' = push_rel_assum (n, t) env in
-    let db' = (try Int.Map.find i dbmap with Not_found -> 0) :: db in
+    let db' = (match Int.Map.find_opt i dbmap with Some j -> Db.Variable j | None -> Db.Opaque) :: db in
     let l = extract_type_cons env' sg db' dbmap d (i + 1) in
     extract_type env sg db 0 t [] :: l
   | _ -> []
@@ -1590,7 +1651,10 @@ and extract_type_cons env sg db dbmap c i =
 (** {2 Recording the Core type abbreviation of a Rocq type scheme constant} *)
 
 (** Looks up the Core type of a constant in the extraction environment. *)
-and type_constant_body env r =
+and type_constant_body env r = with_quantifiers false (fun () -> type_constant_body_quantified env r)
+
+(* {!type_constant_body}, read with the quantifiers {!quantifiers} says. *)
+and type_constant_body_quantified env r =
   let open GlobRef in
   match r with
   | IndRef _ | ConstructRef _ | VarRef _ -> None
@@ -1659,6 +1723,10 @@ and type2sign : 'p. Environ.env -> 'p Core.Type.at -> Core.Signature.Argument.t 
     @param opt_typ Optional pre-computed Rocq type of [kn]; if [None], the type is read from [env]
     @return The constant's scheme *)
 and record_constant_type env sg kn opt_typ =
+  with_quantifiers false (fun () -> record_constant_type_quantified env sg kn opt_typ)
+
+(* {!record_constant_type}, read with the quantifiers {!quantifiers} says. *)
+and record_constant_type_quantified env sg kn opt_typ =
   let cb = lookup_constant kn env in
   (* The type call sites read says which arguments the declaration takes: one
      declared implicit ([Crane Extraction Implicit]) is dropped from the
@@ -2017,13 +2085,21 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
       extracted_ty
       (beta_applist sg (EConstr.of_constr term, indargs @ [c]))
       args
-  | Rel n ->
-    (* As soon as the expected [extracted_ty] for the head is known, *)
-    (* we unify it with an fresh copy of the stored type of [Rel n]. *)
-    let extract_rel extracted_ty =
-      put_magic ~from:(Type_env.get type_env n) ~into:extracted_ty (Core.Expr.fresh_rel n)
-    in
-    extract_app env sg type_env extracted_ty extract_rel args
+  | Rel n -> (
+    let rel_type = EConstr.Vars.lift n (Context.Rel.Declaration.get_type (EConstr.lookup_rel n env)) in
+    (* Only a parameter of the definition: a local function's type
+       quantifies its own variables, which its group's typing numbers. *)
+    let parameter = Environ.nb_rel env - n < !constant_binders in
+    match if parameter then instantiate_quantifiers env sg (Core.Expr.fresh_rel n) rel_type args else None with
+    | Some (head, head_ty, args) ->
+      extract_app env sg type_env extracted_ty (fun ty -> put_magic ~from:head_ty ~into:ty head) args
+    | None ->
+      (* As soon as the expected [extracted_ty] for the head is known, *)
+      (* we unify it with an fresh copy of the stored type of [Rel n]. *)
+      let extract_rel extracted_ty =
+        put_magic ~from:(Type_env.get type_env n) ~into:extracted_ty (Core.Expr.fresh_rel n)
+      in
+      extract_app env sg type_env extracted_ty extract_rel args )
   | Case (ci, u, pms, r, iv, c0, br) ->
     (* If invert_case then this is a match that will get erased later, but right
        now we don't care. *)
@@ -2105,6 +2181,48 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
     let def = extract_term env sg type_env a def [] in
     Core.Expr.Persistent_array {elements = core_arr; default = def}
   | Ind _ | Prod _ | Sort _ -> assert false
+
+(** [instantiate_quantifiers env sg head hty args]: the term [head], of
+    Rocq type [hty], applied to the leading type arguments of [args] that
+    instantiate a quantifier inside its type -- a parameter [h : E ~> M]
+    applied as [h T e] -- as {!Core.Expr.Instantiate} nodes, with the type
+    they leave and the arguments after them; [None] when the first argument
+    instantiates no quantifier.  The head's type is read with its quantifiers
+    ({!with_quantifiers}) and each instantiation typed by substitution
+    ({!Base.Type_util.open_forall}), so the variable is where the use says,
+    not [Unknown].  Only a type that names the definition's own variables
+    alone is read so, expanded and made rigid as the types of the body's
+    binders are.  Asked only of the definition's own parameters. *)
+and instantiate_quantifiers env sg head hty args =
+  let scoped ty =
+    match !signature_type_binders with
+    | Some k -> Int.equal (type_binders env) k && type_maxvar ty <= k
+    | None -> false
+  in
+  let core_type c =
+    match
+      with_quantifiers true (fun () -> extract_type env sg (db_from_rel_context env) 0 c [])
+    with
+    | ty when scoped ty -> Some (expand env (rigidify ty))
+    | _ -> None
+    | exception e when type_extraction_declined e -> None
+  in
+  let is_type a = try fst (flag_of_type env sg (type_of env sg a)) == Info && arg_is_type env sg a with e when CErrors.noncritical e -> false in
+  let rec go head ty args =
+    match args with
+    | a :: rest when is_type a -> (
+      match Option.bind (core_type a) (fun u -> Option.map (fun t -> (u, t)) (Base.Type_util.open_forall u ty)) with
+      | Some (u, ty') ->
+        go (Core.Expr.Instantiate {value = head; type_argument = u; occurrence = Core.Occurrence.fresh ()}) ty' rest
+      | None -> (head, ty, args) )
+    | _ -> (head, ty, args)
+  in
+  match args with
+  | a :: _ when is_type a -> (
+    match Option.map (fun ty -> go head ty args) (core_type (whd_all env sg hty)) with
+    | Some ((Core.Expr.Instantiate _ as head), ty, rest) -> Some (head, ty, rest)
+    | _ -> None )
+  | _ -> None
 
 (** {2 [extract_maybe_term] is [extract_term] for usual terms, else [Core.Expr.Erased_value]}
 *)
@@ -2207,8 +2325,9 @@ and observe_type_arg env sg db a =
         try returns_type_sort (Context.Rel.Declaration.get_type (Environ.lookup_rel n env))
         with e when CErrors.noncritical e -> false
       in
-      let n' = if is_type_param && n <= List.length db then List.nth db (n - 1) else 0 in
-      if n' > 0 then Some (Core.Type.Variable {rigidity = Core.Type.Rigidity.Schematic; variable = n'}) else None
+      ( match (if is_type_param then Db.variable db n else None) with
+      | Some n' -> Some (Core.Type.Variable {rigidity = Core.Type.Rigidity.Schematic; variable = n'})
+      | None -> None )
     | _ -> None )
 
 (** Whether the type function [a] is a family that computes on a value:

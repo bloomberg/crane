@@ -1,4 +1,4 @@
-core: modutil shared_variants dedup specialize knot fix_shape fresh_occurrences local_types ir_check
+core: quantifier_compat modutil shared_variants dedup specialize knot fix_shape fresh_occurrences local_types ir_check
 normalize: eta_expand let_lambdas spines normalize canonical
 plan: analyze_program plan_target record_kinds
 unit: non_atomic_rc reset_demands cross_file_qualification
