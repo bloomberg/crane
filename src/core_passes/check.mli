@@ -15,6 +15,9 @@
     match branch whose result type names an inductive: a construction, a
     numeral, or an inner match's branch it ends in names the same one (a
     simplification that moved the branch's value kept its old type
-    otherwise).  A violation is an extraction error naming the callee or
+    otherwise).  Checks that every quantified variable ({!Core.Type.Bound})
+    an annotation reads is bound: by a quantifier of its own type or a type
+    abstraction ({!Core.Expr.Type_lambda}) of the term around it.  A
+    violation is an extraction error naming the callee or
     the two types, and the invariant. *)
 val structure : 'p Core.Program.at -> unit

@@ -37,7 +37,11 @@ let rec iter_annotations f = function
     List.iter (iter_annotations f) args
   | Core.Expr.Coerce {value = a; _}
   | Core.Expr.Boxed_value {value = a; _}
-  | Core.Expr.Lambda_group_barrier {value = a; _} ->
+  | Core.Expr.Lambda_group_barrier {value = a; _}
+  | Core.Expr.Type_lambda {body = a; _} ->
+    iter_annotations f a
+  | Core.Expr.Instantiate {value = a; type_argument = ty; _} ->
+    f ty;
     iter_annotations f a
   | Core.Expr.Persistent_array {elements = arr; default = def} ->
     Array.iter (iter_annotations f) arr;

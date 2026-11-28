@@ -156,7 +156,9 @@ and escapes ~effects ~n_outer ~suspends ~tail ~arity lex k t =
     | Core.Expr.Apply {callee = f; arguments = args} -> go ~tail lex k f || List.exists (go ~tail lex k) args
     | Core.Expr.Coerce {value = a; _}
     | Core.Expr.Boxed_value {value = a; _}
-    | Core.Expr.Lambda_group_barrier {value = a; _} -> go ~tail lex k a
+    | Core.Expr.Lambda_group_barrier {value = a; _}
+    | Core.Expr.Type_lambda {body = a; _}
+    | Core.Expr.Instantiate {value = a; _} -> go ~tail lex k a
     | Core.Expr.Lambda {body; _} -> Base.Core_util.ast_occurs (k + 1) body
     | Core.Expr.Fixpoint rec_group | Core.Expr.Cofixpoint rec_group ->
       let ids = Core.Recursion.Group.functions rec_group and bodies = Core.Recursion.Group.bodies rec_group in

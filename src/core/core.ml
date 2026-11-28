@@ -83,6 +83,9 @@ module Signature = Signature
 (** Type expressions. *)
 module Type = Type
 
+(** The binder and body of a quantifier inside a type. *)
+module Quantifier = Quantifier
+
 (** Frozen types and terms as types and terms of any phase. *)
 module Widen = Widen
 

@@ -62,7 +62,9 @@ let detect_non_forwarded_params_generic ~is_self_call n_params body =
       Array.iter (walk (depth + n)) bodies
     | Core.Expr.Coerce {value = e; _}
     | Core.Expr.Boxed_value {value = e; _}
-    | Core.Expr.Lambda_group_barrier {value = e; _} ->
+    | Core.Expr.Lambda_group_barrier {value = e; _}
+    | Core.Expr.Type_lambda {body = e; _}
+    | Core.Expr.Instantiate {value = e; _} ->
       walk depth e
     | Core.Expr.Persistent_array {elements = elts; default = def} ->
       Array.iter (walk depth) elts;
@@ -153,7 +155,9 @@ let escaping_params cx ~suspended n_params body =
       Array.iter (walk true (depth + n)) bodies
     | Core.Expr.Coerce {value = e; _}
     | Core.Expr.Boxed_value {value = e; _}
-    | Core.Expr.Lambda_group_barrier {value = e; _} ->
+    | Core.Expr.Lambda_group_barrier {value = e; _}
+    | Core.Expr.Type_lambda {body = e; _}
+    | Core.Expr.Instantiate {value = e; _} ->
       walk under depth e
     | Core.Expr.Persistent_array {elements = elts; default = def} ->
       Array.iter (walk under depth) elts;
@@ -230,7 +234,9 @@ type local_source = Local_closure | Local_param of int | Local_other
 let rec argument_source n_params locals = function
   | Core.Expr.Coerce {value = e; _}
   | Core.Expr.Boxed_value {value = e; _}
-  | Core.Expr.Lambda_group_barrier {value = e; _} ->
+  | Core.Expr.Lambda_group_barrier {value = e; _}
+  | Core.Expr.Type_lambda {body = e; _}
+  | Core.Expr.Instantiate {value = e; _} ->
     argument_source n_params locals e
   | Core.Expr.Bound_variable {index = db; _} ->
     let depth = List.length locals in
@@ -336,7 +342,9 @@ let closure_feedback_params ~callee bodies =
       | Core.Expr.Construct {arguments = args; _} | Core.Expr.Tuple args -> List.iter (walk locals) args
       | Core.Expr.Coerce {value = e; _}
       | Core.Expr.Boxed_value {value = e; _}
-      | Core.Expr.Lambda_group_barrier {value = e; _} ->
+      | Core.Expr.Lambda_group_barrier {value = e; _}
+      | Core.Expr.Type_lambda {body = e; _}
+      | Core.Expr.Instantiate {value = e; _} ->
         walk locals e
       | Core.Expr.Persistent_array {elements = elts; default = def} ->
         Array.iter (walk locals) elts;

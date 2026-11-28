@@ -298,7 +298,9 @@ let rebuilt ~pointer_fields ~in_place (l : loop) i =
       | Core.Expr.Construct {arguments = args; _} | Core.Expr.Tuple args -> List.exists (go depth) args
       | Core.Expr.Coerce {value = e; _}
       | Core.Expr.Boxed_value {value = e; _}
-      | Core.Expr.Lambda_group_barrier {value = e; _} ->
+      | Core.Expr.Lambda_group_barrier {value = e; _}
+      | Core.Expr.Type_lambda {body = e; _}
+      | Core.Expr.Instantiate {value = e; _} ->
         go depth e
       | Core.Expr.Persistent_array {elements; default} -> Array.exists (go depth) elements || go depth default
       | Core.Expr.Global _

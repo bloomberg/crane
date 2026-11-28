@@ -39,7 +39,8 @@ let rec type_ (z : t) (t : Phase.extracted Type.at) : Phase.frozen Type.at =
   | Type.Global_app {head = r; type_arguments = ts; index_arguments = args} ->
     Type.Global_app {head = r; type_arguments = List.map (type_ z) ts; index_arguments = List.map (expr z) args}
   | Type.Variable_app {head = i; arguments = ts} -> Type.Variable_app {head = i; arguments = List.map (type_ z) ts}
-  | Type.Variable _ | Type.Hole _ | Type.Open _ | Type.Erased _ | Type.Unknown | Type.Axiom | Type.String ->
+  | Type.Forall {binder; body} -> Type.Forall {binder; body = type_ z body}
+  | Type.Variable _ | Type.Bound _ | Type.Hole _ | Type.Open _ | Type.Erased _ | Type.Unknown | Type.Axiom | Type.String ->
     Retype.type_leaf t
 
 (** [expr z e] is [e] with every annotation frozen. *)

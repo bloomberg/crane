@@ -765,6 +765,9 @@ let rec map_types_in_ast (f : _ Core.Type.at -> _ Core.Type.at) = function
     Core.Expr.Boxed_value {value = map_types_in_ast f a; occurrence = mocc}
   | Core.Expr.Lambda_group_barrier {value = a; occurrence = mocc} ->
     Core.Expr.Lambda_group_barrier {value = map_types_in_ast f a; occurrence = mocc}
+  | Core.Expr.Type_lambda {binder; body} -> Core.Expr.Type_lambda {binder; body = map_types_in_ast f body}
+  | Core.Expr.Instantiate {value; type_argument; occurrence} ->
+    Core.Expr.Instantiate {value = map_types_in_ast f value; type_argument = f type_argument; occurrence}
   | Core.Expr.Persistent_array {elements = arr; default = def} ->
     Core.Expr.Persistent_array {elements = Array.map (map_types_in_ast f) arr; default = map_types_in_ast f def}
   | Core.Expr.Tuple args -> Core.Expr.Tuple (List.map (map_types_in_ast f) args)
@@ -784,6 +787,7 @@ let rec subst_tvars_type subst = function
     | None -> Core.Type.Variable {rigidity = Core.Type.Rigidity.Schematic; variable = i} )
   | Core.Type.Arrow {parameter = a; result = b} ->
     Core.Type.Arrow {parameter = subst_tvars_type subst a; result = subst_tvars_type subst b}
+  | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = subst_tvars_type subst body}
   | Core.Type.Global_app {head = r; type_arguments = args; index_arguments = a} ->
     Core.Type.Global_app {head = r; type_arguments = List.map (subst_tvars_type subst) args; index_arguments = a}
   | Core.Type.Meta {contents = Some t} -> subst_tvars_type subst t
@@ -798,6 +802,49 @@ let rec subst_tvars_type subst = function
     in
     Core.Type.Variable_app {head = i; arguments = List.map (subst_tvars_type subst) args}
   | t -> t
+
+(** {2 Quantified variables}
+
+    A {!Core.Type.Forall} binds [Bound 1] in its body; every de Bruijn
+    operation on quantified variables is one {!map_bound}. *)
+
+(** [map_bound f t] is [t] with [f k i] in place of each [Bound i], [k] the
+    number of quantifiers of [t] the occurrence is under.  A resolved
+    metavariable is seen through. *)
+let map_bound (f : int -> int -> 'p Core.Type.at) (t : 'p Core.Type.at) : 'p Core.Type.at =
+  let rec go k = function
+    | Core.Type.Bound i -> f k i
+    | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = go (k + 1) body}
+    | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = go k a; result = go k b}
+    | Core.Type.Global_app {head; type_arguments; index_arguments} ->
+      Core.Type.Global_app {head; type_arguments = List.map (go k) type_arguments; index_arguments}
+    | Core.Type.Variable_app {head; arguments} -> Core.Type.Variable_app {head; arguments = List.map (go k) arguments}
+    | Core.Type.Meta {contents = Some u; _} -> go k u
+    | ( Core.Type.Variable _ | Core.Type.Meta _ | Core.Type.Hole _ | Core.Type.Open _ | Core.Type.Erased _
+      | Core.Type.Unknown | Core.Type.Axiom | Core.Type.String ) as t -> t
+  in
+  go 0 t
+
+(** [shift_bound d t] is [t] with each quantified variable free in it moved
+    [d] binders further out: what [t] becomes under [d] more quantifiers. *)
+let shift_bound d t =
+  if Int.equal d 0 then t else map_bound (fun k i -> Core.Type.Bound (if i > k then i + d else i)) t
+
+(** [substitute_bound u body] is [body], the body of a quantifier, with [u]
+    for the variable the quantifier binds ([Bound 1] at the top of [body]),
+    and the variables bound further out moved one binder in. *)
+let substitute_bound u body =
+  map_bound
+    (fun k i ->
+      if Int.equal i (k + 1) then shift_bound k u else Core.Type.Bound (if i > k + 1 then i - 1 else i) )
+    body
+
+(** [open_forall u t] is the body of the quantifier [t] instantiated at [u],
+    or [None] when [t] is no quantifier. *)
+let rec open_forall u = function
+  | Core.Type.Forall {body; _} -> Some (substitute_bound u body)
+  | Core.Type.Meta {contents = Some t; _} -> open_forall u t
+  | _ -> None
 
 (** Replace every unnamed [Variable] with [Any] (for type erasure in indexed
     inductives). Used when a type has variables that don't correspond to any
@@ -1355,6 +1402,9 @@ let rec fill_holes_type fills t =
   | Core.Type.Arrow {parameter = a; result = b} ->
     let a' = fill_holes_type fills a and b' = fill_holes_type fills b in
     if a' == a && b' == b then t else Core.Type.Arrow {parameter = a'; result = b'}
+  | Core.Type.Forall {binder; body} ->
+    let body' = fill_holes_type fills body in
+    if body' == body then t else Core.Type.Forall {binder; body = body'}
   | Core.Type.Global_app {head = g; type_arguments = ts; index_arguments = args} ->
     let ts' = List.map (fill_holes_type fills) ts in
     if List.for_all2 ( == ) ts ts' then t else Core.Type.Global_app {head = g;

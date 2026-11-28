@@ -140,12 +140,39 @@ and Type : sig
             it, and a consumer with nothing to fill it from spells it erased.
             No [Meta] survives freezing; this is what becomes of the open
             ones. *)
+    | Forall of 'p Quantifier.t
+        (** A quantifier inside a type: the [forall T, E T -> M T] of a
+            natural transformation [E ~> M] that a parameter or a result of
+            arrow type holds, which C++ spells as a template of its own (a
+            deduced callable, a generic lambda) rather than as a variable of
+            the enclosing declaration's scheme.  A quantifier at the top of a
+            signature is never one: those are the scheme's [Variable]s.  Its
+            variable is read in the body as [Bound 1]. *)
+    | Bound of int
+        (** A variable bound by a quantifier, by de Bruijn index: [Bound 1]
+            is the innermost enclosing binder, counting the {!Core.Type.Forall}
+            nodes of the type around it and then, for an annotation inside a
+            term, the {!Core.Expr.Type_lambda} nodes around the annotation.
+            Its own space: never a scheme [Variable], which a use's
+            instantiation substitutes, and never [Unknown], which unifies with
+            anything; reconstruction treats it as rigid. *)
     | Erased of Erasure_reason.t  (** a type slot that was erased, and why *)
     | Unknown  (** a type inference gave up on *)
     | Axiom  (** a type left abstract by an axiom *)
     | String  (** the primitive string type *)
 end =
   Type
+
+and Quantifier : sig
+  (** The binder and body of a {!Core.Type.Forall}: [forall binder, body],
+      [binder] ranging over types and read in [body] as [Bound 1] (the
+      variables bound further out shifted by one). *)
+  type 'p t = {
+    binder : Binder_name.t;
+    body : 'p Type.at;
+  }
+end =
+  Quantifier
 
 and Meta : sig
   (** A mutable type metavariable used while reconstructing types: [id]
@@ -354,6 +381,24 @@ and Expr : sig
             [Lambda] nodes so that a backend collecting consecutive lambdas
             stops between them.  There is no type gap here and nothing may be
             cast on account of it. *)
+    | Type_lambda of {
+        binder : Binder_name.t;
+        body : 'p at;
+      }
+        (** [fun T => body], a term over a type binder at a
+            {!Core.Type.Forall} type: the generic lambda of a natural
+            transformation passed as a value.  [T] is read in the annotations
+            of [body] as [Type.Bound 1], and is rigid there. *)
+    | Instantiate of {
+        value : 'p at;
+        type_argument : 'p Type.at;
+        occurrence : Occurrence.t;
+      }
+        (** [value T]: a term of {!Core.Type.Forall} type applied to the type
+            [type_argument], typed by substituting it for the quantified
+            variable.  [occurrence] tells this use apart from every other one,
+            so that what is planned of it (whether C++ deduces the variable
+            or is passed a tag) is found again where it is lowered. *)
     | UInt63 of Uint63.t
     | Float64 of Float64.t
     | String of Pstring.t

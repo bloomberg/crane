@@ -61,7 +61,9 @@ let reads env e =
     | Core.Expr.Construct {arguments = args; _} | Core.Expr.Tuple args -> List.fold_left (go depth) acc args
     | Core.Expr.Coerce {value = e; _}
     | Core.Expr.Boxed_value {value = e; _}
-    | Core.Expr.Lambda_group_barrier {value = e; _} ->
+    | Core.Expr.Lambda_group_barrier {value = e; _}
+    | Core.Expr.Type_lambda {body = e; _}
+    | Core.Expr.Instantiate {value = e; _} ->
       go depth acc e
     | Core.Expr.Persistent_array {elements; default} -> Array.fold_left (go depth) (go depth acc default) elements
     | Core.Expr.Global _
@@ -157,7 +159,9 @@ let own_value ty value =
     | Core.Expr.Construct {arguments = args; _} | Core.Expr.Tuple args -> List.for_all closure_free args
     | Core.Expr.Coerce {value = e; _}
     | Core.Expr.Boxed_value {value = e; _}
-    | Core.Expr.Lambda_group_barrier {value = e; _} ->
+    | Core.Expr.Lambda_group_barrier {value = e; _}
+    | Core.Expr.Type_lambda {body = e; _}
+    | Core.Expr.Instantiate {value = e; _} ->
       closure_free e
     | Core.Expr.Let {value = a; body = b; _} -> closure_free a && closure_free b
     | Core.Expr.Match {scrutinee = s; branches; _} ->

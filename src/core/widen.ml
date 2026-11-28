@@ -16,8 +16,9 @@ let rec type_ : Phase.frozen Type.at -> 'p Type.at = function
     Type.Global_app
       {head; type_arguments = List.map type_ type_arguments; index_arguments = List.map expr index_arguments}
   | Type.Variable_app {head; arguments} -> Type.Variable_app {head; arguments = List.map type_ arguments}
+  | Type.Forall {binder; body} -> Type.Forall {binder; body = type_ body}
   | Type.Meta {phase = _; _} -> .
-  | (Type.Variable _ | Type.Hole _ | Type.Open _ | Type.Erased _ | Type.Unknown | Type.Axiom | Type.String) as t ->
+  | (Type.Variable _ | Type.Bound _ | Type.Hole _ | Type.Open _ | Type.Erased _ | Type.Unknown | Type.Axiom | Type.String) as t ->
     Retype.type_leaf t
 
 (** The frozen term [e] at any phase. *)

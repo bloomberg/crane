@@ -405,6 +405,28 @@ val map_types_in_ast :
 val subst_tvars_type :
   (int * 'p Core.Type.at) list -> 'p Core.Type.at -> 'p Core.Type.at
 
+(** {2 Quantified variables}
+
+    A {!Core.Type.Forall} binds [Bound 1] in its body. *)
+
+(** [map_bound f t] is [t] with [f k i] in place of each [Bound i], [k] the
+    number of quantifiers of [t] the occurrence is under: the one traversal
+    every de Bruijn operation on quantified variables is. *)
+val map_bound : (int -> int -> 'p Core.Type.at) -> 'p Core.Type.at -> 'p Core.Type.at
+
+(** [shift_bound d t] is [t] with each quantified variable free in it moved
+    [d] binders further out. *)
+val shift_bound : int -> 'p Core.Type.at -> 'p Core.Type.at
+
+(** [substitute_bound u body] is the quantifier body [body] with [u] for the
+    variable the quantifier binds, the variables bound further out moved one
+    binder in. *)
+val substitute_bound : 'p Core.Type.at -> 'p Core.Type.at -> 'p Core.Type.at
+
+(** [open_forall u t] is the body of the quantifier [t] instantiated at [u],
+    or [None] when [t] is no quantifier. *)
+val open_forall : 'p Core.Type.at -> 'p Core.Type.at -> 'p Core.Type.at option
+
 (** Erase type variables within a C++ type. *)
 val tvar_erase_type : Cpp_ir.Lowered.Type.t -> Cpp_ir.Lowered.Type.t
 

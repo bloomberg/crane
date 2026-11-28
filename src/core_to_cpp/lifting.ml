@@ -51,8 +51,10 @@ let rec collect_tvars_ast acc = function
     List.fold_left collect_tvars_ast (collect_tvars_ast acc f) args
   | Core.Expr.Coerce {value = a; _}
   | Core.Expr.Boxed_value {value = a; _}
-  | Core.Expr.Lambda_group_barrier {value = a; _} ->
+  | Core.Expr.Lambda_group_barrier {value = a; _}
+  | Core.Expr.Type_lambda {body = a; _} ->
     collect_tvars_ast acc a
+  | Core.Expr.Instantiate {value = a; type_argument = ty; _} -> collect_tvars_ast (collect_tvars acc ty) a
   | Core.Expr.Persistent_array {elements = arr; default = def} ->
     collect_tvars_ast (Array.fold_left collect_tvars_ast acc arr) def
   | Core.Expr.Tuple args -> List.fold_left collect_tvars_ast acc args
@@ -475,7 +477,9 @@ let rec collect_free_rels_set n_bound acc = function
     List.fold_left (collect_free_rels_set n_bound) acc args
   | Core.Expr.Coerce {value = a; _}
   | Core.Expr.Boxed_value {value = a; _}
-  | Core.Expr.Lambda_group_barrier {value = a; _} ->
+  | Core.Expr.Lambda_group_barrier {value = a; _}
+  | Core.Expr.Type_lambda {body = a; _}
+  | Core.Expr.Instantiate {value = a; _} ->
     collect_free_rels_set n_bound acc a
   | Core.Expr.Tuple args -> List.fold_left (collect_free_rels_set n_bound) acc args
   | Core.Expr.Persistent_array {elements = arr; default = def} ->

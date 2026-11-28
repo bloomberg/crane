@@ -2382,6 +2382,8 @@ and extract_cst_app env sg type_env extracted_ty kn args =
       | Core.Type.Axiom
       | Core.Type.Variable_app _
       | Core.Type.Variable _
+      | Core.Type.Forall _
+      | Core.Type.Bound _
       | Core.Type.Hole _ -> false
       | Core.Type.Meta {contents = None} | Core.Type.Open _ -> false
       | Core.Type.Arrow {parameter = a; result = b} -> informative a && informative b

@@ -98,8 +98,72 @@ let check_branch_types (branches : _ Core.Match.Branch.at array) =
           (returned_heads b.body) )
     branches
 
+(* The greatest de Bruijn index of a quantified variable free in [t], [0]
+   when none is: a [Bound i] under [k] quantifiers of [t] is free when
+   [i > k], and reaches [i - k] binders out. *)
+let free_bound t =
+  let deepest = ref 0 in
+  ignore
+    (Base.Type_util.map_bound
+       (fun k i ->
+         deepest := max !deepest (i - k);
+         Core.Type.Bound i )
+       t );
+  !deepest
+
+(* The types node [e] annotates itself with, not those of its subterms. *)
+let own_annotations : 'p Core.Expr.at -> 'p Core.Type.at list = function
+  | Core.Expr.Lambda {parameter_type = t; _} | Core.Expr.Let {binder_type = t; _} -> [t]
+  | Core.Expr.Global use -> (
+    match Core.Global_use.instantiation use with
+    | Some inst -> solution_types inst
+    | None -> [] )
+  | Core.Expr.Construct {result_type = t; _} | Core.Expr.Instantiate {type_argument = t; _} -> [t]
+  | Core.Expr.Match {scrutinee_type = t; branches; _} ->
+    t
+    :: List.concat_map
+         (fun (b : _ Core.Match.Branch.at) -> b.result_type :: List.map snd b.binders)
+         (Array.to_list branches)
+  | Core.Expr.Fixpoint g | Core.Expr.Cofixpoint g ->
+    List.map snd (Array.to_list (Core.Recursion.Group.functions g))
+  | Core.Expr.Coerce {source_type = a; target_type = b; _} -> [a; b]
+  | _ -> []
+
+(* Every quantified variable is bound: a [Bound i] in an annotation is under
+   [i] binders, counting the quantifiers of its own type and then the type
+   abstractions of the term around the annotation.  A declaration's type is
+   under none. *)
+let check_quantifier_scope struc =
+  let check d t =
+    let i = free_bound t in
+    if i > d then
+      Base.Probe.violation "quantifier scope"
+        Pp.(str "the annotation " ++ str (Base.Core_util.debug_core_type t) ++ str " reads quantified variable "
+            ++ int i ++ str " under " ++ int d ++ str " binders")
+  in
+  let rec walk d e =
+    List.iter (check d) (own_annotations e);
+    match e with
+    | Core.Expr.Type_lambda {body; _} -> walk (d + 1) body
+    | _ -> Base.Core_util.ast_iter (walk d) e
+  in
+  Modutil.struct_iter
+    (fun decl ->
+      match decl with
+      | Core.Decl.Inductive _ -> ()
+      | Core.Decl.Type_alias {body; _} -> check 0 body
+      | Core.Decl.Value _ | Core.Decl.Recursive_group _ ->
+        List.iter
+          (fun (fd : _ Core.Recursion.Definition.at) ->
+            check 0 fd.type_;
+            walk 0 fd.body )
+          (Base.Core_util.term_defs decl) )
+    (fun _ -> ())
+    (fun _ -> ())
+    struc
+
 let structure struc =
-  if Base.Probe.checking () then
+  if Base.Probe.checking () then (
     let owners = Hashtbl.create 64 in
     ignore
       (Modutil.struct_ast_search
@@ -109,4 +173,5 @@ let structure struc =
            | Core.Expr.Match {branches; _} -> check_branch_types branches
            | _ -> () );
            false )
-         struc )
+         struc );
+    check_quantifier_scope struc )

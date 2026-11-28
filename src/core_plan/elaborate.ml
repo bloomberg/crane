@@ -671,7 +671,9 @@ let rec walk w ?(position = no_position) lex e =
     Array.iter (go (push Core.Lexenv.Value fs lex)) defs
   | Core.Expr.Coerce {value = e; _}
   | Core.Expr.Boxed_value {value = e; _}
-  | Core.Expr.Lambda_group_barrier {value = e; _} ->
+  | Core.Expr.Lambda_group_barrier {value = e; _}
+  | Core.Expr.Type_lambda {body = e; _}
+  | Core.Expr.Instantiate {value = e; _} ->
     go ~position lex e
   | Core.Expr.Persistent_array {elements = elems; default = def} ->
     Array.iter (go lex) elems;

@@ -13,15 +13,18 @@ open Grammar
 
 (** [type_leaf t] is the node [t] itself at another phase, for a [t] whose
     payload does not mention the phase: a variable, a hole, an open
-    annotation, an erased slot, [Unknown], [Axiom] or [String].  Freezing
+    annotation, a bound variable, an erased slot, [Unknown], [Axiom] or
+    [String].  Freezing
     keeps such a node rather than copying it, as the in-place freezing it
     replaced did: {!Core_passes.Local_types} tells a minted variable apart by the node.
     Raises [Invalid_argument] for any other node. *)
 let type_leaf : 'p Type.at -> 'q Type.at = function
-  | (Type.Variable _ | Type.Hole _ | Type.Open _ | Type.Erased _ | Type.Unknown | Type.Axiom | Type.String) as t ->
+  | ( Type.Variable _ | Type.Bound _ | Type.Hole _ | Type.Open _ | Type.Erased _ | Type.Unknown | Type.Axiom
+    | Type.String ) as t ->
     (* The representation of these constructors is the same at every phase. *)
     Obj.magic t
-  | Type.Arrow _ | Type.Global_app _ | Type.Variable_app _ | Type.Meta _ -> invalid_arg "Core.Retype.type_leaf"
+  | Type.Arrow _ | Type.Global_app _ | Type.Variable_app _ | Type.Forall _ | Type.Meta _ ->
+    invalid_arg "Core.Retype.type_leaf"
 
 (* The node [e] itself at another phase, for a term with no subterm and no
    annotation, as {!type_leaf}. *)
@@ -36,8 +39,8 @@ let global_use f (u : _ Global_use.at) =
     Global_use.make u.callee (Global_use.Polymorphic (Scheme.Instantiation.map f inst)) u.occurrence
 
 (** [expr f e] is [e] with [f] applied to every annotation: binder types,
-    the types of uses, constructions, matches, branches, coercions and local
-    recursive groups. *)
+    the types of uses, constructions, matches, branches, coercions,
+    instantiations and local recursive groups. *)
 let rec expr : ('p Type.at -> 'q Type.at) -> 'p Expr.at -> 'q Expr.at =
  fun f -> function
   | Expr.Lambda {parameter = i; parameter_type = t; body = a} ->
@@ -64,6 +67,9 @@ let rec expr : ('p Type.at -> 'q Type.at) -> 'p Expr.at -> 'q Expr.at =
   | Expr.Boxed_value {value = a; occurrence = mocc} -> Expr.Boxed_value {value = expr f a; occurrence = mocc}
   | Expr.Lambda_group_barrier {value = a; occurrence = mocc} ->
     Expr.Lambda_group_barrier {value = expr f a; occurrence = mocc}
+  | Expr.Type_lambda {binder; body} -> Expr.Type_lambda {binder; body = expr f body}
+  | Expr.Instantiate {value; type_argument; occurrence} ->
+    Expr.Instantiate {value = expr f value; type_argument = f type_argument; occurrence}
   | Expr.Persistent_array {elements = t; default = def} ->
     Expr.Persistent_array {elements = Array.map (expr f) t; default = expr f def}
   | ( Expr.Bound_variable _

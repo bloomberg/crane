@@ -32,6 +32,8 @@ let form_name : Core.Expr.t -> string = function
   | String _ -> "string"
   | Persistent_array _ -> "array"
   | Numeral _ -> "numeral"
+  | Type_lambda _ -> "type lambda"
+  | Instantiate _ -> "instantiation"
 
 (** [adapted_to t e]: [e], an adapter built to fill a slot of type [t], at
     that type: a closure grouped as [t] where [t] is a function type. *)

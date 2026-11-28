@@ -179,6 +179,10 @@ let ast_iter_references ?(prune = fun _ -> false) do_term do_cons do_type a =
       type_iter_references do_type ty
     | Core.Expr.Fixpoint g | Core.Expr.Cofixpoint g ->
       Array.iter (fun (_, ty) -> type_iter_references do_type ty) (Core.Recursion.Group.functions g)
+    (* A type a quantified value is applied at is spelled where C++ is passed
+       it as a tag. *)
+    | Core.Expr.Instantiate {type_argument = ty; _} -> type_iter_references do_type ty
+    | Core.Expr.Type_lambda _
     | Core.Expr.Bound_variable _
      |Core.Expr.Apply _
      |Core.Expr.Tuple _

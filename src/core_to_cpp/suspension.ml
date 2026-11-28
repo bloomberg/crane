@@ -189,7 +189,9 @@ let rec ast_may_throw cx = function
   | Core.Expr.Apply {callee = f; arguments = args} -> ast_may_throw cx f || List.exists (ast_may_throw cx) args
   | Core.Expr.Coerce {value = a; _}
   | Core.Expr.Boxed_value {value = a; _}
-  | Core.Expr.Lambda_group_barrier {value = a; _} ->
+  | Core.Expr.Lambda_group_barrier {value = a; _}
+  | Core.Expr.Type_lambda {body = a; _}
+  | Core.Expr.Instantiate {value = a; _} ->
     ast_may_throw cx a
   | Core.Expr.Persistent_array {elements = arr; default = def} -> Array.exists (ast_may_throw cx) arr ||
     ast_may_throw cx def

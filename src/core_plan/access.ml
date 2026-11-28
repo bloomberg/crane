@@ -147,7 +147,7 @@ let read_off ?(sequential = false) ~settled n body =
       under_closure (fun () -> Array.iter (walk env') (Core.Recursion.Group.bodies rec_group))
     | Core.Expr.Construct {arguments = ts; _} | Core.Expr.Tuple ts -> List.iter (walk env) ts
     | Core.Expr.Coerce {value = a; _} | Core.Expr.Boxed_value {value = a; _} | Core.Expr.Lambda_group_barrier {value = a; _}
-      ->
+    | Core.Expr.Type_lambda {body = a; _} | Core.Expr.Instantiate {value = a; _} ->
       walk env a
     | Core.Expr.Persistent_array {elements; default} ->
       Array.iter (walk env) elements;

@@ -400,6 +400,12 @@ let rec cpp_ir_of_core_type cx
       Pp.(str "hole _" ++ int hole ++ str " reached a C++ type");
     Obligation Opaque_type
   | Core.Type.Axiom -> Entity_application (GlobRef.VarRef (Id.of_string "axiom"), [], [])
+  (* A quantifier is spelled by the declaration or lambda that binds it (a
+     deduced callable parameter, a generic lambda), never as a type: one
+     reaching here is a position nothing planned. *)
+  | Core.Type.Forall _ | Core.Type.Bound _ ->
+    Base.Probe.violation "quantifier" Pp.(str "a quantified type reached a C++ type");
+    Obligation Opaque_type
 
 (** [resolves_to_any_type ty] — true if [ty] ultimately resolves to
     [std::any].  Handles direct [Tany], erased-type constants (aliases for

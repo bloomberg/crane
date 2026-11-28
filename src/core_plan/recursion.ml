@@ -206,7 +206,9 @@ let classify ~effects ~callee body =
       Array.iter (fun {Core.Match.Branch.binders = ids; body = b; _} -> walk_under (List.length ids) ~tail b) branches
     | Core.Expr.Coerce {value = a; _}
     | Core.Expr.Boxed_value {value = a; _}
-    | Core.Expr.Lambda_group_barrier {value = a; _} ->
+    | Core.Expr.Lambda_group_barrier {value = a; _}
+    | Core.Expr.Type_lambda {body = a; _}
+    | Core.Expr.Instantiate {value = a; _} ->
       walk ~tail a
     | Core.Expr.Lambda _ -> ()
     | Core.Expr.Fixpoint rec_group | Core.Expr.Cofixpoint rec_group ->
@@ -1179,7 +1181,9 @@ let inlined_calls ~suspension ~self ~effects ~parameters ~inlines body =
       List.iter operand args
     | Core.Expr.Coerce {value = a; _}
     | Core.Expr.Boxed_value {value = a; _}
-    | Core.Expr.Lambda_group_barrier {value = a; _} -> go pos a
+    | Core.Expr.Lambda_group_barrier {value = a; _}
+    | Core.Expr.Type_lambda {body = a; _}
+    | Core.Expr.Instantiate {value = a; _} -> go pos a
     | Core.Expr.Construct {constructor = c; arguments = [a]; _} when identity c -> go pos a
     | Core.Expr.Apply {callee = Core.Expr.Global use;
                        arguments = [a]} when identity use.callee && Base.Table.to_inline use.callee -> go pos a

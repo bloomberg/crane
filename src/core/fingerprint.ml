@@ -99,6 +99,8 @@ let rec type_ w = function
       | Type.Rigidity.Rigid -> "Type.Variable!" );
     int w i
   | Type.Variable_app {head = i; arguments = tys} -> tag w "Type.Variable_app"; int w i; list w (type_ w) tys
+  | Type.Forall {binder; body} -> tag w "Type.Forall"; binder_name w binder; type_ w body
+  | Type.Bound i -> tag w "Type.Bound"; int w i
   | Type.Meta {contents = Some t; _} -> type_ w t
   | Type.Meta {id = m; contents = None} -> tag w "Type.Meta"; int w (first_occurrence w.metas m)
   | Type.Hole h -> tag w "Type.Hole"; int w (first_occurrence w.holes h)
@@ -130,6 +132,8 @@ and expr w = function
     tag w "Expr.Coerce"; type_ w from; type_ w into; expr w a
   | Expr.Boxed_value {value = a; _} -> tag w "Expr.Boxed_value"; expr w a
   | Expr.Lambda_group_barrier {value = a; _} -> tag w "Expr.Lambda_group_barrier"; expr w a
+  | Expr.Type_lambda {binder; body} -> tag w "Expr.Type_lambda"; binder_name w binder; expr w body
+  | Expr.Instantiate {value; type_argument; _} -> tag w "Expr.Instantiate"; expr w value; type_ w type_argument
   | Expr.UInt63 n -> tag w "Expr.UInt63"; str w (Uint63.to_string n)
   | Expr.Float64 f -> tag w "Expr.Float64"; str w (Float64.to_hex_string f)
   | Expr.String s -> tag w "Expr.String"; str w (Pstring.to_string s)

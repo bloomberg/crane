@@ -125,7 +125,9 @@ let closure_reads d t =
     | Core.Expr.Bound_variable {index = i; occurrence = o} -> if d' - i < d then (d' - i, o) :: acc else acc
     | Core.Expr.Coerce {value = t; _}
     | Core.Expr.Boxed_value {value = t; _}
-    | Core.Expr.Lambda_group_barrier {value = t; _} ->
+    | Core.Expr.Lambda_group_barrier {value = t; _}
+    | Core.Expr.Type_lambda {body = t; _}
+    | Core.Expr.Instantiate {value = t; _} ->
       go d' acc t
     | Core.Expr.Apply {callee = f; arguments = args} -> List.fold_left (go d') acc (f :: args)
     | Core.Expr.Construct {arguments = args; _} | Core.Expr.Tuple args -> List.fold_left (go d') acc args
@@ -221,7 +223,7 @@ let rec copy_of_type ty =
   | Core.Type.Meta {contents = Some t} -> copy_of_type t
   | Core.Type.String when Option.has_some (prim_string_type ()) -> copy_of_type (Option.get (prim_string_type ()))
   | Core.Type.Arrow {parameter = d; result = rest} when Base.Core_util.is_erased_type d -> copy_of_type rest
-  | Core.Type.Arrow _ -> Some Retain
+  | Core.Type.Arrow _ | Core.Type.Forall _ -> Some Retain
   (* An instance of a class is an object of its own, a singleton class's
      too, whatever its method's type. *)
   | Core.Type.Global_app {head = r; _} when Base.Table.is_typeclass r -> Some Duplicate
@@ -243,6 +245,9 @@ let rec copy_of_type ty =
      callee's the scope cannot name, a type computed from a value -- is held
      as a value of its own, in a box or deduced. *)
   | Core.Type.Unknown -> Some Duplicate
+  (* A quantified variable is a template parameter of the generic lambda
+     or deduced callable it is bound by: any type, held as a value. *)
+  | Core.Type.Bound _ -> Some Duplicate
   | Core.Type.Meta _ | Core.Type.Hole _ -> None
 
 (* The same, of the C++ type a variable is declared at.  An abbreviation
@@ -369,7 +374,9 @@ let rec free ?(parts = true) ?(outside = Levels.empty) parents d t =
     if i > 0 && not (Levels.mem (d - i) outside) then Levels.singleton (d - i) else Levels.empty
   | Core.Expr.Coerce {value = t; _}
   | Core.Expr.Boxed_value {value = t; _}
-  | Core.Expr.Lambda_group_barrier {value = t; _} ->
+  | Core.Expr.Lambda_group_barrier {value = t; _}
+  | Core.Expr.Type_lambda {body = t; _}
+  | Core.Expr.Instantiate {value = t; _} ->
     free parents d t
   | Core.Expr.Apply {callee = Core.Expr.Global {callee = r; _};
                      arguments = [arg]} when parts && projected d r (strip arg) <> None ->
@@ -699,7 +706,9 @@ let liveness ~effects ~n_outer ~copied ~arms ~resumes t =
     | Core.Expr.Bound_variable {index = i; occurrence} -> read (d - i) occurrence
     | Core.Expr.Coerce {value = t; _}
     | Core.Expr.Boxed_value {value = t; _}
-    | Core.Expr.Lambda_group_barrier {value = t; _} ->
+    | Core.Expr.Lambda_group_barrier {value = t; _}
+    | Core.Expr.Type_lambda {body = t; _}
+    | Core.Expr.Instantiate {value = t; _} ->
       walk ~consumed ?tail ~pinned parents d live t
     (* A component read through its projection is a part of the pair: a read
        of the other component is not a later read of it. *)
@@ -1013,7 +1022,9 @@ let ownership ~effects ~n_outer ~outer ~resumes ~certain ~reads ~arms ~owned ~co
       if Levels.mem (d - i) copied then copied_reads := occurrence :: !copied_reads
     | Core.Expr.Coerce {value = t; _}
     | Core.Expr.Boxed_value {value = t; _}
-    | Core.Expr.Lambda_group_barrier {value = t; _} ->
+    | Core.Expr.Lambda_group_barrier {value = t; _}
+    | Core.Expr.Type_lambda {body = t; _}
+    | Core.Expr.Instantiate {value = t; _} ->
       own owned d t
     (* A bind generated as sequencing binds its continuation's parameter to
        the action's value. *)

@@ -1713,7 +1713,8 @@ let rec is_closed_type = function
   | Core.Type.Meta {contents = Some t} -> is_closed_type t
   | Core.Type.String -> true
   | Core.Type.Erased _ | Core.Type.Variable _ | Core.Type.Variable_app _ | Core.Type.Hole _
-  | Core.Type.Meta {contents = None} | Core.Type.Open _ | Core.Type.Unknown | Core.Type.Axiom ->
+  | Core.Type.Meta {contents = None} | Core.Type.Open _ | Core.Type.Unknown | Core.Type.Axiom
+  | Core.Type.Forall _ | Core.Type.Bound _ ->
     false
 
 (** Whether the second recovery pass may write a recovered type into its

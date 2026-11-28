@@ -62,7 +62,9 @@ let nb_occur_match =
       List.fold_left (fun total arg -> total + nb k arg) 0 args
     | Core.Expr.Coerce {value = a; _}
     | Core.Expr.Boxed_value {value = a; _}
-    | Core.Expr.Lambda_group_barrier {value = a; _} -> nb k a
+    | Core.Expr.Lambda_group_barrier {value = a; _}
+    | Core.Expr.Type_lambda {body = a; _}
+    | Core.Expr.Instantiate {value = a; _} -> nb k a
     | Core.Expr.Persistent_array {elements = elts; default = def} ->
       Array.fold_left (fun total elt -> total + nb k elt) 0 elts + nb k def
     | Core.Expr.Global _
@@ -95,7 +97,9 @@ let rec occurs k = function
   | Core.Expr.Construct {arguments = args; _} | Core.Expr.Tuple args -> List.exists (occurs k) args
   | Core.Expr.Coerce {value = a; _}
   | Core.Expr.Boxed_value {value = a; _}
-  | Core.Expr.Lambda_group_barrier {value = a; _} ->
+  | Core.Expr.Lambda_group_barrier {value = a; _}
+  | Core.Expr.Type_lambda {body = a; _}
+  | Core.Expr.Instantiate {value = a; _} ->
     occurs k a
   | Core.Expr.Persistent_array {elements = elts; default = def} -> Array.exists (occurs k) elts || occurs k def
   | Core.Expr.Global _
@@ -247,7 +251,9 @@ let escapes ?(query = Conservative) ?(callee_flags = fun _ -> None) ?(return_esc
     | Core.Expr.Tuple args -> List.exists (check k cons_escapes false) args
     | Core.Expr.Coerce {value = a; _}
     | Core.Expr.Boxed_value {value = a; _}
-    | Core.Expr.Lambda_group_barrier {value = a; _} ->
+    | Core.Expr.Lambda_group_barrier {value = a; _}
+    | Core.Expr.Type_lambda {body = a; _}
+    | Core.Expr.Instantiate {value = a; _} ->
       check k in_tail false a
     | Core.Expr.Persistent_array {elements = elts; default = def} -> Array.exists (occurs k) elts || occurs k def
     | Core.Expr.Global _
@@ -529,7 +535,9 @@ let free_rels depth t =
     | Core.Expr.Construct {arguments = args; _} | Core.Expr.Tuple args -> List.iter (collect d) args
     | Core.Expr.Coerce {value = a; _}
     | Core.Expr.Boxed_value {value = a; _}
-    | Core.Expr.Lambda_group_barrier {value = a; _} ->
+    | Core.Expr.Lambda_group_barrier {value = a; _}
+    | Core.Expr.Type_lambda {body = a; _}
+    | Core.Expr.Instantiate {value = a; _} ->
       collect d a
     | Core.Expr.Persistent_array {elements = elts; default = def} ->
       Array.iter (collect d) elts;
@@ -579,7 +587,9 @@ let single_use_nargs k t =
     | Core.Expr.Tuple args -> List.iter (search k) args
     | Core.Expr.Coerce {value = a; _}
     | Core.Expr.Boxed_value {value = a; _}
-    | Core.Expr.Lambda_group_barrier {value = a; _} ->
+    | Core.Expr.Lambda_group_barrier {value = a; _}
+    | Core.Expr.Type_lambda {body = a; _}
+    | Core.Expr.Instantiate {value = a; _} ->
       search k a
     | Core.Expr.Persistent_array {elements = elts; default = def} ->
       Array.iter (search k) elts;

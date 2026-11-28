@@ -38,6 +38,7 @@ let rec core_resolve = function
 let core_type_children = function
   | Core.Type.Arrow {parameter = a; result = b} -> [a; b]
   | Core.Type.Global_app {type_arguments = l; _} | Core.Type.Variable_app {arguments = l; _} -> l
+  | Core.Type.Forall {body; _} -> [body]
   | _ -> []
 
 let rec exists_core_type p t =
@@ -56,6 +57,7 @@ let rec map_core_type f t =
     f (Core.Type.Global_app {head = r; type_arguments = List.map (map_core_type f) l; index_arguments = e})
   | Core.Type.Variable_app {head = i; arguments = l} ->
     f (Core.Type.Variable_app {head = i; arguments = List.map (map_core_type f) l})
+  | Core.Type.Forall {binder; body} -> f (Core.Type.Forall {binder; body = map_core_type f body})
   | t -> f t
 
 let core_tvars t =
@@ -203,6 +205,8 @@ let rec eq_core_type : 'p 'q. 'p Core.Type.at -> 'q Core.Type.at -> bool =
     Int.equal i1 i2
   | Core.Type.Variable_app {head = i1; arguments = l1}, Core.Type.Variable_app {head = i2; arguments = l2} ->
     Int.equal i1 i2 && eq_list l1 l2
+  | Core.Type.Forall {body = b1; _}, Core.Type.Forall {body = b2; _} -> eq_core_type b1 b2
+  | Core.Type.Bound i1, Core.Type.Bound i2 -> Int.equal i1 i2
   | Core.Type.Meta m1, Core.Type.Meta m2 -> eq_core_meta m1 m2
   | Core.Type.Hole h1, Core.Type.Hole h2 -> Int.equal h1 h2
   | Core.Type.Open o1, Core.Type.Open o2 -> Int.equal (Core.Open.id o1) (Core.Open.id o2)
@@ -214,6 +218,8 @@ let rec eq_core_type : 'p 'q. 'p Core.Type.at -> 'q Core.Type.at -> bool =
       | Core.Type.Global_app _
       | Core.Type.Variable _
       | Core.Type.Variable_app _
+      | Core.Type.Forall _
+      | Core.Type.Bound _
       | Core.Type.Meta _
       | Core.Type.Hole _
       | Core.Type.Open _
@@ -426,6 +432,7 @@ let type_subst_fun f t =
     | Core.Type.Meta {contents = None} -> t
     | Core.Type.Meta {contents = Some u} -> subst u
     | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = subst a; result = subst b}
+    | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = subst body}
     | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = a} ->
       Core.Type.Global_app {head = r; type_arguments = List.map subst l; index_arguments = a}
     | a -> a
@@ -457,6 +464,7 @@ let type_subst_vect v t =
     | Core.Type.Meta {contents = None} -> t
     | Core.Type.Meta {contents = Some u} -> subst u
     | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = subst a; result = subst b}
+    | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = subst body}
     | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = a} ->
       Core.Type.Global_app {head = r; type_arguments = List.map subst l; index_arguments = a}
     | a -> a
@@ -478,6 +486,7 @@ let instantiate_unknowns t =
     | Core.Type.Meta {contents = None} -> t
     | Core.Type.Meta {contents = Some u} -> subst u
     | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = subst a; result = subst b}
+    | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = subst body}
     | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = a} ->
       Core.Type.Global_app {head = r; type_arguments = List.map subst l; index_arguments = a}
     | a -> a
@@ -493,7 +502,9 @@ let rec type_occurs alpha t =
   | Core.Type.Arrow {parameter = t1; result = t2} -> type_occurs alpha t1 || type_occurs alpha t2
   | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = a} -> List.exists (type_occurs alpha) l
   | Core.Type.Variable_app {arguments = l; _} -> List.exists (type_occurs alpha) l
+  | Core.Type.Forall {body; _} -> type_occurs alpha body
   | Core.Type.Erased _
+  | Core.Type.Bound _
   | Core.Type.Variable _
   | Core.Type.Hole _
   | Core.Type.Open _
@@ -548,6 +559,10 @@ let rec mgu : type p. p Core.Type.at * p Core.Type.at -> unit = function
       raise Impossible );
     List.iter mgu (List.combine l l')
   | Core.Type.Erased _, Core.Type.Erased _ -> ()
+  (* A quantified variable is rigid: it unifies with itself alone, and two
+     quantifiers unify where their bodies do. *)
+  | Core.Type.Bound i, Core.Type.Bound j when Int.equal i j -> ()
+  | Core.Type.Forall {body = b; _}, Core.Type.Forall {body = b'; _} -> mgu (b, b')
   | Core.Type.Variable {rigidity = Core.Type.Rigidity.Schematic;
                         variable = i}, Core.Type.Variable {rigidity = Core.Type.Rigidity.Schematic;
                                                            variable = j} when Int.equal i j -> ()
@@ -715,6 +730,7 @@ module Type_env = struct
             else
               Core.Type.Variable {rigidity = Core.Type.Rigidity.Schematic; variable = (add_new i)} )
       | Core.Type.Arrow {parameter = t1; result = t2} -> Core.Type.Arrow {parameter = meta2var t1; result = meta2var t2}
+      | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = meta2var body}
       | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = a} ->
         Core.Type.Global_app {head = r; type_arguments = List.map meta2var l; index_arguments = a}
       | Core.Type.Variable_app {head = i; arguments = l} ->
@@ -758,6 +774,7 @@ let freeze_types tys =
         Hashtbl.add holes id h;
         h )
     | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = freeze a; result = freeze b}
+    | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = freeze body}
     | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = args} ->
       Core.Type.Global_app {head = r; type_arguments = List.map freeze l; index_arguments = args}
     | Core.Type.Variable_app {head = i; arguments = l} ->
@@ -778,6 +795,7 @@ let rec type_has_meta = function
   | Core.Type.Meta {contents = None} | Core.Type.Open _ -> true
   | Core.Type.Meta {contents = Some _} -> true
   | Core.Type.Arrow {parameter = a; result = b} -> type_has_meta a || type_has_meta b
+  | Core.Type.Forall {body; _} -> type_has_meta body
   | Core.Type.Global_app {type_arguments = l; _} | Core.Type.Variable_app {arguments = l; _} ->
     List.exists type_has_meta l
   | _ -> false
@@ -785,6 +803,7 @@ let rec type_has_meta = function
 let rec fill_holes f = function
   | Core.Type.Hole h as t -> ( match f h with Some u -> u | None -> t )
   | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = fill_holes f a; result = fill_holes f b}
+  | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = fill_holes f body}
   | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = args} ->
     Core.Type.Global_app {head = r; type_arguments = List.map (fill_holes f) l; index_arguments = args}
   | Core.Type.Variable_app {head = i; arguments = l} ->
@@ -823,6 +842,8 @@ let rec debug_core_type = function
   | Core.Type.Variable {rigidity = Core.Type.Rigidity.Rigid; variable = i} -> "'!" ^ string_of_int i
   | Core.Type.Variable_app {head = i; arguments = l} ->
     "'" ^ string_of_int i ^ "(" ^ String.concat ", " (List.map debug_core_type l) ^ ")"
+  | Core.Type.Forall {body; _} -> "(forall " ^ debug_core_type body ^ ")"
+  | Core.Type.Bound i -> "^" ^ string_of_int i
   | Core.Type.Meta {contents = Some t} -> debug_core_type t
   | Core.Type.Meta {id; contents = None} -> "?" ^ string_of_int id
   | Core.Type.Open o -> "?" ^ string_of_int (Core.Open.id o)
@@ -1002,6 +1023,7 @@ let rec rigidify = function
   | Core.Type.Variable_app {head = i; arguments = l} ->
     Core.Type.Variable_app {head = i; arguments = List.map rigidify l}
   | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = rigidify a; result = rigidify b}
+  | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = rigidify body}
   | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = a} ->
     Core.Type.Global_app {head = r; type_arguments = List.map rigidify l; index_arguments = a}
   | a -> a
@@ -1021,6 +1043,7 @@ let type_expand env t =
     | Core.Type.Variable_app {head = i; arguments = l} ->
       Core.Type.Variable_app {head = i; arguments = List.map expand l}
     | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = expand a; result = expand b}
+    | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = expand body}
     | a -> a
   in
   if Table.type_expand () then expand t else t
@@ -1182,6 +1205,10 @@ let rec eq_core_ast t1 t2 =
       | Core.Expr.Boxed_value {value = t2; _}
       | Core.Expr.Lambda_group_barrier {value = t2; _} ) ) ->
     eq_core_ast t1 t2
+  | Core.Expr.Type_lambda {body = t1; _}, Core.Expr.Type_lambda {body = t2; _} -> eq_core_ast t1 t2
+  | ( Core.Expr.Instantiate {value = t1; type_argument = ty1; _},
+      Core.Expr.Instantiate {value = t2; type_argument = ty2; _} ) ->
+    eq_core_ast t1 t2 && eq_core_type ty1 ty2
   | Core.Expr.UInt63 i1, Core.Expr.UInt63 i2 -> Uint63.equal i1 i2
   | Core.Expr.Numeral {inductive = r1; value = n1}, Core.Expr.Numeral {inductive = r2; value = n2} ->
     GlobRef.CanOrd.equal r1 r2 && Z.equal n1 n2
@@ -1203,6 +1230,7 @@ let rec eq_core_ast t1 t2 =
       | Core.Expr.Erased_value _
       | Core.Expr.Axiom_value _
       | Core.Expr.Coerce _ | Core.Expr.Boxed_value _ | Core.Expr.Lambda_group_barrier _
+      | Core.Expr.Type_lambda _ | Core.Expr.Instantiate _
       | Core.Expr.UInt63 _ | Core.Expr.Numeral _
       | Core.Expr.Float64 _
       | Core.Expr.String _
@@ -1254,7 +1282,9 @@ let ast_iter_rel_applied f =
     | Core.Expr.Construct {arguments = l; _} | Core.Expr.Tuple l -> List.iter (iter n) l
     | Core.Expr.Coerce {value = a; _}
     | Core.Expr.Boxed_value {value = a; _}
-    | Core.Expr.Lambda_group_barrier {value = a; _} -> iter n a
+    | Core.Expr.Lambda_group_barrier {value = a; _}
+    | Core.Expr.Type_lambda {body = a; _}
+    | Core.Expr.Instantiate {value = a; _} -> iter n a
     | Core.Expr.Persistent_array {elements = t; default = def} ->
       Array.iter (iter n) t;
       iter n def
@@ -1295,6 +1325,9 @@ let ast_map f = function
   | Core.Expr.Boxed_value {value = a; occurrence = mocc} -> Core.Expr.Boxed_value {value = f a; occurrence = mocc}
   | Core.Expr.Lambda_group_barrier {value = a; occurrence = mocc} ->
     Core.Expr.Lambda_group_barrier {value = f a; occurrence = mocc}
+  | Core.Expr.Type_lambda {binder; body} -> Core.Expr.Type_lambda {binder; body = f body}
+  | Core.Expr.Instantiate {value; type_argument; occurrence} ->
+    Core.Expr.Instantiate {value = f value; type_argument; occurrence}
   | Core.Expr.Persistent_array {elements = t; default = def} ->
     Core.Expr.Persistent_array {elements = Array.map f t; default = f def}
   | ( Core.Expr.Bound_variable _
@@ -1344,6 +1377,9 @@ let rec ast_map_types f = function
     Core.Expr.Boxed_value {value = ast_map_types f a; occurrence = mocc}
   | Core.Expr.Lambda_group_barrier {value = a; occurrence = mocc} ->
     Core.Expr.Lambda_group_barrier {value = ast_map_types f a; occurrence = mocc}
+  | Core.Expr.Type_lambda {binder; body} -> Core.Expr.Type_lambda {binder; body = ast_map_types f body}
+  | Core.Expr.Instantiate {value; type_argument; occurrence} ->
+    Core.Expr.Instantiate {value = ast_map_types f value; type_argument = f type_argument; occurrence}
   | Core.Expr.Persistent_array {elements = t; default = def} ->
     Core.Expr.Persistent_array {elements = Array.map (ast_map_types f) t; default = ast_map_types f def}
   | ( Core.Expr.Bound_variable _
@@ -1444,6 +1480,7 @@ let recover_erased_types ?only ?(refine_only = false) (expected : _ Core.Type.at
     | h, Core.Type.Meta {contents = Some f} -> refines ~have:h ~from:f
     | Core.Type.Arrow {parameter = a; result = b}, Core.Type.Arrow {parameter = c; result = d} ->
       refines ~have:a ~from:c && refines ~have:b ~from:d
+    | Core.Type.Forall {body = a; _}, Core.Type.Forall {body = c; _} -> refines ~have:a ~from:c
     | Core.Type.Global_app {head = r;
                             type_arguments = l; _}, Core.Type.Global_app {head = r'; type_arguments = l'; _} ->
       GlobRef.CanOrd.equal r r'
@@ -1620,6 +1657,9 @@ let ast_map_lift f n = function
   | Core.Expr.Boxed_value {value = a; occurrence = mocc} -> Core.Expr.Boxed_value {value = f n a; occurrence = mocc}
   | Core.Expr.Lambda_group_barrier {value = a; occurrence = mocc} ->
     Core.Expr.Lambda_group_barrier {value = f n a; occurrence = mocc}
+  | Core.Expr.Type_lambda {binder; body} -> Core.Expr.Type_lambda {binder; body = f n body}
+  | Core.Expr.Instantiate {value; type_argument; occurrence} ->
+    Core.Expr.Instantiate {value = f n value; type_argument; occurrence}
   | Core.Expr.Persistent_array {elements = t; default = def} ->
     Core.Expr.Persistent_array {elements = Array.map (f n) t; default = f n def}
   | ( Core.Expr.Bound_variable _
@@ -1651,7 +1691,9 @@ let ast_iter f = function
   | Core.Expr.Construct {arguments = l; _} | Core.Expr.Tuple l -> List.iter f l
   | Core.Expr.Coerce {value = a; _}
   | Core.Expr.Boxed_value {value = a; _}
-  | Core.Expr.Lambda_group_barrier {value = a; _} -> f a
+  | Core.Expr.Lambda_group_barrier {value = a; _}
+  | Core.Expr.Type_lambda {body = a; _}
+  | Core.Expr.Instantiate {value = a; _} -> f a
   | Core.Expr.Persistent_array {elements = t; default = def} ->
     Array.iter f t;
     f def
@@ -1704,7 +1746,9 @@ let nb_occur_match e =
     | Core.Expr.Construct {arguments = l; _} | Core.Expr.Tuple l -> List.fold_left (fun r a -> r + nb k a) 0 l
     | Core.Expr.Coerce {value = a; _}
     | Core.Expr.Boxed_value {value = a; _}
-    | Core.Expr.Lambda_group_barrier {value = a; _} -> nb k a
+    | Core.Expr.Lambda_group_barrier {value = a; _}
+    | Core.Expr.Type_lambda {body = a; _}
+    | Core.Expr.Instantiate {value = a; _} -> nb k a
     | Core.Expr.Persistent_array {elements = t; default = def} ->
       Array.fold_left (fun r a -> r + nb k a) 0 t + nb k def
     | Core.Expr.Global _
@@ -1777,6 +1821,12 @@ let dump_unused_vars a =
     | Core.Expr.Lambda_group_barrier {value = b; occurrence = mocc} ->
       let b' = ren env b in
       if b' == b then a else Core.Expr.Lambda_group_barrier {value = b'; occurrence = mocc}
+    | Core.Expr.Type_lambda {binder; body = b} ->
+      let b' = ren env b in
+      if b' == b then a else Core.Expr.Type_lambda {binder; body = b'}
+    | Core.Expr.Instantiate {value = b; type_argument; occurrence} ->
+      let b' = ren env b in
+      if b' == b then a else Core.Expr.Instantiate {value = b'; type_argument; occurrence}
     | Core.Expr.Persistent_array {elements = t; default = def} ->
       let t' = Array.Smart.map (ren env) t in
       let def' = ren env def in
@@ -3276,6 +3326,9 @@ let rec core_size = function
   | Core.Expr.Coerce {value = t; _}
   | Core.Expr.Boxed_value {value = t; _}
   | Core.Expr.Lambda_group_barrier {value = t; _} -> core_size t
+  (* A type abstraction and a type application count as the lambda and the
+     argument they were before they had nodes of their own. *)
+  | Core.Expr.Type_lambda {body = t; _} | Core.Expr.Instantiate {value = t; _} -> 1 + core_size t
   | Core.Expr.Persistent_array {elements = t; default = def} -> core_size_array t + core_size def
   | Core.Expr.Global _
    |Core.Expr.Bound_variable _
@@ -3437,6 +3490,7 @@ let remap_tvars f =
       Core.Type.Variable_app {head = f i; arguments = List.map remap_type args}
     | Core.Type.Arrow {parameter = t1; result = t2} ->
       Core.Type.Arrow {parameter = remap_type t1; result = remap_type t2}
+    | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = remap_type body}
     | Core.Type.Global_app {head = r; type_arguments = args; index_arguments = e} ->
       Core.Type.Global_app {head = r; type_arguments = List.map remap_type args; index_arguments = List.map remap_ast e}
     | Core.Type.Meta {contents = Some t} -> remap_type t
