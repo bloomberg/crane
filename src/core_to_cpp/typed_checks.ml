@@ -305,13 +305,18 @@ let fit_allowlist =
       application, which unfolds to the value's type;
     - [itreeF]: the observation of an interaction tree ([itreeF]) against
       the tree ([itree], or an alias of a tree's type);
-    - [promoted]: two types that agree once every member of an instance or
-      a class ([_tcI0::iptr], [ProvenanceV<>::prov]) and every promoted
-      variable in them is taken as undecided: an associated type C++
-      resolves through the instance, which lowering wrote on one side and
-      resolved on the other.
+    - [promoted]: two types that are one type once every member of an
+      instance or a class ([_tcI0::iptr], [ProvenanceV<>::prov]) and every
+      promoted variable in them is taken as undecided -- standing for
+      whatever the other side has there, and nothing else
+      ({!Cpp_ir.Types.agree_modulo}): an associated type C++ resolves
+      through the instance, which lowering wrote on one side and resolved
+      on the other.
 
     Any other pair is no known class: on {!fit_allowlist} or fatal. *)
+let itree_definition =
+  lazy (Names.ModPath.MPfile (Names.DirPath.make (List.rev_map Names.Id.of_string ["ITree"; "Core"; "ITreeDefinition"])))
+
 let known_class cx (x : Typed.t) (into : Cpp_ir.Lowered.Slot_type.t) : string option =
   let related a b = not (Coerce.unrelated cx (Typed a) (Exactly b)) in
   let rec bare (t : Cpp_ir.Lowered.Type.t) =
@@ -319,35 +324,31 @@ let known_class cx (x : Typed.t) (into : Cpp_ir.Lowered.Slot_type.t) : string op
   in
   let is_ind name (t : Cpp_ir.Lowered.Type.t) =
     match bare t with
-    | Entity_application ((Names.GlobRef.IndRef _ as g), _, _) ->
-      String.equal (Pp.string_of_ppcmds (Names.GlobRef.print g)) ("(ITree.Core.ITreeDefinition." ^ name ^ ", 0)")
+    | Entity_application (Names.GlobRef.IndRef (mind, 0), _, _) ->
+      Names.ModPath.equal (Names.MutInd.modpath mind) (Lazy.force itree_definition)
+      && Names.Label.equal (Names.MutInd.label mind) (Names.Label.make name)
     | _ -> false
   in
-  let rec last n l = if List.length l <= n then l else last n (List.tl l) in
   match (x.ty, into) with
   | Typed from, Exactly slot -> (
     match (bare from, bare slot) with
     | (Entity_application (_, [], _) as f), Apply (h, _ :: _) when related f h -> Some "event"
     | Entity_application (_, targs, _), Apply (_, (_ :: _ as args))
-      when List.length targs >= List.length args && List.for_all2 related (last (List.length args) targs) args ->
+      when List.length targs >= List.length args && List.for_all2 related (CList.lastn (List.length args) targs) args ->
       Some "carrier"
     | f, s when is_ind "itreeF" f && (is_ind "itree" s || match s with Entity_application (Names.GlobRef.ConstRef _, _, _) -> true | _ -> false) ->
       Some "itreeF"
-    | _ ->
-      let members = ref false in
-      let undecided =
-        Cpp_ir.Types.map (function
-          | Cpp_ir.Type.Member ((Instance _ | Entity_application _), _) as m
-            when (match m with
-                  | Member (Entity_application (g, _, _), _) -> Base.Table.is_typeclass g || Base.Table.builds_instance g
-                  | _ -> true ) ->
-            members := true;
-            Cpp_ir.Type.Any
-          | Promoted_member _ -> members := true; Cpp_ir.Type.Any
-          | t -> t )
+    | f, s ->
+      let undecided : Cpp_ir.Lowered.Type.t -> bool = function
+        | Member (Instance _, _) | Promoted_member _ -> true
+        | Member (Entity_application (g, _, _), _) -> Base.Table.is_typeclass g || Base.Table.builds_instance g
+        | _ -> false
       in
-      let from' = undecided from and slot' = undecided slot in
-      if !members && related from' slot' then Some "promoted" else None )
+      if
+        (Cpp_ir.Types.exists undecided f || Cpp_ir.Types.exists undecided s)
+        && Cpp_ir.Types.agree_modulo ~wild:undecided f s
+      then Some "promoted"
+      else None )
   | _ -> None
 
 (** [s] on one line, its whitespace runs one space: a type's shape as

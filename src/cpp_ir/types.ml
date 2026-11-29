@@ -283,6 +283,32 @@ let rec strip_param_spelling : type p. p Type.t -> p Type.t = function
   | Non_deduced t | Const t | Reference (_, t) -> strip_param_spelling t
   | t -> t
 
+(** [agree_modulo ~wild a b] -- [a] and [b] are one type, a node [wild]
+    holds of, on either side, standing for whatever the other side has
+    there.  [const], references and namespace qualification are not
+    compared; arrows are compared curried. *)
+let agree_modulo : type p. wild:(p Type.t -> bool) -> p Type.t -> p Type.t -> bool =
+ fun ~wild a b ->
+  let rec go (a : p Type.t) (b : p Type.t) =
+    wild a || wild b
+    ||
+    match (a, b) with
+    | (Const a | Reference (_, a) | In_namespace (_, a)), b | b, (Const a | Reference (_, a) | In_namespace (_, a)) -> go a b
+    | Entity_application (r, xs, _), Entity_application (r', ys, _) -> Names.GlobRef.CanOrd.equal r r' && all xs ys
+    | Named (n, xs), Named (n', ys) -> Names.Id.equal n n' && all xs ys
+    | External (n, xs), External (n', ys) -> String.equal n n' && all xs ys
+    | Variant (k, xs), Variant (k', ys) -> k = k' && all xs ys
+    | (Shared_pointer a, Shared_pointer b | Pointer a, Pointer b) -> go a b
+    | Apply (h, xs), Apply (h', ys) -> go h h' && all xs ys
+    | Member (a, n), Member (b, n') -> Names.Id.equal n n' && go a b
+    | (Function _ as a), (Function _ as b) -> (
+      match (spell_arrows Through_tvar a, spell_arrows Through_tvar b) with
+      | Function ([d], c), Function ([d'], c') -> go d d' && go c c'
+      | a, b -> a = b )
+    | a, b -> a = b
+  and all xs ys = List.compare_lengths xs ys = 0 && List.for_all2 go xs ys in
+  go a b
+
 (** [deduce ~unknown pattern actual]: C++'s template argument deduction of
     the variables [unknown] holds of, by matching [pattern] (a parameter as
     its callee declares it, its variables by index) against [actual] (the
