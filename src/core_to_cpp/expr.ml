@@ -752,6 +752,33 @@ and gen_crossing cx (slot : Slot.slot) env ~coercion ~boxed t occ :
     | Typed f -> Coerce.crossing_index_plan ~deduced:slot.Slot.deduced ~from:f ~into
     | _ -> None
   in
+  let opened t = Base.Core_util.exists_core_type (function Core.Type.Skolem _ -> true | _ -> false) t in
+  (* [t] with a type abstraction's variables at the box. *)
+  let at_box = Base.Core_util.map_core_type (function Core.Type.Skolem _ -> Core.Type.Unknown | t -> t) in
+  let boxing a b = opened a && Base.Core_util.eq_core_type (at_box a) b in
+  match coercion with
+  (* A value at the box opened at a type abstraction's variable, or one
+     entering the box from it ({!Base.Core_util.canonical_app}): the two
+     types differ only where one reads the variable and the other the box,
+     and the crossing is the coercion's own, whatever the context expects. *)
+  | Some (source, target) when boxing source target || boxing target source ->
+    let from = match from with Some f -> f | None -> Types.cpp_of_core cx env source in
+    let into = Types.cpp_of_core cx env target in
+    let is_function = function Cpp_ir.Type.Function _ -> true | _ -> false in
+    if opened target then
+      (* Out of the box at the variable: what C++ substitutes for it is
+         stated, if only at the instantiation (and is the box itself where
+         the variable is instantiated at the box), so the box is opened, or
+         a structure holding boxes converted, to it. *)
+      if Cpp_ir.Types.prints_as_any into then inner
+      else if Cpp_ir.Types.prints_as_any from then Coerce.unbox ~tolerant:true into inner
+      else if is_function into then Coerce.coerce cx ~from ~into inner
+      else Convert (into, inner)
+    (* Into the box: a callable is erased to the box's arrows; anything else
+       the boxed callee converts as it takes it. *)
+    else if is_function into then Coerce.coerce cx ~from ~into inner
+    else inner
+  | _ ->
   ( match expected_ty with
     | Some ty when not (Cpp_ir.Types.prints_as_any ty) && ty <> Void
                   && not (match ty with Entity_application (g, _, _) -> Base.Table.is_erased_type_const g | _ -> false) ->

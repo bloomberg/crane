@@ -2016,6 +2016,9 @@ let rec canonical_app f args =
   match f with
   | Core.Expr.Apply {callee = (Core.Expr.Global _ as g); arguments = inner} ->
     Core.Expr.Apply {callee = g; arguments = inner @ args}
+  | Core.Expr.Coerce {source_type; target_type; value = f; _}
+    when args <> [] && exists_core_type (function Core.Type.Bound _ | Core.Type.Skolem _ -> true | _ -> false) target_type ->
+    coerced_app f source_type target_type args
   | Core.Expr.Coerce {value = f; _}
   | Core.Expr.Boxed_value {value = f; _}
   | Core.Expr.Lambda_group_barrier {value = f; _} ->
@@ -2038,6 +2041,38 @@ let rec canonical_app f args =
                      branches = [|{br with Core.Match.Branch.body = body}|];
                      occurrence = occ}
   | _ -> Core.Expr.Apply {callee = f; arguments = args}
+
+(* [f], coerced from [source] to [target], applied to [args], where
+   [target] reads a quantified variable: a value at the box ([source] at
+   [Unknown]) opened at a type abstraction's variable.  The coercion is
+   what the call needs, so it is not dropped as a retyping one is: each
+   argument is coerced from the parameter type [target] gives it to the one
+   [source] does, and the result from [source]'s back to [target]'s, so
+   the arguments enter the box and the result leaves it. *)
+and coerced_app f source target args =
+  let coerce from into e =
+    if eq_core_type from into then e
+    else Core.Expr.Coerce {source_type = from; target_type = into; value = e; occurrence = Core.Occurrence.fresh ()}
+  in
+  (* An abbreviation of a function type ([church]) is the arrows it stands
+     for. *)
+  let rec arrows t =
+    match core_resolve t with
+    | Core.Type.Global_app {head = r; type_arguments = l; _} when Option.has_some (!function_abbrevs.body r) ->
+      arrows (type_subst_list l (Option.get (!function_abbrevs.body r)))
+    | t -> t
+  in
+  let rec go source target args taken =
+    match (arrows source, arrows target, args) with
+    | Core.Type.Arrow {parameter = a; result = r}, Core.Type.Arrow {parameter = b; result = r'}, x :: rest ->
+      go r r' rest (coerce b a x :: taken)
+    | _ -> (source, target, List.rev taken, args)
+  in
+  match go source target args [] with
+  | _, _, [], _ -> canonical_app f args
+  | r, r', taken, rest ->
+    let applied = coerce r r' (canonical_app f taken) in
+    if rest = [] then applied else canonical_app applied rest
 
 let rec canonical = function
   | Core.Expr.Apply {callee = f; arguments = args} -> canonical_app (canonical f) (List.map canonical args)
