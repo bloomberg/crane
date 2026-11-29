@@ -1038,11 +1038,35 @@ let gen_type_lambda cx (slot : Slot.slot) env ~(binder : Core.Binder_name.t) ~(b
     | t -> t
   in
   let shielded = List.map (fun (t, d) -> (shield t, d)) in
+  (* The result the quantifier's body states, written on the lambda when it
+     is plain data this scope can spell.  A deduced return type is part of a
+     generic lambda's signature only once its body is instantiated, so a
+     constraint asking whether it is invocable ([map]'s
+     [std::is_invocable_r_v]) instantiates the body inside the satisfaction
+     check; clang (21 and 22) then emits the vtable of a class template the
+     body instantiates without its virtual members, and the program does not
+     link (tests/regression/rank3_box_link_vtable).  Stated, the signature is
+     the whole interface and the body is instantiated where it is called. *)
+  let stated_result (l : Cpp_ir.Lowered.phase Cpp_ir.Grammar.Lambda.t) : Cpp_ir.Lowered.Type.t option =
+    match (l.return_type, Types.unfold_cpp_typedef cx env expected_ty) with
+    | None, Function (dom, cod)
+      when List.length dom = List.length l.params
+           && cod <> Void
+           && (not (Cpp_ir.Types.exists (function Function _ | Any | Erased _ -> true | t -> Cpp_ir.Types.prints_as_any t) cod))
+           && Types.names_only_scoped_tvars cx cod ->
+      Some cod
+    | _ -> l.return_type
+  in
   let lambda : Cpp_ir.Lowered.Expr.t =
     match (instantiation, lowered) with
-    | Tagged, Lambda l -> Lambda {l with params = tag :: shielded l.params; type_params = x :: l.type_params}
+    | Tagged, Lambda l ->
+      Lambda {l with params = tag :: shielded l.params; type_params = x :: l.type_params; return_type = stated_result l}
     | Deduced, Lambda ({params = deducing :: params; _} as l) ->
-      Lambda {l with params = deducing :: shielded params; type_params = x :: l.type_params}
+      Lambda
+        { l with
+          params = deducing :: shielded params;
+          type_params = x :: l.type_params;
+          return_type = stated_result l }
     | Tagged, value ->
       (* A body of no value arrow: the lambda takes the tag alone. *)
       Lambda
