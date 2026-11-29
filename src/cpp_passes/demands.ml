@@ -119,6 +119,10 @@ module Ir = struct
       ( match e with
       | Move _ | Forward _ | In_place | In_place_index _ | Declval _ -> std "utility"
       | Type_tag _ -> std "type_traits"
+      (* Printed as the string object constructed from the characters and
+         their count ({!Emit.Print}): an array read as a string stops at a
+         NUL. *)
+      | Literal (String s) when String.contains (Pstring.to_string s) '\000' -> std "string"
       | Lambda {capture = Written (By_copy {moved = _ :: _; _}); _} -> std "utility"
       | Allocate (Heap, _) -> std "memory"
       | Allocate (Arena_scoped, _) ->

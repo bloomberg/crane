@@ -2,11 +2,11 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
 (** A call to an operation mapping with a structured body
-    ({!Base.Mapping_operation.t.structured}), lowered where the mapping's
+    ({!Base.Mapping_operation.body}), lowered where the mapping's
     applications are instantiated ({!Erasure.instantiate_foreign}): the body
     as CppIR, each [Arg] the call's argument at its position, already
     evaluated once where the body names it more than once
-    ({!Shared_args}, which counts the holes of the body's text).
+    ({!Shared_args}, which reads {!Base.Mapping_operation.splices}).
 
     Conversions are folded again at the use ({!Base.Mapping_term.fold}),
     where an argument the call supplies as an integer literal is known: R1
