@@ -231,18 +231,20 @@ let declared_box_arity cx r =
   match Hashtbl.find_opt declared_box_arities r with
   | Some a -> a
   | None ->
+    let values dom =
+      List.length (List.filter (fun t -> not (is_cpp_dummy_type t || is_typeclass_type_cpp t || is_skipped_cpp_type t)) dom)
+    in
+    (* The arrows of [t], an alias for one in its result unfolded, up to
+       the box they end in. *)
+    let rec arity (t : Cpp_ir.Lowered.Type.t) =
+      match t with
+      | Function (dom, cod) when Cpp_ir.Types.prints_as_any cod || Types.resolves_to_any_type cx cod -> Some (values dom)
+      | Function (dom, cod) -> Option.map (( + ) (values dom)) (arity (Types.unfold_cpp_typedef cx (empty_env ()) cod))
+      | _ -> None
+    in
     let a =
-      match callee_core_type cx r with
-      | Some ty -> (
-        match Types.cpp_ir_of_core_type cx (empty_env ()) [] (type_simpl ty) with
-        | Function (dom, cod) when Cpp_ir.Types.prints_as_any cod || Types.resolves_to_any_type cx cod ->
-          Some
-            (List.length
-               (List.filter
-                  (fun t -> not (is_cpp_dummy_type t || is_typeclass_type_cpp t || is_skipped_cpp_type t))
-                  dom ) )
-        | _ -> None )
-      | None -> None
+      Option.bind (callee_core_type cx r) (fun ty ->
+          arity (Types.cpp_ir_of_core_type cx (empty_env ()) [] (type_simpl ty)) )
     in
     Hashtbl.replace declared_box_arities r a;
     a
