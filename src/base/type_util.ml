@@ -696,11 +696,10 @@ and is_core_erased_ty = function
   | Core.Type.Meta {contents = Some t} -> is_core_erased_ty t
   | _ -> false
 
-(** Check if a C++ type is a skipped type (inline custom with empty string).
-    Such types arise from [Crane Extract Skip] and represent infrastructure
-    (e.g. ReSum) that should be completely erased. *)
+(** Whether a C++ type is an application of a global with no spelling
+    ({!Table.has_no_spelling}): infrastructure such as [ReSum], erased. *)
 let is_skipped_cpp_type : Cpp_ir.Lowered.Type.t -> bool = function
-  | Entity_application (r, _, _) -> Table.is_inline_custom r && Table.find_custom_opt r = Some ""
+  | Entity_application (r, _, _) -> Table.has_no_spelling r
   | _ -> false
 
 (** Whether a C++ type is a type class's, under [const], a reference or a
@@ -710,13 +709,11 @@ let rec is_typeclass_type_cpp : Cpp_ir.Lowered.Type.t -> bool = function
   | Const t | Reference ((Lvalue | Forwarding), t) | Shared_pointer t -> is_typeclass_type_cpp t
   | _ -> false
 
-(** Check if a Core type is a skipped type (inline custom with empty string).
-    Same semantics as [is_skipped_cpp_type] but operates on Core.
+(** {!is_skipped_cpp_type} of a Core type.
     Used to filter out parameters whose type was [Crane Extract Skip]-ped
     (e.g. [ReSum]-typed typeclass parameters from the ITree library). *)
 let is_skipped_core_type = function
-  | Core.Type.Global_app {head = r; _} ->
-    Table.is_inline_custom r && Table.find_custom_opt r = Some ""
+  | Core.Type.Global_app {head = r; _} -> Table.has_no_spelling r
   | _ -> false
 
 (** Check if a Core type contains any unresolved type variable or placeholder.
@@ -860,16 +857,6 @@ let rec core_return_type = function
   | Core.Type.Arrow {result = rest; _} -> core_return_type rest
   | t -> t
 
-(** Whether a global has no C++ spelling: whatever mapped it mapped it to the
-    empty string.  [sum1] is one -- an event family that is a sum is still
-    erased, and there is nothing to write where it would go. *)
-let ref_has_no_spelling r = Table.find_custom_opt r = Some ""
-
-(** Whether a global was skipped -- [Crane Extract Skip] records it as an
-    inline custom whose C++ text is empty.  Skipped globals are
-    infrastructure, and nothing of them survives into C++. *)
-let ref_is_skipped r = Table.is_inline_custom r && ref_has_no_spelling r
-
 (** Whether [r] has no C++ name to be written as.
 
     Two ways that happens, and they have to be asked together because both
@@ -885,9 +872,7 @@ let ref_has_no_cpp_name r =
     is_skip_module mp
     || match mp with MPdot (parent, _) -> mp_skipped parent | _ -> false
   in
-  match Table.find_custom_opt r with
-  | Some s -> String.equal s ""
-  | None -> mp_skipped (modpath_of_r r)
+  Table.has_no_spelling r || ((not (Option.has_some (Table.find_custom_opt r))) && mp_skipped (modpath_of_r r))
 
 (** Whether [ty] mentions anywhere a global with no C++ name.
 
@@ -920,7 +905,7 @@ let has_no_cpp_spelling (ty : Cpp_ir.Lowered.Type.t) =
     are infrastructure and are erased. *)
 let core_ret_is_skipped ty =
   match core_return_type ty with
-  | Core.Type.Global_app {head = rr; _} -> ref_is_skipped rr
+  | Core.Type.Global_app {head = rr; _} -> Table.has_no_spelling rr
   | _ -> false
 
 (** Whether a value of Core type [ty] is a typeclass instance.

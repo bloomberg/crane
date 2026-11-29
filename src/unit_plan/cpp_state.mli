@@ -64,9 +64,6 @@ val pp_parameters : Names.variable list -> Pp.t
     space when the list is non-empty. *)
 val pp_string_parameters : string list -> Pp.t
 
-(** Look up a custom type rendering for a global reference, if any. *)
-val find_type_custom_opt : Names.GlobRef.t -> (string list * string) option
-
 (** Reserved C++ keywords that identifiers must avoid. *)
 val keywords : Names.Id.Set.t
 

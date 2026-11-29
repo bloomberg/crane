@@ -89,14 +89,6 @@ let pp_parameters l = pp_boxed_tuple pp_tvar l ++ space_if (l <> [])
     space. *)
 let pp_string_parameters l = pp_boxed_tuple str l ++ space_if (l <> [])
 
-(** Helper to get custom type mapping with ids, returning option *)
-let find_type_custom_opt r =
-  if is_custom r then
-    (* Safe to call find_type_custom since is_custom returned true *)
-    Some (find_type_custom r)
-  else
-    None
-
 (** {2 C++ renaming issues.} *)
 
 (** Set of C++ keywords and reserved identifiers that must be avoided. *)

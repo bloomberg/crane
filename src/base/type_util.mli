@@ -457,16 +457,8 @@ val type_is_erased : Cpp_ir.Lowered.Type.t -> bool
 (** The final return type of a Core type. *)
 val core_return_type : 'p Core.Type.at -> 'p Core.Type.at
 
-(** Whether a global has no C++ spelling: whatever mapped it mapped it to the
-    empty string. *)
-val ref_has_no_spelling : Names.GlobRef.t -> bool
-
-(** Whether a global was skipped -- [Crane Extract Skip] records it as an
-    inline custom whose C++ text is empty. *)
-val ref_is_skipped : Names.GlobRef.t -> bool
-
 (** Whether a global has no C++ name to be written as: it is mapped to the
-    empty string ({!ref_has_no_spelling}), or, unmapped, it lives in a module
+    empty string ({!Table.has_no_spelling}), or, unmapped, it lives in a module
     [Crane Extract Skip Module] left out, so its would-be name is introduced
     nowhere. *)
 val ref_has_no_cpp_name : Names.GlobRef.t -> bool

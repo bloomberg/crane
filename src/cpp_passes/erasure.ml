@@ -2574,7 +2574,7 @@ let report_unspellable where (ty : ty) =
          match t with
          | Entity_application (r, _, _) when Base.Type_util.ref_has_no_cpp_name r ->
            let n = Pp.string_of_ppcmds (GlobRef.print r) in
-           if Base.Type_util.ref_has_no_spelling r then empty_custom := n :: !empty_custom
+           if Base.Table.has_no_spelling r then empty_custom := n :: !empty_custom
            else skipped_mod := n :: !skipped_mod;
            false
          | _ -> false )

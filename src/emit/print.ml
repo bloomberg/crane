@@ -516,7 +516,7 @@ let rec pp_cpp_type ?(lead = true) ctx par vl (t : ty) =
          for one written outside a declaration), and one mapped to nothing
          has no spelling to print: the [Apply] arm writes such a head's
          arguments, and anywhere else it is refused at the seam. *)
-      | Some "" ->
+      | Some _ when Base.Table.has_no_spelling r ->
         CErrors.anomaly Pp.(str "a type mapped to nothing reached the printer: " ++ GlobRef.print r)
       | Some _ ->
         CErrors.anomaly Pp.(str "a mapped type reached the printer uninstantiated: " ++ GlobRef.print r)

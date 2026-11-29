@@ -981,7 +981,7 @@ let instance_arg_is_erased ~lex core_arg =
        instance itself is, as [Monad_itree] is in both ITree modes.  Skipping
        the instance is how a mode says its carrier's operations are named by
        their mappings and not by a dictionary. *)
-    ref_returns_skipped r || ref_is_skipped r
+    ref_returns_skipped r || Base.Table.has_no_spelling r
   | Core.Expr.Bound_variable {index = i; _} -> (
     match Core.Lexenv.type_opt lex i with
     | Some ty -> core_ret_is_skipped ty

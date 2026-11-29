@@ -1105,6 +1105,10 @@ val check_typed_mapping_conflicts : unit -> unit
 (** Find custom extraction code if exists. *)
 val find_custom_opt : GlobRef.t -> string option
 
+(** Whether [r] has no C++ spelling: it is [Crane Extract Skip]ped, or the
+    ghost term of a [Crane Extract Void].  Its custom text is empty. *)
+val has_no_spelling : GlobRef.t -> bool
+
 (** Under [CRANE_CHECK_IR], once the customs the files write are planned
     ({!plan_written_customs}), that [r] is one of them: the header includes
     the imports of those only. *)
@@ -1129,8 +1133,6 @@ val reserved_global_cpp_names : string list
 (** Append [_] to struct names that collide with {!reserved_global_cpp_names}. *)
 val escape_reserved_struct_name : string -> string
 
-(** Find custom type extraction (imports and code). *)
-val find_type_custom : GlobRef.t -> string list * string
 
 (** Check if branch array has custom match extraction. *)
 val is_custom_match : 'p Core.Match.Branch.at array -> bool

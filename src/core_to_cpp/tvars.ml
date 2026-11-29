@@ -17,7 +17,7 @@ open Core_plan.Query
 
 module IntSet = Core_plan.Escape.IntSet
 
-(* [ref_is_skipped] and [core_ret_is_skipped] live in {!Base.Type_util}, which
+(* [core_ret_is_skipped] lives in {!Base.Type_util}, which
    {!Core_plan.Method_registry} also asks. *)
 
 (* {!Base.Type_util.core_type_is_instance} works the answer out; a caller with a

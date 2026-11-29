@@ -113,8 +113,8 @@ mapping may not also be skipped, or given a `Crane Extract Numeral` format;
 extraction refuses it:
 
 ```text
-Crane: Bead is mapped twice: by the typed mapping bead_mapping and by a
-legacy Crane Extract Numeral command. ...
+Crane: Bead is mapped twice: by the typed mapping bead_mapping and by
+Crane Extract Numeral. ...
 ```
 
 Because typed instances activate on `Import`, a bare

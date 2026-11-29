@@ -35,8 +35,8 @@ module IntSet = Core_plan.Escape.IntSet
     printer. *)
 let type_alias_rhs cx r vars ot =
   with_method_ns_for_locals cx @@ fun () ->
-  match Unit_plan.Cpp_state.find_type_custom_opt r with
-  | Some (_ids, s) -> (Some (External (s, []) : Cpp_ir.Lowered.Type.t), None)
+  match Base.Table.find_custom_opt r with
+  | Some s -> (Some (External (s, []) : Cpp_ir.Lowered.Type.t), None)
   | None -> (
     match ot with
     | None -> (None, None)

@@ -404,7 +404,19 @@ let freeze_types f =
    about a definition, so it is keyed by the canonical name: a reference
    through a module alias -- [NN.max] for [Module NN := BinNat.N] -- is
    [N.max] mapped. *)
-let customs = Summary.ref Core.Ref.Can.Map.empty ~name:"CraneExtrCustom"
+(** What a command other than a typed mapping records of a global. *)
+type custom =
+  | Monad_spelling of string  (** [Crane Extract Monad]: the monad's C++ spelling *)
+  | Skipped  (** [Crane Extract Skip]: nothing of it is written *)
+  | Void_ghost  (** the ghost term of a [Crane Extract Void]: nothing of it is written *)
+
+let customs : custom Core.Ref.Can.Map.t ref = Summary.ref Core.Ref.Can.Map.empty ~name:"CraneExtrCustom"
+
+(* A custom's replacement text: a skipped global's is empty, so a call to it
+   is its arguments ({!Cpp_ir.Foreign_template}). *)
+let custom_text = function Monad_spelling s -> s | Skipped | Void_ghost -> ""
+
+let custom_text_opt r = Option.map custom_text (Core.Ref.Can.Map.find_opt r !customs)
 
 (** A class declared as one method's type -- [Class MonadIter M := iter :
     forall R I, ...] -- whose dictionary is that method: such a class is kept
@@ -2945,38 +2957,32 @@ let () =
 
 let () = register_census "written_customs" (fun () -> Core.Ref.User.Set.cardinal (written_customs ()))
 
-(* Fires when a global already has a Crane extraction mapping and a *different*
-   one is registered on top of it -- almost always the symptom of importing two
-   overlapping [Mapping.*] modules (e.g. an int-backed and a GMP-backed flavor of
-   [Z]), where the last import silently wins.  Identical re-registration (the
-   same target reached through a transitive import) is not reported. *)
+(* The command that records a custom. *)
+let custom_command = function
+  | Monad_spelling _ -> "Crane Extract Monad"
+  | Skipped -> "Crane Extract Skip"
+  | Void_ghost -> "Crane Extract Void"
+
+(* Fires when a global already recorded by one command is recorded by a
+   different one: the later wins.  Identical re-registration (the same
+   command reached through a transitive import) is not reported. *)
 let warn_overlapping_mapping =
   CWarnings.create
     ~name:"crane-overlapping-mapping"
     ~category:CWarnings.CoreCategories.extraction
-    (fun (r, old_s, new_s) ->
-      let one_line s =
-        String.concat " " (String.split_on_char '\n' s)
-      in
-      let trunc s =
-        let s = one_line s in
-        if String.length s <= 50 then s else String.sub s 0 50 ^ "..."
-      in
-      strbrk "Crane: the extraction mapping for "
-      ++ safe_pr_global r
-      ++ strbrk " is being overridden (was \""
-      ++ str (trunc old_s)
-      ++ strbrk "\", now \""
-      ++ str (trunc new_s)
-      ++ strbrk "\"). The later mapping wins; this usually means two overlapping "
-      ++ strbrk "Mapping modules were imported together.")
+    (fun (r, old_c, new_c) ->
+      strbrk "Crane: " ++ safe_pr_global r ++ strbrk " is recorded by " ++ str (custom_command old_c)
+      ++ strbrk (match old_c, new_c with Monad_spelling _, Monad_spelling _ -> " with another spelling" | _ -> "")
+      ++ strbrk " and now by " ++ str (custom_command new_c) ++ strbrk "; the later wins.")
 
-let add_custom r ids s =
+let add_custom r c =
   (match Core.Ref.Can.Map.find_opt r !customs with
-  | Some (_old_ids, old_s) when not (String.equal old_s s) ->
-    warn_overlapping_mapping (r, old_s, s)
+  | Some old when old <> c -> warn_overlapping_mapping (r, old, c)
   | _ -> ());
-  customs := Core.Ref.Can.Map.add r (ids, s) !customs
+  customs := Core.Ref.Can.Map.add r c !customs
+
+let has_no_spelling r =
+  match Core.Ref.Can.Map.find_opt r !customs with Some (Skipped | Void_ghost) -> true | _ -> false
 
 (** Whether [r1] and [r2] are inductive types declared in the same mutual
     block ([tree] and [forest] of an [Inductive tree ... with forest ...]).
@@ -3107,7 +3113,7 @@ let inline_custom_text r =
   else
     match typed_custom_text r with
     | Some _ as t -> t
-    | None -> Option.map snd (Core.Ref.Can.Map.find_opt r !customs)
+    | None -> custom_text_opt r
 
 (* An operation mapping's call supplies one argument per retained runtime
    binder, whether its template names it or not (an [Ignore] argument is
@@ -3137,7 +3143,7 @@ let find_callback r = Core.Ref.User.Map.find r !callback_map
 let find_custom_opt r =
   match typed_custom_text r with
   | Some _ as t -> t
-  | None -> Option.map snd (Core.Ref.Can.Map.find_opt r !customs)
+  | None -> custom_text_opt r
 
 let find_custom r = match find_custom_opt r with Some s -> s | None -> raise Not_found
 
@@ -3213,10 +3219,6 @@ let reserved_global_cpp_names =
 let escape_reserved_struct_name s =
   if List.mem s reserved_global_cpp_names then s ^ "_" else s
 
-let find_type_custom r =
-  match typed_custom_text r with
-  | Some s -> ([], s)
-  | None -> Core.Ref.Can.Map.find r !customs
 
 (* A typed container's element box ([BoxedComponent]) and destructor drain
    ([DrainWith]). *)
@@ -3308,13 +3310,12 @@ let print_extraction_callback () =
 
 (* Registration of operations for rollback. *)
 
-let in_customs : GlobRef.t * string list * string -> obj =
+let in_customs : GlobRef.t * custom -> obj =
   declare_object
   @@ superglobal_object_nodischarge
        "Crane ML extractions"
-       ~cache:(fun (r, ids, s) -> add_custom r ids s)
-       ~subst:
-         (Some (fun (s, (r, ids, str)) -> (fst (subst_global s r), ids, str)))
+       ~cache:(fun (r, c) -> add_custom r c)
+       ~subst:(Some (fun (s, (r, c)) -> (fst (subst_global s r), c)))
 
 (* Grammar entries. *)
 
@@ -3679,7 +3680,7 @@ let extract_monad m b r s imports =
       imports;
     check_type_mapping_header mon s imports;
     Lib.add_leaf (monad_extraction (mon, bind, ret, s));
-    Lib.add_leaf (in_customs (mon, [], s))
+    Lib.add_leaf (in_customs (mon, Monad_spelling s))
   in
   match mon with
   | GlobRef.ConstRef _ | GlobRef.IndRef _ ->
@@ -3767,7 +3768,7 @@ let extract_void v g =
         ++ safe_pr_long_global void
         ++ str " is already defined as a void type" );
     Lib.add_leaf (in_void (void, ghost));
-    Lib.add_leaf (in_customs (ghost, [], ""));
+    Lib.add_leaf (in_customs (ghost, Void_ghost));
     Lib.add_leaf (inline_extraction (true, [void]))
   | _ -> error_constant ?loc:v.CAst.loc void
 
@@ -3782,7 +3783,7 @@ let extract_skip sk =
   check_inside_section ();
   let skip = Smartlocate.global_with_alias sk in
   Lib.add_leaf (in_skip skip);
-  Lib.add_leaf (in_customs (skip, [], ""));
+  Lib.add_leaf (in_customs (skip, Skipped));
   Lib.add_leaf (inline_extraction (true, [skip]))
 
 (* Module skip set - for skipping entire modules during extraction *)
@@ -3917,25 +3918,26 @@ let check_typed_mapping_conflicts () =
           ( str "Crane: " ++ Printer.pr_global head ++ str " is mapped twice:" ++ spc ()
           ++ str ("by the " ^ kind ^ " mapping") ++ spc ()
           ++ prlist_with_sep (fun () -> str "," ++ spc ()) Printer.pr_global instances
-          ++ spc () ++ strbrk ("and by a legacy " ^ command ^ " command.") ++ spc () ++ strbrk fix ))
+          ++ spc () ++ strbrk ("and by " ^ command ^ ".") ++ spc () ++ strbrk fix ))
   in
   List.iter
     (fun (head, instances) ->
       let refuse = refuse ~kind:"typed" head instances in
-      (* A monad's [Crane Extract Monad] spelling is a custom too; the typed
-         mapping of the monad's type answers before it. *)
-      if Core.Ref.Can.Map.mem head !customs && not (is_monad head) then
-        refuse "Crane Extract"
-          ~fix:"Remove one of them: a type mapped by a TypeMapping instance is not skipped."
-      else if Core.Ref.Can.Map.mem head !numeral_table then
-        refuse "Crane Extract Numeral"
-          ~fix:"Remove it: a typed type's literals are given by its TypeMapping's type_numerals.")
+      match Core.Ref.Can.Map.find_opt head !customs with
+      | Some ((Skipped | Void_ghost) as c) ->
+        refuse (custom_command c) ~fix:"Remove one of them: a type mapped by a TypeMapping instance is written."
+      | Some (Monad_spelling _) | None ->
+        if Core.Ref.Can.Map.mem head !numeral_table then
+          refuse "Crane Extract Numeral"
+            ~fix:"Remove it: a typed type's literals are given by its TypeMapping's type_numerals.")
     (Mapping_discovery.type_mapping_heads ());
   List.iter
     (fun (head, instances) ->
-      if Core.Ref.Can.Map.mem head !customs then
-        refuse ~kind:"operation" head instances "Crane Extract"
-          ~fix:"Remove one of them: an operation mapped by an OperationMapping instance is not skipped.")
+      Option.iter
+        (fun c ->
+          refuse ~kind:"operation" head instances (custom_command c)
+            ~fix:"Remove one of them: an operation mapped by an OperationMapping instance is written.")
+        (Core.Ref.Can.Map.find_opt head !customs))
     (Mapping_discovery.operation_mapping_heads ())
 
 (* A numeral format is documented as a numeric-literal formatting directive, but
@@ -4076,7 +4078,7 @@ let extract_skip_or_module q =
     (* Not a module, try as a global reference *)
     let skip = Smartlocate.global_with_alias q in
     Lib.add_leaf (in_skip skip);
-    Lib.add_leaf (in_customs (skip, [], ""));
+    Lib.add_leaf (in_customs (skip, Skipped));
     Lib.add_leaf (inline_extraction (true, [skip]))
 
 (** {2 Tables synchronization} *)

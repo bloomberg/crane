@@ -83,9 +83,9 @@ module Ir = struct
       match t with
       | In_namespace ((Names.GlobRef.IndRef _ as r), Entity_application (r', tys, _)) when Base.Common.globref_equal r r' ->
         List.iter ty tys
+      | Entity_application (r, tys, _) when Base.Table.has_no_spelling r -> List.iter ty tys
       | Entity_application (r, tys, _) -> (
         match Base.Table.inline_custom_text r with
-        | Some "" -> List.iter ty tys
         | Some _ -> CErrors.anomaly Pp.(str "a mapped type reached demands uninstantiated: " ++ Names.GlobRef.print r)
         | None ->
           global r;
