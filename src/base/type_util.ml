@@ -765,8 +765,8 @@ let rec map_types_in_ast (f : _ Core.Type.at -> _ Core.Type.at) = function
     Core.Expr.Boxed_value {value = map_types_in_ast f a; occurrence = mocc}
   | Core.Expr.Lambda_group_barrier {value = a; occurrence = mocc} ->
     Core.Expr.Lambda_group_barrier {value = map_types_in_ast f a; occurrence = mocc}
-  | Core.Expr.Type_lambda {binder; body; body_type; instantiation} ->
-    Core.Expr.Type_lambda {binder; body = map_types_in_ast f body; body_type = f body_type; instantiation}
+  | Core.Expr.Type_lambda {quantifier = q; body} ->
+    Core.Expr.Type_lambda {quantifier = {q with body = f q.body}; body = map_types_in_ast f body}
   | Core.Expr.Instantiate {value; type_argument; occurrence} ->
     Core.Expr.Instantiate {value = map_types_in_ast f value; type_argument = f type_argument; occurrence}
   | Core.Expr.Persistent_array {elements = arr; default = def} ->
@@ -811,6 +811,8 @@ let map_bound = Core_util.map_bound
 let shift_bound = Core_util.shift_bound
 let substitute_bound = Core_util.substitute_bound
 let open_forall = Core_util.open_forall
+let open_type_lambda = Core_util.open_type_lambda
+let free_bound = Core_util.free_bound
 let boxed_view = Core_util.boxed_view
 
 (** Replace every unnamed [Variable] with [Any] (for type erasure in indexed

@@ -158,18 +158,18 @@ and Type : sig
     | Skolem of Id.t
         (** The variable of an enclosing type abstraction
             ({!Core.Expr.Type_lambda}), by the name its generic lambda
-            declares: what a [Bound] reading such a variable becomes once
-            {!Core_passes.Skolemize} has named every abstraction's variable,
-            so that no reader past it needs to know which abstraction a type
-            is under. *)
+            declares: extraction names it where it makes the abstraction, so
+            no reader needs to know which abstraction a type is under, and
+            a metavariable made outside the abstraction is never solved to
+            it ({!Core.Meta}). *)
     | Bound of int
         (** A variable bound by a quantifier, by de Bruijn index: [Bound 1]
-            is the innermost enclosing binder, counting the {!Core.Type.Forall}
-            nodes of the type around it and then, for an annotation inside a
-            term, the {!Core.Expr.Type_lambda} nodes around the annotation.
-            Its own space: never a scheme [Variable], which a use's
-            instantiation substitutes, and never [Unknown], which unifies with
-            anything; reconstruction treats it as rigid. *)
+            is the innermost {!Core.Type.Forall} (or [Boxed_quantifier]) of
+            the same type around it.  Never free in an annotation: a type
+            abstraction's variable is a [Skolem].  Its own space: never a
+            scheme [Variable], which a use's instantiation substitutes, and
+            never [Unknown], which unifies with anything; reconstruction
+            treats it as rigid. *)
     | Erased of Erasure_reason.t  (** a type slot that was erased, and why *)
     | Unknown  (** a type inference gave up on *)
     | Axiom  (** a type left abstract by an axiom *)
@@ -185,7 +185,9 @@ and Quantifier : sig
       written, from the body as written there, and a substitution of the
       variables around it does not change it. *)
   type 'p t = {
-    binder : Binder_name.t;
+    binder : Id.t;
+        (** the variable's name: the template parameter C++ declares for it,
+            and a type abstraction's {!Core.Type.Skolem} *)
     body : 'p Type.at;
     instantiation : Instantiation.t;
   }
@@ -223,12 +225,16 @@ and Meta : sig
   type 'p t = private {
     id : int;
     mutable contents : 'p Type.at option;
+    scope : Id.t list;
+        (** the type abstractions' variables ({!Type.Skolem}) in scope
+            where the cell was made: the only ones its solution may read *)
     phase : 'p Phase.is_extracted;  (** what makes a frozen cell impossible *)
   }
 
-  (** [make id contents] is the cell [id] holding [contents]: only an
-      extracted one, so that a frozen type holds none. *)
-  val make : int -> Phase.extracted Type.at option -> Phase.extracted t
+  (** [make ~scope id contents] is the cell [id] holding [contents], made
+      under the type abstractions' variables [scope]: only an extracted
+      one, so that a frozen type holds none. *)
+  val make : scope:Id.t list -> int -> Phase.extracted Type.at option -> Phase.extracted t
 
   (** [set m t] solves [m] to [t]. *)
   val set : 'p t -> 'p Type.at -> unit
@@ -236,10 +242,11 @@ end = struct
   type 'p t = {
     id : int;
     mutable contents : 'p Type.at option;
+    scope : Id.t list;
     phase : 'p Phase.is_extracted;
   }
 
-  let make id contents = {id; contents; phase = Phase.Extracted}
+  let make ~scope id contents = {id; contents; scope; phase = Phase.Extracted}
   let set m t = m.contents <- Some t
 end
 
@@ -423,20 +430,21 @@ and Expr : sig
             stops between them.  There is no type gap here and nothing may be
             cast on account of it. *)
     | Type_lambda of {
-        binder : Binder_name.t;
+        quantifier : 'p Quantifier.t;
         body : 'p at;
-        body_type : 'p Type.at;
-        instantiation : Instantiation.t;
       }
-        (** [fun T => body], a term over a type binder at a
-            {!Core.Type.Forall} type: the generic lambda of a natural
-            transformation passed as a value.  [T] is read in the annotations
-            of [body] as [Type.Bound 1], and is rigid there.  [body_type] is
-            [body]'s type, reading [T] so too: the abstraction is at
-            [Forall {binder; body = body_type; instantiation}].
-            [instantiation] is the quantifier's the abstraction is checked
-            against, not one read off [body_type]: the consumer's, which the
-            producer has to agree with. *)
+        (** [fun T => body], a term over a type binder at the type
+            [Forall quantifier]: the generic lambda of a natural
+            transformation passed as a value.  Locally nameless: [T] is
+            [quantifier.binder], read in the annotations of [body] as
+            [Type.Skolem T], which is rigid there, while [quantifier.body]
+            reads it as [Type.Bound 1] like any quantifier's body does.  So a
+            [Bound] in an annotation is always bound by a [Forall] of that
+            same type, and a term moved under another abstraction keeps its
+            meaning.  No enclosing abstraction binds the same name.
+            [quantifier.instantiation] is the quantifier's the abstraction is
+            checked against, not one read off its body: the consumer's, which
+            the producer has to agree with. *)
     | Instantiate of {
         value : 'p at;
         type_argument : 'p Type.at;

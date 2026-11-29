@@ -413,12 +413,11 @@ let rec cpp_ir_of_core_type cx
   (* A type abstraction's variable, named: the generic lambda's template
      parameter of that name. *)
   | Core.Type.Skolem x -> Variable (Named x)
-  | Core.Type.Bound i -> (
-    match Lowering_state.quantified_variable cx i with
-    | Some x -> Variable (Named x)
-    | None ->
-      Base.Probe.violation "quantifier" Pp.(str "quantified variable " ++ int i ++ str " reached a C++ type unbound");
-      Obligation Opaque_type )
+  (* A quantified variable is read inside its quantifier, which is spelled
+     whole: one reaching here is free. *)
+  | Core.Type.Bound i ->
+    Base.Probe.violation "quantifier" Pp.(str "quantified variable " ++ int i ++ str " reached a C++ type unbound");
+    Obligation Opaque_type
 
 (** [resolves_to_any_type ty] — true if [ty] ultimately resolves to
     [std::any].  Handles direct [Tany], erased-type constants (aliases for

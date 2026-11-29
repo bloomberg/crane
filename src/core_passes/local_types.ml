@@ -38,7 +38,7 @@ let rec iter_annotations f = function
   | Core.Expr.Coerce {value = a; _}
   | Core.Expr.Boxed_value {value = a; _}
   | Core.Expr.Lambda_group_barrier {value = a; _} -> iter_annotations f a
-  | Core.Expr.Type_lambda {body = a; body_type = ty; _} ->
+  | Core.Expr.Type_lambda {body = a; quantifier = {body = ty; _}} ->
     f ty;
     iter_annotations f a
   | Core.Expr.Instantiate {value = a; type_argument = ty; _} ->

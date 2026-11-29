@@ -55,8 +55,14 @@ val reset_meta_count : unit -> unit
     numbers the run it checks goes on to make. *)
 val preserving_meta_supply : (unit -> 'a) -> 'a
 
-(** Create a fresh meta variable; once the program is frozen, an open
-    annotation instead. *)
+(** [under_skolem x f] runs [f] in the body of a type abstraction whose
+    variable is [x]: a metavariable made in [f] may be solved to a type
+    reading [x], one made outside may not. *)
+val under_skolem : Names.Id.t -> (unit -> 'a) -> 'a
+
+(** Create a fresh meta variable, scoped at the type abstractions
+    {!under_skolem} is in; once the program is frozen, an open annotation
+    instead. *)
 val new_meta : 'a -> Core.Type.extracted
 
 (** A fresh open annotation, at any phase: what {!new_meta} makes once the
@@ -407,8 +413,15 @@ val eq_core_type : 'p Core.Type.at -> 'q Core.Type.at -> bool
 
 val map_bound : (int -> int -> 'p Core.Type.at) -> 'p Core.Type.at -> 'p Core.Type.at
 val shift_bound : int -> 'p Core.Type.at -> 'p Core.Type.at
+
+(** The greatest de Bruijn index of a quantified variable free in a type
+    ([Bound i] under fewer than [i] of its quantifiers), as binders out from
+    the top of the type; [0] when none is. *)
+val free_bound : 'p Core.Type.at -> int
+
 val substitute_bound : 'p Core.Type.at -> 'p Core.Type.at -> 'p Core.Type.at
 val open_forall : 'p Core.Type.at -> 'p Core.Type.at -> 'p Core.Type.at option
+val open_type_lambda : 'p Core.Quantifier.t -> 'p Core.Type.at
 val boxed_view : 'p Core.Quantifier.t -> 'p Core.Type.at
 
 (** Check if a type is Core.Type.Erased. *)

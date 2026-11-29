@@ -9524,6 +9524,17 @@
   (deps rank2_deduced_morphism.t.exe)
   (action (run ./rank2_deduced_morphism.t.exe))))
 
+(subdir rank2_nested_abstraction
+ (rule
+  (targets rank2_nested_abstraction.t.exe)
+  (deps Rank2NestedAbstraction.vo rank2_nested_abstraction.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_nested_abstraction.t.exe rank2_nested_abstraction.t.cpp rank2_nested_abstraction.cpp)))
+ (rule
+  (alias runtest)
+  (deps rank2_nested_abstraction.t.exe)
+  (action (run ./rank2_nested_abstraction.t.exe))))
+
 (subdir rank3_handler
  (rule
   (targets rank3_handler.t.exe)

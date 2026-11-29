@@ -15,9 +15,10 @@
     match branch whose result type names an inductive: a construction, a
     numeral, or an inner match's branch it ends in names the same one (a
     simplification that moved the branch's value kept its old type
-    otherwise).  Checks that every quantified variable ({!Core.Type.Bound})
-    an annotation reads is bound: by a quantifier of its own type or a type
-    abstraction ({!Core.Expr.Type_lambda}) of the term around it.  A
+    otherwise).  Checks that every quantified variable an annotation reads is
+    bound: a {!Core.Type.Bound} by a quantifier of its own type, a
+    {!Core.Type.Skolem} by a type abstraction ({!Core.Expr.Type_lambda})
+    around it, which no abstraction inside binds again.  A
     violation is an extraction error naming the callee or
     the two types, and the invariant. *)
 val structure : 'p Core.Program.at -> unit

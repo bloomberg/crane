@@ -996,26 +996,20 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
       ~origin:(Ee {core_arity; returns_a_lambda; arity = List.length filtered_args})
       (Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated f) (Coerce.slot_of_expected expected_ty) )
 
-(** The type abstraction [fun T => body], [body] of type [body_type] (which
-    reads [T] as [Bound 1]), as a generic lambda whose template parameter is
-    [T]: [body], eta-expanded by {!Core_plan.Normalize.eta_expand} to a
-    parameter at each value arrow of [body_type], lowered as one lambda --
-    the grouping every instantiation calls it at -- with the tag
-    [std::type_identity<T>] as its first parameter where [instantiation] is
-    [Tagged], and with [T] deduced from its first parameter where it is
-    [Deduced]. *)
-let gen_type_lambda cx (slot : Slot.slot) env ~(binder : Core.Binder_name.t) ~(body : Core.Expr.t)
-    ~(body_type : Core.Type.t) ~(instantiation : Core.Instantiation.t) : Cpp_ir.Typed.t =
+(** The type abstraction [fun T => body] over [quantifier] ([T] its
+    binder, which [body] reads as [Skolem T]), as a generic lambda whose
+    template parameter is [T]: [body], eta-expanded by
+    {!Core_plan.Normalize.eta_expand} to a parameter at each value arrow of
+    the quantifier's body, lowered as one lambda -- the grouping every
+    instantiation calls it at -- with the tag [std::type_identity<T>] as its
+    first parameter where the instantiation is [Tagged], and with [T]
+    deduced from its first parameter where it is [Deduced]. *)
+let gen_type_lambda cx (slot : Slot.slot) env ~(quantifier : Core.Quantifier.frozen) ~(body : Core.Expr.t) :
+    Cpp_ir.Typed.t =
   let ret = slot.Slot.ret in
-  (* {!Core_passes.Skolemize} named it, and the body reads it so. *)
-  let x =
-    match binder with
-    | Core.Binder_name.Generated x | Core.Binder_name.Source x -> x
-    | Core.Binder_name.Anonymous -> Id.of_string "T"
-  in
-  let quantifier = Core.Type.Forall {binder; body = body_type; instantiation} in
+  let x = quantifier.binder and instantiation = quantifier.instantiation in
   with_quantified cx x @@ fun () ->
-  let opened = Option.get (Base.Type_util.open_forall (Core.Type.Skolem x) quantifier) in
+  let opened = Base.Type_util.open_type_lambda quantifier in
   let expected_ty = Types.cpp_ir_of_core_type cx env (get_current_type_vars cx) opened in
   let tag = (Cpp_ir.Build.type_tag (Cpp_ir.Build.named_variable x), None) in
   (* At the quantifier's body, as Core elaboration walked it
@@ -1084,5 +1078,5 @@ let gen_type_lambda cx (slot : Slot.slot) env ~(binder : Core.Binder_name.t) ~(b
       e
   in
   Cpp_ir.Typed.v
-    ~ty:(Cpp_ir.Value_type.Typed (Types.cpp_ir_of_core_type cx env (get_current_type_vars cx) quantifier))
+    ~ty:(Cpp_ir.Value_type.Typed (Types.cpp_ir_of_core_type cx env (get_current_type_vars cx) (Core.Type.Forall quantifier)))
     lambda

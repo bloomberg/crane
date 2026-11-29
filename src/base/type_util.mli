@@ -427,6 +427,16 @@ val substitute_bound : 'p Core.Type.at -> 'p Core.Type.at -> 'p Core.Type.at
     or [None] when [t] is no quantifier. *)
 val open_forall : 'p Core.Type.at -> 'p Core.Type.at -> 'p Core.Type.at option
 
+(** The body of a type abstraction over [q] ({!Core.Expr.Type_lambda}) as
+    its term body reads it: [q]'s body at the abstraction's variable,
+    [Skolem q.binder]. *)
+val open_type_lambda : 'p Core.Quantifier.t -> 'p Core.Type.at
+
+(** The greatest de Bruijn index of a quantified variable free in a type
+    ([Bound i] under fewer than [i] of its quantifiers), as binders out from
+    its top; [0] when none is. *)
+val free_bound : 'p Core.Type.at -> int
+
 (** [boxed_view q] is what the boxed quantifier [Boxed_quantifier q] stands
     for: the arrow from the erased slot a type argument takes to [q]'s body
     at the box, [Unknown]. *)

@@ -352,8 +352,7 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
     typed_form @@ Application.gen_instantiated cx slot env ~value ~type_argument args
   | Core.Expr.Apply {callee = f; arguments = args} ->
     typed_form @@ Application.gen_application cx slot env f args
-  | Core.Expr.Type_lambda {binder; body; body_type; instantiation} ->
-    typed_form @@ Lambda.gen_type_lambda cx slot env ~binder ~body ~body_type ~instantiation
+  | Core.Expr.Type_lambda {quantifier; body} -> typed_form @@ Lambda.gen_type_lambda cx slot env ~quantifier ~body
   | Core.Expr.Instantiate {value; type_argument; _} ->
     typed_form @@ Application.gen_instantiated cx slot env ~value ~type_argument []
   | Core.Expr.Lambda _ as a ->

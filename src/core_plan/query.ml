@@ -214,7 +214,7 @@ let rec infer_core_body_type (a : Core.Expr.t) : Core.Type.t option =
   | Core.Expr.Lambda {parameter_type = ty; body; _} ->
     Option.map (fun rty -> Core.Type.Arrow {parameter = ty; result = rty}) (infer_core_body_type body)
   | Core.Expr.Global {callee = r; _} -> find_type_opt r
-  | Core.Expr.Type_lambda {binder; body_type; instantiation; _} -> Some (Core.Type.Forall {binder; body = body_type; instantiation})
+  | Core.Expr.Type_lambda {quantifier; _} -> Some (Core.Type.Forall quantifier)
   | Core.Expr.Instantiate {value; type_argument; _} ->
     Option.bind (infer_core_body_type value) (open_forall type_argument)
   | Core.Expr.Coerce {value = e; _}

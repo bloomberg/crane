@@ -546,11 +546,10 @@ let region cx ~ret body =
       walk (parameters ~body ids scope) body
     (* A type abstraction's lambda is written against the abstraction's body
        type ({!Lambda.gen_type_lambda}). *)
-    | Core.Expr.Type_lambda {binder; body = Core.Expr.Lambda _ as e; body_type; instantiation} ->
+    | Core.Expr.Type_lambda {quantifier; body = Core.Expr.Lambda _ as e} ->
       let ids, body = Base.Core_util.collect_lams e in
-      let x = Base.Core_util.id_of_binder_name binder in
-      let opened = Base.Type_util.open_forall (Core.Type.Skolem x) (Core.Type.Forall {binder; body = body_type; instantiation}) in
-      let slot_ty = try Option.map (Types.cpp_of_core cx (Base.Common.empty_env ())) opened with _ -> None in
+      let opened = Base.Type_util.open_type_lambda quantifier in
+      let slot_ty = try Some (Types.cpp_of_core cx (Base.Common.empty_env ()) opened) with _ -> None in
       walk (parameters ?slot_ty ~body ids scope) body
     (* A fixpoint with type variables of its own is lifted to a function of
        its own ({!Stmts.gen_stmts}), its parameters bound at the

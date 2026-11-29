@@ -296,9 +296,9 @@ type lexical = {
      instead of [std::any].  See {!Rank2}. *)
   rank2_carrier : Id.t option;
   (** The template parameters of the generic lambdas being generated around
-     the point being generated, innermost first: the one a
-     {!Core.Type.Bound}[ i] names is the [i]th.  Lexical: a type
-     abstraction's variable is in scope in its body. *)
+     the point being generated, innermost first: the
+     {!Core.Type.Skolem}s in scope.  Lexical: a type abstraction's variable
+     is in scope in its body. *)
   quantified : Id.t list;
   (** The local fixpoints, by occurrence, whose members are being generated
      as helpers lifted out of that body, around the point being generated:
@@ -807,10 +807,6 @@ let with_quantified cx (x : Id.t) (f : unit -> 'a) : 'a =
     (fun q -> set_lexical cx (fun l -> { l with quantified = q }))
     (x :: cx.ctx.lexical.quantified)
     f
-
-(** The template parameter the quantified variable {!Core.Type.Bound}[ i]
-    is, if a generic lambda being generated binds it. *)
-let quantified_variable cx i = List.nth_opt cx.ctx.lexical.quantified (i - 1)
 
 (** [with_itree_mode m f] runs [f] extracting itree-typed terms in mode [m].
     The mode is a property of the declaration being generated, so it has to be

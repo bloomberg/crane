@@ -161,13 +161,26 @@ let preserving_meta_supply f =
       pending_opens := opens )
     f
 
-(** Creates a fresh type metavariable for unification.  Once the program is
-    frozen nothing can solve one, so what is made instead is the open
-    annotation an unsolved metavariable becomes ({!Core.Type.Open}). *)
+(** The variables of the type abstractions ({!Core.Expr.Type_lambda})
+    reconstruction is under, innermost first: those a metavariable made now
+    may be solved to read ({!Core.Type.Skolem}). *)
+let skolem_scope : Id.t list ref = ref []
+
+(** [under_skolem x f] runs [f] in the body of a type abstraction whose
+    variable is [x] ({!skolem_scope}). *)
+let under_skolem x f =
+  let saved = !skolem_scope in
+  skolem_scope := x :: saved;
+  Fun.protect ~finally:(fun () -> skolem_scope := saved) f
+
+(** Creates a fresh type metavariable for unification, scoped at
+    {!skolem_scope}.  Once the program is frozen nothing can solve one, so
+    what is made instead is the open annotation an unsolved metavariable
+    becomes ({!Core.Type.Open}). *)
 let new_meta _ : Core.Type.extracted =
   incr meta_count;
   if Core.Extracted.Meta.is_frozen () then Core.Type.Open (Core.Open.fresh !meta_count)
-  else Core.Type.Meta (Core.Extracted.Meta.fresh !meta_count)
+  else Core.Type.Meta (Core.Extracted.Meta.fresh ~scope:!skolem_scope !meta_count)
 
 (** A fresh open annotation, which a type of any phase may hold: what
     {!new_meta} makes once the program is frozen. *)
@@ -179,7 +192,7 @@ let new_open () =
 let new_meta_like (m : 'p Core.Extracted.Meta.cell) : 'p Core.Type.at =
   incr meta_count;
   if Core.Extracted.Meta.is_frozen () then Core.Type.Open (Core.Open.fresh !meta_count)
-  else Core.Type.Meta (Core.Extracted.Meta.fresh_like m !meta_count)
+  else Core.Type.Meta (Core.Extracted.Meta.fresh_like m ~scope:!skolem_scope !meta_count)
 
 (** Structural equality on Core types, of any two phases. *)
 let rec eq_core_type : 'p 'q. 'p Core.Type.at -> 'q Core.Type.at -> bool =
@@ -523,6 +536,19 @@ let map_bound (f : int -> int -> 'p Core.Type.at) (t : 'p Core.Type.at) : 'p Cor
   in
   go 0 t
 
+(** The greatest de Bruijn index of a quantified variable free in [t], [0]
+    when none is: a [Bound i] under [k] quantifiers of [t] is free when
+    [i > k], and reaches [i - k] binders out. *)
+let free_bound t =
+  let deepest = ref 0 in
+  ignore
+    (map_bound
+       (fun k i ->
+         deepest := max !deepest (i - k);
+         Core.Type.Bound i )
+       t );
+  !deepest
+
 (** [shift_bound d t] is [t] with each quantified variable free in it moved
     [d] binders further out: what [t] becomes under [d] more quantifiers. *)
 let shift_bound d t =
@@ -536,6 +562,11 @@ let substitute_bound u body =
     (fun k i ->
       if Int.equal i (k + 1) then shift_bound k u else Core.Type.Bound (if i > k + 1 then i - 1 else i) )
     body
+
+(** The body of a type abstraction over [q] ({!Core.Expr.Type_lambda}) as
+    its term body reads it: [q]'s body at the abstraction's variable,
+    [Skolem q.binder]. *)
+let open_type_lambda (q : 'p Core.Quantifier.t) = substitute_bound (Core.Type.Skolem q.binder) q.body
 
 (** [open_forall u t] is the body of the quantifier [t] instantiated at [u],
     or [None] when [t] is no quantifier. *)
@@ -583,6 +614,14 @@ let function_abbrevs = ref {body = (fun _ -> None)}
 
 let set_function_abbrevs f = function_abbrevs := f
 
+(** Whether solving [m] to [t] lets a variable escape its binder: [t] reads
+    a quantified variable free -- bound by a quantifier the unification is
+    inside, not by one of [t] -- or a type abstraction's variable that was
+    not in scope where [m] was made. *)
+let escapes (m : _ Core.Extracted.Meta.cell) t =
+  free_bound t > 0
+  || exists_core_type (function Core.Type.Skolem x -> not (List.exists (Id.equal x) m.scope) | _ -> false) t
+
 let rec mgu : type p. p Core.Type.at * p Core.Type.at -> unit = function
   | Core.Type.Meta (m : _ Core.Extracted.Meta.cell), Core.Type.Meta (m' : _ Core.Extracted.Meta.cell)
     when Int.equal m.id m'.id ->
@@ -590,7 +629,7 @@ let rec mgu : type p. p Core.Type.at * p Core.Type.at -> unit = function
   | Core.Type.Meta m, t | t, Core.Type.Meta (m : _ Core.Extracted.Meta.cell) ->
     ( match m.contents with
     | Some u -> mgu (u, t)
-    | None when type_occurs m.id t -> raise Impossible
+    | None when type_occurs m.id t || escapes m t -> raise Impossible
     | None ->
       Core.Extracted.Meta.solve m t;
       discharge_pending_applications () )
@@ -1304,7 +1343,8 @@ let rec eq_core_ast t1 t2 =
       | Core.Expr.Boxed_value {value = t2; _}
       | Core.Expr.Lambda_group_barrier {value = t2; _} ) ) ->
     eq_core_ast t1 t2
-  | Core.Expr.Type_lambda {body = t1; _}, Core.Expr.Type_lambda {body = t2; _} -> eq_core_ast t1 t2
+  | Core.Expr.Type_lambda {quantifier = q1; body = t1}, Core.Expr.Type_lambda {quantifier = q2; body = t2} ->
+    eq_core_type (Core.Type.Forall q1) (Core.Type.Forall q2) && eq_core_ast t1 t2
   | ( Core.Expr.Instantiate {value = t1; type_argument = ty1; _},
       Core.Expr.Instantiate {value = t2; type_argument = ty2; _} ) ->
     eq_core_ast t1 t2 && eq_core_type ty1 ty2
@@ -1424,7 +1464,7 @@ let ast_map f = function
   | Core.Expr.Boxed_value {value = a; occurrence = mocc} -> Core.Expr.Boxed_value {value = f a; occurrence = mocc}
   | Core.Expr.Lambda_group_barrier {value = a; occurrence = mocc} ->
     Core.Expr.Lambda_group_barrier {value = f a; occurrence = mocc}
-  | Core.Expr.Type_lambda {binder; body; body_type; instantiation} -> Core.Expr.Type_lambda {binder; body = f body; body_type; instantiation}
+  | Core.Expr.Type_lambda {quantifier; body} -> Core.Expr.Type_lambda {quantifier; body = f body}
   | Core.Expr.Instantiate {value; type_argument; occurrence} ->
     Core.Expr.Instantiate {value = f value; type_argument; occurrence}
   | Core.Expr.Persistent_array {elements = t; default = def} ->
@@ -1476,8 +1516,8 @@ let rec ast_map_types f = function
     Core.Expr.Boxed_value {value = ast_map_types f a; occurrence = mocc}
   | Core.Expr.Lambda_group_barrier {value = a; occurrence = mocc} ->
     Core.Expr.Lambda_group_barrier {value = ast_map_types f a; occurrence = mocc}
-  | Core.Expr.Type_lambda {binder; body; body_type; instantiation} ->
-    Core.Expr.Type_lambda {binder; body = ast_map_types f body; body_type = f body_type; instantiation}
+  | Core.Expr.Type_lambda {quantifier = q; body} ->
+    Core.Expr.Type_lambda {quantifier = {q with body = f q.body}; body = ast_map_types f body}
   | Core.Expr.Instantiate {value; type_argument; occurrence} ->
     Core.Expr.Instantiate {value = ast_map_types f value; type_argument = f type_argument; occurrence}
   | Core.Expr.Persistent_array {elements = t; default = def} ->
@@ -1757,7 +1797,7 @@ let ast_map_lift f n = function
   | Core.Expr.Boxed_value {value = a; occurrence = mocc} -> Core.Expr.Boxed_value {value = f n a; occurrence = mocc}
   | Core.Expr.Lambda_group_barrier {value = a; occurrence = mocc} ->
     Core.Expr.Lambda_group_barrier {value = f n a; occurrence = mocc}
-  | Core.Expr.Type_lambda {binder; body; body_type; instantiation} -> Core.Expr.Type_lambda {binder; body = f n body; body_type; instantiation}
+  | Core.Expr.Type_lambda {quantifier; body} -> Core.Expr.Type_lambda {quantifier; body = f n body}
   | Core.Expr.Instantiate {value; type_argument; occurrence} ->
     Core.Expr.Instantiate {value = f n value; type_argument; occurrence}
   | Core.Expr.Persistent_array {elements = t; default = def} ->
@@ -1921,9 +1961,9 @@ let dump_unused_vars a =
     | Core.Expr.Lambda_group_barrier {value = b; occurrence = mocc} ->
       let b' = ren env b in
       if b' == b then a else Core.Expr.Lambda_group_barrier {value = b'; occurrence = mocc}
-    | Core.Expr.Type_lambda {binder; body = b; body_type; instantiation} ->
+    | Core.Expr.Type_lambda {quantifier; body = b} ->
       let b' = ren env b in
-      if b' == b then a else Core.Expr.Type_lambda {binder; body = b'; body_type; instantiation}
+      if b' == b then a else Core.Expr.Type_lambda {quantifier; body = b'}
     | Core.Expr.Instantiate {value = b; type_argument; occurrence} ->
       let b' = ren env b in
       if b' == b then a else Core.Expr.Instantiate {value = b'; type_argument; occurrence}

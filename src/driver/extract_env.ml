@@ -1394,7 +1394,6 @@ let normalize_passes cx : Core_passes.Phase.normalizing Base.Pipeline_trace.pass
   Base.Pipeline_trace.
     [ pass "eta_expand" (rewriting Core_plan.Normalize.eta_expand);
       pass "let_lambdas" (rewriting Core_plan.Normalize.let_lambdas);
-      pass "skolemize" (rewriting Core_passes.Skolemize.structure);
       pass "spines" (rewriting Core_passes.Spines.structure);
       pass "normalize" (Core_plan.Normalize.structure lowering);
       effect_ "canonical" (fun (p : Core_passes.Phase.normalizing) -> Core_passes.Spines.check p.structure) ]

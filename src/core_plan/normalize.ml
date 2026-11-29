@@ -490,8 +490,9 @@ let rec eta_local_fixpoints e =
    the grouping every instantiation of it calls ({!Core.Instantiation}). *)
 and eta_type_lambdas e =
   match Base.Core_util.ast_map eta_type_lambdas e with
-  | Core.Expr.Type_lambda {binder; body; body_type; instantiation} ->
-    Core.Expr.Type_lambda {binder; body = typed_by body_type (eta_body body_type body); body_type; instantiation}
+  | Core.Expr.Type_lambda {quantifier; body} ->
+    let opened = Base.Type_util.open_type_lambda quantifier in
+    Core.Expr.Type_lambda {quantifier; body = typed_by opened (eta_body opened body)}
   | e -> e
 
 (* [b]'s leading lambdas, each binder inference left open typed at the

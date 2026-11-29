@@ -117,7 +117,7 @@ let rec type_ w = function
   | Type.String -> tag w "Type.String"
 
 and quantifier w {Quantifier.binder; body; instantiation} =
-  binder_name w binder; type_ w body; instantiation_ w instantiation
+  id w binder; type_ w body; instantiation_ w instantiation
 
 and expr w = function
   | Expr.Bound_variable {index = i; _} -> tag w "Expr.Bound_variable"; int w i
@@ -141,8 +141,7 @@ and expr w = function
     tag w "Expr.Coerce"; type_ w from; type_ w into; expr w a
   | Expr.Boxed_value {value = a; _} -> tag w "Expr.Boxed_value"; expr w a
   | Expr.Lambda_group_barrier {value = a; _} -> tag w "Expr.Lambda_group_barrier"; expr w a
-  | Expr.Type_lambda {binder; body; body_type; instantiation} ->
-    tag w "Expr.Type_lambda"; binder_name w binder; expr w body; type_ w body_type; instantiation_ w instantiation
+  | Expr.Type_lambda {quantifier = q; body} -> tag w "Expr.Type_lambda"; quantifier w q; expr w body
   | Expr.Instantiate {value; type_argument; _} -> tag w "Expr.Instantiate"; expr w value; type_ w type_argument
   | Expr.UInt63 n -> tag w "Expr.UInt63"; str w (Uint63.to_string n)
   | Expr.Float64 f -> tag w "Expr.Float64"; str w (Float64.to_hex_string f)

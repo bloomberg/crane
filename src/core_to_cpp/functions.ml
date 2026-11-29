@@ -549,8 +549,7 @@ end
     the generic lambda takes ({!Lambda.gen_type_lambda}). *)
 let polymorphic_producer cx env (ty : Core.Type.t) : Polymorphic_producer.t option =
   match Base.Core_util.core_resolve ty with
-  | Core.Type.Forall {binder; instantiation; _} as q -> (
-    let x = match binder with Core.Binder_name.Source x | Core.Binder_name.Generated x -> x | Anonymous -> Id.of_string "T" in
+  | Core.Type.Forall {binder = x; instantiation; _} as q -> (
     let cpp t = Types.cpp_ir_of_core_type cx env (get_current_type_vars cx) t in
     let variable : head_type = Cpp_ir.Build.named_variable x in
     match cpp (Option.get (Base.Type_util.open_forall (Core.Type.Skolem x) q)) with

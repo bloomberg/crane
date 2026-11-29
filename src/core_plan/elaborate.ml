@@ -671,12 +671,8 @@ let rec walk w ?(position = no_position) lex e =
     Array.iter (go (push Core.Lexenv.Value fs lex)) defs
   (* A type abstraction's body is generated at the quantifier's body,
      its variable named as the generic lambda names it. *)
-  | Core.Expr.Type_lambda {binder; body = e; body_type; instantiation} ->
-    let opened =
-      Base.Type_util.open_forall
-        (Core.Type.Skolem (Base.Core_util.id_of_binder_name binder))
-        (Core.Type.Forall {binder; body = body_type; instantiation})
-    in
+  | Core.Expr.Type_lambda {quantifier; body = e} ->
+    let opened = Some (Base.Type_util.open_type_lambda quantifier) in
     go ~position:{expected = opened; stated = opened} lex e
   | Core.Expr.Coerce {value = e; _}
   | Core.Expr.Boxed_value {value = e; _}

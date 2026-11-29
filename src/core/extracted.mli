@@ -23,6 +23,9 @@ module Meta : sig
   type 'p cell = 'p Grammar.Meta.t = private {
     id : int;
     mutable contents : 'p Type.at option;
+    scope : Names.Id.t list;
+        (** the type abstractions' variables in scope where it was made, the
+            only ones its solution may read *)
     phase : 'p Phase.is_extracted;  (** what makes a frozen cell impossible *)
   }
 
@@ -30,13 +33,14 @@ module Meta : sig
       [_ cell] value is evidence that its phase is [Phase.extracted]. *)
   type t = Phase.extracted cell
 
-  (** An unsolved cell numbered [id]. *)
-  val fresh : int -> t
+  (** An unsolved cell numbered [id], made under the type abstractions'
+      variables [scope]. *)
+  val fresh : scope:Names.Id.t list -> int -> t
 
   (** [fresh_like m id] is an unsolved cell numbered [id] of [m]'s phase:
       a cell exists only at [Phase.extracted], so a reader of a type of any
       phase that meets one may make another for the same type. *)
-  val fresh_like : 'p cell -> int -> 'p cell
+  val fresh_like : 'p cell -> scope:Names.Id.t list -> int -> 'p cell
 
   (** [cast m t] is the extracted type [t] at [m]'s phase, which is
       [Phase.extracted] since [m] exists. *)

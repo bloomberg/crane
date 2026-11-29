@@ -67,8 +67,8 @@ let rec expr : ('p Type.at -> 'q Type.at) -> 'p Expr.at -> 'q Expr.at =
   | Expr.Boxed_value {value = a; occurrence = mocc} -> Expr.Boxed_value {value = expr f a; occurrence = mocc}
   | Expr.Lambda_group_barrier {value = a; occurrence = mocc} ->
     Expr.Lambda_group_barrier {value = expr f a; occurrence = mocc}
-  | Expr.Type_lambda {binder; body; body_type; instantiation} ->
-    Expr.Type_lambda {binder; body = expr f body; body_type = f body_type; instantiation}
+  | Expr.Type_lambda {quantifier = q; body} ->
+    Expr.Type_lambda {quantifier = {q with body = f q.body}; body = expr f body}
   | Expr.Instantiate {value; type_argument; occurrence} ->
     Expr.Instantiate {value = expr f value; type_argument = f type_argument; occurrence}
   | Expr.Persistent_array {elements = t; default = def} ->

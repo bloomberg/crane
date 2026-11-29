@@ -98,19 +98,6 @@ let check_branch_types (branches : _ Core.Match.Branch.at array) =
           (returned_heads b.body) )
     branches
 
-(* The greatest de Bruijn index of a quantified variable free in [t], [0]
-   when none is: a [Bound i] under [k] quantifiers of [t] is free when
-   [i > k], and reaches [i - k] binders out. *)
-let free_bound t =
-  let deepest = ref 0 in
-  ignore
-    (Base.Type_util.map_bound
-       (fun k i ->
-         deepest := max !deepest (i - k);
-         Core.Type.Bound i )
-       t );
-  !deepest
-
 (* The types node [e] annotates itself with, not those of its subterms. *)
 let own_annotations : 'p Core.Expr.at -> 'p Core.Type.at list = function
   | Core.Expr.Lambda {parameter_type = t; _} | Core.Expr.Let {binder_type = t; _} -> [t]
@@ -129,36 +116,47 @@ let own_annotations : 'p Core.Expr.at -> 'p Core.Type.at list = function
   | Core.Expr.Coerce {source_type = a; target_type = b; _} -> [a; b]
   | _ -> []
 
-(* Every quantified variable is bound: a [Bound i] in an annotation is under
-   [i] binders, counting the quantifiers of its own type and then the type
-   abstractions of the term around the annotation.  A declaration's type is
-   under none. *)
+(* Every quantified variable an annotation reads is bound: a [Bound] by a
+   quantifier of its own type, a [Skolem] by a type abstraction around the
+   annotation ([scope], innermost first), which no abstraction inside it
+   binds again.  A declaration's type is under none. *)
 let check_quantifier_scope struc =
-  let check d t =
-    let i = free_bound t in
-    if i > d then
+  let check scope t =
+    if Base.Type_util.free_bound t > 0 then
       Base.Probe.violation "quantifier scope"
-        Pp.(str "the annotation " ++ str (Base.Core_util.debug_core_type t) ++ str " reads quantified variable "
-            ++ int i ++ str " under " ++ int d ++ str " binders")
+        Pp.(str "the annotation " ++ str (Base.Core_util.debug_core_type t) ++ str " reads a quantified variable free");
+    ignore
+      (Base.Core_util.exists_core_type
+         (function
+           | Core.Type.Skolem x when not (List.exists (Id.equal x) scope) ->
+             Base.Probe.violation "quantifier scope"
+               Pp.(str "the annotation " ++ str (Base.Core_util.debug_core_type t) ++ str " reads the type variable "
+                   ++ Id.print x ++ str " outside its abstraction");
+             false
+           | _ -> false)
+         t )
   in
-  let rec walk d e =
-    List.iter (check d) (own_annotations e);
+  let rec walk scope e =
+    List.iter (check scope) (own_annotations e);
     match e with
-    | Core.Expr.Type_lambda {body; body_type; _} ->
-      check (d + 1) body_type;
-      walk (d + 1) body
-    | _ -> Base.Core_util.ast_iter (walk d) e
+    | Core.Expr.Type_lambda {quantifier = q; body} ->
+      if List.exists (Id.equal q.binder) scope then
+        Base.Probe.violation "quantifier scope"
+          Pp.(str "a type abstraction binds " ++ Id.print q.binder ++ str " inside one binding it already");
+      check scope (Core.Type.Forall q);
+      walk (q.binder :: scope) body
+    | _ -> Base.Core_util.ast_iter (walk scope) e
   in
   Modutil.struct_iter
     (fun decl ->
       match decl with
       | Core.Decl.Inductive _ -> ()
-      | Core.Decl.Type_alias {body; _} -> check 0 body
+      | Core.Decl.Type_alias {body; _} -> check [] body
       | Core.Decl.Value _ | Core.Decl.Recursive_group _ ->
         List.iter
           (fun (fd : _ Core.Recursion.Definition.at) ->
-            check 0 fd.type_;
-            walk 0 fd.body )
+            check [] fd.type_;
+            walk [] fd.body )
           (Base.Core_util.term_defs decl) )
     (fun _ -> ())
     (fun _ -> ())

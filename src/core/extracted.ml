@@ -5,21 +5,22 @@ module Meta = struct
   type 'p cell = 'p Grammar.Meta.t = private {
     id : int;
     mutable contents : 'p Type.at option;
+    scope : Names.Id.t list;
     phase : 'p Phase.is_extracted;
   }
 
   type t = Phase.extracted cell
 
-  let fresh id = Grammar.Meta.make id None
+  let fresh ~scope id = Grammar.Meta.make ~scope id None
 
-  let fresh_like (type p) (m : p cell) id : p cell =
+  let fresh_like (type p) (m : p cell) ~scope id : p cell =
     match m.phase with
-    | Phase.Extracted -> fresh id
+    | Phase.Extracted -> fresh ~scope id
 
   let cast (type p) (m : p cell) (t : Type.extracted) : p Type.at =
     match m.phase with
     | Phase.Extracted -> t
-  let solved id t = Grammar.Meta.make id (Some t)
+  let solved id t = Grammar.Meta.make ~scope:[] id (Some t)
   let frozen = ref false
 
   let solve m t =

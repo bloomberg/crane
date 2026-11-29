@@ -112,7 +112,7 @@ let rec core_type_of cx (e : Core.Expr.t) : Core.Type.t option =
     Option.bind (Lowering_state.get_env_type_opt cx index)
       (Base.Type_util.strip_arrows_n (Base.Type_util.count_real_core_args arguments))
   | Boxed_value {value; _} | Lambda_group_barrier {value; _} -> core_type_of cx value
-  | Type_lambda {binder; body_type; instantiation; _} -> Some (Core.Type.Forall {binder; body = body_type; instantiation})
+  | Type_lambda {quantifier; _} -> Some (Core.Type.Forall quantifier)
   | Instantiate {value; type_argument; _} ->
     Option.bind (core_type_of cx value) (Base.Type_util.open_forall type_argument)
   | Apply {callee = Global use; arguments}

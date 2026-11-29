@@ -415,9 +415,13 @@ module Db = struct
             as [Core.Type.Unknown] *)
     | Variable of int  (** the declaration's scheme variable of this number *)
     | Quantified
-        (** a type binder of a {!Core.Type.Forall} (or a
-            {!Core.Expr.Type_lambda}) around the read: read as the
-            {!Core.Type.Bound} counting such binders out to it *)
+        (** a type binder of a {!Core.Type.Forall} of the type being
+            extracted: read as the {!Core.Type.Bound} counting such binders
+            out to it *)
+    | Abstraction of Id.t
+        (** the type binder of a {!Core.Expr.Type_lambda} around the term
+            the type annotates: read as the {!Core.Type.Skolem} of that
+            name *)
 
   (** A context, innermost binder first. *)
   type t = entry list
@@ -429,7 +433,7 @@ module Db = struct
   let variable db n =
     match List.nth_opt db (n - 1) with
     | Some (Variable i) -> Some i
-    | Some (Opaque | Quantified) | None -> None
+    | Some (Opaque | Quantified | Abstraction _) | None -> None
 end
 
 (** {2 From a type signature toward a type variable context (db)} *)
@@ -454,16 +458,44 @@ let rec returns_type_sort c =
   | _ -> false
 
 (** The binders of the Rocq context that are type abstractions
-    ({!Core.Expr.Type_lambda}), by de Bruijn level: their variable is
-    quantified, read as [Bound], not a variable of the definition's scheme. *)
-let type_lambda_levels = ref Int.Set.empty
+    ({!Core.Expr.Type_lambda}), by de Bruijn level, to the name each
+    abstraction's variable is read as ([Skolem]): no variable of the
+    definition's scheme. *)
+let type_lambda_levels = ref Int.Map.empty
 
-(** [under_type_lambda env f] runs [f] with the innermost binder of [env] a
-    type abstraction's ({!type_lambda_levels}). *)
-let under_type_lambda env f =
+(** Whether [s] is spelled as a positional template parameter, which the
+    enclosing declaration may declare: a capital and digits ([T1], [F0]). *)
+let positional s =
+  String.length s >= 2
+  && s.[0] >= 'A'
+  && s.[0] <= 'Z'
+  && String.for_all (fun c -> c >= '0' && c <= '9') (String.sub s 1 (String.length s - 1))
+
+(** The name the variable of a type abstraction over the Rocq binder [n]
+    takes ({!Core.Type.Skolem}): the source name where C++ can declare it as
+    a template parameter of its own, [T] otherwise, made distinct from every
+    abstraction's around it. *)
+let abstraction_name n =
+  let base =
+    match n with
+    | Name.Name id ->
+      let s = Base.Common.modular_rename id in
+      if s = "" || s.[0] = '_' || positional s then "T" else s
+    | Name.Anonymous -> "T"
+  in
+  let outer = Int.Map.bindings !type_lambda_levels |> List.map snd in
+  let rec fresh k =
+    let x = Id.of_string (if k = 0 then base else base ^ "_" ^ string_of_int k) in
+    if List.exists (Id.equal x) outer then fresh (k + 1) else x
+  in
+  fresh 0
+
+(** [under_type_lambda env x f] runs [f] with the innermost binder of [env]
+    the type abstraction whose variable is [x] ({!type_lambda_levels}). *)
+let under_type_lambda env x f =
   let saved = !type_lambda_levels in
-  type_lambda_levels := Int.Set.add (Environ.nb_rel env) saved;
-  Fun.protect ~finally:(fun () -> type_lambda_levels := saved) f
+  type_lambda_levels := Int.Map.add (Environ.nb_rel env) x saved;
+  Fun.protect ~finally:(fun () -> type_lambda_levels := saved) (fun () -> Base.Core_util.under_skolem x f)
 
 (** A db context read off the local context, for the places that have no
     signature to read it off instead.
@@ -494,16 +526,18 @@ let db_from_rel_context env =
          if Context.Rel.Declaration.is_local_def decl
             || not (returns_type_sort (Context.Rel.Declaration.get_type decl)) then
            (rank, Db.Opaque :: acc)
-         else if Int.Set.mem level !type_lambda_levels then (rank, Db.Quantified :: acc)
          else
-           match Context.Rel.Declaration.get_name decl with
-           | Names.Name.Name id when List.mem_assoc id !seen ->
-             (rank, Db.Variable (List.assoc id !seen) :: acc)
-           | name ->
-             ( match name with
-             | Names.Name.Name id -> seen := (id, rank) :: !seen
-             | Names.Name.Anonymous -> () );
-             (rank + 1, Db.Variable rank :: acc) )
+           match Int.Map.find_opt level !type_lambda_levels with
+           | Some x -> (rank, Db.Abstraction x :: acc)
+           | None -> (
+             match Context.Rel.Declaration.get_name decl with
+             | Names.Name.Name id when List.mem_assoc id !seen ->
+               (rank, Db.Variable (List.assoc id !seen) :: acc)
+             | name ->
+               ( match name with
+               | Names.Name.Name id -> seen := (id, rank) :: !seen
+               | Names.Name.Anonymous -> () );
+               (rank + 1, Db.Variable rank :: acc) ) )
        (1, []) (List.mapi (fun i d -> (i + 1, d)) outer_first) )
 
 (* The number of type binders in the Rocq context a constant's body is
@@ -521,7 +555,7 @@ let type_binders env =
        (fun i d ->
          Context.Rel.Declaration.is_local_assum d
          && returns_type_sort (Context.Rel.Declaration.get_type d)
-         && not (Int.Set.mem (n - i) !type_lambda_levels) )
+         && not (Int.Map.mem (n - i) !type_lambda_levels) )
        (Environ.rel_context env))
 
 (** Whether [ty], the Rocq type [t] extracted under [env] through
@@ -843,16 +877,16 @@ and extract_spine env sg db j c args =
     let quantifier =
       lazy
         (let body = extract_type env' sg (Db.Quantified :: db) 0 d [] in
-         let names_variable = Base.Core_util.exists_core_type (function Core.Type.Bound _ -> true | _ -> false) body in
+         let names_variable =
+           let reads = ref false in
+           ignore (Base.Type_util.map_bound (fun k i -> if Int.equal i (k + 1) then reads := true; Core.Type.Bound i) body);
+           !reads
+         in
          match expand env body with
          | Core.Type.Erased k -> Some (Core.Type.Erased k)
          | _ when (not names_variable) || (match core_resolve (snd (type_decomp body)) with Core.Type.Unknown | Core.Type.Variable _ -> true | _ -> false) -> None
          | _ ->
-           let binder =
-             match n.binder_name with
-             | Name.Name id -> Core.Binder_name.Source id
-             | Name.Anonymous -> Core.Binder_name.Anonymous
-           in
+           let binder = match n.binder_name with Name.Name id -> id | Name.Anonymous -> Id.of_string "T" in
            Some (Core.Type.Forall {binder; body; instantiation = instantiation_of_body env body}))
     in
     ( match flag_of_type env sg t with
@@ -890,6 +924,7 @@ and extract_spine env sg db j c args =
       leaf @@
       match List.nth_opt db (n - 1) with
       | None | Some Db.Opaque -> Core.Type.Unknown
+      | Some (Db.Abstraction x) -> Core.Type.Skolem x
       | Some Db.Quantified ->
         (* Its de Bruijn index counts the quantifiers between the read and
            its binder. *)
@@ -2123,29 +2158,32 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
         q
       | None -> expected
     in
-    let id = map_annot id_of_name n in
-    let env' = push_rel_assum (map_annot Name.mk_name id, t) env in
+    (* How C++ is given the variable is the consumer's to say: the expected
+       quantifier is the one the value is passed to, written against
+       variables that its own type may see instantiated.  The variable is
+       named here, and the body reads it by that name. *)
+    let quantifier = {q with binder = abstraction_name n.binder_name; instantiation = expected.instantiation} in
+    let env' = push_rel_assum (n, t) env in
     let body =
-      under_type_lambda env' (fun () ->
+      under_type_lambda env' quantifier.binder (fun () ->
           extract_term env' sg
             (Type_env.push_std_type type_env (Core.Type.Erased Core.Erasure_reason.Type_argument))
-            q.Core.Quantifier.body d [] )
+            (Base.Type_util.open_type_lambda quantifier) d [] )
     in
-    match body with
-    | body when not (ast_occurs 1 body) ->
-      (* How C++ is given the variable is the consumer's to say: the
-         expected quantifier is the one the value is passed to, written
-         against variables that its own type may see instantiated. *)
-      Core.Expr.Type_lambda
-        { binder = Core.Binder_name.Source id.binder_name;
-          body = ast_pop body;
-          body_type = q.body;
-          instantiation = expected.instantiation }
-    | body ->
+    if not (ast_occurs 1 body) then Core.Expr.Type_lambda {quantifier; body = ast_pop body}
+    else
+      (* The variable is passed on as a term: the abstraction is a lambda
+         over the erased slot a type argument takes, and its variable is at
+         the box there. *)
+      let at_box =
+        Base.Core_util.map_core_type (function
+          | Core.Type.Skolem x when Id.equal x quantifier.binder -> Core.Type.Unknown
+          | t -> t )
+      in
       Core.Expr.Lambda
         { parameter = Core.Binder_name.Anonymous;
           parameter_type = Core.Type.Erased Core.Erasure_reason.Type_argument;
-          body } )
+          body = Base.Core_util.ast_map_types at_box body } )
   | Lambda (n, t, d) ->
     let id = map_annot id_of_name n in
     let idna = map_annot Name.mk_name id in
