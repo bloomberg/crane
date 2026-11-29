@@ -16947,3 +16947,14 @@
   (alias runtest)
   (deps boxed_call_scrutinee.t.exe)
   (action (run ./boxed_call_scrutinee.t.exe))))
+
+(subdir if_both_branches_return
+ (rule
+  (targets if_both_branches_return.t.exe)
+  (deps IfBothBranchesReturn.vo if_both_branches_return.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} if_both_branches_return.t.exe if_both_branches_return.t.cpp if_both_branches_return.cpp)))
+ (rule
+  (alias runtest)
+  (deps if_both_branches_return.t.exe)
+  (action (run ./if_both_branches_return.t.exe))))

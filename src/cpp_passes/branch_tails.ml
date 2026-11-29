@@ -37,17 +37,21 @@ let tail_branch (m : _ Cpp_ir.Stmt.Custom_match.t) =
    reaches its end with: its last statement if that is one, or the last
    statements of the branches of a conditional or a match that ends it, or
    of the tail branch of a custom match ({!tail_branch}).  A
-   branch the drop would leave empty keeps its [return;] -- [if (c) {} else
-   { ... }] reads worse than an early exit -- except an [if]'s [else]
-   branch, which is then not written. *)
+   branch the drop would leave empty is an early exit, [return;] -- [if (c)
+   {} else { ... }] reads worse than one -- except an [if]'s [else] branch,
+   which is then not written.  An [if] left with neither branch is its
+   condition, evaluated where it may have an effect. *)
 let rec drop_tail (ss : stmt list) : stmt list =
-  let keep_nonempty b = match drop_tail b with [] -> b | b' -> b' in
+  let keep_nonempty b = match drop_tail b with [] -> [(Return None : stmt)] | b' -> b' in
   match List.rev ss with
   | Return None :: rest -> List.rev rest
-  | If i :: rest ->
+  | If i :: rest -> (
     let else_ = drop_tail i.else_ in
     let then_ = if else_ = [] then drop_tail i.then_ else keep_nonempty i.then_ in
-    List.rev ((If {i with then_; else_} : stmt) :: rest)
+    match (then_, else_) with
+    | [], [] when Local_facts.effect_free i.condition -> List.rev rest
+    | [], [] -> List.rev ((Expression i.condition : stmt) :: rest)
+    | _ -> List.rev ((If {i with then_; else_} : stmt) :: rest) )
   | Match (scrut, branches, default) :: rest ->
     let branch (b : _ Cpp_ir.Stmt.Match.branch) = {b with body = keep_nonempty b.body} in
     List.rev ((Match (scrut, List.map branch branches, Option.map keep_nonempty default) : stmt) :: rest)
