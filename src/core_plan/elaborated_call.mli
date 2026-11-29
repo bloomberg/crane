@@ -44,8 +44,11 @@ type t = private {
   instances : Core.Expr.t list;
       (** The [Dictionary] arguments, in the order the callee numbers its
           dictionary parameters. *)
-  erased_instances : int;  (** How many arguments are [Erased_dictionary]. *)
   regular : Core.Expr.t list;  (** The [Regular] arguments. *)
+  regular_params : Param_pos.regular_params;
+      (** Where the regular arguments, and the parameters past the given
+          arguments, stand among the declared parameters, read off {!roles}
+          once. *)
   tyargs : Call_tyargs.t;
       (** The callee's scheme variables as the call reads them, before they
           are spelled in the caller's scope. *)
@@ -71,10 +74,13 @@ val with_tyargs : t -> Call_tyargs.t -> t
     argument nodes, each in the same role. *)
 val same_roles : t -> t -> bool
 
-(** How many of the callee's declared parameters the dictionaries occupy,
-    erased ones included: a regular argument's declared position starts
-    after them. *)
-val leading_params : t -> int
+(** The declared position of the call's [i]th regular parameter
+    ({!Param_pos.of_regular} of {!regular_params}). *)
+val regular_param : t -> int -> Param_pos.orig Param_pos.pos
+
+(** Which regular parameter a declared position is, [None] for a
+    dictionary's ({!Param_pos.regular_of}). *)
+val regular_index : t -> Param_pos.orig Param_pos.pos -> int option
 
 (** Whether a dictionary stated a scheme variable the call had erased
     ({!Call_tyargs.Argument_heads}): the arguments at it are then built at

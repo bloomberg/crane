@@ -182,7 +182,6 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) env id pl
     result_tvar_map = result_tvar_map;
     _
   } = plan in
-  let leading_params = Core_plan.Elaborated_call.leading_params call in
   (* A methodified callee is called on its receiver, whose struct binds the
      variables the receiver's parameter names: the member call writes none
      of them ({!Cpp_passes.Erasure}'s method calls drop them), so a
@@ -199,7 +198,7 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) env id pl
     match this_pos with
     | None -> written_by_var
     | Some pos -> (
-      match Core_plan.Param_pos.nth fn_param_core_tys_orig (Core_plan.Param_pos.of_regular ~leading:leading_params pos) with
+      match Core_plan.Param_pos.nth fn_param_core_tys_orig (Core_plan.Elaborated_call.regular_param call pos) with
       | None -> written_by_var
       | Some receiver ->
         let bound = collect_tvars_set IntSet.empty receiver in
@@ -214,7 +213,7 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) env id pl
          declared arity handing back a box. *)
       match
         Core_plan.Param_pos.nth fn_param_core_tys_orig
-          (Core_plan.Param_pos.of_regular ~leading:leading_params i)
+          (Core_plan.Elaborated_call.regular_param call i)
       with
       | Some pt when count_core_value_arrows pt > 0 ->
         Cpp_ir.Build.lambda
@@ -700,7 +699,6 @@ let eta_fun cx (slot : Slot.slot) env f args :
       instance_promoted = instance_promoted_map;
       _
     } = plan in
-    let leading_params = Core_plan.Elaborated_call.leading_params call in
     (* The C++ arguments of a call by name, from the regular arguments in
        declared order (the given ones, then any eta parameters): a declared
        [unit] parameter, or one of a type holding nothing, has no C++
@@ -709,32 +707,19 @@ let eta_fun cx (slot : Slot.slot) env f args :
        computes nothing worth keeping.  A custom's text takes its arguments by
        position, and a projection reads a field holding a callable value, so
        their lists are left whole. *)
-    (* The declared types of the regular parameters, in order, read off the
-       roles Core gave the call's arguments: an instance need not lead -- a
-       section's [{R : ST.Refs}] comes before the definition's
-       [`{ST.Event R V -< E}] -- so the [i]th regular argument is the [i]th
-       parameter whose argument is [Regular], and an eta parameter past the
-       given arguments is regular too.  Each argument but a [Dropped] one
-       stands for the next value parameter. *)
-    let regular_types =
-      let all = Core_plan.Param_pos.to_list fn_param_core_tys_orig in
-      let rec go params (roles : Core_plan.Elaborated_call.role list) =
-        match (roles, params) with
-        | Core_plan.Elaborated_call.Dropped :: roles, _ -> go params roles
-        | Core_plan.Elaborated_call.Regular :: roles, t :: params -> t :: go params roles
-        | (Core_plan.Elaborated_call.Dictionary | Erased_dictionary) :: roles, _ :: params -> go params roles
-        | (Core_plan.Elaborated_call.Excess :: _ | []), params -> params
-        | _ :: _, [] -> []
-      in
-      go all call.Core_plan.Elaborated_call.roles
-    in
+    (* The [i]th regular parameter is declared where the call's roles put it
+       ({!Core_plan.Elaborated_call.regular_param}): an instance need not
+       lead -- a section's [{R : ST.Refs}] comes before the definition's
+       [`{ST.Event R V -< E}]. *)
     let passed (l : Cpp_ir.Lowered.Expr.t list) =
       if Base.Table.is_custom id || Base.Table.is_projection id then l
       else
         List.filteri
           (fun i _ ->
             not
-              (match List.nth_opt regular_types i with
+              (match
+                 Core_plan.Param_pos.nth fn_param_core_tys_orig (Core_plan.Elaborated_call.regular_param call i)
+               with
                | Some t -> Base.Type_util.declaration_drops_binder t
                | None -> false ) )
           l
@@ -1236,7 +1221,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
               (List.filteri
                  (fun i _ ->
                    subst_index_of_orig
-                     (Core_plan.Param_pos.of_regular ~leading:leading_params i)
+                     (Core_plan.Elaborated_call.regular_param call i)
                    <> None )
                  args )
           in
@@ -1258,7 +1243,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
           let untaken =
             List.filter
               (fun (o, _) ->
-                match Core_plan.Param_pos.regular_of ~leading:leading_params o with
+                match Core_plan.Elaborated_call.regular_index call o with
                 | Some r -> r >= List.length args
                 | None -> false )
               (Core_plan.Param_pos.positioned fn_param_core_tys_orig)

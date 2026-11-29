@@ -53,6 +53,13 @@ val instantiate :
   Elaborated_call.t ->
   Elaborated_call.instantiated
 
+(** [regular_parameter inst i] -- the parameter the [i]th regular argument
+    of [inst] is generated at: the instantiated one at its declared position
+    ({!Elaborated_call.regular_param}), or, where the instantiation erased
+    it, the declared one unless extraction erased that too.  A custom's text
+    reads its instantiated parameters at the declared positions. *)
+val regular_parameter : Elaborated_call.instantiated -> int -> Core.Type.t option
+
 (** A unit's elaborated calls. *)
 type t
 

@@ -415,27 +415,14 @@ let region cx ~ret body =
         Core_plan.Elaborate.instantiate ~lex:scope.lex ~expected_core:None ~stated_core:None ~caller:ctx.input.body_owner
           ~scope:type_vars call
       in
-      let leading = Core_plan.Elaborated_call.leading_params call in
-      let param_core_ty i =
-        let param_index = Core_plan.Param_pos.of_regular ~leading i in
-        let subst =
-          if Base.Table.is_inline_custom use.callee then Some (Core_plan.Param_pos.subst_at_declared param_index)
-          else inst.subst_index_of_orig param_index
-        in
-        match subst with
-        | Some j -> Core_plan.Param_pos.nth inst.params j
-        | None -> (
-          match Core_plan.Param_pos.nth inst.params_orig param_index with
-          | Some t when not (erased_by_extraction t) -> Some t
-          | _ -> None )
-      in
+      let param_core_ty = Core_plan.Elaborate.regular_parameter inst in
       let regular_index a =
         let rec go i = function [] -> None | r :: rest -> if r == a then Some i else go (i + 1) rest in
         go 0 call.regular
       in
       let env = Base.Common.empty_env () in
       let grouping = lazy (Calls.grouped_instantiation cx env ?expected:pos inst) in
-      let orig_param i = Core_plan.Param_pos.nth inst.params_orig (Core_plan.Param_pos.of_regular ~leading i) in
+      let orig_param i = Core_plan.Param_pos.nth inst.params_orig (Core_plan.Elaborated_call.regular_param call i) in
       (* The parameter at the call's grouping, where it is that grouping of
          [e]; [e] otherwise ({!Calls.argument_position}). *)
       let grouped i (e : Cpp_ir.Lowered.Type.t option) =
@@ -477,12 +464,12 @@ let region cx ~ret body =
                ({!Calls.deduce_erased_domains}). *)
             let deduced =
               Core_plan.Callable_abi.deduces_callable ctx.input.unit.context.callables use.callee
-                (Core_plan.Param_pos.of_regular ~leading i)
+                (Core_plan.Elaborated_call.regular_param call i)
             in
             (* Its arrows grouped as the declaration groups them
                ({!Calls.spell_as_declared}), as lowering expects it. *)
             let declared c =
-              match Core_plan.Param_pos.nth inst.params_orig (Core_plan.Param_pos.of_regular ~leading i) with
+              match Core_plan.Param_pos.nth inst.params_orig (Core_plan.Elaborated_call.regular_param call i) with
               | Some orig -> Calls.spell_as_declared orig c
               | None -> c
             in

@@ -22,8 +22,8 @@ type t = {
   primary : Core.Expr.t list;
   excess : Core.Expr.t list;
   instances : Core.Expr.t list;
-  erased_instances : int;
   regular : Core.Expr.t list;
+  regular_params : Param_pos.regular_params;
   tyargs : Call_tyargs.t;
 }
 
@@ -38,8 +38,16 @@ let of_roles ~callee ~callee_type ~dictionaries ~tyargs args roles =
     primary = having (function Dictionary | Erased_dictionary | Regular -> true | _ -> false);
     excess = having (( = ) Excess);
     instances = (match dictionaries with Source_order -> instances | Reversed -> List.rev instances);
-    erased_instances = List.length (List.filter (( = ) Erased_dictionary) roles);
     regular = having (( = ) Regular);
+    regular_params =
+      Param_pos.regular_params
+        (List.filter_map
+           (function
+             | Regular -> Some `Regular
+             | Dictionary | Erased_dictionary -> Some `Dictionary
+             | Dropped -> Some `Nothing
+             | Excess -> None )
+           roles );
     tyargs;
   }
 
@@ -50,7 +58,8 @@ let same_roles a b =
   && List.equal ( == ) a.args b.args
   && List.equal ( = ) a.roles b.roles
 
-let leading_params c = List.length c.instances + c.erased_instances
+let regular_param c i = Param_pos.of_regular c.regular_params i
+let regular_index c p = Param_pos.regular_of c.regular_params p
 let dictionary_filled c = Call_tyargs.resolved_from Call_tyargs.Argument_heads c.tyargs
 
 type instantiated = {

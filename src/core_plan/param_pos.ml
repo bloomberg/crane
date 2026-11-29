@@ -28,8 +28,25 @@ let to_list l = l
 let length = List.length
 let nth l i = List.nth_opt l i
 let positioned l = List.mapi (fun i t -> (i, t)) l
-let of_regular ~leading i = leading + i
-let regular_of ~leading p = if p >= leading then Some (p - leading) else None
+type regular_params = {given : int array; past_given : int}
+
+let regular_params occupants =
+  let rec go p acc = function
+    | [] -> {given = Array.of_list (List.rev acc); past_given = p}
+    | `Regular :: rest -> go (p + 1) (p :: acc) rest
+    | `Dictionary :: rest -> go (p + 1) acc rest
+    | `Nothing :: rest -> go p acc rest
+  in
+  go 0 [] occupants
+
+let of_regular r i =
+  let n = Array.length r.given in
+  if i < n then r.given.(i) else r.past_given + (i - n)
+
+let regular_of r p =
+  match Array.find_index (Int.equal p) r.given with
+  | Some _ as i -> i
+  | None -> if p >= r.past_given then Some (Array.length r.given + p - r.past_given) else None
 
 let subst_of_orig ~erased orig o =
   match List.nth_opt orig o with

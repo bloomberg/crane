@@ -529,8 +529,8 @@ let record w ~position lex (use : Core.Global_use.t) args =
 (* Where the [i]th regular argument of [inst] is generated: the substituted
    parameter at its position, or, where substitution erased it, the one the
    callee declares (translation's [gen_call_args]). *)
-let argument_position (inst : Elaborated_call.instantiated) i =
-  let param_index = Param_pos.of_regular ~leading:(Elaborated_call.leading_params inst.call) i in
+let regular_parameter (inst : Elaborated_call.instantiated) i =
+  let param_index = Elaborated_call.regular_param inst.call i in
   let subst_index =
     if Base.Table.is_inline_custom inst.call.callee then Some (Param_pos.subst_at_declared param_index)
     else inst.subst_index_of_orig param_index
@@ -562,7 +562,7 @@ let argument_positions ~position planned =
       else
         match roles.(i) with
         | Elaborated_call.Regular ->
-          let param = argument_position inst regular_index.(i) in
+          let param = regular_parameter inst regular_index.(i) in
           let expected =
             match param with
             | Some t when not (core_type_contains_erased t) -> Some t

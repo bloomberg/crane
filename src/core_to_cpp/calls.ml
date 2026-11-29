@@ -827,7 +827,6 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
     result_tvar_map = result_tvar_map;
     _
   } = plan in
-  let leading_params = Core_plan.Elaborated_call.leading_params call in
   let dictionary_filled = Core_plan.Elaborated_call.dictionary_filled call in
   (* The callee's variable its type spells [Core.Type.Variable (_, i)]. *)
   let scheme_var i =
@@ -1036,7 +1035,7 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
           | None ->
           match
             Option.bind
-              (Core_plan.Param_pos.regular_of ~leading:leading_params k)
+              (Core_plan.Elaborated_call.regular_index call k)
               (List.nth_opt regular_core_args)
           with
           | Some arg -> (
@@ -2061,9 +2060,9 @@ let plan_call cx ~ret ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t option) env (in
      over the rest. *)
   let under_applied =
     let call = inst.Core_plan.Elaborated_call.call in
-    List.compare_length_with call.regular
-      (Core_plan.Param_pos.length inst.params_orig - Core_plan.Elaborated_call.leading_params call)
-    < 0
+    Core_plan.Param_pos.nth inst.params_orig
+      (Core_plan.Elaborated_call.regular_param call (List.length call.regular))
+    <> None
   in
   let result_tvar_map =
     lazy
@@ -2185,14 +2184,13 @@ let argument_position cx ~ret ~local_callable env id plan i core_arg =
     result_tvar_map = result_tvar_map;
     _
   } = plan in
-  let leading_params = Core_plan.Elaborated_call.leading_params call in
   let dictionary_filled = Core_plan.Elaborated_call.dictionary_filled call in
   (* The callee's parameters are indexed from its class-dictionary
      arguments, which [regular_core_args] does not include, so this
      argument's parameter is at [param_index] of the unsubstituted list --
      and, being a position of that list, has to be converted before it
      indexes the substituted one (see [subst_index_of_orig]). *)
-  let param_index = Core_plan.Param_pos.of_regular ~leading:leading_params i in
+  let param_index = Core_plan.Elaborated_call.regular_param call i in
   (* Where that parameter stands in the substituted list.  The
      conversion is a statement about the callee's Core type, and it is worth
      making only where the Core type is what the callee's C++ signature was

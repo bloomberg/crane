@@ -51,14 +51,26 @@ val nth : 'k params -> 'k pos -> Core.Type.t option
 (** Every parameter with its position. *)
 val positioned : 'k params -> ('k pos * Core.Type.t) list
 
-(** The declared position of the call's [i]th regular argument, the
-    [leading] parameters the dictionaries occupy -- erased instances among
-    them -- coming first. *)
-val of_regular : leading:int -> int -> orig pos
+(** Where a call's regular arguments stand among the declared parameters.
+    A dictionary need not lead: a section's value parameter comes before an
+    instance the section declares after it. *)
+type regular_params
 
-(** [regular_of pos ~leading] inverts {!of_regular}; [None] for a position
-    a dictionary occupies. *)
-val regular_of : leading:int -> orig pos -> int option
+(** [regular_params occupants] -- each argument the call gives the callee,
+    excess ones not included, in order, as it stands in the declared list:
+    [`Regular] at the next position, [`Dictionary] at a position no regular
+    argument takes (an erased instance too), [`Nothing] at none (a dummy at a
+    domain the declaration erased).  The declared parameters past the given
+    arguments are regular. *)
+val regular_params : [`Regular | `Dictionary | `Nothing] list -> regular_params
+
+(** The declared position of the call's [i]th regular parameter: a given
+    argument's, then those past the given arguments in order. *)
+val of_regular : regular_params -> int -> orig pos
+
+(** [regular_of r pos] inverts {!of_regular}; [None] for a position a
+    dictionary occupies. *)
+val regular_of : regular_params -> orig pos -> int option
 
 (** The instantiated position of a declared one, [None] where the
     instantiation erased the parameter outright -- so that no neighbour is
