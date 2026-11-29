@@ -13,22 +13,6 @@ type stmt = Cpp_ir.Lowered.Stmt.t
 type ty = Cpp_ir.Lowered.Type.t
 type lambda = Cpp_ir.Lowered.phase Cpp_ir.Expr.Lambda.t
 
-(** The variables [stmts] read or write, a lambda's included. *)
-let used (stmts : stmt list) = IdSet.of_list (V.free_in_body stmts)
-
-(** Whether some lambda in [stmts] names [x]. *)
-let named_by_lambda x (stmts : stmt list) =
-  let found = ref false in
-  let rec v : Cpp_ir.Lowered.phase Cpp_ir.Children.visitor =
-    {expr = (fun e -> fe e); stmt = (fun s -> Cpp_ir.Children.stmt v s); type_ = ignore}
-  and fe (e : expr) =
-    match e with
-    | Lambda _ -> if V.mem x (V.free_in_expr e) then found := true
-    | _ -> Cpp_ir.Children.expr v e
-  in
-  List.iter (Cpp_ir.Children.stmt v) stmts;
-  !found
-
 (** [stmts] with the variable [v] renamed to [x], wherever it is read,
     written or assigned. *)
 let rename v x (stmts : stmt list) =
@@ -61,32 +45,38 @@ let moves_out x (stmts : stmt list) =
     of the copy.  [live] is what is read after the statement list being
     rewritten, in the statements around it. *)
 let rec body (params : (Id.t * (ty * bool)) list) (stmts : stmt list) : stmt list =
-  let candidates = List.filter (fun (x, _) -> not (named_by_lambda x stmts)) params in
-  let rec list live (ss : stmt list) : stmt list =
+  let candidates = List.filter (fun (x, _) -> not (V.read_in_lambda x stmts)) params in
+  (* The statements rewritten, with what they read: built from the end, so
+     each statement is rewritten knowing what the rewritten rest reads. *)
+  let rec list live (ss : stmt list) : stmt list * V.Uses.t =
     match ss with
-    | [] -> []
+    | [] -> ([], V.Uses.empty)
     | Bind_variable (v, Declare (t, _), Local x) :: rest
       when (not (Id.equal v x))
            && (match List.assoc_opt x candidates with
                | Some (t', owned) -> t = t' && (owned || not (moves_out v rest))
                | None -> false)
            && (not (IdSet.mem x live))
-           && (not (IdSet.mem x (used rest)))
+           && (not (V.Uses.is_read x (V.Uses.of_body rest)))
            && not (V.mem x (V.declared rest)) ->
       list live (rename v x rest)
     | s :: rest ->
-      let rest = list live rest in
-      stmt (IdSet.union live (used rest)) s :: rest
+      let rest, uses = list live rest in
+      let s = stmt (IdSet.union live (V.Uses.read_vars uses)) s in
+      (s :: rest, V.Uses.cons s uses)
   (* A statement, its statement lists rewritten with [live] read after it;
      a loop's body also with everything the loop reads. *)
   and stmt live (s : stmt) : stmt =
     match s with
     | While (c, ss) ->
-      let live = IdSet.union live (IdSet.union (used ss) (used [Expression c])) in
-      While (lambdas c, list live ss)
-    | _ -> Cpp_ir.Map.stmt (Cpp_ir.Map.make ~stmts:(list live) ~expr:lambdas ~stmt:(stmt live) ~type_:Fun.id ()) s
+      let live = IdSet.union live (V.Uses.read_vars (V.Uses.of_stmt s)) in
+      While (lambdas c, fst (list live ss))
+    | _ ->
+      Cpp_ir.Map.stmt
+        (Cpp_ir.Map.make ~stmts:(fun ss -> fst (list live ss)) ~expr:lambdas ~stmt:(stmt live) ~type_:Fun.id ())
+        s
   in
-  list IdSet.empty stmts
+  fst (list IdSet.empty stmts)
 
 (** [e] with each lambda's body rewritten by its own by-value parameters. *)
 and lambdas (e : expr) : expr =

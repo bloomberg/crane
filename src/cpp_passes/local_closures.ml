@@ -233,12 +233,6 @@ let rec contains_lambda (e : expr) =
     Cpp_ir.Children.expr (visit ~expr:(fun c -> found := !found || contains_lambda c) ~stmt:ignore) e;
     !found
 
-(* How many times [e] reads the variable [x], other than in a statement. *)
-let rec occurrences x (e : expr) =
-  let n = ref (match e with Local y when Id.equal x y -> 1 | _ -> 0) in
-  Cpp_ir.Children.expr (visit ~expr:(fun c -> n := !n + occurrences x c) ~stmt:ignore) e;
-  !n
-
 (* [e] with each variable [sub] names replaced by its expression. *)
 let substitute sub e =
   let rec re (e : expr) : expr =
@@ -405,7 +399,8 @@ let specialize_local_records fresh stmts =
         let as_expr (l : lambda) args =
           match (named_params l, l.body) with
           | Some params, [Return (Some e)] when List.length params = List.length args && not (contains_lambda e) ->
-            let reads x = occurrences x e in
+            let uses = V.Uses.of_expr e in
+            let reads x = V.Uses.reads uses x in
             if List.for_all2 (fun (x, _) a -> V.pure a || reads x = 1) params args then
               Some (substitute (List.combine (List.map fst params) args) e)
             else None

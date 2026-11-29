@@ -94,17 +94,19 @@ let rec unassign x (stmts : stmt list) : stmt list =
 (* Drop each binding of a pure value nothing after it reads or assigns, and
    each local declared without one that nothing after it reads, with what is
    assigned to it ({!unassign}). *)
-and drop_unused : stmt list -> stmt list = function
-  | [] -> []
-  | Bind_variable (x, (Declare _ | Declare_deduced _), e) :: rest
-    when V.pure e && (not (V.mem x (V.free_in_body rest))) && not (Id.Set.mem x (V.assigned rest)) ->
-    drop_unused rest
-  | (Declare (x, _, _) as s) :: rest -> (
-    let rest' = unassign x rest in
-    match V.mem x (V.free_in_body rest') || Id.Set.mem x (V.assigned rest') with
-    | false -> drop_unused rest'
-    | true -> s :: drop_unused rest )
-  | s :: rest -> s :: drop_unused rest
+and drop_unused (ss : stmt list) : stmt list =
+  let used x (u : V.Uses.t) = V.Uses.is_read x u || V.Uses.is_written x u in
+  let rec go : (stmt * V.Uses.t Lazy.t) list -> stmt list = function
+    | [] -> []
+    | (Bind_variable (x, (Declare _ | Declare_deduced _), e), after) :: rest
+      when V.pure e && not (used x (Lazy.force after)) ->
+      go rest
+    | ((Declare (x, _, _) as s), _) :: rest -> (
+      let rest' = unassign x (List.map fst rest) in
+      match used x (V.Uses.of_body rest') with false -> drop_unused rest' | true -> s :: go rest )
+    | (s, _) :: rest -> s :: go rest
+  in
+  go (V.Uses.suffixes ss)
 
 (* The variable [e] reads a member of, through a chain of member reads: a
    field, a pair's component through its projection mapping, a

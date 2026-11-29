@@ -288,7 +288,7 @@ let free_to_repeat (e : expr) = match e with Local _ | Entity (_, _, None) -> tr
    occurrence of [f] in them is the callee of a call, outside every lambda,
    whose arguments do not name [f]; [None] otherwise. *)
 let direct_calls f (stmts : stmt list) =
-  let mentions (e : expr) = Cpp_ir.Variables.mem f (Cpp_ir.Variables.free_in_expr e) in
+  let mentions = Cpp_ir.Variables.mentions f in
   let ok = ref true and found = ref false in
   let rec v : Cpp_ir.Lowered.phase Cpp_ir.Children.visitor =
     {expr = (fun e -> fe e); stmt = (fun s -> Cpp_ir.Children.stmt v s); type_ = ignore}
@@ -325,7 +325,7 @@ let view_uses u g p (body : stmt list) =
         args;
       fe f
     | Local x when Id.equal x p -> ok := false
-    | Lambda _ when Cpp_ir.Variables.mem p (Cpp_ir.Variables.free_in_expr e) -> ok := false
+    | Lambda _ when Cpp_ir.Variables.mentions p e -> ok := false
     | _ -> Cpp_ir.Children.expr v e
   in
   List.iter (Cpp_ir.Children.stmt v) body;

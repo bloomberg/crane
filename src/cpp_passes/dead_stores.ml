@@ -1,0 +1,99 @@
+(* Copyright 2026 Bloomberg Finance L.P. *)
+(* Distributed under the terms of the GNU LGPL v2.1 license. *)
+
+(** Variables only ever assigned, not kept.  See [dead_stores.mli]. *)
+
+type ty = Cpp_ir.Lowered.Type.t
+type expr = Cpp_ir.Lowered.Expr.t
+type stmt = Cpp_ir.Lowered.Stmt.t
+type decl = Cpp_ir.Lowered.Decl.t
+type phase = Cpp_ir.Lowered.phase
+
+module Map = Cpp_ir.Map
+open Local_facts
+
+(* Dead stores dropped: see [dead_stores.mli]. *)
+let decl (d : decl) : decl =
+  let by_value (t : ty) = match t with Reference _ -> false | _ -> true in
+  let body params (ss : stmt list) =
+    (* Each name declared, with whether it is declared once, by value. *)
+    let decls = Hashtbl.create 16 in
+    let declare x t =
+      Hashtbl.replace decls x (match Hashtbl.find_opt decls x with Some _ -> false | None -> by_value t)
+    in
+    List.iter (fun (x, t) -> declare x t) params;
+    let reads = Hashtbl.create 16 in
+    (* The variable a store being read assigns, where the store would be
+       dropped whole: what it reads of itself, [x = x + 1], is no read of
+       [x]. *)
+    let self = ref None in
+    let rec v : phase Cpp_ir.Children.visitor = {expr = (fun e -> fe e); stmt = (fun s -> fs s); type_ = ignore}
+    and fe (e : expr) =
+      match e with
+      | Local x -> if !self <> Some x then Hashtbl.replace reads x ()
+      | Lambda l ->
+        List.iter (fun (t, x) -> Option.iter (fun x -> declare x t) x) l.params;
+        Cpp_ir.Children.expr v e
+      | _ -> Cpp_ir.Children.expr v e
+    and fs (s : stmt) =
+      match (store s, s) with
+      | Some (x, e), _ ->
+        let saved = !self in
+        (* Only a store dropped whole reads nothing: one whose value is kept
+           as a statement still reads what it reads. *)
+        if effect_free e then self := Some x;
+        fe e;
+        self := saved
+      | None, Bind_variable (x, (Declare (t, _) | Declare_deduced (Typed t, _)), init) ->
+        declare x t;
+        fe init
+      | None, (Declare (x, t, _) | Declare_value_initialized (x, t)) -> declare x t
+      | None, s ->
+        List.iter (fun x -> Hashtbl.replace decls x false) (bound_otherwise s);
+        Cpp_ir.Children.stmt v s
+    in
+    List.iter fs ss;
+    let unread x = Hashtbl.find_opt decls x = Some true && not (Hashtbl.mem reads x) in
+    (* An unread variable some store or initialiser of which computes what
+       cannot be dropped or kept as a statement stays. *)
+    let kept = Hashtbl.create 4 in
+    let removable (e : expr) = effect_free e || match e with Call _ -> true | _ -> false in
+    let rec note (s : stmt) =
+      ( match (store s, s) with
+      | Some (x, e), _ when unread x && not (removable e) -> Hashtbl.replace kept x ()
+      | None, Bind_variable (x, (Declare _ | Declare_deduced _), init) when unread x && not (removable init) -> Hashtbl.replace kept x ()
+      | _ -> () );
+      Cpp_ir.Children.stmt nv s
+    and nv : phase Cpp_ir.Children.visitor = {expr = (fun e -> Cpp_ir.Children.expr nv e); stmt = note; type_ = ignore} in
+    List.iter note ss;
+    let dead x = unread x && not (Hashtbl.mem kept x) in
+    (* A store to, or the declaration of, a dead variable: gone, its value
+       evaluated where it may have an effect; [None] where that cannot be
+       said, which keeps every statement as it is. *)
+    let blocked = ref false in
+    let rec removed (e : expr) : stmt list option =
+      if effect_free e then Some [] else match e with Call _ -> Some [Expression (Map.expr (rw ()) e)] | _ -> None
+    and rs (s : stmt) : stmt list =
+      match (store s, s) with
+      | Some (x, e), _ when dead x -> (
+        match removed e with Some r -> r | None -> blocked := true; [s] )
+      | None, Bind_variable (x, (Declare _ | Declare_deduced _), init) when dead x -> (
+        match removed init with Some r -> r | None -> blocked := true; [s] )
+      | None, (Declare (x, _, _) | Declare_value_initialized (x, _)) when dead x -> []
+      | _ -> [Map.stmt (rw ()) s]
+    and stmts ss = List.concat_map rs ss
+    and rw () =
+      Map.make ~stmts ~expr:(fun e -> Map.expr (rw ()) e) ~stmt:(fun s -> match rs s with [s'] -> s' | ss -> Block ss)
+        ~type_:Fun.id ()
+    in
+    if Hashtbl.fold (fun x _ any -> any || dead x) decls false then
+      let ss' = stmts ss in
+      if !blocked then None else Some ss'
+    else None
+  in
+  (* Dropping one store may leave what it read unread: again, a few times. *)
+  let rec fixpoint params ss n =
+    match body params ss with Some ss' when n > 0 -> fixpoint params ss' (n - 1) | Some ss' -> ss' | None -> ss
+  in
+  Cpp_ir.Decl.map_bodies (fun s ss -> fixpoint s.params ss 4) d
+

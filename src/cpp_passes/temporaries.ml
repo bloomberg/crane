@@ -28,25 +28,7 @@ open Names
 type expr = Cpp_ir.Lowered.Expr.t
 type stmt = Cpp_ir.Lowered.Stmt.t
 
-(* Occurrences of [x] in a statement list, binding sites included: a
-   temporary assigned to again is not one to inline. *)
-let count_stmts x (stmts : stmt list) =
-  let n = ref 0 in
-  let rec visitor = {Cpp_ir.Children.expr = (fun e -> expr e); stmt = (fun s -> stmt s); type_ = (fun _ -> ())}
-  and expr (e : expr) =
-    match e with
-    | Local y when Id.equal x y -> incr n
-    | _ -> Cpp_ir.Children.expr visitor e
-  and stmt (s : stmt) =
-    (match s with Bind_variable (y, _, _) when Id.equal x y -> incr n | _ -> ());
-    Cpp_ir.Children.stmt visitor s
-  in
-  List.iter stmt stmts;
-  !n
-
-let count_stmt x s = count_stmts x [s]
-
-let evaluates_operands = Cpp_ir.Variables.evaluates_operands
+module Uses = Cpp_ir.Variables.Uses
 
 let rec is_reference_type : Cpp_ir.Lowered.Type.t -> bool = function
   | Reference _ -> true
@@ -54,35 +36,25 @@ let rec is_reference_type : Cpp_ir.Lowered.Type.t -> bool = function
   | _ -> false
 
 (* [e] with its read of [x] replaced by [v], if that read is evaluated
-   whenever [e] is.  [statics] are the static locals in scope. *)
-let rec subst_expr ~statics x (v : expr) (e : expr) : expr option =
-  let subst_expr = subst_expr ~statics in
-  match e with
-  | Local y when Id.equal x y -> Some v
-  (* A move out of the temporary moves out of what it held: once, and only
-     if that is an lvalue -- a move of a call's result would cost the copy
-     elision it was written to give -- other than a static local, a hoisted
-     constant ({!Constants}), which every later evaluation reads again. *)
-  | Move (Local y) when Id.equal x y ->
-    Some
-      ( match v with
-      | Local z when Id.Set.mem z statics -> v
-      | Local _ | Access _ | Dereference _ -> Move v
-      | _ -> v )
-  | _ when not (evaluates_operands e) -> None
-  | _ ->
-    let found = ref false in
-    let in_child c =
-      if !found then c
-      else
-        match subst_expr x v c with
-        | Some c' ->
-          found := true;
-          c'
-        | None -> c
-    in
-    let e' = Cpp_ir.Map.expr (Cpp_ir.Map.make ~expr:in_child ~stmt:Fun.id ~type_:Fun.id ()) e in
-    if !found then Some e' else None
+   whenever [e] is.  [statics] are the static locals in scope.  What is
+   evaluated beside the read was evaluated after [v] already: Normalize binds
+   a call in evaluation order. *)
+let subst_expr ~statics x (v : expr) (e : expr) : expr option =
+  Local_facts.rewrite_read x e ~beside:(fun _ -> true) ~at:(fun (e : expr) ->
+      match e with
+      | Local y when Id.equal x y -> Some v
+      (* A move out of the temporary moves out of what it held: once, and
+         only if that is an lvalue -- a move of a call's result would cost
+         the copy elision it was written to give -- other than a static
+         local, a hoisted constant ({!Constants}), which every later
+         evaluation reads again. *)
+      | Move (Local y) when Id.equal x y ->
+        Some
+          ( match v with
+          | Local z when Id.Set.mem z statics -> v
+          | Local _ | Access _ | Dereference _ -> Move v
+          | _ -> v )
+      | _ -> None )
 
 (* [s] with its read of [x] replaced by [v], if [s] evaluates that read
    unconditionally and holds on to no reference into it: a value
@@ -141,7 +113,7 @@ let rec read_not_moved xs (s : stmt) : stmt =
 let inline_into ~statics x v rest =
   let read_by_v = read_not_moved (names_expr v) in
   let rec go = function
-    | s :: rest when is_temporary s && count_stmt x s = 0 -> Option.map (fun rest -> read_by_v s :: rest) (go rest)
+    | s :: rest when is_temporary s && Uses.reads (Uses.of_stmt s) x = 0 -> Option.map (fun rest -> read_by_v s :: rest) (go rest)
     | s :: rest -> Option.map (fun s -> s :: rest) (subst_stmt ~statics x v (read_by_v s))
     | [] -> None
   in
@@ -159,18 +131,28 @@ let restorer ~lambdas =
         (fun acc (s : stmt) -> match s with Bind_variable (x, Declare_static _, _) -> Id.Set.add x acc | _ -> acc)
         statics ss
     in
-    let rec go : stmt list -> stmt list = function
-      | [] -> []
+    (* The statements rewritten, with their uses: a temporary read once and
+       never assigned again is one to inline. *)
+    let rec go : stmt list -> stmt list * Uses.t Lazy.t = function
+      | [] -> ([], lazy Uses.empty)
       | s :: rest -> (
-        let rest = go rest in
+        let rest, after = go rest in
         let s : stmt = Cpp_ir.Map.stmt (children statics) s in
+        let kept () = (s :: rest, lazy (Uses.cons s (Lazy.force after))) in
         match s with
         | Bind_variable (x, (Declare _ | Declare_deduced _), v)
-          when Base.Core_util.is_temporary_id x && count_stmts x rest = 1 ->
-          Option.default (s :: rest) (inline_into ~statics x v rest)
-        | _ -> s :: rest )
+          when Base.Core_util.is_temporary_id x
+               && Uses.reads (Lazy.force after) x = 1
+               && not (Uses.is_written x (Lazy.force after)) -> (
+          match inline_into ~statics x v rest with
+          (* What [rest] read of [x], it reads of [v] instead, where
+             nothing [rest] declares can be what [v] names: a temporary is
+             fresh. *)
+          | Some rest -> (rest, lazy (Uses.union (Uses.without [x] (Lazy.force after)) (Uses.of_expr v)))
+          | None -> kept () )
+        | _ -> kept () )
     in
-    go ss
+    fst (go ss)
   and expr statics (e : expr) =
     match e with
     | Lambda _ when not lambdas -> e
