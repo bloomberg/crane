@@ -819,6 +819,17 @@ val primary_tvar_indices : Cpp_ir.Lowered.Type.t list -> Cpp_ir.Lowered.Type.t -
     so a call writes them. *)
 val collect_core_type_index_tvars : 'p Core.Type.at -> IntSet.t
 
+(** How C++ is given the variable of the quantifier [forall _, body]
+    ({!Core.Instantiation}): [Deduced] when the first parameter the generic
+    lambda takes (the first value arrow of [body]) is the variable itself, or
+    an inductive's template parameter ({!Table.ind_param_vars}) at the
+    variable ([ReqA<T>]); [Tagged] otherwise.  An index, an erased
+    parameter, a mapped inductive's arguments and a family read at the
+    variable ([E T], an event's index erased from its C++ type) deduce
+    nothing.  [inductive kn] is the extracted inductive [kn].  Asked once,
+    where the quantifier is written. *)
+val quantifier_instantiation : inductive:(Names.MutInd.t -> Core.Inductive.t) -> 'p Core.Type.at -> Core.Instantiation.t
+
 (** Every type variable index the Core type mentions, in any position -- the
     parameters a declaration has, as against the ones its C++ type spells. *)
 val collect_core_tvars : 'p Core.Type.at -> IntSet.t

@@ -1608,6 +1608,23 @@ let collect_core_type_index_tvars core_ty =
   walk core_ty;
   !result
 
+(* See [type_util.mli]. *)
+let quantifier_instantiation ~inductive body : Core.Instantiation.t =
+  let is_variable t = match Core_util.core_resolve t with Core.Type.Bound 1 -> true | _ -> false in
+  let rec first t =
+    match Core_util.core_resolve t with
+    | Core.Type.Arrow {parameter; result} when Core_util.is_erased_type (Core_util.core_resolve parameter) -> first result
+    | Core.Type.Arrow {parameter; _} -> Some (Core_util.core_resolve parameter)
+    | _ -> None
+  in
+  match first body with
+  | Some (Core.Type.Bound 1) -> Deduced
+  | Some (Core.Type.Global_app {head = GlobRef.IndRef (kn, i) as r; type_arguments; _}) when not (Table.is_custom r) ->
+    let ind = inductive kn in
+    let _, kept = Table.ind_param_vars ind ind.Core.Inductive.packets.(i) in
+    if List.exists is_variable (List.filteri (fun k _ -> k < kept) type_arguments) then Deduced else Tagged
+  | _ -> Tagged
+
 (** Every type variable index the Core type mentions, in any position.
 
     The C++ type is what decides which parameters a signature {e spells}, but
