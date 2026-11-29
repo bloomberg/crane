@@ -18,7 +18,8 @@
     otherwise).  Checks that every quantified variable an annotation reads is
     bound: a {!Core.Type.Bound} by a quantifier of its own type, a
     {!Core.Type.Skolem} by a type abstraction ({!Core.Expr.Type_lambda})
-    around it, which no abstraction inside binds again.  A
+    around it, which no abstraction inside binds again.  Checks that a
+    quantified value is stored only at the box {!Rank_storage} makes.  A
     violation is an extraction error naming the callee or
     the two types, and the invariant. *)
 val structure : 'p Core.Program.at -> unit

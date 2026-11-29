@@ -5,57 +5,8 @@
     [local_types.mli]. *)
 
 
-(* [f] at every type [e] annotates, in order.  A global use is not walked:
-   its instantiation was frozen by extraction and holds no metavariable. *)
-let rec iter_annotations f = function
-  | Core.Expr.Lambda {parameter_type = ty; body; _} ->
-    f ty;
-    iter_annotations f body
-  | Core.Expr.Let {binder_type = ty; value = a; body = b; _} ->
-    f ty;
-    iter_annotations f a;
-    iter_annotations f b
-  | Core.Expr.Global _ -> ()
-  | Core.Expr.Construct {result_type = ty; arguments = args; _} ->
-    f ty;
-    List.iter (iter_annotations f) args
-  | Core.Expr.Match {scrutinee_type = ty; scrutinee = e; branches = brs; _} ->
-    f ty;
-    iter_annotations f e;
-    Array.iter
-      (fun {Core.Match.Branch.binders = ids; result_type = ty; body = body; _} ->
-        List.iter (fun (_, t) -> f t) ids;
-        f ty;
-        iter_annotations f body )
-      brs
-  | Core.Expr.Fixpoint rec_group | Core.Expr.Cofixpoint rec_group ->
-    let ids = Core.Recursion.Group.functions rec_group and funs = Core.Recursion.Group.bodies rec_group in
-    Array.iter (fun (_, ty) -> f ty) ids;
-    Array.iter (iter_annotations f) funs
-  | Core.Expr.Apply {callee = g; arguments = args} ->
-    iter_annotations f g;
-    List.iter (iter_annotations f) args
-  | Core.Expr.Coerce {value = a; _}
-  | Core.Expr.Boxed_value {value = a; _}
-  | Core.Expr.Lambda_group_barrier {value = a; _} -> iter_annotations f a
-  | Core.Expr.Type_lambda {body = a; quantifier = {body = ty; _}} ->
-    f ty;
-    iter_annotations f a
-  | Core.Expr.Instantiate {value = a; type_argument = ty; _} ->
-    f ty;
-    iter_annotations f a
-  | Core.Expr.Persistent_array {elements = arr; default = def} ->
-    Array.iter (iter_annotations f) arr;
-    iter_annotations f def
-  | Core.Expr.Tuple args -> List.iter (iter_annotations f) args
-  | Core.Expr.Bound_variable _
-  | Core.Expr.Runtime_error _
-  | Core.Expr.Erased_value _
-  | Core.Expr.Axiom_value _
-  | Core.Expr.UInt63 _
-  | Core.Expr.Numeral _
-  | Core.Expr.Float64 _
-  | Core.Expr.String _ -> ()
+(* [f] at every type [e] annotates, in order ({!Base.Core_util.iter_node}). *)
+let rec iter_annotations f e = Base.Core_util.iter_node ~annotation:f ~child:(iter_annotations f) e
 
 (* Solves each unsolved metavariable of a type, in order, to the rigid
    variable [!next], advancing [next], and tells [minted] the variable. *)
@@ -70,6 +21,7 @@ let rec mint ~minted ~next = function
     mint ~minted ~next a;
     mint ~minted ~next b
   | Core.Type.Global_app {type_arguments = args; _} -> List.iter (mint ~minted ~next) args
+  | Core.Type.Forall {body; _} | Core.Type.Boxed_quantifier {body; _} -> mint ~minted ~next body
   | _ -> ()
 
 (* The number each let-bound lambda's variables were minted past, by the

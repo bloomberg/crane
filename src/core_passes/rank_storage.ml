@@ -34,45 +34,4 @@ let decl = function
     Core.Decl.Recursive_group
       (Core.Nonempty.map (fun (d : _ Core.Recursion.Definition.at) -> {d with body = expr d.body}) defs)
 
-(* Whether a quantifier occurs anywhere in [t]. *)
-let holds_quantifier t = Base.Core_util.exists_core_type (function Core.Type.Forall _ -> true | _ -> false) t
-
-(* Whether [t] has a quantifier where C++ writes a type for the value: inside
-   a type argument. *)
-let stores_quantifier t =
-  Base.Core_util.exists_core_type
-    (function
-      | Core.Type.Global_app {type_arguments; _} | Core.Type.Variable_app {arguments = type_arguments; _} ->
-        List.exists holds_quantifier type_arguments
-      | _ -> false)
-    t
-
-let check struc =
-  if Base.Probe.checking () then (
-    let report what = Base.Probe.violation "rank storage" Pp.(str ("a quantified value " ^ what)) in
-    ignore
-      (Modutil.struct_ast_search
-         (fun e ->
-           ( match e with
-           | Core.Expr.Coerce {source_type; target_type; _}
-             when Option.has_some (quantifier source_type) && not (Option.has_some (quantifier target_type)) ->
-             report "flows into a type that is no quantifier, unboxed"
-           | Core.Expr.Global use ->
-             Option.iter
-               (fun inst ->
-                 Core.Scheme.Instantiation.fold
-                   (fun _ (s : _ Core.Type.at Core.Scheme.slot) () ->
-                     match s.solution with
-                     | Core.Scheme.Type t when holds_quantifier t -> report "instantiates a scheme variable"
-                     | _ -> () )
-                   inst () )
-               (Core.Global_use.instantiation use)
-           | _ -> () );
-           ignore (Base.Core_util.ast_map_types (fun t -> if stores_quantifier t then report "is a type argument"; t) e);
-           false )
-         struc ) )
-
-let structure struc =
-  let struc = Modutil.map_struct decl struc in
-  check struc;
-  struc
+let structure = Modutil.map_struct decl

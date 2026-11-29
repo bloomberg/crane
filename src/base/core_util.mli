@@ -237,6 +237,14 @@ val instantiate_prenex : int -> Core.Type.extracted -> Core.Type.extracted
     existential can unify with a concrete type at a use site. *)
 val instantiate_unknowns : Core.Type.extracted -> Core.Type.extracted
 
+(** [quantified_head_arguments args ts]: the leading [ts], where [args] are
+    the trailing ones and name a quantified variable ({!Core.Type.Bound},
+    {!Core.Type.Skolem}) no leading one names: what the head of an
+    application [M args], bound outside the quantifier, takes when it meets
+    [G ts] ([E X] against [sum1 AE BE X] under [forall X]: [AE; BE]).
+    [None] where which of [ts] the head takes is not known. *)
+val quantified_head_arguments : 'p Core.Type.at list -> 'p Core.Type.at list -> 'p Core.Type.at list option
+
 (** Attempt most general unification of two types.  Mutably updates
     metavariable bindings on success; silently does nothing on failure.
     @param t1 first type
@@ -599,6 +607,21 @@ val ast_map_lift : (int -> 'p Core.Expr.at -> 'p Core.Expr.at) -> int -> 'p Core
     @param f the action to perform on each direct child
     @param t the Core node to iterate over *)
 val ast_iter : ('p Core.Expr.at -> unit) -> 'p Core.Expr.at -> unit
+
+(** [iter_node ~annotation ~child e] runs [annotation] on each type node
+    [e] states of itself and [child] on each of its immediate subterms, in
+    the order the term reads them: a binder's type before the scope it
+    binds; a match's scrutinee type, its scrutinee, then each branch's binder
+    types, result type and body; a recursive group's types before its
+    bodies; a type abstraction's [Forall] before its body.  The one
+    definition of which types a node annotates: every walk over annotations
+    is built on it, so none forgets a node. *)
+val iter_node :
+  annotation:('p Core.Type.at -> unit) -> child:('p Core.Expr.at -> unit) -> 'p Core.Expr.at -> unit
+
+(** The types node [e] annotates itself with ({!iter_node}), not those of
+    its subterms. *)
+val own_annotations : 'p Core.Expr.at -> 'p Core.Type.at list
 
 (** Check if a de Bruijn index occurs in a term.
     @param k the de Bruijn index to look for (1-based, relative to [t])

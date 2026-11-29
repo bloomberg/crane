@@ -314,21 +314,16 @@ and tvar_instantiation_found
        variable: [E X] against [sum1 AE BE X] under [forall X].  The head,
        bound outside the quantifier, cannot name its variable, so the
        arguments naming it are the application's and the rest is the head
-       ({!Base.Core_util.pending_head} reads extraction's pending
-       applications so).  Not a head erased in part ([itree void1] of a
+       ({!Base.Core_util.quantified_head_arguments}, as extraction's pending
+       applications are read).  Not a head erased in part ([itree void1] of a
        handler into [itree void1]): a dictionary says what that is. *)
     | Core.Type.Variable_app {head = k; arguments = a1}, Core.Type.Global_app {head = g; type_arguments = a2; index_arguments = l}
-      when List.length a1 <= List.length a2
-           &&
-           let n_fixed = List.length a2 - List.length a1 in
-           let quantified = Base.Core_util.exists_core_type (function Core.Type.Bound _ | Core.Type.Skolem _ -> true | _ -> false) in
-           List.exists quantified a1
-           && List.equal Base.Core_util.eq_core_type a1 (List.filteri (fun i _ -> i >= n_fixed) a2)
-           &&
-           let prefix = List.filteri (fun i _ -> i < n_fixed) a2 in
-           (not (List.exists quantified prefix)) && not (List.exists Base.Type_util.is_core_erased_ty prefix) ->
-      let n_fixed = List.length a2 - List.length a1 in
-      bind k (Core.Type.Global_app {head = g; type_arguments = List.filteri (fun i _ -> i < n_fixed) a2; index_arguments = l})
+      when ( match Base.Core_util.quantified_head_arguments a1 a2 with
+           | Some prefix -> not (List.exists Base.Type_util.is_core_erased_ty prefix)
+           | None -> false ) ->
+      bind k
+        (Core.Type.Global_app
+           {head = g; type_arguments = Option.get (Base.Core_util.quantified_head_arguments a1 a2); index_arguments = l})
     (* An applied variable against a concrete application of the same arity: the
        variable stands for the head, which the actual type names, and the
        arguments are what both are applied to. This is the only place a [Type ->

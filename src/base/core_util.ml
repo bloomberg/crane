@@ -627,6 +627,17 @@ let escapes (m : _ Core.Extracted.Meta.cell) t =
   free_bound t > 0
   || exists_core_type (function Core.Type.Skolem x -> not (List.exists (Id.equal x) m.scope) | _ -> false) t
 
+(* See [core_util.mli]. *)
+let quantified_head_arguments : type p. p Core.Type.at list -> p Core.Type.at list -> p Core.Type.at list option =
+ fun args ts ->
+  let k = List.length ts - List.length args in
+  let quantified = exists_core_type (function Core.Type.Bound _ | Core.Type.Skolem _ -> true | _ -> false) in
+  let leading = List.filteri (fun i _ -> i < k) ts and trailing = List.filteri (fun i _ -> i >= k) ts in
+  if k >= 0 && List.exists quantified args && List.equal eq_core_type args trailing
+     && not (List.exists quantified leading)
+  then Some leading
+  else None
+
 let rec mgu : type p. p Core.Type.at * p Core.Type.at -> unit = function
   | Core.Type.Meta (m : _ Core.Extracted.Meta.cell), Core.Type.Meta (m' : _ Core.Extracted.Meta.cell)
     when Int.equal m.id m'.id ->
@@ -734,14 +745,11 @@ and discharge_pending_applications () =
    known. *)
 and pending_head : type p. p Core.Type.at list -> GlobRef.t -> p Core.Type.at list -> p Core.Expr.at list -> p Core.Type.at option =
  fun args head ts index_arguments ->
-  let k = List.length ts - List.length args in
-  let quantified = exists_core_type (function Core.Type.Bound _ | Core.Type.Skolem _ -> true | _ -> false) in
-  let leading = List.filteri (fun i _ -> i < k) ts and trailing = List.filteri (fun i _ -> i >= k) ts in
-  if k >= 0 && List.exists quantified args && List.equal eq_core_type args trailing
-     && not (List.exists quantified leading)
-  then
-    Some (Core.Type.Global_app {head; type_arguments = leading @ List.map (fun _ -> Core.Type.Unknown) args; index_arguments})
-  else None
+  Option.map
+    (fun leading ->
+      Core.Type.Global_app {head; type_arguments = leading @ List.map (fun _ -> Core.Type.Unknown) args; index_arguments})
+    (quantified_head_arguments args ts)
+
 
 (* Try to unify two types using mgu. Silently fails if unification is
    impossible. This mutably sets the contents of metavariables when
@@ -1850,6 +1858,58 @@ let ast_iter f = function
    |Core.Expr.UInt63 _ | Core.Expr.Numeral _
    |Core.Expr.Float64 _
    |Core.Expr.String _ -> ()
+
+(* See [core_util.mli]. *)
+let iter_node ~annotation ~child = function
+  | Core.Expr.Lambda {parameter_type = t; body; _} ->
+    annotation t;
+    child body
+  | Core.Expr.Let {binder_type = t; value; body; _} ->
+    annotation t;
+    child value;
+    child body
+  | Core.Expr.Global use -> Core.Global_use.iter_types annotation use
+  | Core.Expr.Construct {result_type = t; arguments; _} ->
+    annotation t;
+    List.iter child arguments
+  | Core.Expr.Match {scrutinee_type = t; scrutinee; branches; _} ->
+    annotation t;
+    child scrutinee;
+    Array.iter
+      (fun {Core.Match.Branch.binders; result_type; body; _} ->
+        List.iter (fun (_, t) -> annotation t) binders;
+        annotation result_type;
+        child body )
+      branches
+  | Core.Expr.Fixpoint g | Core.Expr.Cofixpoint g ->
+    Array.iter (fun (m : _ Core.Recursion.Member.at) -> annotation m.type_) g.members;
+    Array.iter (fun (m : _ Core.Recursion.Member.at) -> child m.body) g.members
+  | Core.Expr.Coerce {source_type; target_type; value; _} ->
+    annotation source_type;
+    annotation target_type;
+    child value
+  | Core.Expr.Type_lambda {quantifier; body} ->
+    annotation (Core.Type.Forall quantifier);
+    child body
+  | Core.Expr.Instantiate {value; type_argument; _} ->
+    annotation type_argument;
+    child value
+  | Core.Expr.Apply {callee; arguments} ->
+    child callee;
+    List.iter child arguments
+  | Core.Expr.Tuple l -> List.iter child l
+  | Core.Expr.Boxed_value {value; _} | Core.Expr.Lambda_group_barrier {value; _} -> child value
+  | Core.Expr.Persistent_array {elements; default} ->
+    Array.iter child elements;
+    child default
+  | Core.Expr.Bound_variable _ | Core.Expr.Runtime_error _ | Core.Expr.Erased_value _ | Core.Expr.Axiom_value _
+  | Core.Expr.UInt63 _ | Core.Expr.Numeral _ | Core.Expr.Float64 _ | Core.Expr.String _ ->
+    ()
+
+let own_annotations e =
+  let found = ref [] in
+  iter_node ~annotation:(fun t -> found := t :: !found) ~child:ignore e;
+  List.rev !found
 
 (** {1 Operations concerning De Bruijn indices} *)
 

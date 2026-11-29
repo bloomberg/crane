@@ -98,24 +98,6 @@ let check_branch_types (branches : _ Core.Match.Branch.at array) =
           (returned_heads b.body) )
     branches
 
-(* The types node [e] annotates itself with, not those of its subterms. *)
-let own_annotations : 'p Core.Expr.at -> 'p Core.Type.at list = function
-  | Core.Expr.Lambda {parameter_type = t; _} | Core.Expr.Let {binder_type = t; _} -> [t]
-  | Core.Expr.Global use -> (
-    match Core.Global_use.instantiation use with
-    | Some inst -> solution_types inst
-    | None -> [] )
-  | Core.Expr.Construct {result_type = t; _} | Core.Expr.Instantiate {type_argument = t; _} -> [t]
-  | Core.Expr.Match {scrutinee_type = t; branches; _} ->
-    t
-    :: List.concat_map
-         (fun (b : _ Core.Match.Branch.at) -> b.result_type :: List.map snd b.binders)
-         (Array.to_list branches)
-  | Core.Expr.Fixpoint g | Core.Expr.Cofixpoint g ->
-    List.map snd (Array.to_list (Core.Recursion.Group.functions g))
-  | Core.Expr.Coerce {source_type = a; target_type = b; _} -> [a; b]
-  | _ -> []
-
 (* Every quantified variable an annotation reads is bound: a [Bound] by a
    quantifier of its own type, a [Skolem] by a type abstraction around the
    annotation ([scope], innermost first), which no abstraction inside it
@@ -137,13 +119,12 @@ let check_quantifier_scope struc =
          t )
   in
   let rec walk scope e =
-    List.iter (check scope) (own_annotations e);
+    List.iter (check scope) (Base.Core_util.own_annotations e);
     match e with
     | Core.Expr.Type_lambda {quantifier = q; body} ->
       if List.exists (Id.equal q.binder) scope then
         Base.Probe.violation "quantifier scope"
           Pp.(str "a type abstraction binds " ++ Id.print q.binder ++ str " inside one binding it already");
-      check scope (Core.Type.Forall q);
       walk (q.binder :: scope) body
     | _ -> Base.Core_util.ast_iter (walk scope) e
   in
@@ -162,12 +143,50 @@ let check_quantifier_scope struc =
     (fun _ -> ())
     struc
 
+(* The quantifier [t] is, through solved metavariables. *)
+let is_quantifier t = match Base.Core_util.core_resolve t with Core.Type.Forall _ -> true | _ -> false
+
+(* Whether a quantifier occurs anywhere in [t]. *)
+let holds_quantifier t = Base.Core_util.exists_core_type (function Core.Type.Forall _ -> true | _ -> false) t
+
+(* Whether [t] has a quantifier where C++ writes a type for the value: inside
+   a type argument. *)
+let stores_quantifier t =
+  Base.Core_util.exists_core_type
+    (function
+      | Core.Type.Global_app {type_arguments = l; _} | Core.Type.Variable_app {arguments = l; _} ->
+        List.exists holds_quantifier l
+      | _ -> false )
+    t
+
+(* A quantified value is stored only at the box {!Core_passes.Rank_storage}
+   makes: never at a type argument, at a scheme variable's solution, or
+   coerced to a type that is no quantifier unboxed.  Node [e]'s own. *)
+let check_rank_storage e =
+  let report what = Base.Probe.violation "rank storage" Pp.(str ("a quantified value " ^ what)) in
+  if List.exists stores_quantifier (Base.Core_util.own_annotations e) then report "is a type argument";
+  match e with
+  | Core.Expr.Coerce {source_type; target_type; _} when is_quantifier source_type && not (is_quantifier target_type) ->
+    report "flows into a type that is no quantifier, unboxed"
+  | Core.Expr.Global use ->
+    Option.iter
+      (fun inst ->
+        Core.Scheme.Instantiation.fold
+          (fun _ (s : _ Core.Type.at Core.Scheme.slot) () ->
+            match s.solution with
+            | Core.Scheme.Type t when holds_quantifier t -> report "instantiates a scheme variable"
+            | _ -> () )
+          inst () )
+      (Core.Global_use.instantiation use)
+  | _ -> ()
+
 let structure struc =
   if Base.Probe.checking () then (
     let owners = Hashtbl.create 64 in
     ignore
       (Modutil.struct_ast_search
          (fun a ->
+           check_rank_storage a;
            ( match a with
            | Core.Expr.Global use -> check_global_use owners use
            | Core.Expr.Match {branches; _} -> check_branch_types branches

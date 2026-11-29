@@ -16,8 +16,9 @@
 
     so lowering meets a monomorphic callable there and nothing else. *)
 
-(** The program with every stored quantified value boxed.  Under
-    [CRANE_CHECK_IR] it checks that no quantifier is left where C++ cannot
-    make it polymorphic: as a coercion's source into a type that is no
-    quantifier, inside a type argument, or in an instantiation. *)
+(** The program with every stored quantified value boxed.  That no
+    quantifier is left where C++ cannot make it polymorphic -- as a
+    coercion's source into a type that is no quantifier, inside a type
+    argument, or in an instantiation -- is checked with the rest of the
+    Core invariants, after every core pass ({!Check}). *)
 val structure : Core.Program.extracted -> Core.Program.extracted
