@@ -2405,9 +2405,8 @@ and quantified_eta env sg type_env ty c args =
          [nt3] solves [f]'s domain to [__type -> list ?x -> list ?x]).  Its
          type is the boxed view of the quantifier, so that applied to the
          abstraction's variable below its result is at [Unknown] and is
-         coerced to the quantifier's body: unified with that body, it would
-         solve a variable bound outside the abstraction to the abstraction's
-         own, which nothing binds there. *)
+         coerced to the quantifier's body: its type, made outside the
+         abstraction, cannot read the abstraction's variable. *)
       ( match EConstr.kind sg c with
       | Rel n when List.is_empty args -> try_mgu (Type_env.get type_env n) (Base.Type_util.boxed_view q)
       | _ -> () );
