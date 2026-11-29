@@ -112,6 +112,9 @@ let rec flatten_expr e =
 and bound_expr e =
   if descendable e && depth e > max_depth then begin
     let stmts, e = flatten_expr e in
+    (* A returned local is moved by the language: a [std::move] there would
+       only suppress copy elision. *)
+    let e = match e with Move (Local _ as l) -> l | e -> e in
     invoked_in_place (stmts @ [Return (Some e)])
   end
   else
