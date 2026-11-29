@@ -301,17 +301,20 @@ let fit_allowlist =
       application to an index ([app(getE)<nat>]): the slot is the family
       applied, the value the family;
     - [carrier]: a higher-kinded carrier applied ([app(M)<A>]) against a type
-      whose trailing type arguments are [A]: the slot is the carrier's
-      application, which unfolds to the value's type;
+      whose trailing type arguments are [A]: one side is the carrier's
+      application, which unfolds to the other -- the slot, or a call's
+      result read off its declared type at the dictionary written for the
+      carrier ([raise_right<Monad_option>(...)] against [option<..>]);
     - [itreeF]: the observation of an interaction tree ([itreeF]) against
       the tree ([itree], or an alias of a tree's type);
-    - [promoted]: two types that are one type once every member of an
-      instance or a class ([_tcI0::iptr], [ProvenanceV<>::prov]) and every
-      promoted variable in them is taken as undecided -- standing for
-      whatever the other side has there, and nothing else
-      ({!Cpp_ir.Types.agree_modulo}): an associated type C++ resolves
-      through the instance, which lowering wrote on one side and resolved
-      on the other.
+    - [promoted]: two types that agree once every member of an instance or
+      a class ([_tcI0::iptr], [ProvenanceV<>::prov]) and every promoted
+      variable in them is taken as undecided: an associated type C++
+      resolves through the instance, which lowering wrote on one side and
+      resolved on the other.  Taken as the box, which relates to nearly
+      anything: the class hides [fmap_erased_lambda_param]'s
+      [Functor_Monad<_tcI0>] and [Monad<app(T1)<sum<..>>>] against
+      [_tcI0::m<sum<..>>], value types synthesised wrong.
 
     Any other pair is no known class: on {!fit_allowlist} or fatal. *)
 let itree_definition =
@@ -334,6 +337,7 @@ let known_class cx (x : Typed.t) (into : Cpp_ir.Lowered.Slot_type.t) : string op
     match (bare from, bare slot) with
     | (Entity_application (_, [], _) as f), Apply (h, _ :: _) when related f h -> Some "event"
     | Entity_application (_, targs, _), Apply (_, (_ :: _ as args))
+    | Apply (_, (_ :: _ as args)), Entity_application (_, targs, _)
       when List.length targs >= List.length args && List.for_all2 related (CList.lastn (List.length args) targs) args ->
       Some "carrier"
     | f, s when is_ind "itreeF" f && (is_ind "itree" s || match s with Entity_application (Names.GlobRef.ConstRef _, _, _) -> true | _ -> false) ->
@@ -344,10 +348,9 @@ let known_class cx (x : Typed.t) (into : Cpp_ir.Lowered.Slot_type.t) : string op
         | Member (Entity_application (g, _, _), _) -> Base.Table.is_typeclass g || Base.Table.builds_instance g
         | _ -> false
       in
-      if
-        (Cpp_ir.Types.exists undecided f || Cpp_ir.Types.exists undecided s)
-        && Cpp_ir.Types.agree_modulo ~wild:undecided f s
-      then Some "promoted"
+      let boxed = Cpp_ir.Types.map (fun t -> if undecided t then Cpp_ir.Type.Any else t) in
+      if (Cpp_ir.Types.exists undecided f || Cpp_ir.Types.exists undecided s) && related (boxed f) (boxed s) then
+        Some "promoted"
       else None )
   | _ -> None
 
