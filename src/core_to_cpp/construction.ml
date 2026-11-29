@@ -526,12 +526,12 @@ let gen_expr_custom_cons cx (slot : Slot.slot) env
       in
       let temps = if temps = [] then type_args_at_carrier n else temps in
       let value_ty = Cpp_ir.Type.Entity_application (n, temps, []) in
-      app ~yields:value_ty (mk_cppglob ~yields:value_ty r temps)
+      app ~yields:value_ty (Base.Type_util.global_entity ~yields:value_ty r temps)
     | _ ->
       (* Type is not a Core.Type.Global_app - no type args to pass.
          This case is rare for custom constructors, which typically have
          Core.Type.Global_app types. Fall back to bare constructor reference. *)
-      app (mk_cppglob r (type_args_at_carrier r))
+      app (Base.Type_util.global_entity r (type_args_at_carrier r))
   in
   result
   in

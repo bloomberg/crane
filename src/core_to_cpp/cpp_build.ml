@@ -9,7 +9,6 @@
 
 open Names
 open Util
-open Lowering_state
 open Base.Type_util
 
 (** What a branch throws when the scrutinee's indices rule it out.
@@ -101,7 +100,7 @@ let guard_compare n (ids : (Id.t * Cpp_ir.Lowered.Type.t) list) (body : Cpp_ir.L
     | Some (p1, p2) ->
       let ctor_expr : Cpp_ir.Lowered.Expr.t =
         match ctor_ref with
-        | _ when Base.Table.is_custom ctor_ref -> mk_cppglob ctor_ref []
+        | _ when Base.Table.is_custom ctor_ref -> Base.Type_util.global_entity ctor_ref []
         | GlobRef.ConstructRef ((kn, i), cidx)
           when Base.Table.is_enum_inductive (GlobRef.IndRef (kn, i)) ->
           let ctor_name = Id.of_string (Base.Common.enum_ctor_name_of_ref kn i cidx) in
@@ -113,7 +112,7 @@ let guard_compare n (ids : (Id.t * Cpp_ir.Lowered.Type.t) list) (body : Cpp_ir.L
           Cpp_ir.Build.call
             (Type_member (Entity_application (ind, [p1_ty], []), Id.of_string fname))
             []
-        | _ -> mk_cppglob ctor_ref []
+        | _ -> Base.Type_util.global_entity ctor_ref []
       in
       let same : Cpp_ir.Lowered.Expr.t =
         match strip_wrappers (snd (List.find (fun (i, _) -> i = p1) ids)) with

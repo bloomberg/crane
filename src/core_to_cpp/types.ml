@@ -566,7 +566,7 @@ let build_template_params cx ~site env tvars tys =
     2. Converting Core types to C++ types via [build_template_params]
     3. Filtering erased types (Core.Type.Erased Core.Erasure_reason.Type_argument → dummy_type) to avoid passing
        empty or partial template argument lists to custom syntax
-    4. Wrapping in [mk_cppglob] to apply the custom syntax template
+    4. Wrapping in [Base.Type_util.global_entity] to apply the custom syntax template
 
     The filtering is critical because custom syntax strings expect concrete
     type arguments for their placeholders. If we pass an empty or erased

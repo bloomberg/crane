@@ -364,8 +364,6 @@ let pair_projection_field s =
     Some (String.sub f 1 (String.length f - 1))
   | _ -> None
 
-let is_pair_projection s = Option.has_some (pair_projection_field s)
-
 let unbraced_binders s =
   let depth = ref 0 in
   List.filter_map
@@ -384,14 +382,6 @@ let arg_mentions s =
   fun i ->
     if i > last then 1
     else List.length (List.filter (Int.equal i) holes)
-
-let mentions_each_arg_once s =
-  let rec go seen = function
-    | [] -> true
-    | Arg i :: rest -> (not (List.mem i seen)) && go (i :: seen) rest
-    | _ :: rest -> go seen rest
-  in
-  go [] (term_template s)
 
 type binding = By_reference | By_value
 

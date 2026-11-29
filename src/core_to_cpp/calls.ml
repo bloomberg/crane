@@ -2555,10 +2555,7 @@ let glob_yields cx env x instantiate =
   | None -> None
   | Some core_ty -> (
     let is_result_block =
-      Base.Table.to_inline x
-      && match Base.Table.find_custom_opt x with
-         | Some tmpl -> (Cpp_ir.Foreign.template_of_text tmpl).form = Block
-         | None -> false
+      match Base.Table.inline_template x with Some {form = Block; _} -> true | _ -> false
     in
     let inst = instantiate core_ty in
     let value_ty = if is_result_block then core_codomain inst else inst in

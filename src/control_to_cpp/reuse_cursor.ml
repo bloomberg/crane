@@ -181,13 +181,10 @@ let own_value ty value =
   (* A custom computes a value of its own unless its text binds the result
      itself or yields its argument, or a field of it, as an lvalue. *)
   let computes r =
-    match Base.Table.find_custom_opt r with
+    match Base.Table.inline_template r with
     | None -> true
-    | Some text -> (
-      let t = Cpp_ir.Foreign.template_of_text text in
-      match (t.form, t.shape) with
-      | Block, _ | _, (Identity | Pair_projection _) -> false
-      | (Templated | Bare_callee), Other -> true )
+    | Some {form = Block; _} | Some {shape = Identity | Pair_projection _; _} -> false
+    | Some {form = Templated | Bare_callee; shape = Other; _} -> true
   in
   let fresh =
     match head value with

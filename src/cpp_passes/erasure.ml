@@ -670,9 +670,6 @@ let is_templated : phase Cpp_ir.Foreign.custom option -> bool = function
   | Some {inline = Some {form = Templated; _}; _} -> true
   | _ -> false
 
-(** The form an inline mapping's text is written in. *)
-let form_of_text s = (Cpp_ir.Foreign.template_of_text s).form
-
 let rec instantiated_type ~boxing (t : ty) : ty =
   Types.rewrite
     (fun (t : ty) ->
@@ -808,12 +805,12 @@ and instantiated_expr ~boxing (e : expr) : expr =
     Foreign (Constant, bare_callee ~boxing x text [])
   (* Spelled as a value, a mapped qualifier is its text as written, given
      no arguments it does not place itself. *)
-  | Type_member (Entity_application (r, tys, []), id) when Base.Table.inline_custom_text r <> None -> (
-    match Base.Table.inline_custom_text r with
-    | Some s when form_of_text s = Templated ->
-      Type_member (Foreign (instantiated_foreign ~boxing r (Cpp_ir.Foreign_template.type_template s) tys [] None), id)
-    | Some s when form_of_text s = Bare_callee -> Type_member (Foreign (bare_callee ~boxing r s []), id)
-    | Some _ | None -> Type_member (Entity_application (r, List.map (instantiated_type ~boxing) tys, []), id) )
+  | Type_member (Entity_application (r, tys, []), id) when Base.Table.inline_template r <> None -> (
+    match Base.Table.inline_template r with
+    | Some {form = Templated; text; _} ->
+      Type_member (Foreign (instantiated_foreign ~boxing r (Cpp_ir.Foreign_template.type_template text) tys [] None), id)
+    | Some {form = Bare_callee; text; _} -> Type_member (Foreign (bare_callee ~boxing r text []), id)
+    | Some {form = Block; _} | None -> Type_member (Entity_application (r, List.map (instantiated_type ~boxing) tys, []), id) )
   (* For a callee generic over the element, whose declaration never boxes
      it. *)
   | Container_cast (t, e', suppress) ->
@@ -1453,9 +1450,7 @@ let inline_single_uses (d : settled) : settled =
    prefix the value spelling elides where it is in scope.  Anything else
    keeps its type spelling, without the keyword. *)
 let value_qualifier : ty -> expr option = function
-  | Entity_application (r, tys, []) ->
-    let inline = Option.map Cpp_ir.Foreign.template_of_text (Base.Table.inline_custom_text r) in
-    Some (Entity (r, tys, Some {inline; custom_yields = None}))
+  | Entity_application (r, tys, []) -> Some (Base.Type_util.global_entity r tys)
   | _ -> None
 
 let qualified ty id : expr =

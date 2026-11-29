@@ -204,13 +204,11 @@ let custom_pattern_binders cx scope ~(cs : Match_types.custom_scrutinee) ~ty ~sc
    pair is recovered as [pair<any, any>], and its components are boxes. *)
 let reads_boxed_component cx scope a =
   let is_pair_projection r =
-    match Base.Table.find_custom_opt r with
-    | Some s -> ( match Cpp_ir.Foreign.shape_of_text s with Pair_projection _ -> true | _ -> false )
-    | None -> false
+    match Base.Table.inline_template r with Some {shape = Pair_projection _; _} -> true | _ -> false
   in
   match a with
   | Core.Expr.Apply {callee = Core.Expr.Global {callee = r; _};
-                     arguments = args} when Base.Table.is_inline_custom r && is_pair_projection r -> (
+                     arguments = args} when is_pair_projection r -> (
     match List.filter (function Core.Expr.Erased_value _ -> false | _ -> true) args with
     | arg :: _ -> (
       match strip_magic arg with

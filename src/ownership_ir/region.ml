@@ -324,12 +324,11 @@ let leave parents d s =
    [t] standing [d] binders deep: [r] is an inline custom spelled as the
    projection of its argument's [first] or [second] member. *)
 let projected d r t =
-  match (Base.Table.inline_custom_text r, t) with
-  | Some s, Core.Expr.Bound_variable {index = i; occurrence = o} when Base.Table.is_inline_custom r -> (
-    match Cpp_ir.Foreign_template.pair_projection_field s with
-    | Some "first" -> Some (component (d - i) 0, o)
-    | Some "second" -> Some (component (d - i) 1, o)
-    | _ -> None )
+  match (Base.Table.inline_template r, t) with
+  | Some {shape = Pair_projection "first"; _}, Core.Expr.Bound_variable {index = i; occurrence = o} ->
+    Some (component (d - i) 0, o)
+  | Some {shape = Pair_projection "second"; _}, Core.Expr.Bound_variable {index = i; occurrence = o} ->
+    Some (component (d - i) 1, o)
   | _ -> None
 
 let rec strip =

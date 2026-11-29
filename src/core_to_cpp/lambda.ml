@@ -879,7 +879,7 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
           lambda ~ret
             (List.map local_tvar deducible_tvars)
             params
-            (Cpp_ir.Build.call (mk_cppglob r ty_args) fwd_args)
+            (Cpp_ir.Build.call (Base.Type_util.global_entity r ty_args) fwd_args)
         else
           (* Simple forwarding.  A parameter whose type names no variable is
              written at it: a value stored behind [std::any] is then unboxed
@@ -946,7 +946,7 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
               (Types.cpp_ir_of_core_type cx env [] result_core)
           in
           lambda ~ret [] params
-            (Cpp_ir.Build.call (mk_cppglob r (Calls.written_at_variables cx r by_var)) fwd_args)
+            (Cpp_ir.Build.call (Base.Type_util.global_entity r (Calls.written_at_variables cx r by_var)) fwd_args)
       else
         (* Every binder was a type: the body is the value the slot takes. *)
         (gen_expr_typed cx (Slot.at ~ret ?expected_ty ~slot ()) env a).expr

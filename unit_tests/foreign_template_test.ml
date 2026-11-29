@@ -9,10 +9,10 @@ let check name cond =
     exit 1 )
 
 let () =
-  check "fst is a projection" (is_pair_projection "%a0.first");
-  check "snd is a projection" (is_pair_projection "%a0.second");
-  check "a call is not" (not (is_pair_projection "f(%a0.first)"));
-  check "another argument is not" (not (is_pair_projection "%a1.first"));
+  check "fst is a projection" (pair_projection_field "%a0.first" = Some "first");
+  check "snd is a projection" (pair_projection_field "%a0.second" = Some "second");
+  check "a call is not" (pair_projection_field "f(%a0.first)" = None);
+  check "another argument is not" (pair_projection_field "%a1.first" = None);
   check "term holes"
     (List.filter (( <> ) (Text "")) (term_template "std::make_pair<%t0>(%a0, %a1)")
      = [Text "std::make_pair<"; Ty_arg 0; Text ">("; Arg 0;

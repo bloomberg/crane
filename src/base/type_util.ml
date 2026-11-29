@@ -696,6 +696,14 @@ and is_core_erased_ty = function
   | Core.Type.Meta {contents = Some t} -> is_core_erased_ty t
   | _ -> false
 
+(** An [Entity] for the global [r] at [tys], with its inline template
+    ({!Table.inline_template}).  [yields] is what the global evaluates to, and
+    is worth passing whenever the caller has the global's instantiated type:
+    for a [%result] block template in value position it is the only record
+    of the type, since there is no call node to carry one. *)
+let global_entity ?yields (r : Names.GlobRef.t) (tys : Cpp_ir.Lowered.Type.t list) : Cpp_ir.Lowered.Expr.t =
+  Entity (r, tys, Some {inline = Table.inline_template r; custom_yields = yields})
+
 (** Whether a C++ type is an application of a global with no spelling
     ({!Table.has_no_spelling}): infrastructure such as [ReSum], erased. *)
 let is_skipped_cpp_type : Cpp_ir.Lowered.Type.t -> bool = function

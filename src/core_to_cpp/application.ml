@@ -866,7 +866,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
         when Core_plan.Elaborate.member_template_call ~walk:(elaborations cx) ~lex:(current_lexenv cx ()) use core_args ->
         (Scope (Type_name inst_ty, Base.Common.id_of_global Term id, method_targs) : Cpp_ir.Lowered.Expr.t)
       | _ ->
-        mk_cppglob
+        Base.Type_util.global_entity
           ?yields:(Calls.glob_yields cx env id (Base.Core_util.Var_types.apply tys))
           id all_type_args
     in
@@ -1749,12 +1749,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
               (* If the callee is itself a pair accessor (.first/.second) and
                  its product arg was coerced, result is also std::any *)
               let is_pair_accessor =
-                match Base.Table.find_custom_opt r with
-                | Some s -> (
-                  match Cpp_ir.Foreign.shape_of_text s with
-                  | Pair_projection _ -> true
-                  | _ -> false )
-                | None -> false
+                match Base.Table.inline_template r with Some {shape = Pair_projection _; _} -> true | _ -> false
               in
               if is_pair_accessor then
                 let inner_args =

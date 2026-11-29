@@ -812,7 +812,7 @@ let generate_method cx name vars ((func_ref, _, ty, this_pos) as candidate) =
   in
   let stmts =
     if all_method_type_args <> [] then
-      let self_call_with_tys = entity_reference func_ref all_method_type_args in
+      let self_call_with_tys = Base.Type_util.global_entity func_ref all_method_type_args in
       List.map (glob_subst_stmt func_ref self_call_with_tys) stmts
     else
       stmts
@@ -3071,7 +3071,7 @@ let gen_ind_header_v2 cx
                       injected-class-name, so class template argument
                       deduction is not available. *)
                    (fun i cname args : Cpp_ir.Lowered.Expr.t ->
-                     let self = mk_cppglob name (List.map B.named_variable vars) in
+                     let self = Base.Type_util.global_entity name (List.map B.named_variable vars) in
                      if is_coinductive then
                        B.call self
                          [B.call lazy_cell (E.In_place :: E.In_place_index i :: args)]
@@ -3098,7 +3098,7 @@ let gen_ind_header_v2 cx
               [E.Forward (B.named_variable f, E.Local thunk)]
           in
           let body =
-            [S.Return (Some (B.call (mk_cppglob name (List.map B.named_variable vars)) [delegate]))]
+            [S.Return (Some (B.call (Base.Type_util.global_entity name (List.map B.named_variable vars)) [delegate]))]
           in
           let m =
             { (static_method ~name:(Id.of_string "lazy_") ~ret:self_ty

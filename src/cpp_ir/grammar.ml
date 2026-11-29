@@ -1033,7 +1033,7 @@ end =
 and Foreign : sig
   (** What an inline mapping's text does with its arguments. *)
   type shape =
-    | Identity  (** [%a0]: its one argument, unchanged *)
+    | Identity  (** [%a0]: its first argument, unchanged *)
     | Pair_projection of string
         (** reads the named member ([first] or [second]) of its one
             argument *)
@@ -1045,12 +1045,18 @@ and Foreign : sig
     | Bare_callee  (** no placeholder: a callee applied to the arguments *)
     | Templated  (** placeholders the arguments are spliced into *)
 
-  (** An inline mapping's replacement text, classified. *)
+  (** An inline mapping's replacement text, classified once
+      ({!Base.Table.inline_template}). *)
   type template = {
     text : string;
     form : form;
     shape : shape;
-    linear : bool;  (** every argument placeholder occurs at most once *)
+    passes_through : int option;
+        (** the argument the text is, alone: the text writes nothing
+            around it *)
+    splices : int list;
+        (** how many times the text names each argument, up to the last it
+            names *)
   }
 
   (** Custom extraction metadata of a mapped global. *)

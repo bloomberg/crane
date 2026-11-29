@@ -3115,28 +3115,45 @@ let inline_custom_text r =
     | Some _ as t -> t
     | None -> custom_text_opt r
 
+(* A structured operation's template: its text derived from the term, and
+   what it does with its arguments read from the term. *)
+let structured_template p t =
+  let passes_through = match t with Mapping_term.Arg i -> Some i | _ -> None in
+  let field = match t with Mapping_term.Member (Arg 0, (("first" | "second") as f)) -> Some f | _ -> None in
+  { (Cpp_ir.Foreign.template_of_text (Mapping_operation.text p)) with
+    shape = Cpp_ir.Foreign.shape ~passes_through ~field;
+    passes_through;
+    splices = List.init (Mapping_operation.arity p) (Mapping_term.splices t) }
+
+let inline_templates : Cpp_ir.Foreign.template option GlobRef.Map.t ref = State.cell State.Extraction GlobRef.Map.empty
+
+let inline_template r =
+  match GlobRef.Map.find_opt r !inline_templates with
+  | Some t -> t
+  | None ->
+    let t =
+      if Mapping_operation.is_operation_head r then
+        let p = Mapping_operation.find r in
+        match p.body with
+        | Structured term -> Some (structured_template p term)
+        | Text s -> Some (Cpp_ir.Foreign.template_of_text s)
+      else Option.map Cpp_ir.Foreign.template_of_text (inline_custom_text r)
+    in
+    inline_templates := GlobRef.Map.add r t !inline_templates;
+    t
+
 (* An operation mapping's call supplies one argument per retained runtime
    binder, whether its template names it or not (an [Ignore] argument is
-   not named); a legacy text's arguments stop at its last [%aN]. *)
+   not named); a text's arguments stop at the last it names. *)
 let inline_custom_arity r =
   if Mapping_operation.is_operation_head r then Some (Mapping_operation.arity (Mapping_operation.find r))
-  else
-    match inline_custom_text r with
-    | None -> None
-    | Some tmpl ->
-      let re = Str.regexp "%a\\([0-9]+\\)" in
-      let rec scan pos acc =
-        match Str.search_forward re tmpl pos with
-        | i -> scan (i + 1) (max acc (int_of_string (Str.matched_group 1 tmpl) + 1))
-        | exception Not_found -> acc
-      in
-      Some (scan 0 0)
+  else Option.map (fun (t : Cpp_ir.Foreign.template) -> List.length t.splices) (inline_template r)
 
 let is_mapped_operation r = Mapping_operation.is_operation_head r
 
 let argument_evaluations r =
   if Mapping_operation.is_operation_head r then fun _ -> 1
-  else match inline_custom_text r with Some s -> Cpp_ir.Foreign_template.arg_mentions s | None -> fun _ -> 1
+  else match inline_template r with Some t -> Cpp_ir.Foreign.evaluations t | None -> fun _ -> 1
 
 let find_callback r = Core.Ref.User.Map.find r !callback_map
 

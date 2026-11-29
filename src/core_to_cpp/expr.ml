@@ -366,7 +366,7 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
       Typed_checks.adapted_or_node ~fallback:Cpp_ir.Typed.unannotated expected_ty (eta_fun cx (Slot.at ~ret ?expected_ty ()) env (Core.Expr.Global use) []).expr
     | _ ->
       let yields = Calls.glob_yields cx env x (Base.Core_util.instantiate_written ~reader:"glob_yields" use) in
-      Typed.v ~ty:(match yields with Some t -> Typed t | None -> Deduced Foreign_text) @@ mk_cppglob
+      Typed.v ~ty:(match yields with Some t -> Typed t | None -> Deduced Foreign_text) @@ Base.Type_util.global_entity
         ?yields
         x
         (Types.template_params_of_core cx ~site:Cpp_ir.Types.Declared env
@@ -441,7 +441,7 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
       Calls.glob_yields cx env x (Base.Core_util.instantiate_written ~reader:"glob_yields" use)
     in
     let cglob =
-      mk_cppglob ?yields x (Calls.written_at_variables cx x (filter_erased_keyed by_var))
+      Base.Type_util.global_entity ?yields x (Calls.written_at_variables cx x (filter_erased_keyed by_var))
     in
     let instantiated = Calls.instantiated_type cx use in
     (* A custom constant with no Core type is the text it maps to: C++
@@ -490,7 +490,7 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
            explicit type arguments; one that kept some is still called with
            the ones the use site supplied. *)
         let cglob =
-          if is_fully_erased_fun_ty from then mk_cppglob x [] else cglob
+          if is_fully_erased_fun_ty from then Base.Type_util.global_entity x [] else cglob
         in
         (* Converted as a value, so named as one.  A callable parameter that
            kept a type of its own is generalised to [F &&] -- a fully erased

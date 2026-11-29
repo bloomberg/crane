@@ -287,7 +287,7 @@ let lifted_member_refs occ ids =
 let subst_lifted_members ?(extra_args = []) ~concrete renamed refs targs (body : Cpp_ir.Lowered.Stmt.t list) =
   List.fold_left2
     (fun body (id, concrete_result) r ->
-      List.map (local_var_subst_stmt ~concrete_result ~extra_args id (mk_cppglob r targs)) body )
+      List.map (local_var_subst_stmt ~concrete_result ~extra_args id (Base.Type_util.global_entity r targs)) body )
     body
     (List.combine renamed (Array.to_list concrete))
     (Array.to_list refs)

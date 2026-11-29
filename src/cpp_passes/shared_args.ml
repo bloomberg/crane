@@ -15,9 +15,9 @@ let rec free_to_repeat : expr -> bool = function
   | Dereference e | Project (e, _, _) | Access (_, e, _) -> free_to_repeat e
   | _ -> false
 
-(* The text of a mapping that splices some argument more than once. *)
-let repeating_text : expr -> string option = function
-  | Entity (_, _, Some {inline = Some {linear = false; text; _}; _}) -> Some text
+(* The template of a mapping that splices some argument more than once. *)
+let repeating_template : expr -> Cpp_ir.Foreign.template option = function
+  | Entity (_, _, Some {inline = Some t; _}) when not (Cpp_ir.Foreign.linear t) -> Some t
   | _ -> None
 
 let evaluates_operands = Cpp_ir.Variables.evaluates_operands
@@ -113,13 +113,13 @@ let rec name_args fresh bind discard (e : expr) : expr =
     let e = Cpp_ir.Map.expr (Cpp_ir.Map.make ~expr:(name_args fresh bind discard) ~stmt:Fun.id ~type_:Fun.id ()) e in
     match e with
     | Call (sg, f, args) -> (
-      match (operation f, repeating_text f) with
+      match (operation f, repeating_template f) with
       | Some op, _ -> Call (sg, f, prepare_operation_args fresh bind discard op args)
-      | None, Some text ->
+      | None, Some t ->
         let named =
           List.mapi
             (fun i a ->
-              if Cpp_ir.Foreign_template.arg_mentions text i > 1 && not (free_to_repeat a) then (
+              if Cpp_ir.Foreign.evaluations t i > 1 && not (free_to_repeat a) then (
                 let x = fresh () in
                 bind ~by_value:(not (names_storage a)) x a;
                 (Local x : expr) )

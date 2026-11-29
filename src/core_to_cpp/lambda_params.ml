@@ -172,11 +172,7 @@ let slot_refined_lambda cx env ~expected_core_ty args body =
    it a projection spelled as member access (an inline custom [%a0.first]). *)
 let body_reads_members_of_binder body =
   let member_access g =
-    Base.Table.is_inline_custom g
-    && ( match Base.Table.find_custom_opt g with
-       | Some txt ->
-         String.length txt > 4 && String.sub txt 0 4 = "%a0."
-       | None -> false )
+    match Base.Table.inline_template g with Some {shape = Pair_projection _; _} -> true | _ -> false
   in
   let rec reads depth e =
     match e with

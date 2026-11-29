@@ -22,16 +22,6 @@ open Base.Common
 open Names
 open Core_plan.Query
 
-(** An [Entity] for the global [r] at [tys], its custom extraction
-    ({!Base.Table.inline_custom_text}) looked up once here.  [yields] is what
-    the global evaluates to, and is worth passing whenever the caller has the
-    global's instantiated type: for a [%result] block template in value
-    position it is the only record of the type, since there is no call node to
-    carry one. *)
-let mk_cppglob ?yields (r : GlobRef.t) (tys : Cpp_ir.Lowered.Type.t list) : Cpp_ir.Lowered.Expr.t =
-  Entity (r, tys, Some {inline = Option.map Cpp_ir.Foreign.template_of_text (Base.Table.inline_custom_text r);
-                        custom_yields = yields})
-
 (** What a binder of the lexical environment stands for ({!Core.Lexenv.role}). *)
 type binder_role = Core.Lexenv.role =
   | Value

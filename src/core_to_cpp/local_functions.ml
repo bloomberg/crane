@@ -692,7 +692,7 @@ let gen_let_fix cx (slot : Slot.slot) env (k : Destination.t) ~let_ty ~x ~ids ~f
              | Some (_, params, _, _) -> List.map snd params
              | None -> [] )
     in
-    let lifted_call = mk_cppglob lifted_ref call_type_args in
+    let lifted_call = Base.Type_util.global_entity lifted_ref call_type_args in
     let result = gen_stmts cx (Slot.at ~ret ~slot ()) env_with_fix k b in
     let extra_args = List.rev free_args in
     (* The helper returns its codomain as the template spells it; only an
@@ -1217,7 +1217,7 @@ let gen_let_lambda cx (slot : Slot.slot) env (k : Destination.t) ~x ~t ~a ~b ~le
     in
     List.map
       (subst_lifted_call_stmt x_lifted
-         (mk_cppglob lifted_ref call_type_args)
+         (Base.Type_util.global_entity lifted_ref call_type_args)
          free_var_cpps )
       cont )
 
@@ -1368,7 +1368,7 @@ let gen_applied_fix cx (slot : Slot.slot) env (k : Destination.t) ~x ~ids ~funs 
       [ Destination.finish cx k
           (fix_value (List.length cpp_args)
              (made_of occ
-                (Call (Cpp_ir.Build.signature ~nargs:0 (), mk_cppglob lifted_ref call_type_args, List.rev cpp_args)) ) ) ] )
+                (Call (Cpp_ir.Build.signature ~nargs:0 (), Base.Type_util.global_entity lifted_ref call_type_args, List.rev cpp_args)) ) ) ] )
     else (* No extra Tvars - proceed with by-ref local fixpoint (immediately applied) *)
       let all_fix_ids_list = Array.to_list ids in
       (* A group escaping in its own bodies is closures, and so is one

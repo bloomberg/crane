@@ -375,6 +375,11 @@ val extract_template_args : Cpp_ir.Lowered.Type.t -> Cpp_ir.Lowered.Type.t list
     Unlike {!is_erased_core_type} it counts every [Core.Type.Variable] and not [Core.Type.Erased]. *)
 val is_core_erased_ty : 'p Core.Type.at -> bool
 
+(** An [Entity] for the global [r] at [tys], with its inline template
+    ({!Table.inline_template}); [yields] is the type it evaluates to, the only
+    record of it for a [%result] block template in value position. *)
+val global_entity : ?yields:Cpp_ir.Lowered.Type.t -> Names.GlobRef.t -> Cpp_ir.Lowered.Type.t list -> Cpp_ir.Lowered.Expr.t
+
 (** {2 Skipped types} *)
 
 (** Whether a C++ type should be skipped during extraction. *)

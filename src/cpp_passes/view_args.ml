@@ -670,7 +670,7 @@ let transform_body u params modes (body : stmt list) : stmt list =
       when is_canonical (holding x) && is_view (holding y) ->
       Expression (Binary (Assign, l, materialised "view" (holding y) (Local y)))
     | Foreign_block fb when Base.Table.is_mapped_operation fb.custom ->
-      let f : expr = Entity (fb.custom, fb.type_args, Some {inline = Some (Cpp_ir.Foreign.template_of_text fb.template); custom_yields = None}) in
+      let f = Base.Type_util.global_entity fb.custom fb.type_args in
       ( match fe (Call (Cpp_ir.Build.signature ~nargs:(List.length fb.values) (), f, fb.values)) with
       | Call (_, _, values) -> Foreign_block {fb with values}
       | _ -> s )

@@ -43,10 +43,6 @@ val drain_template : string -> drain_token list
     term itself stands. *)
 val passes_through : string -> int option
 
-(** Whether a term template is a pair projection: [%a0.first] or
-    [%a0.second]. *)
-val is_pair_projection : string -> bool
-
 (** The member of a pair the template [s] projects its one argument onto
     ([first] for ["%a0.first"]), when it is a pair projection. *)
 val pair_projection_field : string -> string option
@@ -61,10 +57,6 @@ val unbraced_binders : string -> (int * int) list
     as a call's argument, and so is evaluated once -- every argument of a
     template that splices none, which is a callee. *)
 val arg_mentions : string -> int -> int
-
-(** Whether the template [s] splices each of its value arguments at most
-    once, so that the C++ it expands to evaluates each exactly once. *)
-val mentions_each_arg_once : string -> bool
 
 (** The statements of a block template: a term template's holes and
     [%result], split at the semicolons of its own text that end a statement

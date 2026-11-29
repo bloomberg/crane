@@ -83,7 +83,7 @@ let apply_unit_void unit_void (ty : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type
     Does NOT call [gen_expr] — it checks the extraction table directly. *)
 let mk_tt_expr () : Cpp_ir.Lowered.Expr.t =
   match Base.Table.resolve_tt_ctor () with
-  | Some tt_ref when Base.Table.is_custom tt_ref -> mk_cppglob tt_ref []
+  | Some tt_ref when Base.Table.is_custom tt_ref -> Base.Type_util.global_entity tt_ref []
   | Some tt_ref ->
     let ind_ref, ctor_name =
       match tt_ref with

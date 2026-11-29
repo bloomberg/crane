@@ -1075,6 +1075,11 @@ val is_inline_custom : GlobRef.t -> bool
     rather than to write it ({!written_custom_text}). *)
 val inline_custom_text : GlobRef.t -> string option
 
+(** The replacement text of the inline custom [r], classified once per
+    extraction: what every reader asking what the text does with its
+    arguments reads.  A structured operation's is classified from its term. *)
+val inline_template : GlobRef.t -> Cpp_ir.Foreign.template option
+
 (** The number of arguments a call to the inline custom [r] supplies: one
     per retained runtime binder of an operation mapping
     ({!Mapping_operation}), one past the largest [%aN] of a legacy text;

@@ -1277,12 +1277,6 @@ let planned_relaxations cx n ty scope =
   if Base.Probe.checking () then Core_plan.Callable_abi.check (Lowering_state.callables cx) (plan_scope_head cx n ty scope);
   Core_plan.Callable_abi.relaxations (Core_plan.Callable_abi.planned (Lowering_state.callables cx) n)
 
-(** The global [r] at the type arguments [tys], with what its custom
-    extraction inlines, if anything. *)
-let entity_reference r tys : Cpp_ir.Lowered.Expr.t =
-  Entity (r, tys, Some {inline = Option.map Cpp_ir.Foreign.template_of_text (Base.Table.inline_custom_text r);
-                        custom_yields = None})
-
 (** The reference a self-call of [n] in its own body is written with: every
     template parameter its plan lets a call write, at itself -- the call is
     at the declaration's own instantiation, so each is in scope and exact.
@@ -1317,7 +1311,7 @@ let self_call_reference cx n ~undeducible =
       in
       dicts @ CList.firstn k rest
   in
-  entity_reference n (List.map (fun (_, id) -> Cpp_ir.Build.named_variable id) written)
+  Base.Type_util.global_entity n (List.map (fun (_, id) -> Cpp_ir.Build.named_variable id) written)
 
 (** The declaration of the function [n] whose definition [decl] is, as its
     body was generated: the head is a projection of [n]'s plan -- the
