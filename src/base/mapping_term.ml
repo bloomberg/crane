@@ -79,7 +79,10 @@ let resolve ~fail ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t =
       if not (It.fits t v) then failf "operation_cpp writes the literal %s, which is not a %s." (Z.to_string v) (It.spelling t);
       Lit (t, v)
     | Bool_lit b -> Bool_lit b
-    | String_lit s -> String_lit s
+    | String_lit s ->
+      if String.length s > Pstring.max_length_int then
+        failf "operation_cpp writes a string literal of %d bytes, longer than a string can be." (String.length s);
+      String_lit s
     | Unop (o, e) -> Unop (o, go' e)
     | Binop (((Add o | Sub o | Mul o) as op), a, b) when o <> Unchecked -> (
       let a = go' a and b = go' b in
@@ -261,7 +264,7 @@ let rec text (e : t) : string =
   | Arg i -> Printf.sprintf "%%a%d" i
   | Lit (t, v) -> if Z.sign v < 0 then "(" ^ It.spell_literal t v ^ ")" else It.spell_literal t v
   | Bool_lit b -> if b then "true" else "false"
-  | String_lit s -> "\"" ^ String.escaped s ^ "\""
+  | String_lit s -> Cpp_ir.String_literal.quote s
   | Unop (o, a) -> "(" ^ (match o with Neg -> "-" | Not -> "!" | Bit_not -> "~") ^ text a ^ ")"
   | Binop (o, a, b) -> "(" ^ operand o ~right:false a ^ " " ^ binop_text o ^ " " ^ operand o ~right:true b ^ ")"
   | Cond (c, a, b) -> "(" ^ text c ^ " ? " ^ text a ^ " : " ^ text b ^ ")"

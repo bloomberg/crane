@@ -18,12 +18,14 @@
 type ty = Cpp_ir.Lowered.Type.t
 type expr = Cpp_ir.Lowered.Expr.t
 
-(** Whether a call of [r] to [values] is lowered from its structured body:
-    [r] has one, and no argument is a string literal or a character array
-    (which the text path writes as the string object an operator or member
-    access needs). *)
-val lowers : Names.GlobRef.t -> expr list -> bool
+(** Whether [r] is an operation mapping with a structured body, which a
+    call is lowered from. *)
+val structured : Names.GlobRef.t -> bool
 
 (** The call of [r] to [values], at the type arguments [types], yielding
-    [yields]. *)
-val lower : Names.GlobRef.t -> types:ty list -> yields:ty option -> values:expr list -> expr
+    [yields].  An argument that is a Rocq string literal is given as the
+    string object it stands for ({!Deduced_literals.string_object}), as the
+    body's operators and member accesses expect, built uninstantiated and
+    instantiated by [instantiate], as [values] already are. *)
+val lower :
+  Names.GlobRef.t -> instantiate:(expr -> expr) -> types:ty list -> yields:ty option -> values:expr list -> expr

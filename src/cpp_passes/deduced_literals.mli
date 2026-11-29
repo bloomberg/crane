@@ -16,4 +16,10 @@
 
     A pass of {!Pipeline}, after {!View_args}. *)
 
+(** The canonical object of the mapped string type holding [s], constructed
+    from its characters (and their count, where they hold a NUL: an array
+    read as a string stops at it); none where no mapping maps Rocq's
+    primitive string. *)
+val string_object : Pstring.t -> Cpp_ir.Lowered.Expr.t option
+
 val transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t

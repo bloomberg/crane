@@ -39,35 +39,6 @@ type field = I.Resolved.phase I.Field.t
 type foreign = I.Resolved.phase I.Foreign.t
 type tparams = I.Resolved.phase I.Template.parameters
 
-(** Escape a byte string for emission inside a double-quoted C++ string literal.
-
-    A primitive Rocq [String] can contain any byte, including quotes,
-    backslashes, newlines, and comment delimiters. Emitting those verbatim would
-    terminate the literal early or otherwise corrupt (or inject into) the
-    generated C++ source (CWE-116/CWE-94). We therefore escape the C++-
-    significant characters and render every other non-printable byte as a
-    three-digit octal escape ([\\ooo]) — octal is bounded to three digits, so
-    unlike [\\x…] it cannot swallow a following hex digit. Note this differs from
-    OCaml's [String.escaped], whose [\\ddd] escapes are decimal and would be
-    misread by C++ as octal. A [?] after a [?] is escaped as [\\?]: an
-    unescaped [??=] is a trigraph, which C++17 ignores but clang warns about
-    ([-Wtrigraphs]). *)
-let escape_cpp_string (s : string) : string =
-  let buf = Buffer.create (String.length s + 2) in
-  String.iteri
-    (fun i c ->
-      match c with
-      | '?' when i > 0 && s.[i - 1] = '?' -> Buffer.add_string buf "\\?"
-      | '"' -> Buffer.add_string buf "\\\""
-      | '\\' -> Buffer.add_string buf "\\\\"
-      | '\n' -> Buffer.add_string buf "\\n"
-      | '\r' -> Buffer.add_string buf "\\r"
-      | '\t' -> Buffer.add_string buf "\\t"
-      | c when Char.code c >= 0x20 && Char.code c < 0x7f -> Buffer.add_char buf c
-      | c -> Buffer.add_string buf (Printf.sprintf "\\%03o" (Char.code c)) )
-    s;
-  Buffer.contents buf
-
 (** {2 Pretty-printing C++ syntax.} *)
 
 (** A lambda's capture as decided ({!Cpp_passes.Erasure.decide_captures}); a
@@ -1086,14 +1057,14 @@ and pp_cpp_expr ctx env args (t : expr) =
     | _ -> pp_cpp_expr ctx env args e ++ str "." ++ field_name )
   | Literal (String s) ->
     let text = Pstring.to_string s in
-    let quoted = str ("\"" ^ escape_cpp_string text ^ "\"") in
+    let quoted = str ("\"" ^ I.String_literal.escape text ^ "\"") in
     (* A NUL ends a character array read as a string: the string is
        constructed from the array and its length. *)
     if String.contains text '\000' then (
       writes_standard "string";
       str (sn ctx.unit).string ++ str "(" ++ quoted ++ str (", " ^ string_of_int (String.length text) ^ ")") )
     else quoted
-  | Literal (Characters s) -> str ("\"" ^ escape_cpp_string (Pstring.to_string s) ^ "\"")
+  | Literal (Characters s) -> str ("\"" ^ I.String_literal.escape (Pstring.to_string s) ^ "\"")
   | Persistent_array (elems, _) ->
     str "{" ++ pp_list (pp_cpp_expr ctx env args) (Array.to_list elems) ++ str "}"
   | Literal (Uint63 x) ->
@@ -1196,7 +1167,7 @@ and pp_cpp_expr ctx env args (t : expr) =
     ++ str " { throw "
     ++ str (sn ctx.unit).logic_error
     ++ str "(\""
-    ++ str (escape_cpp_string msg)
+    ++ str (I.String_literal.escape msg)
     ++ str "\"); })()"
   | Enum_value (ind, ctor) ->
     (* [EnumType::Constructor] for an enum class value, the enum named as
@@ -1451,7 +1422,7 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
     str "throw "
     ++ str (sn ctx.unit).logic_error
     ++ str "(\""
-    ++ str (escape_cpp_string msg)
+    ++ str (I.String_literal.escape msg)
     ++ str "\");"
   | Return (Some e) ->
     str "return " ++ pp_cpp_expr ctx env args e ++ str ";"
@@ -1480,7 +1451,7 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
     str "throw "
     ++ str (sn ctx.unit).logic_error
     ++ str "(\""
-    ++ str (escape_cpp_string msg)
+    ++ str (I.String_literal.escape msg)
     ++ str "\");"
   | Switch {scrutinee = scrut; enum = ind; branches; default} ->
     (* A switch over an enum class, each case label qualified with the enum
@@ -2627,7 +2598,7 @@ let rec pp_initialiser ctx env (ty : ty) (e : expr) =
     ++ str " { throw "
     ++ str (sn ctx.unit).logic_error
     ++ str "(\""
-    ++ str (escape_cpp_string msg)
+    ++ str (I.String_literal.escape msg)
     ++ str "\"); })()"
   | _ -> pp_cpp_expr ctx env [] e
 
@@ -3029,7 +3000,7 @@ and pp_leaf_decl ctx env (d : decl) =
         ( str "static_assert("
         ++ pp_cpp_expr ctx env [] e
         ++ str ", \""
-        ++ str (escape_cpp_string s)
+        ++ str (I.String_literal.escape s)
         ++ str "\");" ) )
   | Enum {ref_ = name; ctors; rocq_names; _}
     ->

@@ -19,30 +19,11 @@ let literal_value (e : expr) : Z.t option =
   | Literal (Uint63 x) -> Some (Z.of_string (Uint63.to_string x))
   | _ -> None
 
-let cpp_string s =
-  let b = Buffer.create (String.length s + 2) in
-  Buffer.add_char b '"';
-  String.iter
-    (fun c ->
-      match c with
-      | '"' -> Buffer.add_string b "\\\""
-      | '\\' -> Buffer.add_string b "\\\\"
-      | '\n' -> Buffer.add_string b "\\n"
-      | c when Char.code c < 0x20 || Char.code c >= 0x7f -> Buffer.add_string b (Printf.sprintf "\\%03o" (Char.code c))
-      | c -> Buffer.add_char b c)
-    s;
-  Buffer.add_char b '"';
-  Buffer.contents b
-
 let structured r =
   Base.Table.is_mapped_operation r
   && match (Base.Mapping_operation.find r).body with Structured _ -> true | Text _ -> false
 
-let lowers r (values : expr list) =
-  structured r
-  && not (List.exists (function (Literal (String _ | Characters _) : expr) -> true | _ -> false) values)
-
-let lower r ~(types : ty list) ~(yields : ty option) ~(values : expr list) : expr =
+let lower r ~(instantiate : expr -> expr) ~(types : ty list) ~(yields : ty option) ~(values : expr list) : expr =
   let op = Base.Mapping_operation.find r in
   let body =
     match op.body with
@@ -67,12 +48,19 @@ let lower r ~(types : ty list) ~(yields : ty option) ~(values : expr list) : exp
     | Plan e -> Base.Mapping_plan.instantiate e types
   and go (e : T.t) : expr =
     match e with
-    | Arg i ->
-      if i < Array.length values then values.(i)
-      else CErrors.anomaly Pp.(str "a structured operation's argument is not supplied: " ++ GlobRef.print r)
+    | Arg i -> (
+      if i >= Array.length values then
+        CErrors.anomaly Pp.(str "a structured operation's argument is not supplied: " ++ GlobRef.print r);
+      (* A Rocq string literal stands for the string object the body's
+         operators and member accesses expect, not the character array it
+         prints as. *)
+      match values.(i) with
+      | Literal (String s) as v -> Stdlib.Option.fold ~none:v ~some:instantiate (Deduced_literals.string_object s)
+      | v -> v )
     | Lit (t, v) -> Literal (Integer (t, v))
     | Bool_lit b -> Literal (Bool b)
-    | String_lit s -> Foreign_text (cpp_string s)
+    (* No longer than a string can be: checked when the body was resolved. *)
+    | String_lit s -> Literal (Characters (Option.get (Pstring.of_string s)))
     | Unop (o, a) -> Unary ((match o with Neg -> Negate | Not -> Not | Bit_not -> Bit_not), go a)
     | Binop (o, a, b) ->
       let o : Cpp_ir.Binary_operator.t =

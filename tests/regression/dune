@@ -590,6 +590,17 @@
   (deps anon_fixpoint.t.exe)
   (action (run ./anon_fixpoint.t.exe))))
 
+(subdir structured_string_escape
+ (rule
+  (targets structured_string_escape.t.exe)
+  (deps StructuredStringEscape.vo structured_string_escape.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} structured_string_escape.t.exe structured_string_escape.t.cpp structured_string_escape.cpp)))
+ (rule
+  (alias runtest)
+  (deps structured_string_escape.t.exe)
+  (action (run ./structured_string_escape.t.exe))))
+
 (subdir pstring
  (rule
   (targets pstring.t.exe)

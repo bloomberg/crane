@@ -80,3 +80,14 @@ let () =
     (text (Cond (Binop (Less, Arg 0, Arg 1), Convert (Exact, Int Size, Arg 0), lit I32 "0"))
      = "((%a0 < %a1) ? static_cast<std::size_t>(%a0) : 0)");
   check "a member of an argument" (text (Member (Arg 0, "first")) = "%a0.first")
+;;
+
+let () =
+  (* Splice counts, read off the term. *)
+  let body = Method (Binop (Add Unchecked, Arg 0, Arg 1), "substr", [Arg 0; lit I32 "0"]) in
+  check "splices twice" (splices body 0 = 2);
+  check "splices once" (splices body 1 = 1);
+  check "splices not" (splices body 2 = 0);
+  (* A string literal's text uses C++'s octal escapes, not OCaml's decimal
+     ones. *)
+  check "string literal text" (text (String_lit "\xc3\xa9\"\\") = "\"\\303\\251\\\"\\\\\"")

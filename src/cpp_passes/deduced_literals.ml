@@ -6,18 +6,19 @@
 type expr = Cpp_ir.Lowered.Expr.t
 type stmt = Cpp_ir.Lowered.Stmt.t
 
+let string_object s : expr option =
+  Option.map
+    (fun g : expr ->
+      let text = Pstring.to_string s in
+      let count : expr list = if String.contains text '\000' then [Literal (Int (String.length text))] else [] in
+      Converting_construct (Entity_application (g, [], []), Literal (Characters s) :: count))
+    (Base.Mapping_plan.mapped_prim_string ())
+
 let transform_decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
   match Base.Mapping_plan.mapped_prim_string () with
   | None -> d
-  | Some g ->
-    (* The string object, constructed from the characters, and from their
-       count where they hold a NUL (an array read as a string stops at
-       it). *)
-    let object_of s : expr =
-      let text = Pstring.to_string s in
-      let count : expr list = if String.contains text '\000' then [Literal (Int (String.length text))] else [] in
-      Converting_construct (Entity_application (g, [], []), Literal (Characters s) :: count)
-    in
+  | Some _ ->
+    let object_of s = Option.get (string_object s) in
     let rec fe (e : expr) : expr =
       match e with
       | Lambda ({return_type = None; _} as l) -> Lambda (Cpp_ir.Map.lambda (rw ~deduced:true) l)
