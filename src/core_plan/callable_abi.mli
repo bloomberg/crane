@@ -362,6 +362,11 @@ val method_params : decided -> Names.GlobRef.t -> Cpp_ir.Lowered.Type.t list opt
     type. *)
 val core_type : t -> Core.Type.t option
 
+(** [applied_tvars d r]: the variables of [r]'s Core type applied to
+    arguments, by number, to how many: its plan's, or its recorded type's
+    where nothing plans it. *)
+val applied_tvars : decided -> Names.GlobRef.t -> int Int.Map.t
+
 (** [planned_core_type d r] -- {!core_type} of [d]'s plan of [r], decided,
     foreign or a projection's, without planning one; [None] where none is
     planned. *)

@@ -72,11 +72,18 @@ type t = {
   core_type : Core.Type.t option;
       (** the callee's Core type the plan was made against: the signature a
           call's head is rebuilt from, before relaxation *)
+  applied : int Int.Map.t;
+      (** the variables [core_type] applies to arguments, by number, to
+          how many ({!Base.Type_util.applied_core_tvar_arities}) *)
   phase : Base.Common.phase;  (** when the plan was decided, for diagnostics *)
 }
 
 (* The Core type recorded for [r], if any. *)
 let recorded_core_type r = try Some (Base.Table.find_type r) with Not_found -> None
+
+(* The variables the Core type [t] applies, to their arities. *)
+let applied_of t =
+  Hashtbl.fold Int.Map.add (Base.Type_util.applied_core_tvar_arities (match t with Some t -> [t] | None -> [])) Int.Map.empty
 
 let callee abi = abi.callee
 let relaxations abi = abi.relaxations
@@ -164,6 +171,7 @@ let of_head ?omitted ?(phantom_prefix = 0) ?(relaxed = fun _ -> false) ?(deduced
     variables = scheme_variables ?omitted scheme;
     relaxations;
     core_type = recorded_core_type callee;
+    applied = applied_of (recorded_core_type callee);
     phase = Base.Common.get_phase () }
 
 let modes abi = abi.modes
@@ -420,6 +428,7 @@ let foreign ?omitted ?(instances = 0) ?(higher_kinded = fun _ -> false) ?(kept =
       variables = scheme_variables ?omitted scheme;
       relaxations = [];
       core_type = recorded_core_type callee;
+      applied = applied_of (recorded_core_type callee);
       phase = Base.Common.get_phase () }
 
 let with_foreign d derive callees =
@@ -495,6 +504,11 @@ let method_params d r =
   | _ -> None
 
 let core_type abi = abi.core_type
+
+let applied_tvars d r =
+  match lookup d r with
+  | Some abi -> abi.applied
+  | None -> applied_of (recorded_core_type r)
 
 let planned_core_type d r =
   match lookup d r with

@@ -875,9 +875,9 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
     match find_type_opt id with
     | Some core_ty ->
       let hk = declared_higher_kinded_tvars core_ty in
-      Hashtbl.fold
+      Int.Map.fold
         (fun i _ acc -> if IntSet.mem i hk then acc else IntSet.add i acc)
-        (Base.Type_util.applied_core_tvar_arities [core_ty])
+        (Core_plan.Callable_abi.applied_tvars (Lowering_state.callables cx) id)
         IntSet.empty
     | None -> IntSet.empty
   in
@@ -909,11 +909,7 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
      name, or a family written plain, which applied is itself again. *)
   let caller_higher_kinded j =
     match caller with
-    | Some r -> (
-      match find_type_opt r with
-      | Some caller_ty ->
-        Hashtbl.mem (Base.Type_util.applied_core_tvar_arities [caller_ty]) j
-      | None -> false )
+    | Some r -> Int.Map.mem j (Core_plan.Callable_abi.applied_tvars (Lowering_state.callables cx) r)
     | None -> false
   in
   (* A carrier the declaration writes plain -- [TFunctor T]'s [T], whose
