@@ -149,9 +149,12 @@ struct RecordRank2FieldAnyCast {
           [](const auto &a0) -> std::optional<crane::obj> {
             return nt6<crane::obj>(crane_convert<List<crane::obj>>(a0));
           }};
-      return use([=, r = std::move(r)]<typename X>(const List<X> &x0_) {
-        return run_nt<List<crane::obj>, std::optional<X>, X>(r, x0_);
-      });
+      return use(
+          [=, r = std::move(r)]<typename X>(const List<X> &x0_) -> std::optional<
+              X> {
+            return run_nt<List<crane::obj>, std::optional<crane::obj>, X>(r,
+                                                                          x0_);
+          });
     }();
   }();
 };

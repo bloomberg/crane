@@ -203,16 +203,16 @@ struct HigherKinded {
           []<typename A,
           typename B>(std::type_identity<A>, std::type_identity<B>,
                       const std::type_identity_t<crane::fn<B(A)>> &x0_,
-                      const std::optional<A> &x1_) {
-            return map_option<A, B>(x0_, x1_);
-          },
+                      const std::optional<A> &x1_)
+               -> std::optional<B> { return map_option<A, B>(x0_, x1_); },
           [](uint64_t n) { return n + UINT64_C(1); },
           std::make_optional<uint64_t>(UINT64_C(5)));
   static inline const Tree<uint64_t> test_hk_tree = hk_map<Tree, uint64_t>(
       []<typename A,
       typename B>(std::type_identity<A>, std::type_identity<B>,
                   const std::type_identity_t<crane::fn<B(A)>> &x0_,
-                  const Tree<A> &x1_) { return tree_map<A, B>(x0_, x1_); },
+                  const Tree<A> &x1_)
+           -> Tree<B> { return tree_map<A, B>(x0_, x1_); },
       [](uint64_t n) { return n + UINT64_C(10); },
       test_tree);
 };

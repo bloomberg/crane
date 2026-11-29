@@ -73,5 +73,5 @@ struct HigherRankPoly {
   }
 
   static inline const std::pair<Nat, bool> ex =
-      apply_id([]<typename A>(A x) { return x; });
+      apply_id([]<typename A>(A x) -> A { return x; });
 };

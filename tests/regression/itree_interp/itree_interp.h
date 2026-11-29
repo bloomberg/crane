@@ -600,7 +600,10 @@ struct ItreeInterp {
 
   static inline const Itree<noE, Nat> run_it = Interp::template interp<
       MonadIter_itree<noE>, Monad_itree<noE>, Functor_itree<noE>, GetE, Nat>(
-      []<typename T>(std::type_identity<T>, GetE x0_) { return h<T>(x0_); },
+      []<typename T>(std::type_identity<T>, GetE x0_) -> Itree<noE,
+                                                               T> {
+        return h<T>(x0_);
+      },
       prog);
   static std::optional<Nat> run(const Nat &fuel, const Itree<noE, Nat> &t);
   static inline const bool is_four = []() -> bool {

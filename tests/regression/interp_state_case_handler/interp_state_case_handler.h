@@ -1014,8 +1014,10 @@ struct InterpStateCaseHandler {
                                    Functor_itree<noE>,
                                    Sum1<GetE, IncE, crane::obj>, Nat, Nat>(
           []<typename T>(std::type_identity<T>,
-                         Sum1<GetE, IncE,
-                              T> x0_) { return h<T>(std::move(x0_)); },
+                         Sum1<GetE, IncE, T> x0_)
+               -> Monads::template stateT<Nat,
+                                          crane_carrier_tc_73ef07e9f18b86f9,
+                                          T> { return h<T>(std::move(x0_)); },
           prog)(Nat::o());
   static std::optional<std::pair<Nat, Nat>>
   run(const Nat &fuel, const Itree<noE, std::pair<Nat, Nat>> &t);

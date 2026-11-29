@@ -724,7 +724,11 @@ struct ItreeInterpState {
   static inline const Itree<noE, std::pair<Nat, Nat>> out =
       State::template interp_state<MonadIter_itree<noE>, Monad_itree<noE>,
                                    Functor_itree<noE>, GetE, Nat, Nat>(
-          []<typename T>(std::type_identity<T>, GetE x0_) { return h<T>(x0_); },
+          []<typename T>(std::type_identity<T>,
+                         GetE x0_)
+               -> Monads::template stateT<Nat,
+                                          crane_carrier_tc_73ef07e9f18b86f9,
+                                          T> { return h<T>(x0_); },
           prog)(Nat::s(Nat::o()));
   static std::optional<std::pair<Nat, Nat>>
   run(const Nat &fuel, const Itree<noE, std::pair<Nat, Nat>> &t);

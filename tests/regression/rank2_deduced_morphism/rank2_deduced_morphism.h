@@ -284,7 +284,7 @@ struct Rank2DeducedMorphism {
   }
 
   static inline const Prod<Nat, Bool0> test =
-      both([]<typename X>(const box<X> &x0_) { return unbox<X>(x0_); });
+      both([]<typename X>(const box<X> &x0_) -> X { return unbox<X>(x0_); });
 
   template <typename T1> static List<T1> to_list(const Option<T1> &o) {
     if (std::holds_alternative<typename Option<T1>::Some>(o.v())) {
@@ -303,6 +303,8 @@ struct Rank2DeducedMorphism {
         m(Option<Bool0>::none()));
   }
 
-  static inline const Prod<List<Nat>, List<Bool0>> morphed = morph_both(
-      []<typename X>(const Option<X> &x0_) { return to_list<X>(x0_); });
+  static inline const Prod<List<Nat>, List<Bool0>> morphed =
+      morph_both([]<typename X>(const Option<X> &x0_) -> List<X> {
+        return to_list<X>(x0_);
+      });
 };

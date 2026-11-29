@@ -45,14 +45,15 @@ struct Rank2AliasDefinitionAsValue {
       csum([]<typename R>(
           std::type_identity<R>,
           const std::type_identity_t<crane::fn<R(uint64_t, R)>> &x0_,
-          R x1_) { return cnil<uint64_t, R>(x0_, x1_); }) +
+          R x1_)
+                -> R { return cnil<uint64_t, R>(x0_, x1_); }) +
       fsum([]<typename R>(
           std::type_identity<R>,
           const std::type_identity_t<crane::fn<R(uint64_t, R)>> &x0_,
-          R x1_) { return fnil<R>(x0_, x1_); }) +
+          R x1_)
+                -> R { return fnil<R>(x0_, x1_); }) +
       unbox([]<typename R>(
           std::type_identity<R>,
-          const std::type_identity_t<crane::fn<R(uint64_t)>> &x0_) {
-        return bnat<R>(x0_);
-      });
+          const std::type_identity_t<crane::fn<R(uint64_t)>> &x0_)
+                 -> R { return bnat<R>(x0_); });
 };

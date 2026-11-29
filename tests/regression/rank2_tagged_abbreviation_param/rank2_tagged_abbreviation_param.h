@@ -23,7 +23,8 @@ struct Rank2TaggedAbbreviationParam {
                                                                   : UINT64_C(0));
   }
 
-  static inline const uint64_t t_1 = hoist([]<typename X>(
-      std::type_identity<X>,
-      std::type_identity_t<rd<X>> x0_) { return mm<X>(std::move(x0_)); });
+  static inline const uint64_t t_1 =
+      hoist([]<typename X>(std::type_identity<X>,
+                           std::type_identity_t<rd<X>> x0_)
+                 -> rd<X> { return mm<X>(std::move(x0_)); });
 };

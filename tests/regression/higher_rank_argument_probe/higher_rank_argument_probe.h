@@ -9,5 +9,5 @@ struct HigherRankArgumentProbe {
   }
 
   static inline const Bool0 sample =
-      call_poly([]<typename A>(A x) { return x; });
+      call_poly([]<typename A>(A x) -> A { return x; });
 };

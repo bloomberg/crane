@@ -708,12 +708,13 @@ struct ItreeCaseHandler {
                                              })));
                                        })));
   }();
-  static inline const Itree<noE, Nat> out = Interp::template interp<
-      MonadIter_itree<noE>, Monad_itree<noE>, Functor_itree<noE>,
-      Sum1<AE, BE, crane::obj>, Nat>(
-      []<typename T>(std::type_identity<T>,
-                     Sum1<AE, BE, T> x0_) { return h<T>(std::move(x0_)); },
-      prog);
+  static inline const Itree<noE, Nat> out =
+      Interp::template interp<MonadIter_itree<noE>, Monad_itree<noE>,
+                              Functor_itree<noE>, Sum1<AE, BE, crane::obj>,
+                              Nat>(
+          []<typename T>(std::type_identity<T>, Sum1<AE, BE, T> x0_) -> Itree<
+              noE, T> { return h<T>(std::move(x0_)); },
+          prog);
   static std::optional<Nat> run(const Nat &fuel, const Itree<noE, Nat> &t);
   static inline const bool is_three = []() -> bool {
     auto _cs = []() {

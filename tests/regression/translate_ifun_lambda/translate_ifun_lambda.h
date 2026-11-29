@@ -354,8 +354,10 @@ struct TranslateIfunLambda {
   template <typename T1>
   static Itree<Sum1<AE, bE, crane::obj>, T1> lift(const Itree<bE, T1> &x) {
     return Interp::template translate<bE, Sum1<AE, bE, crane::obj>, T1>(
-        []<typename X>(std::type_identity<X>,
-                       const bE &x0) { return Sum1<AE, bE, X>::inr1(x0); },
+        []<typename X>(std::type_identity<X>, const bE &x0) -> Sum1<AE, bE,
+                                                                    X> {
+          return Sum1<AE, bE, X>::inr1(x0);
+        },
         x);
   }
 

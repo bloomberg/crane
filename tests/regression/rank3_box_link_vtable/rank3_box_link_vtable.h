@@ -239,7 +239,7 @@ struct Rank3BoxLinkVtable {
 
   static inline const uint64_t t_1 = []() {
     return rank3([](const auto &h) {
-      return use([=]<typename X>(const List<X> &x0_) {
+      return use([=]<typename X>(const List<X> &x0_) -> List<X> {
         return crane_convert<List<X>>(h(x0_));
       });
     });
