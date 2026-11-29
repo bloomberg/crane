@@ -1207,22 +1207,16 @@ let eta_fun cx (slot : Slot.slot) env f args :
            as [std::any] and is a parameter all the same: dropping it made a
            call one short look saturated. *)
         (* An operation mapping's call passes no dictionary, whatever this
-           unit made of the class: its instance parameters are the ones at a
-           Rocq class ({!Core_plan.Elaborate.classify}). *)
-        let rec rocq_class_param : Cpp_ir.Lowered.Type.t -> bool = function
-          | Entity_application (r, _, _) -> Typeclasses.is_class r
-          | Const t | Reference ((Lvalue | Forwarding), t) | Shared_pointer t -> rocq_class_param t
-          | _ -> false
-        in
-        let mapped_operation = Base.Table.is_mapped_operation id in
+           unit made of the class: its instance parameters are the ones its
+           own binders say are ({!Base.Mapping_operation.is_instance_slot},
+           as {!Core_plan.Elaborate.classify} reads them), one per value
+           position. *)
+        let dom = List.filter (fun t -> not (is_cpp_dummy_type t || is_skipped_cpp_type t)) dom in
         let dom =
-          List.filter
-            (fun t ->
-              (not (Base.Type_util.is_typeclass_type_cpp t))
-              && (not (mapped_operation && rocq_class_param t))
-              && (not (is_cpp_dummy_type t))
-              && not (is_skipped_cpp_type t) )
-            dom
+          if Base.Table.is_mapped_operation id then
+            let op = Base.Mapping_operation.find id in
+            List.filteri (fun i _ -> not (Base.Mapping_operation.is_instance_slot op i)) dom
+          else List.filter (fun t -> not (Base.Type_util.is_typeclass_type_cpp t)) dom
         in
         (* [dom] is the substituted type's, and substitution can erase a
            parameter the declaration still takes -- an argument given at it

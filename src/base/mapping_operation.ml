@@ -439,6 +439,8 @@ let splices p =
     let holes = Cpp_ir.Foreign_template.term_template s in
     fun i -> List.length (List.filter (function Cpp_ir.Foreign_template.Arg j -> j = i | _ -> false) holes)
 
+let is_instance_slot p i = match List.nth_opt p.call_slots i with Some (Instance _) -> true | Some (Argument _) | None -> false
+
 let owned_call_arguments p = List.map (function Argument a -> owns p a | Instance _ -> false) p.call_slots
 
 let headers g = if is_operation_head g then (find g).headers else []

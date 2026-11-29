@@ -123,6 +123,11 @@ val text : t -> string
     read off the structured term, or the text. *)
 val splices : t -> int -> int
 
+(** Whether the argument a call passes in Core at position [i]
+    ([call_slots]) is a type-class instance: the operation's own binders
+    say, not the argument's class, which a unit may demote to a struct. *)
+val is_instance_slot : t -> int -> bool
+
 (** One flag per argument of a call in Core ([call_slots]), in order:
     whether the operation owns the argument passed there ({!owns}); a
     type-class instance is not owned. *)

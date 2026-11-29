@@ -153,10 +153,7 @@ let classify ~lex id written =
          to a struct still binds an instance there, and passing it would
          shift every argument the text names. *)
       let op = Base.Mapping_operation.find id in
-      let is_instance i =
-        match List.nth_opt op.call_slots i with Some (Base.Mapping_operation.Instance _) -> true | Some (Argument _) | None -> false
-      in
-      let instances, regular = List.partition (fun (i, _) -> is_instance i) args in
+      let instances, regular = List.partition (fun (i, _) -> Base.Mapping_operation.is_instance_slot op i) args in
       (instances, [], regular)
     else
       let instances, regular = List.partition (fun (_, a) -> is_typeclass_instance_arg ~lex a) args in
