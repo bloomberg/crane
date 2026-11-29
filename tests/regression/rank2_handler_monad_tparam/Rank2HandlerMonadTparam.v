@@ -6,16 +6,15 @@
     [rank2_promoted_field_slot]).  C++ cannot deduce [M] (a template
     template parameter) from a generic lambda, so a call must write it.
 
-    The call's reading now fills [M] from the expected result, as it does
-    an event family ({!Core_plan.Elaborate.resolve_from_context}), and the
-    call is written [handle<_tcI0, std::optional>(...)]: without
-    [CRANE_CHECK_IR] the test compiles and passes.  Under [CRANE_CHECK_IR]
-    the typed-fit check of [fused]'s argument to [on_mem] still fails: the
-    value type of the call [handle (memM_interp)] is
-    [stateT<StateV<key>, tc(erased), nat>], [M] erased, against the slot's
-    [stateT<StateV<key>, tc(option), nat>] (verdict [recover]).  The
-    call's typed result is built from an instantiation that does not see
-    the resolved [M]; the written template arguments do. *)
+    The call's reading fills [M] from the expected result, as it does an
+    event family ({!Core_plan.Elaborate.resolve_from_context}), and the call
+    is written [handle<_tcI0, std::optional>(...)].  Its typed result was
+    then left to the Core instantiation, which has [M] erased
+    ([stateT<StateV<key>, tc(erased), nat>] against [on_mem]'s
+    [stateT<StateV<key>, tc(option), nat>], a typed-fit failure under
+    [CRANE_CHECK_IR]): the call counted the dictionary's domain as one its
+    one value argument had to fill, so it did not read its result off the
+    declared type at the template arguments it writes. *)
 
 From Crane Require Import Mapping.NatInt.
 From Crane Require Extraction.

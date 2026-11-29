@@ -16925,3 +16925,14 @@
   (alias runtest)
   (deps boxed_result_alias_arrow.t.exe)
   (action (run ./boxed_result_alias_arrow.t.exe))))
+
+(subdir rank2_handler_monad_tparam
+ (rule
+  (targets rank2_handler_monad_tparam.t.exe)
+  (deps Rank2HandlerMonadTparam.vo rank2_handler_monad_tparam.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_handler_monad_tparam.t.exe rank2_handler_monad_tparam.t.cpp rank2_handler_monad_tparam.cpp)))
+ (rule
+  (alias runtest)
+  (deps rank2_handler_monad_tparam.t.exe)
+  (action (run ./rank2_handler_monad_tparam.t.exe))))
