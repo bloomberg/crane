@@ -213,7 +213,12 @@ let resolve_from_context ~lex ~expected_core ~stated_core (call : Elaborated_cal
       | None -> stated_core
     with
     | Some result when Call_tyargs.interior_holes tyargs <> [] ->
-      let families = Base.Type_util.event_family_core_tvars [fn_core_ty] in
+      (* So is a template name only the result and a rank-2 parameter
+         name: [handle]'s monad [M], which a generic lambda deduces
+         nothing of. *)
+      let families =
+        IntSet.union (Base.Type_util.event_family_core_tvars [fn_core_ty]) (declared_higher_kinded_tvars fn_core_ty)
+      in
       (* A family is a head, or one applied at the index it erases
          ([BotE _]); [box nat] met at a bare variable is a value type, not
          the family. *)

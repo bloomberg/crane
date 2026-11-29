@@ -3,12 +3,19 @@
 
 (** [Mem.handle] is generic in a monad [M : Type -> Type] that only its
     rank-2 handler parameter and its result type mention (a variant of
-    [rank2_promoted_field_slot]).  A call writes the class dictionary as an
-    explicit template argument but not [M] ([handle<_tcI0>(...)]), and C++
-    cannot deduce [M] (a template template parameter) from a generic
-    lambda: "no matching function for call to 'handle'".  Under
-    [CRANE_CHECK_IR] extraction stops earlier, at the typed-fit check of
-    [fused]'s argument to [on_mem]. *)
+    [rank2_promoted_field_slot]).  C++ cannot deduce [M] (a template
+    template parameter) from a generic lambda, so a call must write it.
+
+    The call's reading now fills [M] from the expected result, as it does
+    an event family ({!Core_plan.Elaborate.resolve_from_context}), and the
+    call is written [handle<_tcI0, std::optional>(...)]: without
+    [CRANE_CHECK_IR] the test compiles and passes.  Under [CRANE_CHECK_IR]
+    the typed-fit check of [fused]'s argument to [on_mem] still fails: the
+    value type of the call [handle (memM_interp)] is
+    [stateT<StateV<key>, tc(erased), nat>], [M] erased, against the slot's
+    [stateT<StateV<key>, tc(option), nat>] (verdict [recover]).  The
+    call's typed result is built from an instantiation that does not see
+    the resolved [M]; the written template arguments do. *)
 
 From Crane Require Import Mapping.NatInt.
 From Crane Require Extraction.
