@@ -1020,26 +1020,7 @@ let assigned_in (ss : stmt list) =
 
 (* [d] with [f params body] for each function's and method's body, [params]
    its parameters. *)
-let on_bodies f (d : settled) : settled =
-  let rec member ((m, a, b) : _ Cpp_ir.Field.member) : _ Cpp_ir.Field.member =
-    match m with
-    | Method mt -> (Method {mt with body = f mt.params mt.body}, a, b)
-    | Nested_struct (x, ms) -> (Nested_struct (x, List.map member ms), a, b)
-    | Out_of_line_declaration (Method mt) -> (Out_of_line_declaration (Method {mt with body = f mt.params mt.body}), a, b)
-    | _ -> (m, a, b)
-  in
-  let rec decl (d : decl) : decl =
-    match d with
-    | Function ({shape = Definition (ps, body); _} as fn) -> Function {fn with shape = Definition (ps, f ps body)}
-    | Template (ps, c, d) -> Template (ps, c, decl d)
-    | Namespace (x, ds) -> Namespace (x, List.map decl ds)
-    | Struct s -> Struct {s with fields = List.map member s.fields}
-    | Merged_struct_members s -> Merged_struct_members {s with fields = List.map member s.fields}
-    | Member_definition ({member = Method mt; _} as md) ->
-      Member_definition {md with member = Method {mt with body = f mt.params mt.body}}
-    | _ -> d
-  in
-  decl d
+let on_bodies f (d : settled) : settled = Cpp_ir.Decl.map_bodies (fun s body -> f s.params body) d
 
 (* Whether a call of [r] has no effect: a constructor, a pure mapped
    operation, a mapping's text whose type is no monadic action. *)

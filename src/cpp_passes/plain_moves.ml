@@ -74,24 +74,6 @@ and with_params env params =
 
 and rw env = Cpp_ir.Map.make ~stmts:(block env) ~expr:(expr env) ~stmt:(stmt env) ~type_:Fun.id ()
 
-let transform_decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
+let transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
   let params ps = List.fold_left (fun env (x, t) -> declare env x (Some t)) Id.Set.empty ps in
-  let rec member ((f, a, b) : _ Cpp_ir.Field.member) : _ Cpp_ir.Field.member =
-    match f with
-    | Method m -> (Method {m with body = block (params m.params) m.body}, a, b)
-    | Nested_struct (x, ms) -> (Nested_struct (x, List.map member ms), a, b)
-    | Out_of_line_declaration (Method m) -> (Out_of_line_declaration (Method {m with body = block (params m.params) m.body}), a, b)
-    | _ -> (f, a, b)
-  in
-  let rec decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
-    match d with
-    | Function ({shape = Definition (ps, body); _} as fn) -> Function {fn with shape = Definition (ps, block (params ps) body)}
-    | Template (ps, c, d) -> Template (ps, c, decl d)
-    | Namespace (x, ds) -> Namespace (x, List.map decl ds)
-    | Struct s -> Struct {s with fields = List.map member s.fields}
-    | Merged_struct_members s -> Merged_struct_members {s with fields = List.map member s.fields}
-    | Member_definition ({member = Method m; _} as md) ->
-      Member_definition {md with member = Method {m with body = block (params m.params) m.body}}
-    | _ -> d
-  in
-  decl d
+  Cpp_ir.Decl.map_bodies (fun s body -> block (params s.params) body)

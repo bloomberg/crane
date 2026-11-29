@@ -593,21 +593,5 @@ let body ret_ty stmts =
   |> everywhere (inline_tail_call fresh ret_ty)
   |> everywhere in_place_lambdas
 
-let rec field ((f, vis, tag) : Cpp_ir.Lowered.phase Cpp_ir.Field.member) : _ Cpp_ir.Field.member =
-  let f : _ Cpp_ir.Field.t =
-    match f with
-    | Method m -> Method {m with body = body (Some m.return_type) m.body}
-    | Nested_struct (id, fs) -> Nested_struct (id, List.map field fs)
-    | f -> f
-  in
-  (f, vis, tag)
-
-let rec transform_decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
-  match d with
-  | Function ({shape = Definition (ps, stmts); _} as f) ->
-    Function {f with shape = Definition (ps, body (Some f.return_type) stmts)}
-  | Template (tps, c, inner) -> Template (tps, c, transform_decl inner)
-  | Namespace (r, ds) -> Namespace (r, List.map transform_decl ds)
-  | Struct s -> Struct {s with fields = List.map field s.fields}
-  | Merged_struct_members s -> Merged_struct_members {s with fields = List.map field s.fields}
-  | d -> d
+let transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
+  Cpp_ir.Decl.map_bodies (fun s stmts -> body (Some s.return_type) stmts)

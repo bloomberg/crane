@@ -699,28 +699,14 @@ let literal_views u (e : expr) : expr =
   fe e
 
 let transform_decl u (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
-  let rec member ((f, a, b) : _ Cpp_ir.Field.member) : _ Cpp_ir.Field.member =
-    match f with
-    | Method m -> (Method {m with body = transform_body u m.params m.modes m.body}, a, b)
-    | Nested_struct (x, ms) -> (Nested_struct (x, List.map member ms), a, b)
-    | Out_of_line_declaration (Method m) ->
-      (Out_of_line_declaration (Method {m with body = transform_body u m.params m.modes m.body}), a, b)
-    | _ -> (f, a, b)
-  in
   let rec decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
     match d with
-    | Function ({shape = Definition (params, body); _} as fn) ->
-      Function {fn with shape = Definition (params, transform_body u params fn.modes body)}
     | Template (ps, c, d) -> Template (ps, c, decl d)
     | Namespace (x, ds) -> Namespace (x, List.map decl ds)
     (* An initialiser converts implicitly where its callee takes a view;
        only a string literal, which would become a canonical string first,
        is made the view of itself. *)
     | Variable v -> Variable {v with init = literal_views u v.init}
-    | Struct s -> Struct {s with fields = List.map member s.fields}
-    | Merged_struct_members s -> Merged_struct_members {s with fields = List.map member s.fields}
-    | Member_definition ({member = Method m; _} as md) ->
-      Member_definition {md with member = Method {m with body = transform_body u m.params m.modes m.body}}
-    | _ -> d
+    | d -> Cpp_ir.Decl.map_bodies (fun s body -> transform_body u s.params s.modes body) d
   in
   decl d

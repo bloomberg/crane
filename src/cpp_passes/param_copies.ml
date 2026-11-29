@@ -121,28 +121,13 @@ let with_lambdas params (stmts : stmt list) =
   let rec fs (s : stmt) : stmt = Cpp_ir.Map.stmt (Cpp_ir.Map.make ~expr:lambdas ~stmt:fs ~type_:Fun.id ()) s in
   body params (List.map fs stmts)
 
-let transform_decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
-  let params ps modes =
-    List.filter_map
-      (fun (x, t) ->
-        let m = List.assoc_opt x modes in
-        if by_value t m then Some (x, (t, owned m)) else None)
-      ps
-  in
-  let rec member ((f, a, b) : _ Cpp_ir.Field.member) : _ Cpp_ir.Field.member =
-    match f with
-    | Method m -> (Method {m with body = with_lambdas (params m.params m.modes) m.body}, a, b)
-    | Nested_struct (x, ms) -> (Nested_struct (x, List.map member ms), a, b)
-    | _ -> (f, a, b)
-  in
-  let rec decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
-    match d with
-    | Function ({shape = Definition (ps, stmts); _} as fn) ->
-      Function {fn with shape = Definition (ps, with_lambdas (params ps fn.modes) stmts)}
-    | Template (ps, c, d) -> Template (ps, c, decl d)
-    | Namespace (x, ds) -> Namespace (x, List.map decl ds)
-    | Struct s -> Struct {s with fields = List.map member s.fields}
-    | Merged_struct_members s -> Merged_struct_members {s with fields = List.map member s.fields}
-    | _ -> d
-  in
-  decl d
+let transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
+  Cpp_ir.Decl.map_bodies (fun s body ->
+      let params =
+        List.filter_map
+          (fun (x, t) ->
+            let m = List.assoc_opt x s.modes in
+            if by_value t m then Some (x, (t, owned m)) else None)
+          s.params
+      in
+      with_lambdas params body)

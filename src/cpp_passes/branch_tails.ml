@@ -9,26 +9,8 @@ module V = Cpp_ir.Variables
 type stmt = Cpp_ir.Lowered.Stmt.t
 
 (* [f] applied to the body of every function and method [d] defines. *)
-let on_bodies (f : stmt list -> stmt list) (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
-  let rec member ((m, a, b) : _ Cpp_ir.Field.member) : _ Cpp_ir.Field.member =
-    match m with
-    | Method x -> (Method {x with body = f x.body}, a, b)
-    | Nested_struct (x, ms) -> (Nested_struct (x, List.map member ms), a, b)
-    | Out_of_line_declaration (Method x) -> (Out_of_line_declaration (Method {x with body = f x.body}), a, b)
-    | _ -> (m, a, b)
-  in
-  let rec decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
-    match d with
-    | Function ({shape = Definition (ps, body); _} as fn) -> Function {fn with shape = Definition (ps, f body)}
-    | Template (ps, c, d) -> Template (ps, c, decl d)
-    | Namespace (x, ds) -> Namespace (x, List.map decl ds)
-    | Struct s -> Struct {s with fields = List.map member s.fields}
-    | Merged_struct_members s -> Merged_struct_members {s with fields = List.map member s.fields}
-    | Member_definition ({member = Method m; _} as md) ->
-      Member_definition {md with member = Method {m with body = f m.body}}
-    | _ -> d
-  in
-  decl d
+let on_bodies (f : stmt list -> stmt list) : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
+  Cpp_ir.Decl.map_bodies (fun _ body -> f body)
 
 (** {2 Trailing returns} *)
 
