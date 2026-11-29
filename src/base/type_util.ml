@@ -1374,6 +1374,9 @@ let rec fill_holes_type fills t =
   | Core.Type.Forall ({body; _} as q) ->
     let body' = fill_holes_type fills body in
     if body' == body then t else Core.Type.Forall {q with body = body'}
+  | Core.Type.Boxed_quantifier ({body; _} as q) ->
+    let body' = fill_holes_type fills body in
+    if body' == body then t else Core.Type.Boxed_quantifier {q with body = body'}
   | Core.Type.Global_app {head = g; type_arguments = ts; index_arguments = args} ->
     let ts' = List.map (fill_holes_type fills) ts in
     if List.for_all2 ( == ) ts ts' then t else Core.Type.Global_app {head = g;

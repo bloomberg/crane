@@ -277,13 +277,15 @@ let struct_ast_search f s =
   with Found -> true
 
 (** Search for a type matching a predicate.  [f] is tested on the leaves:
-    every node that is neither an arrow nor a [Core.Type.Global_app] (whose arguments are
-    searched); a solved [Core.Type.Meta] is a leaf too. *)
+    every node that is neither an arrow, a [Core.Type.Global_app] (whose
+    arguments are searched) nor a quantifier (whose body is); a solved
+    [Core.Type.Meta] is a leaf too. *)
 let rec type_search f = function
   | Core.Type.Arrow {parameter = a; result = b} ->
     type_search f a;
     type_search f b
   | Core.Type.Global_app {head = r; type_arguments = l; _} -> List.iter (type_search f) l
+  | Core.Type.Forall {body; _} | Core.Type.Boxed_quantifier {body; _} -> type_search f body
   | u -> if f u then raise Found
 
 (** Search for a type in a declaration. *)

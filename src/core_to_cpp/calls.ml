@@ -976,8 +976,7 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
               match t with
               | In_namespace (_, t) | Const t -> norm t
               | Any | Obligation Opaque_type | Variable (Index (_, None)) -> Any
-              | Variable (Index (_, Some n) | Named n)
-                when not (List.exists (Id.equal n) cx.ctx.lexical.current_type_vars) ->
+              | Variable (Index (_, Some n) | Named n) when not (List.exists (Id.equal n) (get_current_type_vars cx)) ->
                 Any
               | t -> t )
             t

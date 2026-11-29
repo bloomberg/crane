@@ -58,6 +58,7 @@ let rec map_core_type f t =
   | Core.Type.Variable_app {head = i; arguments = l} ->
     f (Core.Type.Variable_app {head = i; arguments = List.map (map_core_type f) l})
   | Core.Type.Forall ({body; _} as q) -> f (Core.Type.Forall {q with body = map_core_type f body})
+  | Core.Type.Boxed_quantifier ({body; _} as q) -> f (Core.Type.Boxed_quantifier {q with body = map_core_type f body})
   | t -> f t
 
 let core_tvars t =
@@ -218,9 +219,10 @@ let rec eq_core_type : 'p 'q. 'p Core.Type.at -> 'q Core.Type.at -> bool =
     Int.equal i1 i2
   | Core.Type.Variable_app {head = i1; arguments = l1}, Core.Type.Variable_app {head = i2; arguments = l2} ->
     Int.equal i1 i2 && eq_list l1 l2
-  | Core.Type.Forall {body = b1; _}, Core.Type.Forall {body = b2; _}
-  | Core.Type.Boxed_quantifier {body = b1; _}, Core.Type.Boxed_quantifier {body = b2; _} ->
-    eq_core_type b1 b2
+  | Core.Type.Forall {body = b1; instantiation = i1; _}, Core.Type.Forall {body = b2; instantiation = i2; _}
+  | ( Core.Type.Boxed_quantifier {body = b1; instantiation = i1; _},
+      Core.Type.Boxed_quantifier {body = b2; instantiation = i2; _} ) ->
+    i1 = i2 && eq_core_type b1 b2
   | Core.Type.Bound i1, Core.Type.Bound i2 -> Int.equal i1 i2
   | Core.Type.Skolem x1, Core.Type.Skolem x2 -> Id.equal x1 x2
   | Core.Type.Meta m1, Core.Type.Meta m2 -> eq_core_meta m1 m2

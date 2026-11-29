@@ -178,6 +178,9 @@ let prim_string_type () =
 let rec worth_moving = function
   | Core.Type.Global_app {head = r; type_arguments = args; _} -> worth_moving_ref worth_moving r args
   | Core.Type.Arrow _ | Core.Type.Variable _ | Core.Type.Variable_app _ -> true
+  (* A quantified value is a callable, as an arrow's is, and a type
+     abstraction's variable a template parameter, as a scheme variable is. *)
+  | Core.Type.Forall _ | Core.Type.Boxed_quantifier _ | Core.Type.Skolem _ -> true
   (* A type nothing determined, an index a constructor hides, is held in the
      box ([std::any]), which a move hands over. *)
   | Core.Type.Open _ -> true
