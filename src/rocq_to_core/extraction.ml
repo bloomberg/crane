@@ -453,20 +453,33 @@ let rec returns_type_sort c =
   | Prod (_, _, body) -> returns_type_sort body
   | _ -> false
 
+(** The binders of the Rocq context that are type abstractions
+    ({!Core.Expr.Type_lambda}), by de Bruijn level: their variable is
+    quantified, read as [Bound], not a variable of the definition's scheme. *)
+let type_lambda_levels = ref Int.Set.empty
+
+(** [under_type_lambda env f] runs [f] with the innermost binder of [env] a
+    type abstraction's ({!type_lambda_levels}). *)
+let under_type_lambda env f =
+  let saved = !type_lambda_levels in
+  type_lambda_levels := Int.Set.add (Environ.nb_rel env) saved;
+  Fun.protect ~finally:(fun () -> type_lambda_levels := saved) f
+
 (** A db context read off the local context, for the places that have no
     signature to read it off instead.
 
     A [Core.Type.Variable] is numbered among the {e type} binders in scope, outermost first,
     exactly as {!db_from_sign} numbers them from a signature: a value binder
-    takes no number and contributes [0].  Numbering every binder alike would
+    takes no number and reads as nothing.  Numbering every binder alike would
     name a variable no template head has -- [B] under [m], [M], [A], [f], [l],
     [b] would come out as [Core.Type.Variable 10] where the declaration calls it [T3].
 
     A fixpoint's body re-binds the very parameters the declaration quantifies:
     the context under [fix monad_fold_right A B f l b] holds a second [A] and
-    [B] shadowing the first.  Core has no type lambdas, so both spellings
-    are the one type variable, and a named binder therefore takes the number
-    its name already has.
+    [B] shadowing the first.  Both spellings are the one type variable, and
+    a named binder therefore takes the number its name already has.  A type
+    abstraction's binder ({!type_lambda_levels}) is the one type binder that
+    is no variable of the scheme: it reads as the quantified variable it is.
 
     A [let]-bound type is its definition, unfolded wherever it is read
     ({!extract_spine}), and no variable of the scheme: a section's [Let S :=
@@ -477,10 +490,11 @@ let db_from_rel_context env =
   let seen = ref [] in
   snd
     (List.fold_left
-       (fun (rank, acc) decl ->
+       (fun (rank, acc) (level, decl) ->
          if Context.Rel.Declaration.is_local_def decl
             || not (returns_type_sort (Context.Rel.Declaration.get_type decl)) then
            (rank, Db.Opaque :: acc)
+         else if Int.Set.mem level !type_lambda_levels then (rank, Db.Quantified :: acc)
          else
            match Context.Rel.Declaration.get_name decl with
            | Names.Name.Name id when List.mem_assoc id !seen ->
@@ -490,7 +504,7 @@ let db_from_rel_context env =
              | Names.Name.Name id -> seen := (id, rank) :: !seen
              | Names.Name.Anonymous -> () );
              (rank + 1, Db.Variable rank :: acc) )
-       (1, []) outer_first )
+       (1, []) (List.mapi (fun i d -> (i + 1, d)) outer_first) )
 
 (* The number of type binders in the Rocq context a constant's body is
    extracted under, those of the body's own lambdas ({!extract_std_constant}):
@@ -501,10 +515,13 @@ let signature_type_binders = ref (None : int option)
 (* The type binders of [env]'s context, a [let]-bound type not among them
    ({!db_from_rel_context}). *)
 let type_binders env =
+  let n = Environ.nb_rel env in
   List.length
-    (List.filter
-       (fun d ->
-         Context.Rel.Declaration.is_local_assum d && returns_type_sort (Context.Rel.Declaration.get_type d))
+    (List.filteri
+       (fun i d ->
+         Context.Rel.Declaration.is_local_assum d
+         && returns_type_sort (Context.Rel.Declaration.get_type d)
+         && not (Int.Set.mem (n - i) !type_lambda_levels) )
        (Environ.rel_context env))
 
 (** Whether [ty], the Rocq type [t] extracted under [env] through
@@ -719,6 +736,11 @@ let binds_a_type env sg t = EConstr.isSort sg (whd_all env sg t)
     extractions that ask for it ({!with_quantifiers}). *)
 let quantifiers = ref false
 
+(** Whether a declaration's parameters are read with their quantifiers
+    ({!parameter_type}): not a mapped constant's, whose C++ is written by
+    hand against the erased slots. *)
+let quantified_parameters = ref true
+
 (** [with_quantifiers b f] runs [f] with {!quantifiers} set to [b]. *)
 let with_quantifiers b f =
   let saved = !quantifiers in
@@ -810,10 +832,37 @@ and extract_spine env sg db j c args =
       | Core.Type.Erased d -> (Core.Type.Erased d, spine)
       | _ -> (Core.Type.Arrow {parameter = Lazy.force dom; result = spine_ty}, spine)
     in
+    (* A quantifier inside a type -- in a parameter, an argument, an
+       abbreviation's body -- where no scheme variable is numbered: its
+       variable is read as [Bound].  Only one whose variable the body names,
+       among types C++ spells: over a type constructor ([forall M : Type ->
+       Type]), or one whose body returns what extraction could not name
+       or a family variable read whole ([forall A, P A t], a recursor's
+       motive, whose dependency on [A] extraction drops), it stays an erased
+       slot, its variable unknown. *)
+    let quantifier =
+      lazy
+        (let body = extract_type env' sg (Db.Quantified :: db) 0 d [] in
+         let names_variable = Base.Core_util.exists_core_type (function Core.Type.Bound _ -> true | _ -> false) body in
+         match expand env body with
+         | Core.Type.Erased k -> Some (Core.Type.Erased k)
+         | _ when (not names_variable) || (match core_resolve (snd (type_decomp body)) with Core.Type.Unknown | Core.Type.Variable _ -> true | _ -> false) -> None
+         | _ ->
+           let binder =
+             match n.binder_name with
+             | Name.Name id -> Core.Binder_name.Source id
+             | Name.Anonymous -> Core.Binder_name.Anonymous
+           in
+           Some (Core.Type.Forall {binder; body; instantiation = instantiation_of_body env body}))
+    in
     ( match flag_of_type env sg t with
     | Info, Default ->
       (* Standard case: two [extract_type] ... *)
-      let dom = lazy (extract_type env sg db 0 t []) in
+      (* Inside a type, an arrow's domain is a callable's parameter: a
+         quantifier there would be rank three, which stays erased. *)
+      let dom =
+        lazy (if j > 0 then parameter_type env sg db t else with_quantifiers false (fun () -> extract_type env sg db 0 t []))
+      in
       let ((extracted_ty, _) as res) = arrow dom (extract_spine env' sg (Db.Opaque :: db) j d []) in
       binder ~tvar:None (match extracted_ty with Core.Type.Arrow _ -> Some (Lazy.force dom) | _ -> None) res
     | Info, TypeScheme when j > 0 ->
@@ -821,23 +870,9 @@ and extract_spine env sg db j c args =
       let dom = Core.Type.Erased Core.Erasure_reason.Type_argument in
       binder ~tvar:(Some j) (Some dom)
         (arrow (lazy dom) (extract_spine env' sg (Db.Variable j :: db) (j + 1) d []))
-    | Info, TypeScheme when Int.equal j 0 && !quantifiers && binds_a_type env sg t ->
-      (* A quantifier inside a type -- in a parameter, an argument, an
-         abbreviation's body -- where no scheme variable is numbered: its
-         variable is read as [Bound].  Over a type constructor
-         ([forall M : Type -> Type]) it is not one: such a binder stays
-         erased, its variable unknown. *)
-      let body = extract_type env' sg (Db.Quantified :: db) 0 d [] in
-      leaf
-        ( match expand env body with
-        | Core.Type.Erased k -> Core.Type.Erased k
-        | _ ->
-          let binder =
-            match n.binder_name with
-            | Name.Name id -> Core.Binder_name.Source id
-            | Name.Anonymous -> Core.Binder_name.Anonymous
-          in
-          Core.Type.Forall {binder; body} )
+    | Info, TypeScheme when Int.equal j 0 && !quantifiers && binds_a_type env sg t
+                            && Option.has_some (Lazy.force quantifier) ->
+      leaf (Option.get (Lazy.force quantifier))
     | _, lvl ->
       let reason = if lvl == TypeScheme then Core.Erasure_reason.Type_argument else Core.Erasure_reason.Proof in
       let dom = Core.Type.Erased reason in
@@ -1056,9 +1091,63 @@ and sequential_monad_alias env sg (kn, u) args =
       | Some m when Base.Table.is_monad m && not (Base.Table.is_monad_reified m) -> Some unfolded
       | Some _ | None -> None )
 
+(** How C++ is given the variable of the quantifier [forall _, body] being
+    written ({!Core.Instantiation}): [Deduced] when the first parameter the
+    generic lambda takes (the first value arrow of [body]) is the variable
+    itself, or a generated inductive holding it as one of its parameters,
+    which its C++ template names ([ReqA<T>]); [Tagged] otherwise.  An
+    inductive's index is no template parameter.  A family read at
+    the variable ([E T]) is never deduced: an event's index is erased from
+    its C++ type.  The answer is the quantifier's from here on, whatever a
+    substitution later makes of the variables around it. *)
+and instantiation_of_body env (body : Core.Type.extracted) : Core.Instantiation.t =
+  let is_variable t = match core_resolve t with Core.Type.Bound 1 -> true | _ -> false in
+  let rec first t =
+    match core_resolve t with
+    | Core.Type.Arrow {parameter; result} when Base.Core_util.is_erased_type (core_resolve parameter) -> first result
+    | Core.Type.Arrow {parameter; _} -> Some (core_resolve parameter)
+    | _ -> None
+  in
+  match first body with
+  | Some (Core.Type.Bound 1) -> Deduced
+  | Some (Core.Type.Global_app {head = GlobRef.IndRef (kn, i) as r; type_arguments; _}) when not (Base.Table.is_custom r) ->
+    let packet = (extract_ind env kn).Core.Inductive.packets.(i) in
+    (* The variables a C++ template keeps, and of those only the
+       parameters: an indexed family ([LocalE : Type -> Type]) may number
+       its index among them, and C++ erases it. *)
+    let kept = min (List.length packet.type_variables) (lookup_mind kn env).mind_nparams in
+    let parameters = List.filteri (fun k _ -> k < kept) type_arguments in
+    if List.exists is_variable parameters then Deduced else Tagged
+  | _ -> Tagged
+
+(** The type of a declaration's parameter, [t], read with its quantifiers
+    ({!with_quantifiers}): a natural transformation [h : E ~> M] is the
+    {!Core.Type.Forall} its abbreviation unfolds to, the quantifier being
+    what C++ spells, as a deduced callable. *)
+and parameter_type env sg db t =
+  (* A class is not unfolded: a definitional one (a singleton class) is
+     its method's type, but a parameter of it is a dictionary. *)
+  let is_class =
+    match EConstr.kind sg (fst (EConstr.decompose_app sg (whd_betaiotazeta env sg t))) with
+    | Const (kn, _) -> Typeclasses.is_class (GlobRef.ConstRef kn)
+    | Ind (ind, _) -> Typeclasses.is_class (GlobRef.IndRef ind)
+    | _ -> false
+  in
+  if (not !quantified_parameters) || is_class then extract_type env sg db 0 t []
+  else
+  let t =
+    match EConstr.kind sg (whd_all env sg t) with
+    | Prod (_, d, _) as p when binds_a_type env sg d && flag_of_type env sg d = (Info, TypeScheme) -> EConstr.of_kind p
+    | _ -> t
+  in
+  with_quantifiers true (fun () -> extract_type env sg db 0 t [])
+
 (** Extracts a type application (inductive applied to arguments), given a type
     scheme and its signature. *)
 and extract_type_app env sg db (r, s) args =
+  (* A type argument is storage C++ cannot make polymorphic: its
+     quantifiers stay erased. *)
+  with_quantifiers false @@ fun () ->
   let core_ty_args =
     List.fold_right
       (fun (b, c) a ->
@@ -1651,10 +1740,11 @@ and extract_type_cons env sg db dbmap c i =
 (** {2 Recording the Core type abbreviation of a Rocq type scheme constant} *)
 
 (** Looks up the Core type of a constant in the extraction environment. *)
-and type_constant_body env r = with_quantifiers false (fun () -> type_constant_body_quantified env r)
-
-(* {!type_constant_body}, read with the quantifiers {!quantifiers} says. *)
-and type_constant_body_quantified env r =
+and type_constant_body env r =
+  (* An abbreviation's body is read where it is unfolded, a quantifier at
+     its top in a parameter ({!parameter_type}); in the body itself, which
+     a signature's spine reads too, it stays an erased slot. *)
+  with_quantifiers false @@ fun () ->
   let open GlobRef in
   match r with
   | IndRef _ | ConstructRef _ | VarRef _ -> None
@@ -1723,10 +1813,9 @@ and type2sign : 'p. Environ.env -> 'p Core.Type.at -> Core.Signature.Argument.t 
     @param opt_typ Optional pre-computed Rocq type of [kn]; if [None], the type is read from [env]
     @return The constant's scheme *)
 and record_constant_type env sg kn opt_typ =
-  with_quantifiers false (fun () -> record_constant_type_quantified env sg kn opt_typ)
-
-(* {!record_constant_type}, read with the quantifiers {!quantifiers} says. *)
-and record_constant_type_quantified env sg kn opt_typ =
+  let saved = !quantified_parameters in
+  quantified_parameters := not (Base.Table.is_custom (GlobRef.ConstRef kn));
+  Fun.protect ~finally:(fun () -> quantified_parameters := saved) @@ fun () ->
   let cb = lookup_constant kn env in
   (* The type call sites read says which arguments the declaration takes: one
      declared implicit ([Crane Extraction Implicit]) is dropped from the
@@ -1758,17 +1847,38 @@ and record_constant_type_quantified env sg kn opt_typ =
     in
     (* The binder layout comes out of the same walk that numbers the
        variables, and is cached with the body it describes. *)
-    let extracted_ty, spine = extract_spine env sg [] 1 typ [] in
+    let folded = extract_spine env sg [] 1 typ [] in
     (* An abbreviation on the spine -- [id : ID], [ID := forall A, A -> A] --
        hides binders the walk above stops at, and a call passes arguments for
        them as for the constant's own.  The layout is read off the type with
        the spine's abbreviations unfolded, by the same walk: it extends the
        spine above, numbering the binders it uncovers after the ones the body
-       already names. *)
-    let spine =
+       already names.  When it uncovers a type variable, the type is read
+       there too: the folded type erases that variable's every occurrence,
+       while the declaration binds it. *)
+    let extracted_ty, spine =
       let unfolded = unfold_spine env sg typ in
-      if EConstr.eq_constr sg unfolded typ then spine
-      else snd (extract_spine env sg [] 1 unfolded [])
+      if EConstr.eq_constr sg unfolded typ then folded
+      else
+        let ((unfolded_ty, spine') as unfolded) = extract_spine env sg [] 1 unfolded [] in
+        let variables spine = List.count (fun b -> Option.has_some b.Core.Schema.tvar) spine in
+        (* A family applied at the uncovered variable ([Handler E F := forall
+           T, E T -> itree F T]) is an event's index, which the declaration
+           keeps erased. *)
+        let applies_family =
+          Base.Core_util.exists_core_type (function Core.Type.Variable_app _ -> true | _ -> false) unfolded_ty
+        in
+        (* An instance's class ([Cat_IFun : Cat IFun]) is a dictionary
+           whatever its definition quantifies. *)
+        let of_class =
+          let head = fst (EConstr.decompose_app sg (snd (EConstr.decompose_prod sg typ))) in
+          match EConstr.kind sg head with
+          | Const (c, _) -> Typeclasses.is_class (GlobRef.ConstRef c)
+          | Ind (ind, _) -> Typeclasses.is_class (GlobRef.IndRef ind)
+          | _ -> false
+        in
+        if variables spine' > variables (snd folded) && not (of_class || applies_family) then unfolded
+        else (fst folded, spine')
     in
     (* A scheme is frozen as it is made: its body is read by every later
        declaration, extracted or frozen, and is never solved again. *)
@@ -1988,8 +2098,54 @@ and fill_binder_type env sg t1 a =
     @param c The Rocq term being extracted (head of the application spine)
     @param args Arguments accumulated during [App] traversal (outermost first) *)
 and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
+  match quantified_eta env sg type_env extracted_ty c args with
+  | Some c -> extract_term env sg type_env extracted_ty c []
+  | None ->
   match EConstr.kind sg c with
   | App (f, a) -> extract_term env sg type_env extracted_ty f (Array.to_list a @ args)
+  | Lambda (n, t, d) when List.is_empty args && Option.has_some (expected_quantifier extracted_ty) && binds_a_type env sg t
+    -> (
+    (* A lambda over a type checked against a quantifier is a type
+       abstraction: its variable is quantified in the body, which binds no
+       term variable for it. *)
+    (* The abstraction's own Rocq type says what its body is, where Core can
+       spell it: the expected quantifier's body is only as precise as
+       reconstruction has made the instantiation around it. *)
+    let expected = Option.get (expected_quantifier extracted_ty) in
+    let q =
+      match Option.bind (scoped_core_type env sg (type_of env sg c)) expected_quantifier with
+      | Some q ->
+        (* and solves what the expected one leaves open, both opened at the
+           box so no quantified variable escapes into a solution. *)
+        let at_box t = Base.Type_util.open_forall Core.Type.Unknown t in
+        Option.iter (fun (e, o) -> try_mgu e o)
+          (match (at_box extracted_ty, at_box (Core.Type.Forall q)) with Some e, Some o -> Some (e, o) | _ -> None);
+        q
+      | None -> expected
+    in
+    let id = map_annot id_of_name n in
+    let env' = push_rel_assum (map_annot Name.mk_name id, t) env in
+    let body =
+      under_type_lambda env' (fun () ->
+          extract_term env' sg
+            (Type_env.push_std_type type_env (Core.Type.Erased Core.Erasure_reason.Type_argument))
+            q.Core.Quantifier.body d [] )
+    in
+    match body with
+    | body when not (ast_occurs 1 body) ->
+      (* How C++ is given the variable is the consumer's to say: the
+         expected quantifier is the one the value is passed to, written
+         against variables that its own type may see instantiated. *)
+      Core.Expr.Type_lambda
+        { binder = Core.Binder_name.Source id.binder_name;
+          body = ast_pop body;
+          body_type = q.body;
+          instantiation = expected.instantiation }
+    | body ->
+      Core.Expr.Lambda
+        { parameter = Core.Binder_name.Anonymous;
+          parameter_type = Core.Type.Erased Core.Erasure_reason.Type_argument;
+          body } )
   | Lambda (n, t, d) ->
     let id = map_annot id_of_name n in
     let idna = map_annot Name.mk_name id in
@@ -2086,11 +2242,7 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
       (beta_applist sg (EConstr.of_constr term, indargs @ [c]))
       args
   | Rel n -> (
-    let rel_type = EConstr.Vars.lift n (Context.Rel.Declaration.get_type (EConstr.lookup_rel n env)) in
-    (* Only a parameter of the definition: a local function's type
-       quantifies its own variables, which its group's typing numbers. *)
-    let parameter = Environ.nb_rel env - n < !constant_binders in
-    match if parameter then instantiate_quantifiers env sg (Core.Expr.fresh_rel n) rel_type args else None with
+    match instantiate_quantifiers env sg ~known:(Type_env.get type_env n) (Core.Expr.fresh_rel n) args with
     | Some (head, head_ty, args) ->
       extract_app env sg type_env extracted_ty (fun ty -> put_magic ~from:head_ty ~into:ty head) args
     | None ->
@@ -2182,44 +2334,89 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
     Core.Expr.Persistent_array {elements = core_arr; default = def}
   | Ind _ | Prod _ | Sort _ -> assert false
 
-(** [instantiate_quantifiers env sg head hty args]: the term [head], of
-    Rocq type [hty], applied to the leading type arguments of [args] that
-    instantiate a quantifier inside its type -- a parameter [h : E ~> M]
-    applied as [h T e] -- as {!Core.Expr.Instantiate} nodes, with the type
-    they leave and the arguments after them; [None] when the first argument
-    instantiates no quantifier.  The head's type is read with its quantifiers
-    ({!with_quantifiers}) and each instantiation typed by substitution
-    ({!Base.Type_util.open_forall}), so the variable is where the use says,
-    not [Unknown].  Only a type that names the definition's own variables
-    alone is read so, expanded and made rigid as the types of the body's
-    binders are.  Asked only of the definition's own parameters. *)
-and instantiate_quantifiers env sg head hty args =
+(** The quantifier [ty] is, through solved metavariables: what a term
+    checked against it has to abstract over. *)
+and expected_quantifier (ty : Core.Type.extracted) =
+  match core_resolve ty with
+  | Core.Type.Forall q -> Some q
+  | _ -> None
+
+(** [quantified_eta env sg type_env ty c args]: the term [c args], expected at the
+    quantifier [ty] and no lambda over a type itself, eta-expanded over the
+    type its own Rocq type quantifies -- [fun T => (c args) T] -- so that it
+    is extracted as a type abstraction ({!Core.Expr.Type_lambda}) whose body
+    instantiates [c] at the abstraction's variable: a polymorphic constant
+    passed where a natural transformation is expected forwards its type
+    parameter.  [None] where [ty] is no quantifier, or [c args] does not
+    quantify a type. *)
+and quantified_eta env sg type_env ty c args =
+  match expected_quantifier ty with
+  | None -> None
+  | Some _ -> (
+    match EConstr.kind sg c with
+    | Lambda _ when List.is_empty args -> None
+    | App _ -> None
+    (* A variable of quantified type is passed as it is. *)
+    | Rel n when List.is_empty args && Option.has_some (expected_quantifier (expand env (Type_env.get type_env n))) ->
+      None
+    | _ -> (
+      let full = EConstr.applist (c, args) in
+      match EConstr.kind sg (whd_all env sg (type_of env sg full)) with
+      | Prod (x, d, _) when binds_a_type env sg d ->
+        Some (EConstr.mkLambda (x, d, EConstr.mkApp (EConstr.Vars.lift 1 full, [|EConstr.mkRel 1|])))
+      | _ -> None
+      | exception e when CErrors.noncritical e -> None ) )
+
+(** [scoped_core_type env sg c]: the Rocq type [c] as a Core type, its
+    quantifiers kept, where it names the definition's own variables alone,
+    made rigid as the body's annotations are; [None] where it names anything
+    else -- an existential a match bound, a local type binder. *)
+and scoped_core_type env sg c =
   let scoped ty =
     match !signature_type_binders with
     | Some k -> Int.equal (type_binders env) k && type_maxvar ty <= k
     | None -> false
   in
-  let core_type c =
-    match
-      with_quantifiers true (fun () -> extract_type env sg (db_from_rel_context env) 0 c [])
-    with
-    | ty when scoped ty -> Some (expand env (rigidify ty))
-    | _ -> None
-    | exception e when type_extraction_declined e -> None
-  in
+  match with_quantifiers true (fun () -> extract_type env sg (db_from_rel_context env) 0 c []) with
+  | ty when scoped ty -> Some (expand env (rigidify ty))
+  | _ -> None
+  | exception e when type_extraction_declined e -> None
+
+(** [instantiate_quantifiers env sg ~known head args]: the term [head], of
+    Core type [known], applied to the leading type arguments of [args] that
+    instantiate a quantifier of that type -- a parameter [h : E ~> M]
+    applied as [h T e] -- as {!Core.Expr.Instantiate} nodes, with the type
+    they leave and the arguments after them; [None] when [known] is no
+    quantifier or the first argument is no type.  Each instantiation is
+    typed by substitution ({!Base.Type_util.open_forall}), so the variable is
+    where the use says, not [Unknown].  A type argument names the
+    definition's own variables alone, made rigid as the body's annotations
+    are; one that names anything else -- an existential a match bound --
+    instantiates at the box, [Unknown]. *)
+and instantiate_quantifiers env sg ~known head args =
+  let core_type = scoped_core_type env sg in
   let is_type a = try fst (flag_of_type env sg (type_of env sg a)) == Info && arg_is_type env sg a with e when CErrors.noncritical e -> false in
   let rec go head ty args =
-    match args with
-    | a :: rest when is_type a -> (
-      match Option.bind (core_type a) (fun u -> Option.map (fun t -> (u, t)) (Base.Type_util.open_forall u ty)) with
-      | Some (u, ty') ->
-        go (Core.Expr.Instantiate {value = head; type_argument = u; occurrence = Core.Occurrence.fresh ()}) ty' rest
-      | None -> (head, ty, args) )
+    match (args, Base.Type_util.open_forall Core.Type.Unknown ty) with
+    | a :: rest, Some _ when is_type a ->
+      (* A type argument naming what the body's annotations cannot -- an
+         existential a match bound -- instantiates at the box. *)
+      let u = Option.default Core.Type.Unknown (core_type a) in
+      go
+        (Core.Expr.Instantiate {value = head; type_argument = u; occurrence = Core.Occurrence.fresh ()})
+        (Option.get (Base.Type_util.open_forall u ty))
+        rest
     | _ -> (head, ty, args)
   in
+  let quantified ty = Option.has_some (Base.Type_util.open_forall Core.Type.Unknown ty) in
   match args with
   | a :: _ when is_type a -> (
-    match Option.map (fun ty -> go head ty args) (core_type (whd_all env sg hty)) with
+    let head_type =
+      match expand env (core_resolve known) with
+      | ty when quantified ty -> Some ty
+      | _ -> None
+    in
+    match Option.map (fun ty -> go head ty args) head_type with
     | Some ((Core.Expr.Instantiate _ as head), ty, rest) -> Some (head, ty, rest)
     | _ -> None )
   | _ -> None
@@ -2502,7 +2699,8 @@ and extract_cst_app env sg type_env extracted_ty kn args =
       | Core.Type.Variable_app _
       | Core.Type.Variable _
       | Core.Type.Forall _
-      | Core.Type.Bound _
+      | Core.Type.Boxed_quantifier _
+      | Core.Type.Bound _ | Core.Type.Skolem _
       | Core.Type.Hole _ -> false
       | Core.Type.Meta {contents = None} | Core.Type.Open _ -> false
       | Core.Type.Arrow {parameter = a; result = b} -> informative a && informative b

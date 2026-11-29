@@ -88,6 +88,10 @@ let binder_name w = function
 
 let scheme_id w s = globref w (Scheme.Id.owner s); int w (Scheme.Id.arity s)
 
+let instantiation_ w = function
+  | Instantiation.Deduced -> tag w "Instantiation.Deduced"
+  | Instantiation.Tagged -> tag w "Instantiation.Tagged"
+
 let rec type_ w = function
   | Type.Arrow {parameter = a; result = b} -> tag w "Type.Arrow"; type_ w a; type_ w b
   | Type.Global_app {head = r; type_arguments = tys; index_arguments = args} ->
@@ -99,8 +103,10 @@ let rec type_ w = function
       | Type.Rigidity.Rigid -> "Type.Variable!" );
     int w i
   | Type.Variable_app {head = i; arguments = tys} -> tag w "Type.Variable_app"; int w i; list w (type_ w) tys
-  | Type.Forall {binder; body} -> tag w "Type.Forall"; binder_name w binder; type_ w body
+  | Type.Forall q -> tag w "Type.Forall"; quantifier w q
+  | Type.Boxed_quantifier q -> tag w "Type.Boxed_quantifier"; quantifier w q
   | Type.Bound i -> tag w "Type.Bound"; int w i
+  | Type.Skolem x -> tag w "Type.Skolem"; id w x
   | Type.Meta {contents = Some t; _} -> type_ w t
   | Type.Meta {id = m; contents = None} -> tag w "Type.Meta"; int w (first_occurrence w.metas m)
   | Type.Hole h -> tag w "Type.Hole"; int w (first_occurrence w.holes h)
@@ -109,6 +115,9 @@ let rec type_ w = function
   | Type.Unknown -> tag w "Type.Unknown"
   | Type.Axiom -> tag w "Type.Axiom"
   | Type.String -> tag w "Type.String"
+
+and quantifier w {Quantifier.binder; body; instantiation} =
+  binder_name w binder; type_ w body; instantiation_ w instantiation
 
 and expr w = function
   | Expr.Bound_variable {index = i; _} -> tag w "Expr.Bound_variable"; int w i
@@ -132,7 +141,8 @@ and expr w = function
     tag w "Expr.Coerce"; type_ w from; type_ w into; expr w a
   | Expr.Boxed_value {value = a; _} -> tag w "Expr.Boxed_value"; expr w a
   | Expr.Lambda_group_barrier {value = a; _} -> tag w "Expr.Lambda_group_barrier"; expr w a
-  | Expr.Type_lambda {binder; body} -> tag w "Expr.Type_lambda"; binder_name w binder; expr w body
+  | Expr.Type_lambda {binder; body; body_type; instantiation} ->
+    tag w "Expr.Type_lambda"; binder_name w binder; expr w body; type_ w body_type; instantiation_ w instantiation
   | Expr.Instantiate {value; type_argument; _} -> tag w "Expr.Instantiate"; expr w value; type_ w type_argument
   | Expr.UInt63 n -> tag w "Expr.UInt63"; str w (Uint63.to_string n)
   | Expr.Float64 f -> tag w "Expr.Float64"; str w (Float64.to_hex_string f)

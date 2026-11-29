@@ -2303,7 +2303,7 @@ let rec is_literal_type (ty : ty) =
   (not (is_any_shaped ty))
   &&
   match ty with
-  | Shared_pointer _ | Void | Variable _ | Instance _ | Promoted_member _ | Any | Obligation _ | Auto -> false
+  | Shared_pointer _ | Void | Variable _ | Instance _ | Promoted_member _ | Any | Obligation _ | Auto | Polymorphic_callable _ -> false
   (* [std::function] erases what it holds. *)
   | Function _ | Decay _ -> false
   (* A mapping asks what the application it instantiates asks. *)

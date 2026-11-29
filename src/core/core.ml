@@ -86,6 +86,9 @@ module Type = Type
 (** The binder and body of a quantifier inside a type. *)
 module Quantifier = Quantifier
 
+(** How C++ is given a quantifier's variable: deduced, or passed a tag. *)
+module Instantiation = Instantiation
+
 (** Frozen types and terms as types and terms of any phase. *)
 module Widen = Widen
 

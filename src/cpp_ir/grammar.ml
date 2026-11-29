@@ -171,6 +171,14 @@ and Type : sig
         (** The parameter of the alias template a carrier abstraction
             introduces, standing where the carrier's argument goes. *)
     | Auto : 'p t
+    | Polymorphic_callable : 'p t list -> 'p t
+        (** A value of a quantified type ({!Core.Type.Forall}): a generic
+            lambda, or a callable deduced as one.  It has no spelling of its
+            own: a parameter of it is a deduced [F &&], anything else
+            [auto].  It carries the types its quantifier names besides its
+            own variable, which no argument deduces: a declaration taking it
+            declares their variables and every call writes them, as it does
+            for a type inside [std::type_identity_t]. *)
     | Decay : 'p t -> 'p t  (** [std::decay_t<T>] *)
     | Non_deduced : 'p t -> 'p t  (** [std::type_identity_t<T>] *)
     | Rebind : 'p t * 'p t -> 'p t  (** [crane::rebind_t<F, X>] *)
@@ -761,6 +769,10 @@ and Expr : sig
     | Holds_alternative : 'p Type.t -> 'p t
         (** bare [std::holds_alternative<T>], applied by a [Call] *)
     | Declval : 'p Type.t -> 'p t  (** [std::declval<T>()] *)
+    | Type_tag : 'p Type.t -> 'p t
+        (** [std::type_identity<T>{}]: the tag that tells a generic lambda
+            the type its quantified variable is instantiated at
+            ({!Core.Instantiation.Tagged}) *)
     | Baked_value : 'p Type.t * string -> 'p t
         (** [crane::bake::read<T>(image)]: a constant of type [T] read back
             from the image [Crane Bake] wrote for it, named by the string *)

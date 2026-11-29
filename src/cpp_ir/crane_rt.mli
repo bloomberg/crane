@@ -182,6 +182,9 @@ type helper =
   | Apply2
       (** [crane::apply2(f, a, b)] -- [f(a)(b)], without boxing [f(a)] where
           [f] is an {!fn} written as one lambda returning another. *)
+  | Bind_front
+      (** [std::bind_front]: a generic lambda's leading arguments bound,
+          where an instantiation passes fewer than its group *)
   | Constant of string
       (** A closed constructor term of a shared variant, marked where
           translation builds it -- called on the term, and carrying the name

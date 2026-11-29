@@ -144,7 +144,9 @@ let check_quantifier_scope struc =
   let rec walk d e =
     List.iter (check d) (own_annotations e);
     match e with
-    | Core.Expr.Type_lambda {body; _} -> walk (d + 1) body
+    | Core.Expr.Type_lambda {body; body_type; _} ->
+      check (d + 1) body_type;
+      walk (d + 1) body
     | _ -> Base.Core_util.ast_iter (walk d) e
   in
   Modutil.struct_iter

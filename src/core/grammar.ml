@@ -148,6 +148,20 @@ and Type : sig
             the enclosing declaration's scheme.  A quantifier at the top of a
             signature is never one: those are the scheme's [Variable]s.  Its
             variable is read in the body as [Bound 1]. *)
+    | Boxed_quantifier of 'p Quantifier.t
+        (** A value of the quantified type [Forall q] held where C++ cannot
+            make it polymorphic -- a field, a foreign callable's parameter, a
+            type argument: the quantifier instantiated at the box, its
+            variable [Unknown] there, behind the erased slot a type argument
+            takes.  Only {!Core_passes.Rank_storage} makes one, at the
+            explicit boundary where a polymorphic value is stored. *)
+    | Skolem of Id.t
+        (** The variable of an enclosing type abstraction
+            ({!Core.Expr.Type_lambda}), by the name its generic lambda
+            declares: what a [Bound] reading such a variable becomes once
+            {!Core_passes.Skolemize} has named every abstraction's variable,
+            so that no reader past it needs to know which abstraction a type
+            is under. *)
     | Bound of int
         (** A variable bound by a quantifier, by de Bruijn index: [Bound 1]
             is the innermost enclosing binder, counting the {!Core.Type.Forall}
@@ -166,13 +180,40 @@ end =
 and Quantifier : sig
   (** The binder and body of a {!Core.Type.Forall}: [forall binder, body],
       [binder] ranging over types and read in [body] as [Bound 1] (the
-      variables bound further out shifted by one). *)
+      variables bound further out shifted by one).  [instantiation] says how
+      C++ is given that variable; it is decided where the quantifier is
+      written, from the body as written there, and a substitution of the
+      variables around it does not change it. *)
   type 'p t = {
     binder : Binder_name.t;
     body : 'p Type.at;
+    instantiation : Instantiation.t;
   }
 end =
   Quantifier
+
+and Instantiation : sig
+  (** How C++ is given the variable of a quantifier: one answer read alike by
+      the two sides that must agree, the type abstraction that produces a
+      value of the quantified type (a generic lambda) and every
+      instantiation that consumes one.  Decided once, where the quantifier is
+      written; a substitution of the variables around it does not change it,
+      so a producer and a consumer that see the quantifier at different
+      instantiations of those variables ([sum1 AE BE X] against [E X]) agree. *)
+  type t =
+    | Deduced
+        (** The first parameter of the body deduces the quantified variable
+            in C++ -- the variable itself ([forall T, T -> ...]) or a
+            generated inductive holding it ([forall X, reqA X -> ...]): the
+            instantiation is passed nothing, [h(x)], and the generic lambda
+            is [[]<typename T>(const ReqA<T> &x) ...]. *)
+    | Tagged
+        (** Nothing C++ deduces says what the variable is -- an event's index
+            is erased from its C++ type ([E T -> M T]): the generic lambda
+            takes a tag, [[]<typename T>(std::type_identity<T>, ...)], and
+            the instantiation passes it, [h(std::type_identity<T>{}, ...)]. *)
+end =
+  Instantiation
 
 and Meta : sig
   (** A mutable type metavariable used while reconstructing types: [id]
@@ -384,11 +425,18 @@ and Expr : sig
     | Type_lambda of {
         binder : Binder_name.t;
         body : 'p at;
+        body_type : 'p Type.at;
+        instantiation : Instantiation.t;
       }
         (** [fun T => body], a term over a type binder at a
             {!Core.Type.Forall} type: the generic lambda of a natural
             transformation passed as a value.  [T] is read in the annotations
-            of [body] as [Type.Bound 1], and is rigid there. *)
+            of [body] as [Type.Bound 1], and is rigid there.  [body_type] is
+            [body]'s type, reading [T] so too: the abstraction is at
+            [Forall {binder; body = body_type; instantiation}].
+            [instantiation] is the quantifier's the abstraction is checked
+            against, not one read off [body_type]: the consumer's, which the
+            producer has to agree with. *)
     | Instantiate of {
         value : 'p at;
         type_argument : 'p Type.at;

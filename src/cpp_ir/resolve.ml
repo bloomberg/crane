@@ -53,6 +53,7 @@ let rec type_ : l Type.t -> r Type.t = function
   | Type_constructor t -> Type_constructor (type_ t)
   | Carrier_parameter -> Carrier_parameter
   | Auto -> Auto
+  | Polymorphic_callable ts -> Polymorphic_callable (list type_ ts)
   | Decay t -> Decay (type_ t)
   | Non_deduced t -> Non_deduced (type_ t)
   | Rebind (f, x) -> Rebind (type_ f, type_ x)
@@ -170,6 +171,7 @@ and expr : l Expr.t -> r Expr.t = function
   | Variant_get (t, e) -> Variant_get (type_ t, opt expr e)
   | Holds_alternative t -> Holds_alternative (type_ t)
   | Declval t -> Declval (type_ t)
+  | Type_tag t -> Type_tag (type_ t)
   | Baked_value (t, s) -> Baked_value (type_ t, s)
   | Type_name t -> Type_name (type_ t)
   | Numeral (r, n) -> Numeral (r, n)

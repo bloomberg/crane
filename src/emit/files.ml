@@ -2320,10 +2320,10 @@ let plan_referenced_names s =
       ty a;
       ty b
     | Core.Type.Variable_app {arguments = ts; _} -> List.iter ty ts
-    | Core.Type.Forall {body; _} -> ty body
+    | Core.Type.Forall {body; _} | Core.Type.Boxed_quantifier {body; _} -> ty body
     | Core.Type.Meta {contents = Some t; _} -> ty t
     | Core.Type.Variable _
-    | Core.Type.Bound _
+    | Core.Type.Bound _ | Core.Type.Skolem _
     | Core.Type.Meta _
     | Core.Type.Hole _
     | Core.Type.Open _

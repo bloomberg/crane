@@ -1351,7 +1351,7 @@ let report_body_generations fn =
     minted: the rewrites the program goes through before it is frozen. *)
 let core_passes cx to_appear : Core.Program.extracted Base.Pipeline_trace.pass list =
   let open Base.Pipeline_trace in
-  [ pass "quantifier_compat" Core_passes.Quantifier_compat.structure;
+  [ pass "rank_storage" Core_passes.Rank_storage.structure;
     pass "modutil" (Core_passes.Modutil.optimize_struct to_appear);
     (* Which inductives are shared variants is a property of their
        declarations, final from here; the method registry {!Core_plan.Normalize} builds
@@ -1394,6 +1394,7 @@ let normalize_passes cx : Core_passes.Phase.normalizing Base.Pipeline_trace.pass
   Base.Pipeline_trace.
     [ pass "eta_expand" (rewriting Core_plan.Normalize.eta_expand);
       pass "let_lambdas" (rewriting Core_plan.Normalize.let_lambdas);
+      pass "skolemize" (rewriting Core_passes.Skolemize.structure);
       pass "spines" (rewriting Core_passes.Spines.structure);
       pass "normalize" (Core_plan.Normalize.structure lowering);
       effect_ "canonical" (fun (p : Core_passes.Phase.normalizing) -> Core_passes.Spines.check p.structure) ]

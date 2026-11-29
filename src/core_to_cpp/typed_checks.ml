@@ -112,6 +112,9 @@ let rec core_type_of cx (e : Core.Expr.t) : Core.Type.t option =
     Option.bind (Lowering_state.get_env_type_opt cx index)
       (Base.Type_util.strip_arrows_n (Base.Type_util.count_real_core_args arguments))
   | Boxed_value {value; _} | Lambda_group_barrier {value; _} -> core_type_of cx value
+  | Type_lambda {binder; body_type; instantiation; _} -> Some (Core.Type.Forall {binder; body = body_type; instantiation})
+  | Instantiate {value; type_argument; _} ->
+    Option.bind (core_type_of cx value) (Base.Type_util.open_forall type_argument)
   | Apply {callee = Global use; arguments}
     when Core_plan.Elaborate.static_projection_call ~walk:(Lowering_state.elaborations cx)
            ~lex:(Lowering_state.current_lexenv cx ()) use arguments <> None -> (
@@ -163,6 +166,17 @@ let sequential_action (e : Core.Expr.t) =
     | Some t when sequential_result t != t -> Some (sequential_result t)
     | _ -> None )
   | _ -> None
+
+(** [x], lowered from [e], typed as C++ alone knows where [e] is a mapped
+    operation applied past what its C++ takes ([case_ f g] applied to an
+    event, [itree_case(f, g)(e)]): the use site applies what the operation
+    returns to the rest, and only C++ knows what that yields, whatever
+    erased type Core gives it. *)
+let foreign_past_mapping (e : Core.Expr.t) (x : Typed.t) : Typed.t =
+  match (e, x.ty, x.expr) with
+  | Apply {callee = Global {callee = r; _}; _}, Typed (Erased _), Call (_, Call _, _) when Base.Table.is_custom r ->
+    Typed.v ~ty:(Deduced Foreign_text) x.expr
+  | _ -> x
 
 (** [of_built e x]: [x], lowered from [e] by a form module that does not
     type its result yet, at the type its outermost node carries, and failing

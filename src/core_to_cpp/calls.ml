@@ -157,7 +157,12 @@ let relaxed_tt_return_var id =
          spells its variable in the declaration's parameter list and so names
          it ([MonadIter<T1>]). *)
       let under_arrow d =
-        match d with Core.Type.Arrow _ -> true | _ -> false
+        match d with
+        | Core.Type.Arrow _ -> true
+        (* A quantified callable's result, as a call of it computes it
+           ({!Core_plan.Plan_templates.Polymorphic_producer}). *)
+        | Core.Type.Forall {body; _} -> ( match resolve_meta body with Core.Type.Arrow _ -> true | _ -> false )
+        | _ -> false
       in
       if
         List.for_all (fun d -> under_arrow d || not (occurs d)) doms

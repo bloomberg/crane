@@ -167,7 +167,8 @@ let eta_global_outer ~(declared : Cpp_ir.Lowered.Type.t option) ~(into : Cpp_ir.
   match into with
   | Some (Function (exp_dom, _)) when exp_dom <> [] && List.length decl_dom > List.length exp_dom ->
     Some (List.length exp_dom)
-  | _ when List.exists (function Cpp_ir.Type.Function _ -> true | _ -> false) decl_dom -> Some (List.length decl_dom)
+  | _ when List.exists (function Cpp_ir.Type.Function _ | Polymorphic_callable _ -> true | _ -> false) decl_dom ->
+    Some (List.length decl_dom)
   | _ -> None
 
 (** Make a global named in value position into an expression a caller can
@@ -220,7 +221,11 @@ let eta_global ~declared ~(into : Cpp_ir.Lowered.Type.t option) ~site ~exact (cg
       else
         List.map
           (fun (ty : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t ->
-            match ty with Function _ when has_tany_in_type ty -> Reference (Forwarding, Auto) | _ -> ty )
+            match ty with
+            | Function _ when has_tany_in_type ty -> Reference (Forwarding, Auto)
+            (* A polymorphic function object has no type to write. *)
+            | Polymorphic_callable _ -> Reference (Forwarding, Auto)
+            | _ -> ty )
           decl_dom
     in
     (* Where the slot is declared at a type variable -- a parameter of

@@ -364,6 +364,21 @@ let rec is_reified_monadic_expr cx core_expr =
     is_reified_monadic_expr cx (Core.Expr.Apply {callee = f; arguments = args})
   | Core.Expr.Bound_variable {index = i; _} ->
     (match get_env_type_opt cx i with Some ty -> says_monadic ty | None -> false)
+  (* An instantiated value of quantified type is what its quantifier's body
+     says at the type argument. *)
+  | Core.Expr.Instantiate _ | Core.Expr.Apply {callee = Core.Expr.Instantiate _; _} -> (
+    let rec instantiated = function
+      | Core.Expr.Instantiate {value; type_argument; _} ->
+        Option.bind (instantiated value) (Base.Type_util.open_forall type_argument)
+      | Core.Expr.Bound_variable {index = i; _} -> get_env_type_opt cx i
+      | _ -> None
+    in
+    let ty =
+      match core_expr with
+      | Core.Expr.Apply {callee; arguments} -> Option.map (core_result_after (List.length arguments)) (instantiated callee)
+      | e -> instantiated e
+    in
+    match ty with Some ty -> says_monadic ty | None -> false )
   | Core.Expr.Apply {callee = Core.Expr.Bound_variable {index = i; _}; arguments = args} ->
     (match get_env_type_opt cx i with
      | Some ty -> says_monadic (core_result_after (List.length args) ty)

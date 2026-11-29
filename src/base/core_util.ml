@@ -38,7 +38,7 @@ let rec core_resolve = function
 let core_type_children = function
   | Core.Type.Arrow {parameter = a; result = b} -> [a; b]
   | Core.Type.Global_app {type_arguments = l; _} | Core.Type.Variable_app {arguments = l; _} -> l
-  | Core.Type.Forall {body; _} -> [body]
+  | Core.Type.Forall {body; _} | Core.Type.Boxed_quantifier {body; _} -> [body]
   | _ -> []
 
 let rec exists_core_type p t =
@@ -57,7 +57,7 @@ let rec map_core_type f t =
     f (Core.Type.Global_app {head = r; type_arguments = List.map (map_core_type f) l; index_arguments = e})
   | Core.Type.Variable_app {head = i; arguments = l} ->
     f (Core.Type.Variable_app {head = i; arguments = List.map (map_core_type f) l})
-  | Core.Type.Forall {binder; body} -> f (Core.Type.Forall {binder; body = map_core_type f body})
+  | Core.Type.Forall ({body; _} as q) -> f (Core.Type.Forall {q with body = map_core_type f body})
   | t -> f t
 
 let core_tvars t =
@@ -205,8 +205,11 @@ let rec eq_core_type : 'p 'q. 'p Core.Type.at -> 'q Core.Type.at -> bool =
     Int.equal i1 i2
   | Core.Type.Variable_app {head = i1; arguments = l1}, Core.Type.Variable_app {head = i2; arguments = l2} ->
     Int.equal i1 i2 && eq_list l1 l2
-  | Core.Type.Forall {body = b1; _}, Core.Type.Forall {body = b2; _} -> eq_core_type b1 b2
+  | Core.Type.Forall {body = b1; _}, Core.Type.Forall {body = b2; _}
+  | Core.Type.Boxed_quantifier {body = b1; _}, Core.Type.Boxed_quantifier {body = b2; _} ->
+    eq_core_type b1 b2
   | Core.Type.Bound i1, Core.Type.Bound i2 -> Int.equal i1 i2
+  | Core.Type.Skolem x1, Core.Type.Skolem x2 -> Id.equal x1 x2
   | Core.Type.Meta m1, Core.Type.Meta m2 -> eq_core_meta m1 m2
   | Core.Type.Hole h1, Core.Type.Hole h2 -> Int.equal h1 h2
   | Core.Type.Open o1, Core.Type.Open o2 -> Int.equal (Core.Open.id o1) (Core.Open.id o2)
@@ -219,7 +222,8 @@ let rec eq_core_type : 'p 'q. 'p Core.Type.at -> 'q Core.Type.at -> bool =
       | Core.Type.Variable _
       | Core.Type.Variable_app _
       | Core.Type.Forall _
-      | Core.Type.Bound _
+      | Core.Type.Boxed_quantifier _
+      | Core.Type.Bound _ | Core.Type.Skolem _
       | Core.Type.Meta _
       | Core.Type.Hole _
       | Core.Type.Open _
@@ -432,7 +436,8 @@ let type_subst_fun f t =
     | Core.Type.Meta {contents = None} -> t
     | Core.Type.Meta {contents = Some u} -> subst u
     | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = subst a; result = subst b}
-    | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = subst body}
+    | Core.Type.Forall ({body; _} as q) -> Core.Type.Forall {q with body = subst body}
+    | Core.Type.Boxed_quantifier ({body; _} as q) -> Core.Type.Boxed_quantifier {q with body = subst body}
     | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = a} ->
       Core.Type.Global_app {head = r; type_arguments = List.map subst l; index_arguments = a}
     | a -> a
@@ -464,7 +469,8 @@ let type_subst_vect v t =
     | Core.Type.Meta {contents = None} -> t
     | Core.Type.Meta {contents = Some u} -> subst u
     | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = subst a; result = subst b}
-    | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = subst body}
+    | Core.Type.Forall ({body; _} as q) -> Core.Type.Forall {q with body = subst body}
+    | Core.Type.Boxed_quantifier ({body; _} as q) -> Core.Type.Boxed_quantifier {q with body = subst body}
     | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = a} ->
       Core.Type.Global_app {head = r; type_arguments = List.map subst l; index_arguments = a}
     | a -> a
@@ -486,12 +492,65 @@ let instantiate_unknowns t =
     | Core.Type.Meta {contents = None} -> t
     | Core.Type.Meta {contents = Some u} -> subst u
     | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = subst a; result = subst b}
-    | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = subst body}
+    | Core.Type.Forall ({body; _} as q) -> Core.Type.Forall {q with body = subst body}
+    | Core.Type.Boxed_quantifier ({body; _} as q) -> Core.Type.Boxed_quantifier {q with body = subst body}
     | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = a} ->
       Core.Type.Global_app {head = r; type_arguments = List.map subst l; index_arguments = a}
     | a -> a
   in
   subst t
+
+(** {2 Quantified variables}
+
+    A {!Core.Type.Forall} binds [Bound 1] in its body; every de Bruijn
+    operation on quantified variables is one {!map_bound}. *)
+
+(** [map_bound f t] is [t] with [f k i] in place of each [Bound i], [k] the
+    number of quantifiers of [t] the occurrence is under.  A resolved
+    metavariable is seen through. *)
+let map_bound (f : int -> int -> 'p Core.Type.at) (t : 'p Core.Type.at) : 'p Core.Type.at =
+  let rec go k = function
+    | Core.Type.Bound i -> f k i
+    | Core.Type.Forall ({body; _} as q) -> Core.Type.Forall {q with body = go (k + 1) body}
+    | Core.Type.Boxed_quantifier ({body; _} as q) -> Core.Type.Boxed_quantifier {q with body = go (k + 1) body}
+    | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = go k a; result = go k b}
+    | Core.Type.Global_app {head; type_arguments; index_arguments} ->
+      Core.Type.Global_app {head; type_arguments = List.map (go k) type_arguments; index_arguments}
+    | Core.Type.Variable_app {head; arguments} -> Core.Type.Variable_app {head; arguments = List.map (go k) arguments}
+    | Core.Type.Meta {contents = Some u; _} -> go k u
+    | ( Core.Type.Variable _ | Core.Type.Skolem _ | Core.Type.Meta _ | Core.Type.Hole _ | Core.Type.Open _ | Core.Type.Erased _
+      | Core.Type.Unknown | Core.Type.Axiom | Core.Type.String ) as t -> t
+  in
+  go 0 t
+
+(** [shift_bound d t] is [t] with each quantified variable free in it moved
+    [d] binders further out: what [t] becomes under [d] more quantifiers. *)
+let shift_bound d t =
+  if Int.equal d 0 then t else map_bound (fun k i -> Core.Type.Bound (if i > k then i + d else i)) t
+
+(** [substitute_bound u body] is [body], the body of a quantifier, with [u]
+    for the variable the quantifier binds ([Bound 1] at the top of [body]),
+    and the variables bound further out moved one binder in. *)
+let substitute_bound u body =
+  map_bound
+    (fun k i ->
+      if Int.equal i (k + 1) then shift_bound k u else Core.Type.Bound (if i > k + 1 then i - 1 else i) )
+    body
+
+(** [open_forall u t] is the body of the quantifier [t] instantiated at [u],
+    or [None] when [t] is no quantifier. *)
+let rec open_forall u = function
+  | Core.Type.Forall {body; _} | Core.Type.Boxed_quantifier {body; _} -> Some (substitute_bound u body)
+  | Core.Type.Meta {contents = Some t; _} -> open_forall u t
+  | _ -> None
+
+(** [boxed_view q] is what the boxed quantifier [Boxed_quantifier q]
+    stands for: the arrow from the erased slot a type argument takes to [q]'s
+    body at the box, [Unknown]. *)
+let boxed_view (q : 'p Core.Quantifier.t) : 'p Core.Type.at =
+  Core.Type.Arrow
+    { parameter = Core.Type.Erased Core.Erasure_reason.Type_argument;
+      result = substitute_bound Core.Type.Unknown q.body }
 
 (** {2 Occur-check of a free meta in a type} *)
 
@@ -502,9 +561,9 @@ let rec type_occurs alpha t =
   | Core.Type.Arrow {parameter = t1; result = t2} -> type_occurs alpha t1 || type_occurs alpha t2
   | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = a} -> List.exists (type_occurs alpha) l
   | Core.Type.Variable_app {arguments = l; _} -> List.exists (type_occurs alpha) l
-  | Core.Type.Forall {body; _} -> type_occurs alpha body
+  | Core.Type.Forall {body; _} | Core.Type.Boxed_quantifier {body; _} -> type_occurs alpha body
   | Core.Type.Erased _
-  | Core.Type.Bound _
+  | Core.Type.Bound _ | Core.Type.Skolem _
   | Core.Type.Variable _
   | Core.Type.Hole _
   | Core.Type.Open _
@@ -562,7 +621,12 @@ let rec mgu : type p. p Core.Type.at * p Core.Type.at -> unit = function
   (* A quantified variable is rigid: it unifies with itself alone, and two
      quantifiers unify where their bodies do. *)
   | Core.Type.Bound i, Core.Type.Bound j when Int.equal i j -> ()
-  | Core.Type.Forall {body = b; _}, Core.Type.Forall {body = b'; _} -> mgu (b, b')
+  | Core.Type.Skolem x, Core.Type.Skolem y when Id.equal x y -> ()
+  | Core.Type.Forall {body = b; _}, Core.Type.Forall {body = b'; _}
+  | Core.Type.Boxed_quantifier {body = b; _}, Core.Type.Boxed_quantifier {body = b'; _} ->
+    mgu (b, b')
+  (* A boxed quantifier is the callable it stands for at the box. *)
+  | Core.Type.Boxed_quantifier q, t | t, Core.Type.Boxed_quantifier q -> mgu (boxed_view q, t)
   | Core.Type.Variable {rigidity = Core.Type.Rigidity.Schematic;
                         variable = i}, Core.Type.Variable {rigidity = Core.Type.Rigidity.Schematic;
                                                            variable = j} when Int.equal i j -> ()
@@ -591,7 +655,11 @@ let rec mgu : type p. p Core.Type.at * p Core.Type.at -> unit = function
    dictionary, not naming [m], cannot say.  A head solved since stands for
    what it is solved to; only a head still unsolved, or solved to that same
    variable, is read so.  Each argument is unified on its own, so one that
-   does not unify leaves the others found. *)
+   does not unify leaves the others found.
+
+   Unified with a generated or named type constructor applied, [G ts], the
+   head still unsolved is solved where the arguments say unambiguously which
+   of [ts] they are ({!pending_head}). *)
 and discharge_pending_applications () =
   let rec resolved = function Core.Type.Meta {contents = Some t; _} -> resolved t | t -> t in
   let reads_as j (h : Core.Extracted.Meta.t) =
@@ -601,12 +669,35 @@ and discharge_pending_applications () =
     | Some _ -> false
   in
   List.iter
-    (fun (h, args, u) ->
+    (fun ((h : Core.Extracted.Meta.t), args, u) ->
       match resolved u with
       | Core.Type.Variable_app {head = j; arguments = l} when List.length l = List.length args && reads_as j h ->
         List.iter2 (fun a c -> try mgu (a, c) with Impossible -> ()) args l
+      | Core.Type.Global_app {head; type_arguments; index_arguments} when Option.is_empty h.contents -> (
+        match pending_head args head type_arguments index_arguments with
+        | Some head -> ( try mgu (Core.Type.Meta h, head) with Impossible -> () )
+        | None -> () )
       | _ -> () )
     !pending_applications
+
+(* The head [M] of the pending application [M args] unified with the type
+   constructor application [G ts], where the arguments name a quantified
+   variable ([E X] under [forall X]) and are the trailing [ts]: the head,
+   bound outside the quantifier, cannot name the variable, so no leading
+   argument may, and the head is [G] at the leading [ts], the trailing ones
+   left to the application as placeholders ([sum1 AE BE X] makes [E]
+   [sum1 AE BE]).  [None] otherwise: which of [ts] the head takes is not
+   known. *)
+and pending_head : type p. p Core.Type.at list -> GlobRef.t -> p Core.Type.at list -> p Core.Expr.at list -> p Core.Type.at option =
+ fun args head ts index_arguments ->
+  let k = List.length ts - List.length args in
+  let quantified = exists_core_type (function Core.Type.Bound _ | Core.Type.Skolem _ -> true | _ -> false) in
+  let leading = List.filteri (fun i _ -> i < k) ts and trailing = List.filteri (fun i _ -> i >= k) ts in
+  if k >= 0 && List.exists quantified args && List.equal eq_core_type args trailing
+     && not (List.exists quantified leading)
+  then
+    Some (Core.Type.Global_app {head; type_arguments = leading @ List.map (fun _ -> Core.Type.Unknown) args; index_arguments})
+  else None
 
 (* Try to unify two types using mgu. Silently fails if unification is
    impossible. This mutably sets the contents of metavariables when
@@ -730,7 +821,8 @@ module Type_env = struct
             else
               Core.Type.Variable {rigidity = Core.Type.Rigidity.Schematic; variable = (add_new i)} )
       | Core.Type.Arrow {parameter = t1; result = t2} -> Core.Type.Arrow {parameter = meta2var t1; result = meta2var t2}
-      | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = meta2var body}
+      | Core.Type.Forall ({body; _} as q) -> Core.Type.Forall {q with body = meta2var body}
+      | Core.Type.Boxed_quantifier ({body; _} as q) -> Core.Type.Boxed_quantifier {q with body = meta2var body}
       | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = a} ->
         Core.Type.Global_app {head = r; type_arguments = List.map meta2var l; index_arguments = a}
       | Core.Type.Variable_app {head = i; arguments = l} ->
@@ -774,7 +866,8 @@ let freeze_types tys =
         Hashtbl.add holes id h;
         h )
     | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = freeze a; result = freeze b}
-    | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = freeze body}
+    | Core.Type.Forall ({body; _} as q) -> Core.Type.Forall {q with body = freeze body}
+    | Core.Type.Boxed_quantifier ({body; _} as q) -> Core.Type.Boxed_quantifier {q with body = freeze body}
     | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = args} ->
       Core.Type.Global_app {head = r; type_arguments = List.map freeze l; index_arguments = args}
     | Core.Type.Variable_app {head = i; arguments = l} ->
@@ -795,7 +888,7 @@ let rec type_has_meta = function
   | Core.Type.Meta {contents = None} | Core.Type.Open _ -> true
   | Core.Type.Meta {contents = Some _} -> true
   | Core.Type.Arrow {parameter = a; result = b} -> type_has_meta a || type_has_meta b
-  | Core.Type.Forall {body; _} -> type_has_meta body
+  | Core.Type.Forall {body; _} | Core.Type.Boxed_quantifier {body; _} -> type_has_meta body
   | Core.Type.Global_app {type_arguments = l; _} | Core.Type.Variable_app {arguments = l; _} ->
     List.exists type_has_meta l
   | _ -> false
@@ -803,7 +896,8 @@ let rec type_has_meta = function
 let rec fill_holes f = function
   | Core.Type.Hole h as t -> ( match f h with Some u -> u | None -> t )
   | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = fill_holes f a; result = fill_holes f b}
-  | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = fill_holes f body}
+  | Core.Type.Forall ({body; _} as q) -> Core.Type.Forall {q with body = fill_holes f body}
+  | Core.Type.Boxed_quantifier ({body; _} as q) -> Core.Type.Boxed_quantifier {q with body = fill_holes f body}
   | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = args} ->
     Core.Type.Global_app {head = r; type_arguments = List.map (fill_holes f) l; index_arguments = args}
   | Core.Type.Variable_app {head = i; arguments = l} ->
@@ -842,8 +936,9 @@ let rec debug_core_type = function
   | Core.Type.Variable {rigidity = Core.Type.Rigidity.Rigid; variable = i} -> "'!" ^ string_of_int i
   | Core.Type.Variable_app {head = i; arguments = l} ->
     "'" ^ string_of_int i ^ "(" ^ String.concat ", " (List.map debug_core_type l) ^ ")"
-  | Core.Type.Forall {body; _} -> "(forall " ^ debug_core_type body ^ ")"
+  | Core.Type.Forall {body; _} | Core.Type.Boxed_quantifier {body; _} -> "(forall " ^ debug_core_type body ^ ")"
   | Core.Type.Bound i -> "^" ^ string_of_int i
+  | Core.Type.Skolem x -> Id.to_string x
   | Core.Type.Meta {contents = Some t} -> debug_core_type t
   | Core.Type.Meta {id; contents = None} -> "?" ^ string_of_int id
   | Core.Type.Open o -> "?" ^ string_of_int (Core.Open.id o)
@@ -1023,7 +1118,8 @@ let rec rigidify = function
   | Core.Type.Variable_app {head = i; arguments = l} ->
     Core.Type.Variable_app {head = i; arguments = List.map rigidify l}
   | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = rigidify a; result = rigidify b}
-  | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = rigidify body}
+  | Core.Type.Forall ({body; _} as q) -> Core.Type.Forall {q with body = rigidify body}
+  | Core.Type.Boxed_quantifier ({body; _} as q) -> Core.Type.Boxed_quantifier {q with body = rigidify body}
   | Core.Type.Global_app {head = r; type_arguments = l; index_arguments = a} ->
     Core.Type.Global_app {head = r; type_arguments = List.map rigidify l; index_arguments = a}
   | a -> a
@@ -1043,7 +1139,10 @@ let type_expand env t =
     | Core.Type.Variable_app {head = i; arguments = l} ->
       Core.Type.Variable_app {head = i; arguments = List.map expand l}
     | Core.Type.Arrow {parameter = a; result = b} -> Core.Type.Arrow {parameter = expand a; result = expand b}
-    | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = expand body}
+    (* A quantifier's body keeps its abbreviations: the value arrows it
+       writes are the group its generic lambda takes and every instantiation
+       passes ({!Core.Instantiation}), alike on both sides. *)
+    | (Core.Type.Forall _ | Core.Type.Boxed_quantifier _) as q -> q
     | a -> a
   in
   if Table.type_expand () then expand t else t
@@ -1325,7 +1424,7 @@ let ast_map f = function
   | Core.Expr.Boxed_value {value = a; occurrence = mocc} -> Core.Expr.Boxed_value {value = f a; occurrence = mocc}
   | Core.Expr.Lambda_group_barrier {value = a; occurrence = mocc} ->
     Core.Expr.Lambda_group_barrier {value = f a; occurrence = mocc}
-  | Core.Expr.Type_lambda {binder; body} -> Core.Expr.Type_lambda {binder; body = f body}
+  | Core.Expr.Type_lambda {binder; body; body_type; instantiation} -> Core.Expr.Type_lambda {binder; body = f body; body_type; instantiation}
   | Core.Expr.Instantiate {value; type_argument; occurrence} ->
     Core.Expr.Instantiate {value = f value; type_argument; occurrence}
   | Core.Expr.Persistent_array {elements = t; default = def} ->
@@ -1377,7 +1476,8 @@ let rec ast_map_types f = function
     Core.Expr.Boxed_value {value = ast_map_types f a; occurrence = mocc}
   | Core.Expr.Lambda_group_barrier {value = a; occurrence = mocc} ->
     Core.Expr.Lambda_group_barrier {value = ast_map_types f a; occurrence = mocc}
-  | Core.Expr.Type_lambda {binder; body} -> Core.Expr.Type_lambda {binder; body = ast_map_types f body}
+  | Core.Expr.Type_lambda {binder; body; body_type; instantiation} ->
+    Core.Expr.Type_lambda {binder; body = ast_map_types f body; body_type = f body_type; instantiation}
   | Core.Expr.Instantiate {value; type_argument; occurrence} ->
     Core.Expr.Instantiate {value = ast_map_types f value; type_argument = f type_argument; occurrence}
   | Core.Expr.Persistent_array {elements = t; default = def} ->
@@ -1657,7 +1757,7 @@ let ast_map_lift f n = function
   | Core.Expr.Boxed_value {value = a; occurrence = mocc} -> Core.Expr.Boxed_value {value = f n a; occurrence = mocc}
   | Core.Expr.Lambda_group_barrier {value = a; occurrence = mocc} ->
     Core.Expr.Lambda_group_barrier {value = f n a; occurrence = mocc}
-  | Core.Expr.Type_lambda {binder; body} -> Core.Expr.Type_lambda {binder; body = f n body}
+  | Core.Expr.Type_lambda {binder; body; body_type; instantiation} -> Core.Expr.Type_lambda {binder; body = f n body; body_type; instantiation}
   | Core.Expr.Instantiate {value; type_argument; occurrence} ->
     Core.Expr.Instantiate {value = f n value; type_argument; occurrence}
   | Core.Expr.Persistent_array {elements = t; default = def} ->
@@ -1821,9 +1921,9 @@ let dump_unused_vars a =
     | Core.Expr.Lambda_group_barrier {value = b; occurrence = mocc} ->
       let b' = ren env b in
       if b' == b then a else Core.Expr.Lambda_group_barrier {value = b'; occurrence = mocc}
-    | Core.Expr.Type_lambda {binder; body = b} ->
+    | Core.Expr.Type_lambda {binder; body = b; body_type; instantiation} ->
       let b' = ren env b in
-      if b' == b then a else Core.Expr.Type_lambda {binder; body = b'}
+      if b' == b then a else Core.Expr.Type_lambda {binder; body = b'; body_type; instantiation}
     | Core.Expr.Instantiate {value = b; type_argument; occurrence} ->
       let b' = ren env b in
       if b' == b then a else Core.Expr.Instantiate {value = b'; type_argument; occurrence}
@@ -3490,7 +3590,8 @@ let remap_tvars f =
       Core.Type.Variable_app {head = f i; arguments = List.map remap_type args}
     | Core.Type.Arrow {parameter = t1; result = t2} ->
       Core.Type.Arrow {parameter = remap_type t1; result = remap_type t2}
-    | Core.Type.Forall {binder; body} -> Core.Type.Forall {binder; body = remap_type body}
+    | Core.Type.Forall ({body; _} as q) -> Core.Type.Forall {q with body = remap_type body}
+    | Core.Type.Boxed_quantifier ({body; _} as q) -> Core.Type.Boxed_quantifier {q with body = remap_type body}
     | Core.Type.Global_app {head = r; type_arguments = args; index_arguments = e} ->
       Core.Type.Global_app {head = r; type_arguments = List.map remap_type args; index_arguments = List.map remap_ast e}
     | Core.Type.Meta {contents = Some t} -> remap_type t

@@ -401,6 +401,16 @@ val type_expunge_from_sign : 'p abbrev_map -> Core.Signature.t -> 'p Core.Type.a
 (** Test equality of two Core types. *)
 val eq_core_type : 'p Core.Type.at -> 'q Core.Type.at -> bool
 
+(** {2 Quantified variables}
+
+    Exported by {!Type_util}, which documents them. *)
+
+val map_bound : (int -> int -> 'p Core.Type.at) -> 'p Core.Type.at -> 'p Core.Type.at
+val shift_bound : int -> 'p Core.Type.at -> 'p Core.Type.at
+val substitute_bound : 'p Core.Type.at -> 'p Core.Type.at -> 'p Core.Type.at
+val open_forall : 'p Core.Type.at -> 'p Core.Type.at -> 'p Core.Type.at option
+val boxed_view : 'p Core.Quantifier.t -> 'p Core.Type.at
+
 (** Check if a type is Core.Type.Erased. *)
 val is_erased_type : 'p Core.Type.at -> bool
 

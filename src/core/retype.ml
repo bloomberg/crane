@@ -19,11 +19,11 @@ open Grammar
     replaced did: {!Core_passes.Local_types} tells a minted variable apart by the node.
     Raises [Invalid_argument] for any other node. *)
 let type_leaf : 'p Type.at -> 'q Type.at = function
-  | ( Type.Variable _ | Type.Bound _ | Type.Hole _ | Type.Open _ | Type.Erased _ | Type.Unknown | Type.Axiom
+  | ( Type.Variable _ | Type.Bound _ | Type.Skolem _ | Type.Hole _ | Type.Open _ | Type.Erased _ | Type.Unknown | Type.Axiom
     | Type.String ) as t ->
     (* The representation of these constructors is the same at every phase. *)
     Obj.magic t
-  | Type.Arrow _ | Type.Global_app _ | Type.Variable_app _ | Type.Forall _ | Type.Meta _ ->
+  | Type.Arrow _ | Type.Global_app _ | Type.Variable_app _ | Type.Forall _ | Type.Boxed_quantifier _ | Type.Meta _ ->
     invalid_arg "Core.Retype.type_leaf"
 
 (* The node [e] itself at another phase, for a term with no subterm and no
@@ -67,7 +67,8 @@ let rec expr : ('p Type.at -> 'q Type.at) -> 'p Expr.at -> 'q Expr.at =
   | Expr.Boxed_value {value = a; occurrence = mocc} -> Expr.Boxed_value {value = expr f a; occurrence = mocc}
   | Expr.Lambda_group_barrier {value = a; occurrence = mocc} ->
     Expr.Lambda_group_barrier {value = expr f a; occurrence = mocc}
-  | Expr.Type_lambda {binder; body} -> Expr.Type_lambda {binder; body = expr f body}
+  | Expr.Type_lambda {binder; body; body_type; instantiation} ->
+    Expr.Type_lambda {binder; body = expr f body; body_type = f body_type; instantiation}
   | Expr.Instantiate {value; type_argument; occurrence} ->
     Expr.Instantiate {value = expr f value; type_argument = f type_argument; occurrence}
   | Expr.Persistent_array {elements = t; default = def} ->

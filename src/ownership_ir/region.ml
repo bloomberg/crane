@@ -199,7 +199,7 @@ let rec worth_moving_cpp : type p. p Cpp_ir.Type.t -> bool = function
   | Const t | In_namespace (_, t) | Member (t, _) | Apply (t, _) | Reference (Lvalue, t) -> worth_moving_cpp t
   | Variable _ | Instance _ | Promoted_member _ -> true
   | Decay t -> worth_moving_cpp t
-  | Type_constructor _ | Pointer _ | Void | Auto | Any | Obligation _ -> false
+  | Type_constructor _ | Pointer _ | Void | Auto | Polymorphic_callable _ | Any | Obligation _ -> false
 
 (* A value of the global type [r] is a handle on a counted block: a
    coinductive's node, a shared variant's alternative. *)
@@ -223,7 +223,7 @@ let rec copy_of_type ty =
   | Core.Type.Meta {contents = Some t} -> copy_of_type t
   | Core.Type.String when Option.has_some (prim_string_type ()) -> copy_of_type (Option.get (prim_string_type ()))
   | Core.Type.Arrow {parameter = d; result = rest} when Base.Core_util.is_erased_type d -> copy_of_type rest
-  | Core.Type.Arrow _ | Core.Type.Forall _ -> Some Retain
+  | Core.Type.Arrow _ | Core.Type.Forall _ | Core.Type.Boxed_quantifier _ -> Some Retain
   (* An instance of a class is an object of its own, a singleton class's
      too, whatever its method's type. *)
   | Core.Type.Global_app {head = r; _} when Base.Table.is_typeclass r -> Some Duplicate
@@ -247,7 +247,7 @@ let rec copy_of_type ty =
   | Core.Type.Unknown -> Some Duplicate
   (* A quantified variable is a template parameter of the generic lambda
      or deduced callable it is bound by: any type, held as a value. *)
-  | Core.Type.Bound _ -> Some Duplicate
+  | Core.Type.Bound _ | Core.Type.Skolem _ -> Some Duplicate
   | Core.Type.Meta _ | Core.Type.Hole _ -> None
 
 (* The same, of the C++ type a variable is declared at.  An abbreviation
@@ -257,7 +257,7 @@ let rec copy_of_type ty =
 let rec copy_of_cpp : type p. p Cpp_ir.Type.t -> copy =
  fun ty ->
   match ty with
-  | Shared_pointer _ | Function _ -> Retain
+  | Shared_pointer _ | Function _ | Polymorphic_callable _ -> Retain
   | Entity_application (r, _, _) when shares_ref r || retains_identity r -> Retain
   | Entity_application ((Names.GlobRef.ConstRef kn as r), args, _)
     when (not (Base.Table.is_custom r))

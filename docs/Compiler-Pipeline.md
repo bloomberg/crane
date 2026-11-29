@@ -137,10 +137,9 @@ is built only through its family's module.
 obtain a `normalized program`, which every backend entry point takes, is
 `optimize`, then `freeze`, then `normalize`.
 
-- **optimize** runs the `core` pass list: `quantifier_compat` (quantifiers
-  inside types, type abstractions and instantiations erased to the erased
-  argument slots the back end reads, while lowering does not spell them),
-  `modutil` (beta/iota, inlining,
+- **optimize** runs the `core` pass list: `rank_storage` (a quantified
+  value stored where C++ cannot make it polymorphic, boxed explicitly as a
+  `Core.Type.Boxed_quantifier`), `modutil` (beta/iota, inlining,
   pruning), `shared_variants`, `dedup`, `specialize`, `knot` (well-founded
   recursion tied directly), `fix_shape`, `fresh_occurrences`, `local_types`,
   `ir_check` ([`core_passes/check.ml`](../src/core_passes/check.ml)).

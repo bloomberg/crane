@@ -485,6 +485,28 @@ let rec eta_local_fixpoints e =
             (Core.Recursion.Group.bodies group)))
   | e -> e
 
+(* Every type abstraction in [e] as {!eta_body} generates a definition: a
+   generic lambda taking a parameter at each value arrow of its body's type,
+   the grouping every instantiation of it calls ({!Core.Instantiation}). *)
+and eta_type_lambdas e =
+  match Base.Core_util.ast_map eta_type_lambdas e with
+  | Core.Expr.Type_lambda {binder; body; body_type; instantiation} ->
+    Core.Expr.Type_lambda {binder; body = typed_by body_type (eta_body body_type body); body_type; instantiation}
+  | e -> e
+
+(* [b]'s leading lambdas, each binder inference left open typed at the
+   domain [ty] gives it: an eta-expanded constructor at a type abstraction
+   leaves its binders' metavariables to the abstraction's body type. *)
+and typed_by ty b =
+  match (b, Base.Core_util.core_resolve (Base.Core_util.type_simpl ty)) with
+  | Core.Expr.Lambda l, Core.Type.Arrow {parameter; result} ->
+    let open_ t = Base.Core_util.exists_core_type (function Core.Type.Open _ -> true | _ -> false) t in
+    Core.Expr.Lambda
+      { l with
+        parameter_type = (if open_ l.parameter_type then parameter else l.parameter_type);
+        body = typed_by result l.body }
+  | _ -> b
+
 (* Whether the lambdas of [b] stand for the leading domains of [ty], each
    erased where its domain is, and the domains past them are values of a
    type extraction kept: the parameters {!eta_body} adds are then the
@@ -682,7 +704,7 @@ let eta_expand struc =
           | d -> d )
         struc
   in
-  let eta_body ty b = eta_body ty (eta_local_fixpoints b) in
+  let eta_body ty b = eta_body ty (eta_type_lambdas (eta_local_fixpoints b)) in
   Core_passes.Modutil.map_struct_decls (function
     | Core.Decl.Value {entity = r; body = b; type_ = ty} ->
       Core.Decl.Value {entity = r; body = eta_body ty b; type_ = ty}

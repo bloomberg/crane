@@ -245,7 +245,7 @@ let rec rewrite_type f (t : ty) : ty =
     | Non_deduced t -> Non_deduced (go t)
     | Rebind (h, x) -> Rebind (go h, go x)
     | Type_constructor t -> Type_constructor (go t)
-    | Type_of _ | Decltype_auto | Variable _ | Instance _ | Promoted_member _ | Void | Any | Auto | Carrier_parameter
+    | Type_of _ | Decltype_auto | Variable _ | Instance _ | Promoted_member _ | Void | Any | Auto | Polymorphic_callable _ | Carrier_parameter
     | Erased _ ->
       t )
 
@@ -287,7 +287,7 @@ let rec map_type f (t : ty) : ty =
   | Rebind (h, x) ->
     let h = go h in
     Rebind (h, go x)
-  | Type_of _ | Decltype_auto | Type_constructor _ | Variable _ | Instance _ | Promoted_member _ | Void | Any | Auto
+  | Type_of _ | Decltype_auto | Type_constructor _ | Variable _ | Instance _ | Promoted_member _ | Void | Any | Auto | Polymorphic_callable _
   | Carrier_parameter | Erased _ ->
     t
 
@@ -393,7 +393,7 @@ let type_names_into_a_struct ctx (t : ty) =
   | Non_deduced t | Reference (_, t) | Pointer t | Const t | Shared_pointer t -> names_into t
   | Rebind (h, x) -> any [h; x]
   | Variant (_, tys) -> any tys
-  | Type_of _ | Type_constructor _ | Decay _ | Auto -> None
+  | Type_of _ | Type_constructor _ | Decay _ | Auto | Polymorphic_callable _ -> None
   in
   names_into t
 
@@ -912,7 +912,7 @@ let vars_written uses vl t =
   let rec go (t : ty) =
     match t with
     | Variable (Index (i, _)) -> [i]
-    | Variable (Named _) | Instance _ | Promoted_member _ | Carrier_parameter | Void | Any | Auto | Decltype_auto
+    | Variable (Named _) | Instance _ | Promoted_member _ | Carrier_parameter | Void | Any | Auto | Polymorphic_callable _ | Decltype_auto
     | Erased _ | Type_of _ ->
       []
     | Named (_, args) | External (_, args) | Entity_application (_, args, _) | Variant (_, args) ->

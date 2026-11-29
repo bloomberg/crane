@@ -118,6 +118,7 @@ module Ir = struct
     and expr (e : expr) =
       ( match e with
       | Move _ | Forward _ | In_place | In_place_index _ | Declval _ -> std "utility"
+      | Type_tag _ -> std "type_traits"
       | Lambda {capture = Written (By_copy {moved = _ :: _; _}); _} -> std "utility"
       | Allocate (Heap, _) -> std "memory"
       | Allocate (Arena_scoped, _) ->
@@ -132,7 +133,7 @@ module Ir = struct
         match h with
         | Cpp_ir.Crane_rt.Raw | Cpp_ir.Crane_rt.Deep_box | Cpp_ir.Crane_rt.Share_shared_child -> erase_fn ()
         | Cpp_ir.Crane_rt.Unbox_field -> rt Cpp_ir.Crane_rt.field_header
-        | Cpp_ir.Crane_rt.Apply2 -> rt Cpp_ir.Crane_rt.fn_header
+        | Cpp_ir.Crane_rt.Apply2 | Cpp_ir.Crane_rt.Bind_front -> rt Cpp_ir.Crane_rt.fn_header
         | Cpp_ir.Crane_rt.Constant _ | Cpp_ir.Crane_rt.Immortal -> rt Cpp_ir.Crane_rt.shared_block_header
         | Cpp_ir.Crane_rt.Writable -> rt Cpp_ir.Crane_rt.obj_header
         | Cpp_ir.Crane_rt.Make_rc_reusing_unchecked | Cpp_ir.Crane_rt.Reuse_step | Cpp_ir.Crane_rt.Share_child -> () )

@@ -669,10 +669,18 @@ let rec walk w ?(position = no_position) lex e =
     (* The last function of the group is the innermost binder. *)
     let fs = List.rev_map (fun (f, ty) -> (Core.Binder_name.Source f, ty)) (Array.to_list fs) in
     Array.iter (go (push Core.Lexenv.Value fs lex)) defs
+  (* A type abstraction's body is generated at the quantifier's body,
+     its variable named as the generic lambda names it. *)
+  | Core.Expr.Type_lambda {binder; body = e; body_type; instantiation} ->
+    let opened =
+      Base.Type_util.open_forall
+        (Core.Type.Skolem (Base.Core_util.id_of_binder_name binder))
+        (Core.Type.Forall {binder; body = body_type; instantiation})
+    in
+    go ~position:{expected = opened; stated = opened} lex e
   | Core.Expr.Coerce {value = e; _}
   | Core.Expr.Boxed_value {value = e; _}
   | Core.Expr.Lambda_group_barrier {value = e; _}
-  | Core.Expr.Type_lambda {body = e; _}
   | Core.Expr.Instantiate {value = e; _} ->
     go ~position lex e
   | Core.Expr.Persistent_array {elements = elems; default = def} ->

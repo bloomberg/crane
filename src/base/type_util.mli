@@ -427,6 +427,11 @@ val substitute_bound : 'p Core.Type.at -> 'p Core.Type.at -> 'p Core.Type.at
     or [None] when [t] is no quantifier. *)
 val open_forall : 'p Core.Type.at -> 'p Core.Type.at -> 'p Core.Type.at option
 
+(** [boxed_view q] is what the boxed quantifier [Boxed_quantifier q] stands
+    for: the arrow from the erased slot a type argument takes to [q]'s body
+    at the box, [Unknown]. *)
+val boxed_view : 'p Core.Quantifier.t -> 'p Core.Type.at
+
 (** Erase type variables within a C++ type. *)
 val tvar_erase_type : Cpp_ir.Lowered.Type.t -> Cpp_ir.Lowered.Type.t
 
@@ -797,9 +802,18 @@ val get_rendered_tvar_indices : Cpp_ir.Lowered.Type.t -> int list
 val primary_tvar_indices : Cpp_ir.Lowered.Type.t list -> Cpp_ir.Lowered.Type.t -> IntSet.t
 
 (** The type-variable indices appearing in type INDEX positions of inductives
-    in a Core type. [convert_core_type_to_cpp_type] strips these from the C++
-    type, but function bodies may still need them for [any_cast]. *)
+    in a Core type, and inside a quantifier ({!Core.Type.Forall}).
+    [convert_core_type_to_cpp_type] strips the first from the C++ type, but
+    function bodies may still need them for [any_cast]; a parameter of
+    quantified type is a deduced callable, which spells none of the second,
+    so a call writes them. *)
 val collect_core_type_index_tvars : 'p Core.Type.at -> IntSet.t
+
+(** The type variables the quantified parameters of a declaration of type
+    [ty] name: a parameter of quantified type ({!Core.Type.Forall}) is a
+    deduced callable whose C++ spelling names none of them, so they are
+    explicit, non-deduced parameters of its head, written by every call. *)
+val quantified_parameter_tvars : 'p Core.Type.at -> IntSet.t
 
 (** Every type variable index the Core type mentions, in any position -- the
     parameters a declaration has, as against the ones its C++ type spells. *)

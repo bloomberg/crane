@@ -33,7 +33,7 @@ let max_tvar t =
     | Type.Variable_app {head = i; arguments = l} -> List.fold_left parse (max i n) l
     | Type.Arrow {parameter = a; result = b} -> parse (parse n a) b
     | Type.Global_app {type_arguments = l; _} -> List.fold_left parse n l
-    | Type.Forall {body; _} -> parse n body
+    | Type.Forall {body; _} | Type.Boxed_quantifier {body; _} -> parse n body
     | _ -> n
   in
   parse 0 t

@@ -214,6 +214,9 @@ let rec infer_core_body_type (a : Core.Expr.t) : Core.Type.t option =
   | Core.Expr.Lambda {parameter_type = ty; body; _} ->
     Option.map (fun rty -> Core.Type.Arrow {parameter = ty; result = rty}) (infer_core_body_type body)
   | Core.Expr.Global {callee = r; _} -> find_type_opt r
+  | Core.Expr.Type_lambda {binder; body_type; instantiation; _} -> Some (Core.Type.Forall {binder; body = body_type; instantiation})
+  | Core.Expr.Instantiate {value; type_argument; _} ->
+    Option.bind (infer_core_body_type value) (open_forall type_argument)
   | Core.Expr.Coerce {value = e; _}
   | Core.Expr.Boxed_value {value = e; _}
   | Core.Expr.Lambda_group_barrier {value = e; _} ->
@@ -298,12 +301,34 @@ and tvar_instantiation_found
     | Core.Type.Arrow {parameter = d1; result = c1}, Core.Type.Arrow {parameter = d2; result = c2} ->
       unify d1 d2 ;
       unify c1 c2
+    (* Two quantifiers are their bodies, read alike: their variables are the
+       same [Bound]. *)
+    | Core.Type.Forall {body = b1; _}, Core.Type.Forall {body = b2; _} -> unify b1 b2
     (* A carrier applied to arguments -- [m A] -- is the shape a class method
        is written in, and its element is exactly the variable a call site
        cannot deduce.  The heads are variables themselves, so they pin nothing
        down against each other; the arguments do. *)
     | Core.Type.Variable_app {arguments = a1; _}, Core.Type.Variable_app {arguments = a2; _}
       when List.length a1 = List.length a2 -> List.iter2 unify a1 a2
+    (* An applied variable against a concrete application, at a quantified
+       variable: [E X] against [sum1 AE BE X] under [forall X].  The head,
+       bound outside the quantifier, cannot name its variable, so the
+       arguments naming it are the application's and the rest is the head
+       ({!Base.Core_util.pending_head} reads extraction's pending
+       applications so).  Not a head erased in part ([itree void1] of a
+       handler into [itree void1]): a dictionary says what that is. *)
+    | Core.Type.Variable_app {head = k; arguments = a1}, Core.Type.Global_app {head = g; type_arguments = a2; index_arguments = l}
+      when List.length a1 <= List.length a2
+           &&
+           let n_fixed = List.length a2 - List.length a1 in
+           let quantified = Base.Core_util.exists_core_type (function Core.Type.Bound _ | Core.Type.Skolem _ -> true | _ -> false) in
+           List.exists quantified a1
+           && List.equal Base.Core_util.eq_core_type a1 (List.filteri (fun i _ -> i >= n_fixed) a2)
+           &&
+           let prefix = List.filteri (fun i _ -> i < n_fixed) a2 in
+           (not (List.exists quantified prefix)) && not (List.exists Base.Type_util.is_core_erased_ty prefix) ->
+      let n_fixed = List.length a2 - List.length a1 in
+      bind k (Core.Type.Global_app {head = g; type_arguments = List.filteri (fun i _ -> i < n_fixed) a2; index_arguments = l})
     (* An applied variable against a concrete application of the same arity: the
        variable stands for the head, which the actual type names, and the
        arguments are what both are applied to. This is the only place a [Type ->
@@ -468,11 +493,27 @@ and resolve_from_argument_heads ?(only_alias_args = false) ?(accept = fun _ _ ->
         List.exists (alias_arg v)
           (List.map resolve_meta (core_domains callee_ty))
     in
+    (* Nor one a quantified parameter applies at its variable: [E] of [h :
+       forall X, E X -> M X], which a generic lambda's parameter type states
+       ([sum1 AE BE X]) and C++ cannot deduce through the lambda. *)
+    let quantified_family v =
+      let bound = Base.Core_util.exists_core_type (function Core.Type.Bound _ | Core.Type.Skolem _ -> true | _ -> false) in
+      List.exists
+        (Base.Core_util.exists_core_type (function
+          | Core.Type.Forall {body; _} ->
+            Base.Core_util.exists_core_type
+              (function
+                | Core.Type.Variable_app {head; arguments} -> Int.equal head v && List.exists bound arguments
+                | _ -> false )
+              body
+          | _ -> false ) )
+        (core_domains callee_ty)
+    in
     let eligible =
       List.filter
         (fun v ->
           let k = Core.Scheme.Var.ordinal v in
-          ((not only_alias_args) && Hashtbl.mem applied k) || in_dictionary k )
+          ((not only_alias_args) && Hashtbl.mem applied k) || in_dictionary k || quantified_family k )
         holes
     in
     let found =

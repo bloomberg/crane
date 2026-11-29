@@ -41,6 +41,7 @@ let rec rewrite : type p. (p Type.t -> p Type.t option) -> p Type.t -> p Type.t 
     | Non_deduced t -> Non_deduced (go t)
     | Rebind (h, x) -> Rebind (go h, go x)
     | Type_constructor t -> Type_constructor (go t)
+    | Polymorphic_callable ts -> Polymorphic_callable (List.map go ts)
     | Type_of _ | Decltype_auto | Variable _ | Instance _ | Promoted_member _ | Void | Any | Auto | Carrier_parameter
     | Erased _ | Obligation _ ->
       t )
@@ -110,6 +111,7 @@ let rec map : type p. (p Type.t -> p Type.t) -> p Type.t -> p Type.t =
   | Decay t -> Decay (go t)
   | Non_deduced t -> Non_deduced (go t)
   | Rebind (h, x) -> Rebind (go h, go x)
+  | Polymorphic_callable ts -> Polymorphic_callable (List.map go ts)
   | Type_of _ | Decltype_auto | Type_constructor _ | Variable _ | Instance _ | Promoted_member _ | Void | Any | Auto
   | Carrier_parameter | Erased _ | Obligation _ ->
     t
@@ -170,6 +172,7 @@ let rec substitute : type p. (int -> p Type.t option) -> p Type.t -> p Type.t =
   | Non_deduced t -> Non_deduced (go t)
   | Rebind (h, x) -> Rebind (go h, go x)
   | Type_constructor t -> Type_constructor (go t)
+  | Polymorphic_callable ts -> Polymorphic_callable (List.map go ts)
   | Type_of _ | Decltype_auto | Variable (Named _) | Instance _ | Promoted_member _ | Void | Any | Auto
   | Carrier_parameter | Erased _ | Obligation _ ->
     t
@@ -215,6 +218,7 @@ let rec exists : type p. (p Type.t -> bool) -> p Type.t -> bool =
   | Type_of _ | Decltype_auto -> false
   | Rebind (h, x) -> exists p h || exists p x
   | Apply (t, ts) -> exists p t || List.exists (exists p) ts
+  | Polymorphic_callable ts -> List.exists (exists p) ts
   | Variable _ | Instance _ | Promoted_member _ | Void | Any | Auto | Carrier_parameter | Erased _ | Obligation _ ->
     false
 

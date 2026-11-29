@@ -335,6 +335,22 @@ let relax_applied_return (temps : head_params) (signature : Callable_abi.signatu
     (temps, None)
   | _ -> (temps, None)
 
+(** A callable parameter of quantified type ({!Core.Type.Forall}), deduced
+    as an [F &&], as a call of it at its variable is typed: what the
+    relaxations read of it in place of the declared signature a
+    {!Cpp_ir.Template.Parameter_kind.Callable_declared} parameter has. *)
+module Polymorphic_producer = struct
+  type t = {
+    variable : head_type;
+        (** The quantified variable, as the other two fields spell it. *)
+    params : head_type list;
+        (** The arguments a call passes, the tag
+            [std::type_identity<variable>] first where the quantifier is
+            {!Core.Instantiation.Tagged}. *)
+    result : head_type;  (** What the call returns. *)
+  }
+end
+
 (** Relax a signature whose return type applies a template template parameter
     that nothing deduces.
 
@@ -354,7 +370,7 @@ let relax_applied_return (temps : head_params) (signature : Callable_abi.signatu
     [std::is_invocable_r_v<T3<std::any>, F0 &, T1<std::any> &>] was never a
     claim about this call anyway, since [std::any] stands in for the [X] the
     body chooses. *)
-let relax_tt_applied_return (temps : head_params) (signature : Callable_abi.signature) =
+let relax_tt_applied_return ?(producers = []) (temps : head_params) (signature : Callable_abi.signature) =
   let kind_of id =
     List.find_map (fun (tt, i) -> if Id.equal i id then Some tt else None) temps
   in
@@ -368,13 +384,24 @@ let relax_tt_applied_return (temps : head_params) (signature : Callable_abi.sign
          is applied to there -- [T3<std::any>], whose [std::any] stands for
          the [X] that the return type instantiates at [ret_arg]. *)
       let producer =
-        List.find_map
-          (fun ((tt : _ Cpp_ir.Template.Parameter_kind.t), fid) ->
-            match tt with
-            | Callable_declared (doms, Apply (h, [carrier])) when head_tvar_is id h ->
-              Some (fid, doms, carrier)
-            | _ -> None )
-          temps
+        let declared =
+          List.find_map
+            (fun ((tt : _ Cpp_ir.Template.Parameter_kind.t), fid) ->
+              match tt with
+              | Callable_declared (doms, Apply (h, [carrier])) when head_tvar_is id h ->
+                Some (fid, doms, carrier)
+              | _ -> None )
+            temps
+        in
+        let polymorphic () =
+          List.find_map
+            (fun (fid, {Polymorphic_producer.params; result; variable}) ->
+              match result with
+              | Apply (h, [carrier]) when head_tvar_is id h && carrier = variable -> Some (fid, params, carrier)
+              | _ -> None )
+            producers
+        in
+        match declared with Some _ -> declared | None -> polymorphic ()
       in
       ( match producer with
       | None -> (temps, None)
@@ -386,7 +413,13 @@ let relax_tt_applied_return (temps : head_params) (signature : Callable_abi.sign
           External
             ( "std::invoke_result_t",
               Reference (Lvalue, External (Id.to_string fid, []))
-              :: List.map (fun d -> (Reference (Lvalue, at_ret_arg d) : head_type)) doms )
+              :: List.map
+                   (fun (d : head_type) : head_type ->
+                     match d with
+                     (* A tag is passed as the prvalue it is constructed. *)
+                     | External ("std::type_identity", _) -> at_ret_arg d
+                     | d -> Reference (Lvalue, at_ret_arg d) )
+                   doms )
         in
         let temps : head_params =
           List.filter_map
@@ -419,7 +452,7 @@ let relax_tt_applied_return (temps : head_params) (signature : Callable_abi.sign
     the shape of the instantiation -- [hk_map] returns [T1<T3>] for the very
     [T1] its argument came in at -- and a parameter deduced on its own would
     not carry it. *)
-let relax_applied_param (temps : head_params) (signature : Callable_abi.signature) =
+let relax_applied_param ?(pinned = []) (temps : head_params) (signature : Callable_abi.signature) =
   let occurrences p ty =
     let n = ref 0 in
     ignore (head_type_exists (fun t -> if p t then incr n; false) ty);
@@ -450,6 +483,9 @@ let relax_applied_param (temps : head_params) (signature : Callable_abi.signatur
       in
       applied param_tys > 0
       && total param_tys = applied param_tys
+      (* A quantified callable's type names it too, though its [F &&]
+         spells nothing ({!Base.Type_util.quantified_parameter_tvars}). *)
+      && (not (List.exists (Id.equal id) pinned))
       && (not (passed_as_template id))
       && (not (head_tvar_named id ret))
       && not
@@ -639,7 +675,7 @@ let constraint_is_vacuous (dom : head_type list) (cod : head_type) =
     declared, and a call site that knows what the value was stored as writes
     it -- which is the only way such a parameter is ever given a value, and
     the reason it is defaulted rather than dropped. *)
-let default_unmentioned_temps (temps : head_params) (signature : Callable_abi.signature) =
+let default_unmentioned_temps ?(pinned = []) (temps : head_params) (signature : Callable_abi.signature) =
   (* Stricter than {!head_tvar_is}, which lets an unresolved head answer to its
      index as well as to its name: a relaxation names its parameters [F1],
      [_P0] without renumbering them, so a variable that kept index 1 would
@@ -669,7 +705,7 @@ let default_unmentioned_temps (temps : head_params) (signature : Callable_abi.si
           | _ -> false )
         temps
     in
-    has signature.ret || in_temps || List.exists has signature.params
+    has signature.ret || in_temps || List.exists has signature.params || List.exists (Id.equal id) pinned
   in
   let unmentioned =
     List.filter_map
@@ -706,7 +742,7 @@ let apply_signature r ({params; ret} : Callable_abi.signature) : Callable_abi.si
     the signature the previous ones left, in order:
     {!relax_applied_return}, {!relax_tt_applied_return},
     {!relax_applied_param}, {!deapplied_head}, {!default_unmentioned_temps}. *)
-let relax_function_head (temps : head_params) (signature : Callable_abi.signature) =
+let relax_function_head ?pinned ?producers (temps : head_params) (signature : Callable_abi.signature) =
   let temps, signature, relaxations =
     List.fold_left
       (fun (temps, signature, relaxations) relax ->
@@ -715,10 +751,10 @@ let relax_function_head (temps : head_params) (signature : Callable_abi.signatur
         | temps, Some r -> (temps, apply_signature r signature, relaxations @ [r]) )
       (temps, signature, [])
       [ relax_applied_return;
-        relax_tt_applied_return;
-        relax_applied_param;
+        relax_tt_applied_return ?producers;
+        relax_applied_param ?pinned;
         (fun temps _ -> let temps, r = deapplied_head temps in (temps, Some r));
-        default_unmentioned_temps ]
+        default_unmentioned_temps ?pinned ]
   in
   (temps, signature, relaxations)
 

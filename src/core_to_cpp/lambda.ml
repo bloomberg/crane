@@ -995,3 +995,66 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
     Coerce.into_slot
       ~origin:(Ee {core_arity; returns_a_lambda; arity = List.length filtered_args})
       (Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated f) (Coerce.slot_of_expected expected_ty) )
+
+(** The type abstraction [fun T => body], [body] of type [body_type] (which
+    reads [T] as [Bound 1]), as a generic lambda whose template parameter is
+    [T]: [body], eta-expanded by {!Core_plan.Normalize.eta_expand} to a
+    parameter at each value arrow of [body_type], lowered as one lambda --
+    the grouping every instantiation calls it at -- with the tag
+    [std::type_identity<T>] as its first parameter where [instantiation] is
+    [Tagged], and with [T] deduced from its first parameter where it is
+    [Deduced]. *)
+let gen_type_lambda cx (slot : Slot.slot) env ~(binder : Core.Binder_name.t) ~(body : Core.Expr.t)
+    ~(body_type : Core.Type.t) ~(instantiation : Core.Instantiation.t) : Cpp_ir.Typed.t =
+  let ret = slot.Slot.ret in
+  (* {!Core_passes.Skolemize} named it, and the body reads it so. *)
+  let x =
+    match binder with
+    | Core.Binder_name.Generated x | Core.Binder_name.Source x -> x
+    | Core.Binder_name.Anonymous -> Id.of_string "T"
+  in
+  let quantifier = Core.Type.Forall {binder; body = body_type; instantiation} in
+  with_quantified cx x @@ fun () ->
+  let opened = Option.get (Base.Type_util.open_forall (Core.Type.Skolem x) quantifier) in
+  let expected_ty = Types.cpp_ir_of_core_type cx env (get_current_type_vars cx) opened in
+  let tag = (Cpp_ir.Build.type_tag (Cpp_ir.Build.named_variable x), None) in
+  (* At the quantifier's body, as Core elaboration walked it
+     ({!Core_plan.Elaborate}). *)
+  let slot = {Slot.empty_slot with expected_core_ty = Some opened; stated_core_ty = Some opened} in
+  let lowered = (gen_expr_typed cx (Slot.at ~ret ~expected_ty ~slot ()) env body).expr in
+  (* Only the parameter that deduces [x], if any, takes part in deduction: a
+     callable parameter that spells [x] elsewhere is kept out of it, since a
+     lambda argument never has the [crane::fn] type it is written at, and
+     would match nothing. *)
+  let rec shield (t : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t =
+    match t with
+    | Const t -> Const (shield t)
+    | Reference (k, t) -> Reference (k, shield t)
+    | Function _ when Cpp_ir.Types.exists (function Variable (Named y) -> Id.equal x y | _ -> false) t -> Non_deduced t
+    | t -> t
+  in
+  let shielded = List.map (fun (t, d) -> (shield t, d)) in
+  let lambda : Cpp_ir.Lowered.Expr.t =
+    match (instantiation, lowered) with
+    | Tagged, Lambda l -> Lambda {l with params = tag :: shielded l.params; type_params = x :: l.type_params}
+    | Deduced, Lambda ({params = deducing :: params; _} as l) ->
+      Lambda {l with params = deducing :: shielded params; type_params = x :: l.type_params}
+    | Tagged, value ->
+      (* A body of no value arrow: the lambda takes the tag alone. *)
+      Lambda
+        { params = [tag];
+          type_params = [x];
+          return_type = None;
+          body = [Return (Some value)];
+          capture = Stored;
+          moved = [];
+          binders = [];
+          modes = [];
+          fixpoint = None }
+    | Deduced, e ->
+      Base.Probe.violation "type abstraction" Pp.(str "a deduced generic lambda lowered to no lambda of a parameter");
+      e
+  in
+  Cpp_ir.Typed.v
+    ~ty:(Cpp_ir.Value_type.Typed (Types.cpp_ir_of_core_type cx env (get_current_type_vars cx) quantifier))
+    lambda

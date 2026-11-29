@@ -459,9 +459,14 @@ let declared_signature : Cpp_ir.Lowered.Decl.t -> _ = function
     the signature [declared]: both relaxed together
     ({!Core_plan.Plan_templates.relax_function_head}), the plan recording what the
     relaxations decided, which carry them through the declaration. *)
-let plan_function_head cx ?deduced_callables ?modes ~minted n ty (temps : head_params)
+let plan_function_head cx ?deduced_callables ?modes ?producers ~minted n ty (temps : head_params)
     (declared : Core_plan.Callable_abi.signature) =
-  let temps, signature, relaxations = relax_function_head temps declared in
+  (* The variables only a parameter of quantified type names: its deduced
+     [F &&] spells none of them, and every call writes them
+     ({!Base.Type_util.quantified_parameter_tvars}). *)
+  let quantified = Base.Type_util.quantified_parameter_tvars ty in
+  let pinned = List.map Base.Common.tvar_id (IntSet.elements quantified) in
+  let temps, signature, relaxations = relax_function_head ~pinned ?producers temps declared in
   (* A variable the declared type spells nowhere is no parameter
      ({!Types.declares_tvar}): declared until the relaxations have erased
      what still named it ({!Core_plan.Head_relaxation.Unmentioned}), then
@@ -472,7 +477,7 @@ let plan_function_head cx ?deduced_callables ?modes ~minted n ty (temps : head_p
     List.filter
       (fun (_, name) ->
         match List.assoc_opt name minted with
-        | Some (Core_plan.Callable_abi.Scheme_param i) -> declares i
+        | Some (Core_plan.Callable_abi.Scheme_param i) -> declares i || IntSet.mem i quantified
         | _ -> true )
       temps
   in
@@ -532,8 +537,28 @@ module Body_scope = struct
             body that may throw. *)
     deduced_callables : Core_plan.Param_pos.orig Core_plan.Param_pos.pos list;
         (** The declared positions of the callables deduced as an [F &&]. *)
+    producers : (Id.t * Polymorphic_producer.t) list;
+        (** Each callable parameter of quantified type, by its template
+            parameter, as a call of it is typed. *)
   }
 end
+
+(** A parameter of Core type [ty], where [ty] is a quantifier, as a call of
+    it at its variable is typed ({!Polymorphic_producer}): the variable
+    spelled as the quantifier's binder, the arguments those of the one group
+    the generic lambda takes ({!Lambda.gen_type_lambda}). *)
+let polymorphic_producer cx env (ty : Core.Type.t) : Polymorphic_producer.t option =
+  match Base.Core_util.core_resolve ty with
+  | Core.Type.Forall {binder; instantiation; _} as q -> (
+    let x = match binder with Core.Binder_name.Source x | Core.Binder_name.Generated x -> x | Anonymous -> Id.of_string "T" in
+    let cpp t = Types.cpp_ir_of_core_type cx env (get_current_type_vars cx) t in
+    let variable : head_type = Cpp_ir.Build.named_variable x in
+    match cpp (Option.get (Base.Type_util.open_forall (Core.Type.Skolem x) q)) with
+    | Function (params, result) ->
+      let tag = match instantiation with Tagged -> [Cpp_ir.Build.type_tag variable] | Deduced -> [] in
+      Some {variable; params = tag @ params; result}
+    | _ | (exception _) -> None )
+  | _ -> None
 
 (** Settle the {!body_scope} the function [n] is generated under, from its
     Core body [b].
@@ -970,10 +995,19 @@ let dfun_body_scope cx ~minted n b (cty : Cpp_ir.Lowered.Type.t) ty (temps : hea
     | Const (Function _ as f) | (Function _ as f) -> Some f
     | _ -> None
   in
+  (* A parameter of quantified type takes a generic lambda: it is a deduced
+     callable whatever else holds, constrained by nothing C++ could write of
+     a polymorphic call ({!Core_plan.Callable_abi.quantified_parameter}). *)
+  let polymorphic x ty =
+    match Cpp_ir.Param_mode.value_type (wrapped_mode x) ty with
+    | Const Polymorphic_callable _ | Polymorphic_callable _ -> true
+    | _ -> false
+  in
   let fun_tys =
     List.filter_map
       (fun (x, ty, i) ->
         match unwrap_fun_ty2 x ty with
+        | _ when polymorphic x ty -> Some (x, Cpp_ir.Template.Parameter_kind.Typename, fun_tparam_id i, i)
         | Some (Function (fdom, fcod) as f)
           when Callable_params.generalises_callable ~kept_as_fn:(Id.Set.mem x kept_as_fn) ~primary f ->
           let fun_idx = get_tvar_indices f in
@@ -1006,6 +1040,8 @@ let dfun_body_scope cx ~minted n b (cty : Cpp_ir.Lowered.Type.t) ty (temps : hea
      keep [Tconst (Tfun(dom, cod))] which prints as [const
      crane::fn<R(Args...)>]. This loop iterates [ids] in de Bruijn order. *)
   let promoted x ty =
+    polymorphic x ty
+    ||
     match unwrap_fun_ty2 x ty with
     | Some (Function _ as f) -> Callable_params.generalises_callable ~kept_as_fn:(Id.Set.mem x kept_as_fn) ~primary f
     | _ -> false
@@ -1177,6 +1213,12 @@ let dfun_body_scope cx ~minted n b (cty : Cpp_ir.Lowered.Type.t) ty (temps : hea
             | _ -> false ) )
     else None
   in
+  let producers =
+    List.filter_map
+      (fun (x, _, fid, _) ->
+        Option.map (fun p -> (fid, p)) (Option.bind (List.assoc_opt x all_ids) (polymorphic_producer cx env)) )
+      fun_tys
+  in
   (* Combine all template params for function signature. Save the non-typeclass
      type params for Core.Type.Variable index resolution below. *)
   let regular_temps = temps @ List.map (fun (_, t, n, _) -> (t, n)) fun_tys in
@@ -1216,13 +1258,14 @@ let dfun_body_scope cx ~minted n b (cty : Cpp_ir.Lowered.Type.t) ty (temps : hea
     gen_body_stmts = gen_body_stmts;
     no_pure = no_pure;
     deduced_callables = deduced_callables;
+    producers = producers;
   }
 
 (** The head of the function [n] generated under [scope], planned as its
     callers see it: outside the type-variable scope its body is generated in. *)
 let plan_scope_head cx n ty scope =
   with_type_vars cx [] (fun () ->
-      plan_function_head cx ~deduced_callables:scope.Body_scope.deduced_callables ~modes:(List.rev_map (fun (x, _) -> List.assoc x scope.modes) scope.ids)
+      plan_function_head cx ~deduced_callables:scope.Body_scope.deduced_callables ~producers:scope.producers ~modes:(List.rev_map (fun (x, _) -> List.assoc x scope.modes) scope.ids)
         ~minted:scope.minted n ty scope.temps
         {Core_plan.Callable_abi.params = List.rev_map snd scope.ids; ret = scope.cod})
 
@@ -1714,7 +1757,7 @@ let rec is_closed_type = function
   | Core.Type.String -> true
   | Core.Type.Erased _ | Core.Type.Variable _ | Core.Type.Variable_app _ | Core.Type.Hole _
   | Core.Type.Meta {contents = None} | Core.Type.Open _ | Core.Type.Unknown | Core.Type.Axiom
-  | Core.Type.Forall _ | Core.Type.Bound _ ->
+  | Core.Type.Forall _ | Core.Type.Boxed_quantifier _ | Core.Type.Bound _ | Core.Type.Skolem _ ->
     false
 
 (** Whether the second recovery pass may write a recovered type into its

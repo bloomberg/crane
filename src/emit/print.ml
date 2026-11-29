@@ -695,7 +695,7 @@ let rec pp_cpp_type ?(lead = true) ctx par vl (t : ty) =
       writes_obj ();
       pp_library_name Cpp_ir.Crane_rt.obj
     | Type_constructor t -> fst (tyctor_head t)
-    | Auto -> str "auto"
+    | Auto | Polymorphic_callable _ -> str "auto"
     | Decay t ->
       writes_standard "type_traits";
       cpp_angle "std::decay_t" (pp_rec false t)
@@ -1227,6 +1227,9 @@ and pp_cpp_expr ctx env args (t : expr) =
   | Declval ty ->
     writes_standard "utility";
     str "std::declval<" ++ pp_cpp_type ctx false [] ty ++ str ">()"
+  | Type_tag ty ->
+    writes_standard "type_traits";
+    str "std::type_identity<" ++ pp_cpp_type ctx false [] ty ++ str ">{}"
   | Baked_value (ty, image) ->
     str "crane::bake::read<" ++ pp_cpp_type ctx false [] ty ++ str ">(" ++ str image ++ str ")"
   | Type_name ty -> pp_cpp_type ctx false [] ty
@@ -1237,7 +1240,7 @@ and pp_cpp_expr ctx env args (t : expr) =
      | Cpp_ir.Crane_rt.Raw | Cpp_ir.Crane_rt.Deep_box | Cpp_ir.Crane_rt.Share_shared_child ->
        writes Base.Table.erase_fn_header
      | Cpp_ir.Crane_rt.Unbox_field -> writes (Base.Table.Runtime Cpp_ir.Crane_rt.field_header)
-     | Cpp_ir.Crane_rt.Apply2 -> writes (Base.Table.Runtime Cpp_ir.Crane_rt.fn_header)
+     | Cpp_ir.Crane_rt.Apply2 | Cpp_ir.Crane_rt.Bind_front -> writes (Base.Table.Runtime Cpp_ir.Crane_rt.fn_header)
      | Cpp_ir.Crane_rt.Constant _ | Cpp_ir.Crane_rt.Immortal ->
        writes (Base.Table.Runtime Cpp_ir.Crane_rt.shared_block_header)
      | Cpp_ir.Crane_rt.Writable -> writes (Base.Table.Runtime Cpp_ir.Crane_rt.obj_header)

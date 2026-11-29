@@ -56,9 +56,9 @@ let open_annotations p =
     | Core.Type.Open o -> Opens.replace seen o ()
     | Core.Type.Arrow {parameter = a; result = b} -> walk a; walk b
     | Core.Type.Global_app {type_arguments = ts; _} | Core.Type.Variable_app {arguments = ts; _} -> List.iter walk ts
-    | Core.Type.Forall {body; _} -> walk body
+    | Core.Type.Forall {body; _} | Core.Type.Boxed_quantifier {body; _} -> walk body
     | Core.Type.Variable _
-    | Core.Type.Bound _
+    | Core.Type.Bound _ | Core.Type.Skolem _
     | Core.Type.Hole _
     | Core.Type.Meta _
     | Core.Type.Erased _
@@ -139,9 +139,9 @@ let check_instantiations (Program p : frozen program) =
     | Core.Type.Arrow {parameter = a; result = b} -> open_meta a || open_meta b
     | Core.Type.Global_app {type_arguments = ts; _} | Core.Type.Variable_app {arguments = ts; _} ->
       List.exists open_meta ts
-    | Core.Type.Forall {body; _} -> open_meta body
+    | Core.Type.Forall {body; _} | Core.Type.Boxed_quantifier {body; _} -> open_meta body
     | Core.Type.Variable _
-    | Core.Type.Bound _
+    | Core.Type.Bound _ | Core.Type.Skolem _
     | Core.Type.Hole _
     | Core.Type.Erased _
     | Core.Type.Unknown

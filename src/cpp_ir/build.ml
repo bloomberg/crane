@@ -28,6 +28,14 @@ let call ?yields ?params (fn : 'p Expr.t) (args : 'p Expr.t list) : 'p Expr.t =
 (** [named_variable x] is the type variable known only by its name [x]. *)
 let named_variable x : 'p Type.t = Variable (Named x)
 
+(** [type_tag t] is [std::type_identity<t>], the type of the tag that
+    tells a generic lambda the type it is instantiated at
+    ({!Core.Instantiation.Tagged}). *)
+let type_tag t : 'p Type.t = External ("std::type_identity", [t])
+
+(** [type_tag_value t] is the tag [std::type_identity<t>{}] itself. *)
+let type_tag_value t : 'p Expr.t = Type_tag t
+
 (** [typenames xs] declares each of [xs] a plain [typename] parameter. *)
 let typenames xs : 'p Template.parameters = List.map (fun x -> (Parameter_kind.Typename, x)) xs
 

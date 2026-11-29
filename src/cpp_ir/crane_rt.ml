@@ -57,6 +57,9 @@ type helper =
   | Share_child
   | Share_shared_child
   | Apply2
+  | Bind_front
+      (** [std::bind_front]: a generic lambda's leading arguments bound,
+          where an instantiation passes fewer than its group *)
   | Constant of string
   | Immortal
   | Writable
@@ -66,6 +69,7 @@ let name = function
   | Immortal -> "crane::immortal"
   | Writable -> "crane::writable"
   | Apply2 -> "crane::apply2"
+  | Bind_front -> "std::bind_front"
   | Make_rc_reusing_unchecked -> make_rc_reusing_unchecked
   | Raw -> raw
   | Unbox_field -> "crane::unbox"

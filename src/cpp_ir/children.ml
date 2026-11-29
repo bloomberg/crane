@@ -100,7 +100,7 @@ let expr : type p. p visitor -> p Expr.t -> unit =
     opt v.type_ l.return_type;
     each v.stmt l.body
   | Allocate (_, t) | Shared_from_this t | Type_member (t, _) | Convertible_to t | Abort (_, t)
-  | Holds_alternative t | Declval t | Baked_value (t, _) | Type_name t ->
+  | Holds_alternative t | Declval t | Type_tag t | Baked_value (t, _) | Type_name t ->
     v.type_ t
   | Aggregate a ->
     each v.type_ a.type_args;
@@ -319,7 +319,8 @@ let rec decl v : 'p Decl.t -> unit = function
 let type_children : type p. (p Type.t -> unit) -> p Type.t -> unit =
  fun f t ->
   match t with
-  | Entity_application (_, ts, _) | Named (_, ts) | External (_, ts) | Variant (_, ts) -> each f ts
+  | Entity_application (_, ts, _) | Named (_, ts) | External (_, ts) | Variant (_, ts) | Polymorphic_callable ts ->
+    each f ts
   | Foreign fr -> each f fr.types
   | Function (dom, cod) ->
     each f dom;

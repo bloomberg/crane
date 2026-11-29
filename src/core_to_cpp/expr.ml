@@ -125,7 +125,7 @@ let singleton_construction cx i =
     position that opens a new slot (a let-bound right-hand side, a
     non-tail statement) does not take it. *)
 let rec gen_expr_typed cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
-  Typed_checks.typed_lowering cx core_e (gen_form cx slot env core_e)
+  Typed_checks.typed_lowering cx core_e (Typed_checks.foreign_past_mapping core_e (gen_form cx slot env core_e))
 
 (** The typed lowering of [core_e], by its form. *)
 and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
@@ -348,8 +348,14 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
             (Runtime (Cpp_ir.Crane_rt.Constant (String.lowercase_ascii (Label.to_string (Base.Common.label_of_r f))))) [b] )
         built
     | _ -> built )
+  | Core.Expr.Apply {callee = Core.Expr.Instantiate {value; type_argument; _}; arguments = args} ->
+    typed_form @@ Application.gen_instantiated cx slot env ~value ~type_argument args
   | Core.Expr.Apply {callee = f; arguments = args} ->
     typed_form @@ Application.gen_application cx slot env f args
+  | Core.Expr.Type_lambda {binder; body; body_type; instantiation} ->
+    typed_form @@ Lambda.gen_type_lambda cx slot env ~binder ~body ~body_type ~instantiation
+  | Core.Expr.Instantiate {value; type_argument; _} ->
+    typed_form @@ Application.gen_instantiated cx slot env ~value ~type_argument []
   | Core.Expr.Lambda _ as a ->
     typed_form @@ Lambda.gen_lambda cx slot env a
   | Core.Expr.Global ({callee = x; _} as use) when is_inline_custom x ->
@@ -513,7 +519,20 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
       | _ -> (
         match unit_parameter_adapter cx x cglob with
         | Some adapter -> Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated adapter
-        | None -> Typed_checks.adapted ~before:named expected_ty (Calls.curry_to_expected cx env ?expected_ty use cglob) ) )
+        | None -> (
+          let adapter = Calls.curry_to_expected cx env ?expected_ty use cglob in
+          (* An adapter for a global taking a polymorphic function object
+             takes it as [auto &&]: a generic lambda, whose type no slot
+             states when none is expected. *)
+          let takes_polymorphic =
+            match named.ty with
+            | Function_name (_, a) ->
+              List.exists (List.exists (function Cpp_ir.Type.Polymorphic_callable _ -> true | _ -> false)) a.groups
+            | _ -> false
+          in
+          match expected_ty with
+          | None when adapter != named.expr && takes_polymorphic -> Typed.v ~ty:(Deduced Generic_lambda) adapter
+          | _ -> Typed_checks.adapted ~before:named expected_ty adapter ) ) )
   | Core.Expr.Construct {result_type = ty; constructor = r; arguments = ts; _} when is_custom r ->
     ( match gen_expr_custom_cons cx slot env ty r ts with
     (* A nullary constructor is its name, typed at the instantiation it was

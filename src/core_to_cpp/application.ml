@@ -1647,7 +1647,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
               (List.fold_left
                  (fun acc x -> Id.Set.remove x acc)
                  named
-                 cx.ctx.lexical.current_type_vars )
+                 (Lowering_state.current_scope_type_names cx) )
           in
           let eta_lambda params ret body ~capture =
             Cpp_build.mk_lambda ~tparams:eta_tparams params ret body ~capture
@@ -1905,6 +1905,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
     in
     let callee_fun_core_ty =
       match f with
+        | Core.Expr.Instantiate _ -> Typed_checks.core_type_of cx f
         | Core.Expr.Global ({callee = r; _} as use)
           when not (Base.Core_util.Var_types.is_empty (Base.Core_util.written_type_args use)) ->
           (match find_type_opt r with
@@ -2529,3 +2530,87 @@ let gen_application cx (slot : Slot.slot) env (f : Core.Expr.t) (args : Core.Exp
   let e : Core.Expr.t = Apply {callee = f; arguments = args} in
   if recovered == result && Typed_checks.sequential_action e = None then Typed.rewrap (fun _ -> built) call
   else Typed_checks.of_built cx env e built
+
+(** [value T a1 ... an]: a value of quantified type instantiated at [T]
+    and applied to [args], one call of the generic lambda it holds; [value]
+    itself instantiated ([h S T]) adds its tags in front, as consecutive
+    abstractions are one generic lambda.  That
+    lambda takes a parameter at each value arrow of the quantifier's body, in
+    one group ({!Lambda.gen_type_lambda}), after the tag
+    [std::type_identity<T>] where the quantifier ({!Core.Instantiation}) is
+    [Tagged]: so the call passes the tag, then the arguments of that group,
+    [h(std::type_identity<T>{}, e)], and applies what it returns to any
+    arguments past it.  Short of the group, the arguments given are bound in
+    front ([std::bind_front]); with none at a [Deduced] quantifier the value
+    is passed as it is. *)
+let gen_instantiated cx (slot : Slot.slot) env ~(value : Core.Expr.t) ~(type_argument : Core.Type.t)
+    (args : Core.Expr.t list) : Typed.t =
+  let ret = slot.Slot.ret in
+  (* [h T1 ... Tn], outermost instantiation last: one call of the generic
+     lambda that {!Lambda.gen_type_lambda} makes of the [n] abstractions. *)
+  let rec chain value types =
+    match value with
+    | Core.Expr.Instantiate {value; type_argument; _} -> chain value (type_argument :: types)
+    | head -> (head, types)
+  in
+  let value, type_arguments = chain value [type_argument] in
+  let callee = gen_expr_typed cx (Slot.at ~ret ()) env value in
+  let cpp t = Types.cpp_ir_of_core_type cx env (get_current_type_vars cx) t in
+  (* The type each instantiation opens, and the tag each one passes. *)
+  let rec open_all ty leading = function
+    | [] -> Some (ty, List.rev leading)
+    | t :: ts -> (
+      match Base.Core_util.core_resolve ty with
+      | Core.Type.Forall {instantiation; _} as q ->
+        let leading =
+          match instantiation with
+          | Deduced -> leading
+          | Tagged -> Cpp_ir.Build.type_tag_value (cpp t) :: leading
+        in
+        open_all (Option.get (Base.Type_util.open_forall t q)) leading ts
+      | _ -> None )
+  in
+  match Option.bind (Typed_checks.core_type_of cx value) (fun ty -> open_all ty [] type_arguments) with
+  | Some (opened, leading) -> (
+    let args = List.filter (function Core.Expr.Erased_value _ -> false | _ -> true) args in
+    let doms, cod = match cpp opened with Function (d, c) -> (d, c) | t -> ([], t) in
+    let lower ?expected_ty a = (gen_expr_typed cx (Slot.at ~ret ?expected_ty ()) env a).expr in
+    let k = List.length doms in
+    let group = List.filteri (fun i _ -> i < k) args and rest = List.filteri (fun i _ -> i >= k) args in
+    let lowered = List.map2 (fun expected_ty a -> lower ~expected_ty a) (List.filteri (fun i _ -> i < List.length group) doms) group in
+    match (leading, args) with
+    | [], [] -> Typed.v ~ty:(Typed_checks.core_value_type cx env (Some opened)) callee.expr
+    | _, [] when (match Base.Core_util.core_resolve opened with Core.Type.Forall _ -> true | _ -> false) ->
+      (* Instantiated short of the abstractions the lambda groups: the tags
+         given are bound in front, the rest still to come. *)
+      Typed.v ~ty:(Typed_checks.core_value_type cx env (Some opened))
+        (Cpp_ir.Build.call (Runtime Cpp_ir.Crane_rt.Bind_front) (callee.expr :: leading))
+    | _ when List.length args < k ->
+      let missing = List.filteri (fun i _ -> i >= List.length args) doms in
+      Typed.v ~ty:(Typed (Function (missing, cod)))
+        (Cpp_ir.Build.call (Runtime Cpp_ir.Crane_rt.Bind_front) ((callee.expr :: leading) @ lowered))
+    | _ ->
+      let called = Cpp_ir.Build.call callee.expr (leading @ lowered) in
+      (* What the group returns, applied to the arguments past it, one call
+         each at the Core type that remains. *)
+      let rec past n ty =
+        match Base.Core_util.core_resolve ty with
+        | Core.Type.Arrow {parameter; result} when Base.Core_util.is_erased_type (Base.Core_util.core_resolve parameter) ->
+          past n result
+        | Core.Type.Arrow {result; _} when n > 0 -> past (n - 1) result
+        | t -> t
+      in
+      let rec apply (acc : Typed.t) ty = function
+        | [] -> acc
+        | a :: rest -> (
+          match Base.Core_util.core_resolve (past 0 ty) with
+          | Core.Type.Arrow {parameter; result} ->
+            let at = Typed_checks.core_value_type cx env (Some result) in
+            apply (Typed.v ~ty:at (Cpp_ir.Build.call acc.expr [lower ~expected_ty:(cpp parameter) a])) result rest
+          | _ -> apply (Typed.v ~ty:Typed.unannotated (Cpp_ir.Build.call acc.expr [lower a])) ty rest )
+      in
+      let result = past k opened in
+      apply (Typed.v ~ty:(Typed_checks.core_value_type cx env (Some result)) called) result rest )
+  | _ ->
+    Base.Probe.violation "instantiation" Pp.(str "the value instantiated has no quantified type");
+    callee

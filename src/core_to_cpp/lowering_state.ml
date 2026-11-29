@@ -295,6 +295,11 @@ type lexical = {
      producer with nothing else to say about a type argument says the carrier
      instead of [std::any].  See {!Rank2}. *)
   rank2_carrier : Id.t option;
+  (** The template parameters of the generic lambdas being generated around
+     the point being generated, innermost first: the one a
+     {!Core.Type.Bound}[ i] names is the [i]th.  Lexical: a type
+     abstraction's variable is in scope in its body. *)
+  quantified : Id.t list;
   (** The local fixpoints, by occurrence, whose members are being generated
      as helpers lifted out of that body, around the point being generated:
      a helper's machine may adopt a fixpoint in its flow, a local
@@ -404,6 +409,7 @@ let create ~pp_cpp_type () =
           hkt_resolutions = [];
           in_constructor_expr = false;
           rank2_carrier = None;
+          quantified = [];
           lifted_fixpoints = [];
           move_plan = Ownership_ir.Region.empty;
           representation = [];
@@ -487,7 +493,7 @@ let current_class_temps cx =
     A resolved class field names the latter -- [typename StateV<_tcI0>::state]
     -- and is as much this scope's as [T1] is. *)
 let current_scope_type_names cx =
-  cx.ctx.lexical.current_type_vars @ List.map snd (current_class_temps cx)
+  cx.ctx.lexical.current_type_vars @ List.map snd (current_class_temps cx) @ cx.ctx.lexical.quantified
 
 (** The associated types the function's own type variables stand for
     ({!lexical.hkt_resolutions}). *)
@@ -791,6 +797,20 @@ let with_rank2_carrier cx (x : Id.t option) (f : unit -> 'a) : 'a =
 
 (** The carrier of the polymorphic function object being generated, if any. *)
 let get_rank2_carrier cx = cx.ctx.lexical.rank2_carrier
+
+(** [with_quantified cx x f] runs [f] in the body of a generic lambda whose
+    template parameter [x] the innermost type abstraction's variable is
+    ({!lexical.quantified}). *)
+let with_quantified cx (x : Id.t) (f : unit -> 'a) : 'a =
+  with_field cx
+    (fun c -> c.lexical.quantified)
+    (fun q -> set_lexical cx (fun l -> { l with quantified = q }))
+    (x :: cx.ctx.lexical.quantified)
+    f
+
+(** The template parameter the quantified variable {!Core.Type.Bound}[ i]
+    is, if a generic lambda being generated binds it. *)
+let quantified_variable cx i = List.nth_opt cx.ctx.lexical.quantified (i - 1)
 
 (** [with_itree_mode m f] runs [f] extracting itree-typed terms in mode [m].
     The mode is a property of the declaration being generated, so it has to be
