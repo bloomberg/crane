@@ -401,39 +401,6 @@ val set_global_scope_keywords : Id.Set.t -> unit
     {!is_reserved_cpp_name} instead. *)
 val is_reserved_at_global_scope : string -> bool
 
-(** Special hack for constants of type Ascii.ascii : if an
-    [ascii] is mapped to [char], then the constants are
-    directly turned into chars *)
-
-(** Check whether a Core term is an [ascii] constructor application that can be
-    decoded into a native C++ [char] literal. *)
-val is_native_char : Core.Expr.t -> bool
-
-(** Decode an [ascii] constructor application into a native [char] value. *)
-val get_native_char : Core.Expr.t -> char
-
-(** Pretty-print an ascii constructor as a C++ char literal. *)
-val pp_native_char : Core.Expr.t -> Pp.t
-
-(** Special hack for constants of type String.string : if an
-    [string] is mapped to a C++ string, then the constants
-    are directly turned into string literals *)
-
-(** Check whether a Core term is a fully statically-known [string] built from
-    [EmptyString]/[String] constructors with constant [ascii] characters, that
-    can be turned into a native C++ string literal. *)
-val is_native_string : Core.Expr.t -> bool
-
-(** Extract the underlying OCaml string from a statically-known [string]
-    term (see {!is_native_string}). *)
-val get_native_string : Core.Expr.t -> string
-
-(** Pretty-print a statically-known [string] term as a C++ string literal. *)
-val pp_native_string : Core.Expr.t -> Pp.t
-
-(** Registered name for the sig type (used for existential type extraction). *)
-val sig_type_name : string
-
 (** {2 Synthetic name generators}
 
     Centralized naming conventions for generated C++ identifiers. Each function
