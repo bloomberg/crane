@@ -538,8 +538,10 @@ let record_field_cpp_ty cx env typ fld : Cpp_ir.Lowered.Type.t option =
     carried at runtime as [std::any] -- an existential witness, say -- back to
     [typ], the inductive recovered from the branch patterns.  Neither the
     [switch] of an enum match nor the [v()] of a variant match is applicable to
-    a [std::any].  When [typ] itself erases there is nothing to recover to and
-    the scrutinee is returned unchanged.
+    a [std::any].  A list is read at the shape it went into the box in, its
+    elements boxed one at a time ({!Cpp_passes.Erasure.erased_list_shape}).
+    When [typ] itself erases there is nothing to recover to and the scrutinee
+    is returned unchanged.
 
     Where Core records no crossing, the scrutinee as lowered is the evidence:
     a box -- what a callable recovered from one hands back, [id f x] with
@@ -549,7 +551,7 @@ let recover_erased_scrutinee cx env ~is_magic typ (scrut : Cpp_ir.Typed.t) : Cpp
   let expr = scrut.expr in
   if is_magic then
     let cpp_ty = Types.cpp_of_core cx env typ in
-    if Cpp_ir.Types.prints_as_any cpp_ty then expr else Coerce.unbox cpp_ty expr
+    if Cpp_ir.Types.prints_as_any cpp_ty then expr else Coerce.coerce cx ~from:Any ~into:cpp_ty expr
   else if Erasure.hands_back_a_box cx scrut then
     Option.default expr (Coerce.open_box cx ~into:(Types.cpp_of_core cx env typ) scrut)
   else expr
