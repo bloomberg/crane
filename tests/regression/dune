@@ -16816,17 +16816,6 @@
   (deps rank3_box_link_vtable.t.exe)
   (action (run ./rank3_box_link_vtable.t.exe))))
 
-(subdir rank3_box_link_vtable
- (rule
-  (targets rank3_box_link_vtable.t.exe)
-  (deps Rank3BoxLinkVtable.vo rank3_box_link_vtable.t.cpp (source_tree .))
-  (action
-   (run %{project_root}/scripts/compile-std.sh %{project_root} rank3_box_link_vtable.t.exe rank3_box_link_vtable.t.cpp rank3_box_link_vtable.cpp)))
- (rule
-  (alias runtest)
-  (deps rank3_box_link_vtable.t.exe)
-  (action (run ./rank3_box_link_vtable.t.exe))))
-
 (subdir record_rank2_field_any_cast
  (rule
   (targets record_rank2_field_any_cast.t.exe)
@@ -16837,3 +16826,14 @@
   (alias runtest)
   (deps record_rank2_field_any_cast.t.exe)
   (action (run ./record_rank2_field_any_cast.t.exe))))
+
+(subdir deep_literal_single_use
+ (rule
+  (targets deep_literal_single_use.t.exe)
+  (deps DeepLiteralSingleUse.vo deep_literal_single_use.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} deep_literal_single_use.t.exe deep_literal_single_use.t.cpp deep_literal_single_use.cpp)))
+ (rule
+  (alias runtest)
+  (deps deep_literal_single_use.t.exe)
+  (action (run ./deep_literal_single_use.t.exe))))

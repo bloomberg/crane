@@ -1311,7 +1311,8 @@ let propagate_copies (d : settled) : settled =
     evaluation changes, and no read meets a move it would have preceded --
     and its declared type is the type of the
     value ([auto], or a value whose type is recorded and the same): nothing
-    converts it at the binding.  The value is itself moved or a call's
+    converts it at the binding.  Nor where the statement would then nest
+    deeper than {!Depth.max_depth}: those bindings are {!Depth}'s.  The value is itself moved or a call's
     result, which a move's operand may be. *)
 let inline_single_uses (d : settled) : settled =
   let body params (ss : stmt list) =
@@ -1424,6 +1425,9 @@ let inline_single_uses (d : settled) : settled =
                  | Bind_variable (z, _, _), _ when Id.equal x z -> false
                  | _, Some e ->
                    occurrences x e = 1 && placed x e
+                   (* nor nests what {!Depth} split into bindings back
+                      past the depth a compiler parses *)
+                   && Depth.depth init + Depth.depth e <= Depth.max_depth
                    (* the value and the rest of the statement share no
                       variable either of them moves: a read and a move of
                       it would be unsequenced *)
