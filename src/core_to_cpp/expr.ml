@@ -532,6 +532,12 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
           in
           match expected_ty with
           | None when adapter != named.expr && takes_polymorphic -> Typed.v ~ty:(Deduced Generic_lambda) adapter
+          (* Nor does one for a template taking a callable as [F &&] --
+             [c_zero : church], typed at the alias's unfolded quantifier --
+             named where no slot is expected (an element of a [List<church>]):
+             it is at the use's instantiation of the global. *)
+          | None when adapter != named.expr ->
+            Typed_checks.adapted_to (Option.map (Types.cpp_of_core cx env) instantiated) adapter
           | _ -> Typed_checks.adapted ~before:named expected_ty adapter ) ) )
   | Core.Expr.Construct {result_type = ty; constructor = r; arguments = ts; _} when is_custom r ->
     ( match gen_expr_custom_cons cx slot env ty r ts with
