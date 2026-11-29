@@ -347,9 +347,8 @@ struct Rank2PromotedFieldSlot {
                   std::pair<uint64_t, std::monostate>> fused() {
       return on_mem<_tcI0, std::pair<uint64_t, std::monostate>>(
           Mem::template handle<_tcI0>([]<typename T>(std::type_identity<T>,
-                                                     memM<state,
-                                                          T> x0_) {
-            return Mem::template memM_interp<_tcI0, T>(std::move(x0_));
+                                                     const auto &x0_) {
+            return Mem::template memM_interp<_tcI0, T>(x0_);
           }));
     }
   };
