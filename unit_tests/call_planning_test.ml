@@ -121,7 +121,7 @@ let () =
   check "an over-application's excess is not a parameter"
     (over.call.excess = [a] && over.call.primary = [a] && Core_plan.Param_pos.to_list over.params = [nat]);
   check "its declared position maps to the same parameter"
-    (Option.bind (over.subst_index_of_orig (Core_plan.Param_pos.of_regular ~leading:0 0)) (Core_plan.Param_pos.nth over.params)
+    (Option.bind (over.subst_index_of_orig (Core_plan.Elaborated_call.regular_param over.call 0)) (Core_plan.Param_pos.nth over.params)
     = Some nat);
   let dummy =
     instantiate (Core.Global_use.monomorphic k) [Core.Expr.Erased_value Core.Erasure_reason.Type_argument; a] in

@@ -1195,12 +1195,15 @@ let eta_fun cx (slot : Slot.slot) env f args :
            own binders say are ({!Base.Mapping_operation.is_instance_slot},
            as {!Core_plan.Elaborate.classify} reads them), one per value
            position. *)
-        let dom = List.filter (fun t -> not (is_cpp_dummy_type t || is_skipped_cpp_type t)) dom in
+        let dom = List.filter (fun t -> not (is_cpp_dummy_type t)) dom in
         let dom =
           if Base.Table.is_mapped_operation id then
             let op = Base.Mapping_operation.find id in
             List.filteri (fun i _ -> not (Base.Mapping_operation.is_instance_slot op i)) dom
-          else List.filter (fun t -> not (Base.Type_util.is_typeclass_type_cpp t)) dom
+          else dom
+        in
+        let dom =
+          List.filter (fun t -> not (Base.Type_util.is_typeclass_type_cpp t || is_skipped_cpp_type t)) dom
         in
         (* [dom] is the substituted type's, and substitution can erase a
            parameter the declaration still takes -- an argument given at it

@@ -37,7 +37,11 @@ let () =
     (exact.primary = [a; b] && exact.excess = [] && exact.regular = [a; b]);
   check "each argument has its role" (exact.roles = [Core_plan.Elaborated_call.Regular; Regular]);
   check "no dictionary, so none occupies a parameter"
-    (exact.instances = [] && Core_plan.Elaborated_call.leading_params exact = 0);
+    (exact.instances = []
+    && List.for_all2
+         (fun (p, _) i -> Core_plan.Param_pos.equal p (Core_plan.Elaborated_call.regular_param exact i))
+         (Core_plan.Param_pos.positioned (Core_plan.Param_pos.orig_params ~expand:Fun.id (Base.Table.find_type f)))
+         [0; 1]);
   check "elaborating a call twice elaborates it alike"
     (Core_plan.Elaborated_call.same_roles exact (elaborate f [a; b]));
   let over = elaborate f [a; b; c] in
@@ -73,7 +77,30 @@ let () =
   check "a declaration's class-typed parameter is passed as its dictionary"
     (call.instances = [Core.Expr.fresh_rel 2] && call.regular = [Core.Expr.fresh_rel 1]
     && call.roles = [Core_plan.Elaborated_call.Dictionary; Regular]);
-  check "the dictionary occupies the leading parameter" (Core_plan.Elaborated_call.leading_params call = 1);
+  let positions g = List.map fst (Core_plan.Param_pos.positioned (Core_plan.Param_pos.orig_params ~expand:Fun.id (Base.Table.find_type g))) in
+  check "the dictionary occupies the leading parameter"
+    ( match positions h with
+    | [p0; p1] ->
+      Core_plan.Elaborated_call.regular_index call p0 = None
+      && Core_plan.Param_pos.equal p1 (Core_plan.Elaborated_call.regular_param call 0)
+    | _ -> false );
+  let h2 = r "h2" in
+  Base.Table.add_frozen_type h2
+    (Core.Type.Arrow
+       {parameter = nat; result = Core.Type.Arrow {parameter = class_ty; result = Core.Type.Arrow {parameter = nat; result = nat}}});
+  let lex2 =
+    Core.Lexenv.push [binder "y" nat; binder ~role:Core.Lexenv.Dictionary "inst" class_ty; binder "x" nat] Core.Lexenv.empty
+  in
+  let after = elaborate ~lex:lex2 h2 [Core.Expr.fresh_rel 1; Core.Expr.fresh_rel 2; Core.Expr.fresh_rel 3] in
+  check "a dictionary after a value parameter does not shift it"
+    ( after.roles = [Core_plan.Elaborated_call.Regular; Dictionary; Regular]
+    &&
+    match positions h2 with
+    | [p0; p1; p2] ->
+      Core_plan.Param_pos.equal p0 (Core_plan.Elaborated_call.regular_param after 0)
+      && Core_plan.Param_pos.equal p2 (Core_plan.Elaborated_call.regular_param after 1)
+      && Core_plan.Elaborated_call.regular_index after p1 = None
+    | _ -> false );
   let lex = Core.Lexenv.push [binder "inst" class_ty; binder "x" nat] Core.Lexenv.empty in
   let local = elaborate ~lex h [Core.Expr.fresh_rel 1; Core.Expr.fresh_rel 2] in
   check "a class-typed binder bound in a body is a value" (local.instances = [])
@@ -181,7 +208,7 @@ let () =
   check "the instantiated parameters are at the reading"
     (Core_plan.Param_pos.to_list inst.params = [nat; nat]);
   check "a declared position names the same parameter after substitution"
-    (Option.bind (inst.subst_index_of_orig (Core_plan.Param_pos.of_regular ~leading:0 0)) (Core_plan.Param_pos.nth inst.params)
+    (Option.bind (inst.subst_index_of_orig (Core_plan.Elaborated_call.regular_param inst.call 0)) (Core_plan.Param_pos.nth inst.params)
     = Some nat);
   check "a call at its arity keeps the reading it was elaborated with"
     (Base.Core_util.Var_types.equal inst.tys (Core_plan.Call_tyargs.by_variable inst.call.tyargs))
