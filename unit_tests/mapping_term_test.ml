@@ -55,7 +55,7 @@ let () =
   check "an unknown type stays" (fold (conv Exact U64 (Arg 0)) = conv Exact U64 (Arg 0));
   check "uint8 + uint8 is an int"
     (let u8 _ = Some It.U8 in
-     fold ~arg_type:u8 (conv Exact I32 (Binop (Add Unchecked, Arg 0, Arg 1))) = Binop (Add Unchecked, Arg 0, Arg 1));
+     fold ~arg_type:u8 (conv Exact I32 (Binop (Add, Arg 0, Arg 1))) = Binop (Add, Arg 0, Arg 1));
   (* R3: an Exact conversion to a type holding the operand's values. *)
   let i32 _ = Some It.I32 in
   check "through a wider Exact"
@@ -84,7 +84,7 @@ let () =
 
 let () =
   (* Splice counts, read off the term. *)
-  let body = Method (Binop (Add Unchecked, Arg 0, Arg 1), "substr", [Arg 0; lit I32 "0"]) in
+  let body = Method (Binop (Add, Arg 0, Arg 1), "substr", [Arg 0; lit I32 "0"]) in
   check "splices twice" (splices body 0 = 2);
   check "splices once" (splices body 1 = 1);
   check "splices not" (splices body 2 = 0);

@@ -33,7 +33,9 @@ type t =
   | Bool_lit of bool
   | String_lit of string
   | Unop of Cpp.unop * t
-  | Binop of Cpp.binop * t * t  (** an arithmetic operator only [Unchecked] *)
+  | Binop of Cpp_ir.Binary_operator.t * t * t
+      (** C++'s operator: a [Wrapping] or [Saturating] one is resolved into
+          conversions or a call *)
   | Cond of t * t * t
   | Convert of Cpp.conversion * ty * t
   | Call of string * ty list * t list

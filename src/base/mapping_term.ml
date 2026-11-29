@@ -5,6 +5,7 @@
 
 open Mapping_descriptor
 module It = Cpp_ir.Integer_type
+module Op = Cpp_ir.Binary_operator
 
 type ty = Int of It.t | Bool | Float64 | Result | Plan of Mapping_plan.type_expr
 
@@ -14,7 +15,7 @@ type t =
   | Bool_lit of bool
   | String_lit of string
   | Unop of Cpp.unop * t
-  | Binop of Cpp.binop * t * t
+  | Binop of Op.t * t * t
   | Cond of t * t * t
   | Convert of Cpp.conversion * ty * t
   | Call of string * ty list * t list
@@ -50,14 +51,35 @@ let rec type_of ~(arg_type : int -> It.t option) (e : t) : It.t option =
   | Arg i -> arg_type i
   | Lit (t, _) -> Some t
   | Unop ((Neg | Bit_not), e) -> Option.map promote (ty e)
-  | Binop ((Add _ | Sub _ | Mul _ | Div | Mod | Bit_and | Bit_or | Bit_xor), a, b) -> (
+  | Binop ((Add | Subtract | Multiply | Divide | Modulo | Bit_and | Bit_or | Bit_xor), a, b) -> (
     match (ty a, ty b) with Some a, Some b -> common (promote a) (promote b) | _ -> None )
-  | Binop ((Shl | Shr), a, _) -> Option.map promote (ty a)
+  | Binop ((Shift_left | Shift_right), a, _) -> Option.map promote (ty a)
   | Cond (_, a, b) -> ( match (ty a, ty b) with Some a, Some b when a = b -> Some a | _ -> None )
   | Convert (_, Int t, _) -> Some t
   | _ -> None
 
 (* {1 Resolution} *)
+
+(* The operator [o] applies, its overflow behaviour aside. *)
+let operator : Cpp.binop -> Op.t = function
+  | Add _ -> Add
+  | Sub _ -> Subtract
+  | Mul _ -> Multiply
+  | Div -> Divide
+  | Mod -> Modulo
+  | Less -> Less
+  | Less_eq -> Less_equal
+  | Greater -> Greater
+  | Greater_eq -> Greater_equal
+  | Equal -> Equal
+  | Not_equal -> Not_equal
+  | And -> And
+  | Or -> Or
+  | Bit_and -> Bit_and
+  | Bit_or -> Bit_or
+  | Bit_xor -> Bit_xor
+  | Shl -> Shift_left
+  | Shr -> Shift_right
 
 let unsigned_of (t : It.t) : It.t = match t with I64 | U64 -> U64 | Size -> Size | _ -> U32
 
@@ -86,7 +108,7 @@ let resolve ~fail ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t =
     | Unop (o, e) -> Unop (o, go' e)
     | Binop (((Add o | Sub o | Mul o) as op), a, b) when o <> Unchecked -> (
       let a = go' a and b = go' b in
-      let plain : Cpp.binop = match op with Add _ -> Add Unchecked | Sub _ -> Sub Unchecked | _ -> Mul Unchecked in
+      let plain = operator op in
       match o with
       | Wrapping -> (
         match (type_of ~arg_type a, type_of ~arg_type b) with
@@ -104,10 +126,10 @@ let resolve ~fail ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t =
       | Saturating ->
         let f = match op with Add _ -> "std::add_sat" | Sub _ -> "std::sub_sat" | _ -> "std::mul_sat" in
         Call (f, [], [a; b])
-      | Unchecked -> Binop (op, a, b) )
+      | Unchecked -> Binop (plain, a, b) )
     | Binop (o, a, b) ->
       let a = go' a in
-      Binop (o, a, go' b)
+      Binop (operator o, a, go' b)
     | Cond (c, a, b) ->
       let c = go' c in
       let a = go' a in
@@ -225,38 +247,6 @@ let type_text = function
   | Result -> "%ret"
   | Plan e -> Mapping_plan.text_of_type_expr e
 
-let binop_text : Cpp.binop -> string = function
-  | Add _ -> "+"
-  | Sub _ -> "-"
-  | Mul _ -> "*"
-  | Div -> "/"
-  | Mod -> "%"
-  | Less -> "<"
-  | Less_eq -> "<="
-  | Greater -> ">"
-  | Greater_eq -> ">="
-  | Equal -> "=="
-  | Not_equal -> "!="
-  | And -> "&&"
-  | Or -> "||"
-  | Bit_and -> "&"
-  | Bit_or -> "|"
-  | Bit_xor -> "^"
-  | Shl -> "<<"
-  | Shr -> ">>"
-
-let binop_precedence : Cpp.binop -> int = function
-  | Mul _ | Div | Mod -> 13
-  | Add _ | Sub _ -> 12
-  | Shl | Shr -> 11
-  | Less | Less_eq | Greater | Greater_eq -> 9
-  | Equal | Not_equal -> 8
-  | Bit_and -> 7
-  | Bit_xor -> 6
-  | Bit_or -> 5
-  | And -> 4
-  | Or -> 3
-
 let rec text (e : t) : string =
   let list es = String.concat ", " (List.map text es) in
   let types ts = match ts with [] -> "" | _ -> "<" ^ String.concat ", " (List.map type_text ts) ^ ">" in
@@ -266,7 +256,7 @@ let rec text (e : t) : string =
   | Bool_lit b -> if b then "true" else "false"
   | String_lit s -> Cpp_ir.String_literal.quote s
   | Unop (o, a) -> "(" ^ (match o with Neg -> "-" | Not -> "!" | Bit_not -> "~") ^ text a ^ ")"
-  | Binop (o, a, b) -> "(" ^ operand o ~right:false a ^ " " ^ binop_text o ^ " " ^ operand o ~right:true b ^ ")"
+  | Binop (o, a, b) -> "(" ^ operand o ~right:false a ^ " " ^ Op.spelling o ^ " " ^ operand o ~right:true b ^ ")"
   | Cond (c, a, b) -> "(" ^ text c ^ " ? " ^ text a ^ " : " ^ text b ^ ")"
   | Convert (k, t, a) -> Cpp_ir.Integer_conversion.cast k ^ "<" ^ type_text t ^ ">(" ^ text a ^ ")"
   | Call (f, ts, args) -> f ^ types ts ^ "(" ^ list args ^ ")"
@@ -282,8 +272,8 @@ let rec text (e : t) : string =
 and operand o ~right e =
   match e with
   | Binop (o', a, b) ->
-    let p = binop_precedence o and p' = binop_precedence o' in
-    if p' > p || (p' = p && not right) then operand o' ~right:false a ^ " " ^ binop_text o' ^ " " ^ operand o' ~right:true b
+    let p = Op.precedence o and p' = Op.precedence o' in
+    if p' > p || (p' = p && not right) then operand o' ~right:false a ^ " " ^ Op.spelling o' ^ " " ^ operand o' ~right:true b
     else text e
   | _ -> text e
 
@@ -299,5 +289,5 @@ and receiver = function
    lowest precedence, so its outermost operator needs no parentheses. *)
 let text e =
   match e with
-  | Binop (o, a, b) -> operand o ~right:false a ^ " " ^ binop_text o ^ " " ^ operand o ~right:true b
+  | Binop (o, a, b) -> operand o ~right:false a ^ " " ^ Op.spelling o ^ " " ^ operand o ~right:true b
   | e -> text e

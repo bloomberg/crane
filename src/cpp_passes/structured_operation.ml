@@ -62,29 +62,7 @@ let lower r ~(instantiate : expr -> expr) ~(types : ty list) ~(yields : ty optio
     (* No longer than a string can be: checked when the body was resolved. *)
     | String_lit s -> Literal (Characters (Option.get (Pstring.of_string s)))
     | Unop (o, a) -> Unary ((match o with Neg -> Negate | Not -> Not | Bit_not -> Bit_not), go a)
-    | Binop (o, a, b) ->
-      let o : Cpp_ir.Binary_operator.t =
-        match o with
-        | Add _ -> Add
-        | Sub _ -> Subtract
-        | Mul _ -> Multiply
-        | Div -> Divide
-        | Mod -> Modulo
-        | Less -> Less
-        | Less_eq -> Less_equal
-        | Greater -> Greater
-        | Greater_eq -> Greater_equal
-        | Equal -> Equal
-        | Not_equal -> Not_equal
-        | And -> And
-        | Or -> Or
-        | Bit_and -> Bit_and
-        | Bit_or -> Bit_or
-        | Bit_xor -> Bit_xor
-        | Shl -> Shift_left
-        | Shr -> Shift_right
-      in
-      Binary (o, go a, go b)
+    | Binop (o, a, b) -> Binary (o, go a, go b)
     | Cond (c, a, b) -> Conditional (go c, go a, go b)
     | Convert (k, t, a) -> Integer_conversion (k, cpp_type t, go a)
     | Call (f, ts, args) -> Named_call (f, List.map cpp_type ts, List.map go args)

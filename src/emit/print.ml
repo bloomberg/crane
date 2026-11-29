@@ -52,43 +52,6 @@ let pp_capture : I.Expr.Written_capture.t -> _ = function
     let moves = List.map (fun x -> str ", " ++ Id.print x ++ str " = std::move(" ++ Id.print x ++ str ")") moved in
     str "[=" ++ (if this then str ", this" else mt ()) ++ seq copies ++ seq moves ++ str "]"
 
-(** The C++ source spelling of a binary operator. *)
-let spell_binop : I.Binary_operator.t -> _ = function
-  | Equal -> "=="
-  | Not_equal -> "!="
-  | And -> "&&"
-  | Or -> "||"
-  | Assign -> "="
-  | Add -> "+"
-  | Subtract -> "-"
-  | Multiply -> "*"
-  | Divide -> "/"
-  | Modulo -> "%"
-  | Less -> "<"
-  | Less_equal -> "<="
-  | Greater -> ">"
-  | Greater_equal -> ">="
-  | Bit_and -> "&"
-  | Bit_or -> "|"
-  | Bit_xor -> "^"
-  | Shift_left -> "<<"
-  | Shift_right -> ">>"
-
-(** How tightly a binary operator binds, as C++'s grammar says: higher
-    binds tighter. *)
-let binop_precedence : I.Binary_operator.t -> int = function
-  | Multiply | Divide | Modulo -> 13
-  | Add | Subtract -> 12
-  | Shift_left | Shift_right -> 11
-  | Less | Less_equal | Greater | Greater_equal -> 9
-  | Equal | Not_equal -> 8
-  | Bit_and -> 7
-  | Bit_xor -> 6
-  | Bit_or -> 5
-  | And -> 4
-  | Or -> 3
-  | Assign -> 2
-
 (** The operators of an operation mapping's structured body
     ({!Cpp_passes.Structured_operation}), which print their operands by
     precedence; the others keep the spelling they always had. *)
@@ -102,7 +65,7 @@ let structured_binop : I.Binary_operator.t -> bool = function
 let rec expr_precedence (e : expr) =
   match e with
   | Mapped_operation (_, e) -> expr_precedence e
-  | Binary (op, _, _) -> binop_precedence op
+  | Binary (op, _, _) -> I.Binary_operator.precedence op
   | Unary _ | Dereference _ -> 15
   | Literal (Int n) when n < 0 -> 15
   | Literal (Integer (I32, v)) when Z.sign v < 0 && not (Z.equal v (fst (I.Integer_type.range I32))) -> 15
@@ -1227,7 +1190,7 @@ and pp_cpp_expr ctx env args (t : expr) =
        -Wlogical-op-parentheses warnings.  A structured operator's operand
        is parenthesised by precedence, and so is any binary operand of a
        bitwise or shift operator, which clang warns about otherwise. *)
-    let p = binop_precedence op in
+    let p = I.Binary_operator.precedence op in
     let parenthesised child = str "(" ++ pp_cpp_expr ctx env args child ++ str ")" in
     let paren_child ~right (child : expr) =
       let q = expr_precedence child in
@@ -1246,7 +1209,7 @@ and pp_cpp_expr ctx env args (t : expr) =
     in
     paren_child ~right:false lhs
     ++ str " "
-    ++ str (spell_binop op)
+    ++ str (I.Binary_operator.spelling op)
     ++ str " "
     ++ paren_child ~right:true rhs
   | Conditional (cond, then_expr, else_expr) ->
