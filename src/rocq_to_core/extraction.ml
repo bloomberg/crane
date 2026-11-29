@@ -764,6 +764,98 @@ let arg_is_type env sg a =
     it is one {!Core.Type.Forall} can say. *)
 let binds_a_type env sg t = EConstr.isSort sg (whd_all env sg t)
 
+(** Whether the head of [t] is a type class, an inductive or a definitional
+    one: a dictionary's type. *)
+let class_head sg t =
+  match EConstr.kind sg (fst (EConstr.decompose_app sg t)) with
+  | Ind (i, _) -> Typeclasses.is_class (GlobRef.IndRef i)
+  | Const (c, _) -> Typeclasses.is_class (GlobRef.ConstRef c)
+  | _ -> false
+
+(** What an application of a type constant reduces to under [whd_all]. *)
+type type_constant_reduct =
+  | Itself  (** nothing: the constant is opaque, or its body is stuck before it computes *)
+  | Stuck of EConstr.t
+      (** a term stuck on an elimination -- a match, a fixpoint, a projection --
+          of what the application does not give, or on an existential *)
+  | Reduced of EConstr.t  (** a term computed past the constant *)
+
+(** The type constant [kn] applied to [args], reduced once. *)
+let type_constant_reduct env sg (kn, u) args =
+  match whd_all env sg (EConstr.applist (EConstr.mkConstU (kn, u), args)) with
+  | exception e when CErrors.noncritical e -> Itself
+  | reduced -> (
+    match EConstr.kind sg (fst (EConstr.decompose_app sg reduced)) with
+    | Const (kn', _) when Constant.CanOrd.equal kn kn' -> Itself
+    | Case _ | Fix _ | CoFix _ | Proj _ | Evar _ | Meta _ -> Stuck reduced
+    | _ -> Reduced reduced )
+
+(** Whether the body of the type constant [kn], under its parameters, is a
+    [match] on one of them that is a value: of an informative type that is no
+    class (a class's dictionary is how [Global.ref] reaches its carrier).  A
+    property of [kn] alone, answered once per extraction. *)
+let matches_on_value =
+  let memo = Base.State.cell Base.State.Extraction Cmap.empty in
+  fun env sg kn ->
+    let rec on_value env params c =
+      match EConstr.kind sg c with
+      | Lambda (x, t, d) -> on_value (push_rel_assum (x, t) env) (params + 1) d
+      | _ -> (
+        match EConstr.kind sg (whd_all env sg c) with
+        | Case (_, _, _, _, _, scrut, _) -> (
+          match EConstr.kind sg (whd_all env sg scrut) with
+          | Rel k when k <= params ->
+            let t = EConstr.Vars.lift k (Context.Rel.Declaration.get_type (EConstr.lookup_rel k env)) in
+            flag_of_type env sg t = (Info, Default) && not (class_head sg t || class_head sg (whd_all env sg t))
+          | _ -> false )
+        | _ -> false )
+    in
+    match Cmap.find_opt kn !memo with
+    | Some b -> b
+    | None ->
+      let b =
+        match (lookup_constant kn env).const_body with
+        | Def b -> ( try on_value env 0 (EConstr.of_constr b) with e when CErrors.noncritical e -> false )
+        | Undef _ | OpaqueDef _ | Primitive _ | Symbol _ -> false
+      in
+      memo := Cmap.add kn b !memo;
+      b
+
+(** The type constant [c] applied to [args], [reduct] reduced, where [c]'s body
+    matches on a value parameter and the application computes past it: [V 0] for
+    [V i := match i with 0 => list nat | _ => nat end] is [list nat].  Core
+    has no type indexed by a value, so the application kept whole would
+    stand for whatever [c]'s body erases to, unrelated to the [list nat] a
+    term at the type has.  One whose reduction is stuck on the value -- [V
+    n] at a variable [n] -- is kept. *)
+let value_indexed_reduct env sg kn args reduct =
+  if lang () != Cpp || args = [] || Base.Table.is_custom (GlobRef.ConstRef kn) || not (matches_on_value env sg kn)
+  then None
+  else match Lazy.force reduct with Reduced t -> Some t | Itself | Stuck _ -> None
+
+(** The type constant [c] applied to [args], unfolded, where it stands for a
+    monad Crane runs sequentially.  Such a monad's value is the running of
+    its effects, spelled as what it yields, so an alias of one has no C++
+    spelling of its own: every reader of the type -- whether a declaration
+    is run when performed, whether a call returns [void], how the monad is
+    erased -- must see the monad itself, as it does where the source writes
+    it.  A reified monad is a tree, a value C++ spells; its alias is kept. *)
+let sequential_monad_alias sg kn reduct =
+  if lang () != Cpp || Base.Table.is_monad (GlobRef.ConstRef kn) then None
+  else
+    match Lazy.force reduct with
+    | Itself | Stuck _ -> None
+    | Reduced unfolded -> (
+      let head =
+        match EConstr.kind sg (fst (EConstr.decompose_app sg unfolded)) with
+        | Ind (ind, _) -> Some (GlobRef.IndRef ind)
+        | Const (kn', _) -> Some (GlobRef.ConstRef kn')
+        | _ -> None
+      in
+      match head with
+      | Some m when Base.Table.is_monad m && not (Base.Table.is_monad_reified m) -> Some unfolded
+      | Some _ | None -> None )
+
 (** How {!extract_type} reads a quantifier inside a type, one that numbers
     no scheme variable.  At [j > 0], where the spine numbers a declaration's
     scheme variables, the reading is its parameters' ({!parameter_type}), and
@@ -982,31 +1074,18 @@ and extract_spine ~quantifiers env sg db j c args =
             | _ -> () )
           | [] -> ()
       in
+      let reduct = lazy (type_constant_reduct env sg (kn, u) args) in
       if lang () == Cpp && args <> [] && Base.Table.is_promoted_type_var r then
-        let full = EConstr.applist (EConstr.mkConstU (kn, u), args) in
-        let reduced =
-          try whd_all env sg full
-          with e when CErrors.noncritical e -> full
-        in
-        let is_stuck =
-          match EConstr.kind sg reduced with
-          | Const (kn', _) -> Constant.CanOrd.equal kn kn'
-          | App (f, _) -> (
-            match EConstr.kind sg f with
-            | Const (kn', _) -> Constant.CanOrd.equal kn kn'
-            | _ -> false )
-          | Case _ -> true
-          | _ -> false
-        in
-        if is_stuck then
+        match Lazy.force reduct with
+        | Itself -> extract_type_app env sg db (r, type_sign env sg typ) args
+        | Stuck t when (match EConstr.kind sg t with Case _ -> true | _ -> false) ->
           extract_type_app env sg db (r, type_sign env sg typ) args
-        else
-          extract_type ~quantifiers:inner env sg db 0 reduced []
+        | Stuck t | Reduced t -> extract_type ~quantifiers:inner env sg db 0 t []
       else (
-        match value_indexed_reduct env sg (kn, u) args with
+        match value_indexed_reduct env sg kn args reduct with
         | Some reduced -> extract_type ~quantifiers:inner env sg db 0 reduced []
         | None -> (
-          match sequential_monad_alias env sg (kn, u) args with
+          match sequential_monad_alias sg kn reduct with
           | Some monad -> extract_type ~quantifiers:inner env sg db 0 monad []
           | None -> extract_type_app env sg db (r, type_sign env sg typ) args ) )
     | Info, Default ->
@@ -1054,79 +1133,6 @@ and extract_spine ~quantifiers env sg db j c args =
     type scheme represented by the signature [s], and is completely applied:
     [List.length args = List.length s]} *)
 
-(** The type constant [c] applied to [args], reduced, where [c]'s body
-    matches on a value parameter and the application computes past it: [V 0] for
-    [V i := match i with 0 => list nat | _ => nat end] is [list nat].  Core
-    has no type indexed by a value, so the application kept whole would
-    stand for whatever [c]'s body erases to, unrelated to the [list nat] a
-    term at the type has.  One whose reduction is stuck on the value -- [V
-    n] at a variable [n] -- is kept. *)
-and value_indexed_reduct env sg (kn, u) args =
-  (* Whether [c]'s body, under its parameters, is a [match] on one of them
-     that is a value: of an informative type that is no class (a class's
-     dictionary is how [Global.ref] reaches its carrier). *)
-  let rec matches_on_value env params c =
-    match EConstr.kind sg c with
-    | Lambda (x, t, d) -> matches_on_value (push_rel_assum (x, t) env) (params + 1) d
-    | _ -> (
-      match EConstr.kind sg (whd_all env sg c) with
-      | Case (_, _, _, _, _, scrut, _) -> (
-        match EConstr.kind sg (whd_all env sg scrut) with
-        | Rel k when k <= params ->
-          let t = EConstr.Vars.lift k (Context.Rel.Declaration.get_type (EConstr.lookup_rel k env)) in
-          let is_class t =
-            match EConstr.kind sg (fst (EConstr.decompose_app sg t)) with
-            | Ind (i, _) -> Typeclasses.is_class (GlobRef.IndRef i)
-            | Const (c, _) -> Typeclasses.is_class (GlobRef.ConstRef c)
-            | _ -> false
-          in
-          flag_of_type env sg t = (Info, Default) && not (is_class t || is_class (whd_all env sg t))
-        | _ -> false )
-      | _ -> false )
-  in
-  let body () =
-    match (lookup_constant kn env).const_body with
-    | Def b -> Some (get_body b)
-    | Undef _ | OpaqueDef _ | Primitive _ | Symbol _ -> None
-  in
-  if lang () != Cpp || args = [] || Base.Table.is_custom (GlobRef.ConstRef kn) then None
-  else
-    match body () with
-    | Some b when (try matches_on_value env 0 b with e when CErrors.noncritical e -> false) -> (
-      let full = EConstr.applist (EConstr.mkConstU (kn, u), args) in
-      match whd_all env sg full with
-      | exception e when CErrors.noncritical e -> None
-      | reduced -> (
-        match EConstr.kind sg (fst (EConstr.decompose_app sg reduced)) with
-        | Const (kn', _) when Constant.CanOrd.equal kn kn' -> None
-        | Case _ | Fix _ | CoFix _ | Proj _ | Evar _ | Meta _ -> None
-        | _ -> Some reduced ) )
-    | _ -> None
-
-(** The type constant [c] applied to [args], unfolded, where it stands for a
-    monad Crane runs sequentially.  Such a monad's value is the running of
-    its effects, spelled as what it yields, so an alias of one has no C++
-    spelling of its own: every reader of the type -- whether a declaration
-    is run when performed, whether a call returns [void], how the monad is
-    erased -- must see the monad itself, as it does where the source writes
-    it.  A reified monad is a tree, a value C++ spells; its alias is kept. *)
-and sequential_monad_alias env sg (kn, u) args =
-  if lang () != Cpp || Base.Table.is_monad (GlobRef.ConstRef kn) then None
-  else
-    let full = EConstr.applist (EConstr.mkConstU (kn, u), args) in
-    match whd_all env sg full with
-    | exception e when CErrors.noncritical e -> None
-    | unfolded -> (
-      let head =
-        match EConstr.kind sg (fst (EConstr.decompose_app sg unfolded)) with
-        | Ind (ind, _) -> Some (GlobRef.IndRef ind)
-        | Const (kn', _) when not (Constant.CanOrd.equal kn kn') -> Some (GlobRef.ConstRef kn')
-        | _ -> None
-      in
-      match head with
-      | Some m when Base.Table.is_monad m && not (Base.Table.is_monad_reified m) -> Some unfolded
-      | Some _ | None -> None )
-
 (** The type of a declaration's parameter, [t], read with its quantifiers
     where [quantifiers] keeps them: a natural transformation [h : E ~> M] is the
     {!Core.Type.Forall} its abbreviation unfolds to, the quantifier being
@@ -1134,12 +1140,7 @@ and sequential_monad_alias env sg (kn, u) args =
 and parameter_type ~quantifiers env sg db t =
   (* A class is not unfolded: a definitional one (a singleton class) is
      its method's type, but a parameter of it is a dictionary. *)
-  let is_class =
-    match EConstr.kind sg (fst (EConstr.decompose_app sg (whd_betaiotazeta env sg t))) with
-    | Const (kn, _) -> Typeclasses.is_class (GlobRef.ConstRef kn)
-    | Ind (ind, _) -> Typeclasses.is_class (GlobRef.IndRef ind)
-    | _ -> false
-  in
+  let is_class = class_head sg (whd_betaiotazeta env sg t) in
   if quantifiers = Erased || is_class then extract_type ~quantifiers:Erased env sg db 0 t []
   else
   let t =
@@ -1870,13 +1871,7 @@ and record_constant_type env sg kn opt_typ =
         in
         (* An instance's class ([Cat_IFun : Cat IFun]) is a dictionary
            whatever its definition quantifies. *)
-        let of_class =
-          let head = fst (EConstr.decompose_app sg (snd (EConstr.decompose_prod sg typ))) in
-          match EConstr.kind sg head with
-          | Const (c, _) -> Typeclasses.is_class (GlobRef.ConstRef c)
-          | Ind (ind, _) -> Typeclasses.is_class (GlobRef.IndRef ind)
-          | _ -> false
-        in
+        let of_class = class_head sg (snd (EConstr.decompose_prod sg typ)) in
         if variables spine' > variables (snd folded) && not (of_class || applies_family) then unfolded
         else (fst folded, spine')
     in
@@ -2589,13 +2584,8 @@ and family_at_index env sg db kn args p a =
   (* A dictionary's type is no statement about values: [Event T V -< E]
      names the family itself, where the instance is resolved. *)
   let is_class env t =
-    let class_head t =
-      match EConstr.kind sg (fst (EConstr.decompose_app sg (snd (EConstr.decompose_prod sg t)))) with
-      | Ind (i, _) -> Typeclasses.is_class (GlobRef.IndRef i)
-      | Const (c, _) -> Typeclasses.is_class (GlobRef.ConstRef c)
-      | _ -> false
-    in
-    class_head t || class_head (whd_all env sg t)
+    let of_class t = class_head sg (snd (EConstr.decompose_prod sg t)) in
+    of_class t || of_class (whd_all env sg t)
   in
   let observe env d = if not (is_class env d) then collect d in
   let rec rest env t =
@@ -2605,20 +2595,21 @@ and family_at_index env sg db kn args p a =
       rest (push_rel_assum (x, d) env) c
     | _ -> collect t
   in
-  let rec walk env i t =
-    match EConstr.kind sg (whd_all env sg t) with
-    | Prod (_, d, c) when i < List.length args ->
+  (* [args] from the [i]th on, against the type [t] the callee has there. *)
+  let rec walk env i args t =
+    match (EConstr.kind sg (whd_all env sg t), args) with
+    | Prod (_, d, c), a :: args ->
       if i > p then observe env d;
-      let x = if i = p then EConstr.mkVar marker else List.nth args i in
+      let x = if i = p then EConstr.mkVar marker else a in
       let env =
         if i = p then EConstr.push_named (Context.Named.Declaration.LocalAssum (Context.make_annot marker EConstr.ERelevance.relevant, d)) env
         else env
       in
-      walk env (i + 1) (EConstr.Vars.subst1 x c)
+      walk env (i + 1) args (EConstr.Vars.subst1 x c)
     | _ -> if i > p then rest env t
   in
   try
-    walk env 0 (EConstr.of_constr (lookup_constant kn env).const_type);
+    walk env 0 args (EConstr.of_constr (lookup_constant kn env).const_type);
     let at ts =
       if not (List.for_all (EConstr.Vars.closed0 sg) ts) then None
       else
@@ -2630,7 +2621,7 @@ and family_at_index env sg db kn args p a =
     in
     match List.map at !found with
     | _ when !unapplied -> None
-    | Some t :: rest when List.for_all (function Some t' -> t' = t | None -> false) rest -> Some t
+    | Some t :: rest when List.for_all (function Some t' -> eq_core_type t' t | None -> false) rest -> Some t
     | _ -> None
   with e when CErrors.noncritical e -> None
 
@@ -3904,11 +3895,7 @@ let extract_constant access env kn cb =
       List.fold_left
         (fun (ords, k, env) (x, t) ->
           let is_class =
-            ( match EConstr.kind sg (fst (EConstr.decompose_app sg t)) with
-            | Const (c, _) -> Typeclasses.is_class (GlobRef.ConstRef c)
-            | Ind (i, _) -> Typeclasses.is_class (GlobRef.IndRef i)
-            | _ -> false )
-            && (try is_default env sg t with e when best_effort_failure e -> false)
+            class_head sg t && (try is_default env sg t with e when best_effort_failure e -> false)
           in
           ( ords @ [(if is_class then Some k else None)],
             (if is_class then k + 1 else k),
