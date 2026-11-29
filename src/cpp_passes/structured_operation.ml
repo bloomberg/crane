@@ -38,9 +38,6 @@ let lower r ~(instantiate : expr -> expr) ~(types : ty list) ~(yields : ty optio
   in
   let body = T.fold ~fail ~arg_type ~arg_literal body in
   let rec cpp_type : T.ty -> ty = function
-    | Int t -> External (Cpp_ir.Integer_type.spelling t, [])
-    | Bool -> External ("bool", [])
-    | Float64 -> External ("double", [])
     | Result -> (
       match yields with
       | Some t -> t

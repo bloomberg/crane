@@ -21,9 +21,6 @@
 open Mapping_descriptor
 
 type ty =
-  | Int of Cpp_ir.Integer_type.t
-  | Bool
-  | Float64
   | Result  (** the type the use yields *)
   | Plan of Mapping_plan.type_expr  (** [Parameter i] is the call's type argument [i] *)
 

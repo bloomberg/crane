@@ -204,7 +204,7 @@ let compile g =
   in
   (* The integer type of a value of type [t], where its mapped type's
      canonical type is written [Int t]. *)
-  let integer_of t = Option.bind (mapped_head t) (fun g -> (Mapping_plan.find g).integer) in
+  let integer_of t = Option.bind (mapped_head t) (fun g -> Mapping_plan.integer (Mapping_plan.find g)) in
   let in_place use t =
     match mapped_head t with
     | Some _ when Option.has_some (view_of use t) -> false
@@ -350,7 +350,7 @@ let compile g =
     | Pointer t -> Pointer (plan_type t)
     | Const t -> Const (plan_type t)
     | Unsafe_verbatim s -> Verbatim s
-    | Int t -> Name (Cpp_ir.Integer_type.spelling t)
+    | Int t -> Int t
     | Bool -> Name "bool"
     | Float64 -> Name "double"
     | Result_type -> fail (Pp.strbrk "operation_cpp names ResultType inside another type, which is not supported yet.")
@@ -360,9 +360,6 @@ let compile g =
       fail (Pp.strbrk "operation_cpp names a SourceType, which is not supported in an operation's body; use StoredComponent.")
   in
   let term_type : Cpp.type_expr -> Mapping_term.ty = function
-    | Int t -> Int t
-    | Bool -> Bool
-    | Float64 -> Float64
     | Result_type -> Result
     | t -> Plan (plan_type t)
   in

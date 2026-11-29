@@ -7,7 +7,7 @@ open Mapping_descriptor
 module It = Cpp_ir.Integer_type
 module Op = Cpp_ir.Binary_operator
 
-type ty = Int of It.t | Bool | Float64 | Result | Plan of Mapping_plan.type_expr
+type ty = Result | Plan of Mapping_plan.type_expr
 
 type t =
   | Arg of int
@@ -55,7 +55,7 @@ let rec type_of ~(arg_type : int -> It.t option) (e : t) : It.t option =
     match (ty a, ty b) with Some a, Some b -> common (promote a) (promote b) | _ -> None )
   | Binop ((Shift_left | Shift_right), a, _) -> Option.map promote (ty a)
   | Cond (_, a, b) -> ( match (ty a, ty b) with Some a, Some b when a = b -> Some a | _ -> None )
-  | Convert (_, Int t, _) -> Some t
+  | Convert (_, Plan (Int t), _) -> Some t
   | _ -> None
 
 (* {1 Resolution} *)
@@ -116,8 +116,8 @@ let resolve ~fail ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t =
           match (ta, It.signed ta) with
           | (U32 | U64 | Size), _ -> Binop (plain, a, b)
           | _, Some _ ->
-            let u = Int (unsigned_of ta) in
-            Convert (Wrap, Int ta, Binop (plain, Convert (Wrap, u, a), Convert (Wrap, u, b)))
+            let u = Plan (Int (unsigned_of ta)) in
+            Convert (Wrap, Plan (Int ta), Binop (plain, Convert (Wrap, u, a), Convert (Wrap, u, b)))
           | _, None -> failf "operation_cpp wraps an operation on char, whose signedness is the platform's." )
         | _ ->
           failf
@@ -137,10 +137,10 @@ let resolve ~fail ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t =
     | Convert (k, target, e) ->
       let t =
         match (k, target) with
-        | (Exact | Wrap | Saturate), Int t -> Int t
+        | (Exact | Wrap | Saturate), Int t -> Plan (Int t)
         | (Exact | Wrap | Saturate), Result_type -> (
           match result_type with
-          | Some t -> Int t
+          | Some t -> Plan (Int t)
           (* Not known to be an integer type: converted as written, never
              folded. *)
           | None -> Result )
@@ -184,14 +184,14 @@ let rec fold ~fail ~arg_type ?(arg_literal = fun _ -> None) (e : t) : t =
        operand's type, under another conversion, converts nothing. *)
     let rec strip (inner : t) =
       match inner with
-      | Convert (Exact, Int b, e') -> (
+      | Convert (Exact, Plan (Int b), e') -> (
         match type_of ~arg_type e' with Some te when It.includes b te -> strip e' | _ -> inner )
       | _ -> inner
     in
     let inner = match k with To_enum -> inner | _ -> strip inner in
     match (target, literal inner) with
     (* R1: a literal converted is a literal of the target type. *)
-    | Int t', Some (_, v) -> (
+    | Plan (Int t'), Some (_, v) -> (
       match k with
       | Exact ->
         if It.fits t' v then Lit (t', v)
@@ -202,7 +202,7 @@ let rec fold ~fail ~arg_type ?(arg_literal = fun _ -> None) (e : t) : t =
       | Saturate -> Lit (t', It.saturate t' v)
       | To_enum -> Convert (k, target, inner) )
     (* R2: a conversion to the type its operand has is its operand. *)
-    | Int t', None when k <> To_enum && type_of ~arg_type inner = Some t' -> inner
+    | Plan (Int t'), None when k <> To_enum && type_of ~arg_type inner = Some t' -> inner
     | _ -> Convert (k, target, inner) )
   | Arg _ | Lit _ | Bool_lit _ | String_lit _ | Verbatim _ | Enum_value _ -> e
   | Unop (o, a) -> Unop (o, fold a)
@@ -241,9 +241,6 @@ let splices e i =
 (* {1 Text} *)
 
 let type_text = function
-  | Int t -> It.spelling t
-  | Bool -> "bool"
-  | Float64 -> "double"
   | Result -> "%ret"
   | Plan e -> Mapping_plan.text_of_type_expr e
 

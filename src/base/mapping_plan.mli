@@ -22,6 +22,7 @@ open Mapping_descriptor
 
 type type_expr =
   | Name of string
+  | Int of Cpp_ir.Integer_type.t  (** [Int t]: the fixed-width integer type [t] *)
   | Apply of string * argument list
   | Parameter of int  (** the head's type argument [i], from 0, counting type parameters only *)
   | Pointer of type_expr
@@ -95,9 +96,6 @@ type t = {
           one ([itree E R] mapped to [R]): a reader looking for a mapped type
           looks through it *)
   type_arity : int;  (** how many type arguments a use of the head takes *)
-  integer : Cpp_ir.Integer_type.t option;
-      (** the canonical type, where it is written [Int t]: an operation's
-          structured body knows an argument of the type is a [t] *)
   components : (string * int) list;
       (** name, and the position of its parameter among the type arguments
           of a use (an instance or a value parameter takes none) *)
@@ -192,6 +190,10 @@ val constructor_templates : Names.inductive -> string list
     user error for an abstract type, a constructor without a view, or a
     [ReadViewProjection]. *)
 val match_template : Names.inductive -> string
+
+(** The canonical type of [p], where it is written [Int t]: an operation's
+    structured body knows an argument of the type is a [t]. *)
+val integer : t -> Cpp_ir.Integer_type.t option
 
 (** Whether copying a value of [p] is cheap, [argument i] saying whether
     copying its type argument [i] is: [BitCopy] is, [CopyComponents] is when

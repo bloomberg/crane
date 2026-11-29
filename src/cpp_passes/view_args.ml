@@ -222,7 +222,7 @@ let read_back (p : Plan.t) (e : expr) : ty list =
            args)
     | Pointer t -> List.map (fun (i, path) -> (i, `Pointee :: path)) (paths t)
     | Const t -> paths t
-    | Name _ | Verbatim _ -> []
+    | Name _ | Int _ | Verbatim _ -> []
   in
   let found = paths p.canonical in
   let n = List.fold_left (fun n (i, _) -> max n (i + 1)) 0 found in
@@ -247,7 +247,7 @@ let literal_view t (e : expr) : expr option =
   | Literal (String s) when target_kind t = Plan.Read_view -> (
     let rec closed : Plan.type_expr -> bool = function
       | Parameter _ | Boxed _ -> false
-      | Name _ | Verbatim _ -> true
+      | Name _ | Int _ | Verbatim _ -> true
       | Pointer t | Const t -> closed t
       | Apply (_, args) -> List.for_all (function Plan.Type t -> closed t | Plan.Value _ -> true) args
     in

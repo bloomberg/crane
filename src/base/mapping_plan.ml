@@ -8,6 +8,7 @@ open Mapping_descriptor
 
 type type_expr =
   | Name of string
+  | Int of Cpp_ir.Integer_type.t
   | Apply of string * argument list
   | Parameter of int
   | Pointer of type_expr
@@ -58,7 +59,6 @@ type t = {
   canonical : type_expr;
   transparent : int option;
   type_arity : int;
-  integer : Cpp_ir.Integer_type.t option;
   components : (string * int) list;
   component_binders : (string * int) list;
   copy : copy_model;
@@ -235,6 +235,7 @@ let compile_template ?(renamed = []) ?(boxed = fun _ -> false) ~fail ~stored tex
 (* A type of the plan in the legacy type-template vocabulary. *)
 let rec text_of_type_expr = function
   | Name s | Verbatim s -> s
+  | Int t -> Cpp_ir.Integer_type.spelling t
   | Apply (s, args) ->
     s ^ "<" ^ String.concat ", " (List.map (function Type t -> text_of_type_expr t | Value v -> v) args) ^ ">"
   | Parameter i -> Printf.sprintf "%%t%d" i
@@ -297,7 +298,7 @@ let compile env (r : Mapping_discovery.resolved_type_mapping) head ids kinds =
     | Cpp.Pointer t -> Pointer (type_expr t)
     | Cpp.Const t -> Const (type_expr t)
     | Cpp.Unsafe_verbatim s -> Verbatim s
-    | Cpp.Int t -> Name (Cpp_ir.Integer_type.spelling t)
+    | Cpp.Int t -> Int t
     | Cpp.Bool -> Name "bool"
     | Cpp.Float64 -> Name "double"
     | Cpp.Result_type -> fail (Pp.strbrk "names ResultType, which only an operation's body can name.")
@@ -428,7 +429,6 @@ let compile env (r : Mapping_discovery.resolved_type_mapping) head ids kinds =
     canonical = type_expr m.type_cpp;
     type_arity = List.length (List.filter Fun.id kinds);
     transparent = (match m.type_cpp with Cpp.Source_type t -> parameter_of_type ids t | _ -> None);
-    integer = (match m.type_cpp with Cpp.Int t -> Some t | _ -> None);
     components = List.map (fun (x, i) -> (x, position i)) components;
     component_binders = components;
     copy = m.type_copy;
@@ -463,7 +463,10 @@ let compiled () = GlobRef.Map.fold (fun _ p acc -> p :: acc) !plans []
 let duplicates_name s =
   GlobRef.Map.exists
     (fun _ p ->
-      (match p.canonical with Name n | Apply (n, _) | Verbatim n -> String.equal n s | _ -> false)
+      (match p.canonical with
+      | Name n | Apply (n, _) | Verbatim n -> String.equal n s
+      | Int t -> String.equal (Cpp_ir.Integer_type.spelling t) s
+      | Parameter _ | Pointer _ | Const _ | Boxed _ -> false)
       && match p.copy with Bit_copy | Copy_components _ -> false | Retain_identity | Duplicate_value | Unknown_copy -> true)
     !plans
 
@@ -504,6 +507,7 @@ let instantiate (type p) ?(boxed = fun _ -> false) (e : type_expr) (tys : p Cpp_
   let rec go : type_expr -> p Cpp_ir.Type.t = function
     | Boxed (i, w) -> if boxed i then go w else go (Parameter i)
     | Name s -> External (s, [])
+    | Int t -> External (Cpp_ir.Integer_type.spelling t, [])
     | Apply (s, args) -> External (s, List.map (function Type t -> go t | Value v -> Cpp_ir.Type.External (v, [])) args)
     | Parameter i -> ( match List.nth_opt tys i with Some t -> t | None -> Any )
     | Pointer t -> Pointer (go t)
@@ -519,9 +523,11 @@ let boxing plan =
     | Boxed (i, w) -> Some (i, w)
     | Apply (_, args) -> List.find_map (function Type t -> find t | Value _ -> None) args
     | Pointer t | Const t -> find t
-    | Name _ | Parameter _ | Verbatim _ -> None
+    | Name _ | Int _ | Parameter _ | Verbatim _ -> None
   in
   find plan.canonical
+
+let integer plan = match plan.canonical with Int t -> Some t | _ -> None
 
 let wrapper_text plan =
   Option.map
@@ -555,6 +561,7 @@ let match_instance (type p) (e : type_expr) (ty : p Cpp_ir.Type.t) : (int * p Cp
     | Parameter i, t -> Some ((i, t) :: acc)
     | Boxed (i, w), t -> ( match go w t acc with Some acc -> Some acc | None -> Some ((i, t) :: acc) )
     | Name s, External (s', []) | Verbatim s, External (s', []) when s = s' -> Some acc
+    | Int i, External (s', []) when Cpp_ir.Integer_type.spelling i = s' -> Some acc
     | Apply (s, args), External (s', ts) when s = s' && List.length args = List.length ts ->
       List.fold_left2
         (fun acc a t ->

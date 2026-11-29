@@ -20,7 +20,7 @@ let max_u64 = z "18446744073709551615"
 let fold ?(arg_type = fun _ -> None) ?arg_literal e = fold ~fail ~arg_type ?arg_literal e
 let fails e = match fold e with _ -> false | exception Failed -> true
 let lit t v = Lit (t, z v)
-let conv k t e = Convert (k, Int t, e)
+let conv k t e = Convert (k, Plan (Int t), e)
 
 let () =
   (* R1, Wrap: modulo two to the width, into the target's range. *)
@@ -77,7 +77,7 @@ let () =
   check "uint32" (It.spell_literal U32 (z "1") = "1u");
   (* The text the legacy readers see. *)
   check "text"
-    (text (Cond (Binop (Less, Arg 0, Arg 1), Convert (Exact, Int Size, Arg 0), lit I32 "0"))
+    (text (Cond (Binop (Less, Arg 0, Arg 1), Convert (Exact, Plan (Int Size), Arg 0), lit I32 "0"))
      = "((%a0 < %a1) ? static_cast<std::size_t>(%a0) : 0)");
   check "a member of an argument" (text (Member (Arg 0, "first")) = "%a0.first")
 ;;
