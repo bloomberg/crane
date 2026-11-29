@@ -673,7 +673,7 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
           match Option.map strip_cpp_ref_const expected_ty with
           | Some (Function (_, cod))
             when cod <> Void && (not (Cpp_ir.Types.prints_as_any cod))
-                 && Types.names_only_scoped_tvars cx cod ->
+                 && Types.scope_writes cx cod ->
             Some cod
           | _ -> None )
         | _ -> None
@@ -1047,7 +1047,7 @@ let gen_type_lambda cx (slot : Slot.slot) env ~(quantifier : Core.Quantifier.fro
       when List.length dom = List.length l.params
            && cod <> Void
            && (not (Cpp_ir.Types.exists (function Function _ | Any | Erased _ -> true | t -> Cpp_ir.Types.prints_as_any t) cod))
-           && Types.names_only_scoped_tvars cx cod ->
+           && Types.scope_writes cx cod ->
       Some cod
     | _ -> l.return_type
   in

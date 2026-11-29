@@ -343,6 +343,12 @@ let lambda_param_cpp_type cx env ~ns ~tvars ~rank2_carrier ~reified ~n_params ~b
            && Option.has_some slot_param_cpp_ty ->
       Ownership.wrap_param_by_ownership cx ~is_owned:owned
         (Option.get slot_param_cpp_ty)
+    (* With no slot to spell it either -- a type abstraction's parameter is
+       read off the quantifier, whose [state] is the callee's instance's
+       field ([fused_intrinsic] passing [memM_interp] to [handle_intrinsic])
+       -- the parameter deduces, as an eta-expansion's does
+       ({!Application}). *)
+    | None when Types.mentions_unresolved_promoted cx bare_cpp_ty -> lent Auto
     | None
       when rank2_carrier <> None
            && has_tany_in_type bare_cpp_ty

@@ -98,6 +98,11 @@ let mentions_unresolved_promoted cx (ty : Cpp_ir.Lowered.Type.t) =
       | _ -> false )
     ty
 
+(** Whether this scope can write [ty] as it is: every type variable it names
+    is declared here ({!names_only_scoped_tvars}) and every class field it
+    names is resolved here ({!mentions_unresolved_promoted}). *)
+let scope_writes cx ty = names_only_scoped_tvars cx ty && not (mentions_unresolved_promoted cx ty)
+
 (** How a term argument of a custom type is generated: by {!gen_expr_typed}, which
     fills this in once it is defined.  The one place type conversion calls
     back into expression generation -- a mapped type applied to a term, as a
