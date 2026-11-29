@@ -58,7 +58,7 @@ let aliases_in cx =
 (** No aliases followed: the types as written. *)
 let as_written =
   { unfold = strip_cpp_ref_const;
-    boxed_source = is_boxed_type;
+    boxed_source = Cpp_ir.Types.is_box;
     spells_as_any = Cpp_ir.Types.prints_as_any }
 
 (** Whether [t] holds a type resolution has still to decide: an opaque one
@@ -200,13 +200,7 @@ let decide_with al (from : Cpp_ir.Lowered.Value_type.t) (into : Cpp_ir.Lowered.S
     let written = strip_cpp_ref_const into in
     let into = normal al into in
     let source = match from with Typed t -> Some (normal al t) | _ -> None in
-    let classified =
-      match source with
-      | None -> `Unknown
-      | Some f when al.boxed_source f -> `Boxed
-      | Some f when Cpp_ir.Types.prints_as_any f -> `Opaque
-      | Some f -> `Concrete f
-    in
+    let classified = Erasure.classify_with ~boxed_source:al.boxed_source source in
     (* Erased on both sides, a domain needs no adapter between them. *)
     let same_domain =
       match (callable from, Cpp_ir.Arrows.of_type into) with
@@ -222,14 +216,14 @@ let decide_with al (from : Cpp_ir.Lowered.Value_type.t) (into : Cpp_ir.Lowered.S
     | _, `Boxed when al.spells_as_any written -> None
     (* A type an alias resolves to a box is a box only by that alias; one
        the slot leaves undecided is not read out of it. *)
-    | Some t, `Boxed when undecided && not (is_boxed_type t) -> None
+    | Some t, `Boxed when undecided && not (Cpp_ir.Types.is_box t) -> None
     | _, `Boxed -> (
       match Cpp_passes.Erasure.erased_list_shape into with
       | Some (g, shape) when Base.Table.is_custom g -> Some (Unbox (To shape))
       | Some (_, shape) -> Some (Unbox (List (into, shape)))
       | None -> Some (Unbox (To into)) )
     | _, `Opaque -> None
-    | _ when is_boxed_type into || ((not undecided) && al.spells_as_any written) -> Some (Box (if function_value then Some Boxed_whole else None))
+    | _ when Cpp_ir.Types.is_box into || ((not undecided) && al.spells_as_any written) -> Some (Box (if function_value then Some Boxed_whole else None))
     | _ when function_value && erased_domain_fun_ty into -> (
       match into with Function (_, cod) -> Some (Erase (At_signature cod)) | _ -> None )
     | _ -> (
@@ -472,7 +466,7 @@ let eta_short_plan ?(expected_ty : Cpp_ir.Lowered.Type.t option) ~core_arity ~re
 
     It first classifies the source side as boxed, opaque, concrete or unknown,
     and then reads the answer off that.  The classification rests on
-    {!Base.Type_util.is_boxed_type}, not on {!Cpp_ir.Types.prints_as_any}:
+    {!Cpp_ir.Types.is_box}, not on {!Cpp_ir.Types.prints_as_any}:
     an opaque type also prints as [std::any], but it is an admission that
     the representation is unknown, and nothing may be boxed or cast on the
     strength of it.  A boundary with an opaque type on either side is therefore
@@ -525,7 +519,7 @@ let rec ue_plan cx ~term ~(from : Cpp_ir.Lowered.Type.t option) ~(into : Cpp_ir.
         | `Concrete _ -> false
         | `Unknown -> ( match term with Some t -> Erasure.core_expr_is_function_value cx t | None -> false )
       in
-      if is_boxed_type into then Some (Box_value (Any, is_function_value))
+      if Cpp_ir.Types.is_box into then Some (Box_value (Any, is_function_value))
       else
         match into with
         (* A slot that erased its domain -- a record field whose Rocq type is

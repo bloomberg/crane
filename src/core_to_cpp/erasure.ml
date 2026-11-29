@@ -340,14 +340,14 @@ let core_expr_is_function_value cx ?(var = fun i occ -> (Binders.read_is_boxed c
     physically inside a [std::any], and so may be read back out with an
     [any_cast].
 
-    {!Base.Type_util.is_boxed_type} answers this structurally, which misses a
+    {!Cpp_ir.Types.is_box} answers this structurally, which misses a
     named alias for the box: a [Type]-valued definition is emitted as
     [using sel = std::any], and only following the alias chain reveals that a
     parameter of type [sel] is a box.  An opaque type is deliberately
     excluded -- it prints as [std::any] without promising one, so nothing may
     be cast out of it. *)
 let is_boxed_source cx (t : Cpp_ir.Lowered.Type.t) =
-  is_boxed_type t
+  Cpp_ir.Types.is_box t
   ||
   match t with
   | Obligation Opaque_type -> false
@@ -372,15 +372,19 @@ let is_boxed_source cx (t : Cpp_ir.Lowered.Type.t) =
       cast on the strength of it.
     - [`Concrete t] -- an ordinary type.
 
-    Prefer this to assembling an answer out of {!Base.Type_util.prints_as_any},
-    {!Base.Type_util.is_boxed_type} and {!Types.resolves_to_any_type} at each site:
+    Prefer this to assembling an answer out of {!Cpp_ir.Types.prints_as_any},
+    {!Cpp_ir.Types.is_box} and {!Types.resolves_to_any_type} at each site:
     those sit at different layers (see [type_util.mli]) and a site that
-    picks the wrong one silently gets [false]. *)
-let classify_erasure cx : Cpp_ir.Lowered.Type.t option -> _ = function
+    picks the wrong one silently gets [false].  [classify_with ~boxed_source]
+    is the classification with [boxed_source] saying which types are a box,
+    for a caller that follows no alias. *)
+let classify_with ~boxed_source : Cpp_ir.Lowered.Type.t option -> _ = function
   | None -> `Unknown
-  | Some f when is_boxed_source cx f -> `Boxed
+  | Some f when boxed_source f -> `Boxed
   | Some f when Cpp_ir.Types.prints_as_any f -> `Opaque
   | Some f -> `Concrete f
+
+let classify_erasure cx = classify_with ~boxed_source:(is_boxed_source cx)
 
 (** [spells_as_any t] -- whether [t] is written [std::any] in the
     generated code, following the alias chains that

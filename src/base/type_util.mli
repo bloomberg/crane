@@ -21,14 +21,14 @@
     picking the wrong one silently yields [false] rather than an error.  They
     sit at three layers, and the layer is the thing to choose by:
 
-    - {b Structural} (this module): [prints_as_any], {!is_boxed_type},
+    - {b Structural} (this module): [Cpp_ir.Types.prints_as_any] and [Cpp_ir.Types.is_box],
       {!is_cpp_dummy_type}, {!has_tany_in_type}, {!has_erased_type_in_type}.
       These look only at the type node in front of them.  They cannot see
       through a [using] alias, so a caller holding a type that {e might} be
       an alias must run [Core_to_cpp.Types.unfold_cpp_typedef] first.  Note
       also that a [Core.Type.Erased] converts to a CppIR [Erased] marker, not
       to [Any]: {!has_tany_in_type} misses it and {!has_erased_type_in_type}
-      does not.  ([prints_as_any] is [Cpp_ir.Types.prints_as_any].)
+      does not.
     - {b Environment-aware} ({!Core_to_cpp.Types}): [resolves_to_any_type],
       [spells_as_any], [is_boxed_source], and above all [classify_erasure],
       which is the one to reach for when the question is whether a {e value}
@@ -349,12 +349,6 @@ val partially_erased_fun_ty : Cpp_ir.Lowered.Type.t -> bool
     {!partially_erased_fun_ty}, and independent of {!is_fully_erased_fun_ty}. *)
 val erased_domain_fun_ty : Cpp_ir.Lowered.Type.t -> bool
 
-(** Whether a value of this type is known to live inside a [std::any], and so
-    may be boxed into and [any_cast] out of.  Narrower than
-    [Cpp_ir.Types.prints_as_any]:
-    an opaque type ({!Representation_obligation.Opaque_type}) prints as [std::any] but claims nothing about the
-    representation, and is excluded. *)
-val is_boxed_type : Cpp_ir.Lowered.Type.t -> bool
 
 
 (** Replace every opaque type ({!Representation_obligation.Opaque_type}) in a

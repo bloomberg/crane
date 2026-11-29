@@ -249,9 +249,6 @@ let rec rewrite_type f (t : ty) : ty =
     | Erased _ ->
       t )
 
-(* Whether [t] is written [std::any]. *)
-let prints_as_any (t : ty) = match t with Any | Erased _ -> true | _ -> false
-
 (** [map_type f t] applies [f] to every type in [t], outermost first, not
     entering a type constructor or a [decltype]: an application whose head
     becomes erased is erased, and one whose head becomes an instantiated
@@ -279,7 +276,7 @@ let rec map_type f (t : ty) : ty =
       match h with Entity_application (_, _ :: _, _) -> true | In_namespace (_, h) -> applied_head h | _ -> false
     in
     match go h with
-    | h when (match h with Type_constructor h' -> prints_as_any h' | h' -> prints_as_any h') -> Any
+    | h when (match h with Type_constructor h' -> Cpp_ir.Types.prints_as_any h' | h' -> Cpp_ir.Types.prints_as_any h') -> Any
     | h when applied_head h -> rebind_applied_head h (List.map go ts)
     | h -> Apply (h, List.map go ts) )
   | Decay t -> Decay (go t)
@@ -296,7 +293,7 @@ let rec map_type f (t : ty) : ty =
    [args]. *)
 and rebind_applied_head (h : ty) (args : ty list) : ty =
   match args with
-  | [a] when not (prints_as_any a) -> (
+  | [a] when not (Cpp_ir.Types.prints_as_any a) -> (
     let family = Cpp_ir.Tparam_kinds.has_family in
     let rec sub (t : ty) : ty =
       match t with

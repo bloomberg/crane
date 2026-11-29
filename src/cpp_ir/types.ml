@@ -13,6 +13,15 @@ let prints_as_any : type p. p Type.t -> bool = function
   | Any | Erased _ | Obligation Opaque_type -> true
   | _ -> false
 
+(** Whether a value of type [t] is known to live inside the box, and so may
+    be boxed into and cast out of.  Narrower than {!prints_as_any}: an opaque
+    type ({!Representation_obligation.Opaque_type}) prints as the box but
+    claims nothing about the representation.  Structural: an alias for the
+    box is [Core_to_cpp.Erasure.is_boxed_source]'s to follow. *)
+let is_box : type p. p Type.t -> bool = function
+  | Any | Erased _ -> true
+  | _ -> false
+
 (** [rewrite f t]: where [f] answers, its answer replaces the node and is
     not descended into; elsewhere the node is rebuilt from its rewritten
     children exactly as it was -- no application is renormalised, and a type

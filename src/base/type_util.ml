@@ -637,13 +637,6 @@ let erased_domain_fun_ty : Cpp_ir.Lowered.Type.t -> bool = function
     List.exists (fun t -> Cpp_ir.Types.prints_as_any t || names_erased_alias t) dom
   | _ -> false
 
-(** [is_boxed_type t] — true if a value of type [t] is known to be physically
-    inside a [std::any], and may therefore be boxed into and [any_cast] out of.
-    Deliberately narrower than {!Cpp_ir.Types.prints_as_any}: an opaque type
-    ({!Representation_obligation.Opaque_type}) spells itself [std::any] but
-    makes no claim about the representation, so it is
-    excluded. *)
-let is_boxed_type : Cpp_ir.Lowered.Type.t -> bool = function Any | Erased _ -> true | _ -> false
 
 
 (** [materialise_opaque ty] — replace every opaque type
