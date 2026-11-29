@@ -612,6 +612,17 @@
   (deps pure_op_hidden_effect.t.exe)
   (action (run ./pure_op_hidden_effect.t.exe))))
 
+(subdir singleton_class_poly_method
+ (rule
+  (targets singleton_class_poly_method.t.exe)
+  (deps SingletonClassPolyMethod.vo singleton_class_poly_method.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} singleton_class_poly_method.t.exe singleton_class_poly_method.t.cpp singleton_class_poly_method.cpp)))
+ (rule
+  (alias runtest)
+  (deps singleton_class_poly_method.t.exe)
+  (action (run ./singleton_class_poly_method.t.exe))))
+
 (subdir pstring
  (rule
   (targets pstring.t.exe)

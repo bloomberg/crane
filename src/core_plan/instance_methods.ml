@@ -86,8 +86,15 @@ let record_body name class_ref inner_ty lam_params inner_body =
         c
     | b -> b
   in
+  (* Built by the class's own constructor (or the construction this
+     function makes): a construction of anything else -- [@None] as the
+     method [fail : forall {X}, M X] -- is the method's value. *)
+  let constructs_class = function
+    | Names.GlobRef.ConstructRef (ind, _) -> Names.GlobRef.CanOrd.equal (Names.GlobRef.IndRef ind) class_ref
+    | c -> Names.GlobRef.CanOrd.equal c class_ref
+  in
   match (Base.Table.singleton_class_method class_ref, inner_body) with
-  | Some _, (Core.Expr.Construct _ as b) -> b
+  | Some _, (Core.Expr.Construct {constructor = c; _} as b) when constructs_class c -> b
   | Some m, b ->
     Core.Expr.Construct {result_type = inner_ty;
                          constructor = class_ref;
