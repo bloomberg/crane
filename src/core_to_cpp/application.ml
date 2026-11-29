@@ -1144,10 +1144,9 @@ let eta_fun cx (slot : Slot.slot) env f args :
               in
               List.mapi
                 (fun i (x : Cpp_ir.Typed.t) ->
-                  match List.nth_opt doms i with
-                  | Some d when Erasure.hands_back_a_box x && Coerce.states_unboxed_target d ->
-                    Coerce.coerce cx ~from:Any ~into:d x.expr
-                  | _ -> x.expr )
+                  match Option.bind (List.nth_opt doms i) (fun into -> Coerce.open_box cx ~into x) with
+                  | Some opened -> opened
+                  | None -> x.expr )
                 excess_typed
             in
             let excess = erase_params_into_boxes excess in
@@ -2150,9 +2149,8 @@ let eta_fun cx (slot : Slot.slot) env f args :
           (* A value evidently a box -- what a callable recovered from
              one hands back -- is opened at the parameter's type. *)
           ( match dom with
-          | Some d when Erasure.hands_back_a_box value && Coerce.states_unboxed_target d ->
-            Cpp_ir.Typed.typed d (Coerce.coerce cx ~from:Any ~into:d value.expr)
-          | _ -> value )
+          | Some d -> Option.cata (Cpp_ir.Typed.typed d) value (Coerce.open_box cx ~into:d value)
+          | None -> value )
       in
       let expr = value.expr in
       match List.nth_opt callee_param_tys i with

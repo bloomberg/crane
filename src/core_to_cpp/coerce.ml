@@ -1064,6 +1064,16 @@ let unbox_into cx into e =
   | Some into when states_unboxed_target into -> coerce cx ~from:Any ~into e
   | _ -> e
 
+(** [open_box cx ~into x] -- [x] opened at [into], where it is evidently a
+    box ({!Erasure.hands_back_a_box}: a call through the erased convention,
+    or of a method declared to return one) and [into] states a type to
+    recover it at ({!states_unboxed_target}); [None] where it is left as
+    lowered.  The one guard of every site opening a box Core records no
+    crossing for: a scrutinee, a projected record, an argument. *)
+let open_box cx ~into (x : Cpp_ir.Typed.t) =
+  if Erasure.hands_back_a_box x && states_unboxed_target into then Some (coerce cx ~from:Any ~into x.expr)
+  else None
+
 (** The slot of a parameter the callee declares at [param_core_ty], for
     {!erase_fn_arg_plan}. *)
 let param_slot cx env param_core_ty : Cpp_ir.Lowered.Slot_type.t =

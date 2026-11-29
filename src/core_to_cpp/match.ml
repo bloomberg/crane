@@ -1148,7 +1148,6 @@ let gen_custom_cpp_case cx (slot : Slot.slot) env (k : Destination.t) (typ : Cor
   (* What is evidently a box -- a callable recovered from one hands one
      back -- is opened at the matched type, where Core records no crossing
      ({!Match_types.recover_erased_scrutinee}). *)
-  let lowered_boxed = Erasure.hands_back_a_box scrut_typed in
   let pair_g_opt = cs.Match_types.pair in
   (* Insert [any_cast] on the scrutinee when the runtime value is [std::any]
      but the template needs a typed expression.
@@ -1194,10 +1193,7 @@ let gen_custom_cpp_case cx (slot : Slot.slot) env (k : Destination.t) (typ : Cor
         | _ -> concrete_match_type
       in
       (Coerce.unbox cast_ty t, false, Some cast_ty)
-    else if lowered_boxed && not (Cpp_ir.Types.prints_as_any typ_ir) then
-      (Coerce.coerce cx ~from:Any ~into:typ_ir t, false, None)
-    else
-      (t, false, None)
+    else (Option.default t (Coerce.open_box cx ~into:typ_ir scrut_typed), false, None)
   in
   (* When [fix_a_fired], pass [pair<any,any>] as the [Custom_match] type so
      that {!Cpp_passes.Erasure.lower_boxed_reads} reads the scrutinee at

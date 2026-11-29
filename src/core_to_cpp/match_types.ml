@@ -547,13 +547,12 @@ let record_field_cpp_ty cx env typ fld : Cpp_ir.Lowered.Type.t option =
     too. *)
 let recover_erased_scrutinee cx env ~is_magic typ (scrut : Cpp_ir.Typed.t) : Cpp_ir.Lowered.Expr.t =
   let expr = scrut.expr in
-  let lowered_boxed = Erasure.hands_back_a_box scrut in
-  if not (is_magic || lowered_boxed) then expr
-  else
+  if is_magic then
     let cpp_ty = Types.cpp_of_core cx env typ in
-    if Cpp_ir.Types.prints_as_any cpp_ty then expr
-    else if is_magic then Coerce.unbox cpp_ty expr
-    else Coerce.coerce cx ~from:Any ~into:cpp_ty expr
+    if Cpp_ir.Types.prints_as_any cpp_ty then expr else Coerce.unbox cpp_ty expr
+  else if Erasure.hands_back_a_box scrut then
+    Option.default expr (Coerce.open_box cx ~into:(Types.cpp_of_core cx env typ) scrut)
+  else expr
 
 (** Build the qualified constructor struct type for a pattern match branch.
 
