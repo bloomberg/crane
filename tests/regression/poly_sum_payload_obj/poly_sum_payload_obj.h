@@ -841,19 +841,18 @@ inline std::optional<Ascii> String::get(uint64_t n) const {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
   const String *_loop_self = this;
-  uint64_t _loop_n = n;
   while (true) {
     auto &&_sv = *_loop_self;
     if (std::holds_alternative<typename String::EmptyString>(_sv.v())) {
       return std::optional<Ascii>();
     } else {
       const auto &[a0, a1] = std::get<typename String::String0>(_sv.v());
-      if (_loop_n <= 0) {
+      if (n <= 0) {
         return std::make_optional<Ascii>(a0);
       } else {
-        uint64_t n_ = _loop_n - 1;
+        uint64_t n_ = n - 1;
         _loop_self = crane_raw(a1);
-        _loop_n = n_;
+        n = n_;
       }
     }
   }
@@ -865,17 +864,15 @@ inline String String::substring(uint64_t n, uint64_t m) const {
   std::optional<String> _root{};
   std::shared_ptr<String> *_write = nullptr;
   const String *_loop_self = this;
-  uint64_t _loop_n = n;
-  uint64_t _loop_m = m;
   while (true) {
-    if (_loop_n <= 0) {
-      if (_loop_m <= 0) {
+    if (n <= 0) {
+      if (m <= 0) {
         auto _value = String::emptystring();
         (_write ? *(*_write = std::make_shared<String>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        uint64_t m_ = _loop_m - 1;
+        uint64_t m_ = m - 1;
         auto &&_sv = *_loop_self;
         if (std::holds_alternative<typename String::EmptyString>(_sv.v())) {
           auto _value = *_loop_self;
@@ -890,13 +887,13 @@ inline String String::substring(uint64_t n, uint64_t m) const {
                       : _root.emplace(std::move(_cell)));
           _write = &std::get<typename String::String0>(_node.v_mut()).a1;
           _loop_self = crane_raw(a1);
-          _loop_n = UINT64_C(0);
-          _loop_m = m_;
+          n = UINT64_C(0);
+          m = m_;
           continue;
         }
       }
     } else {
-      uint64_t n_ = _loop_n - 1;
+      uint64_t n_ = n - 1;
       auto &&_sv0 = *_loop_self;
       if (std::holds_alternative<typename String::EmptyString>(_sv0.v())) {
         auto _value = *_loop_self;
@@ -906,7 +903,7 @@ inline String String::substring(uint64_t n, uint64_t m) const {
       } else {
         const auto &[_, a10] = std::get<typename String::String0>(_sv0.v());
         _loop_self = crane_raw(a10);
-        _loop_n = n_;
+        n = n_;
         continue;
       }
     }
