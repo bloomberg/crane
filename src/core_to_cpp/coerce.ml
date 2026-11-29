@@ -1071,7 +1071,7 @@ let unbox_into cx into e =
     lowered.  The one guard of every site opening a box Core records no
     crossing for: a scrutinee, a projected record, an argument. *)
 let open_box cx ~into (x : Cpp_ir.Typed.t) =
-  if Erasure.hands_back_a_box x && states_unboxed_target into then Some (coerce cx ~from:Any ~into x.expr)
+  if Erasure.hands_back_a_box cx x && states_unboxed_target into then Some (coerce cx ~from:Any ~into x.expr)
   else None
 
 (** The slot of a parameter the callee declares at [param_core_ty], for

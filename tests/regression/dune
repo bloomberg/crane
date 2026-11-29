@@ -16936,3 +16936,14 @@
   (alias runtest)
   (deps rank2_handler_monad_tparam.t.exe)
   (action (run ./rank2_handler_monad_tparam.t.exe))))
+
+(subdir boxed_call_scrutinee
+ (rule
+  (targets boxed_call_scrutinee.t.exe)
+  (deps BoxedCallScrutinee.vo boxed_call_scrutinee.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} boxed_call_scrutinee.t.exe boxed_call_scrutinee.t.cpp boxed_call_scrutinee.cpp)))
+ (rule
+  (alias runtest)
+  (deps boxed_call_scrutinee.t.exe)
+  (action (run ./boxed_call_scrutinee.t.exe))))

@@ -2472,8 +2472,9 @@ let gen_application cx (slot : Slot.slot) env (f : Core.Expr.t) (args : Core.Exp
   let declared_result_is_boxed =
     match f with
     | Core.Expr.Global {callee = r; _} ->
-      let applied = List.length (List.filter (fun a -> not (Base.Core_util.is_erased_value (strip_magic a))) args) in
-      Erasure.glob_declared_cod_erases ~applied cx r
+      let values = List.filter (fun a -> not (Base.Core_util.is_erased_value (strip_magic a))) args in
+      let _, _, values = Calls.split_instance_args ~lex:(current_lexenv cx ()) values in
+      Erasure.glob_declared_cod_erases ~applied:(List.length values) cx r
     | _ -> false
   in
   let recovered =

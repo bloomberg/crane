@@ -205,12 +205,6 @@ let boxed_shape_of : Cpp_ir.Lowered.Type.t -> Cpp_ir.Lowered.Type.t = function
     behind a [using] alias that {!Types.resolves_to_any_type} follows. *)
 let core_erases_to_box cx env t = Types.resolves_to_any_type cx (Types.cpp_of_core cx env t)
 
-(** [hands_back_a_box x] -- the lowered value [x] is evidently a box: a
-    call through the erased convention, or of a method declared to return
-    one ({!Cpp_passes.Erasure.returns_a_box}).  A variable lowering types a
-    box may be held under a concrete C++ type, and is not evidence. *)
-let hands_back_a_box (x : Cpp_ir.Typed.t) = Cpp_passes.Erasure.returns_a_box (Cpp_ir.Typed.head x.expr)
-
 (** [glob_declared_cod_erases r] -- whether the declaration of [r] returns a
     box.  A declaration is converted from the global's own Core type with no
     type variables in scope, and that conversion erases a result no parameter
@@ -218,10 +212,12 @@ let hands_back_a_box (x : Cpp_ir.Typed.t) = Cpp_passes.Erasure.returns_a_box (Cp
     call site.  So the question can only be asked of the whole type: the
     codomain alone converts to the type variable and reveals nothing.
 
-    Given the number of runtime arguments a call [applied], whether that
+    Given the number of value arguments a call [applied], dictionaries not
+    among them, whether that
     call hands back the declaration's box: the box comes back once every
     arrow of the C++ type is applied -- an alias for an arrow in the result
-    flattened in, [fn_of (idx b)] at [fn_of A := nat -> A] taking two.
+    flattened in, [fn_of (idx b)] at [fn_of A := nat -> A] taking two.  A
+    box under an alias's name is one: [sel b] at [sel b := if b then ...].
     Fewer leave a callable; more apply the box to the rest, and what comes
     back is what the erased callable returns, recovered there
     ({!Application.eta_fun}'s excess arguments).
@@ -239,8 +235,12 @@ let declared_box_arity cx r =
       match callee_core_type cx r with
       | Some ty -> (
         match Types.cpp_ir_of_core_type cx (empty_env ()) [] (type_simpl ty) with
-        | Function (dom, cod) when Cpp_ir.Types.prints_as_any cod ->
-          Some (List.length (List.filter (fun t -> not (is_cpp_dummy_type t)) dom))
+        | Function (dom, cod) when Cpp_ir.Types.prints_as_any cod || Types.resolves_to_any_type cx cod ->
+          Some
+            (List.length
+               (List.filter
+                  (fun t -> not (is_cpp_dummy_type t || is_typeclass_type_cpp t || is_skipped_cpp_type t))
+                  dom ) )
         | _ -> None )
       | None -> None
     in
@@ -252,6 +252,20 @@ let glob_declared_cod_erases ?applied cx r =
   | Some n, Some k -> Int.equal k n
   | Some _, None -> true
   | None, _ -> false
+
+(** [hands_back_a_box x] -- the lowered value [x] is evidently a box: a
+    call through the erased convention, of a method declared to return one
+    ({!Cpp_passes.Erasure.returns_a_box}), or of a global whose declaration
+    returns one, given the arguments that hand it back
+    ({!glob_declared_cod_erases}).  A variable lowering types a box may be
+    held under a concrete C++ type, and is not evidence. *)
+let hands_back_a_box cx (x : Cpp_ir.Typed.t) =
+  let head = Cpp_ir.Typed.head x.expr in
+  Cpp_passes.Erasure.returns_a_box head
+  ||
+  match head with
+  | Call (_, Entity (g, _, _), args) -> glob_declared_cod_erases ~applied:(List.length args) cx g
+  | _ -> false
 
 (** [reads_erased_pair_component env t] -- whether the coerced term [t]
     reads a component out of a pair recovered from a box, decided on Core:

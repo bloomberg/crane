@@ -550,7 +550,7 @@ let recover_erased_scrutinee cx env ~is_magic typ (scrut : Cpp_ir.Typed.t) : Cpp
   if is_magic then
     let cpp_ty = Types.cpp_of_core cx env typ in
     if Cpp_ir.Types.prints_as_any cpp_ty then expr else Coerce.unbox cpp_ty expr
-  else if Erasure.hands_back_a_box scrut then
+  else if Erasure.hands_back_a_box cx scrut then
     Option.default expr (Coerce.open_box cx ~into:(Types.cpp_of_core cx env typ) scrut)
   else expr
 
