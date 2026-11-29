@@ -2352,7 +2352,7 @@ and expected_quantifier (ty : Core.Type.extracted) =
 and quantified_eta env sg type_env ty c args =
   match expected_quantifier ty with
   | None -> None
-  | Some _ -> (
+  | Some q -> (
     match EConstr.kind sg c with
     | Lambda _ when List.is_empty args -> None
     | App _ -> None
@@ -2360,6 +2360,19 @@ and quantified_eta env sg type_env ty c args =
     | Rel n when List.is_empty args && Option.has_some (expected_quantifier (expand env (Type_env.get type_env n))) ->
       None
     | _ -> (
+      (* Any other variable is at the box, whatever is known of its type so
+         far: the binder of a lambda passed to a polymorphic function ([fun
+         (h : forall X, ...) => use h]), or one whose type a polymorphic
+         constant instantiated at an open variable ([app1 f nt3], where
+         [nt3] solves [f]'s domain to [__type -> list ?x -> list ?x]).  Its
+         type is the boxed view of the quantifier, so that applied to the
+         abstraction's variable below its result is at [Unknown] and is
+         coerced to the quantifier's body: unified with that body, it would
+         solve a variable bound outside the abstraction to the abstraction's
+         own, which nothing binds there. *)
+      ( match EConstr.kind sg c with
+      | Rel n when List.is_empty args -> try_mgu (Type_env.get type_env n) (Base.Type_util.boxed_view q)
+      | _ -> () );
       let full = EConstr.applist (c, args) in
       match EConstr.kind sg (whd_all env sg (type_of env sg full)) with
       | Prod (x, d, _) when binds_a_type env sg d ->
