@@ -928,11 +928,38 @@ and atoms_doc nodes =
   let n = Array.length arr in
   let is_call k = k >= 0 && k < n && match arr.(k) with Brack (o, _ :: _, _) -> is_punct o "(" | _ -> false in
   let is_member k = k < n && match arr.(k) with Atom t -> is_punct t "." || is_punct t "->" | _ -> false in
+  (* A trailing return type, [(params) -> R<A>] before a body or at the
+     end: the arrow and the type after it, which hold no call.  It stays on
+     one line, as a declaration's return type does, so a template argument
+     list there never breaks; the parameters break first. *)
+  let trailing_return =
+    let rec typed k =
+      k >= n
+      ||
+      match arr.(k) with
+      | Blk _ -> true
+      | Brack (o, _, _) -> is_punct o "<" && typed (k + 1)
+      | Atom t -> (not (is_punct t "->")) && typed (k + 1)
+    in
+    let arrow = ref None in
+    for k = 1 to n - 2 do
+      match (arr.(k - 1), arr.(k), arr.(k + 1)) with
+      | Brack (o, _, _), Atom t, Atom w when is_punct o "(" && is_punct t "->" && w.kind = Word && typed (k + 1) ->
+        arrow := Some k
+      | _ -> ()
+    done;
+    Option.map
+      (fun k ->
+        let rec stop j = if j >= n then n else match arr.(j) with Blk _ -> j | _ -> stop (j + 1) in
+        (k, stop k) )
+      !arrow
+  in
+  let in_return k = match trailing_return with Some (a, b) -> k >= a && k < b | None -> false in
   let chained = ref false in
   let start = ref 0 in
   let marks = Array.make n None in
   for k = 0 to n - 1 do
-    if is_member k && is_call (k - 1) then (
+    if is_member k && is_call (k - 1) && not (in_return k) then (
       chained := true;
       let r = ref 0 in
       marks.(k - 1) <- Some r;
@@ -963,6 +990,18 @@ and atoms_doc nodes =
         | Some r -> Cat [Mark r; d]
         | None -> d)
       nodes
+  in
+  let parts =
+    match trailing_return with
+    | None -> parts
+    | Some (a, b) ->
+      (* On the line it follows, or on a line of its own where that line
+         has no room for it. *)
+      let type_parts = List.filteri (fun k _ -> k > a && k < b) parts in
+      let own_line = Nest (continuation_width, Cat [Hard; Flatten (Cat (Text "->" :: type_parts))]) in
+      List.filteri (fun k _ -> k < a) parts
+      @ Choose (Flatten (Cat (List.filteri (fun k _ -> k >= a && k < b) parts)), own_line)
+        :: List.filteri (fun k _ -> k >= b) parts
   in
   if !chained then Cat (Mark start :: Mark_column start :: parts) else Cat parts
 
