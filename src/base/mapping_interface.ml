@@ -57,12 +57,12 @@ let operation_abi (p : Mapping_operation.t) =
     (v.kind, ref_string v.mapped, v.from_canonical, v.read_from_write, v.materialise)
   in
   digest
-    ( p.template,
+    ( Mapping_operation.text p,
       List.map
         (fun (a : Mapping_operation.argument) ->
           (a.name, a.use, a.position, a.binder, a.in_place, Option.map view a.view))
         p.arguments,
-      (p.binder_count, p.call_binders),
+      (p.binder_count, List.map Mapping_operation.slot_binder p.call_slots),
       p.result,
       Option.map view p.result_view,
       p.facts,
@@ -73,7 +73,7 @@ let type_entry (p : Mapping_plan.t) =
   {head = p.head; operation = false; instance = p.instance; abi = type_abi p; spelled = Mapping_plan.type_text p}
 
 let operation_entry (p : Mapping_operation.t) =
-  {head = p.source; operation = true; instance = p.instance; abi = operation_abi p; spelled = p.template}
+  {head = p.source; operation = true; instance = p.instance; abi = operation_abi p; spelled = Mapping_operation.text p}
 
 (* The interfaces of the units extracted so far, by unit; persisted in the
    [.vo] of the file that extracted each, so that [Require]-ing it carries

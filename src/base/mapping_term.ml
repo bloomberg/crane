@@ -198,6 +198,21 @@ let rec fold ~fail ~arg_type ?(arg_literal = fun _ -> None) (e : t) : t =
     Index (r, fold i)
   | Build (t, args) -> Build (t, List.map fold args)
 
+(* {1 Arguments} *)
+
+let splices e i =
+  let rec count acc (e : t) =
+    match e with
+    | Arg j -> if j = i then acc + 1 else acc
+    | Lit _ | Bool_lit _ | String_lit _ | Verbatim _ | Enum_value _ -> acc
+    | Unop (_, a) | Convert (_, _, a) | Member (a, _) -> count acc a
+    | Binop (_, a, b) | Index (a, b) -> count (count acc a) b
+    | Cond (c, a, b) -> count (count (count acc c) a) b
+    | Call (_, _, args) | Build (_, args) -> List.fold_left count acc args
+    | Method (r, _, args) -> List.fold_left count (count acc r) args
+  in
+  count 0 e
+
 (* {1 Text} *)
 
 let type_text = function

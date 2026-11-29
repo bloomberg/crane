@@ -35,17 +35,22 @@ let cpp_string s =
   Buffer.contents b
 
 let structured r =
-  if Base.Table.is_mapped_operation r then (Base.Mapping_operation.find r).Base.Mapping_operation.structured else None
+  Base.Table.is_mapped_operation r
+  && match (Base.Mapping_operation.find r).body with Structured _ -> true | Text _ -> false
 
 let lowers r (values : expr list) =
-  Option.has_some (structured r)
+  structured r
   && not (List.exists (function (Literal (String _ | Characters _) : expr) -> true | _ -> false) values)
 
 let lower r ~(types : ty list) ~(yields : ty option) ~(values : expr list) : expr =
   let op = Base.Mapping_operation.find r in
-  let body = Option.get op.structured in
+  let body =
+    match op.body with
+    | Structured t -> t
+    | Text _ -> CErrors.anomaly Pp.(str "a text operation lowered as a structured one: " ++ GlobRef.print r)
+  in
   let values = Array.of_list values in
-  let arg_type i = Stdlib.Option.join (List.nth_opt op.argument_types i) in
+  let arg_type i = Option.bind (List.nth_opt op.arguments i) (fun (a : Base.Mapping_operation.argument) -> a.integer) in
   let arg_literal i = if i < Array.length values then literal_value values.(i) else None in
   let fail d =
     CErrors.user_err Pp.(str "Crane: the operation mapping of" ++ spc () ++ Printer.pr_global r ++ str ":" ++ spc () ++ d)

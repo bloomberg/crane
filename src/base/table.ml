@@ -3013,7 +3013,7 @@ let is_content_free_singleton r =
    readers that reason about a type's text (the type itself is built
    structurally, {!Cpp_passes.Erasure}). *)
 let typed_custom_text r =
-  if Mapping_operation.is_operation_head r then Some (Mapping_operation.find r).template
+  if Mapping_operation.is_operation_head r then Some (Mapping_operation.text (Mapping_operation.find r))
   else if not (Mapping_plan.is_mapped r) then None
   else
     match r with
@@ -3127,6 +3127,10 @@ let inline_custom_arity r =
       Some (scan 0 0)
 
 let is_mapped_operation r = Mapping_operation.is_operation_head r
+
+let argument_evaluations r =
+  if Mapping_operation.is_operation_head r then fun _ -> 1
+  else match inline_custom_text r with Some s -> Cpp_ir.Foreign_template.arg_mentions s | None -> fun _ -> 1
 
 let find_callback r = Core.Ref.User.Map.find r !callback_map
 

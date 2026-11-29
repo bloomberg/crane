@@ -67,6 +67,9 @@ val fold :
   t ->
   t
 
+(** How many times [e] names the argument at position [i]. *)
+val splices : t -> int -> int
+
 (** [e] in the term-template vocabulary ([%aN], [%tN], [%ret]), an operator's
     operand parenthesised unless it binds tighter: what the readers of a
     mapping's text read. *)

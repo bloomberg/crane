@@ -1084,6 +1084,13 @@ val inline_custom_arity : GlobRef.t -> int option
 (** Whether an [OperationMapping] instance maps [r]. *)
 val is_mapped_operation : GlobRef.t -> bool
 
+(** How many times a call of [r] evaluates its argument [i]: an inline
+    custom's text splices it as often as it names it (an argument past the
+    last one named is the result's, once); an operation mapping evaluates
+    each argument once, into a slot its body reads
+    ({!Cpp_passes.Shared_args}); anything else once. *)
+val argument_evaluations : GlobRef.t -> int -> int
+
 (** Find callback name for reference if any. *)
 val find_callback : GlobRef.t -> string option
 

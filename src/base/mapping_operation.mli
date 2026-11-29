@@ -57,26 +57,32 @@ type argument = {
   view : view_conversions option;
       (** the view the template is given the argument as: a [Read] of a
           type with a read view, a [Write] of one with a writable view *)
+  integer : Cpp_ir.Integer_type.t option;
+      (** the integer type of the argument, where its mapped type's
+          canonical type is written [Int t] *)
 }
+
+(** What a call in Core passes at one of its arguments: a retained runtime
+    argument, or a type-class instance (the binder's index among all the
+    operation's binders), which the template does not name. *)
+type call_slot = Argument of argument | Instance of int
+
+(** An operation's C++ body: a [Structured] one compiled and folded, from
+    which a call is lowered ({!Cpp_passes.Structured_operation}); or a text
+    ([Expr], [WithBody]) in the legacy term-template vocabulary. *)
+type body = Structured of Mapping_term.t | Text of string
 
 type t = {
   instance : Names.GlobRef.t;
   source : Names.GlobRef.t;
-  template : string;
-      (** in the legacy term-template vocabulary; a structured body's text
-          ({!Mapping_term.text}) *)
-  structured : Mapping_term.t option;
-      (** a [Structured] body, compiled and folded: a call is lowered from
-          it ({!Cpp_passes.Structured_operation}) *)
-  argument_types : Cpp_ir.Integer_type.t option list;
-      (** by position, the integer type of each argument, where its mapped
-          type's canonical type is written [Int t] *)
+  body : body;
   arguments : argument list;  (** one per retained runtime binder, in order *)
   binder_count : int;  (** every binder of the operation's type *)
-  call_binders : int list;
-      (** those a call passes in Core: the retained runtime binders and the
-          type-class instances (type parameters become type variables,
-          proofs and [Extraction Implicit] positions are dropped) *)
+  call_slots : call_slot list;
+      (** one per argument a call passes in Core, in order: the retained
+          runtime binders and the type-class instances (type parameters
+          become type variables, proofs and [Extraction Implicit] positions
+          are dropped) *)
   result : result_spec;
   result_view : view_conversions option;
       (** for a result borrowed as a read or writable view *)
@@ -105,7 +111,19 @@ val arity : t -> int
     borrow it for the call. *)
 val owns : t -> argument -> bool
 
-(** One flag per argument of a call in Core ([call_binders]), in order:
+(** The binder of the operation's type a call slot passes. *)
+val slot_binder : call_slot -> int
+
+(** The body in the legacy term-template vocabulary ([%aN], [%tN],
+    [%ret]): a structured body's text ({!Mapping_term.text}), for the
+    readers that reason about a mapping's text. *)
+val text : t -> string
+
+(** How many times the body names the argument at position [i] ([%aN]):
+    read off the structured term, or the text. *)
+val splices : t -> int -> int
+
+(** One flag per argument of a call in Core ([call_slots]), in order:
     whether the operation owns the argument passed there ({!owns}); a
     type-class instance is not owned. *)
 val owned_call_arguments : t -> bool list
@@ -119,6 +137,6 @@ val in_place_positions : t -> int list
 
 (** Where the result is a [CanonicalBorrow] of one of the arguments
     ([ReturnBorrowed CanonicalBorrow]), the position among a call's
-    arguments in Core ([call_binders]) of the argument it borrows from: the
+    arguments in Core ([call_slots]) of the argument it borrows from: the
     result is a place inside that argument, as [fst] is [p.first]. *)
 val canonical_borrow_origin : t -> int option

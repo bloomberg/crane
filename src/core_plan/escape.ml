@@ -46,12 +46,7 @@ let nb_occur_match =
     | Core.Expr.Lambda {body; _} -> nb (k + 1) body
     | Core.Expr.Apply {callee = (Core.Expr.Global {callee = r; _} as head);
                        arguments = args} when Base.Table.is_inline_custom r ->
-      let mentions =
-        match Base.Table.inline_custom_text r with
-        | _ when Base.Table.is_mapped_operation r -> fun _ -> 1
-        | Some s -> Cpp_ir.Foreign_template.arg_mentions s
-        | None -> fun _ -> 1
-      in
+      let mentions = Base.Table.argument_evaluations r in
       fst
         (List.fold_left
            (fun (total, i) arg -> (total + (mentions i * nb k arg), i + 1))

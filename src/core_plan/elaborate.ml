@@ -148,15 +148,13 @@ let classify ~lex id written =
     if Base.Table.is_mapped_operation id then
       (* An operation's text names no dictionary, so a call passes none, as
          a value or as a type.  Which arguments are dictionaries is the
-         operation's own binders' say ([call_binders], one per argument the
+         operation's own binders' say ([call_slots], one per argument the
          call writes), not the arguments' classes: a class this unit demotes
          to a struct still binds an instance there, and passing it would
          shift every argument the text names. *)
       let op = Base.Mapping_operation.find id in
       let is_instance i =
-        match List.nth_opt op.call_binders i with
-        | Some k -> not (List.exists (fun (a : Base.Mapping_operation.argument) -> a.binder = k) op.arguments)
-        | None -> false
+        match List.nth_opt op.call_slots i with Some (Base.Mapping_operation.Instance _) -> true | Some (Argument _) | None -> false
       in
       let instances, regular = List.partition (fun (i, _) -> is_instance i) args in
       (instances, [], regular)

@@ -36,15 +36,16 @@ let rec names_storage : expr -> bool = function
   | _ -> false
 
 (* What a call to an operation mapping ({!Base.Mapping_operation}) needs to
-   know of it: its text, the positions of the arguments it writes or
-   replaces in place, and whether it is a [PureOperation]. *)
-type operation = {text : string; in_place : int list; pure : bool}
+   know of it: how many times its body names each argument, the positions
+   of the arguments it writes or replaces in place, and whether it is a
+   [PureOperation]. *)
+type operation = {splices : int -> int; in_place : int list; pure : bool}
 
-let operation_text : expr -> operation option = function
-  | Entity (r, _, Some {inline = Some {text; _}; _}) when Base.Table.is_mapped_operation r ->
+let operation : expr -> operation option = function
+  | Entity (r, _, Some {inline = Some _; _}) when Base.Table.is_mapped_operation r ->
     let op = Base.Mapping_operation.find r in
     Some
-      { text;
+      { splices = Base.Mapping_operation.splices op;
         in_place = Base.Mapping_operation.in_place_positions op;
         pure = op.Base.Mapping_operation.purity = Base.Mapping_operation.Pure }
   | _ -> None
@@ -67,11 +68,6 @@ let rec may_have_effect (e : expr) : bool =
     Cpp_ir.Subterms.expr ~expr:(fun e -> if (not !found) && may_have_effect e then found := true) ~stmts:(fun _ -> ()) e;
     !found
 
-(* How many times the text splices argument [i]. *)
-let splices text i =
-  List.length
-    (List.filter (function Cpp_ir.Foreign_template.Arg j -> j = i | _ -> false) (Cpp_ir.Foreign_template.term_template text))
-
 (* An operation mapping's arguments, evaluated once each, in source order,
    before its text: unless at most one of them computes
    anything and the text splices that one once, or the operation is pure
@@ -83,11 +79,11 @@ let splices text i =
    temporary, so that a [Take] still receives an rvalue -- unless the text
    writes or replaces it in place ([in_place]), which takes the temporary as
    the lvalue it is. *)
-let prepare_operation_args fresh bind discard {text; in_place; pure} (args : expr list) : expr list =
+let prepare_operation_args fresh bind discard {splices; in_place; pure} (args : expr list) : expr list =
   let computing = List.filter (fun (_, a) -> not (free_to_repeat a)) (List.mapi (fun i a -> (i, a)) args) in
   match computing with
   | [] -> args
-  | [(i, _)] when splices text i = 1 -> args
+  | [(i, _)] when splices i = 1 -> args
   | _ when pure && List.for_all (fun (_, a) -> not (may_have_effect a)) computing ->
     (* A pure operation none of whose computing arguments has an effect:
        their order is not observable, so only an argument the text splices
@@ -98,7 +94,7 @@ let prepare_operation_args fresh bind discard {text; in_place; pure} (args : exp
       (fun i (a : expr) ->
         if free_to_repeat a then a
         else
-          match splices text i with
+          match splices i with
           | 1 -> a
           | 0 ->
             if may_have_effect a then discard a;
@@ -113,7 +109,7 @@ let prepare_operation_args fresh bind discard {text; in_place; pure} (args : exp
       (fun i (a : expr) ->
         if free_to_repeat a then a
         else
-          match splices text i with
+          match splices i with
           | 0 ->
             if may_have_effect a then discard a;
             a
@@ -132,11 +128,10 @@ let rec name_args fresh bind discard (e : expr) : expr =
   else
     let e = Cpp_ir.Map.expr (Cpp_ir.Map.make ~expr:(name_args fresh bind discard) ~stmt:Fun.id ~type_:Fun.id ()) e in
     match e with
-    | Call (sg, f, args) when Option.has_some (operation_text f) ->
-      Call (sg, f, prepare_operation_args fresh bind discard (Option.get (operation_text f)) args)
     | Call (sg, f, args) -> (
-      match repeating_text f with
-      | Some text ->
+      match (operation f, repeating_text f) with
+      | Some op, _ -> Call (sg, f, prepare_operation_args fresh bind discard op args)
+      | None, Some text ->
         let named =
           List.mapi
             (fun i a ->
@@ -148,7 +143,7 @@ let rec name_args fresh bind discard (e : expr) : expr =
             args
         in
         Call (sg, f, named)
-      | None -> e )
+      | None, None -> e )
     | _ -> e
 
 (* The statements a rewrite of [s] puts ahead of it, and [s] rewritten: only

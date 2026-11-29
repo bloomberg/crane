@@ -23,17 +23,20 @@ type argument = {
   binder : int;
   in_place : bool;
   view : view_conversions option;
+  integer : Cpp_ir.Integer_type.t option;
 }
+
+type call_slot = Argument of argument | Instance of int
+
+type body = Structured of Mapping_term.t | Text of string
 
 type t = {
   instance : GlobRef.t;
   source : GlobRef.t;
-  template : string;
-  structured : Mapping_term.t option;
-  argument_types : Cpp_ir.Integer_type.t option list;
+  body : body;
   arguments : argument list;
   binder_count : int;
-  call_binders : int list;
+  call_slots : call_slot list;
   result : result_spec;
   result_view : view_conversions option;
   facts : operation_fact list;
@@ -199,6 +202,9 @@ let compile g =
       | Write when Mapping_plan.has_view p Write_view -> Some (g, Mapping_plan.Write_view)
       | _ -> None )
   in
+  (* The integer type of a value of type [t], where its mapped type's
+     canonical type is written [Int t]. *)
+  let integer_of t = Option.bind (mapped_head t) (fun g -> (Mapping_plan.find g).integer) in
   let in_place use t =
     match mapped_head t with
     | Some _ when Option.has_some (view_of use t) -> false
@@ -221,13 +227,15 @@ let compile g =
             position = pos;
             binder = k;
             in_place = in_place s.argument_use b.binder_type;
-            view = None })
+            view = None;
+            integer = integer_of b.binder_type })
         specs runtime
     | None ->
       List.map
         (fun ((b : Mapping_discovery.operation_binder), k, pos) ->
           let name = match b.binder_name with Name id -> Id.to_string id | Anonymous -> "" in
-          {name; use = Opaque_use; position = pos; binder = k; in_place = false; view = None})
+          {name; use = Opaque_use; position = pos; binder = k; in_place = false; view = None;
+           integer = integer_of b.binder_type})
         runtime
   in
   let arg x =
@@ -333,17 +341,7 @@ let compile g =
       | _ -> None )
     | _ -> None
   in
-  (* An argument's integer type, where its mapped type's canonical type is
-     written [Int t]. *)
-  let argument_types =
-    List.map
-      (fun a ->
-        match List.find_opt (fun ((_ : Mapping_discovery.operation_binder), k, _) -> k = a.binder) runtime with
-        | Some (b, _, _) -> Option.bind (mapped_head b.binder_type) (fun g -> (Mapping_plan.find g).integer)
-        | None -> None)
-      arguments
-  in
-  let arg_type i = Stdlib.Option.join (List.nth_opt argument_types i) in
+  let arg_type i = Option.bind (List.nth_opt arguments i) (fun a -> a.integer) in
   let rec plan_type : Cpp.type_expr -> Mapping_plan.type_expr = function
     | Name s -> Name s
     | Apply (s, args) ->
@@ -368,35 +366,28 @@ let compile g =
     | Result_type -> Result
     | t -> Plan (plan_type t)
   in
-  let structured =
+  let body =
     match m.operation_cpp with
     | Structured body ->
-      let fail d = fail d in
-      let result_type = Option.bind (mapped_head binders.result_type) (fun g -> (Mapping_plan.find g).integer) in
-      let t = Mapping_term.resolve ~fail ~arg ~ty:term_type ~arg_type ~result_type body in
-      Some (Mapping_term.fold ~fail ~arg_type t)
-    | Expr _ | With_body _ -> None
-  in
-  let text =
-    match (m.operation_cpp, structured) with
-    | _, Some t -> Mapping_term.text t
-    | Expr e, _ -> template e
-    | With_body ("", b), _ -> template b
-    | With_body (i, b), _ -> "%result = " ^ template i ^ "; " ^ template b
-    | Structured _, None -> assert false
+      let result_type = integer_of binders.result_type in
+      Structured (Mapping_term.fold ~fail ~arg_type (Mapping_term.resolve ~fail ~arg ~ty:term_type ~arg_type ~result_type body))
+    | Expr e -> Text (template e)
+    | With_body ("", b) -> Text (template b)
+    | With_body (i, b) -> Text ("%result = " ^ template i ^ "; " ^ template b)
   in
   { instance = resolved.operation_instance;
     source = g;
-    template = text;
-    structured;
-    argument_types;
+    body;
     arguments;
     binder_count = List.length binders.binders;
-    call_binders =
+    call_slots =
       List.concat
         (List.mapi
            (fun k (b : Mapping_discovery.operation_binder) ->
-             match b.role with Runtime _ | Instance -> [k] | Type_parameter _ | Erased -> [])
+             match b.role with
+             | Runtime _ -> [Argument (List.find (fun a -> a.binder = k) arguments)]
+             | Instance -> [Instance k]
+             | Type_parameter _ | Erased -> [])
            binders.binders);
     result;
     result_view;
@@ -424,10 +415,18 @@ let owns p a =
   | Ignore | Read | Read_canonical | Write | Write_canonical | Replace ->
     List.exists (function Retains_argument (x, _) -> x = a.name | _ -> false) p.facts
 
-let owned_call_arguments p =
-  List.map
-    (fun k -> match List.find_opt (fun a -> a.binder = k) p.arguments with Some a -> owns p a | None -> false)
-    p.call_binders
+let slot_binder = function Argument a -> a.binder | Instance k -> k
+
+let text p = match p.body with Structured t -> Mapping_term.text t | Text s -> s
+
+let splices p =
+  match p.body with
+  | Structured t -> Mapping_term.splices t
+  | Text s ->
+    let holes = Cpp_ir.Foreign_template.term_template s in
+    fun i -> List.length (List.filter (function Cpp_ir.Foreign_template.Arg j -> j = i | _ -> false) holes)
+
+let owned_call_arguments p = List.map (function Argument a -> owns p a | Instance _ -> false) p.call_slots
 
 let headers g = if is_operation_head g then (find g).headers else []
 
@@ -435,13 +434,11 @@ let in_place_positions p = List.filter_map (fun a -> if a.in_place then Some a.p
 
 let canonical_borrow_origin p =
   match p.result with
-  | Return_borrowed (Canonical_borrow, origin) -> (
-    match List.find_opt (fun a -> a.name = origin.path_argument) p.arguments with
-    | Some a ->
-      let rec index i = function
-        | [] -> None
-        | k :: rest -> if k = a.binder then Some i else index (i + 1) rest
-      in
-      index 0 p.call_binders
-    | None -> None )
+  | Return_borrowed (Canonical_borrow, origin) ->
+    let rec index i = function
+      | [] -> None
+      | Argument a :: _ when a.name = origin.path_argument -> Some i
+      | _ :: rest -> index (i + 1) rest
+    in
+    index 0 p.call_slots
   | _ -> None
