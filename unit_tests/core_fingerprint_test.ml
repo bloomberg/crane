@@ -56,7 +56,7 @@ let () =
   let hole_pair a b = term (Core.Type.Arrow {parameter = Core.Type.Hole a; result = Core.Type.Hole b}) lam in
   check "hole numbering is canonical" (same (hole_pair 3 3) (hole_pair 41 41));
   check "hole sharing matters" (not (same (hole_pair 3 3) (hole_pair 3 4)));
-  let meta i = Core.Type.Meta (Core.Extracted.Meta.fresh i) in
+  let meta i = Core.Type.Meta (Core.Extracted.Meta.fresh ~scope:[] i) in
   check "unsolved metas are numbered canonically"
     (same (term (Core.Type.Arrow {parameter = meta 1;
                                   result = meta 2}) lam) (term (Core.Type.Arrow {parameter = meta 8;

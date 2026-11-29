@@ -16,7 +16,7 @@ let list t =
   Core.Type.Global_app
     {head = Names.GlobRef.VarRef (Names.Id.of_string "list"); type_arguments = [t]; index_arguments = []}
 let meta id =
-  function None -> Core.Type.Meta (Core.Extracted.Meta.fresh id)
+  function None -> Core.Type.Meta (Core.Extracted.Meta.fresh ~scope:[] id)
     | Some t -> Core.Type.Meta (Core.Extracted.Meta.solved id t)
 
 let rec gen_type depth metas =

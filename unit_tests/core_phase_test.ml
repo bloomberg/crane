@@ -86,8 +86,8 @@ let () =
   check "a use at a look-alike of its callee's scheme is refused"
     (refused [term "y" (use_of_p (Core.Scheme.Id.fresh (r "p") ~arity:1)) nat]);
   check "a use holding a metavariable in its instantiation is refused"
-    (refused [term "w" (use_at (Core.Scheme.Id.fresh (r "g") ~arity:1) (Core.Type.Meta (Core.Extracted.Meta.fresh 3))) nat]);
-  let shared = Core.Type.Meta (Core.Extracted.Meta.fresh 1) in
+    (refused [term "w" (use_at (Core.Scheme.Id.fresh (r "g") ~arity:1) (Core.Type.Meta (Core.Extracted.Meta.fresh ~scope:[] 3))) nat]);
+  let shared = Core.Type.Meta (Core.Extracted.Meta.fresh ~scope:[] 1) in
   let solved = Core.Type.Meta (Core.Extracted.Meta.solved 2 nat) in
   let open_term =
     term "k"
@@ -163,7 +163,7 @@ let () =
 (* After freezing, nothing solves a metavariable. *)
 let () =
   let nat = Core.Type.Global_app {head = nat_ref; type_arguments = []; index_arguments = []} in
-  let m = Core.Extracted.Meta.fresh 7 and m' = Core.Extracted.Meta.fresh 8 in
+  let m = Core.Extracted.Meta.fresh ~scope:[] 7 and m' = Core.Extracted.Meta.fresh ~scope:[] 8 in
   Core.Extracted.Meta.freeze ();
   check "a solve of the frozen program is refused"
     (match Core.Extracted.Meta.solve m nat with () -> false | exception e -> CErrors.is_anomaly e);
@@ -216,8 +216,8 @@ let () =
             body = Core.Expr.fresh_rel 1}) (Core.Occurrence.fresh ()))
   in
   let a =
-    Core.Extracted.Meta.fresh 11 and b = Core.Extracted.Meta.fresh 12 and c = Core.Extracted.Meta.fresh 13
-      and d = Core.Extracted.Meta.fresh 14 in
+    Core.Extracted.Meta.fresh ~scope:[] 11 and b = Core.Extracted.Meta.fresh ~scope:[] 12 and c = Core.Extracted.Meta.fresh ~scope:[] 13
+      and d = Core.Extracted.Meta.fresh ~scope:[] 14 in
   let body =
     Core.Expr.Let {binder = Core.Binder_name.Source go;
                    binder_type = nat;
