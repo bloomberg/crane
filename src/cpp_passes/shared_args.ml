@@ -50,23 +50,7 @@ let operation : expr -> operation option = function
         pure = op.Base.Mapping_operation.purity = Base.Mapping_operation.Pure }
   | _ -> None
 
-(* Whether evaluating [e] may do something an evaluation order could
-   reveal: it calls an operation mapping that is not pure.  The rest of what
-   Crane generates is the value of a Rocq term, which has no effect to
-   order: the monads sequence theirs by statements.  A legacy mapping has no
-   contract to read; it is taken as pure, as legacy lowering always took it
-   (it never ordered the arguments of one legacy mapping against another),
-   so the arguments of a pure operation over legacy calls stay in place.  A
-   lambda's body is not evaluated. *)
-let rec may_have_effect (e : expr) : bool =
-  match e with
-  | Entity (r, _, _) when Base.Table.is_mapped_operation r ->
-    (Base.Mapping_operation.find r).Base.Mapping_operation.purity <> Base.Mapping_operation.Pure
-  | Lambda _ -> false
-  | e ->
-    let found = ref false in
-    Cpp_ir.Subterms.expr ~expr:(fun e -> if (not !found) && may_have_effect e then found := true) ~stmts:(fun _ -> ()) e;
-    !found
+let may_have_effect = Operation_effects.may_have_effect
 
 (* An operation mapping's arguments, evaluated once each, in source order,
    before its text: unless at most one of them computes

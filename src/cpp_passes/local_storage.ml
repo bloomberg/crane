@@ -147,22 +147,9 @@ let blind_write_position r =
       | _ -> None )
     | _ -> None
 
-(** Whether evaluating [e] has no effect but its value: it calls no
-    mapped operation other than a pure one, and runs no lambda.  A value of
-    the program is computed by functions of Gallina, which have no effect;
-    an effect is the event of a mapped operation the value would call. *)
-let rec effect_free (e : expr) =
-  let calls_effect =
-    match e with
-    | Call (_, Entity (r, _, _), _) when Base.Table.is_mapped_operation r -> (Op.find r).purity <> Pure
-    | Call (_, Lambda _, _) | Lambda _ -> true
-    | _ -> false
-  in
-  (not calls_effect)
-  &&
-  let ok = ref true in
-  Cpp_ir.Subterms.expr ~expr:(fun e -> if not (effect_free e) then ok := false) ~stmts:(fun _ -> ok := false) e;
-  !ok
+(** Whether evaluating [e] has no effect but its value
+    ({!Operation_effects.may_have_effect}). *)
+let effect_free e = not (Operation_effects.may_have_effect e)
 
 (* Whether [s] is a call of an operation that only writes, through the
    argument {!blind_write_position} names, a view of [x], its other
