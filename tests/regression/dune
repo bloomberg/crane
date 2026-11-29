@@ -16914,3 +16914,14 @@
   (alias runtest)
   (deps value_section_param_before_instance.t.exe)
   (action (run ./value_section_param_before_instance.t.exe))))
+
+(subdir boxed_result_alias_arrow
+ (rule
+  (targets boxed_result_alias_arrow.t.exe)
+  (deps BoxedResultAliasArrow.vo boxed_result_alias_arrow.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} boxed_result_alias_arrow.t.exe boxed_result_alias_arrow.t.cpp boxed_result_alias_arrow.cpp)))
+ (rule
+  (alias runtest)
+  (deps boxed_result_alias_arrow.t.exe)
+  (action (run ./boxed_result_alias_arrow.t.exe))))

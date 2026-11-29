@@ -219,19 +219,39 @@ let hands_back_a_box (x : Cpp_ir.Typed.t) = Cpp_passes.Erasure.returns_a_box (Cp
     codomain alone converts to the type variable and reveals nothing.
 
     Given the number of runtime arguments a call [applied], whether that
-    call hands back the declaration's box: one applying more arguments than
-    the declaration takes applies the box to the rest, and what comes back
-    is what the erased callable returns, recovered there
-    ({!Application.eta_fun}'s excess arguments). *)
+    call hands back the declaration's box: the box comes back once every
+    arrow of the C++ type is applied -- an alias for an arrow in the result
+    flattened in, [fn_of (idx b)] at [fn_of A := nat -> A] taking two.
+    Fewer leave a callable; more apply the box to the rest, and what comes
+    back is what the erased callable returns, recovered there
+    ({!Application.eta_fun}'s excess arguments).
+
+    Decided once per global and unit ({!declared_box_arity}). *)
+let declared_box_arities : (GlobRef.t, int option) Hashtbl.t = Base.State.table Base.State.Unit 64
+
+(* The value arrows the declaration of [r] takes before the box it returns,
+   [None] where it returns none. *)
+let declared_box_arity cx r =
+  match Hashtbl.find_opt declared_box_arities r with
+  | Some a -> a
+  | None ->
+    let a =
+      match callee_core_type cx r with
+      | Some ty -> (
+        match Types.cpp_ir_of_core_type cx (empty_env ()) [] (type_simpl ty) with
+        | Function (dom, cod) when Cpp_ir.Types.prints_as_any cod ->
+          Some (List.length (List.filter (fun t -> not (is_cpp_dummy_type t)) dom))
+        | _ -> None )
+      | None -> None
+    in
+    Hashtbl.replace declared_box_arities r a;
+    a
+
 let glob_declared_cod_erases ?applied cx r =
-  match callee_core_type cx r with
-  | Some ty -> (
-    match Types.cpp_ir_of_core_type cx (empty_env ()) [] (type_simpl ty) with
-    | Function (dom, cod) ->
-      Cpp_ir.Types.prints_as_any cod
-      && (match applied with Some n -> n <= List.length dom | None -> true)
-    | _ -> false )
-  | None -> false
+  match (declared_box_arity cx r, applied) with
+  | Some n, Some k -> Int.equal k n
+  | Some _, None -> true
+  | None, _ -> false
 
 (** [reads_erased_pair_component env t] -- whether the coerced term [t]
     reads a component out of a pair recovered from a box, decided on Core:
