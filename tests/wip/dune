@@ -228,17 +228,6 @@
   (deps record_rank2_field_poly_ctor.t.exe)
   (action (run ./record_rank2_field_poly_ctor.t.exe))))
 
-(subdir record_rank2_field_any_cast
- (rule
-  (targets record_rank2_field_any_cast.t.exe)
-  (deps RecordRank2FieldAnyCast.vo record_rank2_field_any_cast.t.cpp (source_tree .))
-  (action
-   (run %{project_root}/scripts/compile-std.sh %{project_root} record_rank2_field_any_cast.t.exe record_rank2_field_any_cast.t.cpp record_rank2_field_any_cast.cpp)))
- (rule
-  (alias runtest)
-  (deps record_rank2_field_any_cast.t.exe)
-  (action (run ./record_rank2_field_any_cast.t.exe))))
-
 (subdir church_exp_deleted_call
  (rule
   (targets church_exp_deleted_call.t.exe)

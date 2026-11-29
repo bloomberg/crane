@@ -867,13 +867,25 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
      pass that resolves one variable would otherwise silently disable them. *)
   let build_type_args tyargs =
   let tys = Core_plan.Call_tyargs.by_variable tyargs in
-  (* The callee's variables it applies and still declares plain: a carrier
-     it writes at the erased element ([Iter M]'s [M] is [T1], standing for
-     [M<crane::obj>]). *)
-  let plain_carriers =
+  (* The callee's variables it applies and still declares plain: each is a
+     carrier written at the erased element ([Iter M]'s [M] is [T1], standing
+     for [M<crane::obj>]; [ntbox F G]'s [G] is [std::optional<crane::obj>]),
+     read at an element through [crane::rebind_t]. *)
+  let plain_applied =
     match find_type_opt id with
     | Some core_ty ->
       let hk = declared_higher_kinded_tvars core_ty in
+      Hashtbl.fold
+        (fun i _ acc -> if IntSet.mem i hk then acc else IntSet.add i acc)
+        (Base.Type_util.applied_core_tvar_arities [core_ty])
+        IntSet.empty
+    | None -> IntSet.empty
+  in
+  (* Those of them a class is applied to, whose carrier a dictionary may
+     state. *)
+  let plain_carriers =
+    match find_type_opt id with
+    | Some core_ty ->
       (* A class's carrier -- the argument of a definitional class in a
          domain, [TFunctor T] -- and not a family, which is applied at an
          index its struct already leaves out. *)
@@ -889,12 +901,7 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
             | _ -> acc )
           IntSet.empty (core_domains core_ty)
       in
-      Hashtbl.fold
-        (fun i _ acc ->
-          if IntSet.mem i hk || not (IntSet.mem i class_carriers) then acc
-          else IntSet.add i acc )
-        (Base.Type_util.applied_core_tvar_arities [core_ty])
-        IntSet.empty
+      IntSet.inter plain_applied class_carriers
     | None -> IntSet.empty
   in
   (* Whether the caller applies its variable [j]: a type constructor,
@@ -918,7 +925,7 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
      is erased out of it. *)
   let erase_carrier_elements i t' =
     match find_type_opt id with
-    | Some core_ty when IntSet.mem i plain_carriers ->
+    | Some core_ty when IntSet.mem i plain_applied ->
       let rec elements acc t =
         match resolve_meta t with
         | Core.Type.Variable_app {head = k; arguments = args} ->
