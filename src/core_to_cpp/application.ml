@@ -1818,10 +1818,16 @@ let eta_fun cx (slot : Slot.slot) env f args :
        ({!Coerce.crossing_plan}): [wrap<fn<fn<R(B)>(A)>>(f)] stored as a
        [list (A -> B -> R)].  It is saturated when its value arguments fill
        the value domains: a dictionary's domain takes no argument, the call
-       writes it as a template argument ([handle<_tcI0, std::optional>]). *)
-    let value_domains =
-      List.filter (fun t ->
-          not (Base.Type_util.is_typeclass_type_cpp t || is_cpp_dummy_type t || is_skipped_cpp_type t) )
+       writes it as a template argument ([handle<_tcI0, std::optional>]).
+       Not where the call writes a dictionary for a carrier: the written
+       arguments then put the dictionary at the carrier's variable
+       ([Functor_itree<nat>] for [itree E nat]), no type of values. *)
+    let value_domains doms =
+      if Core_plan.Callable_abi.dictionary_carriers lowered.Calls.abi <> [] then doms
+      else
+        List.filter
+          (fun t -> not (Base.Type_util.is_typeclass_type_cpp t || is_cpp_dummy_type t || is_skipped_cpp_type t))
+          doms
     in
     ( match written_fn_ty with
     | Some (Cpp_ir.Type.Function (doms, written_cod))

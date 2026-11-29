@@ -301,10 +301,8 @@ let fit_allowlist =
       application to an index ([app(getE)<nat>]): the slot is the family
       applied, the value the family;
     - [carrier]: a higher-kinded carrier applied ([app(M)<A>]) against a type
-      whose trailing type arguments are [A]: one side is the carrier's
-      application, which unfolds to the other -- the slot, or a call's
-      result read off its declared type at the dictionary written for the
-      carrier ([raise_right<Monad_option>(...)] against [option<..>]);
+      whose trailing type arguments are [A]: the slot is the carrier's
+      application, which unfolds to the value's type;
     - [itreeF]: the observation of an interaction tree ([itreeF]) against
       the tree ([itree], or an alias of a tree's type);
     - [promoted]: two types that agree once every member of an instance or
@@ -337,7 +335,6 @@ let known_class cx (x : Typed.t) (into : Cpp_ir.Lowered.Slot_type.t) : string op
     match (bare from, bare slot) with
     | (Entity_application (_, [], _) as f), Apply (h, _ :: _) when related f h -> Some "event"
     | Entity_application (_, targs, _), Apply (_, (_ :: _ as args))
-    | Apply (_, (_ :: _ as args)), Entity_application (_, targs, _)
       when List.length targs >= List.length args && List.for_all2 related (CList.lastn (List.length args) targs) args ->
       Some "carrier"
     | f, s when is_ind "itreeF" f && (is_ind "itree" s || match s with Entity_application (Names.GlobRef.ConstRef _, _, _) -> true | _ -> false) ->
