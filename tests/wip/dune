@@ -183,3 +183,91 @@
   (alias runtest)
   (deps id_box_shape_in_body.t.exe)
   (action (run ./id_box_shape_in_body.t.exe))))
+
+(subdir rank2_handler_interp_unbox_fit
+ (rule
+  (targets rank2_handler_interp_unbox_fit.t.exe)
+  (deps Rank2HandlerInterpUnboxFit.vo rank2_handler_interp_unbox_fit.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_handler_interp_unbox_fit.t.exe rank2_handler_interp_unbox_fit.t.cpp rank2_handler_interp_unbox_fit.cpp)))
+ (rule
+  (alias runtest)
+  (deps rank2_handler_interp_unbox_fit.t.exe)
+  (action (run ./rank2_handler_interp_unbox_fit.t.exe))))
+
+(subdir interp_state_of_interp_reified
+ (rule
+  (targets interp_state_of_interp_reified.t.exe)
+  (deps InterpStateOfInterpReified.vo interp_state_of_interp_reified.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} interp_state_of_interp_reified.t.exe interp_state_of_interp_reified.t.cpp interp_state_of_interp_reified.cpp)))
+ (rule
+  (alias runtest)
+  (deps interp_state_of_interp_reified.t.exe)
+  (action (run ./interp_state_of_interp_reified.t.exe))))
+
+(subdir morphism_abbreviation_compose
+ (rule
+  (targets morphism_abbreviation_compose.t.exe)
+  (deps MorphismAbbreviationCompose.vo morphism_abbreviation_compose.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} morphism_abbreviation_compose.t.exe morphism_abbreviation_compose.t.cpp morphism_abbreviation_compose.cpp)))
+ (rule
+  (alias runtest)
+  (deps morphism_abbreviation_compose.t.exe)
+  (action (run ./morphism_abbreviation_compose.t.exe))))
+
+(subdir record_rank2_field_poly_ctor
+ (rule
+  (targets record_rank2_field_poly_ctor.t.exe)
+  (deps RecordRank2FieldPolyCtor.vo record_rank2_field_poly_ctor.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} record_rank2_field_poly_ctor.t.exe record_rank2_field_poly_ctor.t.cpp record_rank2_field_poly_ctor.cpp)))
+ (rule
+  (alias runtest)
+  (deps record_rank2_field_poly_ctor.t.exe)
+  (action (run ./record_rank2_field_poly_ctor.t.exe))))
+
+(subdir record_rank2_field_any_cast
+ (rule
+  (targets record_rank2_field_any_cast.t.exe)
+  (deps RecordRank2FieldAnyCast.vo record_rank2_field_any_cast.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} record_rank2_field_any_cast.t.exe record_rank2_field_any_cast.t.cpp record_rank2_field_any_cast.cpp)))
+ (rule
+  (alias runtest)
+  (deps record_rank2_field_any_cast.t.exe)
+  (action (run ./record_rank2_field_any_cast.t.exe))))
+
+(subdir church_exp_deleted_call
+ (rule
+  (targets church_exp_deleted_call.t.exe)
+  (deps ChurchExpDeletedCall.vo church_exp_deleted_call.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} church_exp_deleted_call.t.exe church_exp_deleted_call.t.cpp church_exp_deleted_call.cpp)))
+ (rule
+  (alias runtest)
+  (deps church_exp_deleted_call.t.exe)
+  (action (run ./church_exp_deleted_call.t.exe))))
+
+(subdir rank3_box_link_vtable
+ (rule
+  (targets rank3_box_link_vtable.t.exe)
+  (deps Rank3BoxLinkVtable.vo rank3_box_link_vtable.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} rank3_box_link_vtable.t.exe rank3_box_link_vtable.t.cpp rank3_box_link_vtable.cpp)))
+ (rule
+  (alias runtest)
+  (deps rank3_box_link_vtable.t.exe)
+  (action (run ./rank3_box_link_vtable.t.exe))))
+
+(subdir rank3_method_observer
+ (rule
+  (targets rank3_method_observer.t.exe)
+  (deps Rank3MethodObserver.vo rank3_method_observer.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} rank3_method_observer.t.exe rank3_method_observer.t.cpp rank3_method_observer.cpp)))
+ (rule
+  (alias runtest)
+  (deps rank3_method_observer.t.exe)
+  (action (run ./rank3_method_observer.t.exe))))
