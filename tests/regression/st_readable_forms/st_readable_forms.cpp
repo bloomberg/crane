@@ -50,8 +50,7 @@ uint64_t sum_with() {
   return ST::template for_each_with<uint64_t, uint64_t>(
       ListDef::seq(UINT64_C(0), UINT64_C(4)), UINT64_C(0),
       [=, arr = std::move(arr)](uint64_t _x0,
-                                uint64_t _x1)
-           -> uint64_t {
+                                uint64_t _x1) -> uint64_t {
         return add_at(std::span{std::as_const(*arr)}, _x0, _x1);
       });
 }

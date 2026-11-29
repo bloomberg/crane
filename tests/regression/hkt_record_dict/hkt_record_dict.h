@@ -93,8 +93,7 @@ struct HktRecordDict {
   static inline const FnD<std::optional<crane::obj>> optd =
       FnD<std::optional<crane::obj>>{[]<typename CraneX>(
           const crane::fn<CraneX(CraneX)> &f,
-          const std::optional<CraneX> &o)
-                                          -> std::optional<crane::obj> {
+          const std::optional<CraneX> &o) -> std::optional<crane::obj> {
         if (o.has_value()) {
           const auto &x = *o;
           return std::make_optional<CraneX>(CraneX(crane_call_erased(f, x)));

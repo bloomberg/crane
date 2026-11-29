@@ -105,24 +105,22 @@ struct LocalFixInlinedFnJoin {
         } else {
           auto &[_, a1] = std::get<typename List<bool>::Cons>(l.v_mut());
           const List<bool> &a1_value = *a1;
-          auto go2 =
-              [](List<bool> l2, crane::fn<uint64_t(uint64_t)>,
-                 uint64_t)
-                   -> uint64_t {
-                // Loop replaces the tail recursion: each recursive call updates
-                // the loop variables.
-                List<bool> _loop_l2 = std::move(l2);
-                while (true) {
-                  if (std::holds_alternative<typename List<bool>::Nil>(
-                          _loop_l2.v_mut())) {
-                    return UINT64_C(0);
-                  } else {
-                    auto &[_, a10] =
-                        std::get<typename List<bool>::Cons>(_loop_l2.v_mut());
-                    _loop_l2 = List<bool>(*a10);
-                  }
-                }
-              };
+          auto go2 = [](List<bool> l2, crane::fn<uint64_t(uint64_t)>,
+                        uint64_t) -> uint64_t {
+            // Loop replaces the tail recursion: each recursive call updates the
+            // loop variables.
+            List<bool> _loop_l2 = std::move(l2);
+            while (true) {
+              if (std::holds_alternative<typename List<bool>::Nil>(
+                      _loop_l2.v_mut())) {
+                return UINT64_C(0);
+              } else {
+                auto &[_, a10] =
+                    std::get<typename List<bool>::Cons>(_loop_l2.v_mut());
+                _loop_l2 = List<bool>(*a10);
+              }
+            }
+          };
           return [=, a1_value = a1_value](uint64_t _pa0) {
             return go2(a1_value, [](uint64_t) { return UINT64_C(0); }, _pa0);
           };

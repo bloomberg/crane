@@ -34,8 +34,7 @@ List<uint64_t> LoopifyLocalCofix::take(uint64_t n,
 LoopifyLocalCofix::stream LoopifyLocalCofix::from_list(List<uint64_t> l) {
   auto go_impl =
       [=, l = std::move(l)](auto &_self_go,
-                            uint64_t n)
-           -> LoopifyLocalCofix::stream {
+                            uint64_t n) -> LoopifyLocalCofix::stream {
         return stream::lazy_(
             [=,
              l = l]() mutable -> typename LoopifyLocalCofix::stream::Cons {

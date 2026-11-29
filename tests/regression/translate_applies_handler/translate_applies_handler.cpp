@@ -40,8 +40,8 @@ TranslateAppliesHandler::b_of(const std::shared_ptr<ITree<uint64_t>> &t) {
         std::get_if<typename ITree<uint64_t>::Tau>(&_cs)->next;
     return UINT64_C(9);
   } else {
-    auto e = crane_event_as<BE>(
-        std::get_if<typename ITree<uint64_t>::Vis>(&_cs)->effect);
+    auto e = crane_event_as<BE>(std::get_if<typename ITree<uint64_t>::Vis>(&_cs)
+                                    ->effect);
     auto _x = std::get_if<typename ITree<uint64_t>::Vis>(&_cs)->cont;
     return which_b(e);
   }

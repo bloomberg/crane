@@ -292,30 +292,25 @@ struct BindContinuationMonadElement {
                                    T2 &&>
   static typename _tcI0::template m<List<T3>> map_monad_acc(F0 &&f,
                                                             const List<T2> &l) {
-    auto loop_impl =
-        [=](auto &_self_loop, List<T3> acc,
-            List<T2> l0)
-             -> typename _tcI0::template m<List<T3>> {
-          if (std::holds_alternative<typename List<T2>::Nil>(l0.v_mut())) {
-            return _tcI0::template ret<List<T3>>(
-                acc.rev_append(List<T3>::nil()));
-          } else {
-            auto &[a0, a1] = std::get<typename List<T2>::Cons>(l0.v_mut());
-            const List<T2> &a1_value = *a1;
-            return _tcI0::template bind<T3, List<T3>>(
-                f(std::move(a0)),
-                [=, a1_value = a1_value, acc = std::move(acc)](const T3 &b) {
-                  return _self_loop(_self_loop, List<T3>::cons(b, acc),
-                                    a1_value);
-                });
-          }
-        };
-    auto loop =
-        [=, loop_impl = std::move(loop_impl)](List<T3> acc,
-                                              List<T2> l0)
-             -> typename _tcI0::template m<List<T3>> {
-          return loop_impl(loop_impl, std::move(acc), std::move(l0));
-        };
+    auto loop_impl = [=](auto &_self_loop, List<T3> acc,
+                         List<T2> l0) -> typename _tcI0::template m<List<T3>> {
+      if (std::holds_alternative<typename List<T2>::Nil>(l0.v_mut())) {
+        return _tcI0::template ret<List<T3>>(acc.rev_append(List<T3>::nil()));
+      } else {
+        auto &[a0, a1] = std::get<typename List<T2>::Cons>(l0.v_mut());
+        const List<T2> &a1_value = *a1;
+        return _tcI0::template bind<T3, List<T3>>(
+            f(std::move(a0)),
+            [=, a1_value = a1_value, acc = std::move(acc)](const T3 &b) {
+              return _self_loop(_self_loop, List<T3>::cons(b, acc), a1_value);
+            });
+      }
+    };
+    auto loop = [=, loop_impl = std::move(loop_impl)](List<T3> acc,
+                                                      List<T2> l0)
+        -> typename _tcI0::template m<List<T3>> {
+      return loop_impl(loop_impl, std::move(acc), std::move(l0));
+    };
     return loop(List<T3>::nil(), l);
   }
 

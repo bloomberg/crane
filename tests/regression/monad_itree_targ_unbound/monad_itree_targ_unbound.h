@@ -208,15 +208,13 @@ step(Nat n) {
 
 template <typename T1, typename T2>
 Monads::template stateT<env, crane_carrier_tc_609e8855cd7ad294, T2> handle(Ev) {
-  return [](const Nat &s) -> crane_carrier_tc_609e8855cd7ad294<
-      std::pair<env, T2>> {
+  return [](const Nat &s)
+      -> crane_carrier_tc_609e8855cd7ad294<std::pair<env, T2>> {
     if (s.eqb(Nat::o())) {
-      return itree_vis(
-          FailE::Throw_(std::monostate{}),
-          [](crane::obj) -> std::shared_ptr<ITree<std::pair<Nat,
-                                                            T2>>> {
-            throw std::logic_error("absurd case");
-          });
+      return itree_vis(FailE::Throw_(std::monostate{}), [](crane::obj)
+                           -> std::shared_ptr<ITree<std::pair<Nat, T2>>> {
+                             throw std::logic_error("absurd case");
+                           });
     } else {
       return itree_ret(std::make_pair(s, crane_convert<T2>(s)));
     }

@@ -144,25 +144,23 @@ struct FoldCurriedFixStep {
                     uint64_t x1_) {
     return l.template fold_right<crane::fn<uint64_t(uint64_t, uint64_t)>>(
         [](uint64_t, crane::fn<uint64_t(uint64_t, uint64_t)> acc) {
-          auto go =
-              [=](List<bool> m, crane::fn<uint64_t(uint64_t, uint64_t)>,
-                  uint64_t x0_0, uint64_t x1_0)
-                   -> uint64_t {
-                // Loop replaces the tail recursion: each recursive call updates
-                // the loop variables.
-                List<bool> _loop_m = std::move(m);
-                while (true) {
-                  if (std::holds_alternative<typename List<bool>::Nil>(
-                          _loop_m.v_mut())) {
-                    return acc(x0_0, x1_0);
-                  } else {
-                    auto &[_, a1] =
-                        std::get<typename List<bool>::Cons>(_loop_m.v_mut());
-                    const List<bool> &a1_value = *a1;
-                    _loop_m = List<bool>(a1_value);
-                  }
-                }
-              };
+          auto go = [=](List<bool> m, crane::fn<uint64_t(uint64_t, uint64_t)>,
+                        uint64_t x0_0, uint64_t x1_0) -> uint64_t {
+            // Loop replaces the tail recursion: each recursive call updates the
+            // loop variables.
+            List<bool> _loop_m = std::move(m);
+            while (true) {
+              if (std::holds_alternative<typename List<bool>::Nil>(
+                      _loop_m.v_mut())) {
+                return acc(x0_0, x1_0);
+              } else {
+                auto &[_, a1] =
+                    std::get<typename List<bool>::Cons>(_loop_m.v_mut());
+                const List<bool> &a1_value = *a1;
+                _loop_m = List<bool>(a1_value);
+              }
+            }
+          };
           return [=](uint64_t _pa0,
                      uint64_t _pa1) {
             return go(List<bool>::nil(), acc, _pa0, _pa1);

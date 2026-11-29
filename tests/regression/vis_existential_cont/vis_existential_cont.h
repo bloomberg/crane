@@ -266,13 +266,11 @@ struct VisExistentialCont {
   static inline const tree<askE, Nat> t =
       tree<askE, Nat>::go(treeF<askE, Nat, tree<askE, Nat>>::visf(
           askE::ask(Nat::s(Nat::s(Nat::o()))),
-          crane::fn<tree<askE, Nat>(crane::obj)>(
-              [](const crane::obj &n) -> tree<askE,
-                                              Nat> {
-                return tree<askE, Nat>::go(
-                    treeF<askE, Nat, tree<askE, Nat>>::retf(
-                        Nat::s(crane::any_cast<Nat>(n))));
-              })));
+          crane::fn<tree<askE, Nat>(crane::obj)>([](const crane::obj &n)
+                                                     -> tree<askE, Nat> {
+            return tree<askE, Nat>::go(treeF<askE, Nat, tree<askE, Nat>>::retf(
+                Nat::s(crane::any_cast<Nat>(n))));
+          })));
   static std::optional<Nat> answer(const Nat &_x, const tree<askE, Nat> &t0);
   static inline const bool is_three = []() -> bool {
     auto _cs = answer(Nat::s(Nat::o()), t);

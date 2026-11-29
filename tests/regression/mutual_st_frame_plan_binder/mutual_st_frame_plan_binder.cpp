@@ -108,48 +108,46 @@ MutualStFramePlanBinder::h4b(const List<MutualStFramePlanBinder::tree> &n76) {
                                            List<uint64_t>::nil())))));
         },
         []() {
-          auto go89 =
-              [](const List<Sum<uint64_t, uint64_t>> &l90,
-                 uint64_t acc91)
-                   -> uint64_t {
-                // Loop replaces the tail recursion: each recursive call updates
-                // the loop variables.
-                const List<Sum<uint64_t, uint64_t>> *_loop_l90 = &l90;
-                while (true) {
-                  if (std::holds_alternative<
-                          typename List<Sum<uint64_t, uint64_t>>::Nil>(
-                          _loop_l90->v())) {
-                    auto go94 =
-                        [](const List<bool> &l95, uint64_t acc96) -> uint64_t {
-                          // Loop replaces the tail recursion: each recursive
-                          // call updates the loop variables.
-                          const List<bool> *_loop_l95 = &l95;
-                          while (true) {
-                            if (std::holds_alternative<typename List<bool>::Nil>(
-                                    _loop_l95->v())) {
-                              return acc96;
-                            } else {
-                              const auto &[_, a10] =
-                                  std::get<typename List<bool>::Cons>(
-                                      _loop_l95->v());
-                              _loop_l95 = crane_raw(a10);
-                            }
-                          }
-                        };
-                    return go94(List<bool>::cons(
-                        true,
-                        List<bool>::cons(
-                            true, List<bool>::cons(false, List<bool>::nil()))),
-                                acc91);
-                  } else {
-                    const auto &[_, a3] =
-                        std::get<typename List<Sum<uint64_t, uint64_t>>::Cons>(
-                            _loop_l90->v());
-                    acc91 = UINT64_C(232);
-                    _loop_l90 = crane_raw(a3);
-                  }
-                }
-              };
+          auto go89 = [](const List<Sum<uint64_t, uint64_t>> &l90,
+                         uint64_t acc91) -> uint64_t {
+            // Loop replaces the tail recursion: each recursive call updates the
+            // loop variables.
+            const List<Sum<uint64_t, uint64_t>> *_loop_l90 = &l90;
+            while (true) {
+              if (std::holds_alternative<
+                      typename List<Sum<uint64_t, uint64_t>>::Nil>(
+                      _loop_l90->v())) {
+                auto go94 =
+                    [](const List<bool> &l95, uint64_t acc96) -> uint64_t {
+                      // Loop replaces the tail recursion: each recursive call
+                      // updates the loop variables.
+                      const List<bool> *_loop_l95 = &l95;
+                      while (true) {
+                        if (std::holds_alternative<typename List<bool>::Nil>(
+                                _loop_l95->v())) {
+                          return acc96;
+                        } else {
+                          const auto &[_, a10] =
+                              std::get<typename List<bool>::Cons>(
+                                  _loop_l95->v());
+                          _loop_l95 = crane_raw(a10);
+                        }
+                      }
+                    };
+                return go94(List<bool>::cons(
+                    true, List<bool>::cons(
+                              true,
+                              List<bool>::cons(false, List<bool>::nil()))),
+                            acc91);
+              } else {
+                const auto &[_, a3] =
+                    std::get<typename List<Sum<uint64_t, uint64_t>>::Cons>(
+                        _loop_l90->v());
+                acc91 = UINT64_C(232);
+                _loop_l90 = crane_raw(a3);
+              }
+            }
+          };
           return go89(List<Sum<uint64_t, uint64_t>>::cons(
               Sum<uint64_t, uint64_t>::inr(UINT64_C(6)),
               List<Sum<uint64_t, uint64_t>>::nil()),

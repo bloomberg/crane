@@ -2460,19 +2460,18 @@ template <Int I, OrderedType X> struct Raw {
             std::get<typename tree<T1>::Node>(_loop_m1->v());
         const tree<T1> &a0_value = *a0;
         const tree<T1> &a3_value = *a3;
-        _loop_cont =
-            [=, a1 = a1, a2 = a2, a3_value = a3_value](enumeration<T1> _x0) -> bool {
-              return equal_more<T1>(
-                  cmp,
-                  a1,
-                  a2,
-                  [=, _loop_cont = _loop_cont, a3_value = a3_value, cmp = cmp](
-                      enumeration<T1> _x0)
-                       -> bool {
-                    return equal_cont<T1>(cmp, a3_value, _loop_cont, _x0);
-                  },
-                  _x0);
-            };
+        _loop_cont = [=, a1 = a1, a2 = a2, a3_value = a3_value](
+            enumeration<T1> _x0) -> bool {
+          return equal_more<T1>(
+              cmp,
+              a1,
+              a2,
+              [=, _loop_cont = _loop_cont, a3_value = a3_value, cmp = cmp](
+                  enumeration<T1> _x0) -> bool {
+                return equal_cont<T1>(cmp, a3_value, _loop_cont, _x0);
+              },
+              _x0);
+        };
         _loop_m1 = &a0_value;
       }
     }

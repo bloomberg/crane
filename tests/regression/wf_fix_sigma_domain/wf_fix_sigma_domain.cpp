@@ -25,8 +25,7 @@ WfFixSigmaDomain::sw_graph WfFixSigmaDomain::sw_graph_correct(uint64_t a,
                                                               uint64_t b) {
   auto fix_F_impl =
       [](auto &_self_fix_F,
-         sigma<uint64_t, uint64_t> x)
-           -> WfFixSigmaDomain::sw_graph {
+         sigma<uint64_t, uint64_t> x) -> WfFixSigmaDomain::sw_graph {
         uint64_t x0 = x.pr2;
         crane::fn<WfFixSigmaDomain::sw_graph(uint64_t, uint64_t)> h =
             [=](uint64_t a0, uint64_t b0) {

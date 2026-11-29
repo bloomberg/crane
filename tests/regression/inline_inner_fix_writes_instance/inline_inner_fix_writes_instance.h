@@ -206,61 +206,53 @@ collect(const Nat &n, const List<std::pair<typename _tcI0::PTR::ptr,
       [](std::optional<Nat> pad, const Nat &x,
          const List<dv<typename _tcI0::PTR::ptr,
                        typename _tcI0::IPTR::iptr>> &x0) {
-        auto go_impl =
-            [&](auto &_self_go, const Nat &m,
+        auto go_impl = [&](auto &_self_go, const Nat &m,
+                           const List<dv<typename _tcI0::PTR::ptr,
+                                         typename _tcI0::IPTR::iptr>> &ys)
+            -> EOU<List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>> {
+          if (std::holds_alternative<typename List<
+                  dv<typename _tcI0::PTR::ptr,
+                     typename _tcI0::IPTR::iptr>>::Nil>(ys.v())) {
+            return eou_ret<
+                List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
+                List<dv<typename _tcI0::PTR::ptr,
+                        typename _tcI0::IPTR::iptr>>::nil());
+          } else {
+            const auto &[_, a1] = std::get<typename List<
+                dv<typename _tcI0::PTR::ptr,
+                   typename _tcI0::IPTR::iptr>>::Cons>(ys.v());
+            auto _cs = collect<_tcI0>(m, *a1);
+            if (_cs.has_value()) {
+              const dv<typename _tcI0::PTR::ptr,
+                       typename _tcI0::IPTR::iptr> &z = *_cs;
+              auto _cs1 = _self_go(_self_go, m, *a1);
+              if (_cs1.has_value()) {
                 const List<
                     dv<typename _tcI0::PTR::ptr,
-                       typename _tcI0::IPTR::iptr>> &ys)
-                 -> EOU<
-                List<dv<typename _tcI0::PTR::ptr,
-                        typename _tcI0::IPTR::iptr>>> {
-              if (std::holds_alternative<
-                      typename List<dv<typename _tcI0::PTR::ptr,
-                                       typename _tcI0::IPTR::iptr>>::Nil>(
-                      ys.v())) {
+                       typename _tcI0::IPTR::iptr>> &rest = *_cs1;
                 return eou_ret<List<
                     dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
                     List<dv<typename _tcI0::PTR::ptr,
-                            typename _tcI0::IPTR::iptr>>::nil());
+                            typename _tcI0::IPTR::iptr>>::cons(z, rest));
               } else {
-                const auto &[_, a1] =
-                    std::get<
-                        typename List<dv<typename _tcI0::PTR::ptr,
-                                         typename _tcI0::IPTR::iptr>>::Cons>(
-                        ys.v());
-                auto _cs = collect<_tcI0>(m, *a1);
-                if (_cs.has_value()) {
-                  const dv<typename _tcI0::PTR::ptr,
-                           typename _tcI0::IPTR::iptr> &z = *_cs;
-                  auto _cs1 = _self_go(_self_go, m, *a1);
-                  if (_cs1.has_value()) {
-                    const List<dv<typename _tcI0::PTR::ptr,
-                                  typename _tcI0::IPTR::iptr>> &rest = *_cs1;
-                    return eou_ret<List<dv<typename _tcI0::PTR::ptr,
-                                           typename _tcI0::IPTR::iptr>>>(
-                        List<dv<typename _tcI0::PTR::ptr,
-                                typename _tcI0::IPTR::iptr>>::cons(z, rest));
-                  } else {
-                    if (pad.has_value()) {
-                      const Nat &_x0 = *pad;
-                      return std::optional<List<crane::obj>>();
-                    } else {
-                      return std::optional<List<crane::obj>>();
-                    }
-                  }
+                if (pad.has_value()) {
+                  const Nat &_x0 = *pad;
+                  return std::optional<List<crane::obj>>();
                 } else {
                   return std::optional<List<crane::obj>>();
                 }
               }
-            };
-        auto go =
-            [&](const Nat &m, const List<dv<typename _tcI0::PTR::ptr,
-                                            typename _tcI0::IPTR::iptr>> &ys)
-                 -> EOU<
-                List<dv<typename _tcI0::PTR::ptr,
-                        typename _tcI0::IPTR::iptr>>> {
-              return go_impl(go_impl, m, ys);
-            };
+            } else {
+              return std::optional<List<crane::obj>>();
+            }
+          }
+        };
+        auto go = [&](const Nat &m,
+                      const List<dv<typename _tcI0::PTR::ptr,
+                                    typename _tcI0::IPTR::iptr>> &ys)
+            -> EOU<List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>> {
+          return go_impl(go_impl, m, ys);
+        };
         return go(x, x0);
       };
   if (std::holds_alternative<typename List<

@@ -540,7 +540,7 @@ ValidatedPumpDeliveryTraceCase::validated_precision_bolus(
           input.pi_bolus_history.template fold_left<uint64_t>(
               [=](uint64_t acc,
                   const ValidatedPumpDeliveryTraceCase::BolusEvent &e)
-                   -> uint64_t {
+                  -> uint64_t {
                 if ((((input_pi_now - UINT64_C(1440) > input_pi_now
                            ? 0
                            : input_pi_now - UINT64_C(1440)) <=

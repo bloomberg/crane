@@ -15,30 +15,30 @@ LoopifyNestedListLocalFix::mterm LoopifyNestedListLocalFix::h(uint64_t n) {
     } else {
       uint64_t m = n - 1;
       auto _cell = typename LoopifyNestedListLocalFix::mterm::MAdd(
-          nullptr,
-          std::make_shared<List<LoopifyNestedListLocalFix::mterm>>(List<
-              LoopifyNestedListLocalFix::mterm>::cons(
-              []() {
-                auto go =
-                    [](const List<uint64_t> &l) -> LoopifyNestedListLocalFix::mterm {
-                      // Loop replaces the tail recursion: each recursive call
-                      // updates the loop variables.
-                      const List<uint64_t> *_loop_l = &l;
-                      while (true) {
-                        if (std::holds_alternative<typename List<uint64_t>::Nil>(
-                                _loop_l->v())) {
-                          return mterm::mlit(UINT64_C(1));
-                        } else {
-                          const auto &[_, a1] =
-                              std::get<typename List<uint64_t>::Cons>(
-                                  _loop_l->v());
-                          _loop_l = crane_raw(a1);
-                        }
-                      }
-                    };
-                return go(List<uint64_t>::nil());
-              }(),
-              List<LoopifyNestedListLocalFix::mterm>::nil())));
+          nullptr, std::make_shared<List<LoopifyNestedListLocalFix::mterm>>(
+                       List<LoopifyNestedListLocalFix::mterm>::cons(
+                           []() {
+                             auto go = [](const List<uint64_t> &l)
+                                 -> LoopifyNestedListLocalFix::mterm {
+                               // Loop replaces the tail recursion: each
+                               // recursive call updates the loop variables.
+                               const List<uint64_t> *_loop_l = &l;
+                               while (true) {
+                                 if (std::holds_alternative<
+                                         typename List<uint64_t>::Nil>(
+                                         _loop_l->v())) {
+                                   return mterm::mlit(UINT64_C(1));
+                                 } else {
+                                   const auto &[_, a1] =
+                                       std::get<typename List<uint64_t>::Cons>(
+                                           _loop_l->v());
+                                   _loop_l = crane_raw(a1);
+                                 }
+                               }
+                             };
+                             return go(List<uint64_t>::nil());
+                           }(),
+                           List<LoopifyNestedListLocalFix::mterm>::nil())));
       LoopifyNestedListLocalFix::mterm &_node =
           (_write ? *(*_write =
                           std::make_shared<LoopifyNestedListLocalFix::mterm>(

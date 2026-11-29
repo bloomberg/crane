@@ -221,9 +221,9 @@ struct PolyRank2RecordField {
   }
 
   [[gnu::used]] static inline const mapper m =
-      mapper{[]<typename CraneT1>(auto &&a0, const List<CraneT1> &a1) -> List<
-          std::invoke_result_t<decltype(a0)&,
-                               CraneT1 &>> {
+      mapper{[]<typename CraneT1>(auto &&a0,
+                                  const List<CraneT1> &a1)
+                 -> List<std::invoke_result_t<decltype(a0)&, CraneT1 &>> {
         return a1.template map<std::invoke_result_t<decltype(a0)&, CraneT1 &>>(
             std::forward<decltype(a0)>(a0));
       }};

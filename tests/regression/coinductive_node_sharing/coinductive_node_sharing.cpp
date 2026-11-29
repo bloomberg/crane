@@ -11,8 +11,8 @@ Itree<CoinductiveNodeSharing::voidE, uint64_t>
 CoinductiveNodeSharing::count_to(uint64_t k) {
   return ITree::template iter<CoinductiveNodeSharing::voidE, uint64_t,
                               uint64_t>(
-      [=](uint64_t i) -> Itree<CoinductiveNodeSharing::voidE,
-                               Sum<uint64_t, uint64_t>> {
+      [=](uint64_t i)
+          -> Itree<CoinductiveNodeSharing::voidE, Sum<uint64_t, uint64_t>> {
         if (k <= i) {
           return Itree<CoinductiveNodeSharing::voidE,
                        Sum<uint64_t, uint64_t>>::go(ItreeF<

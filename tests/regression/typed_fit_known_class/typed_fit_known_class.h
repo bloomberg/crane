@@ -302,9 +302,7 @@ struct ITree {
       return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
           x,
           crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0)
-                                                    -> Itree<T1,
-                                                             T3> {
+              const crane::obj &x0) -> Itree<T1, T3> {
             return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
           })));
     }
@@ -321,12 +319,11 @@ struct ITree {
   static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
     return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
         std::move(e),
-        crane::fn<Itree<T1, T2>(crane::obj)>(
-            [](const crane::obj &x) -> Itree<T1,
-                                             T2> {
-              return Itree<T1, T2>::go(
-                  ItreeF<T1, T2, Itree<T1, T2>>::retf(crane_any_cast<T2>(x)));
-            })));
+        crane::fn<Itree<T1, T2>(crane::obj)>([](const crane::obj &x)
+                                                 -> Itree<T1, T2> {
+          return Itree<T1, T2>::go(
+              ItreeF<T1, T2, Itree<T1, T2>>::retf(crane_any_cast<T2>(x)));
+        })));
   }
 };
 

@@ -520,9 +520,7 @@ struct ITree {
       return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
           x,
           crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0)
-                                                    -> Itree<T1,
-                                                             T3> {
+              const crane::obj &x0) -> Itree<T1, T3> {
             return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
           })));
     }
@@ -568,12 +566,11 @@ struct ITree {
   static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
     return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
         std::move(e),
-        crane::fn<Itree<T1, T2>(crane::obj)>(
-            [](const crane::obj &x) -> Itree<T1,
-                                             T2> {
-              return Itree<T1, T2>::go(
-                  ItreeF<T1, T2, Itree<T1, T2>>::retf(crane_any_cast<T2>(x)));
-            })));
+        crane::fn<Itree<T1, T2>(crane::obj)>([](const crane::obj &x)
+                                                 -> Itree<T1, T2> {
+          return Itree<T1, T2>::go(
+              ItreeF<T1, T2, Itree<T1, T2>>::retf(crane_any_cast<T2>(x)));
+        })));
   }
 };
 
@@ -727,8 +724,8 @@ struct LetBoundMonadFamily {
         [](const auto &, const auto &) { return crane::obj(); },
         [](crane::obj, crane::obj, crane::obj, const auto &x0,
            crane::fn<Itree<crane::obj, crane::obj>(crane::obj)> x1) {
-          return [=, x1 = std::move(x1)](crane::obj _x0) -> Itree<crane::obj,
-                                                                  crane::obj> {
+          return [=, x1 = std::move(x1)](crane::obj _x0)
+              -> Itree<crane::obj, crane::obj> {
             return Case_sum1_Handler(
                 x0,
                 crane::any_cast<Handler<crane::obj, crane::obj>>(std::move(x1)),
@@ -739,13 +736,11 @@ struct LetBoundMonadFamily {
         crane::obj(),
         crane::obj(),
         crane_erase_fn<Itree<crane::obj, crane::obj>>(
-            [](const getE &a0) -> Itree<BotE<crane::obj>,
-                                        crane::obj> {
+            [](const getE &a0) -> Itree<BotE<crane::obj>, crane::obj> {
               return h_get<crane::obj>(crane_convert<getE>(a0));
             }),
         crane_erase_fn<Itree<crane::obj, crane::obj>>(
-            [](const outE &a0) -> Itree<BotE<crane::obj>,
-                                        crane::obj> {
+            [](const outE &a0) -> Itree<BotE<crane::obj>, crane::obj> {
               return h_out<crane::obj>(crane_convert<outE>(a0));
             })));
     return case_1(Sum1<crane::obj, crane::obj, crane::obj>(std::move(x)));
@@ -755,35 +750,38 @@ struct LetBoundMonadFamily {
   gen(const Itree<Sum1<getE, outE, crane::obj>, Nat> &arg);
   static inline const Itree<BotE<crane::obj>, Nat> result = []() {
     return gen(
-        ITree::template trigger<TopE<crane::obj>, Nat>(Subevent::template subevent<
-            getE, Sum1<getE, outE, crane::obj>, Nat>(
-            CategoryOps::template ReSum_inl<crane::obj,
-                                            crane::fn<crane::obj(crane::obj)>>(
-                [](const auto &, const auto &) { return crane::obj(); },
-                [](crane::obj, crane::obj, crane::obj, const auto &x,
-                   crane::fn<crane::obj(crane::obj)> x0) {
-                  return [=, x0 = std::move(x0)](crane::obj _x0) -> crane::obj {
-                    return Function::Cat_IFun(
-                        x, crane::any_cast<IFun<crane::obj, crane::obj>>(
-                               std::move(x0)),
-                        _x0);
-                  };
-                },
-                [](crane::obj,
-                   crane::obj) {
-                  return crane_erase_global<Function::Inl_sum1, crane::obj>();
-                },
-                crane::obj(),
-                crane::obj(),
-                crane::obj(),
-                CategoryOps::template ReSum_id<
+        ITree::template trigger<TopE<crane::obj>, Nat>(
+            Subevent::template subevent<getE, Sum1<getE, outE, crane::obj>,
+                                        Nat>(
+                CategoryOps::template ReSum_inl<
                     crane::obj, crane::fn<crane::obj(crane::obj)>>(
-                    [](crane::obj) {
-                      return crane_erase_global<Function::Id_IFun,
+                    [](const auto &, const auto &) { return crane::obj(); },
+                    [](crane::obj, crane::obj, crane::obj, const auto &x,
+                       crane::fn<crane::obj(crane::obj)> x0) {
+                      return [=, x0 = std::move(x0)](crane::obj _x0)
+                          -> crane::obj {
+                        return Function::Cat_IFun(
+                            x, crane::any_cast<IFun<crane::obj, crane::obj>>(
+                                   std::move(x0)),
+                            _x0);
+                      };
+                    },
+                    [](crane::obj,
+                       crane::obj) {
+                      return crane_erase_global<Function::Inl_sum1,
                                                 crane::obj>();
                     },
-                    crane::obj())),
-            getE::get(Nat::o()))));
+                    crane::obj(),
+                    crane::obj(),
+                    crane::obj(),
+                    CategoryOps::template ReSum_id<
+                        crane::obj, crane::fn<crane::obj(crane::obj)>>(
+                        [](crane::obj) {
+                          return crane_erase_global<Function::Id_IFun,
+                                                    crane::obj>();
+                        },
+                        crane::obj())),
+                getE::get(Nat::o()))));
   }();
   static std::optional<Nat>
   run(const Nat &fuel, const Itree<Sum1<outE, noE, crane::obj>, Nat> &t);
@@ -893,8 +891,9 @@ template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3,
 typename _tcI0::template M<T3> Interp::interp(F0 &&h0,
                                               const Itree<T1, T3> &x0_) {
   return _tcI0::template iter<T3, Itree<T1, T3>>(
-      [=](const Itree<T1, T3> &t) -> typename _tcI0::template M<
-          Sum<Itree<T1, T3>, T3>> {
+      [=](const Itree<T1,
+                      T3> &t)
+          -> typename _tcI0::template M<Sum<Itree<T1, T3>, T3>> {
         auto &&_sv = t.observe();
         if (std::holds_alternative<typename ItreeF<T1, T3,
                                                    Itree<T1, T3>>::RetF>(

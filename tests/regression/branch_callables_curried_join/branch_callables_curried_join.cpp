@@ -40,8 +40,8 @@ uint64_t BranchCallablesCurriedJoin::t(const List<uint64_t> &l) {
 /// spelling, and so do both branches.
 uint64_t BranchCallablesCurriedJoin::t2(const List<uint64_t> &l) {
   return l.template fold_left<crane::fn<uint64_t(int64_t, bool)>>(
-      [](crane::fn<uint64_t(int64_t, bool)> acc, uint64_t x) -> crane::fn<
-          uint64_t(int64_t, bool)> {
+      [](crane::fn<uint64_t(int64_t, bool)> acc,
+         uint64_t x) -> crane::fn<uint64_t(int64_t, bool)> {
         if (x <= 0) {
           return [](int64_t, bool b) -> uint64_t {
             if (b) {
@@ -83,24 +83,22 @@ uint64_t BranchCallablesCurriedJoin::v3(std::optional<uint64_t> x) {
       const auto &[_, a1, _] =
           std::get<typename BranchCallablesCurriedJoin::tree::Node>(_sv.v());
       return std::make_pair(a1, crane::fn<uint64_t(uint64_t)>([]() {
-        auto go =
-            [](List<uint64_t> l, crane::fn<uint64_t(uint64_t)> acc,
-               uint64_t x0_)
-                 -> uint64_t {
-              // Loop replaces the tail recursion: each recursive call updates
-              // the loop variables.
-              List<uint64_t> _loop_l = std::move(l);
-              while (true) {
-                if (std::holds_alternative<typename List<uint64_t>::Nil>(
-                        _loop_l.v_mut())) {
-                  return acc(x0_);
-                } else {
-                  auto &[_, a4] =
-                      std::get<typename List<uint64_t>::Cons>(_loop_l.v_mut());
-                  _loop_l = List<uint64_t>(*a4);
-                }
-              }
-            };
+        auto go = [](List<uint64_t> l, crane::fn<uint64_t(uint64_t)> acc,
+                     uint64_t x0_) -> uint64_t {
+          // Loop replaces the tail recursion: each recursive call updates the
+          // loop variables.
+          List<uint64_t> _loop_l = std::move(l);
+          while (true) {
+            if (std::holds_alternative<typename List<uint64_t>::Nil>(
+                    _loop_l.v_mut())) {
+              return acc(x0_);
+            } else {
+              auto &[_, a4] =
+                  std::get<typename List<uint64_t>::Cons>(_loop_l.v_mut());
+              _loop_l = List<uint64_t>(*a4);
+            }
+          }
+        };
         return [=](uint64_t _pa0) {
           return go(
               List<uint64_t>::nil(),
@@ -120,8 +118,7 @@ uint64_t BranchCallablesCurriedJoin::f1(
     auto go =
         [](List<bool> l,
            crane::fn<uint64_t(uint64_t, BranchCallablesCurriedJoin::tree)>,
-           uint64_t, BranchCallablesCurriedJoin::tree)
-             -> uint64_t {
+           uint64_t, BranchCallablesCurriedJoin::tree) -> uint64_t {
           // Loop replaces the tail recursion: each recursive call updates the
           // loop variables.
           List<bool> _loop_l = std::move(l);
@@ -164,38 +161,38 @@ std::pair<uint64_t,
 BranchCallablesCurriedJoin::v10(const List<uint64_t> &l) {
   return std::make_pair(
       UINT64_C(0), crane::fn<
-                       String(BranchCallablesCurriedJoin::ptree<bool>, bool)>([
-                       &]() -> crane::fn<
-                       String(BranchCallablesCurriedJoin::ptree<bool>, bool)> {
-                     auto &&_sv =
-                         l.template map<BranchCallablesCurriedJoin::tree>(
-                             [](uint64_t) { return tree::leaf(); });
-                     if (std::holds_alternative<typename List<
-                             BranchCallablesCurriedJoin::tree>::Nil>(_sv.v())) {
-                       return [](BranchCallablesCurriedJoin::ptree<bool>,
-                                 bool) { return String::emptystring(); };
-                     } else {
-                       crane::fn<String(uint64_t, bool)> cf =
-                           [](uint64_t,
-                              bool) {
-                             return String::string0(
-                                 Ascii::ascii0(true, false, false, false, false,
-                                               true, true, false),
-                                 String::emptystring());
-                           };
-                       return [=, cf = std::move(cf)](
-                           BranchCallablesCurriedJoin::ptree<bool>,
-                           bool eta0_) { return cf(UINT64_C(0), eta0_); };
-                     }
-                   }()));
+                       String(BranchCallablesCurriedJoin::ptree<bool>, bool)>(
+                       [&]()
+                           -> crane::fn<String(BranchCallablesCurriedJoin::ptree<bool>, bool)> {
+                         auto &&_sv =
+                             l.template map<BranchCallablesCurriedJoin::tree>(
+                                 [](uint64_t) { return tree::leaf(); });
+                         if (std::holds_alternative<typename List<
+                                 BranchCallablesCurriedJoin::tree>::Nil>(
+                                 _sv.v())) {
+                           return [](BranchCallablesCurriedJoin::ptree<bool>,
+                                     bool) { return String::emptystring(); };
+                         } else {
+                           crane::fn<String(uint64_t, bool)> cf =
+                               [](uint64_t,
+                                  bool) {
+                                 return String::string0(
+                                     Ascii::ascii0(true, false, false, false,
+                                                   false, true, true, false),
+                                     String::emptystring());
+                               };
+                           return [=, cf = std::move(cf)](
+                               BranchCallablesCurriedJoin::ptree<bool>,
+                               bool eta0_) { return cf(UINT64_C(0), eta0_); };
+                         }
+                       }()));
 }
 
 uint64_t BranchCallablesCurriedJoin::v11(const List<uint64_t> &l) {
   return app2([&]() {
     auto _pa0 = v10(l);
     return [=](BranchCallablesCurriedJoin::ptree<bool> _x0,
-               bool _x1)
-                -> String { return _pa0.second(_x0, _x1); };
+               bool _x1) -> String { return _pa0.second(_x0, _x1); };
   }());
 }
 
@@ -206,7 +203,7 @@ uint64_t BranchCallablesCurriedJoin::v12(const List<uint64_t> &l) {
       crane::fn<String(BranchCallablesCurriedJoin::ptree<bool>, bool)>>(
       [](crane::fn<String(BranchCallablesCurriedJoin::ptree<bool>, bool)>,
          const BranchCallablesCurriedJoin::tree &x)
-           -> crane::fn<String(BranchCallablesCurriedJoin::ptree<bool>, bool)> {
+          -> crane::fn<String(BranchCallablesCurriedJoin::ptree<bool>, bool)> {
         if (std::holds_alternative<
                 typename BranchCallablesCurriedJoin::tree::Leaf>(x.v())) {
           return [](BranchCallablesCurriedJoin::ptree<bool>,

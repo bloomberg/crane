@@ -132,10 +132,9 @@ struct BakeReadableImage {
              std::move(kids),
              UINT64_C(0));
       };
-      auto count =
-          [=, count_impl = std::move(count_impl)](rose r) -> uint64_t {
-            return count_impl(count_impl, std::move(r));
-          };
+      auto count = [=, count_impl = std::move(count_impl)](rose r) -> uint64_t {
+        return count_impl(count_impl, std::move(r));
+      };
       return List::template fold_left<uint64_t, rose>(
           [=, count = std::move(count)](uint64_t n,
                                         const rose &r) { return n + count(r); },

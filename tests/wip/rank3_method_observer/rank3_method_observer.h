@@ -370,8 +370,7 @@ struct Rank3MethodObserver {
               return _x0.ob_two([](const List<uint64_t> &l) {
                 return l.template fold_left<uint64_t>(
                     [](uint64_t _x0,
-                       uint64_t _x1)
-                         -> uint64_t { return _x0 + _x1; },
+                       uint64_t _x1) -> uint64_t { return _x0 + _x1; },
                     UINT64_C(0));
               });
             },

@@ -93,8 +93,8 @@ std::shared_ptr<ITree<T3>> cast(CraneP0 e) {
 }
 
 template <typename T2> std::shared_ptr<ITree<T2>> boom(const Nat &n) {
-  return itree_bind(cast<void, Empty_set>(FailE::fail(n)),
-                    [](Empty_set) -> std::shared_ptr<ITree<T2>> {
-                      throw std::logic_error("absurd case");
-                    });
+  return itree_bind(cast<void, Empty_set>(FailE::fail(n)), [](Empty_set)
+                        -> std::shared_ptr<ITree<T2>> {
+                          throw std::logic_error("absurd case");
+                        });
 }

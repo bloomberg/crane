@@ -213,8 +213,7 @@ struct Rank2BoxOpenedAtQuantifier {
       return c_nat([=, c = std::move(c)]<typename X>(
           std::type_identity<X>,
           const std::type_identity_t<crane::fn<X(X)>> &x0_,
-          const X &x1_)
-                        -> X {
+          const X &x1_) -> X {
         return crane_any_cast<X>(c(crane_erase_fn<crane::obj>(x0_), x1_));
       });
     });
@@ -223,14 +222,12 @@ struct Rank2BoxOpenedAtQuantifier {
     return app([](church c) {
       return c_nat([=]<typename X>(
           std::type_identity<X>,
-          const std::type_identity_t<crane::fn<X(X)>> &x0_, const X &x1_)
-                        -> X {
+          const std::type_identity_t<crane::fn<X(X)>> &x0_, const X &x1_) -> X {
         return c_succ<X>(
             [=, c = c]<typename X_1>(
                 std::type_identity<X_1>,
                 const std::type_identity_t<crane::fn<X_1(X_1)>> &x0_0,
-                const X_1 &x1_0)
-                 -> X_1 {
+                const X_1 &x1_0) -> X_1 {
               return crane_any_cast<X_1>(
                   c(crane_erase_fn<crane::obj>(x0_0), x1_0));
             },
@@ -241,8 +238,7 @@ struct Rank2BoxOpenedAtQuantifier {
              c_nat([=]<typename X>(
                  std::type_identity<X>,
                  const std::type_identity_t<crane::fn<X(X)>> &x0_,
-                 const X &x1_)
-                        -> X {
+                 const X &x1_) -> X {
                return crane_any_cast<X>(c(crane_erase_fn<crane::obj>(x0_),
                                           x1_));
              });

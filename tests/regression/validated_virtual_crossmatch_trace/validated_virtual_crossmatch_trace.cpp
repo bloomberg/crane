@@ -242,9 +242,9 @@ ValidatedVirtualCrossmatchTraceCase::epitope_dedup(
         l.v());
     const List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope> &a1_value = *a1;
 
-    if (a1_value.existsb([=, a0 = a0](
-            ValidatedVirtualCrossmatchTraceCase::HLAEpitope _x0)
-                              -> bool { return epitope_eqb(a0, _x0); })) {
+    if (a1_value.existsb(
+            [=, a0 = a0](ValidatedVirtualCrossmatchTraceCase::HLAEpitope _x0)
+                -> bool { return epitope_eqb(a0, _x0); })) {
       return epitope_dedup(a1_value);
     } else {
       return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
@@ -293,14 +293,12 @@ uint64_t ValidatedVirtualCrossmatchTraceCase::max_dsa_mfi(
       [=, donor_epitopes = std::move(donor_epitopes)](
           uint64_t acc,
           const ValidatedVirtualCrossmatchTraceCase::EpitopeAntibody &ab)
-           -> uint64_t {
+          -> uint64_t {
         const auto &ab_ab_epitope = ab.ab_epitope;
 
-        if (donor_epitopes.existsb([=](
-                ValidatedVirtualCrossmatchTraceCase::HLAEpitope _x0)
-                                        -> bool {
-              return epitope_eqb(ab_ab_epitope, _x0);
-            })) {
+        if (donor_epitopes.existsb(
+                [=](ValidatedVirtualCrossmatchTraceCase::HLAEpitope _x0)
+                    -> bool { return epitope_eqb(ab_ab_epitope, _x0); })) {
           return std::max(acc, ab.ab_mfi);
         } else {
           return acc;
@@ -318,12 +316,10 @@ bool ValidatedVirtualCrossmatchTraceCase::has_complement_fixing_dsa(
                                                 std::move(donor_epitopes)](
       const ValidatedVirtualCrossmatchTraceCase::EpitopeAntibody &ab) {
     const auto &ab_ab_epitope = ab.ab_epitope;
-    return (
-        (ab.ab_complement_fixing && (mfi_negative_threshold < ab.ab_mfi)) &&
-        donor_epitopes.existsb(
-            [=](ValidatedVirtualCrossmatchTraceCase::HLAEpitope _x0) -> bool {
-              return epitope_eqb(ab_ab_epitope, _x0);
-            }));
+    return ((ab.ab_complement_fixing && (mfi_negative_threshold < ab.ab_mfi)) &&
+            donor_epitopes.existsb(
+                [=](ValidatedVirtualCrossmatchTraceCase::HLAEpitope _x0)
+                    -> bool { return epitope_eqb(ab_ab_epitope, _x0); }));
   });
 }
 

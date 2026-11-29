@@ -252,9 +252,8 @@ struct Denot {
   static CFGtop<typename _tcI0::ptr, Sum<exc<typename _tcI0::ptr>, T1>>
   run_exc(const CFGtop<typename _tcI0::ptr, T1> &t) {
     return itree_iter(
-        [](const std::shared_ptr<ITree<T1>> &u) -> std::shared_ptr<ITree<
-            Sum<std::shared_ptr<ITree<T1>>,
-                Sum<exc<typename _tcI0::ptr>, T1>>>> {
+        [](const std::shared_ptr<ITree<T1>> &u)
+            -> std::shared_ptr<ITree<Sum<std::shared_ptr<ITree<T1>>, Sum<exc<typename _tcI0::ptr>, T1>>>> {
           auto _cs = u->observe();
           if (std::holds_alternative<typename ITree<T1>::Ret>(_cs)) {
             T1 a = std::get_if<typename ITree<T1>::Ret>(&_cs)->value;

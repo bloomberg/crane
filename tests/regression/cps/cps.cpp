@@ -76,16 +76,16 @@ CPS::partition_cps(crane::fn<bool(uint64_t)> p, const List<uint64_t> &l,
   } else {
     const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
     const List<uint64_t> &a1_value = *a1;
-    return partition_cps(p, a1_value,
-                         [=, k = std::move(k)](const List<uint64_t> &yes,
-                                               const List<uint64_t> &no)
-                              -> uint64_t {
-                           if (p(a0)) {
-                             return k(List<uint64_t>::cons(a0, yes), no);
-                           } else {
-                             return k(yes, List<uint64_t>::cons(a0, no));
-                           }
-                         });
+    return partition_cps(
+        p, a1_value, [=, k = std::move(k)](const List<uint64_t> &yes,
+                                           const List<uint64_t> &no)
+            -> uint64_t {
+              if (p(a0)) {
+                return k(List<uint64_t>::cons(a0, yes), no);
+              } else {
+                return k(yes, List<uint64_t>::cons(a0, no));
+              }
+            });
   }
 }
 

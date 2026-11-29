@@ -319,25 +319,23 @@ struct FunctionAliasSpelling {
   static inline const uint64_t n2 =
       sf2(sret<bool>(false), List<uint64_t>::nil())(UINT64_C(4)).second;
   static inline const std::optional<bool> f3 = []() {
-    auto go =
-        [](const List<st<bool>> &l, std::optional<bool> acc) -> std::optional<
-            bool> {
-          // Loop replaces the tail recursion: each recursive call updates the
-          // loop variables.
-          std::optional<bool> _loop_acc = acc;
-          const List<st<bool>> *_loop_l = &l;
-          while (true) {
-            if (std::holds_alternative<typename List<st<bool>>::Nil>(
-                    _loop_l->v())) {
-              return _loop_acc;
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename List<st<bool>>::Cons>(_loop_l->v());
-              _loop_acc = std::make_optional<bool>(a0(UINT64_C(0)).first);
-              _loop_l = crane_raw(a1);
-            }
-          }
-        };
+    auto go = [](const List<st<bool>> &l,
+                 std::optional<bool> acc) -> std::optional<bool> {
+      // Loop replaces the tail recursion: each recursive call updates the loop
+      // variables.
+      std::optional<bool> _loop_acc = acc;
+      const List<st<bool>> *_loop_l = &l;
+      while (true) {
+        if (std::holds_alternative<typename List<st<bool>>::Nil>(_loop_l->v())) {
+          return _loop_acc;
+        } else {
+          const auto &[a0, a1] =
+              std::get<typename List<st<bool>>::Cons>(_loop_l->v());
+          _loop_acc = std::make_optional<bool>(a0(UINT64_C(0)).first);
+          _loop_l = crane_raw(a1);
+        }
+      }
+    };
     return go(List<st<bool>>::cons(
         sret<bool>(true),
         List<st<bool>>::cons(sret<bool>(true), List<st<bool>>::nil())),

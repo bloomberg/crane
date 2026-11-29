@@ -420,8 +420,8 @@ struct PromotedFieldCtorTargInLambda {
     return memS_mon<St<typename _tcI0::ptr>>::template bind<
         St<typename _tcI0::ptr>, Nat>(
         get<St<typename _tcI0::ptr>>(),
-        [=, msg = msg](const St<typename _tcI0::ptr> &s) -> memS<
-            typename StateV<_tcI0>::state, Nat> {
+        [=, msg = msg](const St<typename _tcI0::ptr> &s)
+            -> memS<typename StateV<_tcI0>::state, Nat> {
           auto &&_sv = StateV<_tcI0>::size_of(s);
           if (std::holds_alternative<typename Nat::O>(_sv.v())) {
             return memS<typename StateV<_tcI0>::state, Nat>::mub(msg);

@@ -25,6 +25,7 @@ struct Rank2TaggedAbbreviationParam {
 
   static inline const uint64_t t_1 =
       hoist([]<typename X>(std::type_identity<X>,
-                           std::type_identity_t<rd<X>> x0_)
-                 -> rd<X> { return mm<X>(std::move(x0_)); });
+                           std::type_identity_t<rd<X>> x0_) -> rd<X> {
+        return mm<X>(std::move(x0_));
+      });
 };

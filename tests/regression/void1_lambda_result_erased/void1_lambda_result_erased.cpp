@@ -35,8 +35,9 @@ std::optional<Nat> Void1LambdaResultErased::run(
 Void1LambdaResultErased::tree<crane::obj, Sum<std::pair<Nat, Nat>, Nat>>
 Void1LambdaResultErased::step(const std::pair<Nat, Nat> &p) {
   return apply_step<crane::obj, std::pair<Nat, Nat>, Nat>(
-      [](std::pair<Nat, Nat> pat) -> Void1LambdaResultErased::tree<
-          crane::obj, Sum<std::pair<Nat, Nat>, Nat>> {
+      [](std::pair<Nat,
+                   Nat> pat)
+          -> Void1LambdaResultErased::tree<crane::obj, Sum<std::pair<Nat, Nat>, Nat>> {
         auto [k, acc] = std::move(pat);
         if (std::holds_alternative<typename Nat::O>(k.v_mut())) {
           return tree<crane::obj, Sum<std::pair<Nat, Nat>, Nat>>::go(treeF<

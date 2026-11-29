@@ -49,10 +49,10 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
                 }
               }
             };
-        auto f =
-            [&](const Positive &p,
-                const Positive &x)
-                 -> bool { return f_impl(f_impl, p, x); };
+        auto f = [&](const Positive &p,
+                     const Positive &x) -> bool {
+          return f_impl(f_impl, p, x);
+        };
         return f(sz0, sz2);
       }()) {
         return true;
@@ -167,10 +167,10 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
                 }
               }
             };
-        auto f =
-            [&](const Positive &p,
-                const Positive &x)
-                 -> bool { return f_impl(f_impl, p, x); };
+        auto f = [&](const Positive &p,
+                     const Positive &x) -> bool {
+          return f_impl(f_impl, p, x);
+        };
         return f(sz0, sz2);
       }()) {
         return true;

@@ -397,8 +397,7 @@ struct LocalFixCaptureInFoldLambda {
                                List<uint64_t>::nil()))
                  .template fold_left<uint64_t>(
           [=, _self_val = std::move(_self_val)](uint64_t acc,
-                                                uint64_t)
-               -> uint64_t {
+                                                uint64_t) -> uint64_t {
             List<uint64_t> l = (std::holds_alternative<typename tree::Leaf>(
                                     _self_val.v()) ? List<uint64_t>::nil()
                                                    : List<uint64_t>::nil());
@@ -414,8 +413,8 @@ struct LocalFixCaptureInFoldLambda {
     List<std::optional<uint64_t>> g5() const {
       tree _self_val = *this;
       return List<uint64_t>::nil().template flat_map<std::optional<uint64_t>>(
-          [=, _self_val = std::move(_self_val)](uint64_t) -> List<
-              std::optional<uint64_t>> {
+          [=, _self_val = std::move(_self_val)](uint64_t)
+              -> List<std::optional<uint64_t>> {
             List<unsigned int> l =
                 (std::holds_alternative<typename tree::Leaf>(_self_val.v())
                      ? List<unsigned int>::nil()

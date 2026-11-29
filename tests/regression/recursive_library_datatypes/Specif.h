@@ -469,21 +469,18 @@ crane::fn<bool(T1)> bool_choice(std::type_identity_t<crane::fn<bool(T1)>> h) {
 template <typename T1>
 crane::fn<T1(uint64_t)>
 dependent_choice(std::type_identity_t<crane::fn<T1(T1)>> h, T1 x0) {
-  auto f_impl =
-      [=, h = std::move(h), x0 = std::move(x0)](auto &_self_f,
-                                                uint64_t n)
-           -> T1 {
-        if (n <= 0) {
-          return x0;
-        } else {
-          uint64_t n_ = n - 1;
-          return h(_self_f(_self_f, n_));
-        }
-      };
-  auto f =
-      [=, f_impl = std::move(f_impl)](uint64_t n) -> T1 {
-        return f_impl(f_impl, n);
-      };
+  auto f_impl = [=, h = std::move(h), x0 = std::move(x0)](auto &_self_f,
+                                                          uint64_t n) -> T1 {
+    if (n <= 0) {
+      return x0;
+    } else {
+      uint64_t n_ = n - 1;
+      return h(_self_f(_self_f, n_));
+    }
+  };
+  auto f = [=, f_impl = std::move(f_impl)](uint64_t n) -> T1 {
+    return f_impl(f_impl, n);
+  };
   return f;
 }
 

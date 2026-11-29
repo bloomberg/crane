@@ -23,7 +23,6 @@ uint64_t ListRevStackOverflow::run(uint64_t k) {
                      List<uint64_t>::nil())
              .template fold_left<uint64_t>(
                      [](uint64_t _x0,
-                        uint64_t _x1)
-                          -> uint64_t { return _x0 + _x1; },
+                        uint64_t _x1) -> uint64_t { return _x0 + _x1; },
                      UINT64_C(0));
 }

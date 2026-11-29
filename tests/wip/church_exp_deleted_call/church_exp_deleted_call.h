@@ -32,12 +32,14 @@ struct ChurchExpDeletedCall {
     return c_exp<T1>(
         []<typename X>(std::type_identity<X>,
                        const std::type_identity_t<crane::fn<X(X)>> &x0_,
-                       const X &x1_)
-             -> X { return c_of<X>(UINT64_C(2), x0_, x1_); },
+                       const X &x1_) -> X {
+          return c_of<X>(UINT64_C(2), x0_, x1_);
+        },
         []<typename X>(std::type_identity<X>,
                        const std::type_identity_t<crane::fn<X(X)>> &x0_,
-                       const X &x1_)
-             -> X { return c_of<X>(UINT64_C(3), x0_, x1_); },
+                       const X &x1_) -> X {
+          return c_of<X>(UINT64_C(3), x0_, x1_);
+        },
         x,
         x0);
   }

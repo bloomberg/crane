@@ -313,15 +313,13 @@ struct SharedVariantParamField {
                             List<uint64_t>>>::nil()))));
   static inline const uint64_t result =
       steps.app(steps).template map<uint64_t>([](
-          step<std::pair<uint64_t, uint64_t>, List<uint64_t>> _x0)
-                                                   -> uint64_t {
+          step<std::pair<uint64_t, uint64_t>, List<uint64_t>> _x0) -> uint64_t {
         return weight<std::pair<uint64_t, uint64_t>, List<uint64_t>>(
             pair_sum,
             [](const List<uint64_t> &l) {
               return l.template fold_left<uint64_t>(
                   [](uint64_t _x0,
-                     uint64_t _x1)
-                       -> uint64_t { return _x0 + _x1; },
+                     uint64_t _x1) -> uint64_t { return _x0 + _x1; },
                   UINT64_C(0));
             },
             _x0);

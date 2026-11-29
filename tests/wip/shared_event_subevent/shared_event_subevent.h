@@ -574,9 +574,7 @@ struct ITree {
       return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
           x,
           crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0)
-                                                    -> Itree<T1,
-                                                             T3> {
+              const crane::obj &x0) -> Itree<T1, T3> {
             return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
           })));
     }
@@ -623,12 +621,11 @@ struct ITree {
   static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
     return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
         std::move(e),
-        crane::fn<Itree<T1, T2>(crane::obj)>(
-            [](const crane::obj &x) -> Itree<T1,
-                                             T2> {
-              return Itree<T1, T2>::go(
-                  ItreeF<T1, T2, Itree<T1, T2>>::retf(crane_any_cast<T2>(x)));
-            })));
+        crane::fn<Itree<T1, T2>(crane::obj)>([](const crane::obj &x)
+                                                 -> Itree<T1, T2> {
+          return Itree<T1, T2>::go(
+              ItreeF<T1, T2, Itree<T1, T2>>::retf(crane_any_cast<T2>(x)));
+        })));
   }
 };
 
@@ -780,7 +777,8 @@ struct SharedEventSubevent {
                   [](const auto &, const auto &) { return crane::obj(); },
                   [](crane::obj, crane::obj, crane::obj, const auto &x,
                      crane::fn<crane::obj(crane::obj)> x0) {
-                    return [=, x0 = std::move(x0)](crane::obj _x0) -> crane::obj {
+                    return [=, x0 = std::move(x0)](crane::obj _x0)
+                        -> crane::obj {
                       return Function::Cat_IFun(
                           x, crane::any_cast<IFun<crane::obj, crane::obj>>(
                                  std::move(x0)),
@@ -799,7 +797,8 @@ struct SharedEventSubevent {
                       [](const auto &, const auto &) { return crane::obj(); },
                       [](crane::obj, crane::obj, crane::obj, const auto &x,
                          crane::fn<crane::obj(crane::obj)> x0) {
-                        return [=, x0 = std::move(x0)](crane::obj _x0) -> crane::obj {
+                        return [=, x0 = std::move(x0)](crane::obj _x0)
+                            -> crane::obj {
                           return Function::Cat_IFun(
                               x, crane::any_cast<IFun<crane::obj, crane::obj>>(
                                      std::move(x0)),
@@ -827,7 +826,8 @@ struct SharedEventSubevent {
                   [](const auto &, const auto &) { return crane::obj(); },
                   [](crane::obj, crane::obj, crane::obj, const auto &x,
                      crane::fn<crane::obj(crane::obj)> x0) {
-                    return [=, x0 = std::move(x0)](crane::obj _x0) -> crane::obj {
+                    return [=, x0 = std::move(x0)](crane::obj _x0)
+                        -> crane::obj {
                       return Function::Cat_IFun(
                           x, crane::any_cast<IFun<crane::obj, crane::obj>>(
                                  std::move(x0)),
@@ -846,7 +846,8 @@ struct SharedEventSubevent {
                       [](const auto &, const auto &) { return crane::obj(); },
                       [](crane::obj, crane::obj, crane::obj, const auto &x,
                          crane::fn<crane::obj(crane::obj)> x0) {
-                        return [=, x0 = std::move(x0)](crane::obj _x0) -> crane::obj {
+                        return [=, x0 = std::move(x0)](crane::obj _x0)
+                            -> crane::obj {
                           return Function::Cat_IFun(
                               x, crane::any_cast<IFun<crane::obj, crane::obj>>(
                                      std::move(x0)),
@@ -910,9 +911,8 @@ struct SharedEventSubevent {
               [](const auto &, const auto &) { return crane::obj(); },
               [](crane::obj, crane::obj, crane::obj, const auto &x,
                  crane::fn<Itree<crane::obj, crane::obj>(crane::obj)> x0) {
-                return [=, x0 = std::move(x0)](crane::obj _x0) -> Itree<
-                    crane::obj,
-                    crane::obj> {
+                return [=, x0 = std::move(x0)](crane::obj _x0)
+                    -> Itree<crane::obj, crane::obj> {
                   return Case_sum1_Handler(
                       x, crane::any_cast<Handler<crane::obj, crane::obj>>(
                              std::move(x0)),
@@ -923,8 +923,7 @@ struct SharedEventSubevent {
               crane::obj(),
               crane::obj(),
               crane_erase_fn<Itree<crane::obj, crane::obj>>(
-                  [](const AE &a0) -> Itree<crane::obj,
-                                            crane::obj> {
+                  [](const AE &a0) -> Itree<crane::obj, crane::obj> {
                     return h_a<crane::obj>(crane_convert<AE>(a0));
                   }),
               CategoryOps::template case_<
@@ -933,9 +932,8 @@ struct SharedEventSubevent {
                   [](const auto &, const auto &) { return crane::obj(); },
                   [](crane::obj, crane::obj, crane::obj, const auto &x,
                      crane::fn<Itree<crane::obj, crane::obj>(crane::obj)> x0) {
-                    return [=, x0 = std::move(x0)](crane::obj _x0) -> Itree<
-                        crane::obj,
-                        crane::obj> {
+                    return [=, x0 = std::move(x0)](crane::obj _x0)
+                        -> Itree<crane::obj, crane::obj> {
                       return Case_sum1_Handler(
                           x, crane::any_cast<Handler<crane::obj, crane::obj>>(
                                  std::move(x0)),
@@ -947,16 +945,14 @@ struct SharedEventSubevent {
                   crane::obj(),
                   crane_erase_fn<Itree<crane::obj, crane::obj>>([]() {
                     auto _pa0 = Nat::s(Nat::s(Nat::o()));
-                    return [=](bE _x0) -> Itree<crane::obj,
-                                                crane::obj> {
+                    return [=](bE _x0) -> Itree<crane::obj, crane::obj> {
                       return _x0.template h_b<crane::obj>(_pa0);
                     };
                   }()),
                   crane_erase_fn<Itree<crane::obj, crane::obj>>([]() {
                     auto _pa0 = Nat::s(
                         Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))));
-                    return [=](cE _x0) -> Itree<crane::obj,
-                                                crane::obj> {
+                    return [=](cE _x0) -> Itree<crane::obj, crane::obj> {
                       return _x0.template h_c<crane::obj>(_pa0);
                     };
                   }()))));
@@ -966,17 +962,17 @@ struct SharedEventSubevent {
   }();
   /// run with at most n silent steps taken.
   static std::optional<Nat> burn(const Nat &n, const Itree<crane::obj, Nat> &t);
-  static inline const std::optional<Nat> result = crane::immortal([]() {
+  static inline const std::optional<Nat> result = []() {
     auto _lit0 =
         Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))))))))))))))))))))))))));
     auto _lit1 =
         Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit0)))))))))))))))))))))))))))))));
     auto _lit2 =
         Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit1)))))))))))))))))))))))))))))));
-    return burn(Nat::s(Nat::s(Nat::s(Nat::s(
+    return crane::immortal(burn(Nat::s(Nat::s(Nat::s(Nat::s(
         Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit2))))))))))),
-                run);
-  }());
+                                run));
+  }();
   static inline const bool ok = []() -> bool {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
@@ -1088,8 +1084,9 @@ template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3,
 typename _tcI0::template M<T3> Interp::interp(F0 &&h,
                                               const Itree<T1, T3> &x0_) {
   return _tcI0::template iter<T3, Itree<T1, T3>>(
-      [=](const Itree<T1, T3> &t) -> typename _tcI0::template M<
-          Sum<Itree<T1, T3>, T3>> {
+      [=](const Itree<T1,
+                      T3> &t)
+          -> typename _tcI0::template M<Sum<Itree<T1, T3>, T3>> {
         auto &&_sv = t.observe();
         if (crane::holds_alternative<
                 typename ItreeF<T1, T3, Itree<T1, T3>>::RetF>(_sv.v())) {

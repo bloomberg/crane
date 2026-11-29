@@ -228,8 +228,7 @@ struct FoldStepListMatchConstVMut {
               [](List<pt> e5, crane::fn<List<int64_t>(List<bool>)>) {
                 auto go6 =
                     [](List<bool> l7, crane::fn<List<int64_t>(List<bool>)>,
-                       List<bool>)
-                         -> List<int64_t> {
+                       List<bool>) -> List<int64_t> {
                       // Loop replaces the tail recursion: each recursive call
                       // updates the loop variables.
                       List<bool> _loop_l7 = std::move(l7);

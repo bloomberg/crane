@@ -26,9 +26,8 @@ bool EtaPartialAppWrongArgument::z(const List<uint64_t> &l,
       const List<uint64_t> &a10_value = *a10;
       const List<bool> &_lc1_k = List<bool>::nil();
       const crane::fn<bool(uint64_t)> &_lc1_x0 =
-          [=, a10_value = a10_value, a1_value = a1_value](uint64_t _x0) -> bool {
-            return z(a1_value, a10_value, _x0);
-          };
+          [=, a10_value = a10_value, a1_value = a1_value](uint64_t _x0)
+              -> bool { return z(a1_value, a10_value, _x0); };
       // Loop replaces the tail recursion: each recursive call updates the loop
       // variables.
       const List<bool> *_lc1_loop_k = &_lc1_k;

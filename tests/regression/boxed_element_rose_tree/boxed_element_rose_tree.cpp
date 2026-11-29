@@ -11,7 +11,7 @@ uint64_t BoxedElementRoseTree::size(const BoxedElementRoseTree::rose &r) {
     auto go_impl =
         [](auto &_self_go,
            const crane::list<crane::box<BoxedElementRoseTree::rose>> &l)
-             -> uint64_t {
+            -> uint64_t {
           if (l.empty()) {
             return UINT64_C(0);
           } else {
@@ -20,10 +20,8 @@ uint64_t BoxedElementRoseTree::size(const BoxedElementRoseTree::rose &r) {
             return size(k) + _self_go(_self_go, std::move(t));
           }
         };
-    auto go =
-        [&](const crane::list<crane::box<BoxedElementRoseTree::rose>> &l) -> uint64_t {
-          return go_impl(go_impl, l);
-        };
+    auto go = [&](const crane::list<crane::box<BoxedElementRoseTree::rose>> &l)
+        -> uint64_t { return go_impl(go_impl, l); };
     return go(kids);
   }() + 1);
 }
@@ -35,7 +33,7 @@ uint64_t BoxedElementRoseTree::total(const BoxedElementRoseTree::rose &r) {
     auto go_impl =
         [](auto &_self_go,
            const crane::list<crane::box<BoxedElementRoseTree::rose>> &l)
-             -> uint64_t {
+            -> uint64_t {
           if (l.empty()) {
             return UINT64_C(0);
           } else {
@@ -44,10 +42,8 @@ uint64_t BoxedElementRoseTree::total(const BoxedElementRoseTree::rose &r) {
             return total(k) + _self_go(_self_go, std::move(t));
           }
         };
-    auto go =
-        [&](const crane::list<crane::box<BoxedElementRoseTree::rose>> &l) -> uint64_t {
-          return go_impl(go_impl, l);
-        };
+    auto go = [&](const crane::list<crane::box<BoxedElementRoseTree::rose>> &l)
+        -> uint64_t { return go_impl(go_impl, l); };
     return go(kids);
   }();
 }

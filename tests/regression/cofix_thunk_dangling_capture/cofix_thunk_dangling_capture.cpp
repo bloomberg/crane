@@ -28,25 +28,24 @@ CofixThunkDanglingCapture::stream CofixThunkDanglingCapture::h(uint64_t n) {
     });
   } else {
     uint64_t m = n - 1;
-    auto go =
-        [=](List<uint64_t> l,
-            CofixThunkDanglingCapture::stream)
-             -> CofixThunkDanglingCapture::stream {
-          // Loop replaces the tail recursion: each recursive call updates the
-          // loop variables.
-          List<uint64_t> _loop_l = std::move(l);
-          while (true) {
-            if (std::holds_alternative<typename List<uint64_t>::Nil>(
-                    _loop_l.v_mut())) {
-              return h(m);
-            } else {
-              auto &[_, a1] =
-                  std::get<typename List<uint64_t>::Cons>(_loop_l.v_mut());
-              const List<uint64_t> &a1_value = *a1;
-              _loop_l = List<uint64_t>(a1_value);
-            }
-          }
-        };
+    auto go = [=](List<uint64_t> l,
+                  CofixThunkDanglingCapture::stream)
+        -> CofixThunkDanglingCapture::stream {
+      // Loop replaces the tail recursion: each recursive call updates the loop
+      // variables.
+      List<uint64_t> _loop_l = std::move(l);
+      while (true) {
+        if (std::holds_alternative<typename List<uint64_t>::Nil>(
+                _loop_l.v_mut())) {
+          return h(m);
+        } else {
+          auto &[_, a1] =
+              std::get<typename List<uint64_t>::Cons>(_loop_l.v_mut());
+          const List<uint64_t> &a1_value = *a1;
+          _loop_l = List<uint64_t>(a1_value);
+        }
+      }
+    };
     return stream::lazy_([=]() mutable -> CofixThunkDanglingCapture::stream {
       return go(List<uint64_t>::cons(
           UINT64_C(1),
@@ -84,27 +83,25 @@ CofixThunkDanglingCapture::g2(const CofixThunkDanglingCapture::tree &t0) {
             return g2(a0_value);
           });
     } else {
-      auto go12 =
-          [=](List<std::optional<uint64_t>> l2,
-              CofixThunkDanglingCapture::stream)
-               -> CofixThunkDanglingCapture::stream {
-            // Loop replaces the tail recursion: each recursive call updates the
-            // loop variables.
-            List<std::optional<uint64_t>> _loop_l2 = std::move(l2);
-            while (true) {
-              if (std::holds_alternative<
-                      typename List<std::optional<uint64_t>>::Nil>(
-                      _loop_l2.v_mut())) {
-                return acc9;
-              } else {
-                auto &[_, a11] =
-                    std::get<typename List<std::optional<uint64_t>>::Cons>(
-                        _loop_l2.v_mut());
-                const List<std::optional<uint64_t>> &a11_value = *a11;
-                _loop_l2 = List<std::optional<uint64_t>>(a11_value);
-              }
-            }
-          };
+      auto go12 = [=](List<std::optional<uint64_t>> l2,
+                      CofixThunkDanglingCapture::stream)
+          -> CofixThunkDanglingCapture::stream {
+        // Loop replaces the tail recursion: each recursive call updates the
+        // loop variables.
+        List<std::optional<uint64_t>> _loop_l2 = std::move(l2);
+        while (true) {
+          if (std::holds_alternative<
+                  typename List<std::optional<uint64_t>>::Nil>(_loop_l2.v_mut())) {
+            return acc9;
+          } else {
+            auto &[_, a11] =
+                std::get<typename List<std::optional<uint64_t>>::Cons>(
+                    _loop_l2.v_mut());
+            const List<std::optional<uint64_t>> &a11_value = *a11;
+            _loop_l2 = List<std::optional<uint64_t>>(a11_value);
+          }
+        }
+      };
       return stream::lazy_([=]() mutable -> CofixThunkDanglingCapture::stream {
         return go12(List<std::optional<uint64_t>>::nil(), sconst(UINT64_C(0)));
       });

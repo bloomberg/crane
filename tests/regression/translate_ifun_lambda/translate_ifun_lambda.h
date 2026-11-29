@@ -354,8 +354,8 @@ struct TranslateIfunLambda {
   template <typename T1>
   static Itree<Sum1<AE, bE, crane::obj>, T1> lift(const Itree<bE, T1> &x) {
     return Interp::template translate<bE, Sum1<AE, bE, crane::obj>, T1>(
-        []<typename X>(std::type_identity<X>, const bE &x0) -> Sum1<AE, bE,
-                                                                    X> {
+        []<typename X>(std::type_identity<X>,
+                       const bE &x0) -> Sum1<AE, bE, X> {
           return Sum1<AE, bE, X>::inr1(x0);
         },
         x);
@@ -413,11 +413,10 @@ Itree<T2, T3> Interp::translateF(
             T2, T3>::Go {
           return {ItreeF<T2, T3, Itree<T2, T3>>::visf(
               h(std::type_identity<crane::obj>{}, x),
-              crane::fn<Itree<T2, T3>(crane::obj)>(
-                  [=, rec = std::move(rec)](const crane::obj &x0) -> Itree<T2,
-                                                                           T3> {
-                    return rec(crane_call_erased(e0, x0));
-                  }))};
+              crane::fn<Itree<T2, T3>(crane::obj)>([=, rec = std::move(rec)](
+                  const crane::obj &x0) -> Itree<T2, T3> {
+                return rec(crane_call_erased(e0, x0));
+              }))};
         });
   }
 }
@@ -427,8 +426,8 @@ Itree<T2, T3> Interp::translate(F0 &&h, const Itree<T1, T3> &t0) {
   return Itree<T2, T3>::lazy_([=]() mutable -> Itree<T2, T3> {
     return Interp::template translateF<T1, T2, T3>(
         h,
-        [=](Itree<T1, T3> _x0) -> Itree<T2,
-                                        T3> {
+        [=](Itree<T1,
+                  T3> _x0) -> Itree<T2, T3> {
           return Interp::template translate<T1, T2, T3>(h, _x0);
         },
         t0.observe());

@@ -476,10 +476,9 @@ struct Cotree {
           return tree_size<T1>(a2) + _self_aux(_self_aux, *a3);
         }
       };
-      auto aux =
-          [&](const List<tree<T1>> &l) -> uint64_t {
-            return aux_impl(aux_impl, l);
-          };
+      auto aux = [&](const List<tree<T1>> &l) -> uint64_t {
+        return aux_impl(aux_impl, l);
+      };
       return aux(*a1);
     }() + 1);
   }
@@ -487,17 +486,19 @@ struct Cotree {
   static inline const cotree<uint64_t> sample_cotree =
       cotree<uint64_t>::lazy_([]() -> typename cotree<uint64_t>::Conode {
         return {
-            UINT64_C(1),
-            colist<cotree<uint64_t>>::lazy_(
-                []() -> typename colist<cotree<uint64_t>>::Cocons {
-                  return {
-                      singleton_cotree<uint64_t>(UINT64_C(2)),
-                      colist<cotree<uint64_t>>::lazy_(
-                          []() -> typename colist<cotree<uint64_t>>::Cocons {
-                            return {singleton_cotree<uint64_t>(UINT64_C(3)),
-                                    colist<cotree<uint64_t>>::conil()};
-                          })};
-                })};
+            UINT64_C(1), colist<cotree<uint64_t>>::lazy_(
+                             []() -> typename colist<cotree<uint64_t>>::Cocons {
+                               return {
+                                   singleton_cotree<uint64_t>(UINT64_C(2)),
+                                   colist<cotree<uint64_t>>::lazy_(
+                                       []()
+                                           -> typename colist<cotree<uint64_t>>::Cocons {
+                                         return {
+                                             singleton_cotree<uint64_t>(
+                                                 UINT64_C(3)),
+                                             colist<cotree<uint64_t>>::conil()};
+                                       })};
+                             })};
       });
   static inline const uint64_t test_root = sample_cotree.root();
   static inline const uint64_t test_doubled_root =

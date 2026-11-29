@@ -384,13 +384,13 @@ struct ItreeRetFamilyFromResult {
         return Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>>::go(
             ItreeF<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>,
                    Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>>>::visf(
-                x, crane::fn<Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>>(
-                       crane::obj)>([=, e0 = e0](const crane::obj &x0) -> Itree<
-                       Sum1<AE, BE, crane::obj>,
-                       Sum<uint64_t,
-                           T1>> {
-                     return run_exc<T1>(crane_call_erased(e0, x0));
-                   })));
+                x,
+                crane::fn<Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>>(
+                    crane::obj)>(
+                    [=, e0 = e0](const crane::obj &x0)
+                        -> Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>> {
+                      return run_exc<T1>(crane_call_erased(e0, x0));
+                    })));
       }
     }
   }
@@ -407,21 +407,20 @@ struct ItreeRetFamilyFromResult {
                           Itree<Sum1<AE, BE, crane::obj>, uint64_t>>::retf(
                           UINT64_C(3)))))));
   static inline const top<uint64_t> raises =
-      Itree<Sum1<AE, BE, crane::obj>, uint64_t>::go(
-          ItreeF<Sum1<AE, BE, crane::obj>, uint64_t,
-                 Itree<Sum1<AE, BE, crane::obj>, uint64_t>>::tauf(Itree<
-              Sum1<AE, BE, crane::obj>, uint64_t>::go(ItreeF<
-              Sum1<AE, BE, crane::obj>, uint64_t,
-              Itree<Sum1<AE, BE, crane::obj>, uint64_t>>::visf(
-              Sum1<AE, BE, BE>::inr1(BE::b(UINT64_C(7))),
-              crane::fn<Itree<Sum1<AE, BE, crane::obj>, uint64_t>(crane::obj)>(
-                  [](const crane::obj &) -> Itree<Sum1<AE, BE, crane::obj>,
-                                                  uint64_t> {
-                    return Itree<Sum1<AE, BE, crane::obj>, uint64_t>::go(
-                        ItreeF<Sum1<AE, BE, crane::obj>, uint64_t,
-                               Itree<Sum1<AE, BE, crane::obj>, uint64_t>>::retf(
-                            UINT64_C(0)));
-                  })))));
+      Itree<Sum1<AE, BE, crane::obj>, uint64_t>::go(ItreeF<
+          Sum1<AE, BE, crane::obj>, uint64_t,
+          Itree<Sum1<AE, BE, crane::obj>, uint64_t>>::tauf(Itree<
+          Sum1<AE, BE, crane::obj>, uint64_t>::go(ItreeF<
+          Sum1<AE, BE, crane::obj>, uint64_t,
+          Itree<Sum1<AE, BE, crane::obj>, uint64_t>>::visf(
+          Sum1<AE, BE, BE>::inr1(BE::b(UINT64_C(7))),
+          crane::fn<Itree<Sum1<AE, BE, crane::obj>, uint64_t>(crane::obj)>([](
+              const crane::obj &) -> Itree<Sum1<AE, BE, crane::obj>, uint64_t> {
+            return Itree<Sum1<AE, BE, crane::obj>, uint64_t>::go(
+                ItreeF<Sum1<AE, BE, crane::obj>, uint64_t,
+                       Itree<Sum1<AE, BE, crane::obj>, uint64_t>>::retf(
+                    UINT64_C(0)));
+          })))));
   static uint64_t
   result(uint64_t fuel,
          const Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, uint64_t>> &t);

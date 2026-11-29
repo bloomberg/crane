@@ -304,9 +304,7 @@ struct ITree {
       return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
           x,
           crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0)
-                                                    -> Itree<T1,
-                                                             T3> {
+              const crane::obj &x0) -> Itree<T1, T3> {
             return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
           })));
     }
@@ -323,12 +321,11 @@ struct ITree {
   static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
     return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
         std::move(e),
-        crane::fn<Itree<T1, T2>(crane::obj)>(
-            [](const crane::obj &x) -> Itree<T1,
-                                             T2> {
-              return Itree<T1, T2>::go(
-                  ItreeF<T1, T2, Itree<T1, T2>>::retf(crane_any_cast<T2>(x)));
-            })));
+        crane::fn<Itree<T1, T2>(crane::obj)>([](const crane::obj &x)
+                                                 -> Itree<T1, T2> {
+          return Itree<T1, T2>::go(
+              ItreeF<T1, T2, Itree<T1, T2>>::retf(crane_any_cast<T2>(x)));
+        })));
   }
 };
 
@@ -512,16 +509,16 @@ struct ResumIdEtaLambda {
         crane::obj(),
         crane::obj(),
         []() {
-          return [](const auto &_x0) -> stateT<
-              Nat, crane_carrier_tch_6c159993d2c4c06f<_tcI0>::template c,
-              crane::obj> {
+          return [](const auto &_x0)
+              -> stateT<Nat, crane_carrier_tch_6c159993d2c4c06f<_tcI0>::template c, crane::obj> {
             return fused_trigger<_tcI0, void, crane::obj>(
                 CategoryOps::template ReSum_inl<
                     crane::obj, crane::fn<crane::obj(crane::obj)>>(
                     [](const auto &, const auto &) { return crane::obj(); },
                     [](crane::obj, crane::obj, crane::obj, const auto &x1,
                        crane::fn<crane::obj(crane::obj)> x2) {
-                      return [=, x2 = std::move(x2)](crane::obj _x0) -> crane::obj {
+                      return [=, x2 = std::move(x2)](crane::obj _x0)
+                          -> crane::obj {
                         return Function::Cat_IFun(
                             x1, crane::any_cast<IFun<crane::obj, crane::obj>>(
                                     std::move(x2)),
@@ -562,16 +559,16 @@ struct ResumIdEtaLambda {
             crane::obj(),
             crane::obj(),
             crane_erase_fn<crane::obj>([]() {
-              return [](BE _x0) -> stateT<
-                  Nat, crane_carrier_tch_6c159993d2c4c06f<_tcI0>::template c,
-                  crane::obj> {
+              return [](BE _x0)
+                  -> stateT<Nat, crane_carrier_tch_6c159993d2c4c06f<_tcI0>::template c, crane::obj> {
                 return fused_trigger<_tcI0, void, crane::obj>(
                     CategoryOps::template ReSum_inr<
                         crane::obj, crane::fn<crane::obj(crane::obj)>>(
                         [](const auto &, const auto &) { return crane::obj(); },
                         [](crane::obj, crane::obj, crane::obj, const auto &x1,
                            crane::fn<crane::obj(crane::obj)> x2) {
-                          return [=, x2 = std::move(x2)](crane::obj _x0) -> crane::obj {
+                          return [=, x2 = std::move(x2)](crane::obj _x0)
+                              -> crane::obj {
                             return Function::Cat_IFun(
                                 x1,
                                 crane::any_cast<IFun<crane::obj, crane::obj>>(
@@ -594,7 +591,8 @@ struct ResumIdEtaLambda {
                             [](crane::obj, crane::obj, crane::obj,
                                const auto &x1,
                                crane::fn<crane::obj(crane::obj)> x2) {
-                              return [=, x2 = std::move(x2)](crane::obj _x0) -> crane::obj {
+                              return [=, x2 = std::move(x2)](crane::obj _x0)
+                                  -> crane::obj {
                                 return Function::Cat_IFun(
                                     x1, crane::any_cast<
                                             IFun<crane::obj, crane::obj>>(
@@ -621,16 +619,16 @@ struct ResumIdEtaLambda {
               };
             }()),
             crane_erase_fn<crane::obj>([]() {
-              return [](CE _x0) -> stateT<
-                  Nat, crane_carrier_tch_6c159993d2c4c06f<_tcI0>::template c,
-                  crane::obj> {
+              return [](CE _x0)
+                  -> stateT<Nat, crane_carrier_tch_6c159993d2c4c06f<_tcI0>::template c, crane::obj> {
                 return fused_trigger<_tcI0, void, crane::obj>(
                     CategoryOps::template ReSum_inr<
                         crane::obj, crane::fn<crane::obj(crane::obj)>>(
                         [](const auto &, const auto &) { return crane::obj(); },
                         [](crane::obj, crane::obj, crane::obj, const auto &x1,
                            crane::fn<crane::obj(crane::obj)> x2) {
-                          return [=, x2 = std::move(x2)](crane::obj _x0) -> crane::obj {
+                          return [=, x2 = std::move(x2)](crane::obj _x0)
+                              -> crane::obj {
                             return Function::Cat_IFun(
                                 x1,
                                 crane::any_cast<IFun<crane::obj, crane::obj>>(
@@ -653,7 +651,8 @@ struct ResumIdEtaLambda {
                             [](crane::obj, crane::obj, crane::obj,
                                const auto &x1,
                                crane::fn<crane::obj(crane::obj)> x2) {
-                              return [=, x2 = std::move(x2)](crane::obj _x0) -> crane::obj {
+                              return [=, x2 = std::move(x2)](crane::obj _x0)
+                                  -> crane::obj {
                                 return Function::Cat_IFun(
                                     x1, crane::any_cast<
                                             IFun<crane::obj, crane::obj>>(

@@ -228,8 +228,8 @@ template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3,
 typename _tcI0::template M<T3>
 Interp::interp(F0 &&h0, const std::shared_ptr<ITree<T3>> &x0_) {
   return _tcI0::template iter<T3, std::shared_ptr<ITree<T3>>>(
-      [=](const std::shared_ptr<ITree<T3>> &t) -> typename _tcI0::template M<
-          Sum<std::shared_ptr<ITree<T3>>, T3>> {
+      [=](const std::shared_ptr<ITree<T3>> &t)
+          -> typename _tcI0::template M<Sum<std::shared_ptr<ITree<T3>>, T3>> {
         auto _cs = t->observe();
         if (std::holds_alternative<typename ITree<T3>::Ret>(_cs)) {
           T3 r = std::get_if<typename ITree<T3>::Ret>(&_cs)->value;
@@ -240,8 +240,8 @@ Interp::interp(F0 &&h0, const std::shared_ptr<ITree<T3>> &x0_) {
           return _tcI1::template ret<Sum<std::shared_ptr<ITree<T3>>, T3>>(
               Sum<std::shared_ptr<ITree<T3>>, T3>::inl(std::move(t0)));
         } else {
-          auto e = crane_event_as<T1>(
-              std::get_if<typename ITree<T3>::Vis>(&_cs)->effect);
+          auto e = crane_event_as<T1>(std::get_if<typename ITree<T3>::Vis>(&_cs)
+                                          ->effect);
           auto k = std::get_if<typename ITree<T3>::Vis>(&_cs)->cont;
           return _tcI2::template fmap<crane::obj,
                                       Sum<std::shared_ptr<ITree<T3>>, T3>>(

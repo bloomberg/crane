@@ -4,8 +4,7 @@ uint64_t BoxedFieldsMatchArgObj::count(uint64_t n) {
   return [&]() {
     auto go =
         [](const List<std::string> &l,
-           List<std::optional<uint64_t>> acc)
-             -> List<std::optional<uint64_t>> {
+           List<std::optional<uint64_t>> acc) -> List<std::optional<uint64_t>> {
           // Loop replaces the tail recursion: each recursive call updates the
           // loop variables.
           const List<std::string> *_loop_l = &l;

@@ -34,25 +34,21 @@ uint64_t LocalFixReturnsFunction::t(const List<uint64_t> &l) {
 std::optional<uint64_t>
 LocalFixReturnsFunction::g(uint64_t, std::optional<uint64_t> x0_) {
   return []() {
-    auto go =
-        [](List<bool> l,
-           crane::fn<std::optional<uint64_t>(std::optional<uint64_t>)>,
-           std::optional<uint64_t>)
-             -> std::optional<uint64_t> {
-          // Loop replaces the tail recursion: each recursive call updates the
-          // loop variables.
-          List<bool> _loop_l = std::move(l);
-          while (true) {
-            if (std::holds_alternative<typename List<bool>::Nil>(
-                    _loop_l.v_mut())) {
-              return std::optional<uint64_t>();
-            } else {
-              auto &[_, a1] =
-                  std::get<typename List<bool>::Cons>(_loop_l.v_mut());
-              _loop_l = List<bool>(*a1);
-            }
-          }
-        };
+    auto go = [](List<bool> l,
+                 crane::fn<std::optional<uint64_t>(std::optional<uint64_t>)>,
+                 std::optional<uint64_t>) -> std::optional<uint64_t> {
+      // Loop replaces the tail recursion: each recursive call updates the loop
+      // variables.
+      List<bool> _loop_l = std::move(l);
+      while (true) {
+        if (std::holds_alternative<typename List<bool>::Nil>(_loop_l.v_mut())) {
+          return std::optional<uint64_t>();
+        } else {
+          auto &[_, a1] = std::get<typename List<bool>::Cons>(_loop_l.v_mut());
+          _loop_l = List<bool>(*a1);
+        }
+      }
+    };
     return [=](std::optional<uint64_t> _pa0) {
       return go(
           List<bool>::nil(),
@@ -65,30 +61,26 @@ LocalFixReturnsFunction::g(uint64_t, std::optional<uint64_t> x0_) {
 std::optional<uint64_t>
 LocalFixReturnsFunction::h(uint64_t n, std::optional<uint64_t> x0_) {
   return [&]() {
-    auto go =
-        [](List<bool> l, uint64_t acc,
-           std::optional<uint64_t> x0_0)
-             -> std::optional<uint64_t> {
-          // Loop replaces the tail recursion: each recursive call updates the
-          // loop variables.
-          List<bool> _loop_l = std::move(l);
-          while (true) {
-            if (std::holds_alternative<typename List<bool>::Nil>(
-                    _loop_l.v_mut())) {
-              if (x0_0.has_value()) {
-                const uint64_t &y = *x0_0;
-                return std::make_optional<uint64_t>(y + acc);
-              } else {
-                return std::make_optional<uint64_t>(acc);
-              }
-            } else {
-              auto &[_, a1] =
-                  std::get<typename List<bool>::Cons>(_loop_l.v_mut());
-              acc = (acc + 1);
-              _loop_l = List<bool>(*a1);
-            }
+    auto go = [](List<bool> l, uint64_t acc,
+                 std::optional<uint64_t> x0_0) -> std::optional<uint64_t> {
+      // Loop replaces the tail recursion: each recursive call updates the loop
+      // variables.
+      List<bool> _loop_l = std::move(l);
+      while (true) {
+        if (std::holds_alternative<typename List<bool>::Nil>(_loop_l.v_mut())) {
+          if (x0_0.has_value()) {
+            const uint64_t &y = *x0_0;
+            return std::make_optional<uint64_t>(y + acc);
+          } else {
+            return std::make_optional<uint64_t>(acc);
           }
-        };
+        } else {
+          auto &[_, a1] = std::get<typename List<bool>::Cons>(_loop_l.v_mut());
+          acc = (acc + 1);
+          _loop_l = List<bool>(*a1);
+        }
+      }
+    };
     return [=](std::optional<uint64_t> _pa0) {
       return go(List<bool>::cons(true, List<bool>::nil()), n, _pa0);
     };

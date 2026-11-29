@@ -103,33 +103,29 @@ struct LocalFixAliasAccJoin {
   static inline const uint64_t result = []() {
     return []() {
       crane::fn<st<uint64_t>(uint64_t)> f;
-      auto go =
-          [](List<uint64_t> l, crane::fn<st<uint64_t>(uint64_t)> acc,
-             uint64_t)
-               -> st<uint64_t> {
-            // Loop replaces the tail recursion: each recursive call updates the
-            // loop variables.
-            crane::fn<st<uint64_t>(uint64_t)> _loop_acc = std::move(acc);
-            List<uint64_t> _loop_l = std::move(l);
-            while (true) {
-              if (std::holds_alternative<typename List<uint64_t>::Nil>(
-                      _loop_l.v_mut())) {
-                return sret<uint64_t>(UINT64_C(7));
-              } else {
-                auto &[_, a1] =
-                    std::get<typename List<uint64_t>::Cons>(_loop_l.v_mut());
-                const List<uint64_t> &a1_value = *a1;
-                _loop_acc =
-                    (UINT64_C(12) <= UINT64_C(0)
-                         ? crane::fn<st<uint64_t>(uint64_t)>([](uint64_t) {
-                           return sret<uint64_t>(UINT64_C(1));
-                         })
-                         : crane::fn<st<uint64_t>(uint64_t)>(
-                               std::move(_loop_acc)));
-                _loop_l = List<uint64_t>(a1_value);
-              }
-            }
-          };
+      auto go = [](List<uint64_t> l, crane::fn<st<uint64_t>(uint64_t)> acc,
+                   uint64_t) -> st<uint64_t> {
+        // Loop replaces the tail recursion: each recursive call updates the
+        // loop variables.
+        crane::fn<st<uint64_t>(uint64_t)> _loop_acc = std::move(acc);
+        List<uint64_t> _loop_l = std::move(l);
+        while (true) {
+          if (std::holds_alternative<typename List<uint64_t>::Nil>(
+                  _loop_l.v_mut())) {
+            return sret<uint64_t>(UINT64_C(7));
+          } else {
+            auto &[_, a1] =
+                std::get<typename List<uint64_t>::Cons>(_loop_l.v_mut());
+            const List<uint64_t> &a1_value = *a1;
+            _loop_acc =
+                (UINT64_C(12) <= UINT64_C(0)
+                     ? crane::fn<st<uint64_t>(uint64_t)>(
+                           [](uint64_t) { return sret<uint64_t>(UINT64_C(1)); })
+                     : crane::fn<st<uint64_t>(uint64_t)>(std::move(_loop_acc)));
+            _loop_l = List<uint64_t>(a1_value);
+          }
+        }
+      };
       f = [=](uint64_t _pa0) {
         return go(
             List<uint64_t>::nil(),

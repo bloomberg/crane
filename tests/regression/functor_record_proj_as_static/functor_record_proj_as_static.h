@@ -845,41 +845,42 @@ template <OrderedType X> struct Coq_Raw {
       const auto &[a0, a1] =
           std::get<typename List<std::pair<typename X::t, T1>>::Cons>(m.v());
       const auto &[k, e] = a0;
-      auto map2_aux_impl =
-          [&](auto &_self_map2_aux,
-              const List<std::pair<typename X::t, T2>> &m_)
-               -> List<std::pair<typename X::t, T3>> {
-            if (std::holds_alternative<
-                    typename List<std::pair<typename X::t, T2>>::Nil>(m_.v())) {
-              return map2_l<T1, T2, T3>(f, m);
-            } else {
-              const auto &[a00, a10] =
-                  std::get<typename List<std::pair<typename X::t, T2>>::Cons>(
-                      m_.v());
-              const auto &[k_, e_] = a00;
-              auto &&_sv = X::compare(k, k_);
-              if (std::holds_alternative<typename Compare<typename X::t>::LT>(
-                      _sv.v())) {
-                return option_cons<T3>(
-                    k, f(std::make_optional<T1>(e), std::optional<T2>()),
-                    map2<T1, T2, T3>(f, *a1, m_));
-              } else if (
-                  std::holds_alternative<typename Compare<typename X::t>::EQ>(
-                      _sv.v())) {
-                return option_cons<T3>(
-                    k, f(std::make_optional<T1>(e), std::make_optional<T2>(e_)),
-                    map2<T1, T2, T3>(f, *a1, *a10));
-              } else {
-                return option_cons<T3>(
-                    k_, f(std::optional<T1>(), std::make_optional<T2>(e_)),
-                    _self_map2_aux(_self_map2_aux, *a10));
-              }
-            }
-          };
-      auto map2_aux =
-          [&](const List<std::pair<typename X::t, T2>> &m_) -> List<
-              std::pair<typename X::t,
-                        T3>> { return map2_aux_impl(map2_aux_impl, m_); };
+      auto map2_aux_impl = [&](auto &_self_map2_aux,
+                               const List<std::pair<typename X::t,
+                                                    T2>> &m_)
+          -> List<std::pair<typename X::t, T3>> {
+        if (std::holds_alternative<
+                typename List<std::pair<typename X::t, T2>>::Nil>(m_.v())) {
+          return map2_l<T1, T2, T3>(f, m);
+        } else {
+          const auto &[a00, a10] =
+              std::get<typename List<std::pair<typename X::t, T2>>::Cons>(
+                  m_.v());
+          const auto &[k_, e_] = a00;
+          auto &&_sv = X::compare(k, k_);
+          if (std::holds_alternative<typename Compare<typename X::t>::LT>(
+                  _sv.v())) {
+            return option_cons<T3>(
+                k, f(std::make_optional<T1>(e), std::optional<T2>()),
+                map2<T1, T2, T3>(f, *a1, m_));
+          } else if (
+              std::holds_alternative<typename Compare<typename X::t>::EQ>(
+                  _sv.v())) {
+            return option_cons<T3>(
+                k, f(std::make_optional<T1>(e), std::make_optional<T2>(e_)),
+                map2<T1, T2, T3>(f, *a1, *a10));
+          } else {
+            return option_cons<T3>(
+                k_, f(std::optional<T1>(), std::make_optional<T2>(e_)),
+                _self_map2_aux(_self_map2_aux, *a10));
+          }
+        }
+      };
+      auto map2_aux = [&](const List<std::pair<typename X::t,
+                                               T2>> &m_)
+          -> List<std::pair<typename X::t, T3>> {
+        return map2_aux_impl(map2_aux_impl, m_);
+      };
       return map2_aux(x0_);
     }
   }
@@ -900,64 +901,56 @@ template <OrderedType X> struct Coq_Raw {
           std::get<typename List<std::pair<typename X::t, T1>>::Cons>(m.v());
       const List<std::pair<typename X::t, T1>> &a1_value = *a1;
       const auto &[k, e] = a0;
-      auto combine_aux_impl =
-          [&](auto &_self_combine_aux,
-              const List<std::pair<typename X::t, T2>> &m_)
-               -> List<std::pair<
-              typename X::t, std::pair<std::optional<T1>, std::optional<T2>>>> {
-            if (std::holds_alternative<
-                    typename List<std::pair<typename X::t, T2>>::Nil>(m_.v())) {
-              return map<T1, std::pair<std::optional<T1>, std::optional<T2>>>(
-                  [](const T1 &e0) {
-                    return std::make_pair(std::make_optional<T1>(e0),
-                                          std::optional<T2>());
-                  },
-                  m);
-            } else {
-              const auto &[a00, a10] =
-                  std::get<typename List<std::pair<typename X::t, T2>>::Cons>(
-                      m_.v());
-              const auto &[k_, e_] = a00;
-              auto &&_sv = X::compare(k, k_);
-              if (std::holds_alternative<typename Compare<typename X::t>::LT>(
-                      _sv.v())) {
-                return List<
-                    std::pair<typename X::t,
-                              std::pair<std::optional<T1>,
-                                        std::optional<T2>>>>::cons(
-                    std::make_pair(k, std::make_pair(std::make_optional<T1>(e),
-                                                     std::optional<T2>())),
-                    combine<T1, T2>(a1_value, m_));
-              } else if (
-                  std::holds_alternative<typename Compare<typename X::t>::EQ>(
-                      _sv.v())) {
-                return List<
-                    std::pair<typename X::t,
-                              std::pair<std::optional<T1>,
-                                        std::optional<T2>>>>::cons(
-                    std::make_pair(k,
-                                   std::make_pair(std::make_optional<T1>(e),
+      auto combine_aux_impl = [&](auto &_self_combine_aux,
+                                  const List<std::pair<typename X::t,
+                                                       T2>> &m_)
+          -> List<std::pair<typename X::t, std::pair<std::optional<T1>, std::optional<T2>>>> {
+        if (std::holds_alternative<
+                typename List<std::pair<typename X::t, T2>>::Nil>(m_.v())) {
+          return map<T1, std::pair<std::optional<T1>, std::optional<T2>>>(
+              [](const T1 &e0) {
+                return std::make_pair(std::make_optional<T1>(e0),
+                                      std::optional<T2>());
+              },
+              m);
+        } else {
+          const auto &[a00, a10] =
+              std::get<typename List<std::pair<typename X::t, T2>>::Cons>(
+                  m_.v());
+          const auto &[k_, e_] = a00;
+          auto &&_sv = X::compare(k, k_);
+          if (std::holds_alternative<typename Compare<typename X::t>::LT>(
+                  _sv.v())) {
+            return List<std::pair<
+                typename X::t,
+                std::pair<std::optional<T1>, std::optional<T2>>>>::cons(
+                std::make_pair(k, std::make_pair(std::make_optional<T1>(e),
+                                                 std::optional<T2>())),
+                combine<T1, T2>(a1_value, m_));
+          } else if (
+              std::holds_alternative<typename Compare<typename X::t>::EQ>(
+                  _sv.v())) {
+            return List<std::pair<
+                typename X::t,
+                std::pair<std::optional<T1>, std::optional<T2>>>>::cons(
+                std::make_pair(k, std::make_pair(std::make_optional<T1>(e),
+                                                 std::make_optional<T2>(e_))),
+                combine<T1, T2>(a1_value, *a10));
+          } else {
+            return List<std::pair<
+                typename X::t,
+                std::pair<std::optional<T1>, std::optional<T2>>>>::cons(
+                std::make_pair(k_, std::make_pair(std::optional<T1>(),
                                                   std::make_optional<T2>(e_))),
-                    combine<T1, T2>(a1_value, *a10));
-              } else {
-                return List<
-                    std::pair<typename X::t,
-                              std::pair<std::optional<T1>,
-                                        std::optional<T2>>>>::cons(
-                    std::make_pair(k_,
-                                   std::make_pair(std::optional<T1>(),
-                                                  std::make_optional<T2>(e_))),
-                    _self_combine_aux(_self_combine_aux, *a10));
-              }
-            }
-          };
-      auto combine_aux =
-          [&](const List<std::pair<typename X::t, T2>> &m_) -> List<std::pair<
-              typename X::t,
-              std::pair<std::optional<T1>,
-                        std::optional<T2>>>> {
-            return combine_aux_impl(combine_aux_impl, m_);
-          };
+                _self_combine_aux(_self_combine_aux, *a10));
+          }
+        }
+      };
+      auto combine_aux = [&](const List<std::pair<typename X::t,
+                                                  T2>> &m_)
+          -> List<std::pair<typename X::t, std::pair<std::optional<T1>, std::optional<T2>>>> {
+        return combine_aux_impl(combine_aux_impl, m_);
+      };
       return combine_aux(x0_);
     }
   }
@@ -1645,15 +1638,13 @@ template <Int I, OrderedType X> struct Raw {
           cmp,
           a0_value,
           [=, a1 = a1, a2 = a2, a3_value = a3_value, cont = cont](
-              enumeration<T1> _x0)
-               -> bool {
+              enumeration<T1> _x0) -> bool {
             return equal_more<T1>(
                 cmp,
                 a1,
                 a2,
                 [=, a3_value = a3_value, cmp = cmp, cont = cont](
-                    enumeration<T1> _x0)
-                     -> bool {
+                    enumeration<T1> _x0) -> bool {
                   return equal_cont<T1>(cmp, a3_value, cont, _x0);
                 },
                 _x0);

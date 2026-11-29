@@ -261,9 +261,7 @@ struct ITree {
       return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
           x,
           crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0)
-                                                    -> Itree<T1,
-                                                             T3> {
+              const crane::obj &x0) -> Itree<T1, T3> {
             return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
           })));
     }

@@ -136,42 +136,41 @@ struct ReuseSharedPolyFrameSave {
     // touching its counts.
     static const auto k = crane::immortal(
         List<List<T1>>::cons(List<T1>::nil(), List<List<T1>>::nil()));
-    auto go_impl =
-        [](auto &_self_go, List<List<T1>> l, List<List<T1>> acc) -> List<
-            List<T1>> {
-          // Reuse the matched cell in place when this is its only owner;
-          // otherwise rebuild.
-          if (l.v().index() == 1) {
-            if (l.v().unique()) {
-              List<T1> e = std::move(
-                  crane::get<typename List<List<T1>>::Cons>(l.v_mut()).a);
-              List<List<T1>> rest = std::move(
-                  *crane::get<typename List<List<T1>>::Cons>(l.v_mut()).l);
-              List<List<T1>> rv =
-                  _self_go(_self_go, std::move(rest), std::move(acc));
-              return List<List<T1>>::cons_crane_reuse(
-                  std::move(l), std::move(e), std::move(rv));
-            } else {
-              if (crane::holds_alternative<typename List<List<T1>>::Nil>(l.v())) {
-                return acc;
-              } else {
-                const auto &[a0, a1] =
-                    crane::get<typename List<List<T1>>::Cons>(l.v());
-                List<List<T1>> rv = _self_go(_self_go, *a1, std::move(acc));
-                return List<List<T1>>::cons(a0, std::move(rv));
-              }
-            }
+    auto go_impl = [](auto &_self_go, List<List<T1>> l,
+                      List<List<T1>> acc) -> List<List<T1>> {
+      // Reuse the matched cell in place when this is its only owner; otherwise
+      // rebuild.
+      if (l.v().index() == 1) {
+        if (l.v().unique()) {
+          List<T1> e =
+              std::move(crane::get<typename List<List<T1>>::Cons>(l.v_mut()).a);
+          List<List<T1>> rest = std::move(
+              *crane::get<typename List<List<T1>>::Cons>(l.v_mut()).l);
+          List<List<T1>> rv =
+              _self_go(_self_go, std::move(rest), std::move(acc));
+          return List<List<T1>>::cons_crane_reuse(std::move(l), std::move(e),
+                                                  std::move(rv));
+        } else {
+          if (crane::holds_alternative<typename List<List<T1>>::Nil>(l.v())) {
+            return acc;
           } else {
-            if (crane::holds_alternative<typename List<List<T1>>::Nil>(l.v())) {
-              return acc;
-            } else {
-              const auto &[a0, a1] =
-                  crane::get<typename List<List<T1>>::Cons>(l.v());
-              List<List<T1>> rv = _self_go(_self_go, *a1, std::move(acc));
-              return List<List<T1>>::cons(a0, std::move(rv));
-            }
+            const auto &[a0, a1] =
+                crane::get<typename List<List<T1>>::Cons>(l.v());
+            List<List<T1>> rv = _self_go(_self_go, *a1, std::move(acc));
+            return List<List<T1>>::cons(a0, std::move(rv));
           }
-        };
+        }
+      } else {
+        if (crane::holds_alternative<typename List<List<T1>>::Nil>(l.v())) {
+          return acc;
+        } else {
+          const auto &[a0, a1] =
+              crane::get<typename List<List<T1>>::Cons>(l.v());
+          List<List<T1>> rv = _self_go(_self_go, *a1, std::move(acc));
+          return List<List<T1>>::cons(a0, std::move(rv));
+        }
+      }
+    };
     List<List<T1>> _lc1_l = k;
     List<List<T1>> _lc1_acc = k;
     return go_impl(go_impl, std::move(_lc1_l), std::move(_lc1_acc));

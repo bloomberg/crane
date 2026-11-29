@@ -7,23 +7,22 @@ uint64_t TypedFitCaseArgument::via_method(bool b) {
 
 uint64_t TypedFitCaseArgument::via_local_fix(uint64_t n) {
   return [&]() {
-    auto go =
-        [](const List<bool> &l,
-           List<crane::fn<uint64_t(uint64_t)>> acc)
-             -> List<crane::fn<uint64_t(uint64_t)>> {
-          // Loop replaces the tail recursion: each recursive call updates the
-          // loop variables.
-          const List<bool> *_loop_l = &l;
-          while (true) {
-            if (std::holds_alternative<typename List<bool>::Nil>(_loop_l->v())) {
-              return acc;
-            } else {
-              const auto &[_, a1] =
-                  std::get<typename List<bool>::Cons>(_loop_l->v());
-              _loop_l = crane_raw(a1);
-            }
-          }
-        };
+    auto go = [](const List<bool> &l,
+                 List<crane::fn<uint64_t(uint64_t)>> acc)
+        -> List<crane::fn<uint64_t(uint64_t)>> {
+      // Loop replaces the tail recursion: each recursive call updates the loop
+      // variables.
+      const List<bool> *_loop_l = &l;
+      while (true) {
+        if (std::holds_alternative<typename List<bool>::Nil>(_loop_l->v())) {
+          return acc;
+        } else {
+          const auto &[_, a1] =
+              std::get<typename List<bool>::Cons>(_loop_l->v());
+          _loop_l = crane_raw(a1);
+        }
+      }
+    };
     return go(
         [&]() -> List<bool> {
           if (n <= 0) {

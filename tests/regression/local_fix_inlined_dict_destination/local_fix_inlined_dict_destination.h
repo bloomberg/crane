@@ -239,10 +239,9 @@ struct LocalFixInlinedDictDestination {
           return List<bool>::cons(Nat::even(a0), _self_go(_self_go, *a1));
         }
       };
-      auto go =
-          [&](const List<uint64_t> &l) -> List<bool> {
-            return go_impl(go_impl, l);
-          };
+      auto go = [&](const List<uint64_t> &l) -> List<bool> {
+        return go_impl(go_impl, l);
+      };
       return go([]() {
         List<uint64_t> l2 =
             List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil());

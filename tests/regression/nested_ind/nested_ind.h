@@ -557,10 +557,9 @@ struct NestedInd {
                                         _self_aux(_self_aux, *a10));
               }
             };
-        auto aux =
-            [&](const List<expr> &l) -> List<expr> {
-              return aux_impl(aux_impl, l);
-            };
+        auto aux = [&](const List<expr> &l) -> List<expr> {
+          return aux_impl(aux_impl, l);
+        };
         _tmp3 = aux(*a0);
         return expr::add(std::move(_tmp3));
       } else {
@@ -577,10 +576,9 @@ struct NestedInd {
                                         _self_aux(_self_aux, *a10));
               }
             };
-        auto aux =
-            [&](const List<expr> &l) -> List<expr> {
-              return aux_impl(aux_impl, l);
-            };
+        auto aux = [&](const List<expr> &l) -> List<expr> {
+          return aux_impl(aux_impl, l);
+        };
         _tmp6 = aux(*a0);
         return expr::mul(std::move(_tmp6));
       }
@@ -635,10 +633,9 @@ struct NestedInd {
             return std::max(a00.expr_depth(), _self_aux(_self_aux, *a10));
           }
         };
-        auto aux =
-            [&](const List<expr> &l) -> uint64_t {
-              return aux_impl(aux_impl, l);
-            };
+        auto aux = [&](const List<expr> &l) -> uint64_t {
+          return aux_impl(aux_impl, l);
+        };
         _tmp3 = aux(*a0);
         return (_tmp3 + 1);
       } else {
@@ -652,10 +649,9 @@ struct NestedInd {
             return std::max(a00.expr_depth(), _self_aux(_self_aux, *a10));
           }
         };
-        auto aux =
-            [&](const List<expr> &l) -> uint64_t {
-              return aux_impl(aux_impl, l);
-            };
+        auto aux = [&](const List<expr> &l) -> uint64_t {
+          return aux_impl(aux_impl, l);
+        };
         _tmp6 = aux(*a0);
         return (_tmp6 + 1);
       }
@@ -675,10 +671,9 @@ struct NestedInd {
             return a00.expr_size() + _self_aux(_self_aux, *a10);
           }
         };
-        auto aux =
-            [&](const List<expr> &l) -> uint64_t {
-              return aux_impl(aux_impl, l);
-            };
+        auto aux = [&](const List<expr> &l) -> uint64_t {
+          return aux_impl(aux_impl, l);
+        };
         _tmp3 = aux(*a0);
         return (_tmp3 + 1);
       } else {
@@ -692,10 +687,9 @@ struct NestedInd {
             return a00.expr_size() + _self_aux(_self_aux, *a10);
           }
         };
-        auto aux =
-            [&](const List<expr> &l) -> uint64_t {
-              return aux_impl(aux_impl, l);
-            };
+        auto aux = [&](const List<expr> &l) -> uint64_t {
+          return aux_impl(aux_impl, l);
+        };
         _tmp6 = aux(*a0);
         return (_tmp6 + 1);
       }

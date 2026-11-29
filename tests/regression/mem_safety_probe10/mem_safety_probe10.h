@@ -422,18 +422,15 @@ struct MemSafetyProbe10 {
   /// Tests return_captures_by_value through Sif branches.
   static uint64_t choose_fn(std::optional<bool> o, uint64_t v, uint64_t n);
   static inline const uint64_t test_choose = []() {
-    crane::fn<uint64_t(uint64_t)> f1 =
-        [](uint64_t _x0) -> uint64_t {
-          return choose_fn(std::make_optional<bool>(true), UINT64_C(10), _x0);
-        };
-    crane::fn<uint64_t(uint64_t)> f2 =
-        [](uint64_t _x0) -> uint64_t {
-          return choose_fn(std::make_optional<bool>(false), UINT64_C(3), _x0);
-        };
-    crane::fn<uint64_t(uint64_t)> f3 =
-        [](uint64_t _x0) -> uint64_t {
-          return choose_fn(std::optional<bool>(), UINT64_C(99), _x0);
-        };
+    crane::fn<uint64_t(uint64_t)> f1 = [](uint64_t _x0) -> uint64_t {
+      return choose_fn(std::make_optional<bool>(true), UINT64_C(10), _x0);
+    };
+    crane::fn<uint64_t(uint64_t)> f2 = [](uint64_t _x0) -> uint64_t {
+      return choose_fn(std::make_optional<bool>(false), UINT64_C(3), _x0);
+    };
+    crane::fn<uint64_t(uint64_t)> f3 = [](uint64_t _x0) -> uint64_t {
+      return choose_fn(std::optional<bool>(), UINT64_C(99), _x0);
+    };
     return f1(UINT64_C(5)) + f2(UINT64_C(7)) + f3(UINT64_C(42));
   }();
   static inline const uint64_t test_nested = []() {
@@ -441,14 +438,12 @@ struct MemSafetyProbe10 {
       tree t = tree::node(tree::node(tree::leaf(), UINT64_C(5), tree::leaf()),
                           UINT64_C(10),
                           tree::node(tree::leaf(), UINT64_C(15), tree::leaf()));
-      crane::fn<uint64_t(uint64_t)> f1 =
-          [=](uint64_t _x0) -> uint64_t {
-            return t.nested_match_closure(true, _x0);
-          };
-      crane::fn<uint64_t(uint64_t)> f2 =
-          [&](uint64_t _x0) -> uint64_t {
-            return t.nested_match_closure(false, _x0);
-          };
+      crane::fn<uint64_t(uint64_t)> f1 = [=](uint64_t _x0) -> uint64_t {
+        return t.nested_match_closure(true, _x0);
+      };
+      crane::fn<uint64_t(uint64_t)> f2 = [&](uint64_t _x0) -> uint64_t {
+        return t.nested_match_closure(false, _x0);
+      };
       return f1(UINT64_C(0)) + f2(UINT64_C(0));
     }();
   }();

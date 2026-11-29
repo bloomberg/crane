@@ -245,8 +245,7 @@ struct CaptureMoveThenAlias {
           List<std::optional<bool>>::cons(std::make_optional<bool>(true),
                                           List<std::optional<bool>>::nil()))
                  .filter([=, pp = std::move(pp), sb = std::move(sb)](
-          std::optional<bool>)
-                              -> bool {
+          std::optional<bool>) -> bool {
         if (std::holds_alternative<typename Sum<List<uint64_t>, uint64_t>::Inl>(
                 sb.v())) {
           const auto &[a0] =

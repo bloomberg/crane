@@ -15,7 +15,7 @@ BoxedElementBlockTemplate::total(const BoxedElementBlockTemplate::rose &r) {
     auto go_impl =
         [](auto &_self_go,
            const crane::list<crane::box<BoxedElementBlockTemplate::rose>> &l)
-             -> uint64_t {
+            -> uint64_t {
           if (l.empty()) {
             return UINT64_C(0);
           } else {
@@ -26,9 +26,8 @@ BoxedElementBlockTemplate::total(const BoxedElementBlockTemplate::rose &r) {
           }
         };
     auto go =
-        [&](const crane::list<crane::box<BoxedElementBlockTemplate::rose>> &l) -> uint64_t {
-          return go_impl(go_impl, l);
-        };
+        [&](const crane::list<crane::box<BoxedElementBlockTemplate::rose>> &l)
+            -> uint64_t { return go_impl(go_impl, l); };
     return go(kids);
   }();
 }

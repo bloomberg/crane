@@ -285,8 +285,7 @@ struct Equations {
                 const gcd_graph &x2_) {
     auto f4_impl =
         [&](auto &_self_f4, auto &_self_f5, std::pair<uint64_t, uint64_t>,
-            uint64_t, const gcd_graph &g)
-             -> T1 {
+            uint64_t, const gcd_graph &g) -> T1 {
           if (std::holds_alternative<typename gcd_graph::Gcd_graph_equation_1>(
                   g.v())) {
             const auto &[y0] =
@@ -308,58 +307,51 @@ struct Equations {
                          *hind0));
           }
         };
-    auto f5_impl =
-        [&](auto &_self_f4, auto &_self_f5, uint64_t, uint64_t, bool, uint64_t,
-            const gcd_clause_3_graph &g)
-             -> T2 {
-          if (std::holds_alternative<
-                  typename gcd_clause_3_graph::Gcd_clause_3_graph_equation_1>(
-                  g.v())) {
-            const auto &[n1, n00, hind0] = std::get<
-                typename gcd_clause_3_graph::Gcd_clause_3_graph_equation_1>(
-                g.v());
-            auto _once1 = (n00 + 1);
-            auto _once2 = (n1 + 1);
-            auto _once3 = (n00 + 1);
-            auto _once4 = (n1 + 1);
-            return f2(
-                n1, n00, *hind0,
-                _self_f4(_self_f4, _self_f5,
-                         std::make_pair(
-                             (n1 + 1),
-                             (_once3 - _once4 > _once3 ? 0 : _once3 - _once4)),
-                         gcd(std::make_pair(
-                             (n1 + 1),
-                             (_once1 - _once2 > _once1 ? 0 : _once1 - _once2))),
-                         *hind0));
-          } else {
-            const auto &[n1, n00, hind0] = std::get<
-                typename gcd_clause_3_graph::Gcd_clause_3_graph_equation_2>(
-                g.v());
-            auto _once5 = (n1 + 1);
-            auto _once6 = (n00 + 1);
-            auto _once7 = (n1 + 1);
-            auto _once8 = (n00 + 1);
-            return f3(
-                n1, n00, *hind0,
-                _self_f4(_self_f4, _self_f5,
-                         std::make_pair(
-                             (_once7 - _once8 > _once7 ? 0 : _once7 - _once8),
-                             (n00 + 1)),
-                         gcd(std::make_pair(
-                             (_once5 - _once6 > _once5 ? 0 : _once5 - _once6),
-                             (n00 + 1))),
-                         *hind0));
-          }
-        };
-    auto f4 =
-        [&](const gcd_graph &g) -> T1 {
-          return f4_impl(f4_impl, f5_impl, x0_, x1_, g);
-        };
-    auto f5 =
-        [&](uint64_t _x, uint64_t _x0, bool _x1, uint64_t _x2,
-            const gcd_clause_3_graph &g)
-             -> T2 { return f5_impl(f4_impl, f5_impl, _x, _x0, _x1, _x2, g); };
+    auto f5_impl = [&](auto &_self_f4, auto &_self_f5, uint64_t, uint64_t, bool,
+                       uint64_t, const gcd_clause_3_graph &g) -> T2 {
+      if (std::holds_alternative<
+              typename gcd_clause_3_graph::Gcd_clause_3_graph_equation_1>(g.v())) {
+        const auto &[n1, n00, hind0] = std::get<
+            typename gcd_clause_3_graph::Gcd_clause_3_graph_equation_1>(g.v());
+        auto _once1 = (n00 + 1);
+        auto _once2 = (n1 + 1);
+        auto _once3 = (n00 + 1);
+        auto _once4 = (n1 + 1);
+        return f2(n1, n00, *hind0,
+                  _self_f4(
+                      _self_f4, _self_f5,
+                      std::make_pair(
+                          (n1 + 1),
+                          (_once3 - _once4 > _once3 ? 0 : _once3 - _once4)),
+                      gcd(std::make_pair(
+                          (n1 + 1),
+                          (_once1 - _once2 > _once1 ? 0 : _once1 - _once2))),
+                      *hind0));
+      } else {
+        const auto &[n1, n00, hind0] = std::get<
+            typename gcd_clause_3_graph::Gcd_clause_3_graph_equation_2>(g.v());
+        auto _once5 = (n1 + 1);
+        auto _once6 = (n00 + 1);
+        auto _once7 = (n1 + 1);
+        auto _once8 = (n00 + 1);
+        return f3(n1, n00, *hind0,
+                  _self_f4(_self_f4, _self_f5,
+                           std::make_pair(
+                               (_once7 - _once8 > _once7 ? 0 : _once7 - _once8),
+                               (n00 + 1)),
+                           gcd(std::make_pair(
+                               (_once5 - _once6 > _once5 ? 0 : _once5 - _once6),
+                               (n00 + 1))),
+                           *hind0));
+      }
+    };
+    auto f4 = [&](const gcd_graph &g) -> T1 {
+      return f4_impl(f4_impl, f5_impl, x0_, x1_, g);
+    };
+    auto f5 = [&](uint64_t _x, uint64_t _x0, bool _x1, uint64_t _x2,
+                  const gcd_clause_3_graph &g) -> T2 {
+      return f5_impl(f4_impl, f5_impl, _x, _x0, _x1, _x2, g);
+    };
     return f4(x2_);
   }
 
@@ -373,8 +365,7 @@ struct Equations {
                                    const gcd_clause_3_graph &x4_) {
     auto f4_impl =
         [&](auto &_self_f4, auto &_self_f5, std::pair<uint64_t, uint64_t>,
-            uint64_t, const gcd_graph &g)
-             -> T1 {
+            uint64_t, const gcd_graph &g) -> T1 {
           if (std::holds_alternative<typename gcd_graph::Gcd_graph_equation_1>(
                   g.v())) {
             const auto &[y0] =
@@ -396,54 +387,48 @@ struct Equations {
                          *hind0));
           }
         };
-    auto f5_impl =
-        [&](auto &_self_f4, auto &_self_f5, uint64_t, uint64_t, bool, uint64_t,
-            const gcd_clause_3_graph &g)
-             -> T2 {
-          if (std::holds_alternative<
-                  typename gcd_clause_3_graph::Gcd_clause_3_graph_equation_1>(
-                  g.v())) {
-            const auto &[n1, n00, hind0] = std::get<
-                typename gcd_clause_3_graph::Gcd_clause_3_graph_equation_1>(
-                g.v());
-            auto _once1 = (n00 + 1);
-            auto _once2 = (n1 + 1);
-            auto _once3 = (n00 + 1);
-            auto _once4 = (n1 + 1);
-            return f2(
-                n1, n00, *hind0,
-                _self_f4(_self_f4, _self_f5,
-                         std::make_pair(
-                             (n1 + 1),
-                             (_once3 - _once4 > _once3 ? 0 : _once3 - _once4)),
-                         gcd(std::make_pair(
-                             (n1 + 1),
-                             (_once1 - _once2 > _once1 ? 0 : _once1 - _once2))),
-                         *hind0));
-          } else {
-            const auto &[n1, n00, hind0] = std::get<
-                typename gcd_clause_3_graph::Gcd_clause_3_graph_equation_2>(
-                g.v());
-            auto _once5 = (n1 + 1);
-            auto _once6 = (n00 + 1);
-            auto _once7 = (n1 + 1);
-            auto _once8 = (n00 + 1);
-            return f3(
-                n1, n00, *hind0,
-                _self_f4(_self_f4, _self_f5,
-                         std::make_pair(
-                             (_once7 - _once8 > _once7 ? 0 : _once7 - _once8),
-                             (n00 + 1)),
-                         gcd(std::make_pair(
-                             (_once5 - _once6 > _once5 ? 0 : _once5 - _once6),
-                             (n00 + 1))),
-                         *hind0));
-          }
-        };
-    auto f4 =
-        [&](std::pair<uint64_t, uint64_t> _x, uint64_t _x0,
-            const gcd_graph &g)
-             -> T1 { return f4_impl(f4_impl, f5_impl, _x, _x0, g); };
+    auto f5_impl = [&](auto &_self_f4, auto &_self_f5, uint64_t, uint64_t, bool,
+                       uint64_t, const gcd_clause_3_graph &g) -> T2 {
+      if (std::holds_alternative<
+              typename gcd_clause_3_graph::Gcd_clause_3_graph_equation_1>(g.v())) {
+        const auto &[n1, n00, hind0] = std::get<
+            typename gcd_clause_3_graph::Gcd_clause_3_graph_equation_1>(g.v());
+        auto _once1 = (n00 + 1);
+        auto _once2 = (n1 + 1);
+        auto _once3 = (n00 + 1);
+        auto _once4 = (n1 + 1);
+        return f2(n1, n00, *hind0,
+                  _self_f4(
+                      _self_f4, _self_f5,
+                      std::make_pair(
+                          (n1 + 1),
+                          (_once3 - _once4 > _once3 ? 0 : _once3 - _once4)),
+                      gcd(std::make_pair(
+                          (n1 + 1),
+                          (_once1 - _once2 > _once1 ? 0 : _once1 - _once2))),
+                      *hind0));
+      } else {
+        const auto &[n1, n00, hind0] = std::get<
+            typename gcd_clause_3_graph::Gcd_clause_3_graph_equation_2>(g.v());
+        auto _once5 = (n1 + 1);
+        auto _once6 = (n00 + 1);
+        auto _once7 = (n1 + 1);
+        auto _once8 = (n00 + 1);
+        return f3(n1, n00, *hind0,
+                  _self_f4(_self_f4, _self_f5,
+                           std::make_pair(
+                               (_once7 - _once8 > _once7 ? 0 : _once7 - _once8),
+                               (n00 + 1)),
+                           gcd(std::make_pair(
+                               (_once5 - _once6 > _once5 ? 0 : _once5 - _once6),
+                               (n00 + 1))),
+                           *hind0));
+      }
+    };
+    auto f4 = [&](std::pair<uint64_t, uint64_t> _x, uint64_t _x0,
+                  const gcd_graph &g) -> T1 {
+      return f4_impl(f4_impl, f5_impl, _x, _x0, g);
+    };
     return f5_impl(f4_impl, f5_impl, x0_, x1_, x2_, x3_, x4_);
   }
 
@@ -752,63 +737,55 @@ struct Equations {
       std::type_identity_t<crane::fn<T2(uint64_t, collatz_steps_graph, T1)>> f2,
       std::type_identity_t<crane::fn<T2(uint64_t, collatz_steps_graph, T1)>> f3,
       uint64_t x0_, uint64_t x1_, const collatz_steps_graph &x2_) {
-    auto f4_impl =
-        [&](auto &_self_f4, auto &_self_f5, uint64_t, uint64_t,
-            const collatz_steps_graph &c)
-             -> T1 {
-          if (std::holds_alternative<
-                  typename collatz_steps_graph::Collatz_steps_graph_equation_1>(
-                  c.v())) {
-            return f;
-          } else if (
-              std::holds_alternative<
-                  typename collatz_steps_graph::Collatz_steps_graph_equation_2>(
-                  c.v())) {
-            return f0;
-          } else {
-            const auto &[n0, hind0] = std::get<
-                typename collatz_steps_graph::Collatz_steps_graph_refinement_3>(
-                c.v());
-            return f1(
-                n0, *hind0,
-                _self_f5(_self_f4, _self_f5, n0, Nat::even(((n0 + 1) + 1)),
-                         collatz_steps_unfold_clause_3(
-                             n0, Nat::even(((n0 + 1) + 1))),
-                         *hind0));
-          }
-        };
-    auto f5_impl =
-        [&](auto &_self_f4, auto &_self_f5, uint64_t, bool, uint64_t,
-            const collatz_steps_clause_3_graph &c)
-             -> T2 {
-          if (std::holds_alternative<
-                  typename collatz_steps_clause_3_graph::Collatz_steps_clause_3_graph_equation_1>(
-                  c.v())) {
-            const auto &[n0, hind0] = std::get<
-                typename collatz_steps_clause_3_graph::Collatz_steps_clause_3_graph_equation_1>(
-                c.v());
-            return f2(n0, *hind0,
-                      _self_f4(_self_f4, _self_f5, Nat::div2(n0),
-                               collatz_steps(Nat::div2(n0)), *hind0));
-          } else {
-            const auto &[n0, hind0] = std::get<
-                typename collatz_steps_clause_3_graph::Collatz_steps_clause_3_graph_equation_2>(
-                c.v());
-            return f3(
-                n0, *hind0,
-                _self_f4(_self_f4, _self_f5, UINT64_C(3) * n0 + UINT64_C(1),
-                         collatz_steps(UINT64_C(3) * n0 + UINT64_C(1)),
-                         *hind0));
-          }
-        };
-    auto f4 =
-        [&](const collatz_steps_graph &c) -> T1 {
-          return f4_impl(f4_impl, f5_impl, x0_, x1_, c);
-        };
-    auto f5 =
-        [&](uint64_t _x, bool _x0, uint64_t _x1,
-            const collatz_steps_clause_3_graph &c)
-             -> T2 { return f5_impl(f4_impl, f5_impl, _x, _x0, _x1, c); };
+    auto f4_impl = [&](auto &_self_f4, auto &_self_f5, uint64_t, uint64_t,
+                       const collatz_steps_graph &c) -> T1 {
+      if (std::holds_alternative<
+              typename collatz_steps_graph::Collatz_steps_graph_equation_1>(
+              c.v())) {
+        return f;
+      } else if (
+          std::holds_alternative<
+              typename collatz_steps_graph::Collatz_steps_graph_equation_2>(
+              c.v())) {
+        return f0;
+      } else {
+        const auto &[n0, hind0] = std::get<
+            typename collatz_steps_graph::Collatz_steps_graph_refinement_3>(
+            c.v());
+        return f1(n0, *hind0,
+                  _self_f5(_self_f4, _self_f5, n0, Nat::even(((n0 + 1) + 1)),
+                           collatz_steps_unfold_clause_3(
+                               n0, Nat::even(((n0 + 1) + 1))),
+                           *hind0));
+      }
+    };
+    auto f5_impl = [&](auto &_self_f4, auto &_self_f5, uint64_t, bool, uint64_t,
+                       const collatz_steps_clause_3_graph &c) -> T2 {
+      if (std::holds_alternative<
+              typename collatz_steps_clause_3_graph::Collatz_steps_clause_3_graph_equation_1>(
+              c.v())) {
+        const auto &[n0, hind0] = std::get<
+            typename collatz_steps_clause_3_graph::Collatz_steps_clause_3_graph_equation_1>(
+            c.v());
+        return f2(n0, *hind0, _self_f4(_self_f4, _self_f5, Nat::div2(n0),
+                                       collatz_steps(Nat::div2(n0)), *hind0));
+      } else {
+        const auto &[n0, hind0] = std::get<
+            typename collatz_steps_clause_3_graph::Collatz_steps_clause_3_graph_equation_2>(
+            c.v());
+        return f3(
+            n0, *hind0,
+            _self_f4(_self_f4, _self_f5, UINT64_C(3) * n0 + UINT64_C(1),
+                     collatz_steps(UINT64_C(3) * n0 + UINT64_C(1)), *hind0));
+      }
+    };
+    auto f4 = [&](const collatz_steps_graph &c) -> T1 {
+      return f4_impl(f4_impl, f5_impl, x0_, x1_, c);
+    };
+    auto f5 = [&](uint64_t _x, bool _x0, uint64_t _x1,
+                  const collatz_steps_clause_3_graph &c) -> T2 {
+      return f5_impl(f4_impl, f5_impl, _x, _x0, _x1, c);
+    };
     return f4(x2_);
   }
 
@@ -817,59 +794,53 @@ struct Equations {
   collatz_steps_clause_3_graph_mut(T1 f, T1 f0, F2 &&f1, F3 &&f2, F4 &&f3,
                                    uint64_t x0_, bool x1_, uint64_t x2_,
                                    const collatz_steps_clause_3_graph &x3_) {
-    auto f4_impl =
-        [&](auto &_self_f4, auto &_self_f5, uint64_t, uint64_t,
-            const collatz_steps_graph &c)
-             -> T1 {
-          if (std::holds_alternative<
-                  typename collatz_steps_graph::Collatz_steps_graph_equation_1>(
-                  c.v())) {
-            return f;
-          } else if (
-              std::holds_alternative<
-                  typename collatz_steps_graph::Collatz_steps_graph_equation_2>(
-                  c.v())) {
-            return f0;
-          } else {
-            const auto &[n0, hind0] = std::get<
-                typename collatz_steps_graph::Collatz_steps_graph_refinement_3>(
-                c.v());
-            return f1(
-                n0, *hind0,
-                _self_f5(_self_f4, _self_f5, n0, Nat::even(((n0 + 1) + 1)),
-                         collatz_steps_unfold_clause_3(
-                             n0, Nat::even(((n0 + 1) + 1))),
-                         *hind0));
-          }
-        };
-    auto f5_impl =
-        [&](auto &_self_f4, auto &_self_f5, uint64_t, bool, uint64_t,
-            const collatz_steps_clause_3_graph &c)
-             -> T2 {
-          if (std::holds_alternative<
-                  typename collatz_steps_clause_3_graph::Collatz_steps_clause_3_graph_equation_1>(
-                  c.v())) {
-            const auto &[n0, hind0] = std::get<
-                typename collatz_steps_clause_3_graph::Collatz_steps_clause_3_graph_equation_1>(
-                c.v());
-            return f2(n0, *hind0,
-                      _self_f4(_self_f4, _self_f5, Nat::div2(n0),
-                               collatz_steps(Nat::div2(n0)), *hind0));
-          } else {
-            const auto &[n0, hind0] = std::get<
-                typename collatz_steps_clause_3_graph::Collatz_steps_clause_3_graph_equation_2>(
-                c.v());
-            return f3(
-                n0, *hind0,
-                _self_f4(_self_f4, _self_f5, UINT64_C(3) * n0 + UINT64_C(1),
-                         collatz_steps(UINT64_C(3) * n0 + UINT64_C(1)),
-                         *hind0));
-          }
-        };
+    auto f4_impl = [&](auto &_self_f4, auto &_self_f5, uint64_t, uint64_t,
+                       const collatz_steps_graph &c) -> T1 {
+      if (std::holds_alternative<
+              typename collatz_steps_graph::Collatz_steps_graph_equation_1>(
+              c.v())) {
+        return f;
+      } else if (
+          std::holds_alternative<
+              typename collatz_steps_graph::Collatz_steps_graph_equation_2>(
+              c.v())) {
+        return f0;
+      } else {
+        const auto &[n0, hind0] = std::get<
+            typename collatz_steps_graph::Collatz_steps_graph_refinement_3>(
+            c.v());
+        return f1(n0, *hind0,
+                  _self_f5(_self_f4, _self_f5, n0, Nat::even(((n0 + 1) + 1)),
+                           collatz_steps_unfold_clause_3(
+                               n0, Nat::even(((n0 + 1) + 1))),
+                           *hind0));
+      }
+    };
+    auto f5_impl = [&](auto &_self_f4, auto &_self_f5, uint64_t, bool, uint64_t,
+                       const collatz_steps_clause_3_graph &c) -> T2 {
+      if (std::holds_alternative<
+              typename collatz_steps_clause_3_graph::Collatz_steps_clause_3_graph_equation_1>(
+              c.v())) {
+        const auto &[n0, hind0] = std::get<
+            typename collatz_steps_clause_3_graph::Collatz_steps_clause_3_graph_equation_1>(
+            c.v());
+        return f2(n0, *hind0, _self_f4(_self_f4, _self_f5, Nat::div2(n0),
+                                       collatz_steps(Nat::div2(n0)), *hind0));
+      } else {
+        const auto &[n0, hind0] = std::get<
+            typename collatz_steps_clause_3_graph::Collatz_steps_clause_3_graph_equation_2>(
+            c.v());
+        return f3(
+            n0, *hind0,
+            _self_f4(_self_f4, _self_f5, UINT64_C(3) * n0 + UINT64_C(1),
+                     collatz_steps(UINT64_C(3) * n0 + UINT64_C(1)), *hind0));
+      }
+    };
     auto f4 =
         [&](uint64_t _x, uint64_t _x0,
-            const collatz_steps_graph &c)
-             -> T1 { return f4_impl(f4_impl, f5_impl, _x, _x0, c); };
+            const collatz_steps_graph &c) -> T1 {
+          return f4_impl(f4_impl, f5_impl, _x, _x0, c);
+        };
     return f5_impl(f4_impl, f5_impl, x0_, x1_, x2_, x3_);
   }
 

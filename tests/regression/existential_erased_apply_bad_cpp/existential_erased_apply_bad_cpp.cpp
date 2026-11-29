@@ -29,12 +29,12 @@ ExistentialErasedApplyBadCpp::mk(uint64_t n) {
                   n, List<crane::obj>::cons(
                          n,
                          List<crane::obj>::cons(n, List<crane::obj>::nil()))),
-                        crane::fn<uint64_t(crane::obj)>(
-                            [](const crane::obj &l) -> uint64_t {
-                              return List<uint64_t>(
-                                  crane::any_cast<List<crane::obj>>(l))
-                                         .length();
-                            })),
+                        crane::fn<uint64_t(crane::obj)>([](const crane::obj &l)
+                                                            -> uint64_t {
+                          return List<uint64_t>(
+                              crane::any_cast<List<crane::obj>>(l))
+                                     .length();
+                        })),
               List<ExistentialErasedApplyBadCpp::dyn>::nil())));
 }
 

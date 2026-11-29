@@ -312,66 +312,51 @@ collect(const Nat &n, const List<std::pair<typename _tcI0::PTR::ptr,
       [](std::optional<Nat> pad, const Nat &x,
          const List<dv<typename _tcI0::PTR::ptr,
                        typename _tcI0::IPTR::iptr>> &x0) {
-        auto go_impl =
-            [&](auto &_self_go, const Nat &m,
-                const List<
-                    dv<typename _tcI0::PTR::ptr,
-                       typename _tcI0::IPTR::iptr>> &ys)
-                 -> EOU<
+        auto go_impl = [&](auto &_self_go, const Nat &m,
+                           const List<dv<typename _tcI0::PTR::ptr,
+                                         typename _tcI0::IPTR::iptr>> &ys)
+            -> EOU<List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>> {
+          if (std::holds_alternative<typename List<
+                  dv<typename _tcI0::PTR::ptr,
+                     typename _tcI0::IPTR::iptr>>::Nil>(ys.v())) {
+            return EOU_monad::template mret<
+                List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
                 List<dv<typename _tcI0::PTR::ptr,
-                        typename _tcI0::IPTR::iptr>>> {
-              if (std::holds_alternative<
-                      typename List<dv<typename _tcI0::PTR::ptr,
-                                       typename _tcI0::IPTR::iptr>>::Nil>(
-                      ys.v())) {
-                return EOU_monad::template mret<List<
-                    dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
-                    List<dv<typename _tcI0::PTR::ptr,
-                            typename _tcI0::IPTR::iptr>>::nil());
-              } else {
-                const auto &[a0, a1] =
-                    std::get<
-                        typename List<dv<typename _tcI0::PTR::ptr,
-                                         typename _tcI0::IPTR::iptr>>::Cons>(
-                        ys.v());
-                const List<
-                    dv<typename _tcI0::PTR::ptr,
-                       typename _tcI0::IPTR::iptr>> &a1_value = *a1;
-                return EOU_monad::template mbind<
-                    List<dv<typename _tcI0::PTR::ptr,
-                            typename _tcI0::IPTR::iptr>>,
-                    List<dv<typename _tcI0::PTR::ptr,
-                            typename _tcI0::IPTR::iptr>>>(
-                    _self_go(_self_go, m, a1_value),
-                    [=, a0 = a0](
-                        const List<std::pair<typename _tcI0::PTR::ptr,
-                                             typename _tcI0::IPTR::iptr>> &rest)
-                         -> EOU<List<dv<typename _tcI0::PTR::ptr,
-                                        typename _tcI0::IPTR::iptr>>> {
-                      if (pad.has_value()) {
-                        const Nat &_x = *pad;
-                        return EOU_monad::template mret<
-                            List<dv<typename _tcI0::PTR::ptr,
-                                    typename _tcI0::IPTR::iptr>>>(
-                            List<dv<typename _tcI0::PTR::ptr,
-                                    typename _tcI0::IPTR::iptr>>::cons(a0,
-                                                                       rest));
-                      } else {
-                        return EOU_monad::template mret<
-                            List<dv<typename _tcI0::PTR::ptr,
-                                    typename _tcI0::IPTR::iptr>>>(rest);
-                      }
-                    });
-              }
-            };
-        auto go =
-            [&](const Nat &m, const List<dv<typename _tcI0::PTR::ptr,
-                                            typename _tcI0::IPTR::iptr>> &ys)
-                 -> EOU<
-                List<dv<typename _tcI0::PTR::ptr,
-                        typename _tcI0::IPTR::iptr>>> {
-              return go_impl(go_impl, m, ys);
-            };
+                        typename _tcI0::IPTR::iptr>>::nil());
+          } else {
+            const auto &[a0, a1] = std::get<typename List<
+                dv<typename _tcI0::PTR::ptr,
+                   typename _tcI0::IPTR::iptr>>::Cons>(ys.v());
+            const List<dv<typename _tcI0::PTR::ptr,
+                          typename _tcI0::IPTR::iptr>> &a1_value = *a1;
+            return EOU_monad::template mbind<
+                List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>,
+                List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
+                _self_go(_self_go, m, a1_value),
+                [=, a0 = a0](
+                    const List<std::pair<typename _tcI0::PTR::ptr,
+                                         typename _tcI0::IPTR::iptr>> &rest)
+                    -> EOU<List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>> {
+                  if (pad.has_value()) {
+                    const Nat &_x = *pad;
+                    return EOU_monad::template mret<List<dv<
+                        typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
+                        List<dv<typename _tcI0::PTR::ptr,
+                                typename _tcI0::IPTR::iptr>>::cons(a0, rest));
+                  } else {
+                    return EOU_monad::template mret<List<dv<
+                        typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
+                        rest);
+                  }
+                });
+          }
+        };
+        auto go = [&](const Nat &m,
+                      const List<dv<typename _tcI0::PTR::ptr,
+                                    typename _tcI0::IPTR::iptr>> &ys)
+            -> EOU<List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>> {
+          return go_impl(go_impl, m, ys);
+        };
         return go(x, x0);
       };
   if (std::holds_alternative<typename List<

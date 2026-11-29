@@ -157,21 +157,18 @@ struct WfFixSigmaDomain {
              std::is_invocable_r_v<T1, F1 &, const uint64_t &, const uint64_t &,
                                    T1>
   static T1 sw_elim(F0 &&f, F1 &&f0, uint64_t a, uint64_t b) {
-    auto f1_impl =
-        [&](auto &_self_f1, uint64_t, uint64_t, uint64_t,
-            const sw_graph &s)
-             -> T1 {
-          if (std::holds_alternative<typename sw_graph::Sw_graph_equation_1>(
-                  s.v())) {
-            const auto &[b1] =
-                std::get<typename sw_graph::Sw_graph_equation_1>(s.v());
-            return f(b1);
-          } else {
-            const auto &[a1, b1, hind0] =
-                std::get<typename sw_graph::Sw_graph_equation_2>(s.v());
-            return f0(a1, b1, _self_f1(_self_f1, b1, a1, sw(b1, a1), *hind0));
-          }
-        };
+    auto f1_impl = [&](auto &_self_f1, uint64_t, uint64_t, uint64_t,
+                       const sw_graph &s) -> T1 {
+      if (std::holds_alternative<typename sw_graph::Sw_graph_equation_1>(s.v())) {
+        const auto &[b1] =
+            std::get<typename sw_graph::Sw_graph_equation_1>(s.v());
+        return f(b1);
+      } else {
+        const auto &[a1, b1, hind0] =
+            std::get<typename sw_graph::Sw_graph_equation_2>(s.v());
+        return f0(a1, b1, _self_f1(_self_f1, b1, a1, sw(b1, a1), *hind0));
+      }
+    };
     uint64_t _lc1_x1 = sw(a, b);
     const sw_graph &_lc1_s = sw_graph_correct(a, b);
     return f1_impl(f1_impl, a, b, _lc1_x1, _lc1_s);

@@ -68,8 +68,7 @@ LoopifyControlLoweringFrameCopy::g3(const List<List<bool>> &l38, uint64_t _x,
             []() {
               auto go84 =
                   [](const List<LoopifyControlLoweringFrameCopy::pt> &l85,
-                     uint64_t)
-                       -> uint64_t {
+                     uint64_t) -> uint64_t {
                     // Loop replaces the tail recursion: each recursive call
                     // updates the loop variables.
                     const List<LoopifyControlLoweringFrameCopy::pt> *_loop_l85 =

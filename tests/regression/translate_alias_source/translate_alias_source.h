@@ -273,25 +273,23 @@ struct TranslateAliasSource {
   }
 
   static inline const SrcTop<uint64_t> prog = []() {
-    return Itree<Sum1<AE, BE, crane::obj>, uint64_t>::go(
-        ItreeF<Sum1<AE, BE, crane::obj>, uint64_t,
-               Itree<Sum1<AE, BE, crane::obj>, uint64_t>>::tauf(Itree<
-            Sum1<AE, BE, crane::obj>, uint64_t>::go(ItreeF<
-            Sum1<AE, BE, crane::obj>, uint64_t,
-            Itree<Sum1<AE, BE, crane::obj>, uint64_t>>::visf(
-            Sum1<AE, BE, AE>::inl1(AE::A),
-            crane::fn<Itree<Sum1<AE, BE, crane::obj>, uint64_t>(crane::obj)>(
-                [](const crane::obj &x) -> Itree<Sum1<AE, BE, crane::obj>,
-                                                 uint64_t> {
-                  return Itree<Sum1<AE, BE, crane::obj>, uint64_t>::lazy_(
-                      [=]() mutable -> typename Itree<Sum1<AE, BE, crane::obj>,
-                                                      uint64_t>::Go {
-                        return {ItreeF<
-                            Sum1<AE, BE, crane::obj>, uint64_t,
-                            Itree<Sum1<AE, BE, crane::obj>, uint64_t>>::retf(
-                            crane::any_cast<uint64_t>(x) + UINT64_C(1))};
-                      });
-                })))));
+    return Itree<Sum1<AE, BE, crane::obj>, uint64_t>::go(ItreeF<
+        Sum1<AE, BE, crane::obj>, uint64_t,
+        Itree<Sum1<AE, BE, crane::obj>, uint64_t>>::tauf(Itree<
+        Sum1<AE, BE, crane::obj>, uint64_t>::go(ItreeF<
+        Sum1<AE, BE, crane::obj>, uint64_t,
+        Itree<Sum1<AE, BE, crane::obj>, uint64_t>>::visf(
+        Sum1<AE, BE, AE>::inl1(AE::A),
+        crane::fn<Itree<Sum1<AE, BE, crane::obj>, uint64_t>(crane::obj)>([](
+            const crane::obj &x) -> Itree<Sum1<AE, BE, crane::obj>, uint64_t> {
+          return Itree<Sum1<AE, BE, crane::obj>, uint64_t>::lazy_(
+              [=]() mutable -> typename Itree<Sum1<AE, BE, crane::obj>,
+                                              uint64_t>::Go {
+                return {ItreeF<Sum1<AE, BE, crane::obj>, uint64_t,
+                               Itree<Sum1<AE, BE, crane::obj>, uint64_t>>::retf(
+                    crane::any_cast<uint64_t>(x) + UINT64_C(1))};
+              });
+        })))));
   }();
   static uint64_t
   run(uint64_t fuel,
@@ -326,11 +324,10 @@ Itree<T2, T3> Interp::translateF(
             T2, T3>::Go {
           return {ItreeF<T2, T3, Itree<T2, T3>>::visf(
               h(std::type_identity<crane::obj>{}, x),
-              crane::fn<Itree<T2, T3>(crane::obj)>(
-                  [=, rec = std::move(rec)](const crane::obj &x0) -> Itree<T2,
-                                                                           T3> {
-                    return rec(crane_call_erased(e0, x0));
-                  }))};
+              crane::fn<Itree<T2, T3>(crane::obj)>([=, rec = std::move(rec)](
+                  const crane::obj &x0) -> Itree<T2, T3> {
+                return rec(crane_call_erased(e0, x0));
+              }))};
         });
   }
 }
@@ -340,8 +337,8 @@ Itree<T2, T3> Interp::translate(F0 &&h, const Itree<T1, T3> &t) {
   return Itree<T2, T3>::lazy_([=]() mutable -> Itree<T2, T3> {
     return Interp::template translateF<T1, T2, T3>(
         h,
-        [=](Itree<T1, T3> _x0) -> Itree<T2,
-                                        T3> {
+        [=](Itree<T1,
+                  T3> _x0) -> Itree<T2, T3> {
           return Interp::template translate<T1, T2, T3>(h, _x0);
         },
         t.observe());

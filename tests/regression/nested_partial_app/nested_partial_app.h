@@ -124,8 +124,9 @@ struct NestedPartialApp {
       tree t1 = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
       crane::fn<tree(uint64_t, tree)> g =
           [=, t1 = std::move(t1)](uint64_t _x0,
-                                  tree _x1)
-               -> tree { return build_node(std::move(t1), _x0, _x1); };
+                                  tree _x1) -> tree {
+            return build_node(std::move(t1), _x0, _x1);
+          };
       crane::fn<tree(tree)> h =
           [=, g = std::move(g)](tree _pa0) { return g(UINT64_C(42), _pa0); };
       tree r1 = h(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()));
@@ -140,8 +141,9 @@ struct NestedPartialApp {
       tree t1 = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
       crane::fn<tree(uint64_t, tree)> g =
           [=, t1 = std::move(t1)](uint64_t _x0,
-                                  tree _x1)
-               -> tree { return build_node(std::move(t1), _x0, _x1); };
+                                  tree _x1) -> tree {
+            return build_node(std::move(t1), _x0, _x1);
+          };
       crane::fn<tree(tree)> h1 =
           [=](tree _pa0) { return g(UINT64_C(42), _pa0); };
       crane::fn<tree(tree)> h2 =
@@ -156,10 +158,11 @@ struct NestedPartialApp {
   static inline const uint64_t triple_partial = []() {
     return []() {
       tree t = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
-      crane::fn<uint64_t(uint64_t, uint64_t, tree)> f1 =
-          [=, t = std::move(t)](uint64_t _x0, uint64_t _x1,
-                                tree _x2)
-               -> uint64_t { return quad_fn(std::move(t), _x0, _x1, _x2); };
+      crane::fn<uint64_t(uint64_t, uint64_t, tree)> f1 = [=, t = std::move(t)](
+          uint64_t _x0, uint64_t _x1,
+          tree _x2) -> uint64_t {
+        return quad_fn(std::move(t), _x0, _x1, _x2);
+      };
       crane::fn<uint64_t(uint64_t, tree)> f2 =
           [=, f1 = std::move(f1)](uint64_t _pa0,
                                   tree _pa1) {

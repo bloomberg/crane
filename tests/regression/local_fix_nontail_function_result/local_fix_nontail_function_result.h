@@ -239,28 +239,26 @@ struct LocalFixNontailFunctionResult {
 
   template <typename F1> static tree g(const tree &t0, F1 &&x0_) {
     if (std::holds_alternative<typename tree::Leaf>(t0.v())) {
-      auto go_impl =
-          [](auto &_self_go, List<tree> l,
-             crane::fn<tree(crane::fn<uint64_t(uint64_t)>)> acc,
-             crane::fn<uint64_t(uint64_t)> x0_0)
-               -> tree {
-            if (std::holds_alternative<typename List<tree>::Nil>(l.v_mut())) {
-              return tree::leaf();
-            } else {
-              auto &[_, a10] = std::get<typename List<tree>::Cons>(l.v_mut());
-              const List<tree> &a10_value = *a10;
-              crane::fn<tree(crane::fn<uint64_t(uint64_t)>)> rv =
-                  [=, a10_value = a10_value, acc = std::move(acc)](
-                      crane::fn<uint64_t(uint64_t)> _pa0) {
-                    return _self_go(_self_go, a10_value, std::move(acc), _pa0);
-                  };
-              if (UINT64_C(0) == UINT64_C(1)) {
-                return tree::leaf();
-              } else {
-                return rv(std::move(x0_0));
-              }
-            }
-          };
+      auto go_impl = [](auto &_self_go, List<tree> l,
+                        crane::fn<tree(crane::fn<uint64_t(uint64_t)>)> acc,
+                        crane::fn<uint64_t(uint64_t)> x0_0) -> tree {
+        if (std::holds_alternative<typename List<tree>::Nil>(l.v_mut())) {
+          return tree::leaf();
+        } else {
+          auto &[_, a10] = std::get<typename List<tree>::Cons>(l.v_mut());
+          const List<tree> &a10_value = *a10;
+          crane::fn<tree(crane::fn<uint64_t(uint64_t)>)> rv =
+              [=, a10_value = a10_value, acc = std::move(acc)](
+                  crane::fn<uint64_t(uint64_t)> _pa0) {
+                return _self_go(_self_go, a10_value, std::move(acc), _pa0);
+              };
+          if (UINT64_C(0) == UINT64_C(1)) {
+            return tree::leaf();
+          } else {
+            return rv(std::move(x0_0));
+          }
+        }
+      };
       List<tree> _lc1_l = List<tree>::nil();
       crane::fn<tree(crane::fn<uint64_t(uint64_t)>)> _lc1_acc =
           [](const crane::fn<uint64_t(uint64_t)> &) { return tree::leaf(); };

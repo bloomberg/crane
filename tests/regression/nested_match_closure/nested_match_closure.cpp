@@ -37,10 +37,9 @@ NestedMatchClosure::make_combiner(const NestedMatchClosure::tree &t) {
           return (_self_go(_self_go, x_) + 1);
         }
       };
-      auto go =
-          [=, go_impl = std::move(go_impl)](uint64_t x) -> uint64_t {
-            return go_impl(go_impl, x);
-          };
+      auto go = [=, go_impl = std::move(go_impl)](uint64_t x) -> uint64_t {
+        return go_impl(go_impl, x);
+      };
       return std::make_optional<crane::fn<uint64_t(uint64_t)>>(std::move(go));
     }
   }
@@ -77,10 +76,9 @@ NestedMatchClosure::make_deep_combiner(const NestedMatchClosure::tree &t) {
             return (_self_go(_self_go, x_) + 1);
           }
         };
-        auto go =
-            [=, go_impl = std::move(go_impl)](uint64_t x) -> uint64_t {
-              return go_impl(go_impl, x);
-            };
+        auto go = [=, go_impl = std::move(go_impl)](uint64_t x) -> uint64_t {
+          return go_impl(go_impl, x);
+        };
         return std::make_optional<crane::fn<uint64_t(uint64_t)>>(std::move(go));
       }
     }
@@ -103,8 +101,7 @@ NestedMatchClosure::make_param_combiner(const NestedMatchClosure::tree &t,
     const NestedMatchClosure::tree &a2_value = *a2;
     auto go_impl =
         [=, a0_value = a0_value, a2_value = a2_value](auto &_self_go,
-                                                      uint64_t x)
-             -> uint64_t {
+                                                      uint64_t x) -> uint64_t {
           if (x <= 0) {
             return base + a1 + tree_sum(a0_value) + tree_sum(a2_value);
           } else {
@@ -112,10 +109,9 @@ NestedMatchClosure::make_param_combiner(const NestedMatchClosure::tree &t,
             return (_self_go(_self_go, x_) + 1);
           }
         };
-    auto go =
-        [=, go_impl = std::move(go_impl)](uint64_t x) -> uint64_t {
-          return go_impl(go_impl, x);
-        };
+    auto go = [=, go_impl = std::move(go_impl)](uint64_t x) -> uint64_t {
+      return go_impl(go_impl, x);
+    };
     return std::make_optional<crane::fn<uint64_t(uint64_t)>>(std::move(go));
   }
 }

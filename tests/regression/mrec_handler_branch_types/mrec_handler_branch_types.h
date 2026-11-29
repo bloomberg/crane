@@ -465,9 +465,7 @@ struct ITree {
       return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
           x,
           crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0)
-                                                    -> Itree<T1,
-                                                             T3> {
+              const crane::obj &x0) -> Itree<T1, T3> {
             return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
           })));
     }
@@ -578,8 +576,9 @@ struct MrecHandlerBranchTypes {
   static Itree<OtherE<T1, crane::obj>, Sum<Nat, Nat>> den(const Nat &n) {
     return Recursion::template mrec<callE, OtherE<T1, crane::obj>,
                                     Sum<Nat, Nat>>(
-        []<typename T>(std::type_identity<T>, const callE &call) -> Itree<
-            Sum1<callE, OtherE<T1, crane::obj>, crane::obj>, T> {
+        []<typename T>(std::type_identity<T>,
+                       const callE &call)
+            -> Itree<Sum1<callE, OtherE<T1, crane::obj>, crane::obj>, T> {
           const auto &[a0] = call;
           if (std::holds_alternative<typename Nat::O>(a0.v())) {
             return Itree<Sum1<callE, OtherE<T1, crane::obj>, crane::obj>,
@@ -693,24 +692,26 @@ Recursion::interp_mrec(F0 &&ctx, const Itree<Sum1<T1, T2, crane::obj>, T3> &i) {
                 a00,
                 crane::fn<
                     Itree<T2, Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>>(
-                        crane::obj)>([=, e = e](const crane::obj &x0) -> Itree<
-                    T2, Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>> {
-                  return Itree<T2,
-                               Sum<Itree<Sum1<T1, T2, crane::obj>, T3>,
-                                   T3>>::lazy_(
-                      [=, e = e]() mutable -> typename Itree<
-                          T2,
-                          Sum<Itree<Sum1<T1, T2, crane::obj>, T3>,
-                              T3>>::Go {
-                        return {ItreeF<
-                            T2, Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>,
-                            Itree<T2,
-                                  Sum<Itree<Sum1<T1, T2, crane::obj>, T3>,
-                                      T3>>>::retf(
-                            Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>::inl(
-                                crane_call_erased(e, x0)))};
-                      });
-                })));
+                        crane::obj)>(
+                    [=, e = e](const crane::obj &x0)
+                        -> Itree<T2, Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>> {
+                      return Itree<T2,
+                                   Sum<Itree<Sum1<T1, T2, crane::obj>, T3>,
+                                       T3>>::lazy_(
+                          [=, e = e]() mutable -> typename Itree<
+                              T2,
+                              Sum<Itree<Sum1<T1, T2, crane::obj>, T3>,
+                                  T3>>::Go {
+                            return {ItreeF<
+                                T2,
+                                Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>,
+                                Itree<T2,
+                                      Sum<Itree<Sum1<T1, T2, crane::obj>, T3>,
+                                          T3>>>::retf(
+                                Sum<Itree<Sum1<T1, T2, crane::obj>, T3>,
+                                    T3>::inl(crane_call_erased(e, x0)))};
+                          });
+                    })));
       }
     }();
     return ITree::template bind<

@@ -210,8 +210,8 @@ template <typename T1, typename T2, typename T3, typename F0>
 std::shared_ptr<ITree<T3>>
 Recursion::interp_mrec(F0 &&ctx0, const std::shared_ptr<ITree<T3>> &x0_) {
   return itree_iter(
-      [=](const std::shared_ptr<ITree<T3>> &t) -> std::shared_ptr<
-          ITree<Sum<std::shared_ptr<ITree<T3>>, T3>>> {
+      [=](const std::shared_ptr<ITree<T3>> &t)
+          -> std::shared_ptr<ITree<Sum<std::shared_ptr<ITree<T3>>, T3>>> {
         auto _cs = t->observe();
         if (std::holds_alternative<typename ITree<T3>::Ret>(_cs)) {
           T3 r = std::get_if<typename ITree<T3>::Ret>(&_cs)->value;

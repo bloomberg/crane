@@ -19,8 +19,7 @@ uint64_t RecursiveRecordIncompleteType::csum(
   return key(c) + [&]() {
     auto go_impl =
         [](auto &_self_go,
-           const List<RecursiveRecordIncompleteType::cell> &l)
-             -> uint64_t {
+           const List<RecursiveRecordIncompleteType::cell> &l) -> uint64_t {
           if (std::holds_alternative<
                   typename List<RecursiveRecordIncompleteType::cell>::Nil>(
                   l.v())) {

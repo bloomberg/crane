@@ -268,19 +268,18 @@ struct MonadAliasOfApplied {
          crane::fn<EOU<MaybePoison<CraneA1>>(CraneA0)> k) {
       return EOU_monad::template bind<MaybePoison<CraneA0>,
                                       MaybePoison<CraneA1>>(
-          std::move(c),
-          [=, k = std::move(k)](const MaybePoison<CraneA0> &pov) -> EOU<
-              MaybePoison<CraneA1>> {
-            if (std::holds_alternative<typename MaybePoison<CraneA0>::Pois>(
-                    pov.v())) {
-              return EOU_monad::template ret<MaybePoison<CraneA1>>(
-                  MaybePoison<CraneA1>::pois());
-            } else {
-              const auto &[a0] =
-                  std::get<typename MaybePoison<CraneA0>::NoPois>(pov.v());
-              return k(a0);
-            }
-          });
+          std::move(c), [=, k = std::move(k)](const MaybePoison<CraneA0> &pov)
+              -> EOU<MaybePoison<CraneA1>> {
+                if (std::holds_alternative<typename MaybePoison<CraneA0>::Pois>(
+                        pov.v())) {
+                  return EOU_monad::template ret<MaybePoison<CraneA1>>(
+                      MaybePoison<CraneA1>::pois());
+                } else {
+                  const auto &[a0] =
+                      std::get<typename MaybePoison<CraneA0>::NoPois>(pov.v());
+                  return k(a0);
+                }
+              });
     }
   };
 

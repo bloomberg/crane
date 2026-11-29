@@ -17,8 +17,7 @@ List<NontailFoldResumePlan::pt> NontailFoldResumePlan::g4(uint64_t n80,
     auto go92_impl =
         [=](auto &_self_go92, List<NontailFoldResumePlan::pt> l93,
             crane::fn<List<NontailFoldResumePlan::pt>(int64_t)> acc94,
-            int64_t x0_0)
-             -> List<NontailFoldResumePlan::pt> {
+            int64_t x0_0) -> List<NontailFoldResumePlan::pt> {
           if (std::holds_alternative<
                   typename List<NontailFoldResumePlan::pt>::Nil>(l93.v_mut())) {
             return g4(m81, x0_0);

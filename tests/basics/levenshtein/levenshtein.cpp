@@ -64,8 +64,8 @@ Levenshtein::chain Levenshtein::aux_both_empty(const String &, const String &) {
 SigT<Nat, Levenshtein::chain>
 Levenshtein::levenshtein_chain(String s, const String &x0_) {
   auto levenshtein_chain1_impl =
-      [&](auto &_self_levenshtein_chain1, const String &t) -> SigT<
-          Nat, Levenshtein::chain> {
+      [&](auto &_self_levenshtein_chain1,
+          const String &t) -> SigT<Nat, Levenshtein::chain> {
         if (std::holds_alternative<typename String::EmptyString>(s.v())) {
           if (std::holds_alternative<typename String::EmptyString>(t.v())) {
             return SigT<Nat, Levenshtein::chain>::existt(Nat::o(),

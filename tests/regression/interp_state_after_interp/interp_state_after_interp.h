@@ -669,9 +669,7 @@ struct ITree {
       return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
           x,
           crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0)
-                                                    -> Itree<T1,
-                                                             T3> {
+              const crane::obj &x0) -> Itree<T1, T3> {
             return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
           })));
     }
@@ -717,12 +715,11 @@ struct ITree {
   static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
     return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
         std::move(e),
-        crane::fn<Itree<T1, T2>(crane::obj)>(
-            [](const crane::obj &x) -> Itree<T1,
-                                             T2> {
-              return Itree<T1, T2>::go(
-                  ItreeF<T1, T2, Itree<T1, T2>>::retf(crane_any_cast<T2>(x)));
-            })));
+        crane::fn<Itree<T1, T2>(crane::obj)>([](const crane::obj &x)
+                                                 -> Itree<T1, T2> {
+          return Itree<T1, T2>::go(
+              ItreeF<T1, T2, Itree<T1, T2>>::retf(crane_any_cast<T2>(x)));
+        })));
   }
 };
 
@@ -805,35 +802,38 @@ struct InterpStateAfterInterp {
   template <typename x> using BotE = Sum1<outE, noE, x>;
   static inline const Itree<TopE<crane::obj>, Nat> prog = []() {
     return ITree::template bind<TopE<crane::obj>, Nat, Nat>(
-        ITree::template trigger<TopE<crane::obj>, Nat>(Subevent::template subevent<
-            GetE, Sum1<GetE, outE, crane::obj>, Nat>(
-            CategoryOps::template ReSum_inl<crane::obj,
-                                            crane::fn<crane::obj(crane::obj)>>(
-                [](const auto &, const auto &) { return crane::obj(); },
-                [](crane::obj, crane::obj, crane::obj, const auto &x,
-                   crane::fn<crane::obj(crane::obj)> x0) {
-                  return [=, x0 = std::move(x0)](crane::obj _x0) -> crane::obj {
-                    return Function::Cat_IFun(
-                        x, crane::any_cast<IFun<crane::obj, crane::obj>>(
-                               std::move(x0)),
-                        _x0);
-                  };
-                },
-                [](crane::obj,
-                   crane::obj) {
-                  return crane_erase_global<Function::Inl_sum1, crane::obj>();
-                },
-                crane::obj(),
-                crane::obj(),
-                crane::obj(),
-                CategoryOps::template ReSum_id<
+        ITree::template trigger<TopE<crane::obj>, Nat>(
+            Subevent::template subevent<GetE, Sum1<GetE, outE, crane::obj>,
+                                        Nat>(
+                CategoryOps::template ReSum_inl<
                     crane::obj, crane::fn<crane::obj(crane::obj)>>(
-                    [](crane::obj) {
-                      return crane_erase_global<Function::Id_IFun,
+                    [](const auto &, const auto &) { return crane::obj(); },
+                    [](crane::obj, crane::obj, crane::obj, const auto &x,
+                       crane::fn<crane::obj(crane::obj)> x0) {
+                      return [=, x0 = std::move(x0)](crane::obj _x0)
+                          -> crane::obj {
+                        return Function::Cat_IFun(
+                            x, crane::any_cast<IFun<crane::obj, crane::obj>>(
+                                   std::move(x0)),
+                            _x0);
+                      };
+                    },
+                    [](crane::obj,
+                       crane::obj) {
+                      return crane_erase_global<Function::Inl_sum1,
                                                 crane::obj>();
                     },
-                    crane::obj())),
-            GetE::GET)),
+                    crane::obj(),
+                    crane::obj(),
+                    crane::obj(),
+                    CategoryOps::template ReSum_id<
+                        crane::obj, crane::fn<crane::obj(crane::obj)>>(
+                        [](crane::obj) {
+                          return crane_erase_global<Function::Id_IFun,
+                                                    crane::obj>();
+                        },
+                        crane::obj())),
+                GetE::GET)),
         [](const Nat &x) {
           // Built on the first call and immortal: every thread reads it without
           // touching its counts.
@@ -843,7 +843,8 @@ struct InterpStateAfterInterp {
                   [](const auto &, const auto &) { return crane::obj(); },
                   [](crane::obj, crane::obj, crane::obj, const auto &x0,
                      crane::fn<crane::obj(crane::obj)> x1) {
-                    return [=, x1 = std::move(x1)](crane::obj _x0) -> crane::obj {
+                    return [=, x1 = std::move(x1)](crane::obj _x0)
+                        -> crane::obj {
                       return Function::Cat_IFun(
                           x0, crane::any_cast<IFun<crane::obj, crane::obj>>(
                                   std::move(x1)),
@@ -870,7 +871,8 @@ struct InterpStateAfterInterp {
                   [](const auto &, const auto &) { return crane::obj(); },
                   [](crane::obj, crane::obj, crane::obj, const auto &x0,
                      crane::fn<crane::obj(crane::obj)> x1) {
-                    return [=, x1 = std::move(x1)](crane::obj _x0) -> crane::obj {
+                    return [=, x1 = std::move(x1)](crane::obj _x0)
+                        -> crane::obj {
                       return Function::Cat_IFun(
                           x0, crane::any_cast<IFun<crane::obj, crane::obj>>(
                                   std::move(x1)),
@@ -964,21 +966,21 @@ struct InterpStateAfterInterp {
         crane::obj(),
         crane::obj(),
         crane_erase_fn<crane::obj>(
-            [](const GetE &a0) -> Monads::template stateT<
-                Nat, crane_carrier_tc_e4b67e60f94a9e42,
-                crane::obj> {
+            [](const GetE &a0)
+                -> Monads::template stateT<Nat, crane_carrier_tc_e4b67e60f94a9e42, crane::obj> {
               return h_get<crane::obj>(crane_convert<GetE>(a0));
             }),
         crane_erase_fn<crane::obj>([]() {
-          return [](outE _x0) -> Monads::template stateT<
-              Nat, crane_carrier_tc_e4b67e60f94a9e42, crane::obj> {
+          return [](outE _x0)
+              -> Monads::template stateT<Nat, crane_carrier_tc_e4b67e60f94a9e42, crane::obj> {
             return pass<void, crane::obj>(
                 CategoryOps::template ReSum_inl<
                     crane::obj, crane::fn<crane::obj(crane::obj)>>(
                     [](const auto &, const auto &) { return crane::obj(); },
                     [](crane::obj, crane::obj, crane::obj, const auto &x1,
                        crane::fn<crane::obj(crane::obj)> x2) {
-                      return [=, x2 = std::move(x2)](crane::obj _x0) -> crane::obj {
+                      return [=, x2 = std::move(x2)](crane::obj _x0)
+                          -> crane::obj {
                         return Function::Cat_IFun(
                             x1, crane::any_cast<IFun<crane::obj, crane::obj>>(
                                     std::move(x2)),
@@ -1180,8 +1182,9 @@ template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3,
 typename _tcI0::template M<T3> Interp::interp(F0 &&h0,
                                               const Itree<T1, T3> &x0_) {
   return _tcI0::template iter<T3, Itree<T1, T3>>(
-      [=](const Itree<T1, T3> &t) -> typename _tcI0::template M<
-          Sum<Itree<T1, T3>, T3>> {
+      [=](const Itree<T1,
+                      T3> &t)
+          -> typename _tcI0::template M<Sum<Itree<T1, T3>, T3>> {
         auto &&_sv = t.observe();
         if (std::holds_alternative<typename ItreeF<T1, T3,
                                                    Itree<T1, T3>>::RetF>(

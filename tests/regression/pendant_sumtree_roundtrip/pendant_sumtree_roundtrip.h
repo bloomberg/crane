@@ -818,18 +818,16 @@ std::optional<T2> Datatypes::option_map(F0 &&f, const std::optional<T1> &o) {
 }
 
 template <typename T1> List<T1> Vector::to_list(uint64_t n, const T0<T1> &v) {
-  auto fold_right_fix_impl =
-      [](auto &_self_fold_right_fix, uint64_t, const T0<T1> &v0,
-         List<T1> b)
-           -> List<T1> {
-        if (std::holds_alternative<typename T0<T1>::Nil0>(v0.v())) {
-          return b;
-        } else {
-          const auto &[h, n1, a2] = std::get<typename T0<T1>::Cons0>(v0.v());
-          return List<T1>::cons(h, _self_fold_right_fix(_self_fold_right_fix,
-                                                        n1, *a2, std::move(b)));
-        }
-      };
+  auto fold_right_fix_impl = [](auto &_self_fold_right_fix, uint64_t,
+                                const T0<T1> &v0, List<T1> b) -> List<T1> {
+    if (std::holds_alternative<typename T0<T1>::Nil0>(v0.v())) {
+      return b;
+    } else {
+      const auto &[h, n1, a2] = std::get<typename T0<T1>::Cons0>(v0.v());
+      return List<T1>::cons(
+          h, _self_fold_right_fix(_self_fold_right_fix, n1, *a2, std::move(b)));
+    }
+  };
   return fold_right_fix_impl(fold_right_fix_impl, n, v, List<T1>::nil());
 }
 

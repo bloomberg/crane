@@ -341,52 +341,49 @@ struct LoopifyEquationsWithClause {
       std::type_identity_t<
           crane::fn<T2(uint64_t, List<uint64_t>, zeros_graph, T1)>> f2,
       const List<uint64_t> &x0_, uint64_t x1_, const zeros_graph &x2_) {
-    auto f3_impl =
-        [&](auto &_self_f3, auto &_self_f4, const List<uint64_t> &, uint64_t,
-            const zeros_graph &z)
-             -> T1 {
-          if (std::holds_alternative<
-                  typename zeros_graph::Zeros_graph_equation_1>(z.v())) {
-            return f;
-          } else {
-            const auto &[x0, xs0, hind0] =
-                std::get<typename zeros_graph::Zeros_graph_refinement_2>(z.v());
-            return f0(
-                x0, xs0, *hind0,
-                _self_f4(_self_f3, _self_f4, x0, x0 == UINT64_C(0), xs0,
-                         zeros_unfold_clause_2(x0, x0 == UINT64_C(0), xs0),
-                         *hind0));
-          }
-        };
-    auto f4_impl =
-        [&](auto &_self_f3, auto &_self_f4, uint64_t, bool,
-            const List<uint64_t> &, uint64_t,
-            const zeros_clause_2_graph &z)
-             -> T2 {
-          if (std::holds_alternative<
-                  typename zeros_clause_2_graph::Zeros_clause_2_graph_equation_1>(
-                  z.v())) {
-            const auto &[x0, xs0, hind0] = std::get<
-                typename zeros_clause_2_graph::Zeros_clause_2_graph_equation_1>(
-                z.v());
-            return f1(x0, xs0, *hind0,
-                      _self_f3(_self_f3, _self_f4, xs0, zeros(xs0), *hind0));
-          } else {
-            const auto &[x0, xs0, hind0] = std::get<
-                typename zeros_clause_2_graph::Zeros_clause_2_graph_equation_2>(
-                z.v());
-            return f2(x0, xs0, *hind0,
-                      _self_f3(_self_f3, _self_f4, xs0, zeros(xs0), *hind0));
-          }
-        };
-    auto f3 =
-        [&](const List<uint64_t> &_x,
-            const zeros_graph &z)
-             -> T1 { return f3_impl(f3_impl, f4_impl, _x, x1_, z); };
-    auto f4 =
-        [&](uint64_t _x, bool _x0, const List<uint64_t> &_x1, uint64_t _x2,
-            const zeros_clause_2_graph &z)
-             -> T2 { return f4_impl(f3_impl, f4_impl, _x, _x0, _x1, _x2, z); };
+    auto f3_impl = [&](auto &_self_f3, auto &_self_f4, const List<uint64_t> &,
+                       uint64_t, const zeros_graph &z) -> T1 {
+      if (std::holds_alternative<typename zeros_graph::Zeros_graph_equation_1>(
+              z.v())) {
+        return f;
+      } else {
+        const auto &[x0, xs0, hind0] =
+            std::get<typename zeros_graph::Zeros_graph_refinement_2>(z.v());
+        return f0(
+            x0, xs0, *hind0,
+            _self_f4(_self_f3, _self_f4, x0, x0 == UINT64_C(0), xs0,
+                     zeros_unfold_clause_2(x0, x0 == UINT64_C(0), xs0),
+                     *hind0));
+      }
+    };
+    auto f4_impl = [&](auto &_self_f3, auto &_self_f4, uint64_t, bool,
+                       const List<uint64_t> &, uint64_t,
+                       const zeros_clause_2_graph &z) -> T2 {
+      if (std::holds_alternative<
+              typename zeros_clause_2_graph::Zeros_clause_2_graph_equation_1>(
+              z.v())) {
+        const auto &[x0, xs0, hind0] = std::get<
+            typename zeros_clause_2_graph::Zeros_clause_2_graph_equation_1>(
+            z.v());
+        return f1(x0, xs0, *hind0,
+                  _self_f3(_self_f3, _self_f4, xs0, zeros(xs0), *hind0));
+      } else {
+        const auto &[x0, xs0, hind0] = std::get<
+            typename zeros_clause_2_graph::Zeros_clause_2_graph_equation_2>(
+            z.v());
+        return f2(x0, xs0, *hind0,
+                  _self_f3(_self_f3, _self_f4, xs0, zeros(xs0), *hind0));
+      }
+    };
+    auto f3 = [&](const List<uint64_t> &_x,
+                  const zeros_graph &z) -> T1 {
+      return f3_impl(f3_impl, f4_impl, _x, x1_, z);
+    };
+    auto f4 = [&](uint64_t _x, bool _x0, const List<uint64_t> &_x1,
+                  uint64_t _x2,
+                  const zeros_clause_2_graph &z) -> T2 {
+      return f4_impl(f3_impl, f4_impl, _x, _x0, _x1, _x2, z);
+    };
     return f3(x0_, x2_);
   }
 
@@ -395,48 +392,44 @@ struct LoopifyEquationsWithClause {
   zeros_clause_2_graph_mut(T1 f, F1 &&f0, F2 &&f1, F3 &&f2, uint64_t x0_,
                            bool x1_, const List<uint64_t> &x2_, uint64_t x3_,
                            const zeros_clause_2_graph &x4_) {
-    auto f3_impl =
-        [&](auto &_self_f3, auto &_self_f4, const List<uint64_t> &, uint64_t,
-            const zeros_graph &z)
-             -> T1 {
-          if (std::holds_alternative<
-                  typename zeros_graph::Zeros_graph_equation_1>(z.v())) {
-            return f;
-          } else {
-            const auto &[x0, xs0, hind0] =
-                std::get<typename zeros_graph::Zeros_graph_refinement_2>(z.v());
-            return f0(
-                x0, xs0, *hind0,
-                _self_f4(_self_f3, _self_f4, x0, x0 == UINT64_C(0), xs0,
-                         zeros_unfold_clause_2(x0, x0 == UINT64_C(0), xs0),
-                         *hind0));
-          }
-        };
-    auto f4_impl =
-        [&](auto &_self_f3, auto &_self_f4, uint64_t, bool,
-            const List<uint64_t> &, uint64_t,
-            const zeros_clause_2_graph &z)
-             -> T2 {
-          if (std::holds_alternative<
-                  typename zeros_clause_2_graph::Zeros_clause_2_graph_equation_1>(
-                  z.v())) {
-            const auto &[x0, xs0, hind0] = std::get<
-                typename zeros_clause_2_graph::Zeros_clause_2_graph_equation_1>(
-                z.v());
-            return f1(x0, xs0, *hind0,
-                      _self_f3(_self_f3, _self_f4, xs0, zeros(xs0), *hind0));
-          } else {
-            const auto &[x0, xs0, hind0] = std::get<
-                typename zeros_clause_2_graph::Zeros_clause_2_graph_equation_2>(
-                z.v());
-            return f2(x0, xs0, *hind0,
-                      _self_f3(_self_f3, _self_f4, xs0, zeros(xs0), *hind0));
-          }
-        };
-    auto f3 =
-        [&](const List<uint64_t> &_x, uint64_t _x0,
-            const zeros_graph &z)
-             -> T1 { return f3_impl(f3_impl, f4_impl, _x, _x0, z); };
+    auto f3_impl = [&](auto &_self_f3, auto &_self_f4, const List<uint64_t> &,
+                       uint64_t, const zeros_graph &z) -> T1 {
+      if (std::holds_alternative<typename zeros_graph::Zeros_graph_equation_1>(
+              z.v())) {
+        return f;
+      } else {
+        const auto &[x0, xs0, hind0] =
+            std::get<typename zeros_graph::Zeros_graph_refinement_2>(z.v());
+        return f0(
+            x0, xs0, *hind0,
+            _self_f4(_self_f3, _self_f4, x0, x0 == UINT64_C(0), xs0,
+                     zeros_unfold_clause_2(x0, x0 == UINT64_C(0), xs0),
+                     *hind0));
+      }
+    };
+    auto f4_impl = [&](auto &_self_f3, auto &_self_f4, uint64_t, bool,
+                       const List<uint64_t> &, uint64_t,
+                       const zeros_clause_2_graph &z) -> T2 {
+      if (std::holds_alternative<
+              typename zeros_clause_2_graph::Zeros_clause_2_graph_equation_1>(
+              z.v())) {
+        const auto &[x0, xs0, hind0] = std::get<
+            typename zeros_clause_2_graph::Zeros_clause_2_graph_equation_1>(
+            z.v());
+        return f1(x0, xs0, *hind0,
+                  _self_f3(_self_f3, _self_f4, xs0, zeros(xs0), *hind0));
+      } else {
+        const auto &[x0, xs0, hind0] = std::get<
+            typename zeros_clause_2_graph::Zeros_clause_2_graph_equation_2>(
+            z.v());
+        return f2(x0, xs0, *hind0,
+                  _self_f3(_self_f3, _self_f4, xs0, zeros(xs0), *hind0));
+      }
+    };
+    auto f3 = [&](const List<uint64_t> &_x, uint64_t _x0,
+                  const zeros_graph &z) -> T1 {
+      return f3_impl(f3_impl, f4_impl, _x, _x0, z);
+    };
     return f4_impl(f3_impl, f4_impl, x0_, x1_, x2_, x3_, x4_);
   }
 

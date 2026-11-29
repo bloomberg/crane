@@ -349,8 +349,7 @@ struct FamilySumAlias {
           Sum1<aE<Nat>, Sum1<BE, CE, crane::obj>, aE<Nat>>::inl1(
               aE<Nat>::a(Nat::s(Nat::s(Nat::s(Nat::o()))))),
           crane::fn<Itree<AllE<Nat, crane::obj>, Nat>(crane::obj)>(
-              [](const crane::obj &n) -> Itree<AllE<Nat, crane::obj>,
-                                               Nat> {
+              [](const crane::obj &n) -> Itree<AllE<Nat, crane::obj>, Nat> {
                 return Itree<AllE<Nat, crane::obj>, Nat>::go(
                     ItreeF<AllE<Nat, crane::obj>, Nat,
                            Itree<AllE<Nat, crane::obj>, Nat>>::retf(

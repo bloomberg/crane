@@ -21,18 +21,19 @@ FunctionAliasSpelling::tree FunctionAliasSpelling::g2(
     const auto &[l0, v_1, _] =
         std::get<typename FunctionAliasSpelling::tree::Node>(t.v());
     const FunctionAliasSpelling::tree &l0_value = *l0;
-    return g2(l0_value, [&]() -> crane::fn<FunctionAliasSpelling::st<int64_t>(
-                            std::pair<uint64_t, uint64_t>)> {
-                          if (v_1 <= 0) {
-                            return a;
-                          } else {
-                            uint64_t _x0 = v_1 - 1;
-                            return [](std::pair<uint64_t,
-                                                uint64_t>) {
-                              return sret<int64_t>(INT64_C(0));
-                            };
-                          }
-                        }());
+    return g2(
+        l0_value, [&]()
+            -> crane::fn<FunctionAliasSpelling::st<int64_t>(std::pair<uint64_t, uint64_t>)> {
+              if (v_1 <= 0) {
+                return a;
+              } else {
+                uint64_t _x0 = v_1 - 1;
+                return [](std::pair<uint64_t,
+                                    uint64_t>) {
+                  return sret<int64_t>(INT64_C(0));
+                };
+              }
+            }());
   }
 }
 
@@ -49,18 +50,19 @@ FunctionAliasSpelling::g2z(const FunctionAliasSpelling::tree &t,
     const auto &[l0, v_1, _] =
         std::get<typename FunctionAliasSpelling::tree::Node>(t.v());
     const FunctionAliasSpelling::tree &l0_value = *l0;
-    return g2z(l0_value, [&]() -> crane::fn<FunctionAliasSpelling::st<int64_t>(
-                             std::pair<uint64_t, uint64_t>)> {
-                           if (v_1 <= 0) {
-                             return a;
-                           } else {
-                             uint64_t _x0 = v_1 - 1;
-                             return [](std::pair<uint64_t,
-                                                 uint64_t>) {
-                               return sret<int64_t>(INT64_C(0));
-                             };
-                           }
-                         }());
+    return g2z(
+        l0_value, [&]()
+            -> crane::fn<FunctionAliasSpelling::st<int64_t>(std::pair<uint64_t, uint64_t>)> {
+              if (v_1 <= 0) {
+                return a;
+              } else {
+                uint64_t _x0 = v_1 - 1;
+                return [](std::pair<uint64_t,
+                                    uint64_t>) {
+                  return sret<int64_t>(INT64_C(0));
+                };
+              }
+            }());
   }
 }
 

@@ -123,10 +123,8 @@ struct MemSafetyProbe2 {
     std::pair<crane::fn<uint64_t(uint64_t)>, tree> pair_closure_tree() const {
       tree _self_val = *this;
       return std::make_pair(
-          crane::fn<uint64_t(uint64_t)>(
-              [=, _self_val = std::move(_self_val)](uint64_t _x0) -> uint64_t {
-                return _self_val.sum_values(_x0);
-              }),
+          crane::fn<uint64_t(uint64_t)>([=, _self_val = std::move(_self_val)](
+              uint64_t _x0) -> uint64_t { return _self_val.sum_values(_x0); }),
           *this);
     }
 
@@ -134,14 +132,12 @@ struct MemSafetyProbe2 {
     /// closures.
     uint64_t clone_and_close() const {
       std::pair<tree, tree> p = std::make_pair(*this, *this);
-      crane::fn<uint64_t(uint64_t)> f =
-          [=](uint64_t _x0) -> uint64_t {
-            return std::move(p.first).sum_values(_x0);
-          };
-      crane::fn<uint64_t(uint64_t)> g =
-          [&](uint64_t _x0) -> uint64_t {
-            return std::move(p.second).sum_values(_x0);
-          };
+      crane::fn<uint64_t(uint64_t)> f = [=](uint64_t _x0) -> uint64_t {
+        return std::move(p.first).sum_values(_x0);
+      };
+      crane::fn<uint64_t(uint64_t)> g = [&](uint64_t _x0) -> uint64_t {
+        return std::move(p.second).sum_values(_x0);
+      };
       return f(UINT64_C(1)) + g(UINT64_C(2));
     }
 
@@ -163,8 +159,7 @@ struct MemSafetyProbe2 {
       if (b) {
         return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
             crane::fn<uint64_t(uint64_t)>([=, _self_val = std::move(_self_val)](
-                uint64_t _x0)
-                                               -> uint64_t {
+                uint64_t _x0) -> uint64_t {
               return _self_val.sum_values(_x0);
             }));
       } else {

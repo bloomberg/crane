@@ -223,16 +223,17 @@ struct CallableCrossingMatrix {
   template <typename F0> static uint64_t sum2(F0 &&slot) {
     return slot(add2) + slot(curried2) + slot(src_lambda2) +
            slot([](uint64_t _x0,
-                   uint64_t _x1)
-                     -> uint64_t { return src_let2(UINT64_C(0), _x0, _x1); }) +
+                   uint64_t _x1) -> uint64_t {
+             return src_let2(UINT64_C(0), _x0, _x1);
+           }) +
            slot([](uint64_t _x0,
-                   uint64_t _x1)
-                     -> uint64_t {
+                   uint64_t _x1) -> uint64_t {
              return src_match2(UINT64_C(0), _x0, _x1);
            }) +
            slot([](uint64_t _x0,
-                   uint64_t _x1)
-                     -> uint64_t { return src_fix2(UINT64_C(1), _x0, _x1); }) +
+                   uint64_t _x1) -> uint64_t {
+             return src_fix2(UINT64_C(1), _x0, _x1);
+           }) +
            slot(src_mapping2);
   }
 
@@ -240,8 +241,7 @@ struct CallableCrossingMatrix {
     return slot(add3) + slot(curried3) +
            slot([](uint64_t a, uint64_t b, uint64_t c) { return a + b + c; }) +
            slot([](uint64_t _x0, uint64_t _x1,
-                   uint64_t _x2)
-                     -> uint64_t {
+                   uint64_t _x2) -> uint64_t {
              return src_fix3(UINT64_C(1), _x0, _x1, _x2);
            });
   }

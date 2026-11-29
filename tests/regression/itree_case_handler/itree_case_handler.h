@@ -510,9 +510,7 @@ struct ITree {
       return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
           x,
           crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0)
-                                                    -> Itree<T1,
-                                                             T3> {
+              const crane::obj &x0) -> Itree<T1, T3> {
             return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
           })));
     }
@@ -644,8 +642,8 @@ struct ItreeCaseHandler {
         [](const auto &, const auto &) { return crane::obj(); },
         [](crane::obj, crane::obj, crane::obj, const auto &x0,
            crane::fn<Itree<crane::obj, crane::obj>(crane::obj)> x1) {
-          return [=, x1 = std::move(x1)](crane::obj _x0) -> Itree<crane::obj,
-                                                                  crane::obj> {
+          return [=, x1 = std::move(x1)](crane::obj _x0)
+              -> Itree<crane::obj, crane::obj> {
             return Case_sum1_Handler(
                 x0,
                 crane::any_cast<Handler<crane::obj, crane::obj>>(std::move(x1)),
@@ -655,11 +653,14 @@ struct ItreeCaseHandler {
         crane::obj(),
         crane::obj(),
         crane::obj(),
-        crane_erase_fn<Itree<crane::obj, crane::obj>>([](const AE &a0) -> Itree<
-            noE, crane::obj> { return ha<crane::obj>(crane_convert<AE>(a0)); }),
-        crane_erase_fn<Itree<crane::obj, crane::obj>>([](const BE &a0) -> Itree<
-            noE,
-            crane::obj> { return hb<crane::obj>(crane_convert<BE>(a0)); })));
+        crane_erase_fn<Itree<crane::obj, crane::obj>>(
+            [](const AE &a0) -> Itree<noE, crane::obj> {
+              return ha<crane::obj>(crane_convert<AE>(a0));
+            }),
+        crane_erase_fn<Itree<crane::obj, crane::obj>>(
+            [](const BE &a0) -> Itree<noE, crane::obj> {
+              return hb<crane::obj>(crane_convert<BE>(a0));
+            })));
     return case_1(Sum1<crane::obj, crane::obj, crane::obj>(std::move(x)));
   }
 
@@ -667,54 +668,38 @@ struct ItreeCaseHandler {
     return Itree<Sum1<AE, BE, crane::obj>, Nat>::go(ItreeF<
         Sum1<AE, BE, crane::obj>, Nat,
         Itree<Sum1<AE, BE, crane::obj>, Nat>>::visf(
-        Sum1<AE, BE, AE>::inl1(AE::A), crane::fn<Itree<Sum1<AE, BE, crane::obj>,
-                                                       Nat>(crane::obj)>([](
-                                           const crane::obj &x)
-                                                                              -> Itree<
-                                           Sum1<AE, BE, crane::obj>, Nat> {
-                                         return Itree<Sum1<AE, BE, crane::obj>,
-                                                      Nat>::go(ItreeF<
-                                             Sum1<AE, BE, crane::obj>, Nat,
-                                             Itree<Sum1<AE, BE, crane::obj>,
-                                                   Nat>>::visf(
-                                             Sum1<AE, BE, BE>::inr1(BE::B),
-                                             crane::fn<
-                                                 Itree<Sum1<AE, BE, crane::obj>,
-                                                       Nat>(crane::obj)>([=](
-                                                 const crane::obj &y)
-                                                                              -> Itree<
-                                                 Sum1<AE, BE, crane::obj>,
-                                                 Nat> {
-                                               return Itree<
-                                                   Sum1<AE, BE, crane::obj>,
-                                                   Nat>::lazy_(
-                                                   [=]() mutable -> typename Itree<
-                                                       Sum1<AE, BE, crane::obj>,
-                                                       Nat>::Go {
-                                                     return {
-                                                         ItreeF<
-                                                             Sum1<AE, BE,
-                                                                  crane::obj>,
-                                                             Nat,
-                                                             Itree<Sum1<
-                                                                 AE, BE,
-                                                                 crane::obj>,
-                                                                   Nat>>::retf(
-                                                             crane::any_cast<
-                                                                 Nat>(x).add(
-                                                                 crane::any_cast<
-                                                                     Nat>(y)))};
-                                                   });
-                                             })));
-                                       })));
+        Sum1<AE, BE, AE>::inl1(AE::A),
+        crane::fn<Itree<Sum1<AE, BE, crane::obj>, Nat>(crane::obj)>([](
+            const crane::obj &x) -> Itree<Sum1<AE, BE, crane::obj>, Nat> {
+          return Itree<Sum1<AE, BE, crane::obj>, Nat>::go(ItreeF<
+              Sum1<AE, BE, crane::obj>, Nat,
+              Itree<Sum1<AE, BE, crane::obj>, Nat>>::visf(
+              Sum1<AE, BE, BE>::inr1(BE::B),
+              crane::fn<Itree<Sum1<AE, BE, crane::obj>, Nat>(crane::obj)>(
+                  [=](const crane::obj &y)
+                      -> Itree<Sum1<AE, BE, crane::obj>, Nat> {
+                    return Itree<Sum1<AE, BE, crane::obj>, Nat>::lazy_(
+                        [=]() mutable -> typename Itree<
+                            Sum1<AE, BE, crane::obj>,
+                            Nat>::Go {
+                          return {ItreeF<Sum1<AE, BE, crane::obj>, Nat,
+                                         Itree<Sum1<AE, BE, crane::obj>,
+                                               Nat>>::retf(
+                              crane::any_cast<Nat>(x).add(
+                                  crane::any_cast<Nat>(y)))};
+                        });
+                  })));
+        })));
   }();
-  static inline const Itree<noE, Nat> out =
-      Interp::template interp<MonadIter_itree<noE>, Monad_itree<noE>,
-                              Functor_itree<noE>, Sum1<AE, BE, crane::obj>,
-                              Nat>(
-          []<typename T>(std::type_identity<T>, Sum1<AE, BE, T> x0_) -> Itree<
-              noE, T> { return h<T>(std::move(x0_)); },
-          prog);
+  static inline const Itree<noE, Nat> out = Interp::template interp<
+      MonadIter_itree<noE>, Monad_itree<noE>, Functor_itree<noE>,
+      Sum1<AE, BE, crane::obj>, Nat>(
+      []<typename T>(std::type_identity<T>,
+                     Sum1<AE, BE,
+                          T> x0_) -> Itree<noE, T> {
+        return h<T>(std::move(x0_));
+      },
+      prog);
   static std::optional<Nat> run(const Nat &fuel, const Itree<noE, Nat> &t);
   static inline const bool is_three = []() -> bool {
     auto _cs = []() {
@@ -765,8 +750,9 @@ template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3,
 typename _tcI0::template M<T3> Interp::interp(F0 &&h0,
                                               const Itree<T1, T3> &x0_) {
   return _tcI0::template iter<T3, Itree<T1, T3>>(
-      [=](const Itree<T1, T3> &t) -> typename _tcI0::template M<
-          Sum<Itree<T1, T3>, T3>> {
+      [=](const Itree<T1,
+                      T3> &t)
+          -> typename _tcI0::template M<Sum<Itree<T1, T3>, T3>> {
         auto &&_sv = t.observe();
         if (std::holds_alternative<typename ItreeF<T1, T3,
                                                    Itree<T1, T3>>::RetF>(

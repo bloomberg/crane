@@ -50,11 +50,13 @@ struct Rank2MethodTypeAbstraction {
       return compose_nt<box<crane::obj>, std::optional<crane::obj>,
                         std::optional<crane::obj>, A>(
           []<typename X>(std::type_identity<X>,
-                         const box<X> &x0_)
-               -> std::optional<X> { return x0_.nt5(); },
+                         const box<X> &x0_) -> std::optional<X> {
+            return x0_.nt5();
+          },
           []<typename X>(std::type_identity<X>,
-                         std::optional<X> x0_)
-               -> std::optional<X> { return nt7<X>(x0_); },
+                         std::optional<X> x0_) -> std::optional<X> {
+            return nt7<X>(std::move(x0_));
+          },
           *this);
     }
 

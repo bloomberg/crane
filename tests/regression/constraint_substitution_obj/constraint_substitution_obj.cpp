@@ -81,18 +81,17 @@ ConstraintSubstitutionObj::h2b(uint64_t n36) {
               std::get<
                   typename List<ConstraintSubstitutionObj::st<
                       ConstraintSubstitutionObj::pt>>::Cons>(_lc1_loop_l42->v());
-          _lc1_loop_acc43 =
-              [&]() -> Sum<ConstraintSubstitutionObj::st<uint64_t>,
-                           std::optional<ConstraintSubstitutionObj::tree>> {
-                if (n36 <= 0) {
-                  return Sum<ConstraintSubstitutionObj::st<uint64_t>,
-                             std::optional<ConstraintSubstitutionObj::tree>>::inl(
-                      sret<uint64_t>(UINT64_C(7)));
-                } else {
-                  uint64_t _x0 = n36 - 1;
-                  return _lc1_loop_acc43;
-                }
-              }();
+          _lc1_loop_acc43 = [&]()
+              -> Sum<ConstraintSubstitutionObj::st<uint64_t>, std::optional<ConstraintSubstitutionObj::tree>> {
+            if (n36 <= 0) {
+              return Sum<ConstraintSubstitutionObj::st<uint64_t>,
+                         std::optional<ConstraintSubstitutionObj::tree>>::inl(
+                  sret<uint64_t>(UINT64_C(7)));
+            } else {
+              uint64_t _x0 = n36 - 1;
+              return _lc1_loop_acc43;
+            }
+          }();
           _lc1_loop_l42 = crane_raw(a1);
         }
       }

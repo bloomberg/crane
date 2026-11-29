@@ -8,8 +8,7 @@ uint64_t UnitAccumLocalFix::fill(uint64_t n) {
   [&]() {
     auto for_each_with =
         [](const List<uint64_t> &xs, std::monostate,
-           const crane::fn<void(std::monostate, uint64_t)> &f)
-             -> void {
+           const crane::fn<void(std::monostate, uint64_t)> &f) -> void {
           // Loop replaces the tail recursion: each recursive call updates the
           // loop variables.
           const List<uint64_t> *_loop_xs = &xs;

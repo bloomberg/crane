@@ -494,8 +494,7 @@ struct TopologicalSort {
     return std::make_pair(
         e, l.template fold_right<List<T1>>(
                [=, eqb_node = std::move(eqb_node)](const std::pair<T1, T1> &x,
-                                                   List<T1> ret)
-                    -> List<T1> {
+                                                   List<T1> ret) -> List<T1> {
                  if (eqb_node(e, x.first)) {
                    return List<T1>::cons(x.second, std::move(ret));
                  } else {
@@ -606,7 +605,8 @@ struct TopologicalSort {
       } else {
         return graph_lookup<T1>(eqb_node, elem, graph0).template fold_right<
             List<T1>>(
-            [=, graph0 = graph0](T1 _x0, List<T1> _x1) -> List<T1> {
+            [=, graph0 = graph0](T1 _x0,
+                                 List<T1> _x1) -> List<T1> {
               return cycle_extract_aux<T1>(eqb_node, graph0, c, _x0, _x1);
             },
             List<T1>::cons(elem, std::move(cycl)));

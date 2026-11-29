@@ -32,8 +32,7 @@ struct TwiceCurriedSlotFlatArgs {
             [](crane::fn<uint64_t(crane::fn<uint64_t(uint64_t)>,
                                   uint64_t)> _x0) {
               return [=](crane::fn<uint64_t(uint64_t)> _x1,
-                         uint64_t _x2)
-                          -> uint64_t {
+                         uint64_t _x2) -> uint64_t {
                 return pick<crane::fn<
                     uint64_t(crane::fn<uint64_t(uint64_t)>, uint64_t)>>(
                     true,
