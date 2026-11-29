@@ -87,6 +87,10 @@ val declared_type_names : string -> string list
     a heuristic, which may miss a name but never invents a header. *)
 val standard_names_written : custom_case list -> (string * string) list
 
+(** {!standard_names_written} of C++ texts: the names a structured body
+    writes ({!Base.Mapping_term.written_names}). *)
+val standard_names_in : string list -> (string * string) list
+
 (** How a match template binds its one branch's binders. *)
 type binding = By_reference | By_value
 

@@ -3563,8 +3563,8 @@ let warn_borrowed_standard_header =
       ++ strbrk ". Add " ++ prlist_with_sep spc (fun h -> str "\"" ++ str h ++ str "\"") headers
       ++ strbrk " to its From clause.")
 
-let check_operation_mapping_headers r tokens ~signature imports =
-  match Cpp_ir.Foreign_template.standard_names_written tokens with
+let check_operation_mapping_headers r written ~signature imports =
+  match written with
   | [] -> ()
   | written ->
     let supplying = imports @ signature_imports signature in
@@ -3586,18 +3586,28 @@ let operations_checked = ref GlobRef.Set.empty
 let check_written_mapping_headers () =
   let env = Global.env () in
   let constructor_types ((kn, i) : inductive) = Array.to_list (Global.lookup_mind kn).mind_packets.(i).mind_user_lc in
+  (* The standard names [r]'s mapping writes: a structured body's, read off
+     its term; a text's, off its literal text. *)
+  let written r s =
+    let of_text s = Cpp_ir.Foreign_template.standard_names_written (Cpp_ir.Foreign_template.term_template s) in
+    if not (Mapping_operation.is_operation_head r) then of_text s
+    else
+      match (Mapping_operation.find r).body with
+      | Structured t -> Cpp_ir.Foreign_template.standard_names_in (Mapping_term.written_names t)
+      | Text s -> of_text s
+  in
   let check r =
     match r with
     | GlobRef.ConstRef _ -> (
       let typ, _ = Typeops.type_of_global_in_context env r in
       match find_custom_opt r with
       | Some s when not (Reduction.is_arity env typ) ->
-        check_operation_mapping_headers r (Cpp_ir.Foreign_template.term_template s) ~signature:[typ] (get_ref_import_list r)
+        check_operation_mapping_headers r (written r s) ~signature:[typ] (get_ref_import_list r)
       | _ -> () )
     | GlobRef.ConstructRef (ip, _) ->
       Option.iter
         (fun s ->
-          check_operation_mapping_headers r (Cpp_ir.Foreign_template.term_template s) ~signature:(constructor_types ip)
+          check_operation_mapping_headers r (written r s) ~signature:(constructor_types ip)
             (get_ref_import_list (GlobRef.IndRef ip)) )
         (find_custom_opt r)
     | GlobRef.IndRef _ | GlobRef.VarRef _ -> ()

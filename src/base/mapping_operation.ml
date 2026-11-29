@@ -240,6 +240,8 @@ let compile g =
   in
   let arg x =
     match List.find_opt (fun a -> a.name = x) arguments with
+    | Some {use = Ignore; _} ->
+      fail (Pp.strbrk (Printf.sprintf "operation_cpp names argument \"%s\", which is declared Ignore." x))
     | Some a -> a.position
     | None ->
       fail
@@ -342,14 +344,28 @@ let compile g =
     | _ -> None
   in
   let arg_type i = Option.bind (List.nth_opt arguments i) (fun a -> a.integer) in
+  let plain = Mapping_validate.no_hole ~fail in
   let rec plan_type : Cpp.type_expr -> Mapping_plan.type_expr = function
-    | Name s -> Name s
+    | Name s ->
+      plain "the type" s;
+      Name s
     | Apply (s, args) ->
-      Apply (s, List.map (function Cpp.Type_arg t -> Mapping_plan.Type (plan_type t) | Cpp.Value_arg v -> Value v) args)
+      plain "the type" s;
+      Apply
+        ( s,
+          List.map
+            (function
+              | Cpp.Type_arg t -> Mapping_plan.Type (plan_type t)
+              | Cpp.Value_arg v ->
+                plain "the type argument" v;
+                Value v)
+            args )
     | Stored_component c -> Parameter (stored c)
     | Pointer t -> Pointer (plan_type t)
     | Const t -> Const (plan_type t)
-    | Unsafe_verbatim s -> Verbatim s
+    | Unsafe_verbatim s ->
+      plain "the type" s;
+      Verbatim s
     | Int t -> Int t
     | Bool -> Name "bool"
     | Float64 -> Name "double"
@@ -367,7 +383,7 @@ let compile g =
     match m.operation_cpp with
     | Structured body ->
       let result_type = integer_of binders.result_type in
-      Structured (Mapping_term.fold ~fail ~arg_type (Mapping_term.resolve ~fail ~arg ~ty:term_type ~arg_type ~result_type body))
+      Structured (Mapping_term.fold ~fail ~arg_type (Mapping_term.resolve ~fail ~headers:m.operation_headers ~arg ~ty:term_type ~arg_type ~result_type body))
     | Expr e -> Text (template e)
     | With_body ("", b) -> Text (template b)
     | With_body (i, b) -> Text ("%result = " ^ template i ^ "; " ^ template b)

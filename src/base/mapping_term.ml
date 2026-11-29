@@ -91,8 +91,14 @@ let failing fail fmt =
       assert false)
     fmt
 
-let resolve ~fail ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t =
+let resolve ~fail ~headers ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t =
   let failf fmt = failing fail fmt in
+  let plain = Mapping_validate.no_hole ~fail in
+  (* [<numeric>] declares [std::saturate_cast] and [std::add_sat]. *)
+  let saturates () =
+    if not (List.mem "numeric" headers) then
+      failf "operation_cpp saturates, which needs <numeric>; list \"numeric\" in operation_headers."
+  in
   let rec go env (e : Cpp.term) : t =
     let go' = go env in
     match e with
@@ -124,6 +130,7 @@ let resolve ~fail ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t =
             "operation_cpp applies a Wrapping operator to operands whose integer types Crane does not know \
              to be one type; write the conversions, or map the arguments' types to Int." )
       | Saturating ->
+        saturates ();
         let f = match op with Add _ -> "std::add_sat" | Sub _ -> "std::sub_sat" | _ -> "std::mul_sat" in
         Call (f, [], [a; b])
       | Unchecked -> Binop (plain, a, b) )
@@ -148,21 +155,31 @@ let resolve ~fail ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t =
           failf "operation_cpp converts with Exact, Wrap or Saturate to a type that is not an Int; use Build."
         | To_enum, _ -> ty target
       in
+      if k = Saturate then saturates ();
       Convert (k, t, go' e)
-    | Call (f, ts, args) -> Call (f, List.map ty ts, List.map go' args)
+    | Call (f, ts, args) ->
+      plain "the callee" f;
+      Call (f, List.map ty ts, List.map go' args)
     | Method (e, m, args) ->
+      plain "the method" m;
       let e = go' e in
       Method (e, m, List.map go' args)
-    | Member (e, f) -> Member (go' e, f)
+    | Member (e, f) ->
+      plain "the member" f;
+      Member (go' e, f)
     | Index (e, i) ->
       let e = go' e in
       Index (e, go' i)
     | Build (t, args) -> Build (ty t, List.map go' args)
-    | Enum_value (t, x) -> Enum_value (ty t, x)
+    | Enum_value (t, x) ->
+      plain "the enumerator" x;
+      Enum_value (ty t, x)
     | Let_in (x, v, b) -> go ((x, go' v) :: env) b
     | Var x -> (
       match List.assoc_opt x env with Some v -> v | None -> failf "operation_cpp names Var %s, which no LetIn binds." x )
-    | Verbatim s -> Verbatim s
+    | Verbatim s ->
+      plain "the Verbatim" s;
+      Verbatim s
   in
   go [] body
 
@@ -237,6 +254,32 @@ let splices e i =
     | Method (r, _, args) -> List.fold_left count (count acc r) args
   in
   count 0 e
+
+let written_names e =
+  let rec of_type (t : Mapping_plan.type_expr) acc =
+    match t with
+    | Name s | Verbatim s -> s :: acc
+    | Int t -> It.spelling t :: acc
+    | Apply (s, args) ->
+      List.fold_left (fun acc -> function Mapping_plan.Type t -> of_type t acc | Value v -> v :: acc) (s :: acc) args
+    | Pointer t | Const t | Boxed (_, t) -> of_type t acc
+    | Parameter _ -> acc
+  in
+  let ty t acc = match t with Result -> acc | Plan t -> of_type t acc in
+  let rec go acc (e : t) =
+    match e with
+    | Arg _ | Lit _ | Bool_lit _ | String_lit _ -> acc
+    | Verbatim s -> s :: acc
+    | Unop (_, a) | Member (a, _) -> go acc a
+    | Binop (_, a, b) | Index (a, b) -> go (go acc a) b
+    | Cond (c, a, b) -> go (go (go acc c) a) b
+    | Convert (k, t, a) -> go (ty t (Cpp_ir.Integer_conversion.cast k :: acc)) a
+    | Call (f, ts, args) -> List.fold_left go (List.fold_right ty ts (f :: acc)) args
+    | Method (r, _, args) -> List.fold_left go (go acc r) args
+    | Build (t, args) -> List.fold_left go (ty t acc) args
+    | Enum_value (t, _) -> ty t acc
+  in
+  List.rev (go [] e)
 
 (* {1 Text} *)
 

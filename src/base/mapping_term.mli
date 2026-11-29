@@ -46,10 +46,15 @@ type t =
 (** The integer type of [e], where every platform agrees on it. *)
 val type_of : arg_type:(int -> Cpp_ir.Integer_type.t option) -> t -> Cpp_ir.Integer_type.t option
 
-(** [body] compiled: [arg x] is the position of argument [x], [ty] resolves
-    a type; [fail] reports the mapping's error. *)
+(** [body] compiled and checked, the one checker of a structured body:
+    [arg x] is the position of argument [x], [ty] resolves a type; [fail]
+    reports the mapping's error.  A literal is in its type's range, a [Var]
+    is bound by a [LetIn] around it, [Exact], [Wrap] and [Saturate] convert
+    to an [Int], the text it writes (a callee, a member, a [Verbatim]) names
+    no template hole, and where it saturates [headers] lists [<numeric>]. *)
 val resolve :
   fail:(Pp.t -> unit) ->
+  headers:string list ->
   arg:(string -> int) ->
   ty:(Cpp.type_expr -> ty) ->
   arg_type:(int -> Cpp_ir.Integer_type.t option) ->
@@ -65,6 +70,11 @@ val fold :
   ?arg_literal:(int -> Z.t option) ->
   t ->
   t
+
+(** The C++ names [e] writes outside its string literals, in its own text:
+    callees, casts, the types it names, its [Verbatim]s.  What a header check
+    reads. *)
+val written_names : t -> string list
 
 (** How many times [e] names the argument at position [i]. *)
 val splices : t -> int -> int

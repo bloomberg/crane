@@ -45,11 +45,17 @@ type operation_context = {
 
 val no_context : operation_context
 
+(** [no_hole ~fail where s]: the text [s] a structured body writes as
+    [where] (a callee, a type's name, a [Verbatim]) names no template hole,
+    or [fail]s. *)
+val no_hole : fail:(Pp.t -> unit) -> string -> string -> unit
+
 (** Check an operation mapping of [source], resolved from [instance]:
     argument names unique; the arguments, in order, the retained runtime
     binders of the operation (one per binder, a named binder by its own
-    name); [%arg(x)] names a declared argument that is not
-    [Ignore]; holes available in an operation template; every argument a
+    name); a text template's [%arg(x)] names a declared argument that is
+    not [Ignore], and its holes are available in an operation template (a
+    structured body is checked as it is compiled, {!Mapping_term.resolve}); every argument a
     fact, result or initialiser names declared; a borrowed result has an
     owner; a [PureOperation] has no [Write], [WriteCanonical], [Replace],
     [ReturnFreshIdentity], [WritesComponent], [RetainsArgument],

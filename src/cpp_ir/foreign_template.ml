@@ -529,7 +529,7 @@ let standard_header_of =
   List.iter (fun (header, names) -> List.iter (fun n -> Hashtbl.replace by_name n header) names) standard_headers;
   Hashtbl.find_opt by_name
 
-let standard_names_written tokens =
+let standard_names_in texts =
   let is_word c = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c = '_' in
   let names lit =
     let n = String.length lit in
@@ -547,11 +547,10 @@ let standard_names_written tokens =
   in
   List.sort_uniq compare
     (List.concat_map
-       (function
-         | Text lit ->
-           List.filter_map (fun name -> Option.map (fun h -> ("std::" ^ name, h)) (standard_header_of name)) (names lit)
-         | _ -> [])
-       tokens)
+       (fun lit -> List.filter_map (fun name -> Option.map (fun h -> ("std::" ^ name, h)) (standard_header_of name)) (names lit))
+       texts)
+
+let standard_names_written tokens = standard_names_in (List.filter_map (function Text lit -> Some lit | _ -> None) tokens)
 
 (* A match template's tokens as characters of its literal text and holes. *)
 type chain_item = Char of char | Hole of custom_case
