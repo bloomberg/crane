@@ -3,30 +3,13 @@
     natural transformation.  Reduced from Vellvm's
     Semantics/InterpretationStack.v:60-90 (fused_local and siblings).
 
-    Fixed since filing: the lambda no longer names an undeclared [T2] (the
-    eta site binds the index, as [crane::obj] where nothing deduces it), and
-    [handle_local_debug]'s body, [Ret (s, s + width)] at the index its match
-    refined, is converted at [T2] ([itree_ret(std::make_pair(s,
-    crane_convert<T2>(...)))]).
-
-    Open (diagnosed 2026-11-24): [handle_local_stack]'s [h T e].  [h]'s Rocq
-    type [LocalE ~> stateT lenv (itree E)] quantifies [T] inside a parameter
-    type, so its Core type erases the quantified variable to [Unknown], and
-    [Unknown] unifies with anything: extraction records no coercion where
-    [h T e : stateT lenv (itree E) Unknown] meets [T].  [h] is a deduced
-    [F0 &&], and the eta lambda the caller passes returns
-    [stateT<lenv, itree_tc, crane::obj>]; the body [return h(e);] needs
-    [crane_convert<stateT<lenv, itree_tc, T2>>(h(e))] ([crane_cast_to] for
-    [crane::fn] converts the result).  Nothing on the consumer side asks: no
-    Core coercion, and the typed-fit/[Coerce.decide] pair is skipped because
-    the slot names a type variable.  Making [decide] convert a box inside a
-    mapped type to a concrete type was tried and is too broad (dozens of
-    typed-fit failures across regression: pairs, lists and event-only
-    mismatches C++ resolves); the decision needs the Core fact that the
-    callee is a parameter of rank-2 type applied at a type, which Core does
-    not keep.  The same layer is open in mrec_ctx_wrapped_in_ret
-    ([ctx0(d)]) and eta_handler_event_as_template ([crane::apply2(h, e,
-    s)]). *)
+    [h : LocalE ~> stateT lenv (itree E)] keeps its quantifier: [h] is a
+    deduced callable, [h T e] the call [h(std::type_identity<T2>{}, e)] (the
+    index of [LocalE] is erased, so the variable is passed as a tag), and
+    the handler passed for it is a generic lambda forwarding its type
+    parameter, [[]<typename T>(std::type_identity<T>, LocalE x0_) { return
+    handle_local_debug<_tcI0, LocalE, T>(x0_); }], so [h(e)]'s result is at
+    [T2] with no conversion. *)
 
 From Crane Require Import Extraction.
 From Crane Require Import Mapping.Std Monads.ITreeReified.

@@ -71,40 +71,7 @@
 
 ; --- Eleventh round of Vellvm reductions, against Crane 1e85ca2d9.
 
-(subdir eta_handler_event_as_template
- (rule
-  (targets eta_handler_event_as_template.t.exe)
-  (deps EtaHandlerEventAsTemplate.vo eta_handler_event_as_template.t.cpp (source_tree .))
-  (action
-   (run %{project_root}/scripts/compile-std.sh %{project_root} eta_handler_event_as_template.t.exe eta_handler_event_as_template.t.cpp eta_handler_event_as_template.cpp)))
- (rule
-  (alias runtest)
-  (deps eta_handler_event_as_template.t.exe)
-  (action (run ./eta_handler_event_as_template.t.exe))))
-
-(subdir handler_lambda_targ_undeclared
- (rule
-  (targets handler_lambda_targ_undeclared.t.exe)
-  (deps HandlerLambdaTargUndeclared.vo handler_lambda_targ_undeclared.t.cpp (source_tree .))
-  (action
-   (run %{project_root}/scripts/compile-std.sh %{project_root} handler_lambda_targ_undeclared.t.exe handler_lambda_targ_undeclared.t.cpp handler_lambda_targ_undeclared.cpp)))
- (rule
-  (alias runtest)
-  (deps handler_lambda_targ_undeclared.t.exe)
-  (action (run ./handler_lambda_targ_undeclared.t.exe))))
-
 ; --- An HK class field application cast to the concept; from the §174/§192 probe.
-
-(subdir mrec_ctx_wrapped_in_ret
- (rule
-  (targets mrec_ctx_wrapped_in_ret.t.exe)
-  (deps MrecCtxWrappedInRet.vo mrec_ctx_wrapped_in_ret.t.cpp (source_tree .))
-  (action
-   (run %{project_root}/scripts/compile-std.sh %{project_root} mrec_ctx_wrapped_in_ret.t.exe mrec_ctx_wrapped_in_ret.t.cpp mrec_ctx_wrapped_in_ret.cpp)))
- (rule
-  (alias runtest)
-  (deps mrec_ctx_wrapped_in_ret.t.exe)
-  (action (run ./mrec_ctx_wrapped_in_ret.t.exe))))
 
 ; --- Vellvm mem-scan: a borrowed field's last read moved into a class method.
 

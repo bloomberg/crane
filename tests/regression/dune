@@ -128,6 +128,17 @@
   (deps erased_fn_in_recursive_container.t.exe)
   (action (run ./erased_fn_in_recursive_container.t.exe))))
 
+(subdir eta_handler_event_as_template
+ (rule
+  (targets eta_handler_event_as_template.t.exe)
+  (deps EtaHandlerEventAsTemplate.vo eta_handler_event_as_template.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} eta_handler_event_as_template.t.exe eta_handler_event_as_template.t.cpp eta_handler_event_as_template.cpp)))
+ (rule
+  (alias runtest)
+  (deps eta_handler_event_as_template.t.exe)
+  (action (run ./eta_handler_event_as_template.t.exe))))
+
 (subdir extraction_path_traversal
  (rule
   (targets extraction_path_traversal.t.exe)
@@ -215,6 +226,17 @@
   (alias runtest)
   (deps gadt_eval_branch_type.t.exe)
   (action (run ./gadt_eval_branch_type.t.exe))))
+
+(subdir handler_lambda_targ_undeclared
+ (rule
+  (targets handler_lambda_targ_undeclared.t.exe)
+  (deps HandlerLambdaTargUndeclared.vo handler_lambda_targ_undeclared.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} handler_lambda_targ_undeclared.t.exe handler_lambda_targ_undeclared.t.cpp handler_lambda_targ_undeclared.cpp)))
+ (rule
+  (alias runtest)
+  (deps handler_lambda_targ_undeclared.t.exe)
+  (action (run ./handler_lambda_targ_undeclared.t.exe))))
 
 (subdir hkt_instance_carrier_slot
  (rule
@@ -314,6 +336,17 @@
   (alias runtest)
   (deps module_named_like_generated_type.t.exe)
   (action (run ./module_named_like_generated_type.t.exe))))
+
+(subdir mrec_ctx_wrapped_in_ret
+ (rule
+  (targets mrec_ctx_wrapped_in_ret.t.exe)
+  (deps MrecCtxWrappedInRet.vo mrec_ctx_wrapped_in_ret.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} mrec_ctx_wrapped_in_ret.t.exe mrec_ctx_wrapped_in_ret.t.cpp mrec_ctx_wrapped_in_ret.cpp)))
+ (rule
+  (alias runtest)
+  (deps mrec_ctx_wrapped_in_ret.t.exe)
+  (action (run ./mrec_ctx_wrapped_in_ret.t.exe))))
 
 (subdir multi_arg_function_value
  (rule
@@ -9479,6 +9512,17 @@
   (alias runtest)
   (deps member_alias_as_tt_arg.t.exe)
   (action (run ./member_alias_as_tt_arg.t.exe))))
+
+(subdir rank2_deduced_morphism
+ (rule
+  (targets rank2_deduced_morphism.t.exe)
+  (deps Rank2DeducedMorphism.vo rank2_deduced_morphism.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_deduced_morphism.t.exe rank2_deduced_morphism.t.cpp rank2_deduced_morphism.cpp)))
+ (rule
+  (alias runtest)
+  (deps rank2_deduced_morphism.t.exe)
+  (action (run ./rank2_deduced_morphism.t.exe))))
 
 (subdir rank3_handler
  (rule

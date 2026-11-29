@@ -18,7 +18,7 @@
    types spell [itree] through the non-arrow alias [M], and the binds of
    the constant [from_seed], whose generation never set the mode at all.
 
-   Reduced from wip/handler_lambda_targ_undeclared ([on_ls]). *)
+   Reduced from handler_lambda_targ_undeclared ([on_ls]). *)
 From Crane Require Import Extraction.
 From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITreeReified.
 From ITree Require Import ITree.

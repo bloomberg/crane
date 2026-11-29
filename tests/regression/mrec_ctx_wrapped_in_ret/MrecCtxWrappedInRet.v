@@ -13,13 +13,11 @@
        sides, and the method value writes its unsupplied index erased:
        [_x0.template ctx<_tcI0, crane::obj>(false)].
 
-    4. Open (diagnosed 2026-11-24): in [Recursion::mrec], [ctx0(d)] -- the
-       rank-2 parameter [ctx : D ~> itree (D +' E)] applied at [R] -- is an
-       [ITree<crane::obj>] (its index erased with the quantifier, to
-       [Unknown], so extraction records no coercion), while [interp_mrec]
-       takes [ITree<T3>].  It needs [crane_convert<std::shared_ptr<ITree<T3>>>]
-       on the consumer side; see handler_lambda_targ_undeclared for why
-       nothing decides that today.
+    4. Fixed: in [Recursion::mrec], [ctx0(d)] -- the rank-2 parameter
+       [ctx : D ~> itree (D +' E)] applied at [R] -- was an
+       [ITree<crane::obj>] where [interp_mrec] takes [ITree<T3>].  [ctx]
+       keeps its quantifier: the call passes the index as a tag and returns
+       the tree at it.
 
     Reported by the Vellvm-side session at install #18 (group F). *)
 
