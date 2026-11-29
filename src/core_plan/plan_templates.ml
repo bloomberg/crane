@@ -343,10 +343,8 @@ module Polymorphic_producer = struct
   type t = {
     variable : head_type;
         (** The quantified variable, as the other two fields spell it. *)
-    params : head_type list;
-        (** The arguments a call passes, the tag
-            [std::type_identity<variable>] first where the quantifier is
-            {!Core.Instantiation.Tagged}. *)
+    params : head_type Callable_abi.Generic_group.t;
+        (** The arguments a call passes ({!Callable_abi.Generic_group}). *)
     result : head_type;  (** What the call returns. *)
   }
 end
@@ -389,15 +387,15 @@ let relax_tt_applied_return ?(producers = []) (temps : head_params) (signature :
             (fun ((tt : _ Cpp_ir.Template.Parameter_kind.t), fid) ->
               match tt with
               | Callable_declared (doms, Apply (h, [carrier])) when head_tvar_is id h ->
-                Some (fid, doms, carrier)
+                Some (fid, None, doms, carrier)
               | _ -> None )
             temps
         in
         let polymorphic () =
           List.find_map
-            (fun (fid, {Polymorphic_producer.params; result; variable}) ->
+            (fun (fid, {Polymorphic_producer.params = {Callable_abi.Generic_group.tag; group}; result; variable}) ->
               match result with
-              | Apply (h, [carrier]) when head_tvar_is id h && carrier = variable -> Some (fid, params, carrier)
+              | Apply (h, [carrier]) when head_tvar_is id h && carrier = variable -> Some (fid, tag, group, carrier)
               | _ -> None )
             producers
         in
@@ -405,21 +403,17 @@ let relax_tt_applied_return ?(producers = []) (temps : head_params) (signature :
       in
       ( match producer with
       | None -> (temps, None)
-      | Some (fid, doms, carrier) ->
+      | Some (fid, tag, doms, carrier) ->
         let at_ret_arg t =
           Cpp_ir.Types.map (fun t -> if t = carrier then ret_arg else t) t
         in
+        (* A tag is passed as the prvalue it is constructed. *)
         let ret : head_type =
           External
             ( "std::invoke_result_t",
-              Reference (Lvalue, External (Id.to_string fid, []))
-              :: List.map
-                   (fun (d : head_type) : head_type ->
-                     match d with
-                     (* A tag is passed as the prvalue it is constructed. *)
-                     | External ("std::type_identity", _) -> at_ret_arg d
-                     | d -> Reference (Lvalue, at_ret_arg d) )
-                   doms )
+              ((Reference (Lvalue, External (Id.to_string fid, [])) : head_type)
+               :: Stdlib.Option.to_list (Option.map at_ret_arg tag))
+              @ List.map (fun d : head_type -> Reference (Lvalue, at_ret_arg d)) doms )
         in
         let temps : head_params =
           List.filter_map
@@ -484,7 +478,7 @@ let relax_applied_param ?(pinned = []) (temps : head_params) (signature : Callab
       applied param_tys > 0
       && total param_tys = applied param_tys
       (* A quantified callable's type names it too, though its [F &&]
-         spells nothing ({!Base.Type_util.quantified_parameter_tvars}). *)
+         spells nothing ({!Callable_abi.quantified_tvars}). *)
       && (not (List.exists (Id.equal id) pinned))
       && (not (passed_as_template id))
       && (not (head_tvar_named id ret))

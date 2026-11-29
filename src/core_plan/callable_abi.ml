@@ -34,6 +34,31 @@ type write_policy =
   | Defaulted of ty
   | Phantom of ty
 
+let quantified_params ty =
+  List.filter_map
+    (fun (i, d) ->
+      match Base.Core_util.core_resolve d with
+      | Core.Type.Forall q -> Some (i, q)
+      | _ -> None )
+    (List.mapi (fun i d -> (i, d)) (Base.Type_util.core_domains ty))
+
+let quantified_tvars ty =
+  List.fold_left
+    (fun acc (_, q) -> Base.Core_util.IntSet.union (Base.Core_util.core_tvars (Core.Type.Forall q)) acc)
+    Base.Core_util.IntSet.empty (quantified_params ty)
+
+module Generic_group = struct
+  type 'a t = {
+    tag : 'a option;
+    group : 'a list;
+  }
+
+  let make (instantiation : Core.Instantiation.t) ~tag group =
+    {tag = (match instantiation with Tagged -> Some (tag ()) | Deduced -> None); group}
+
+  let arguments g = Stdlib.Option.to_list g.tag @ g.group
+end
+
 type template_parameter = {
   id : Template_param.t;
   origin : origin;

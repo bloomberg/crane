@@ -2534,13 +2534,10 @@ let gen_application cx (slot : Slot.slot) env (f : Core.Expr.t) (args : Core.Exp
 (** [value T a1 ... an]: a value of quantified type instantiated at [T]
     and applied to [args], one call of the generic lambda it holds; [value]
     itself instantiated ([h S T]) adds its tags in front, as consecutive
-    abstractions are one generic lambda.  That
-    lambda takes a parameter at each value arrow of the quantifier's body, in
-    one group ({!Lambda.gen_type_lambda}), after the tag
-    [std::type_identity<T>] where the quantifier ({!Core.Instantiation}) is
-    [Tagged]: so the call passes the tag, then the arguments of that group,
-    [h(std::type_identity<T>{}, e)], and applies what it returns to any
-    arguments past it.  Short of the group, the arguments given are bound in
+    abstractions are one generic lambda.  The call passes that lambda its
+    {!Core_plan.Callable_abi.Generic_group}, [h(std::type_identity<T>{}, e)]
+    at a [Tagged] quantifier, and applies what it returns to any arguments
+    past it.  Short of the group, the arguments given are bound in
     front ([std::bind_front]); with none at a [Deduced] quantifier the value
     is passed as it is. *)
 let gen_instantiated cx (slot : Slot.slot) env ~(value : Core.Expr.t) ~(type_argument : Core.Type.t)
@@ -2562,11 +2559,8 @@ let gen_instantiated cx (slot : Slot.slot) env ~(value : Core.Expr.t) ~(type_arg
     | t :: ts -> (
       match Base.Core_util.core_resolve ty with
       | Core.Type.Forall {instantiation; _} as q ->
-        let leading =
-          match instantiation with
-          | Deduced -> leading
-          | Tagged -> Cpp_ir.Build.type_tag_value (cpp t) :: leading
-        in
+        let tag () = Cpp_ir.Build.type_tag_value (cpp t) in
+        let leading = Core_plan.Callable_abi.Generic_group.(arguments (make instantiation ~tag [])) @ leading in
         open_all (Option.get (Base.Type_util.open_forall t q)) leading ts
       | _ -> None )
   in

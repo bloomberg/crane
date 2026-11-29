@@ -1600,21 +1600,13 @@ let collect_core_type_index_tvars core_ty =
       | _ -> List.iter walk ts )
     | Core.Type.Meta {contents = Some t} -> walk t
     (* A parameter of quantified type is a deduced callable, which spells
-       none of the variables its type names: a call writes them. *)
+       none of the variables its type names: a call writes them
+       ({!Core_plan.Callable_abi.quantified_params}). *)
     | Core.Type.Forall _ as t -> result := IntSet.union (Core_util.core_tvars t) !result
     | _ -> ()
   in
   walk core_ty;
   !result
-
-(* See [type_util.mli]. *)
-let quantified_parameter_tvars ty =
-  List.fold_left
-    (fun acc d ->
-      match Core_util.core_resolve d with
-      | Core.Type.Forall _ as q -> IntSet.union (Core_util.core_tvars q) acc
-      | _ -> acc )
-    IntSet.empty (core_domains ty)
 
 (** Every type variable index the Core type mentions, in any position.
 

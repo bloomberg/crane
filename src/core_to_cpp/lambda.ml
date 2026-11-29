@@ -1000,10 +1000,10 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
     binder, which [body] reads as [Skolem T]), as a generic lambda whose
     template parameter is [T]: [body], eta-expanded by
     {!Core_plan.Normalize.eta_expand} to a parameter at each value arrow of
-    the quantifier's body, lowered as one lambda -- the grouping every
-    instantiation calls it at -- with the tag [std::type_identity<T>] as its
-    first parameter where the instantiation is [Tagged], and with [T]
-    deduced from its first parameter where it is [Deduced]. *)
+    the quantifier's body, lowered as one lambda taking the
+    {!Core_plan.Callable_abi.Generic_group} every instantiation calls it
+    with: the tag first where the instantiation is [Tagged], and [T] deduced
+    from its first parameter where it is [Deduced]. *)
 let gen_type_lambda cx (slot : Slot.slot) env ~(quantifier : Core.Quantifier.frozen) ~(body : Core.Expr.t) :
     Cpp_ir.Typed.t =
   let ret = slot.Slot.ret in
@@ -1051,20 +1051,21 @@ let gen_type_lambda cx (slot : Slot.slot) env ~(quantifier : Core.Quantifier.fro
       Some cod
     | _ -> l.return_type
   in
+  let generic params = Core_plan.Callable_abi.Generic_group.(arguments (make instantiation ~tag:(fun () -> tag) params)) in
   let lambda : Cpp_ir.Lowered.Expr.t =
     match (instantiation, lowered) with
     | Tagged, Lambda l ->
-      Lambda {l with params = tag :: shielded l.params; type_params = x :: l.type_params; return_type = stated_result l}
+      Lambda {l with params = generic (shielded l.params); type_params = x :: l.type_params; return_type = stated_result l}
     | Deduced, Lambda ({params = deducing :: params; _} as l) ->
       Lambda
         { l with
-          params = deducing :: shielded params;
+          params = generic (deducing :: shielded params);
           type_params = x :: l.type_params;
           return_type = stated_result l }
     | Tagged, value ->
       (* A body of no value arrow: the lambda takes the tag alone. *)
       Lambda
-        { params = [tag];
+        { params = generic [];
           type_params = [x];
           return_type = None;
           body = [Return (Some value)];

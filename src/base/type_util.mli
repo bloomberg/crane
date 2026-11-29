@@ -819,12 +819,6 @@ val primary_tvar_indices : Cpp_ir.Lowered.Type.t list -> Cpp_ir.Lowered.Type.t -
     so a call writes them. *)
 val collect_core_type_index_tvars : 'p Core.Type.at -> IntSet.t
 
-(** The type variables the quantified parameters of a declaration of type
-    [ty] name: a parameter of quantified type ({!Core.Type.Forall}) is a
-    deduced callable whose C++ spelling names none of them, so they are
-    explicit, non-deduced parameters of its head, written by every call. *)
-val quantified_parameter_tvars : 'p Core.Type.at -> IntSet.t
-
 (** Every type variable index the Core type mentions, in any position -- the
     parameters a declaration has, as against the ones its C++ type spells. *)
 val collect_core_tvars : 'p Core.Type.at -> IntSet.t

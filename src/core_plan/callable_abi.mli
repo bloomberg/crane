@@ -126,6 +126,43 @@ type signature = {
   ret : Cpp_ir.Lowered.Type.t;  (** the return type *)
 }
 
+(** {2 Quantified parameters}
+
+    A value parameter of quantified type ({!Core.Type.Forall}) takes a
+    generic lambda ({!Generic_group}): it is a deduced callable, an [F &&]
+    whatever else holds, constrained by nothing C++ could write of a
+    polymorphic call, and it spells none of the variables its type names,
+    which every call therefore writes. *)
+
+(** [quantified_params ty]: the parameters of quantified type of a
+    declaration of Core type [ty], each at its place among [ty]'s domains,
+    with its quantifier. *)
+val quantified_params : 'p Core.Type.at -> (int * 'p Core.Quantifier.t) list
+
+(** The type variables {!quantified_params} name: explicit parameters of
+    the head nothing deduces. *)
+val quantified_tvars : 'p Core.Type.at -> Base.Core_util.IntSet.t
+
+(** How a generic lambda, the value of a quantified type, takes its
+    arguments: the tag [std::type_identity<T>] first where the quantifier
+    ({!Core.Instantiation}) is [Tagged], then a parameter at each value
+    arrow of the quantifier's body, in one group.  The type abstraction
+    that makes such a lambda, the parameter that takes one and every
+    instantiation that calls one read it here, so they cannot disagree. *)
+module Generic_group : sig
+  type 'a t = private {
+    tag : 'a option;  (** the tag, where the quantifier is [Tagged] *)
+    group : 'a list;  (** the parameters at the body's value arrows *)
+  }
+
+  (** [make instantiation ~tag group]: [group] after [tag ()] where
+      [instantiation] is [Tagged]. *)
+  val make : Core.Instantiation.t -> tag:(unit -> 'a) -> 'a list -> 'a t
+
+  (** The tag, then the group: the parameters, or arguments, in order. *)
+  val arguments : 'a t -> 'a list
+end
+
 (** The plan of one callable. *)
 type t
 

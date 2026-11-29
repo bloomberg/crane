@@ -461,10 +461,9 @@ let declared_signature : Cpp_ir.Lowered.Decl.t -> _ = function
     relaxations decided, which carry them through the declaration. *)
 let plan_function_head cx ?deduced_callables ?modes ?producers ~minted n ty (temps : head_params)
     (declared : Core_plan.Callable_abi.signature) =
-  (* The variables only a parameter of quantified type names: its deduced
-     [F &&] spells none of them, and every call writes them
-     ({!Base.Type_util.quantified_parameter_tvars}). *)
-  let quantified = Base.Type_util.quantified_parameter_tvars ty in
+  (* The variables only a parameter of quantified type names
+     ({!Core_plan.Callable_abi.quantified_tvars}). *)
+  let quantified = Core_plan.Callable_abi.quantified_tvars ty in
   let pinned = List.map Base.Common.tvar_id (IntSet.elements quantified) in
   let temps, signature, relaxations = relax_function_head ~pinned ?producers temps declared in
   (* A variable the declared type spells nowhere is no parameter
@@ -554,8 +553,10 @@ let polymorphic_producer cx env (ty : Core.Type.t) : Polymorphic_producer.t opti
     let variable : head_type = Cpp_ir.Build.named_variable x in
     match cpp (Option.get (Base.Type_util.open_forall (Core.Type.Skolem x) q)) with
     | Function (params, result) ->
-      let tag = match instantiation with Tagged -> [Cpp_ir.Build.type_tag variable] | Deduced -> [] in
-      Some {variable; params = tag @ params; result}
+      Some
+        { variable;
+          params = Core_plan.Callable_abi.Generic_group.make instantiation ~tag:(fun () -> Cpp_ir.Build.type_tag variable) params;
+          result }
     | _ | (exception _) -> None )
   | _ -> None
 
@@ -996,7 +997,7 @@ let dfun_body_scope cx ~minted n b (cty : Cpp_ir.Lowered.Type.t) ty (temps : hea
   in
   (* A parameter of quantified type takes a generic lambda: it is a deduced
      callable whatever else holds, constrained by nothing C++ could write of
-     a polymorphic call ({!Core_plan.Callable_abi.quantified_parameter}). *)
+     a polymorphic call ({!Core_plan.Callable_abi.quantified_params}). *)
   let polymorphic x ty =
     match Cpp_ir.Param_mode.value_type (wrapped_mode x) ty with
     | Const Polymorphic_callable _ | Polymorphic_callable _ -> true
