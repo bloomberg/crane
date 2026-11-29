@@ -1023,14 +1023,18 @@ let gen_type_lambda cx (slot : Slot.slot) env ~(binder : Core.Binder_name.t) ~(b
   let slot = {Slot.empty_slot with expected_core_ty = Some opened; stated_core_ty = Some opened} in
   let lowered = (gen_expr_typed cx (Slot.at ~ret ~expected_ty ~slot ()) env body).expr in
   (* Only the parameter that deduces [x], if any, takes part in deduction: a
-     callable parameter that spells [x] elsewhere is kept out of it, since a
-     lambda argument never has the [crane::fn] type it is written at, and
+     callable parameter that spells [x] elsewhere, written as a [crane::fn]
+     or as an abbreviation of one ([rd<X>], [rd X := nat -> X]), is kept out
+     of it, since a lambda argument never has the type it is written at, and
      would match nothing. *)
   let rec shield (t : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t =
     match t with
     | Const t -> Const (shield t)
     | Reference (k, t) -> Reference (k, shield t)
-    | Function _ when Cpp_ir.Types.exists (function Variable (Named y) -> Id.equal x y | _ -> false) t -> Non_deduced t
+    | (Function _ | Entity_application _) as t
+      when Cpp_ir.Types.exists (function Variable (Named y) -> Id.equal x y | _ -> false) t
+           && (match Types.unfold_cpp_typedef cx env t with Function _ -> true | _ -> false) ->
+      Non_deduced t
     | t -> t
   in
   let shielded = List.map (fun (t, d) -> (shield t, d)) in
