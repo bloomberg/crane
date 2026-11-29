@@ -1,10 +1,9 @@
 #pragma once
 
-#include "crane_fn.h"
 #include "fn.h"
 #include "obj.h"
-#include "shared_block.h"
 #include <cstdint>
+#include <type_traits>
 
 struct Nat {};
 
@@ -13,36 +12,47 @@ struct Rank2AliasDefinitionAsValue {
   using clist =
       crane::fn<crane::obj(crane::fn<crane::obj(a, crane::obj)>, crane::obj)>;
 
-  template <typename T1 = void, typename F0>
-  static crane::obj cnil(F0 &&, crane::obj n) {
+  template <typename T1, typename T2, typename F0> static T2 cnil(F0 &&, T2 n) {
     return n;
   }
 
-  static uint64_t csum(const clist<uint64_t> &l);
+  template <typename F0> static uint64_t csum(F0 &&l) {
+    return l(
+        std::type_identity<uint64_t>{},
+        [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
+        UINT64_C(0));
+  }
+
   using nfold = crane::fn<
       crane::obj(crane::fn<crane::obj(uint64_t, crane::obj)>, crane::obj)>;
 
-  template <typename F0> static crane::obj fnil(F0 &&, crane::obj n) {
-    return n;
-  }
+  template <typename T1, typename F0> static T1 fnil(F0 &&, T1 n) { return n; }
 
-  static uint64_t fsum(const nfold &l);
+  template <typename F0> static uint64_t fsum(F0 &&l) { return csum(l); }
+
   template <typename a>
   using box = crane::fn<crane::obj(crane::fn<crane::obj(a)>)>;
 
-  template <typename F0> static crane::obj bnat(F0 &&k) {
+  template <typename T1, typename F0> static T1 bnat(F0 &&k) {
     return k(UINT64_C(3));
   }
 
-  static uint64_t unbox(const box<uint64_t> &b);
+  template <typename F0> static uint64_t unbox(F0 &&b) {
+    return b(std::type_identity<uint64_t>{}, [](uint64_t x) { return x; });
+  }
+
   static inline const uint64_t result =
-      csum(crane_erase_fn<crane::obj>(
-          [](crane::fn<crane::obj(uint64_t, crane::obj)> _ec0,
-             crane::obj _ec1) { return cnil<uint64_t>(_ec0, _ec1); })) +
-      fsum(crane_erase_fn<crane::obj>(
-          [](crane::fn<crane::obj(uint64_t, crane::obj)> _ec0,
-             crane::obj _ec1) { return fnil(_ec0, _ec1); })) +
-      unbox(
-          crane_convert<crane::fn<crane::obj(crane::fn<crane::obj(uint64_t)>)>>(
-              [](crane::fn<crane::obj(uint64_t)> _ec0) { return bnat(_ec0); }));
+      csum([]<typename R>(
+          std::type_identity<R>,
+          const std::type_identity_t<crane::fn<R(uint64_t, R)>> &x0_,
+          R x1_) { return cnil<uint64_t, R>(x0_, x1_); }) +
+      fsum([]<typename R>(
+          std::type_identity<R>,
+          const std::type_identity_t<crane::fn<R(uint64_t, R)>> &x0_,
+          R x1_) { return fnil<R>(x0_, x1_); }) +
+      unbox([]<typename R>(
+          std::type_identity<R>,
+          const std::type_identity_t<crane::fn<R(uint64_t)>> &x0_) {
+        return bnat<R>(x0_);
+      });
 };

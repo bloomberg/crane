@@ -508,7 +508,7 @@ struct FamilyAliasArityAtCall {
   static Monads::template stateT<
       Nat, crane_carrier_tch_f0580980f5c54262<T1>::template c, T2>
   handle_intrinsic(F0 &&h, IntrE) {
-    return h(MemE::LOAD);
+    return h(std::type_identity<Nat>{}, MemE::LOAD);
   }
 
   template <typename CraneP0> struct crane_carrier_tch_6c159993d2c4c06f {
@@ -558,14 +558,11 @@ struct FamilyAliasArityAtCall {
                 crane::obj())));
     return on_mem<_tcI0, T1>(
         handle_intrinsic<BotE<typename _tcI0::ptr, crane::obj>, T1>(
-            [=]() {
-              return [=](MemE _x0) -> Monads::template stateT<
-                  Nat, crane_carrier_tch_6c159993d2c4c06f<_tcI0>::template c,
-                  crane::obj> {
-                return memM_interp<BotE<typename _tcI0::ptr, crane::obj>,
-                                   crane::obj>(resum_inr, _x0);
-              };
-            }(),
+            [=]<typename T>(std::type_identity<T>,
+                            MemE x0_) {
+              return memM_interp<BotE<typename _tcI0::ptr, crane::obj>, T>(
+                  resum_inr, x0_);
+            },
             e));
   }
 

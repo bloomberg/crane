@@ -7,6 +7,7 @@
 #include <crane_itree.h>
 #include <cstdint>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -121,11 +122,9 @@ struct Basics {
 
 struct Interp {
   template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
-            typename T3>
+            typename T3, typename F0>
   static typename _tcI0::template M<T3>
-  interp(const std::type_identity_t<
-      crane::fn<typename _tcI0::template M<crane::obj>(T1)>> &h,
-         const std::shared_ptr<ITree<T3>> &x0_);
+  interp(F0 &&h, const std::shared_ptr<ITree<T3>> &x0_);
 };
 
 enum class AE { A0 };
@@ -149,26 +148,30 @@ struct CaseHandlerConcreteResult {
       Interp::template interp<
           MonadIter_itree<crane::obj>, Monad_itree<crane::obj>,
           Functor_itree<crane::obj>, Sum1<AE, AE, crane::obj>, uint64_t>(
-          itree_case(
-              [](const AE &a0) -> std::shared_ptr<ITree<crane::obj>> {
-                return hl<crane::obj>(crane_convert<AE>(a0));
-              },
-              [](const AE &a0) -> std::shared_ptr<ITree<crane::obj>> {
-                return hr<crane::obj>(crane_convert<AE>(a0));
-              }),
+          []<typename T>(std::type_identity<T>, Sum1<AE, AE, T> x0_) {
+            return itree_case(
+                [](const AE &a0) -> std::shared_ptr<ITree<crane::obj>> {
+                  return hl<crane::obj>(crane_convert<AE>(a0));
+                },
+                [](const AE &a0) -> std::shared_ptr<ITree<crane::obj>> {
+                  return hr<crane::obj>(crane_convert<AE>(a0));
+                })(std::move(x0_));
+          },
           tl()));
   static inline const uint64_t handled_right = result(
       UINT64_C(10),
       Interp::template interp<
           MonadIter_itree<crane::obj>, Monad_itree<crane::obj>,
           Functor_itree<crane::obj>, Sum1<AE, AE, crane::obj>, uint64_t>(
-          itree_case(
-              [](const AE &a0) -> std::shared_ptr<ITree<crane::obj>> {
-                return hl<crane::obj>(crane_convert<AE>(a0));
-              },
-              [](const AE &a0) -> std::shared_ptr<ITree<crane::obj>> {
-                return hr<crane::obj>(crane_convert<AE>(a0));
-              }),
+          []<typename T>(std::type_identity<T>, Sum1<AE, AE, T> x0_) {
+            return itree_case(
+                [](const AE &a0) -> std::shared_ptr<ITree<crane::obj>> {
+                  return hl<crane::obj>(crane_convert<AE>(a0));
+                },
+                [](const AE &a0) -> std::shared_ptr<ITree<crane::obj>> {
+                  return hr<crane::obj>(crane_convert<AE>(a0));
+                })(std::move(x0_));
+          },
           tr()));
 };
 
@@ -183,13 +186,12 @@ typename _tcI0::template M<T2> Basics::iter(F0 &&x, const T3 &x0) {
   return _tcI0::template iter<T2, T3>(x, x0);
 }
 
-template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3>
+template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3,
+          typename F0>
 typename _tcI0::template M<T3>
-Interp::interp(const std::type_identity_t<
-    crane::fn<typename _tcI0::template M<crane::obj>(T1)>> &h,
-               const std::shared_ptr<ITree<T3>> &x0_) {
+Interp::interp(F0 &&h, const std::shared_ptr<ITree<T3>> &x0_) {
   return _tcI0::template iter<T3, std::shared_ptr<ITree<T3>>>(
-      [=, h = h](const std::shared_ptr<ITree<T3>> &t) -> typename _tcI0::template M<
+      [=](const std::shared_ptr<ITree<T3>> &t) -> typename _tcI0::template M<
           Sum<std::shared_ptr<ITree<T3>>, T3>> {
         auto _cs = t->observe();
         if (std::holds_alternative<typename ITree<T3>::Ret>(_cs)) {
@@ -209,7 +211,7 @@ Interp::interp(const std::type_identity_t<
               [=, k = std::move(k)](const auto &x) {
                 return Sum<std::shared_ptr<ITree<T3>>, T3>::inl(k(x));
               },
-              h(std::move(e)));
+              h(std::type_identity<crane::obj>{}, std::move(e)));
         }
       },
       x0_);

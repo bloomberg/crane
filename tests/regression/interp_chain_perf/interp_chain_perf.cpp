@@ -64,10 +64,6 @@ InterpChainPerf::prog(const Nat &n) {
       std::make_pair(Nat::o(), Nat::o()));
 }
 
-template <typename CraneTcArg>
-using crane_carrier_tc_556dca13c30ca6b8 =
-    Itree<InterpChainPerf::BotE<crane::obj>, CraneTcArg>;
-
 Itree<InterpChainPerf::BotE<crane::obj>, std::pair<Nat, Nat>>
 InterpChainPerf::run_n(const Nat &n) {
   return State::template interp_state<
@@ -75,21 +71,18 @@ InterpChainPerf::run_n(const Nat &n) {
       Monad_itree<InterpChainPerf::BotE<crane::obj>>,
       Functor_itree<InterpChainPerf::BotE<crane::obj>>,
       InterpChainPerf::TopE<crane::obj>, Nat, Nat>(
-      [](const auto &a0) -> Monads::template stateT<
-          Nat, crane_carrier_tc_556dca13c30ca6b8,
-          crane::obj> {
-        return h<crane::obj>(
-            crane_convert<InterpChainPerf::TopE<crane::obj>>(a0));
+      []<typename T>(std::type_identity<T>,
+                     InterpChainPerf::TopE<T> x0_) {
+        return h<T>(std::move(x0_));
       },
       Interp::template interp<
           MonadIter_itree<InterpChainPerf::TopE<crane::obj>>,
           Monad_itree<InterpChainPerf::TopE<crane::obj>>,
           Functor_itree<InterpChainPerf::TopE<crane::obj>>,
           InterpChainPerf::TopE<crane::obj>, Nat>(
-          [](const auto &a0) -> Itree<InterpChainPerf::TopE<crane::obj>,
-                                      crane::obj> {
-            return intr<crane::obj>(
-                crane_convert<InterpChainPerf::TopE<crane::obj>>(a0));
+          []<typename T>(std::type_identity<T>,
+                         InterpChainPerf::TopE<T> x0_) {
+            return intr<T>(std::move(x0_));
           },
           prog(n)))(Nat::o());
 }
@@ -141,11 +134,14 @@ crane::obj Function::Cat_IFun(const IFun<crane::obj, crane::obj> &f1,
   return f2(f1(e));
 }
 
-crane::obj Function::Case_sum1(const IFun<crane::obj, crane::obj> &x,
-                               const IFun<crane::obj, crane::obj> &x0,
-                               crane::obj x1) {
+crane::obj Function::Case_sum1(IFun<crane::obj, crane::obj> x,
+                               IFun<crane::obj, crane::obj> x0, crane::obj x1) {
   return Function::case_sum1(
-      x, x0, crane::any_cast<Sum1<crane::obj, crane::obj, crane::obj>>(x1));
+      [=, x = std::move(x)]<typename T>(std::type_identity<T>,
+                                        const auto &x0_) { return x(x0_); },
+      [=, x0 = std::move(x0)]<typename T>(std::type_identity<T>,
+                                          const auto &x0_) { return x0(x0_); },
+      crane::any_cast<Sum1<crane::obj, crane::obj, crane::obj>>(x1));
 }
 
 crane::obj Function::Inl_sum1(crane::obj x) {

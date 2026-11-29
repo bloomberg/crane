@@ -14,10 +14,6 @@
 
 template <typename A> struct List;
 
-struct Datatypes {
-  static crane::obj id(crane::obj x);
-};
-
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -209,6 +205,10 @@ public:
   }
 };
 
+struct Datatypes {
+  template <typename T1> static T1 id(T1 x);
+};
+
 struct FnValueProjections {
   struct point {
     uint64_t px;
@@ -241,3 +241,5 @@ struct FnValueProjections {
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
           UINT64_C(0));
 };
+
+template <typename T1> T1 Datatypes::id(T1 x) { return x; }

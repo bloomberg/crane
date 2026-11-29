@@ -2,11 +2,11 @@
 
 #include "crane_fn.h"
 #include "fn.h"
-#include "obj.h"
 #include "shared_block.h"
 #include <atomic>
 #include <crane_itree.h>
 #include <memory>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -101,23 +101,18 @@ struct M {
     };
   }
 
-  template <typename T1, typename T2>
+  template <typename T1, typename T2, typename F0>
   static Monads::template stateT<st, crane_carrier_tc_609e8855cd7ad294, T2>
-  run(std::type_identity_t<crane::fn<Monads::template stateT<
-      st, crane_carrier_tc_609e8855cd7ad294, crane::obj>(AE)>> h,
-      AE e) {
-    return [=, h = std::move(h)](const Nat &s) {
-      return crane::apply2(h, e, s);
-    };
+  run(F0 &&h, AE e) {
+    return [=](const Nat &s) { return h(std::type_identity<T2>{}, e)(s); };
   }
 
   template <typename T1, typename T2>
   static Monads::template stateT<st, crane_carrier_tc_609e8855cd7ad294, T2>
   fused(AE e) {
     return run<T1, T2>(
-        [](const AE &a0) -> decltype(auto) {
-          return base<T1>(std::forward<decltype(a0)>(a0));
-        },
+        []<typename T>(std::type_identity<T>,
+                       AE x0_) { return base<T1, T>(x0_); },
         e);
   }
 

@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -591,17 +592,15 @@ template <typename T1> struct MonadIter_itree {
 };
 
 struct Handler_Mod {
-  template <typename T1, typename T2, typename T3, typename T4>
-  static Itree<T3, T4>
-  case_(const std::type_identity_t<crane::fn<Itree<T3, crane::obj>(T1)>> &f,
-        const std::type_identity_t<crane::fn<Itree<T3, crane::obj>(T2)>> &g,
-        const Sum1<T1, T2, T4> &ab) {
+  template <typename T1, typename T2, typename T3, typename T4, typename F0,
+            typename F1>
+  static Itree<T3, T4> case_(F0 &&f, F1 &&g, const Sum1<T1, T2, T4> &ab) {
     if (std::holds_alternative<typename Sum1<T1, T2, T4>::Inl1>(ab.v())) {
       const auto &[a0] = std::get<typename Sum1<T1, T2, T4>::Inl1>(ab.v());
-      return f(a0);
+      return f(std::type_identity<T4>{}, a0);
     } else {
       const auto &[a0] = std::get<typename Sum1<T1, T2, T4>::Inr1>(ab.v());
-      return g(a0);
+      return g(std::type_identity<T4>{}, a0);
     }
   }
 };
@@ -609,14 +608,13 @@ struct Handler_Mod {
 template <typename e, typename f>
 using Handler = crane::fn<Itree<f, crane::obj>(e)>;
 Itree<crane::obj, crane::obj>
-Case_sum1_Handler(const Handler<crane::obj, crane::obj> &x,
-                  const Handler<crane::obj, crane::obj> &x0, crane::obj x1);
+Case_sum1_Handler(Handler<crane::obj, crane::obj> x,
+                  Handler<crane::obj, crane::obj> x0, crane::obj x1);
 
 struct Interp {
   template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
-            typename T3>
-  static typename _tcI0::template M<T3> interp(const std::type_identity_t<
-      crane::fn<typename _tcI0::template M<crane::obj>(T1)>> &h0,
+            typename T3, typename F0>
+  static typename _tcI0::template M<T3> interp(F0 &&h0,
                                                const Itree<T1, T3> &x0_);
 };
 
@@ -713,10 +711,8 @@ struct ItreeCaseHandler {
   static inline const Itree<noE, Nat> out = Interp::template interp<
       MonadIter_itree<noE>, Monad_itree<noE>, Functor_itree<noE>,
       Sum1<AE, BE, crane::obj>, Nat>(
-      [](const auto &a0) -> Itree<noE,
-                                  crane::obj> {
-        return h<crane::obj>(crane_convert<Sum1<AE, BE, crane::obj>>(a0));
-      },
+      []<typename T>(std::type_identity<T>,
+                     Sum1<AE, BE, T> x0_) { return h<T>(std::move(x0_)); },
       prog);
   static std::optional<Nat> run(const Nat &fuel, const Itree<noE, Nat> &t);
   static inline const bool is_three = []() -> bool {
@@ -763,12 +759,12 @@ typename _tcI0::template M<T2> Basics::iter(F0 &&x, const T3 &x0) {
   return _tcI0::template iter<T2, T3>(x, x0);
 }
 
-template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3>
-typename _tcI0::template M<T3> Interp::interp(const std::type_identity_t<
-    crane::fn<typename _tcI0::template M<crane::obj>(T1)>> &h0,
+template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3,
+          typename F0>
+typename _tcI0::template M<T3> Interp::interp(F0 &&h0,
                                               const Itree<T1, T3> &x0_) {
   return _tcI0::template iter<T3, Itree<T1, T3>>(
-      [=, h0 = h0](const Itree<T1, T3> &t) -> typename _tcI0::template M<
+      [=](const Itree<T1, T3> &t) -> typename _tcI0::template M<
           Sum<Itree<T1, T3>, T3>> {
         auto &&_sv = t.observe();
         if (std::holds_alternative<typename ItreeF<T1, T3,
@@ -791,7 +787,7 @@ typename _tcI0::template M<T3> Interp::interp(const std::type_identity_t<
               [=, e0 = e0](const auto &x0) {
                 return Sum<Itree<T1, T3>, T3>::inl(e0(x0));
               },
-              h0(x));
+              h0(std::type_identity<crane::obj>{}, x));
         }
       },
       x0_);

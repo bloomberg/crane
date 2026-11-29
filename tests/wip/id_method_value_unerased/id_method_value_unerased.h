@@ -6,17 +6,12 @@
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
-#include <functional>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
 
 template <typename A> struct List;
-
-struct Datatypes {
-  static crane::obj id(crane::obj x);
-};
 
 template <typename A> struct List {
   // TYPES
@@ -137,12 +132,17 @@ public:
   }
 };
 
+struct Datatypes {
+  template <typename T1> static T1 id(T1 x);
+};
+
 struct IdMethodValueUnerased {
   static inline const uint64_t g =
-      crane::any_cast<uint64_t>(
-          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(Datatypes::id(
-              [](const List<uint64_t> &_x) { return _x.length(); }))(
-              crane::obj(List<uint64_t>::cons(
-                  UINT64_C(4),
-                  List<uint64_t>::cons(UINT64_C(5), List<uint64_t>::nil())))));
+      Datatypes::template id<crane::fn<uint64_t(List<uint64_t>)>>(
+          [](const List<uint64_t> &_x) { return _x.length(); })(
+          List<uint64_t>::cons(
+              UINT64_C(4),
+              List<uint64_t>::cons(UINT64_C(5), List<uint64_t>::nil())));
 };
+
+template <typename T1> T1 Datatypes::id(T1 x) { return x; }

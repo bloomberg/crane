@@ -1,11 +1,15 @@
 #include "let_bound_monad_family.h"
 
 Itree<crane::obj, crane::obj>
-Case_sum1_Handler(const Handler<crane::obj, crane::obj> &x,
-                  const Handler<crane::obj, crane::obj> &x0, crane::obj x1) {
+Case_sum1_Handler(Handler<crane::obj, crane::obj> x,
+                  Handler<crane::obj, crane::obj> x0, crane::obj x1) {
   return Handler_Mod::template case_<crane::obj, crane::obj, crane::obj,
                                      crane::obj>(
-      x, x0, crane::any_cast<Sum1<crane::obj, crane::obj, crane::obj>>(x1));
+      [=, x = std::move(x)]<typename T>(std::type_identity<T>,
+                                        const auto &x0_) { return x(x0_); },
+      [=, x0 = std::move(x0)]<typename T>(std::type_identity<T>,
+                                          const auto &x0_) { return x0(x0_); },
+      crane::any_cast<Sum1<crane::obj, crane::obj, crane::obj>>(x1));
 }
 
 Itree<LetBoundMonadFamily::BotE<crane::obj>, Nat>
@@ -13,22 +17,17 @@ LetBoundMonadFamily::gen(const Itree<
     Sum1<LetBoundMonadFamily::getE, LetBoundMonadFamily::outE, crane::obj>,
     Nat> &arg) {
   auto t =
-      Monad_itree<Sum1<LetBoundMonadFamily::getE, LetBoundMonadFamily::outE,
-                       crane::obj>>::template bind<Nat, Nat>(
-          arg, [](const Nat &x) {
-            return Monad_itree<Sum1<LetBoundMonadFamily::getE,
-                                    LetBoundMonadFamily::outE,
-                                    crane::obj>>::template ret<Nat>(Nat::s(x));
-          });
+      Monad_itree<crane::obj>::template bind<Nat, Nat>(arg, [](const Nat &x) {
+        return Monad_itree<crane::obj>::template ret<Nat>(Nat::s(x));
+      });
   return Interp::template interp<
       MonadIter_itree<LetBoundMonadFamily::BotE<crane::obj>>,
       Monad_itree<LetBoundMonadFamily::BotE<crane::obj>>,
       Functor_itree<LetBoundMonadFamily::BotE<crane::obj>>,
       LetBoundMonadFamily::TopE<crane::obj>, Nat>(
-      [](const auto &a0) -> Itree<LetBoundMonadFamily::BotE<crane::obj>,
-                                  crane::obj> {
-        return h<crane::obj>(
-            crane_convert<LetBoundMonadFamily::TopE<crane::obj>>(a0));
+      []<typename T>(std::type_identity<T>,
+                     LetBoundMonadFamily::TopE<T> x0_) {
+        return h<T>(std::move(x0_));
       },
       t);
 }

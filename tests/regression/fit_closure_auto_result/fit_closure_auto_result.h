@@ -5,7 +5,6 @@
 #include "obj.h"
 #include <atomic>
 #include <cstdint>
-#include <functional>
 #include <memory>
 #include <stdexcept>
 #include <type_traits>
@@ -13,10 +12,6 @@
 #include <variant>
 
 template <typename A> struct List;
-
-struct Datatypes {
-  static crane::obj id(crane::obj x);
-};
 
 template <typename A> struct List {
   // TYPES
@@ -99,6 +94,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+struct Datatypes {
+  template <typename T1> static T1 id(T1 x);
+};
+
 struct ListDef {
   template <typename T1>
   static T1 nth(uint64_t n, const List<T1> &l, T1 default0);
@@ -139,35 +138,31 @@ struct FitClosureAutoResult {
   }
 
   static inline const uint64_t via_hd_or =
-      crane::any_cast<uint64_t>(
-          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(
-              Datatypes::id(crane_erase_fn(hd_or<crane::fn<uint64_t(uint64_t)>>(
-                  [](uint64_t) { return UINT64_C(3); },
-                  List<crane::fn<uint64_t(uint64_t)>>::nil()))))(
-              crane::obj(UINT64_C(0))));
+      Datatypes::template id<crane::fn<uint64_t(uint64_t)>>(
+          hd_or<crane::fn<uint64_t(uint64_t)>>(
+              [](uint64_t) { return UINT64_C(3); },
+              List<crane::fn<uint64_t(uint64_t)>>::nil()))(UINT64_C(0));
   static inline const uint64_t via_twice =
-      crane::any_cast<uint64_t>(
-          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(
-              Datatypes::id(crane_erase_fn(twice<crane::fn<uint64_t(uint64_t)>>(
-                  [](crane::fn<uint64_t(uint64_t)>) {
-                    return [](uint64_t) { return UINT64_C(4); };
-                  },
-                  [](uint64_t) { return UINT64_C(0); }))))(
-              crane::obj(UINT64_C(0))));
+      Datatypes::template id<crane::fn<uint64_t(uint64_t)>>(
+          twice<crane::fn<uint64_t(uint64_t)>>(
+              [](crane::fn<uint64_t(uint64_t)>) {
+                return [](uint64_t) { return UINT64_C(4); };
+              },
+              [](uint64_t) { return UINT64_C(0); }))(UINT64_C(0));
   static inline const uint64_t via_nth_or =
-      crane::any_cast<pt>(crane::any_cast<crane::fn<crane::obj(crane::obj)>>(
-          Datatypes::id(crane_erase_fn(nth_or<crane::fn<pt(uint64_t)>>(
+      Datatypes::template id<crane::fn<pt(uint64_t)>>(
+          nth_or<crane::fn<pt(uint64_t)>>(
               List<crane::fn<pt(uint64_t)>>::nil(), UINT64_C(0),
-              [](uint64_t) { return pt{UINT64_C(5), true}; }))))(
-          crane::obj(UINT64_C(0))))
-          .px;
+              [](uint64_t) { return pt{UINT64_C(5), true}; }))(UINT64_C(0)).px;
   static inline const bool via_pick =
-      crane::any_cast<bool>(crane::any_cast<crane::fn<crane::obj(crane::obj)>>(
-          Datatypes::id(crane_erase_fn(pick<crane::fn<bool(uint64_t)>>(
+      Datatypes::template id<crane::fn<bool(uint64_t)>>(
+          pick<crane::fn<bool(uint64_t)>>(
               true,
               [](uint64_t) { return true; },
-              [](uint64_t) { return false; }))))(crane::obj(UINT64_C(0))));
+              [](uint64_t) { return false; }))(UINT64_C(0));
 };
+
+template <typename T1> T1 Datatypes::id(T1 x) { return x; }
 
 template <typename T1>
 T1 ListDef::nth(uint64_t n, const List<T1> &l, T1 default0) {

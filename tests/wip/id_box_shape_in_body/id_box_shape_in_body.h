@@ -6,7 +6,6 @@
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
-#include <functional>
 #include <memory>
 #include <stdexcept>
 #include <type_traits>
@@ -14,10 +13,6 @@
 #include <variant>
 
 template <typename A> struct List;
-
-struct Datatypes {
-  static crane::obj id(crane::obj x);
-};
 
 template <typename A> struct List {
   // TYPES
@@ -162,16 +157,19 @@ public:
   }
 };
 
+struct Datatypes {
+  template <typename T1> static T1 id(T1 x);
+};
+
 struct IdBoxShapeInBody {
   static inline const uint64_t f =
-      List<uint64_t>(crane::any_cast<List<crane::obj>>(crane::any_cast<
-          crane::fn<crane::obj(crane::obj)>>(
-          Datatypes::id(crane_erase_fn([](uint64_t) {
-            return List<crane::obj>::nil().template fold_right<List<uint64_t>>(
-                [](uint64_t, List<uint64_t> acc) { return acc; },
-                List<crane::obj>::nil());
-          })))(crane::obj(UINT64_C(0)))))
-          .template fold_left<uint64_t>(
+      Datatypes::template id<crane::fn<List<uint64_t>(uint64_t)>>([](uint64_t) {
+        return List<uint64_t>::nil().template fold_right<List<uint64_t>>(
+            [](uint64_t, List<uint64_t> acc) { return acc; },
+            List<uint64_t>::nil());
+      })(UINT64_C(0)).template fold_left<uint64_t>(
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
           UINT64_C(1));
 };
+
+template <typename T1> T1 Datatypes::id(T1 x) { return x; }

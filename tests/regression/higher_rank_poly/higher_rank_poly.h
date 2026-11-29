@@ -1,8 +1,6 @@
 #pragma once
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <utility>
@@ -70,8 +68,10 @@ public:
 /// Crane emits the two results without casting them back from std::any, and
 /// emits a bogus body for the identity lambda passed in.
 struct HigherRankPoly {
-  static std::pair<Nat, bool>
-  apply_id(const crane::fn<crane::obj(crane::obj)> &f);
+  template <typename F0> static std::pair<Nat, bool> apply_id(F0 &&f) {
+    return std::make_pair(f(Nat::s(Nat::o())), f(true));
+  }
+
   static inline const std::pair<Nat, bool> ex =
-      apply_id(crane_erase_fn<crane::obj>([](const auto &x) { return x; }));
+      apply_id([]<typename A>(A x) { return x; });
 };

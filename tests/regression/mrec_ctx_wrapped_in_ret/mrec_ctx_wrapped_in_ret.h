@@ -1,13 +1,13 @@
 #pragma once
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
 #include <memory>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -156,12 +156,10 @@ public:
 };
 
 struct Recursion {
-  template <typename T1, typename T3>
+  template <typename T1, typename T2, typename T3, typename F0>
   static std::shared_ptr<ITree<T3>>
-  interp_mrec(const std::type_identity_t<
-      crane::fn<std::shared_ptr<ITree<crane::obj>>(T1)>> &ctx0,
-              const std::shared_ptr<ITree<T3>> &x0_);
-  template <typename T1, typename T3, typename F0>
+  interp_mrec(F0 &&ctx0, const std::shared_ptr<ITree<T3>> &x0_);
+  template <typename T1, typename T2, typename T3, typename F0>
   static std::shared_ptr<ITree<T3>> mrec(F0 &&ctx0, crane::rebind_t<T1, T3> d);
 };
 
@@ -191,13 +189,11 @@ template <typename ptr> struct CountE {
 };
 
 template <Params _tcI0> std::shared_ptr<ITree<Nat>> run_mrec() {
-  return Recursion::template mrec<CountE<typename _tcI0::ptr>, Nat>(
-      []() {
-        return [](CountE<typename _tcI0::ptr> _x0) -> std::shared_ptr<
-            ITree<crane::obj>> {
-          return _x0.template ctx<_tcI0, crane::obj>(false);
-        };
-      }(),
+  return Recursion::template mrec<CountE<typename _tcI0::ptr>, crane::obj, Nat>(
+      []<typename T>(std::type_identity<T>,
+                     const CountE<typename _tcI0::ptr> &x0_) {
+        return x0_.template ctx<_tcI0, T>(false);
+      },
       CountE<typename _tcI0::ptr>::count(Nat::s(Nat::s(Nat::s(Nat::o()))),
                                          _tcI0::nullp()));
 }
@@ -210,13 +206,11 @@ struct natParams {
 
 static_assert(Params<natParams>);
 
-template <typename T1, typename T3>
+template <typename T1, typename T2, typename T3, typename F0>
 std::shared_ptr<ITree<T3>>
-Recursion::interp_mrec(const std::type_identity_t<
-    crane::fn<std::shared_ptr<ITree<crane::obj>>(T1)>> &ctx0,
-                       const std::shared_ptr<ITree<T3>> &x0_) {
+Recursion::interp_mrec(F0 &&ctx0, const std::shared_ptr<ITree<T3>> &x0_) {
   return itree_iter(
-      [=, ctx0 = ctx0](const std::shared_ptr<ITree<T3>> &t) -> std::shared_ptr<
+      [=](const std::shared_ptr<ITree<T3>> &t) -> std::shared_ptr<
           ITree<Sum<std::shared_ptr<ITree<T3>>, T3>>> {
         auto _cs = t->observe();
         if (std::holds_alternative<typename ITree<T3>::Ret>(_cs)) {
@@ -235,8 +229,9 @@ Recursion::interp_mrec(const std::type_identity_t<
                   e0.v())) {
             const auto &d =
                 std::get<typename std::decay_t<decltype(e0)>::Inl1>(e0.v()).a0;
-            return itree_ret(Sum<std::shared_ptr<ITree<T3>>, T3>::inl(
-                itree_bind(ctx0(d), std::move(k))));
+            return itree_ret(
+                Sum<std::shared_ptr<ITree<T3>>, T3>::inl(itree_bind(
+                    ctx0(std::type_identity<crane::obj>{}, d), std::move(k))));
           } else {
             const auto &e =
                 std::get<typename std::decay_t<decltype(e0)>::Inr1>(e0.v()).a0;
@@ -250,10 +245,11 @@ Recursion::interp_mrec(const std::type_identity_t<
       x0_);
 }
 
-template <typename T1, typename T3, typename F0>
+template <typename T1, typename T2, typename T3, typename F0>
 std::shared_ptr<ITree<T3>> Recursion::mrec(F0 &&ctx0,
                                            crane::rebind_t<T1, T3> d) {
-  return Recursion::template interp_mrec<T1, T3>(ctx0, ctx0(std::move(d)));
+  return Recursion::template interp_mrec<T1, T2, T3>(
+      ctx0, ctx0(std::type_identity<T3>{}, std::move(d)));
 } /// Takes a bool first; it is still made a member template of
 
 /// CountE, its receiver the event after the bool.

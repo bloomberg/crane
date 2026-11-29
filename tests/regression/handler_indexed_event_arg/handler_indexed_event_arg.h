@@ -152,12 +152,10 @@ run(F0 &&h, const MemM<T2> &m) {
 template <Params _tcI0, typename T1>
 Monads::template stateT<st, crane_carrier_tc_609e8855cd7ad294, T1>
 fused(const MemM<T1> &m) {
-  return run<void, T1>(
-      []() {
-        return []<typename T2>(MemM<T2> _x0) -> Monads::template stateT<
-            st, crane_carrier_tc_609e8855cd7ad294,
-            T2> { return base<_tcI0, void>(_x0); };
-      }(),
+  return run<MemM<crane::obj>, T1>(
+      []<typename T>(MemM<T> x0_) {
+        return base<_tcI0, MemM<crane::obj>, T>(std::move(x0_));
+      },
       m);
 }
 

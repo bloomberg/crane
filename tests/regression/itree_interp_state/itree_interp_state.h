@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -656,19 +657,16 @@ template <typename T1> struct MonadIter_itree {
 
 struct Interp {
   template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
-            typename T3>
-  static typename _tcI0::template M<T3> interp(const std::type_identity_t<
-      crane::fn<typename _tcI0::template M<crane::obj>(T1)>> &h0,
+            typename T3, typename F0>
+  static typename _tcI0::template M<T3> interp(F0 &&h0,
                                                const Itree<T1, T3> &x0_);
 };
 
 struct State {
   template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
-            typename T3, typename T4>
-  static Monads::template stateT<T3, _tcI0::template M, T4> interp_state(
-      std::type_identity_t<crane::fn<
-          Monads::template stateT<T3, _tcI0::template M, crane::obj>(T1)>> h0,
-      Itree<T1, T4> x);
+            typename T3, typename T4, typename F0>
+  static Monads::template stateT<T3, _tcI0::template M, T4>
+  interp_state(F0 &&h0, Itree<T1, T4> x);
 };
 
 struct ItreeInterpState {
@@ -726,9 +724,7 @@ struct ItreeInterpState {
   static inline const Itree<noE, std::pair<Nat, Nat>> out =
       State::template interp_state<MonadIter_itree<noE>, Monad_itree<noE>,
                                    Functor_itree<noE>, GetE, Nat, Nat>(
-          [](const GetE &a0) -> Monads::template stateT<
-              Nat, crane_carrier_tc_73ef07e9f18b86f9,
-              crane::obj> { return h<crane::obj>(crane_convert<GetE>(a0)); },
+          []<typename T>(std::type_identity<T>, GetE x0_) { return h<T>(x0_); },
           prog)(Nat::s(Nat::o()));
   static std::optional<std::pair<Nat, Nat>>
   run(const Nat &fuel, const Itree<noE, std::pair<Nat, Nat>> &t);
@@ -797,12 +793,12 @@ Subevent::subevent(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h0,
       crane::obj(), crane::obj(), std::move(h0))(std::move(x)));
 }
 
-template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3>
-typename _tcI0::template M<T3> Interp::interp(const std::type_identity_t<
-    crane::fn<typename _tcI0::template M<crane::obj>(T1)>> &h0,
+template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3,
+          typename F0>
+typename _tcI0::template M<T3> Interp::interp(F0 &&h0,
                                               const Itree<T1, T3> &x0_) {
   return _tcI0::template iter<T3, Itree<T1, T3>>(
-      [=, h0 = h0](const Itree<T1, T3> &t) -> typename _tcI0::template M<
+      [=](const Itree<T1, T3> &t) -> typename _tcI0::template M<
           Sum<Itree<T1, T3>, T3>> {
         auto &&_sv = t.observe();
         if (std::holds_alternative<typename ItreeF<T1, T3,
@@ -825,19 +821,17 @@ typename _tcI0::template M<T3> Interp::interp(const std::type_identity_t<
               [=, e0 = e0](const auto &x0) {
                 return Sum<Itree<T1, T3>, T3>::inl(e0(x0));
               },
-              h0(x));
+              h0(std::type_identity<crane::obj>{}, x));
         }
       },
       x0_);
 }
 
 template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3,
-          typename T4>
-Monads::template stateT<T3, _tcI0::template M, T4> State::interp_state(
-    std::type_identity_t<crane::fn<
-        Monads::template stateT<T3, _tcI0::template M, crane::obj>(T1)>> h0,
-    Itree<T1, T4> x) {
-  return [=, h0 = std::move(h0)](const T3 &x0) {
+          typename T4, typename F0>
+Monads::template stateT<T3, _tcI0::template M, T4>
+State::interp_state(F0 &&h0, Itree<T1, T4> x) {
+  return [=](const T3 &x0) {
     return crane_any_cast<typename _tcI0::template M<std::pair<T3, T4>>>(
         Interp::template interp<MonadIter_stateT0<_tcI1, _tcI0, T3>,
                                 Monads::template Monad_stateT<_tcI1, T3>,

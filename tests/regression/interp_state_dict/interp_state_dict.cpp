@@ -1,10 +1,6 @@
 #include "interp_state_dict.h"
 
-template <typename CraneTcArg>
-using crane_carrier_tc_6f2a644abca70cfd =
-    Itree<crane::obj,
-          CraneTcArg>; /// A counter interpreted through coq-itree's interp_state.
-
+/// A counter interpreted through coq-itree's interp_state.
 ///
 /// Fixed: the call wrote State::interp_state<MonadIter_itree,
 /// Monad_itree, ...>, and clang rejected the bare MonadIter_itree for
@@ -62,11 +58,8 @@ InterpStateDict::run(uint64_t n) {
   return State::template interp_state<
       MonadIter_itree<crane::obj>, Monad_itree<crane::obj>,
       Functor_itree<crane::obj>, InterpStateDict::Cnt, uint64_t, uint64_t>(
-      [](const InterpStateDict::Cnt &a0) -> Monads::template stateT<
-          uint64_t, crane_carrier_tc_6f2a644abca70cfd,
-          crane::obj> {
-        return handle<crane::obj>(crane_convert<InterpStateDict::Cnt>(a0));
-      },
+      []<typename T>(std::type_identity<T>,
+                     InterpStateDict::Cnt x0_) { return handle<T>(x0_); },
       prog(n))(UINT64_C(0));
 }
 

@@ -1,14 +1,12 @@
 #pragma once
 
-#include "crane_fn.h"
 #include "fn.h"
-#include "obj.h"
 #include <cstdint>
 #include <type_traits>
 #include <utility>
 
 struct Datatypes {
-  static crane::obj id(crane::obj x);
+  template <typename T1> static T1 id(T1 x);
 };
 
 struct RegroupedRecoveryExponential {
@@ -21,3 +19,5 @@ struct RegroupedRecoveryExponential {
 
   static uint64_t lvl(uint64_t d);
 };
+
+template <typename T1> T1 Datatypes::id(T1 x) { return x; }

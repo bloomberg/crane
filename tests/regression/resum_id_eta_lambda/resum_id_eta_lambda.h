@@ -411,11 +411,11 @@ struct Function {
                              const IFun<crane::obj, crane::obj> &f2,
                              crane::obj e);
   template <typename T1, typename T2, typename T4, typename F0, typename F1>
-  static std::invoke_result_t<F0 &, crane::rebind_t<T1, T4> &>
+  static std::invoke_result_t<F0 &, std::type_identity<T4>,
+                              crane::rebind_t<T1, T4> &>
   case_sum1(F0 &&f, F1 &&g, const Sum1<T1, T2, T4> &ab);
-  static crane::obj Case_sum1(const IFun<crane::obj, crane::obj> &x,
-                              const IFun<crane::obj, crane::obj> &x0,
-                              crane::obj x1);
+  static crane::obj Case_sum1(IFun<crane::obj, crane::obj> x,
+                              IFun<crane::obj, crane::obj> x0, crane::obj x1);
   static crane::obj Inl_sum1(crane::obj x);
   static crane::obj Inr_sum1(crane::obj x);
 };
@@ -814,14 +814,14 @@ CategoryOps::ReSum_inr(F0 &&bif, const std::type_identity_t<Cat<T1, T2>> &h0,
 }
 
 template <typename T1, typename T2, typename T4, typename F0, typename F1>
-std::invoke_result_t<F0 &, crane::rebind_t<T1, T4> &>
+std::invoke_result_t<F0 &, std::type_identity<T4>, crane::rebind_t<T1, T4> &>
 Function::case_sum1(F0 &&f, F1 &&g, const Sum1<T1, T2, T4> &ab) {
   if (std::holds_alternative<typename Sum1<T1, T2, T4>::Inl1>(ab.v())) {
     const auto &[a0] = std::get<typename Sum1<T1, T2, T4>::Inl1>(ab.v());
-    return f(a0);
+    return f(std::type_identity<T4>{}, a0);
   } else {
     const auto &[a0] = std::get<typename Sum1<T1, T2, T4>::Inr1>(ab.v());
-    return g(a0);
+    return g(std::type_identity<T4>{}, a0);
   }
 }
 

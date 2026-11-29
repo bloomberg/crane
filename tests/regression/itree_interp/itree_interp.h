@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -547,9 +548,8 @@ template <typename T1> struct MonadIter_itree {
 
 struct Interp {
   template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
-            typename T3>
-  static typename _tcI0::template M<T3> interp(const std::type_identity_t<
-      crane::fn<typename _tcI0::template M<crane::obj>(T1)>> &h0,
+            typename T3, typename F0>
+  static typename _tcI0::template M<T3> interp(F0 &&h0,
                                                const Itree<T1, T3> &x0_);
 };
 
@@ -600,10 +600,7 @@ struct ItreeInterp {
 
   static inline const Itree<noE, Nat> run_it = Interp::template interp<
       MonadIter_itree<noE>, Monad_itree<noE>, Functor_itree<noE>, GetE, Nat>(
-      [](const GetE &a0) -> Itree<noE,
-                                  crane::obj> {
-        return h<crane::obj>(crane_convert<GetE>(a0));
-      },
+      []<typename T>(std::type_identity<T>, GetE x0_) { return h<T>(x0_); },
       prog);
   static std::optional<Nat> run(const Nat &fuel, const Itree<noE, Nat> &t);
   static inline const bool is_four = []() -> bool {
@@ -669,12 +666,12 @@ Subevent::subevent(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h0,
       crane::obj(), crane::obj(), std::move(h0))(std::move(x)));
 }
 
-template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3>
-typename _tcI0::template M<T3> Interp::interp(const std::type_identity_t<
-    crane::fn<typename _tcI0::template M<crane::obj>(T1)>> &h0,
+template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3,
+          typename F0>
+typename _tcI0::template M<T3> Interp::interp(F0 &&h0,
                                               const Itree<T1, T3> &x0_) {
   return _tcI0::template iter<T3, Itree<T1, T3>>(
-      [=, h0 = h0](const Itree<T1, T3> &t) -> typename _tcI0::template M<
+      [=](const Itree<T1, T3> &t) -> typename _tcI0::template M<
           Sum<Itree<T1, T3>, T3>> {
         auto &&_sv = t.observe();
         if (std::holds_alternative<typename ItreeF<T1, T3,
@@ -697,7 +694,7 @@ typename _tcI0::template M<T3> Interp::interp(const std::type_identity_t<
               [=, e0 = e0](const auto &x0) {
                 return Sum<Itree<T1, T3>, T3>::inl(e0(x0));
               },
-              h0(x));
+              h0(std::type_identity<crane::obj>{}, x));
         }
       },
       x0_);

@@ -6,11 +6,8 @@
 /// runs here.
 Itree<crane::obj, uint64_t> MrecFact::fact(uint64_t n) {
   return Recursion::template mrec<MrecFact::call, crane::obj, uint64_t>(
-      [](const MrecFact::call &a0) -> Itree<
-          Sum1<MrecFact::call, crane::obj, crane::obj>,
-          crane::obj> {
-        return body<crane::obj>(crane_convert<MrecFact::call>(a0));
-      },
+      []<typename T>(std::type_identity<T>,
+                     const MrecFact::call &x0_) { return body<T>(x0_); },
       call::fact(n));
 }
 

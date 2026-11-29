@@ -19,9 +19,5 @@ FnValueProjections::somes(const List<uint64_t> &l) {
 }
 
 List<uint64_t> FnValueProjections::ids(const List<uint64_t> &l) {
-  return l.template map<uint64_t>([](uint64_t _ue0) {
-    return crane::any_cast<uint64_t>(Datatypes::id(crane::obj(_ue0)));
-  });
+  return l.template map<uint64_t>(Datatypes::template id<uint64_t>);
 }
-
-crane::obj Datatypes::id(crane::obj x) { return x; }

@@ -52,6 +52,4 @@ CompareSpecT CompareSpec2Type(Comparison c) {
     std::unreachable();
   }
 }
-
-crane::obj id(crane::obj x) { return x; }
 } // namespace Datatypes

@@ -559,5 +559,6 @@ CompSpecT<T1> CompSpec2Type(const T1 &, const T1 &, Comparison x0_) {
 }
 
 using ID = crane::fn<crane::obj(crane::obj)>;
-crane::obj id(crane::obj x);
+
+template <typename T1> T1 id(T1 x) { return x; }
 } // namespace Datatypes

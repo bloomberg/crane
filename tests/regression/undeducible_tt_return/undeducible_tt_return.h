@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -148,7 +149,8 @@ public:
 
 struct Handler {
   template <typename T1, typename T2, typename T4, typename F0, typename F1>
-  static std::invoke_result_t<F0 &, crane::rebind_t<T1, T4> &>
+  static std::invoke_result_t<F0 &, std::type_identity<T4>,
+                              crane::rebind_t<T1, T4> &>
   case_(F0 &&f, F1 &&g, const Sum1<T1, T2, T4> &ab);
 };
 
@@ -197,13 +199,13 @@ template <typename X> struct ReqB {
 };
 
 template <typename T1, typename T2, typename T4, typename F0, typename F1>
-std::invoke_result_t<F0 &, crane::rebind_t<T1, T4> &>
+std::invoke_result_t<F0 &, std::type_identity<T4>, crane::rebind_t<T1, T4> &>
 Handler::case_(F0 &&f, F1 &&g, const Sum1<T1, T2, T4> &ab) {
   if (std::holds_alternative<typename Sum1<T1, T2, T4>::Inl1>(ab.v())) {
     const auto &[e0] = std::get<typename Sum1<T1, T2, T4>::Inl1>(ab.v());
-    return f(e0);
+    return f(std::type_identity<T4>{}, e0);
   } else {
     const auto &[f0] = std::get<typename Sum1<T1, T2, T4>::Inr1>(ab.v());
-    return g(f0);
+    return g(std::type_identity<T4>{}, f0);
   }
 }

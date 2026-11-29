@@ -1,16 +1,18 @@
 #pragma once
 
-#include "obj.h"
 #include <cstdint>
 #include <memory>
 #include <optional>
 
 struct Datatypes {
-  static crane::obj id(crane::obj x);
+  template <typename T1> static T1 id(T1 x);
 };
 
 struct IdMappedOptionShape {
   static uint64_t fo(std::optional<uint64_t> o);
-  static inline const uint64_t m = fo(crane::any_cast<std::optional<uint64_t>>(
-      Datatypes::id(std::make_optional<crane::obj>(crane::obj(UINT64_C(4))))));
+  static inline const uint64_t m =
+      fo(Datatypes::template id<std::optional<uint64_t>>(
+          std::make_optional<uint64_t>(UINT64_C(4))));
 };
+
+template <typename T1> T1 Datatypes::id(T1 x) { return x; }

@@ -8,17 +8,12 @@
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
-#include <functional>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
 
 template <typename A> struct List;
-
-struct Datatypes {
-  static crane::obj id(crane::obj x);
-};
 
 template <typename A> struct List {
   // TYPES
@@ -139,6 +134,10 @@ public:
   }
 };
 
+struct Datatypes {
+  template <typename T1> static T1 id(T1 x);
+};
+
 struct IdFnResultUnboxed {
   struct pt {
     uint64_t px;
@@ -188,49 +187,36 @@ struct IdFnResultUnboxed {
 
   static stream sconst(uint64_t n);
   static inline const List<uint64_t> as_value =
-      List<uint64_t>(crane::any_cast<List<crane::obj>>(
-          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(
-              Datatypes::id(crane_erase_fn([](uint64_t) {
-                return List<crane::obj>::cons(UINT64_C(1),
-                                              List<crane::obj>::nil());
-              })))(crane::obj(UINT64_C(0)))));
+      Datatypes::template id<crane::fn<List<uint64_t>(uint64_t)>>([](uint64_t) {
+        return List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil());
+      })(UINT64_C(0));
   static uint64_t len(const List<uint64_t> &x0_);
-  static inline const uint64_t as_argument =
-      len(List<uint64_t>(crane::any_cast<List<crane::obj>>(
-          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(
-              Datatypes::id(
-                  crane_erase_fn([](uint64_t) {
-                    return List<crane::obj>::cons(
-                        UINT64_C(1), List<crane::obj>::cons(
-                                         UINT64_C(2), List<crane::obj>::nil()));
-                  })))(crane::obj(UINT64_C(0))))));
+  static inline const uint64_t as_argument = len(
+      Datatypes::template id<crane::fn<List<uint64_t>(uint64_t)>>([](uint64_t) {
+        return List<uint64_t>::cons(
+            UINT64_C(1),
+            List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()));
+      })(UINT64_C(0)));
   static inline const uint64_t as_receiver =
-      List<uint64_t>(crane::any_cast<List<crane::obj>>(
-          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(
-              Datatypes::id(crane_erase_fn([](uint64_t) {
-                return List<crane::obj>::cons(
-                    UINT64_C(3),
-                    List<crane::obj>::cons(
-                        UINT64_C(4), List<crane::obj>::cons(
-                                         UINT64_C(5),
-                                         List<crane::obj>::nil())));
-              })))(crane::obj(UINT64_C(0)))))
-          .length();
-  static inline const uint64_t as_number = crane::any_cast<uint64_t>(
-      crane::any_cast<crane::fn<crane::obj(crane::obj)>>(Datatypes::id(
-          crane_erase_fn([](uint64_t x) { return x + UINT64_C(1); })))(
-          crane::obj(UINT64_C(4))));
+      Datatypes::template id<crane::fn<List<uint64_t>(uint64_t)>>([](uint64_t) {
+        return List<uint64_t>::cons(
+            UINT64_C(3),
+            List<uint64_t>::cons(
+                UINT64_C(4),
+                List<uint64_t>::cons(UINT64_C(5), List<uint64_t>::nil())));
+      })(UINT64_C(0)).length();
+  static inline const uint64_t as_number =
+      Datatypes::template id<crane::fn<uint64_t(uint64_t)>>(
+          [](uint64_t x) { return x + UINT64_C(1); })(UINT64_C(4));
   static List<uint64_t> dup(uint64_t n);
   static inline const uint64_t dup_len = dup(UINT64_C(3)).length();
   static inline const uint64_t matched_nil = []() {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
-    static const auto id_1 = crane::immortal(Datatypes::id(
-        crane_erase_fn([](uint64_t) { return List<crane::obj>::nil(); })));
-    auto &&_sv =
-        List<uint64_t>(crane::any_cast<List<crane::obj>>(
-            crane::any_cast<crane::fn<crane::obj(crane::obj)>>(id_1)(
-                crane::obj(UINT64_C(0)))));
+    static const auto id_1 = crane::immortal(
+        Datatypes::template id<crane::fn<List<uint64_t>(uint64_t)>>(
+            [](uint64_t) { return List<uint64_t>::nil(); }));
+    auto &&_sv = id_1(UINT64_C(0));
     if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv.v())) {
       return UINT64_C(7);
     } else {
@@ -243,39 +229,33 @@ struct IdFnResultUnboxed {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
     static const auto id_1 =
-        crane::immortal(Datatypes::id(
-            crane_erase_fn([](bool) { return sconst(UINT64_C(9)); })));
-    auto &&_sv = crane::any_cast<stream>(
-        crane::any_cast<crane::fn<crane::obj(crane::obj)>>(id_1)(
-            crane::obj(true)));
+        crane::immortal(Datatypes::template id<crane::fn<stream(bool)>>(
+            [](bool) { return sconst(UINT64_C(9)); }));
+    auto &&_sv = id_1(true);
     const auto &[a0, _] = std::get<typename stream::SCons>(_sv.v());
     return a0;
   }();
   static inline const uint64_t pair_sum = []() -> uint64_t {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
-    static const auto id_1 =
-        crane::immortal(Datatypes::id(crane_erase_fn([](uint64_t k) {
-          return std::make_pair(crane::obj(k), crane::obj(UINT64_C(2)));
-        })));
-    auto [a, b] = crane_any_cast<std::pair<uint64_t, uint64_t>>(
-        crane::any_cast<crane::fn<crane::obj(crane::obj)>>(id_1)(
-            crane::obj(UINT64_C(5))));
+    static const auto id_1 = crane::immortal(Datatypes::template id<
+        crane::fn<std::pair<uint64_t, uint64_t>(uint64_t)>>(
+        [](uint64_t k) { return std::make_pair(k, UINT64_C(2)); }));
+    auto [a, b] = id_1(UINT64_C(5));
     return a + b;
   }();
   static inline const uint64_t pair_list_sum = []() {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
     static const auto id_1 =
-        crane::immortal(Datatypes::id(crane_erase_fn([](uint64_t k) {
-          return List<crane::obj>::cons(
-              std::make_pair(crane::obj(k), crane::obj(UINT64_C(3))),
-              List<crane::obj>::nil());
-        })));
-    auto &&_sv = List<std::pair<uint64_t, uint64_t>>(
-        crane::any_cast<List<crane::obj>>(
-            crane::any_cast<crane::fn<crane::obj(crane::obj)>>(id_1)(
-                crane::obj(UINT64_C(5)))));
+        crane::immortal(Datatypes::template id<
+            crane::fn<List<std::pair<uint64_t, uint64_t>>(uint64_t)>>(
+            [](uint64_t k) {
+              return List<std::pair<uint64_t, uint64_t>>::cons(
+                  std::make_pair(k, UINT64_C(3)),
+                  List<std::pair<uint64_t, uint64_t>>::nil());
+            }));
+    auto &&_sv = id_1(UINT64_C(5));
     if (std::holds_alternative<
             typename List<std::pair<uint64_t, uint64_t>>::Nil>(_sv.v())) {
       return UINT64_C(0);
@@ -298,12 +278,10 @@ struct IdFnResultUnboxed {
   static inline const uint64_t record_of_if = []() -> pt {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
-    static const auto id_1 =
-        crane::immortal(Datatypes::id(crane_erase_fn([](pt y) { return y; })));
+    static const auto id_1 = crane::immortal(
+        Datatypes::template id<crane::fn<pt(pt)>>([](pt y) { return y; }));
     if (pick<bool>(true, true, true)) {
-      return crane::any_cast<pt>(
-          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(id_1)(
-              crane::obj(pt{UINT64_C(3), true})));
+      return id_1(pt{UINT64_C(3), true});
     } else {
       return pt{UINT64_C(0), true};
     }
@@ -321,26 +299,22 @@ struct IdFnResultUnboxed {
   static inline const uint64_t excess_argument =
       hd_or<crane::fn<uint64_t(uint64_t)>>(
           [](uint64_t k) { return k + UINT64_C(7); },
-          List<crane::fn<uint64_t(uint64_t)>>::nil())(crane::any_cast<uint64_t>(
-          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(Datatypes::id(
-              crane_erase_fn([](uint64_t k) { return k * UINT64_C(2); })))(
-              crane::obj(UINT64_C(5)))));
+          List<crane::fn<uint64_t(uint64_t)>>::nil())(
+          Datatypes::template id<crane::fn<uint64_t(uint64_t)>>(
+              [](uint64_t k) { return k * UINT64_C(2); })(UINT64_C(5)));
   static inline const uint64_t local_callee_argument = []() {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
-    static const auto id_1 = crane::immortal(Datatypes::id(
-        crane_erase_fn([](uint64_t l) { return l * UINT64_C(2); })));
+    static const auto id_1 =
+        crane::immortal(Datatypes::template id<crane::fn<uint64_t(uint64_t)>>(
+            [](uint64_t l) { return l * UINT64_C(2); }));
     crane::fn<uint64_t(uint64_t)> cf =
         [](uint64_t k) { return k + UINT64_C(1); };
-    return cf(UINT64_C(0)) +
-           cf(crane::any_cast<uint64_t>(
-               crane::any_cast<crane::fn<crane::obj(crane::obj)>>(id_1)(
-                   crane::obj(UINT64_C(4)))));
+    return cf(UINT64_C(0)) + cf(id_1(UINT64_C(4)));
   }();
   static inline const uint64_t record_field =
-      crane::any_cast<pt>(
-          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(Datatypes::id(
-              crane_erase_fn([](uint64_t k) { return pt{k, true}; })))(
-              crane::obj(UINT64_C(6))))
-          .px;
+      Datatypes::template id<crane::fn<pt(uint64_t)>>(
+          [](uint64_t k) { return pt{k, true}; })(UINT64_C(6)).px;
 };
+
+template <typename T1> T1 Datatypes::id(T1 x) { return x; }

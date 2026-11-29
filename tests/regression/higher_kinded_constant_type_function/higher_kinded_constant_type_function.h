@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -132,16 +133,17 @@ public:
 };
 
 struct HigherKindedConstantTypeFunction {
-  template <template <typename> class T1>
-  static T1<uint64_t> appT(T1<crane::obj> f) {
-    return f;
+  template <template <typename> class T1, typename F0>
+  static T1<uint64_t> appT(F0 &&f) {
+    return f(std::type_identity<uint64_t>{});
   }
 
   static inline const List<uint64_t> z =
-      appT<crane::constant_tc<List<uint64_t>>::template c>([]() {
-        return List<uint64_t>::cons(
-            UINT64_C(1),
-            List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()));
-      }());
+      appT<crane::constant_tc<List<uint64_t>>::template c>(
+          []<typename T>(std::type_identity<T>) {
+            return List<uint64_t>::cons(
+                UINT64_C(1),
+                List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()));
+          });
   static inline const uint64_t result = z.length();
 };

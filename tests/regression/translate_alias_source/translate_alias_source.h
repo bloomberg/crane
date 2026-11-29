@@ -6,6 +6,7 @@
 #include "obj.h"
 #include <cstdint>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -243,15 +244,13 @@ public:
 };
 
 struct Interp {
-  template <typename T1, typename T2, typename T3>
+  template <typename T1, typename T2, typename T3, typename F0>
   static Itree<T2, T3>
-  translateF(const std::type_identity_t<crane::fn<T2(T1)>> &h,
+  translateF(F0 &&h,
              std::type_identity_t<crane::fn<Itree<T2, T3>(Itree<T1, T3>)>> rec,
              const ItreeF<T1, T3, Itree<T1, T3>> &t);
-  template <typename T1, typename T2, typename T3>
-  static Itree<T2, T3>
-  translate(const std::type_identity_t<crane::fn<T2(T1)>> &h,
-            const Itree<T1, T3> &t);
+  template <typename T1, typename T2, typename T3, typename F0>
+  static Itree<T2, T3> translate(F0 &&h, const Itree<T1, T3> &t);
 };
 
 struct TranslateAliasSource {
@@ -265,10 +264,10 @@ struct TranslateAliasSource {
 
   template <typename T1>
   static DstTop<T1> lift(const Itree<Sum1<AE, BE, crane::obj>, T1> &x) {
-    return Interp::template translate<Sum1<AE, BE, crane::obj>,
-                                      DstE<crane::obj>, T1>(
-        [](crane::obj x0) {
-          return Sum1<crane::obj, crane::obj, crane::obj>::inr1(std::move(x0));
+    return Interp::template translate<SrcE<crane::obj>, DstE<crane::obj>, T1>(
+        []<typename X>(std::type_identity<X>,
+                       const SrcE<X> &x0) {
+          return Sum1<CE, SrcE<crane::obj>, X>::inr1(x0);
         },
         x);
   }
@@ -300,10 +299,9 @@ struct TranslateAliasSource {
   static inline const uint64_t result = run(UINT64_C(10), lift<uint64_t>(prog));
 };
 
-template <typename T1, typename T2, typename T3>
+template <typename T1, typename T2, typename T3, typename F0>
 Itree<T2, T3> Interp::translateF(
-    const std::type_identity_t<crane::fn<T2(T1)>> &h,
-    std::type_identity_t<crane::fn<Itree<T2, T3>(Itree<T1, T3>)>> rec,
+    F0 &&h, std::type_identity_t<crane::fn<Itree<T2, T3>(Itree<T1, T3>)>> rec,
     const ItreeF<T1, T3, Itree<T1, T3>> &t) {
   if (std::holds_alternative<typename ItreeF<T1, T3, Itree<T1, T3>>::RetF>(
           t.v())) {
@@ -324,23 +322,22 @@ Itree<T2, T3> Interp::translateF(
     const auto &[x, e0] =
         std::get<typename ItreeF<T1, T3, Itree<T1, T3>>::VisF>(t.v());
     return Itree<T2, T3>::lazy_(
-        [=, e0 = e0, h = h, x = x,
-         rec = std::move(rec)]() mutable -> typename Itree<T2, T3>::Go {
-          return {
-              ItreeF<T2, T3, Itree<T2, T3>>::visf(
-                  h(x),
-                  crane::fn<Itree<T2, T3>(crane::obj)>(
-                      [=, rec = std::move(rec)](const crane::obj &x0) -> Itree<
-                          T2, T3> { return rec(crane_call_erased(e0, x0)); }))};
+        [=, e0 = e0, x = x, rec = std::move(rec)]() mutable -> typename Itree<
+            T2, T3>::Go {
+          return {ItreeF<T2, T3, Itree<T2, T3>>::visf(
+              h(std::type_identity<crane::obj>{}, x),
+              crane::fn<Itree<T2, T3>(crane::obj)>(
+                  [=, rec = std::move(rec)](const crane::obj &x0) -> Itree<T2,
+                                                                           T3> {
+                    return rec(crane_call_erased(e0, x0));
+                  }))};
         });
   }
 }
 
-template <typename T1, typename T2, typename T3>
-Itree<T2, T3>
-Interp::translate(const std::type_identity_t<crane::fn<T2(T1)>> &h,
-                  const Itree<T1, T3> &t) {
-  return Itree<T2, T3>::lazy_([=, h = h]() mutable -> Itree<T2, T3> {
+template <typename T1, typename T2, typename T3, typename F0>
+Itree<T2, T3> Interp::translate(F0 &&h, const Itree<T1, T3> &t) {
+  return Itree<T2, T3>::lazy_([=]() mutable -> Itree<T2, T3> {
     return Interp::template translateF<T1, T2, T3>(
         h,
         [=](Itree<T1, T3> _x0) -> Itree<T2,

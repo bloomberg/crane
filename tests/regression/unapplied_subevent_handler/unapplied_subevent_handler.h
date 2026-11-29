@@ -480,15 +480,10 @@ struct UnappliedSubeventHandler {
   template <typename CraneTcArg>
   using crane_carrier_tc_e4b67e60f94a9e42 = Itree<BotE<crane::obj>, CraneTcArg>;
 
-  template <typename T1>
+  template <typename T1, typename F0>
   static Monads::template stateT<Nat, crane_carrier_tc_e4b67e60f94a9e42, T1>
-  on_mem(
-      crane::fn<Monads::template stateT<Nat, crane_carrier_tc_e4b67e60f94a9e42,
-                                        crane::obj>(MemE)> h,
-      MemE x) {
-    return [=, h = std::move(h)](const Nat &x0) {
-      return crane::apply2(h, x, x0);
-    };
+  on_mem(F0 &&h, MemE x) {
+    return [=](const Nat &x0) { return h(std::type_identity<T1>{}, x)(x0); };
   }
 
   template <typename T1>
@@ -523,13 +518,10 @@ struct UnappliedSubeventHandler {
                 },
                 crane::obj())));
     return on_mem<T1>(
-        [=]() {
-          return [=](MemE _x0) -> Monads::template stateT<
-              Nat, crane_carrier_tc_e4b67e60f94a9e42,
-              crane::obj> {
-            return memM_interp<BotE<crane::obj>, crane::obj>(resum_inl, _x0);
-          };
-        }(),
+        [=]<typename T>(std::type_identity<T>,
+                        MemE x0_) {
+          return memM_interp<BotE<crane::obj>, T>(resum_inl, x0_);
+        },
         e);
   }
 

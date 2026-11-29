@@ -2,13 +2,13 @@
 
 #include "crane_fn.h"
 #include "fn.h"
-#include "obj.h"
 #include "shared_block.h"
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
 #include <memory>
 #include <optional>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -125,7 +125,7 @@ handle_local_debug(LocalE) {
 template <typename T1, typename T2, typename F0>
 Monads::template stateT<lenv, crane_carrier_tc_609e8855cd7ad294, T2>
 handle_local_stack(F0 &&h, LocalE e) {
-  return h(e);
+  return h(std::type_identity<T2>{}, e);
 }
 
 template <typename T1, typename T2>
@@ -146,13 +146,10 @@ template <Params _tcI0, typename T1>
 Monads::template stateT<Big, crane_carrier_tc_609e8855cd7ad294, T1>
 fused_local(LocalE e) {
   return on_ls<LocalE, T1>(handle_local_stack<LocalE, T1>(
-      []() {
-        return [](LocalE _x0) -> Monads::template stateT<
-            lenv, crane_carrier_tc_609e8855cd7ad294,
-            crane::obj> {
-          return handle_local_debug<_tcI0, LocalE, crane::obj>(_x0);
-        };
-      }(),
+      []<typename T>(std::type_identity<T>,
+                     LocalE x0_) {
+        return handle_local_debug<_tcI0, LocalE, T>(x0_);
+      },
       e));
 }
 

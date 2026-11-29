@@ -6,17 +6,12 @@
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
-#include <functional>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
 
 template <typename A> struct List;
-
-struct Datatypes {
-  static crane::obj id(crane::obj x);
-};
 
 template <typename A> struct List {
   // TYPES
@@ -137,6 +132,10 @@ public:
   }
 };
 
+struct Datatypes {
+  template <typename T1> static T1 id(T1 x);
+};
+
 struct ListDef {
   template <typename T1>
   static T1 nth(uint64_t n, const List<T1> &l, T1 default0);
@@ -148,20 +147,19 @@ struct IdPolyHelperElementsErased {
   }
 
   static inline const uint64_t c =
-      List<uint64_t>(crane::any_cast<List<crane::obj>>(
-          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(Datatypes::id(
-              crane_erase_fn(nth_or<crane::fn<List<uint64_t>(uint64_t)>>(
-                  List<crane::fn<List<uint64_t>(uint64_t)>>::cons(
-                      crane_erase_fn([](const crane::obj &) {
-                        return List<crane::obj>::cons(UINT64_C(7),
-                                                      List<crane::obj>::nil());
-                      }),
-                      List<crane::obj>::nil()),
-                  UINT64_C(0),
-                  [](uint64_t) { return List<uint64_t>::nil(); }))))(
-              crane::obj(UINT64_C(0)))))
-          .length();
+      Datatypes::template id<crane::fn<List<uint64_t>(uint64_t)>>(
+          nth_or<crane::fn<List<uint64_t>(uint64_t)>>(
+              List<crane::fn<List<uint64_t>(uint64_t)>>::cons(
+                  [](uint64_t) {
+                    return List<uint64_t>::cons(UINT64_C(7),
+                                                List<uint64_t>::nil());
+                  },
+                  List<crane::fn<List<uint64_t>(uint64_t)>>::nil()),
+              UINT64_C(0),
+              [](uint64_t) { return List<uint64_t>::nil(); }))(UINT64_C(0)).length();
 };
+
+template <typename T1> T1 Datatypes::id(T1 x) { return x; }
 
 template <typename T1>
 T1 ListDef::nth(uint64_t n, const List<T1> &l, T1 default0) {

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -10,10 +9,6 @@
 #include <variant>
 
 struct Nat;
-
-struct Datatypes {
-  static crane::obj id(crane::obj x0);
-};
 
 struct Nat {
   // TYPES
@@ -124,6 +119,10 @@ public:
   }
 };
 
+struct Datatypes {
+  template <typename T1> static T1 id(T1 x0);
+};
+
 template <typename I, typename T>
 concept Endo = requires {
   { I::endo(std::declval<T>()) } -> std::convertible_to<T>;
@@ -143,7 +142,7 @@ struct EndoIdInstance {
 
   struct Endo_lit {
     static lit endo(lit a0) {
-      return crane::any_cast<lit>(Datatypes::id(std::move(a0)));
+      return Datatypes::template id<lit>(std::move(a0));
     }
   };
 
@@ -162,3 +161,5 @@ struct EndoIdInstance {
       l1.sz.add(l1.x).eqb(
           Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))));
 };
+
+template <typename T1> T1 Datatypes::id(T1 x0) { return x0; }

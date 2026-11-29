@@ -7,6 +7,7 @@
 #include "shared_block.h"
 #include <cstdint>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -412,15 +413,11 @@ struct Subevent {
 };
 
 struct Recursion {
-  template <typename T1, typename T2, typename T3>
+  template <typename T1, typename T2, typename T3, typename F0>
   static Itree<T2, T3>
-  interp_mrec(const std::type_identity_t<
-      crane::fn<Itree<Sum1<T1, T2, crane::obj>, crane::obj>(T1)>> &ctx,
-              const Itree<Sum1<T1, T2, crane::obj>, T3> &i);
-  template <typename T1, typename T2, typename T3>
-  static Itree<T2, T3> mrec(const std::type_identity_t<
-      crane::fn<Itree<Sum1<T1, T2, crane::obj>, crane::obj>(T1)>> &ctx,
-                            crane::rebind_t<T1, T3> d);
+  interp_mrec(F0 &&ctx, const Itree<Sum1<T1, T2, crane::obj>, T3> &i);
+  template <typename T1, typename T2, typename T3, typename F0>
+  static Itree<T2, T3> mrec(F0 &&ctx, crane::rebind_t<T1, T3> d);
 };
 
 /// Factorial through coq-itree's mrec: each recursive call is an event
@@ -507,11 +504,9 @@ Subevent::subevent(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h,
       crane::obj(), crane::obj(), std::move(h))(std::move(x)));
 }
 
-template <typename T1, typename T2, typename T3>
+template <typename T1, typename T2, typename T3, typename F0>
 Itree<T2, T3>
-Recursion::interp_mrec(const std::type_identity_t<
-    crane::fn<Itree<Sum1<T1, T2, crane::obj>, crane::obj>(T1)>> &ctx,
-                       const Itree<Sum1<T1, T2, crane::obj>, T3> &i) {
+Recursion::interp_mrec(F0 &&ctx, const Itree<Sum1<T1, T2, crane::obj>, T3> &i) {
   auto &&_sv = i.observe();
   if (std::holds_alternative<
           typename ItreeF<Sum1<T1, T2, crane::obj>, T3,
@@ -529,12 +524,11 @@ Recursion::interp_mrec(const std::type_identity_t<
         std::get<typename ItreeF<Sum1<T1, T2, crane::obj>, T3,
                                  Itree<Sum1<T1, T2, crane::obj>, T3>>::TauF>(
             _sv.v());
-    return Itree<T2, T3>::lazy_(
-        [=, ctx = ctx]() mutable -> typename Itree<T2,
-                                                   T3>::Go {
-          return {ItreeF<T2, T3, Itree<T2, T3>>::tauf(
-              Recursion::template interp_mrec<T1, T2, T3>(ctx, t0))};
-        });
+    return Itree<T2, T3>::lazy_([=]() mutable -> typename Itree<T2,
+                                                                T3>::Go {
+      return {ItreeF<T2, T3, Itree<T2, T3>>::tauf(
+          Recursion::template interp_mrec<T1, T2, T3>(ctx, t0))};
+    });
   } else {
     const auto &[x, e] =
         std::get<typename ItreeF<Sum1<T1, T2, crane::obj>, T3,
@@ -545,7 +539,7 @@ Recursion::interp_mrec(const std::type_identity_t<
         const auto &[a00] =
             std::get<typename Sum1<T1, T2, crane::obj>::Inl1>(x.v());
         return Itree<T2, Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>>::lazy_([
-            =, a00 = a00, ctx = ctx, e = e]() mutable -> typename Itree<
+            =, a00 = a00, e = e]() mutable -> typename Itree<
             T2,
             Sum<Itree<Sum1<T1, T2, crane::obj>, T3>,
                 T3>>::Go {
@@ -555,8 +549,10 @@ Recursion::interp_mrec(const std::type_identity_t<
                            Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>>>::retf(
                   Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>::inl(
                       ITree::template bind<Sum1<T1, T2, crane::obj>, crane::obj,
-                                           T3>(crane_call_erased(ctx, a00),
-                                               e)))};
+                                           T3>(
+                          ctx(std::type_identity<crane::obj>{},
+                              crane_any_cast<T1>(a00)),
+                          e)))};
         });
       } else {
         const auto &[a00] =
@@ -590,7 +586,7 @@ Recursion::interp_mrec(const std::type_identity_t<
     }();
     return ITree::template bind<
         T2, Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>, T3>(
-        step, [=, ctx = ctx](const auto &lr) -> Itree<T2, T3> {
+        step, [=](const auto &lr) -> Itree<T2, T3> {
           if (std::holds_alternative<
                   typename Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>::Inl>(
                   lr.v())) {
@@ -613,9 +609,8 @@ Recursion::interp_mrec(const std::type_identity_t<
   }
 }
 
-template <typename T1, typename T2, typename T3>
-Itree<T2, T3> Recursion::mrec(const std::type_identity_t<
-    crane::fn<Itree<Sum1<T1, T2, crane::obj>, crane::obj>(T1)>> &ctx,
-                              crane::rebind_t<T1, T3> d) {
-  return Recursion::template interp_mrec<T1, T2, T3>(ctx, ctx(std::move(d)));
+template <typename T1, typename T2, typename T3, typename F0>
+Itree<T2, T3> Recursion::mrec(F0 &&ctx, crane::rebind_t<T1, T3> d) {
+  return Recursion::template interp_mrec<T1, T2, T3>(
+      ctx, ctx(std::type_identity<T3>{}, std::move(d)));
 }

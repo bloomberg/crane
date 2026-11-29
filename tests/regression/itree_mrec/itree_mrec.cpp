@@ -2,11 +2,8 @@
 
 Itree<ItreeMrec::noE, Nat> ItreeMrec::sum_to(const Nat &n) {
   return Recursion::template mrec<ItreeMrec::callE, ItreeMrec::noE, Nat>(
-      [](const ItreeMrec::callE &a0) -> Itree<
-          Sum1<ItreeMrec::callE, ItreeMrec::noE, crane::obj>,
-          crane::obj> {
-        return body<crane::obj>(crane_convert<ItreeMrec::callE>(a0));
-      },
+      []<typename T>(std::type_identity<T>,
+                     const ItreeMrec::callE &x0_) { return body<T>(x0_); },
       callE::call(n));
 }
 

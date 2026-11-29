@@ -482,7 +482,7 @@ struct HandlerCombinatorFamily {
   static Monads::template stateT<
       Nat, crane_carrier_tch_f0580980f5c54262<T1>::template c, T2>
   handle_intrinsic(F0 &&h, IntrE) {
-    return h(MemE::LOAD);
+    return h(std::type_identity<Nat>{}, MemE::LOAD);
   }
 
   template <typename CraneTcArg>
@@ -527,13 +527,10 @@ struct HandlerCombinatorFamily {
                 },
                 crane::obj())));
     return on_mem<T1>(handle_intrinsic<BotE<crane::obj>, T1>(
-        [=]() {
-          return [=](MemE _x0) -> Monads::template stateT<
-              Nat, crane_carrier_tc_e4b67e60f94a9e42,
-              crane::obj> {
-            return memM_interp<BotE<crane::obj>, crane::obj>(resum_inl, _x0);
-          };
-        }(),
+        [=]<typename T>(std::type_identity<T>,
+                        MemE x0_) {
+          return memM_interp<BotE<crane::obj>, T>(resum_inl, x0_);
+        },
         e));
   }
 

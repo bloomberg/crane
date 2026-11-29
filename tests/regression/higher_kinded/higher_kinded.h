@@ -1,6 +1,7 @@
 #pragma once
 
 #include "crane_fn.h"
+#include "fn.h"
 #include "obj.h"
 #include "small_vector.h"
 #include <atomic>
@@ -16,7 +17,8 @@ struct HigherKinded {
   template <template <typename> class T1, typename T2, typename F0, typename F1,
             typename T3 = std::invoke_result_t<F1 &, T2 &>>
   static T1<T3> hk_map(F0 &&map_f, F1 &&f, T1<T2> x) {
-    return map_f(f, std::move(x));
+    return map_f(std::type_identity<T2>{}, std::type_identity<T3>{}, f,
+                 std::move(x));
   }
 
   template <typename A> struct Tree {
@@ -198,24 +200,19 @@ struct HigherKinded {
           test_tree);
   static inline const std::optional<uint64_t> test_hk_option =
       hk_map<std::optional, uint64_t>(
-          []<typename CraneT1>(auto &&a0,
-                               const std::optional<CraneT1> &a1)
-               -> std::optional<std::invoke_result_t<decltype(a0)&,
-                                                     CraneT1 &>> {
-            return map_option<CraneT1,
-                              std::invoke_result_t<decltype(a0)&, CraneT1 &>>(
-                std::forward<decltype(a0)>(a0), a1);
+          []<typename A,
+          typename B>(std::type_identity<A>, std::type_identity<B>,
+                      const std::type_identity_t<crane::fn<B(A)>> &x0_,
+                      const std::optional<A> &x1_) {
+            return map_option<A, B>(x0_, x1_);
           },
           [](uint64_t n) { return n + UINT64_C(1); },
           std::make_optional<uint64_t>(UINT64_C(5)));
   static inline const Tree<uint64_t> test_hk_tree = hk_map<Tree, uint64_t>(
-      []<typename CraneT1>(auto &&a0, const Tree<CraneT1> &a1) -> Tree<
-          std::invoke_result_t<decltype(a0)&,
-                               CraneT1 &>> {
-        return tree_map<CraneT1,
-                        std::invoke_result_t<decltype(a0)&, CraneT1 &>>(
-            std::forward<decltype(a0)>(a0), a1);
-      },
+      []<typename A,
+      typename B>(std::type_identity<A>, std::type_identity<B>,
+                  const std::type_identity_t<crane::fn<B(A)>> &x0_,
+                  const Tree<A> &x1_) { return tree_map<A, B>(x0_, x1_); },
       [](uint64_t n) { return n + UINT64_C(10); },
       test_tree);
 };

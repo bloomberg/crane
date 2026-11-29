@@ -8,5 +8,3 @@ uint64_t IdMappedOptionShape::fo(std::optional<uint64_t> o) {
     return UINT64_C(2);
   }
 }
-
-crane::obj Datatypes::id(crane::obj x) { return x; }
