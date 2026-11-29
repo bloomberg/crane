@@ -542,14 +542,17 @@ let map_bound (f : int -> int -> 'p Core.Type.at) (t : 'p Core.Type.at) : 'p Cor
     when none is: a [Bound i] under [k] quantifiers of [t] is free when
     [i > k], and reaches [i - k] binders out. *)
 let free_bound t =
-  let deepest = ref 0 in
-  ignore
-    (map_bound
-       (fun k i ->
-         deepest := max !deepest (i - k);
-         Core.Type.Bound i )
-       t );
-  !deepest
+  let rec go k = function
+    | Core.Type.Bound i -> i - k
+    | Core.Type.Forall {body; _} | Core.Type.Boxed_quantifier {body; _} -> go (k + 1) body
+    | Core.Type.Arrow {parameter = a; result = b} -> max (go k a) (go k b)
+    | Core.Type.Global_app {type_arguments = ts; _} | Core.Type.Variable_app {arguments = ts; _} ->
+      List.fold_left (fun m t -> max m (go k t)) 0 ts
+    | Core.Type.Meta {contents = Some u; _} -> go k u
+    | Core.Type.Variable _ | Core.Type.Skolem _ | Core.Type.Meta _ | Core.Type.Hole _ | Core.Type.Open _
+    | Core.Type.Erased _ | Core.Type.Unknown | Core.Type.Axiom | Core.Type.String -> 0
+  in
+  max 0 (go 0 t)
 
 (** [shift_bound d t] is [t] with each quantified variable free in it moved
     [d] binders further out: what [t] becomes under [d] more quantifiers. *)
