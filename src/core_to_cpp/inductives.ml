@@ -563,8 +563,12 @@ let method_head cx vars s =
            annotations := t :: !annotations;
            t )
          inner_body );
-    (* A hole names no variable; it is declined rather than converted. *)
-    let declined = Base.Core_util.map_core_type (function Core.Type.Hole _ -> Core.Type.Unknown | t -> t) in
+    (* A hole names no variable; it is declined rather than converted.  Nor
+       does the variable a type abstraction's body type reads as bound: it is
+       its generic lambda's own template parameter, not one of the head's. *)
+    let declined =
+      Base.Core_util.map_core_type (function Core.Type.Hole _ | Core.Type.Bound _ -> Core.Type.Unknown | t -> t)
+    in
     let annotations =
       with_type_vars cx (vars @ extra_tvar_names) (fun () ->
           List.rev_map
