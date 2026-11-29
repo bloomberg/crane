@@ -112,6 +112,12 @@ let copies = Base.Pipeline_trace.pass "copies" Erasure.propagate_copies
     ({!Erasure.inline_single_uses}). *)
 let single_uses = Base.Pipeline_trace.pass "single_uses" Erasure.inline_single_uses
 
+(** An expression nested deeper than a compiler will parse becomes a run of
+    bindings, everything shallower left as it stands: after {!single_uses},
+    the last pass that nests one expression into another
+    ({!Erasure.flatten_depth}). *)
+let depth = Base.Pipeline_trace.pass "depth" Erasure.flatten_depth
+
 (** A [return;] that ends a function's body, or a branch of the
     conditional that ends it, is where control goes anyway; statements both
     branches of an [if] end with are written once after it
@@ -185,9 +191,6 @@ let lowered_passes ~check_control u : Cpp_ir.Lowered.Decl.t Base.Pipeline_trace.
     on_decl "deduced_literals" Deduced_literals.transform_decl;
     (* Small local simplifications, each removing something. *)
     on_decl "simplify" Simplify.transform_decl;
-    (* An initialiser nested deeper than a compiler will parse becomes a run of
-       bindings; everything shallower is left as it stands. *)
-    on_decl "depth" Depth.flatten;
     (* A returned value is moved by the language; writing the move there
        only suppresses copy elision. *)
     on_decl "return_moves" Return_moves.drop_return_moves;
@@ -245,7 +248,7 @@ let settled_passes u : Erasure.settled Base.Pipeline_trace.pass list =
     initialiser holding a lambda that captures is invoked in place.  [u] is
     the unit the declaration is of. *)
 let instantiation_passes u =
-  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; trailing_returns; common_suffixes; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers]
+  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; depth; trailing_returns; common_suffixes; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers]
 
 let pass_names =
   Base.Pipeline_trace.names (lowered_passes ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached)

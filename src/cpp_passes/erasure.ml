@@ -1299,6 +1299,9 @@ let propagate_copies (d : settled) : settled =
   in
   on_bodies body d
 
+(** {!Depth.flatten}, at the settled phase. *)
+let flatten_depth (d : settled) : settled = Depth.flatten d
+
 (** A value bound to a variable only to be moved into the statement after
     it is computed there: [List<bool> bs = std::move(_result); _result =
     cons(b, std::move(bs));] is [_result = cons(b, std::move(_result));],
@@ -1311,9 +1314,10 @@ let propagate_copies (d : settled) : settled =
     evaluation changes, and no read meets a move it would have preceded --
     and its declared type is the type of the
     value ([auto], or a value whose type is recorded and the same): nothing
-    converts it at the binding.  Nor where the statement would then nest
-    deeper than {!Depth.max_depth}: those bindings are {!Depth}'s.  The value is itself moved or a call's
-    result, which a move's operand may be. *)
+    converts it at the binding.  The value is itself moved or a call's
+    result, which a move's operand may be.  An expression this nests deeper
+    than a compiler parses is split again by {!flatten_depth}, which runs
+    after it. *)
 let inline_single_uses (d : settled) : settled =
   let body params (ss : stmt list) =
     let decls = Hashtbl.create 16 in
@@ -1425,9 +1429,6 @@ let inline_single_uses (d : settled) : settled =
                  | Bind_variable (z, _, _), _ when Id.equal x z -> false
                  | _, Some e ->
                    occurrences x e = 1 && placed x e
-                   (* nor nests what {!Depth} split into bindings back
-                      past the depth a compiler parses *)
-                   && Depth.depth init + Depth.depth e <= Depth.max_depth
                    (* the value and the rest of the statement share no
                       variable either of them moves: a read and a move of
                       it would be unsequenced *)

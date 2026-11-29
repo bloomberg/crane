@@ -178,6 +178,11 @@ val propagate_copies : settled -> settled
     evaluation changes and nothing converts it at the binding. *)
 val inline_single_uses : settled -> settled
 
+(** [flatten_depth decl]: every expression of [decl] nested deeper than a
+    compiler parses becomes a run of bindings ({!Depth.flatten}): after
+    {!inline_single_uses}, which may nest one binding into the next. *)
+val flatten_depth : settled -> settled
+
 (** [drop_trailing_returns decl]: a [return;] ending a function's body,
     or a branch of the conditional or match ending it, is dropped
     ({!Branch_tails.drop_trailing_returns}). *)
