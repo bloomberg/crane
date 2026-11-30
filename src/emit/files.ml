@@ -55,9 +55,6 @@ let concept_names_member mp d =
     d;
   !names
 
-(** Look up and format a doc comment for the given label. *)
-let pp_doc_comment label = pp_doc_comment_for_name (Label.to_string label)
-
 (** Try to extract a named concept from a module type.
 
     Strips [Core.Module.Type.Refined] constraints (which have no C++ concept equivalent) and
@@ -684,7 +681,7 @@ let rec pp_structure_elem cx ~is_header f ctx ~module_ = function
              match ind.kind with Core.Inductive.Kind.Type_class _ -> true | _ -> false )
            | _ -> false)
         && not (Cpp_ast.is_empty body)
-      then ([Cpp_ast.(seq [text (pp_doc_comment l); body])], Cpp_ast.empty)
+      then ([body], Cpp_ast.empty)
       else ([], body)
     in
     (* The helpers are the ones planned for this element alone
@@ -733,7 +730,7 @@ let rec pp_structure_elem cx ~is_header f ctx ~module_ = function
         | Core.Decl.Inductive _ -> Cpp_ast.(seq [body; text (cut2 ()); member_lifted])
         | _ -> Cpp_ast.(seq [member_lifted; text (cut2 ()); body])
     in
-    { text = (if Cpp_ast.is_empty body then Cpp_ast.empty else Cpp_ast.(seq [text (pp_doc_comment l); body]));
+    { text = body;
       concepts;
       asserts = List.concat_map (fun (_, d) -> Leaf_plan.held_back_assertions ctx d) rendered }
   | l, Core.Module.Structure_item.Module (m : Core.Module.t) ->
@@ -837,7 +834,7 @@ let rec pp_structure_elem cx ~is_header f ctx ~module_ = function
               (fun (l, r, fields) ->
                 let d = generated_concept cx ~module_ r fields in
                 let concept = class_concept_element cx ctx ~module_ r d in
-                (Class r, Cpp_ast.(seq [text (pp_doc_comment l); concept]), concept_names_member mp d) )
+                (Class r, concept, concept_names_member mp d) )
               (declared_classes sel)
           else []
         in
@@ -1113,7 +1110,7 @@ let rec pp_structure_elem cx ~is_header f ctx ~module_ = function
     in
     { mod_pp with
       text =
-        (if Cpp_ast.is_empty mod_pp.text then Cpp_ast.empty else Cpp_ast.(seq [text (pp_doc_comment l); mod_pp.text]))
+        (if Cpp_ast.is_empty mod_pp.text then Cpp_ast.empty else Cpp_ast.(seq [text (Docs.module_ ctx mp); mod_pp.text]))
     }
   | l, Core.Module.Structure_item.Module_type m ->
     written
@@ -3313,7 +3310,7 @@ let check_value_order cx scheduled =
               (fun m ((f, v, sec) : _ Cpp_ir.Field.member) ->
                 match f with
                 | Method {globref = Some g; _} -> add g (Struct {st with fields = [(f, v, sec)]}) m
-                | Nested_struct (_, ms) -> members m ms
+                | Nested_struct (_, _, ms) -> members m ms
                 | _ -> m )
               m fields
           in
@@ -3647,7 +3644,7 @@ let do_struct_with_decl_tracking cx u ~is_header f s =
                 let d = generated_concept cx ~module_:mp r fields in
                 let concept =
                   class_concept_element cx (element_position mp {top with in_struct = true}) ~module_:mp r d in
-                Cpp_ast.elements ~source:mp Cpp_ast.(seq [text (pp_doc_comment l); concept])
+                Cpp_ast.elements ~source:mp concept
               in
               let concepts_moved =
                 List.map

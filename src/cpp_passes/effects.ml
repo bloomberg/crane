@@ -92,7 +92,7 @@ let runs_none (d : decl) : bool =
   let rec member ((m, _, _) : _ Cpp_ir.Grammar.Field.member) =
     match m with
     | Method mt | Out_of_line_declaration (Method mt) -> [body_runs_none mt.globref]
-    | Nested_struct (_, ms) -> List.concat_map member ms
+    | Nested_struct (_, _, ms) -> List.concat_map member ms
     | _ -> []
   in
   let rec bodies (d : decl) : bool list =

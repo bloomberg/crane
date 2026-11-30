@@ -95,9 +95,6 @@ val pp_type : Unit_plan.Cpp_state.render_ctx -> ty -> Pp.t
     ({!Cpp_passes.Pipeline.spell_type}): the printer reads no lowered value. *)
 val pp_cpp_type : ?lead:bool -> Unit_plan.Context.t -> Unit_plan.Cpp_state.plans -> bool -> Id.t list -> ty -> Pp.t
 
-(** Doc-comment lines for [name], or nothing when none is registered. *)
-val pp_doc_comment_for_name : ?indent:string -> string -> Pp.t
-
 (** The break between two declaration groups ({!Cpp_ast.cut2}). *)
 val cut2 : unit -> Pp.t
 

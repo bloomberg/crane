@@ -2083,14 +2083,6 @@ let struct_template_head ~pp_param ctx env tparams cstr =
     (str "template <" ++ args ++ str ">")
     ++ cstr_pp
 
-(** Render a doc comment as [///]-prefixed lines followed by a newline, or
-    [mt ()] if no comment is registered for [name].  This is the single lookup
-    point used by field, constructor-struct, and enum-value printers.
-
-    @param indent  optional prefix prepended to every line (e.g. ["  "] for
-    indented contexts such as enum values).  Defaults to [""]. *)
-let pp_doc_comment_for_name = Base.Doc_comments.pp
-
 (** Where a member is being written.
 
     A member's signature is spelled the same in all three places, so one
@@ -2114,27 +2106,20 @@ let pp_owner_template ctx = function
                         to constructor and destructor printers that need it
     @param env          name environment for sub-expression pretty-printing *)
 let rec pp_cpp_field ~(struct_name : Pp.t) ?(mode = Inline) ctx env (f : field) =
+  let out_of_line = match mode with Defined _ -> true | Inline | Declared -> false in
+  Docs.member ctx ~out_of_line f ++ pp_undocumented_field ~struct_name ~mode ctx env f
+
+(** {!pp_cpp_field} without the member's comment. *)
+and pp_undocumented_field ~(struct_name : Pp.t) ~mode ctx env (f : field) =
   match f with
-  | Data (id, ty) ->
-    (* Strip d_ prefix for doc comment lookup (C++ fields are d_fst, Rocq
-       names are fst) *)
-    let id_str = Id.to_string id in
-    let rocq_name =
-      if String.length id_str > 2 && String.sub id_str 0 2 = "d_" then
-        String.sub id_str 2 (String.length id_str - 2)
-      else id_str
-    in
-    pp_doc_comment_for_name rocq_name
-    ++ (pp_type ctx ty ++ str " " ++ Id.print id ++ str ";")
+  | Data (id, ty) -> pp_type ctx ty ++ str " " ++ Id.print id ++ str ";"
   | Entity_data (id, ty) ->
     (* A field's name lives in its struct, not in the enclosing namespace, so
        it must not be registered as occupying one: a field named after a type
        the same module refers to would otherwise look like a clash and send
        that type through a duplicate wrapper.  Reads spell the field the same
        way (see [Project]). *)
-    pp_doc_comment_for_name (short_name ctx Type id)
-    ++ (pp_type ctx ty ++ str " " ++ str (short_name ctx Type id)
-          ++ str ";")
+    pp_type ctx ty ++ str " " ++ str (short_name ctx Type id) ++ str ";"
   | Method
       {
         name = mf_name;
@@ -2200,7 +2185,6 @@ let rec pp_cpp_field ~(struct_name : Pp.t) ?(mode = Inline) ctx env (f : field) 
            | None -> mt ()
            | Some r -> r ++ fnl () )
     in
-    let doc_comment = pp_doc_comment_for_name (Id.to_string mf_name) in
     let qualifier = if may_be_constexpr mf_constexpr then str "constexpr " else mt () in
     let owner_template_s, qual_s =
       match mode with
@@ -2222,8 +2206,7 @@ let rec pp_cpp_field ~(struct_name : Pp.t) ?(mode = Inline) ctx env (f : field) 
         ++ const_s
         ++ noexcept_s )
     in
-    doc_comment
-    ++ owner_template_s
+    owner_template_s
     ++ template_s
     ++
     ( match mode with
@@ -2284,20 +2267,11 @@ let rec pp_cpp_field ~(struct_name : Pp.t) ?(mode = Inline) ctx env (f : field) 
       ++ pp_list_stmt (pp_cpp_stmt ctx env []) body
       ++ fnl ()
       ++ str "}" )
-  | Nested_struct (id, fields) ->
+  | Nested_struct (_, id, fields) ->
     let fields_s =
       pp_cpp_fields_with_vis ctx ~struct_name:(Id.print id) env fields
     in
-    (* Constructor structs are PascalCase (e.g. Mycons) while Rocq names are
-       lowercase (mycons).  Try both for the doc comment lookup. *)
-    let id_str = Id.to_string id in
-    let doc_s =
-      let d = pp_doc_comment_for_name id_str in
-      if Pp.ismt d then pp_doc_comment_for_name (String.uncapitalize_ascii id_str)
-      else d
-    in
-    doc_s
-    ++ (str "struct " ++ Id.print id ++ str " {")
+    (str "struct " ++ Id.print id ++ str " {")
     ++ fnl ()
     ++ fields_s
     ++ fnl ()
@@ -2575,7 +2549,10 @@ let rec pp_initialiser ctx env (ty : ty) (e : expr) =
     @param ctx  where it is written, as the scopes entered from where the
                 declaration of the tree holding it is written say
     @param env  name environment for sub-expression and sub-type printers *)
-and pp_cpp_decl ctx env (d : decl) =
+and pp_cpp_decl ctx env (d : decl) = Docs.decl ctx d ++ pp_undocumented_decl ctx env d
+
+(** {!pp_cpp_decl} without the declaration's comment. *)
+and pp_undocumented_decl ctx env (d : decl) =
   note_file_scope_type ctx d;
   match d with
   | Template (temps, cstr, inner) -> pp_template_decl ctx env temps cstr inner
@@ -2591,7 +2568,7 @@ and pp_template_decl ctx env temps cstr (inner : decl) =
   | Variable {ref_ = id; type_ = ty; init = e; _} when ctx.in_struct ->
     let expr_pp = pp_initialiser ctx env ty e in
     template_head ctx env temps cstr ++ pp_meyers_singleton ctx env id ty expr_pp
-  | _ -> template_head ctx env temps cstr ++ pp_cpp_decl ctx env inner
+  | _ -> template_head ctx env temps cstr ++ pp_undocumented_decl ctx env inner
 
 (** A template head with its constraint.  A default may be given once per
     parameter.  Which printing gives it is decided in the declarations: a
@@ -2616,6 +2593,9 @@ and pp_wrapper_nspace ctx env (w : I.Decl.Namespace.wrapper) (members : decl lis
      member carries its wrapper ({!Member_hoist}), so the two cannot drift
      apart. *)
   let merges = nspace_merges ctx w members in
+  (* Merged, the wrapper is the struct it holds, and carries its comment. *)
+  ( match (members, merges) with [(Struct _ as d)], true -> Docs.decl ctx d | _ -> mt () )
+  ++
   ( match (members, merges) with
   | ( [
         Struct
@@ -2968,19 +2948,15 @@ and pp_leaf_decl ctx env (d : decl) =
         ++ str ", \""
         ++ str (I.String_literal.escape s)
         ++ str "\");" ) )
-  | Enum {ref_ = name; ctors; rocq_names; _}
+  | Enum {ref_ = name; ctors; _}
     ->
     let struct_name = enum_definition_name ctx name in
-    (* Emit each enum value, preceded by its doc comment if one exists.
-       [rocq_names] and [ctors] are parallel lists from the same constructor
-       array, so [List.map2] is safe. *)
+    (* Each enumerator with its separator, then its comment on its line. *)
+    let last = List.length ctors - 1 in
     let ctors_s =
-      prlist_with_sep
-        (fun () -> str "," ++ fnl ())
-        (fun (id, rname) ->
-          pp_doc_comment_for_name ~indent:"  " rname
-          ++ str "  " ++ Id.print id )
-        (List.combine ctors rocq_names)
+      prlist_with_sep fnl
+        (fun (i, (id, ctor)) -> str "  " ++ Id.print id ++ str (if i < last then "," else "") ++ Docs.enumerator ctx ctor)
+        (List.mapi (fun i c -> (i, c)) ctors)
     in
     (* An [enum class] nested in a module struct shadows a global-scope type of
        the same name exactly as a nested struct does, so it is recorded the

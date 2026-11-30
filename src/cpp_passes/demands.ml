@@ -239,7 +239,7 @@ module Ir = struct
     let rec field ((f, _, _) : _ Field.member) =
       match f with
       | Method m -> tparams m.type_params
-      | Nested_struct (_, fs) -> List.iter field fs
+      | Nested_struct (_, _, fs) -> List.iter field fs
       | _ -> ()
     in
     let rec decl : Resolved.Decl.t -> unit = function

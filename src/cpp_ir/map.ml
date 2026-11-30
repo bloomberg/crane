@@ -400,7 +400,7 @@ let rec member m ((f, v, s) : 'p Field.member) : 'p Field.member =
       let params = fields m c.params in
       Constructor {c with type_params = template_parameters m c.type_params; params; inits; body}
     | Destructor ss -> Destructor (m.stmts ss)
-    | Nested_struct (x, ms) -> Nested_struct (x, list (member m) ms)
+    | Nested_struct (ctor, x, ms) -> Nested_struct (ctor, x, list (member m) ms)
     | Deferred_struct d ->
       let fields_ = fields m d.fields in
       Deferred_struct {d with selves = fields m d.selves; fields = fields_}

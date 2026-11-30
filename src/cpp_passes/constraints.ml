@@ -260,7 +260,7 @@ let settle (d : decl) : decl =
       | Constructor c ->
         let inits = List.map (fun (_, e) -> Stmt.Expression e) c.inits in
         Constructor {c with type_params = settle_parameters ~params:c.params (inits @ c.body) c.type_params}
-      | Nested_struct (id, fs) -> Nested_struct (id, List.map field fs)
+      | Nested_struct (ctor, id, fs) -> Nested_struct (ctor, id, List.map field fs)
       | Nested_type_alias (ps, id, ty) -> Nested_type_alias (bodiless ps, id, ty)
       | f -> f
     in

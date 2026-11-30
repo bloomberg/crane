@@ -29,7 +29,7 @@ let map_bodies (f : 'p signature -> 'p Grammar.Stmt.t list -> 'p Grammar.Stmt.t 
   let rec member ((m, a, b) : 'p Grammar.Field.member) : 'p Grammar.Field.member =
     match m with
     | Method mt -> (Method (method_ mt), a, b)
-    | Nested_struct (x, ms) -> (Nested_struct (x, List.map member ms), a, b)
+    | Nested_struct (ctor, x, ms) -> (Nested_struct (ctor, x, List.map member ms), a, b)
     | Out_of_line_declaration (Method mt) -> (Out_of_line_declaration (Method (method_ mt)), a, b)
     | _ -> (m, a, b)
   in

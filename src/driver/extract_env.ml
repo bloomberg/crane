@@ -722,7 +722,7 @@ let header fn () =
 
 (** Generates the header file preamble: [#pragma once], includes, and BDE
     concept boilerplate (if applicable). *)
-let spec_header ?(unit_includes = []) ~(config : Base.Table.unit_config) si () =
+let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.unit_config) si () =
   (* Headers of the units that already emitted libraries this one depends on
      come first: they are the reason those declarations are absent below. *)
   let imps = List.map (fun u -> u ^ ".h") unit_includes @ get_custom_imports () in
@@ -748,7 +748,7 @@ let spec_header ?(unit_includes = []) ~(config : Base.Table.unit_config) si () =
     build_stamp
     ++
     match si with
-    | Some _ -> str "#pragma once" ++ fnl2 ()
+    | Some _ -> str "#pragma once" ++ fnl () ++ file_doc ++ fnl ()
     | None -> mt ()
   in
   let h =
@@ -1645,6 +1645,15 @@ let declares struc =
     ignore struc;
   fun r -> Core.Ref.User.Set.mem r !declared
 
+(** The library whose file comment opens a unit's header: the one being
+    compiled where the unit emits a module of it, else the library of the
+    unit's last module, the one its dependencies precede. *)
+let unit_library core =
+  let files = List.map (fun (mp, _) -> Names.ModPath.dp mp) (Core_passes.Phase.modules core) in
+  let current = Lib.library_dp () in
+  if List.exists (Names.DirPath.equal current) files then current
+  else match List.rev files with dp :: _ -> dp | [] -> current
+
 (** Renders an entire Core structure to C++ header and implementation files:
     plans the unit over what the units before it decided ([earlier], bound
     for the whole unit), renders each file once, checks the result against
@@ -1876,7 +1885,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
       let sig_buf = Buffer.create 65536 in
       let ft = formatter false sig_buf in
       ( try
-          pp_with ft (spec_header ~unit_includes ~config:plan.config (Some si) ());
+          pp_with ft (spec_header ~unit_includes ~file_doc:(Emit.Docs.file (unit_library core)) ~config:plan.config (Some si) ());
           pp_with ft (d.sig_preamble mo comment opened unsafe_needs);
           pp_with ft bake_decls;
           pp_with ft ns_open;
@@ -2125,13 +2134,6 @@ let full_extr_reading cx opaque_access f (refs, mps) read =
       Base.Mapping_interface.check unit_includes;
       warns ();
       let filenames = mono_filename f in
-      (* Parse doc comments from the source .v file, if available *)
-      ( match filenames with
-      | Some fn, _, _ ->
-        let source = derive_source_file fn in
-        if source <> "" then
-          Base.Doc_comments.set_table (Base.Doc_comments.parse_file source)
-      | _ -> () );
       ignore
         (freeze cx core
            (print_structure_to_file cx ~unit_includes ~prunable ~report_unused:(fun u -> unused := u) filenames false));

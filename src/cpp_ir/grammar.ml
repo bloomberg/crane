@@ -1247,6 +1247,7 @@ and Deferred_struct : sig
   (** A data-only nested struct holding values of the struct it is nested
       in, written as a member template defaulting to its owner. *)
   type 'p t = {
+    ctor : GlobRef.t;  (** the constructor whose alternative it is *)
     name : Id.t;
     selves : (Id.t * 'p Type.t) list;
     fields : (Id.t * 'p Type.t) list;
@@ -1271,7 +1272,9 @@ and Field : sig
     | Method of 'p Method.t
     | Constructor of 'p Constructor.t
     | Destructor of 'p Stmt.t list
-    | Nested_struct of Id.t * 'p member list
+    | Nested_struct of GlobRef.t * Id.t * 'p member list
+        (** a constructor's alternative: the constructor, the struct's
+            name and its members *)
     | Deferred_struct of 'p Deferred_struct.t
     | Nested_type_alias of 'p Template.parameters * Id.t * 'p Type.t
     | Out_of_line_declaration of 'p Out_of_line.t
@@ -1379,8 +1382,7 @@ and Enum : sig
   (** An enum class. *)
   type 'p t = {
     ref_ : GlobRef.t;
-    ctors : Id.t list;
-    rocq_names : string list;  (** for the doc comments *)
+    ctors : (Id.t * GlobRef.t) list;  (** each enumerator and its constructor *)
     type_params : 'p Template.parameters;
   }
 end =

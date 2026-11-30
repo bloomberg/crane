@@ -69,7 +69,7 @@ let parameters (d : Cpp_ir.Lowered.Decl.t) =
     match f with
     | Method m -> add m.params
     | Constructor c -> add c.params
-    | Nested_struct (_, ms) -> List.iter member ms
+    | Nested_struct (_, _, ms) -> List.iter member ms
     | Out_of_line_declaration o -> out_of_line o
     | _ -> ()
   in

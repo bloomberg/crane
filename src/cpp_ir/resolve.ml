@@ -350,8 +350,8 @@ let rec field : l Field.t -> r Field.t = function
         explicit = c.explicit;
         noexcept = c.noexcept }
   | Destructor ss -> Destructor (stmts ss)
-  | Nested_struct (x, ms) -> Nested_struct (x, list member ms)
-  | Deferred_struct d -> Deferred_struct {name = d.name; selves = typed d.selves; fields = typed d.fields}
+  | Nested_struct (ctor, x, ms) -> Nested_struct (ctor, x, list member ms)
+  | Deferred_struct d -> Deferred_struct {ctor = d.ctor; name = d.name; selves = typed d.selves; fields = typed d.fields}
   | Nested_type_alias (ps, x, t) -> Nested_type_alias (parameters ps, x, type_ t)
   | Out_of_line_declaration o -> Out_of_line_declaration (out_of_line o)
   | Deleted_default_constructor -> Deleted_default_constructor
@@ -404,4 +404,4 @@ let rec decl : l Decl.t -> r Decl.t = function
   | Member_definition m ->
     Member_definition
       {owner = m.owner; enclosing = m.enclosing; type_params = parameters m.type_params; member = out_of_line m.member}
-  | Enum e -> Enum {ref_ = e.ref_; ctors = e.ctors; rocq_names = e.rocq_names; type_params = parameters e.type_params}
+  | Enum e -> Enum {ref_ = e.ref_; ctors = e.ctors; type_params = parameters e.type_params}

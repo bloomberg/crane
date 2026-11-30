@@ -264,7 +264,7 @@ let rec member v ((f, _, _) : 'p Field.member) =
     each (fun (_, e) -> v.expr e) c.inits;
     each v.stmt c.body
   | Destructor ss -> each v.stmt ss
-  | Nested_struct (_, ms) -> each (member v) ms
+  | Nested_struct (_, _, ms) -> each (member v) ms
   | Deferred_struct d ->
     fields v d.selves;
     fields v d.fields

@@ -17057,3 +17057,13 @@
   (alias runtest)
   (deps typed_mapping_specificity.t.exe)
   (action (run ./typed_mapping_specificity.t.exe))))
+(subdir doxygen_docs
+ (rule
+  (targets doxygen_docs.t.exe)
+  (deps DoxygenDocs.vo doxygen_docs.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} doxygen_docs.t.exe doxygen_docs.t.cpp doxygen_docs.cpp)))
+ (rule
+  (alias runtest)
+  (deps doxygen_docs.t.exe)
+  (action (run ./doxygen_docs.t.exe))))

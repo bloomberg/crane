@@ -1,433 +1,307 @@
 (* Copyright 2025 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** Extract doc comments from Rocq (.v) source files.
+open Names
 
-    Parses [(** ... *)] documentation comments and associates each with the
-    definition, constructor or record field that immediately follows it.
-    Extraction parses the source of the module being extracted and installs
-    the table with {!set_table}; the C++ printer reads it through {!find}
-    and {!pp}, emitting each comment as [///] lines above its declaration. *)
+type comment = {
+  start : int;
+  stop : int;
+  body : string;
+}
 
-(** {2 Doc-comment table}
+(** {2 Source text} *)
 
-    The table is populated by [parse_file] (which returns a fresh table) and
-    installed via [set_table]. Queries go through [find]. *)
-
-let current_table : (string, string) Hashtbl.t ref = ref (Hashtbl.create 0)
-
-(** Install a doc comment table for the current extraction pass. *)
-let set_table tbl = current_table := tbl
-
-(** Look up a doc comment by definition name. *)
-let find name = Hashtbl.find_opt !current_table name
-
-(** Reset the doc comment table (called between extraction passes). *)
-let reset () = current_table := Hashtbl.create 0
-
-let () = State.on_reset State.Extraction reset
-
-(** {2 Comment parser}
-
-    Scans a [.v] file for [(** ... *)] blocks, handling nested comments.
-    Associates each doc comment with the definition keyword that immediately
-    follows it. *)
-
-(** Definition keywords that introduce a named Rocq declaration. *)
-let definition_keywords =
-  [
-    "Definition";
-    "Fixpoint";
-    "Inductive";
-    "CoInductive";
-    "Record";
-    "Module";
-    "Module Type";
-    "Class";
-    "Instance";
-    "Let";
-    "Variant";
-    "Axiom";
-    "Parameter";
-    "Theorem";
-    "Lemma";
-    "Corollary";
-    "Proposition";
-    "Example";
-    "Program";
-  ]
-
-(** Skip whitespace and regular [(* ... *)] comments, returning the index of the
-    next non-whitespace, non-comment character. Returns [String.length s] if end
-    of string is reached. *)
-let rec skip_whitespace_and_comments s i =
+(** [skip_string s i], [s.[i]] the opening quote, is the index after the
+    closing one.  A doubled quote stands for one quote. *)
+let skip_string s i =
   let len = String.length s in
-  if i >= len then
-    i
-  else
-    match
-      s.[i]
-    with
-    | ' ' | '\t' | '\n' | '\r' -> skip_whitespace_and_comments s (i + 1)
-    | '(' when i + 1 < len && s.[i + 1] = '*' ->
-      (* A doc comment is not skipped: it is the caller's to read. *)
-      if i + 2 < len && s.[i + 2] = '*' && not (i + 3 < len && s.[i + 3] = ')')
-      then
-        i (* doc comment: stop here *)
-      else (* Regular comment: skip over it *)
-        let j = skip_nested_comment s (i + 2) 1 in
-        skip_whitespace_and_comments s j
-    | _ -> i
-
-(** Skip over a nested comment starting after the opening [(*]. [depth] tracks
-    nesting level. Returns the index after the closing [*)].
-    @param s The source string being scanned.
-    @param i The current index into [s].
-    @param depth The current comment nesting depth (1 when entering a fresh comment). *)
-and skip_nested_comment s i depth =
-  let len = String.length s in
-  if i >= len then
-    i
-  else if depth = 0 then
-    i
-  else
-    match
-      s.[i]
-    with
-    | '(' when i + 1 < len && s.[i + 1] = '*' ->
-      skip_nested_comment s (i + 2) (depth + 1)
-    | '*' when i + 1 < len && s.[i + 1] = ')' ->
-      skip_nested_comment s (i + 2) (depth - 1)
-    | _ -> skip_nested_comment s (i + 1) depth
-
-(** Extract the body of a doc comment starting at index [i] (pointing to the
-    opening paren). Returns [(body, end_index)] where [body] is the comment text
-    with the doc-comment delimiters stripped, and [end_index] is the index after
-    the closing delimiter.
-    @param s The source string being scanned.
-    @param i Index of the opening ['('] of the doc comment.
-    @return A pair [(body, end_index)]: [body] is the trimmed comment text and
-            [end_index] is the index of the first character after the closing star-paren. *)
-let extract_doc_comment s i =
-  let len = String.length s in
-  let start = i + 3 in
-  (* Skip the leading space after the doc-comment opener if present *)
-  let start = if start < len && s.[start] = ' ' then start + 1 else start in
-  let rec find_end j depth =
-    if j >= len then
-      (j, j)
-    else
-      match
-        s.[j]
-      with
-      | '(' when j + 1 < len && s.[j + 1] = '*' -> find_end (j + 2) (depth + 1)
-      | '*' when j + 1 < len && s.[j + 1] = ')' ->
-        if depth = 1 then
-          (j, j + 2)
-        else
-          find_end (j + 2) (depth - 1)
-      | _ -> find_end (j + 1) depth
+  let rec go j =
+    if j >= len then len
+    else if s.[j] = '"' then if j + 1 < len && s.[j + 1] = '"' then go (j + 2) else j + 1
+    else go (j + 1)
   in
-  let body_end, next = find_end (i + 2) 1 in
-  (* Trim trailing whitespace from body *)
-  let body_end' = ref (body_end - 1) in
-  while
-    !body_end' >= start
-    && ( s.[!body_end'] = ' '
-       || s.[!body_end'] = '\n'
-       || s.[!body_end'] = '\r'
-       || s.[!body_end'] = '\t' )
-  do
-    decr body_end'
-  done;
-  let body =
-    if !body_end' >= start then
-      String.sub s start (!body_end' - start + 1)
+  go (i + 1)
+
+(** [skip_comment s i], [i] just after an opening [(*], is the index after
+    the matching [*)]: nested comments and strings inside are skipped. *)
+let skip_comment s i =
+  let len = String.length s in
+  let rec go j depth =
+    if j >= len then len
     else
-      ""
+      match s.[j] with
+      | '(' when j + 1 < len && s.[j + 1] = '*' -> go (j + 2) (depth + 1)
+      | '*' when j + 1 < len && s.[j + 1] = ')' -> if depth = 1 then j + 2 else go (j + 2) (depth - 1)
+      | '"' -> go (skip_string s j) depth
+      | _ -> go (j + 1) depth
   in
-  (body, next)
+  go i 1
 
-(** {3 Identifier scanning}
+let opens_comment s i = i + 1 < String.length s && s.[i] = '(' && s.[i + 1] = '*'
 
-    Shared helper for collecting an identifier token during doc-comment
-    association. *)
+(** Whether the comment opening at [i] is a doc comment: two stars after
+    the parenthesis, then neither a parenthesis nor a third star. *)
+let opens_doc s i =
+  opens_comment s i
+  && i + 3 < String.length s
+  && s.[i + 2] = '*'
+  && s.[i + 3] <> ')'
+  && s.[i + 3] <> '*'
 
-(** Test whether [c] is an identifier-terminating character.  These are
-    characters that cannot appear inside a Rocq identifier: whitespace,
-    parentheses, braces, colon, period, and the constructor bar. *)
-let is_ident_delim c =
+let comments s =
+  let len = String.length s in
+  let rec go i acc =
+    if i >= len then List.rev acc
+    else if s.[i] = '"' then go (skip_string s i) acc
+    else if opens_comment s i then
+      let stop = skip_comment s (i + 2) in
+      if opens_doc s i then
+        let body_stop = if stop >= i + 5 && stop <= len then stop - 2 else len in
+        go stop ({start = i; stop; body = String.sub s (i + 3) (max 0 (body_stop - i - 3))} :: acc)
+      else go stop acc
+    else go (i + 1) acc
+  in
+  go 0 []
+
+(** The words that may stand between a comment and the name it documents. *)
+let keywords =
+  [ "Definition"; "Fixpoint"; "CoFixpoint"; "Inductive"; "CoInductive"; "Variant"; "Record"; "Structure";
+    "Class"; "Instance"; "Let"; "Program"; "Local"; "Global"; "Polymorphic"; "Monomorphic"; "Cumulative";
+    "NonCumulative"; "Private"; "Module"; "Type"; "Declare"; "Import"; "Export"; "Axiom"; "Axioms";
+    "Parameter"; "Parameters"; "Conjecture"; "Conjectures"; "Hypothesis"; "Hypotheses"; "Variable";
+    "Variables"; "Theorem"; "Lemma"; "Remark"; "Fact"; "Corollary"; "Proposition"; "Property"; "Example";
+    "Canonical"; "Coercion"; "Primitive"; "Symbol"; "Symbols"; "Scheme"; "with" ]
+
+let is_ident_char c =
   match c with
-  | ' ' | '\t' | '\n' | '\r' | '(' | '{' | ':' | '.' | '|' -> true
-  | _ -> false
+  | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | '\'' -> true
+  | c -> Char.code c >= 128
 
-(** Collect a contiguous identifier starting at position [i] in [s], stopping
-    at any {!is_ident_delim} character.  Returns [Some (name, end_pos)] where
-    [end_pos] is one past the last character of the identifier, or [None] if
-    [i] is already at a delimiter or past the end of [s].
-    @param s The source string being scanned.
-    @param i The index at which to begin collecting the identifier.
-    @return [Some (name, end_pos)] on success, where [end_pos] is one past the
-            last character of [name]; [None] if no identifier characters are found. *)
-let collect_identifier s i =
-  let len = String.length s in
-  let j = ref i in
-  while !j < len && not (is_ident_delim s.[!j]) do
-    incr j
-  done;
-  if !j > i then Some (String.sub s i (!j - i), !j) else None
+let attaches s ~from ~at =
+  let rec go i =
+    if i >= at then i = at
+    else
+      match s.[i] with
+      | ' ' | '\t' | '\n' | '\r' | '|' -> go (i + 1)
+      | '(' when opens_comment s i -> (not (opens_doc s i)) && go (skip_comment s (i + 2))
+      | '#' when i + 1 < at && s.[i + 1] = '[' -> (
+        match String.index_from_opt s i ']' with
+        | Some j when j < at -> go (j + 1)
+        | _ -> false )
+      | c when is_ident_char c ->
+        let j = ref i in
+        while !j < at && is_ident_char s.[!j] do incr j done;
+        List.mem (String.sub s i (!j - i)) keywords && go !j
+      | _ -> false
+  in
+  from <= at && at <= String.length s && go from
 
-(** Skip horizontal whitespace (spaces and tabs) starting at [i].
-    Returns the index of the first non-blank character. *)
-let skip_hspace s i =
-  let len = String.length s in
-  let j = ref i in
-  while !j < len && (s.[!j] = ' ' || s.[!j] = '\t') do
-    incr j
-  done;
-  !j
+(** {2 [.glob] definitions} *)
 
-(** Skip all whitespace (spaces, tabs, newlines) starting at [i].
-    Returns the index of the first non-whitespace character. *)
-let skip_all_whitespace s i =
-  let len = String.length s in
-  let j = ref i in
-  while
-    !j < len
-    && (s.[!j] = ' ' || s.[!j] = '\t' || s.[!j] = '\n' || s.[!j] = '\r')
-  do
-    incr j
-  done;
-  !j
+type kind =
+  | Value
+  | Module
 
-(** {3 Name matchers}
+type definition = {
+  kind : kind;
+  position : int;
+  name : KerName.t;
+}
 
-    Each matcher attempts to identify the Rocq name that a doc comment should
-    be associated with.  They are tried in order by {!parse_file}:
-    definition keyword, then constructor bar, then record field. *)
+let dirpath_of_string s = DirPath.make (List.rev_map Id.of_string (String.split_on_char '.' s))
 
-(** Try to match a definition keyword at position [i] and extract the
-    definition name that follows it.  Returns [Some name] or [None].
-    @param s The source string being scanned.
-    @param i The index at which to attempt the keyword match.
-    @return [Some name] if a recognised keyword and the identifier following it
-            are found at [i]; [None] otherwise. *)
-let try_match_definition s i =
-  let len = String.length s in
-  let try_keyword kw =
-    let klen = String.length kw in
-    if i + klen <= len && String.sub s i klen = kw then
-      (* Must be followed by whitespace *)
-      if
-        i + klen < len
-        && (s.[i + klen] = ' ' || s.[i + klen] = '\t' || s.[i + klen] = '\n')
-      then
-        let after_ws = skip_all_whitespace s (i + klen) in
-        collect_identifier s after_ws |> Option.map fst
+(** The module path [labels] name below [mp]. *)
+let below mp labels = List.fold_left (fun mp l -> MPdot (mp, Label.make l)) mp labels
+
+(** The kernel name a definition line's section path and name stand for in
+    the library [lib].  A module is named relative to the library, a value
+    under its section path (relative too, or [<>] at the top). *)
+let kernel_name lib kind secpath name =
+  let path = String.split_on_char '.' name in
+  match (kind, List.rev path) with
+  | Module, last :: rev_mods -> Some (KerName.make (below (MPfile lib) (List.rev rev_mods)) (Label.make last))
+  | Value, [last] ->
+    let mods = if String.equal secpath "<>" then [] else String.split_on_char '.' secpath in
+    Some (KerName.make (below (MPfile lib) mods) (Label.make last))
+  | _ -> None
+
+let kind_of_tag = function
+  | "mod" | "modtype" -> Some Module
+  | "binder" | "not" | "lib" | "sec" | "abbrev" | "scheme" | "thm" | "prf" -> None
+  | tag when String.starts_with ~prefix:"var" tag -> None
+  | _ -> Some Value
+
+(** The definition a [.glob] line states, if it states one of a
+    declaration: [kind start:stop secpath name]. *)
+let definition_of_line lib line =
+  match String.split_on_char ' ' line with
+  | [tag; span; secpath; name] when line <> "" && line.[0] <> 'R' -> (
+    match (kind_of_tag tag, String.index_opt span ':') with
+    | Some kind, Some colon -> (
+      match int_of_string_opt (String.sub span 0 colon) with
+      | Some position when not (String.equal name "<>") -> (
+        try Option.map (fun name -> {kind; position; name}) (kernel_name lib kind secpath name)
+        with CErrors.UserError _ | Invalid_argument _ -> None )
+      | _ -> None )
+    | _ -> None )
+  | _ -> None
+
+let definitions glob =
+  match String.split_on_char '\n' glob with
+  | digest :: file :: lines when String.starts_with ~prefix:"DIGEST " digest && String.starts_with ~prefix:"F" file
+    -> (
+    let digest = String.sub digest 7 (String.length digest - 7) in
+    match dirpath_of_string (String.sub file 1 (String.length file - 1)) with
+    | lib -> Some (lib, (if String.equal digest "NO" then None else Some digest), List.filter_map (definition_of_line lib) lines)
+    | exception (CErrors.UserError _ | Invalid_argument _) -> None )
+  | _ -> None
+
+(** {2 A library's comments} *)
+
+module Kn_table = Hashtbl.Make (struct
+  type t = KerName.t
+
+  let equal = KerName.equal
+  let hash = KerName.hash
+end)
+
+type library = {
+  values : string Kn_table.t;
+  modules : string Kn_table.t;
+  file : string option;
+}
+
+let empty_library = {values = Kn_table.create 0; modules = Kn_table.create 0; file = None}
+
+(** [preceding cs pos] is the last comment of [cs] (sorted, an array) that
+    ends at or before [pos]. *)
+let preceding cs pos =
+  let rec search lo hi =
+    (* invariant: every comment below [lo] ends at or before [pos], every
+       one from [hi] on after it *)
+    if lo >= hi then if lo = 0 then None else Some cs.(lo - 1)
+    else
+      let mid = (lo + hi) / 2 in
+      if cs.(mid).stop <= pos then search (mid + 1) hi else search lo mid
+  in
+  search 0 (Array.length cs)
+
+(** Whether only whitespace and ordinary comments come before [c]. *)
+let opens_file s c = attaches s ~from:0 ~at:c.start
+
+let library ~glob ~source ~source_digest =
+  match definitions glob with
+  | Some (_, Some digest, defs) when String.equal digest source_digest ->
+    let cs = Array.of_list (comments source) in
+    let values = Kn_table.create 64 and modules = Kn_table.create 8 in
+    let documented = Hashtbl.create 64 in
+    List.iter
+      (fun d ->
+        match preceding cs d.position with
+        | Some c when attaches source ~from:c.stop ~at:d.position ->
+          Hashtbl.replace documented c.start ();
+          let table = match d.kind with Value -> values | Module -> modules in
+          if not (Kn_table.mem table d.name) then Kn_table.add table d.name c.body
+        | _ -> () )
+      defs;
+    let file =
+      if Array.length cs > 0 && opens_file source cs.(0) && not (Hashtbl.mem documented cs.(0).start) then
+        Some cs.(0).body
       else None
-    else None
-  in
-  (* Try "Module Type" first (longer match), then other keywords *)
-  let rec try_keywords = function
+    in
+    {values; modules; file}
+  | _ -> empty_library
+
+let value_in l kn = Kn_table.find_opt l.values kn
+let module_in l kn = Kn_table.find_opt l.modules kn
+let file_in l = l.file
+
+(** {2 Finding a library's files} *)
+
+let read_file path =
+  try
+    let ic = open_in_bin path in
+    Fun.protect ~finally:(fun () -> close_in ic) (fun () -> Some (really_input_string ic (in_channel_length ic)))
+  with Sys_error _ | End_of_file -> None
+
+(** The path, without extension, of the [.vo] of the library [dp]: where a
+    loaded library was found, or, for the library being compiled, which has
+    no [.vo] yet, the directory its logical prefix is bound to. *)
+let library_base dp =
+  match Loadpath.locate_absolute_library dp with
+  | Ok vo -> Some (Filename.remove_extension vo)
+  | Error _ -> (
+    match DirPath.repr dp with
     | [] -> None
-    | kw :: rest -> (
-      match try_keyword kw with
-      | Some _ as result -> result
-      | None -> try_keywords rest )
-  in
-  try_keywords
-    ( "Module Type"
-    :: List.filter (fun k -> k <> "Module Type") definition_keywords )
+    | last :: rev_prefix ->
+      List.find_map
+        (fun lp ->
+          let base = Filename.concat (Loadpath.physical lp) (Id.to_string last) in
+          if Sys.file_exists (base ^ ".glob") then Some base else None )
+        (Loadpath.find_with_logical_path (DirPath.make rev_prefix)) )
+  | exception (CErrors.UserError _ | Not_found) -> None
 
-(** Try to match a constructor line at position [i]: [| CtorName].
-    Matches the ['|'] separator, skips horizontal whitespace, then collects the
-    constructor identifier.  Returns [Some name] or [None].
-    @param s The source string being scanned.
-    @param i The index at which to attempt the constructor match.
-    @return [Some name] if a ['|'] followed by an identifier is found; [None] otherwise. *)
-let try_match_constructor s i =
-  let len = String.length s in
-  if i < len && s.[i] = '|' then
-    let after_ws = skip_hspace s (i + 1) in
-    collect_identifier s after_ws |> Option.map fst
-  else None
+(** The comments of the library [dp], read from its files.  The [.glob] of
+    the library being compiled is still open for writing: what was written
+    of it so far, which is every declaration before the extraction command,
+    is flushed first. *)
+let read_library dp =
+  match library_base dp with
+  | None -> empty_library
+  | Some base -> (
+    if DirPath.equal dp (Lib.library_dp ()) then flush_all ();
+    match (read_file (base ^ ".glob"), read_file (base ^ ".v")) with
+    | Some glob, Some source -> library ~glob ~source ~source_digest:(Digest.to_hex (Digest.string source))
+    | _ -> empty_library )
 
-(** Try to match a record field at position [i]: [fieldname : Type].
-    Collects an identifier, then verifies it is followed by (optional
-    whitespace and) a colon.  Returns [Some name] or [None].
-    @param s The source string being scanned.
-    @param i The index at which to attempt the field match.
-    @return [Some name] if an identifier immediately followed by [':'] is found;
-            [None] otherwise. *)
-let try_match_field s i =
-  let len = String.length s in
-  match collect_identifier s i with
-  | None -> None
-  | Some (name, j) ->
-    let after_ws = skip_hspace s j in
-    if after_ws < len && s.[after_ws] = ':' then Some name else None
+(** The libraries read so far in this extraction. *)
+let libraries : (DirPath.t, library) Hashtbl.t = State.table State.Extraction 16
 
-(** Try each name matcher in order until one succeeds.  Returns [Some name]
-    from the first matcher that recognises the text at position [i], or [None]
-    if none match.
-    @param s The source string being scanned.
-    @param i The index at which to attempt matching.
-    @return [Some name] from the first successful matcher
-            ({!try_match_definition}, then {!try_match_constructor}, then
-            {!try_match_field}); [None] if none match. *)
-let try_match_name s i =
-  match try_match_definition s i with
-  | Some _ as hit -> hit
-  | None -> (
-    match try_match_constructor s i with
-    | Some _ as hit -> hit
-    | None -> try_match_field s i )
+let library_of dp =
+  match Hashtbl.find_opt libraries dp with
+  | Some l -> l
+  | None ->
+    let l = read_library dp in
+    Hashtbl.add libraries dp l;
+    l
 
-(** Parse a [.v] file and return a fresh doc comment table mapping definition
-    names to their comment text.
+(** The library a kernel name was declared in, if it is a file's. *)
+let rec file_of = function
+  | MPfile dp -> Some dp
+  | MPdot (mp, _) -> file_of mp
+  | MPbound _ -> None
 
-    Scans linearly for [(** ... *)] blocks.  For each one, skips any
-    intervening whitespace and regular comments, then uses {!try_match_name}
-    to associate the comment with the immediately following definition,
-    constructor, or record field. *)
-let parse_file path =
-  let tbl = Hashtbl.create 64 in
-  ( try
-      let ic = open_in path in
-      let len = in_channel_length ic in
-      let s = Bytes.create len in
-      really_input ic s 0 len;
-      close_in ic;
-      let s = Bytes.to_string s in
-      let slen = String.length s in
-      let i = ref 0 in
-      while !i < slen do
-        let pos = !i in
-        (* Look for doc comments *)
-        if
-          pos + 3 < slen
-          && s.[pos] = '('
-          && s.[pos + 1] = '*'
-          && s.[pos + 2] = '*'
-          (* Exclude the degenerate case which is not a doc comment *)
-          && not (pos + 3 < slen && s.[pos + 3] = ')')
-        then (
-          let body, next = extract_doc_comment s pos in
-          ( if body <> "" then
-              let def_start = skip_whitespace_and_comments s next in
-              match try_match_name s def_start with
-              | Some name -> Hashtbl.replace tbl name body
-              | None -> () );
-          i := next )
-        else
-          incr i
-      done
-    with Sys_error _ -> () );
-  tbl
+let find query kn = Option.bind (file_of (KerName.modpath kn)) (fun dp -> query (library_of dp) kn)
 
-(** {2 Bracket reference translation}
+(** {2 Queries} *)
 
-    Translates rocq doc bracket references like [[add]] in doc comment text to
-    their C++ names using a provided name-translation function. *)
+(** The user and the canonical kernel name of the inductive block [mind]'s
+    member labelled [l]: an inductive or constructor is named in its block's
+    module. *)
+let names_of_mind mind l =
+  let named kn = KerName.make (KerName.modpath kn) l in
+  let user = named (MutInd.user mind) and canonical = named (MutInd.canonical mind) in
+  if KerName.equal user canonical then [user] else [user; canonical]
 
-(** Translate bracket references [[name]] in a doc comment string. The
-    [translate] function maps a Rocq name to its C++ equivalent (or returns the
-    name unchanged if no translation is found).
-    @param translate A function from a Rocq identifier string to its C++ name;
-                     called for each bracketed token found in [text].
-    @param text The raw doc comment string whose bracket references are rewritten.
-    @return A copy of [text] with every [[name]] token replaced by the result of
-            [translate name]. *)
-let translate_brackets ~translate text =
-  let len = String.length text in
-  let buf = Buffer.create len in
-  let i = ref 0 in
-  while !i < len do
-    if text.[!i] = '[' then (
-      (* Find the matching ']', handling nesting *)
-      let start = !i + 1 in
-      let j = ref start in
-      let depth = ref 1 in
-      while !j < len && !depth > 0 do
-        ( match text.[!j] with
-        | '[' -> incr depth
-        | ']' -> decr depth
-        | _ -> () );
-        if !depth > 0 then incr j
-      done;
-      if !depth = 0 then (
-        let content = String.sub text start (!j - start) in
-        let translated = translate content in
-        Buffer.add_string buf translated;
-        i := !j + 1 )
-      else (
-        Buffer.add_char buf '[';
-        i := start ) )
-    else (
-      Buffer.add_char buf text.[!i];
-      incr i )
-  done;
-  Buffer.contents buf
+let kernel_names = function
+  | GlobRef.ConstRef c ->
+    let user = Constant.user c and canonical = Constant.canonical c in
+    if KerName.equal user canonical then [user] else [user; canonical]
+  | IndRef (mind, i) ->
+    let packet = (Global.lookup_mind mind).Declarations.mind_packets.(i) in
+    names_of_mind mind (Label.of_id packet.mind_typename)
+  | ConstructRef ((mind, i), j) ->
+    let packet = (Global.lookup_mind mind).Declarations.mind_packets.(i) in
+    names_of_mind mind (Label.of_id packet.mind_consnames.(j - 1))
+  | VarRef _ -> []
 
-(** {2 Formatting}
+let of_global r =
+  match kernel_names r with
+  | names -> List.find_map (find value_in) names
+  | exception Not_found -> None
 
-    Shared helper for rendering doc comment text as C++ [///] comment lines. *)
+let of_module = function
+  | MPdot (mp, l) -> find module_in (KerName.make mp l)
+  | MPfile _ | MPbound _ -> None
 
-(** Normalize CRLF and bare CR line endings to LF. A bare [\r] left inside a
-    generated [///] line terminates the comment for the C++ compiler (which
-    treats CR as a line break) while the byte itself is invisible in most
-    editors, letting text after it escape the comment and be compiled as
-    source (CWE-94/CWE-116).  Folding every line ending to [\n]
-    before splitting ensures no raw [\r] ever reaches the emitted line. *)
-let normalize_line_endings text =
-  let len = String.length text in
-  let buf = Buffer.create len in
-  let i = ref 0 in
-  while !i < len do
-    ( match text.[!i] with
-    | '\r' ->
-      Buffer.add_char buf '\n';
-      if !i + 1 < len && text.[!i + 1] = '\n' then incr i
-    | c -> Buffer.add_char buf c );
-    incr i
-  done;
-  Buffer.contents buf
-
-(** A physical [///] line whose last character is a backslash gets spliced
-    with the next generated C++ line: the standard deletes a backslash
-    immediately followed by a newline, and both GCC and Clang additionally
-    splice (with only a warning) when trailing blanks separate the backslash
-    from the newline, so trimming alone cannot neutralize it. A spliced line
-    absorbs the following declaration into the comment, corrupting or
-    dropping generated code (CWE-94/CWE-116).  Appending a
-    non-blank, non-backslash marker guarantees the emitted line never ends in
-    a splicing backslash. *)
-let escape_trailing_backslash line =
-  let n = String.length line in
-  if n > 0 && line.[n - 1] = '\\' then line ^ "_" else line
-
-(** Format a doc comment string as a list of [///]-prefixed lines, each
-    trimmed, a blank line kept as a bare [///].  Bracket references [[name]]
-    lose their brackets ({!translate_brackets} with the identity). *)
-let format_as_cpp_lines text =
-  let text = translate_brackets ~translate:(fun s -> s) text in
-  let text = normalize_line_endings text in
-  let lines = String.split_on_char '\n' text in
-  List.map
-    (fun line ->
-      let trimmed = String.trim line in
-      if trimmed = "" then "///" else "/// " ^ escape_trailing_backslash trimmed )
-    lines
-
-(** A comment is printed under a tag of its own, invisible to every formatter
-    the printer writes with, so that code reading a rendered declaration back
-    can tell the comment from the declaration. *)
-let tag = "crane.doc"
-
-(** The doc comment of [name], one line each, every line prefixed with
-    [indent]. *)
-let pp ?(indent = "") name =
-  match find name with
-  | None -> Pp.mt ()
-  | Some text ->
-    Pp.tag tag Pp.(prlist_with_sep fnl (fun l -> str (indent ^ l)) (format_as_cpp_lines text) ++ fnl ())
+let of_library dp = file_in (library_of dp)

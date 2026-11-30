@@ -485,7 +485,7 @@ let check_modes (d : Cpp_ir.Lowered.Decl.t) =
     | Method m ->
       report (Id.print m.name) (mode_violations m.modes m.params);
       body (Id.print m.name) m.body
-    | Nested_struct (_, fs) -> List.iter field fs
+    | Nested_struct (_, _, fs) -> List.iter field fs
     | _ -> ()
   in
   let rec decl : Cpp_ir.Lowered.Decl.t -> unit = function
@@ -626,7 +626,7 @@ let rec check_decl (u : Unit_plan.Context.t) (d : Cpp_ir.Lowered.Decl.t) =
       check_local_conventions (Id.print m.name) m.body;
       check_by_reference_closures (Id.print m.name) m.body;
       Option.iter (fun r -> check_convention u.callables (Id.print m.name) r m.params m.body) m.globref
-    | Nested_struct (_, fs) -> List.iter field fs
+    | Nested_struct (_, _, fs) -> List.iter field fs
     | _ -> ()
   in
   match d with

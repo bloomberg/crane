@@ -1414,16 +1414,8 @@ let gen_ind_header_v2 cx
                | _ -> ctor_fallback_id 0 )
              cnames )
       in
-      let rocq_names =
-        Array.to_list
-          (Array.map
-             (fun c ->
-               match c with
-               | GlobRef.ConstructRef _ -> Base.Common.pp_global_name Type c
-               | _ -> "" )
-             cnames )
-      in
-      (Enum {ref_ = name; ctors = ctor_names; rocq_names; type_params = []} : Cpp_ir.Lowered.Decl.t) )
+      (Enum {ref_ = name; ctors = List.combine ctor_names (Array.to_list cnames); type_params = []}
+        : Cpp_ir.Lowered.Decl.t) )
     else
       (* The main struct type: all inductives (including coinductives)
          are value types. *)
@@ -1577,13 +1569,14 @@ let gen_ind_header_v2 cx
                (* Deferred only where a field names the incomplete type. *)
                let selves, deferred_fields = deferred_ctor_struct cname fields in
                if is_coinductive && deferred_fields <> fields then
-                 ( (F.Deferred_struct {name = cname; selves; fields = deferred_fields}
+                 ( (F.Deferred_struct {ctor = c; name = cname; selves; fields = deferred_fields}
                      : Cpp_ir.Lowered.phase F.t),
                    V.Public,
                    Sec.Types )
                else
                  ( F.Nested_struct
-                     ( cname,
+                     ( c,
+                       cname,
                        List.map
                          (fun (f, ty) : Cpp_ir.Lowered.phase F.member -> (F.Data (f, ty), V.Public, Sec.Untagged))
                          fields ),

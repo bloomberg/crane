@@ -84,7 +84,7 @@ module Ir = struct
       match f with
       | Method {type_params = tps; _} | Constructor {type_params = tps; _}
       | Nested_type_alias (tps, _, _) -> concepts tps
-      | Nested_struct (_, fs) -> List.concat_map field fs
+      | Nested_struct (_, _, fs) -> List.concat_map field fs
       | Out_of_line_declaration m -> out_of_line m
       | Entity_data (r, _) -> [r]
       | Data _ | Destructor _ | Deferred_struct _ | Deleted_default_constructor | Defaulted_special_members -> []

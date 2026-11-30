@@ -323,7 +323,7 @@ let rec resolve_field ((f, vis, tag) as field : phase Field.member) : phase Fiel
   | Nested_type_alias ([], id, ty) ->
     note_alias id ty;
     field
-  | Nested_struct (id, fields) -> (Nested_struct (id, List.map resolve_field fields), vis, tag)
+  | Nested_struct (ctor, id, fields) -> (Nested_struct (ctor, id, List.map resolve_field fields), vis, tag)
   | _ -> Map.member resolving field
 
 let rec resolve_casts (d : settled) : settled =
@@ -536,7 +536,7 @@ let rec reads_decl (d : settled) : settled =
         match f with
         | Method m -> Method (reads_method no_reads m)
         | Out_of_line_declaration (Method m) -> Out_of_line_declaration (Method (reads_method no_reads m))
-        | Nested_struct (id, fs) -> Nested_struct (id, List.map field fs)
+        | Nested_struct (ctor, id, fs) -> Nested_struct (ctor, id, List.map field fs)
         | f -> f
       in
       (f, vis, tag)
@@ -1634,7 +1634,7 @@ and copy_const_captures (d : settled) : settled =
       match f with
       | Method m -> Method (method_ m)
       | Constructor c -> Constructor {c with body = block (params Id.Map.empty c.params) c.body}
-      | Nested_struct (x, ms) -> Nested_struct (x, List.map member ms)
+      | Nested_struct (ctor, x, ms) -> Nested_struct (ctor, x, List.map member ms)
       | Out_of_line_declaration (Method m) -> Out_of_line_declaration (Method (method_ m))
       | f -> f
     in
@@ -1930,7 +1930,7 @@ let decide_constexpr (d : settled) : settled =
   and field : phase Field.t -> phase Field.t = function
     | Method m -> Method (method_ m)
     | Out_of_line_declaration (Method m) -> Out_of_line_declaration (Method (method_ m))
-    | Nested_struct (id, fs) -> Nested_struct (id, fields fs)
+    | Nested_struct (ctor, id, fs) -> Nested_struct (ctor, id, fields fs)
     | f -> f
   in
   let struct_ (s : phase Struct.t) = {s with fields = fields s.fields} in
@@ -2080,7 +2080,7 @@ let bind_free_tvars (d : settled) : settled =
       let bound = bound |> add_ids (List.map snd c.type_params) |> add_tys (List.map snd c.params) in
       (Constructor {c with body = body bound c.body}, vis, tag)
     | Destructor stmts -> (Destructor (body bound stmts), vis, tag)
-    | Nested_struct (id, fields) -> (Nested_struct (id, List.map (field bound) fields), vis, tag)
+    | Nested_struct (ctor, id, fields) -> (Nested_struct (ctor, id, List.map (field bound) fields), vis, tag)
     (* An out-of-line declaration is the half without a body; the body is the
        member definition that follows, and is reached there. *)
     | _ -> fld

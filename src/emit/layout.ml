@@ -382,6 +382,11 @@ let lambda_introducer ~prev ~next =
     | Punct -> not (one_of p.text [")"; "]"; ">"; "["; "&"; "&&"; "*"])
     | _ -> false )
 
+(** Whether the comment [t] documents what follows it ([///], not
+    [///<]): it starts a line wherever it was printed. *)
+let leads t =
+  t.kind = Line_comment && String.starts_with ~prefix:"///" t.text && not (String.starts_with ~prefix:"///<" t.text)
+
 let rec parse_items p ~inside ~kind : item list =
   let items = ref [] in
   let fin = ref false in
@@ -399,7 +404,7 @@ let rec parse_items p ~inside ~kind : item list =
       if t.kind = Directive then (
         advance p;
         items := Pp t :: !items )
-      else if (t.kind = Line_comment || t.kind = Block_comment) && t.lines = 0 && !items <> [] then (
+      else if (t.kind = Line_comment || t.kind = Block_comment) && t.lines = 0 && !items <> [] && not (leads t) then (
         advance p;
         attach t )
       else if t.kind = Line_comment || t.kind = Block_comment then (
@@ -1307,13 +1312,18 @@ let split_literal s ~col =
       List.map (fun p -> "\"" ^ p ^ "\"") (go (String.sub s 1 (n - 2)) [])
 
 (** Splits the line comment [text] between words into lines fitting from
-    column [col]. *)
+    column [col], each opening as [text] does: its slashes, a [<] after
+    them, and the blanks after those.  No line ends in a backslash, which
+    would splice the next line into the comment
+    ({!Base.Doc_markup.safe_line}). *)
 let reflow_comment text ~col =
   if col + width text <= column_limit then [text]
   else
     let prefix_len =
       let k = ref 0 in
       while !k < String.length text && text.[!k] = '/' do incr k done;
+      if !k < String.length text && text.[!k] = '<' then incr k;
+      while !k + 1 < String.length text && text.[!k] = ' ' && text.[!k + 1] = ' ' do incr k done;
       !k
     in
     let prefix = String.sub text 0 prefix_len in
@@ -1328,7 +1338,7 @@ let reflow_comment text ~col =
           lines := !cur :: !lines;
           cur := prefix ^ " " ^ w ))
       words;
-    List.rev (!cur :: !lines)
+    List.rev_map Base.Doc_markup.safe_line (!cur :: !lines)
 
 let is_access = function
   | Label (t :: _) -> one_of t.text ["public"; "private"; "protected"]

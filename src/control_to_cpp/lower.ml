@@ -951,7 +951,7 @@ let loop_calls ~unit : Control_ir.Loop.t -> Core.Occurrence.t list = function
 let check_pointer_fields ~unit (s : Ir.phase Cpp_ir.Struct.t) =
   let rec fields ((f, _, _) : Ir.phase Cpp_ir.Field.member) =
     match f with
-    | Nested_struct (id, sub_fields) ->
+    | Nested_struct (_, id, sub_fields) ->
       let data =
         List.filter_map
           (fun ((f, _, _) : Ir.phase Cpp_ir.Field.member) -> match f with Data (_, ty) -> Some ty | _ -> None)
@@ -1042,7 +1042,7 @@ let check_lowered ~unit (decl : Ir.Decl.t) =
       (fun ((f, _, _) : Ir.phase Cpp_ir.Field.member) ->
         match f with
         | Method m | Out_of_line_declaration (Method m) -> method_ m
-        | Nested_struct (_, fs) -> fields fs
+        | Nested_struct (_, _, fs) -> fields fs
         | _ -> () )
       fs
   in
