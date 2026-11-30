@@ -52,26 +52,36 @@ let rec labels = function
 
 let identifier s = try Some (Id.of_string s) with CErrors.UserError _ | Invalid_argument _ -> None
 
-(** The C++ name of the constant or inductive a reference [text] names,
-    read as Rocq reads a name from inside [scope]: in [scope], then in each
-    module enclosing it.  Written as the modules nest from the library down,
-    which is how the unit's structs nest.  A constructor is not named: its
-    C++ spelling is its inductive's to decide. *)
-let entity scope text =
+(** The C++ name of the constant or inductive a reference [text] in the
+    comment on [subject] names, read as Rocq reads a name from inside
+    [scope]: in [scope], then in each module enclosing it, a declaration
+    ahead of [subject] first, then [subject] itself, then one after it.
+    Written as the modules nest from the library down, which is how the
+    unit's structs nest.  A constructor is not named: its C++ spelling is
+    its inductive's to decide. *)
+let entity ~subject scope text =
   let ids = List.map identifier (String.split_on_char '.' text) in
   match List.rev ids with
   | Some last :: rev_quals when List.for_all Option.has_some rev_quals ->
     let quals = List.rev_map Option.get rev_quals in
-    List.find_map
+    let found =
+      List.filter_map
       (fun mp ->
         Option.bind (dirpath_of mp) (fun dp ->
             let dp = List.fold_left Libnames.add_dirpath_suffix dp quals in
             match Nametab.global_of_path (Libnames.make_path dp last) with
-            | GlobRef.ConstRef _ | IndRef _ ->
-              Some (String.concat "::" (labels mp @ List.map Base.Common.modular_rename (quals @ [last])))
+            | (GlobRef.ConstRef _ | IndRef _) as r ->
+              Some (r, String.concat "::" (labels mp @ List.map Base.Common.modular_rename (quals @ [last])))
             | ConstructRef _ | VarRef _ -> None
             | exception Not_found -> None ) )
       (enclosing scope)
+    in
+    let rank (r, _) =
+      match subject with
+      | None -> 0
+      | Some s -> if Base.Doc_comments.declared_before r ~before:s then 0 else if GlobRef.UserOrd.equal r s then 1 else 2
+    in
+    Option.map snd (List.fold_left (fun best c -> match best with Some b when rank b <= rank c -> best | _ -> Some c) None found)
   | _ -> None
 
 (** The parameter of [params] a reference [text] names: by its C++ name,
@@ -85,11 +95,11 @@ let parameter params text =
           if String.equal p text || String.equal p escaped then Some p else None )
         params )
 
-let resolver ~params ~scope text : Base.Doc_markup.reference =
+let resolver ?subject ~params ~scope text : Base.Doc_markup.reference =
   match parameter params text with
   | Some p -> Parameter p
   | None -> (
-    match Option.bind scope (fun scope -> entity scope text) with
+    match Option.bind scope (fun scope -> entity ~subject scope text) with
     | Some e -> Entity e
     | None -> Code )
 
@@ -128,14 +138,14 @@ let scope_of : GlobRef.t -> _ = function
 
 (** The lines documenting [subject], as Doxygen Markdown. *)
 let lines subject =
-  let translate ?headings ~params ~scope = function
+  let translate ?headings ?subject ~params ~scope = function
     | None -> []
-    | Some text -> Base.Doc_markup.translate ?headings ~resolve:(resolver ~params ~scope) text
+    | Some text -> Base.Doc_markup.translate ?headings ~resolve:(resolver ?subject ~params ~scope) text
   in
   match subject with
-  | Global r -> translate ~params:[] ~scope:(scope_of r) (Base.Doc_comments.of_global r)
+  | Global r -> translate ~subject:r ~params:[] ~scope:(scope_of r) (Base.Doc_comments.of_global r)
   | Callable {ref_; params; type_params} -> (
-    let text = translate ~params ~scope:(scope_of ref_) (Base.Doc_comments.of_global ref_) in
+    let text = translate ~subject:ref_ ~params ~scope:(scope_of ref_) (Base.Doc_comments.of_global ref_) in
     let shown = if text = [] then List.filter (fun (k, _) -> is_dictionary k) type_params else type_params in
     match List.filter_map (tparam_line params) shown with
     | [] -> text

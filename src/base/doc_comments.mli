@@ -90,3 +90,9 @@ val of_module : Names.ModPath.t -> string option
 
 (** The comment opening the file of the library [dp]. *)
 val of_library : Names.DirPath.t -> string option
+
+(** [declared_before r ~before] is whether [r] is declared ahead of
+    [before], as a name a comment on [before] can mean: in an earlier
+    library, or earlier in the same one (by their [.glob] positions).
+    [false] where the sources do not say. *)
+val declared_before : Names.GlobRef.t -> before:Names.GlobRef.t -> bool

@@ -168,10 +168,11 @@ end)
 type library = {
   values : string Kn_table.t;
   modules : string Kn_table.t;
+  positions : int Kn_table.t;  (** where each value's name is first written *)
   file : string option;
 }
 
-let empty_library = {values = Kn_table.create 0; modules = Kn_table.create 0; file = None}
+let empty_library = {values = Kn_table.create 0; modules = Kn_table.create 0; positions = Kn_table.create 0; file = None}
 
 (** [preceding cs pos] is the last comment of [cs] (sorted, an array) that
     ends at or before [pos]. *)
@@ -201,10 +202,11 @@ let library ~glob ~source ~source_digest =
   match definitions glob with
   | Some (_, Some digest, defs) when String.equal digest source_digest ->
     let cs = Array.of_list (comments source) in
-    let values = Kn_table.create 64 and modules = Kn_table.create 8 in
+    let values = Kn_table.create 64 and modules = Kn_table.create 8 and positions = Kn_table.create 64 in
     let documented = Hashtbl.create 64 in
     List.iter
       (fun d ->
+        if d.kind = Value && not (Kn_table.mem positions d.name) then Kn_table.add positions d.name d.position;
         match preceding cs d.position with
         | Some c when (not (is_heading c)) && attaches source ~from:c.stop ~at:d.position ->
           Hashtbl.replace documented c.start ();
@@ -217,12 +219,13 @@ let library ~glob ~source ~source_digest =
         Some cs.(0).body
       else None
     in
-    {values; modules; file}
+    {values; modules; positions; file}
   | _ -> empty_library
 
 let value_in l kn = Kn_table.find_opt l.values kn
 let module_in l kn = Kn_table.find_opt l.modules kn
 let file_in l = l.file
+let position_in l kn = Kn_table.find_opt l.positions kn
 
 (** {2 Finding a library's files} *)
 
@@ -312,3 +315,16 @@ let of_module = function
   | MPfile _ | MPbound _ -> None
 
 let of_library dp = file_in (library_of dp)
+
+let declared_before r ~before =
+  match (kernel_names r, kernel_names before) with
+  | kn :: _, kn' :: _ -> (
+    match (file_of (KerName.modpath kn), file_of (KerName.modpath kn')) with
+    | Some dp, Some dp' when DirPath.equal dp dp' -> (
+      let l = library_of dp in
+      match (position_in l kn, position_in l kn') with
+      | Some p, Some p' -> p < p'
+      | _ -> false )
+    | Some _, Some _ -> true
+    | _ -> false )
+  | _ -> false
