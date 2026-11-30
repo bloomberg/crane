@@ -1,0 +1,28 @@
+# Doxygen configuration for the headers Crane generates, run by
+# `make check-doxygen` (scripts/check-doxygen.sh), which passes the headers
+# and a scratch output directory through the environment.  Any warning fails
+# the run: the generated comments must be well-formed Doxygen.
+
+PROJECT_NAME           = "Crane generated headers"
+INPUT                  = $(CRANE_DOXYGEN_INPUT)
+OUTPUT_DIRECTORY       = $(CRANE_DOXYGEN_OUTPUT)
+FILE_PATTERNS          = *.h
+RECURSIVE              = NO
+
+JAVADOC_AUTOBRIEF      = YES
+MARKDOWN_SUPPORT       = YES
+EXTRACT_ALL            = NO
+EXTRACT_STATIC         = YES
+
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = NO
+WARN_IF_INCOMPLETE_DOC = NO
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = NO
+WARN_AS_ERROR          = FAIL_ON_WARNINGS
+
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
+SEARCHENGINE           = NO

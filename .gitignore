@@ -78,3 +78,4 @@ tests/monadic/skiplist_bde/BDE_TEST_ADAPTATION.md
 !/tests/loopify-coverage.golden
 !/tests/loopify-census.golden
 !/tests/loopify-compile-census.golden
+!/tests/Doxyfile
