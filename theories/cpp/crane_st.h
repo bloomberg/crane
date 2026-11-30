@@ -19,10 +19,12 @@ namespace crane::st {
 
 // The elements of the list xs, in order.
 template <class T, class L> std::vector<T> vector_of_list(const L &xs) {
-  // Each element of xs, in order, given to f.
+  // Each element of xs, in order, given to f.  get_if is found by the
+  // list's variant, a std::variant or a crane one (SharedVariant).
   auto walk = [&xs](auto f) {
+    using std::get_if;
     for (const L *cur = &xs;;) {
-      const auto *cell = std::get_if<typename L::Cons>(&cur->v());
+      const auto *cell = get_if<typename L::Cons>(&cur->v());
       if (!cell) {
         return;
       }

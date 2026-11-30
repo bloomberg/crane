@@ -5,8 +5,9 @@
     FZ_ST + FZ_ARRAYS).  The list is a generated [List], whose alternatives
     live in a [crane::shared_variant] under SharedVariant; crane_st.h's
     [vector_of_list] walked it with [std::get_if], which only takes a
-    [std::variant]: clang's "no matching function for call to 'get_if'".
-    Pre-existing: [new_list_array] did the same on main. *)
+    [std::variant]: clang's "no matching function for call to 'get_if'"
+    ([new_list_array] did the same on main).  It now finds [get_if] by the
+    variant's namespace. *)
 
 From Stdlib Require Import Arith.PeanoNat List.
 From Corelib Require PrimString.
