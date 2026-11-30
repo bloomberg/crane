@@ -152,19 +152,19 @@ struct STArrayHelpers {
   /// Swaps the first and last cells: ST.swap_array is called, not unfolded.
   static void swap_ends(std::span<uint64_t> arr, uint64_t last);
   /// Returns one of its arrays: it keeps them, so takes them by value.
-  static std::shared_ptr<crane::array_storage<uint64_t>>
-  pick(bool b, std::shared_ptr<crane::array_storage<uint64_t>> arr1,
-       std::shared_ptr<crane::array_storage<uint64_t>> arr2);
+  static std::shared_ptr<std::vector<uint64_t>>
+  pick(bool b, std::shared_ptr<std::vector<uint64_t>> arr1,
+       std::shared_ptr<std::vector<uint64_t>> arr2);
   /// Writes its first array and passes both to pick, which keeps them:
   /// by value too.
-  static std::shared_ptr<crane::array_storage<uint64_t>>
-  write_then_pick(std::shared_ptr<crane::array_storage<uint64_t>> arr1,
-                  std::shared_ptr<crane::array_storage<uint64_t>> arr2);
+  static std::shared_ptr<std::vector<uint64_t>>
+  write_then_pick(std::shared_ptr<std::vector<uint64_t>> arr1,
+                  std::shared_ptr<std::vector<uint64_t>> arr2);
   /// Returns its array through the monad's Ret, a legacy mapping whose
   /// argument Crane takes to be only read: borrowed, and copied where it is
   /// returned.
-  static std::shared_ptr<crane::array_storage<uint64_t>>
-  keep(const std::shared_ptr<crane::array_storage<uint64_t>> &arr);
+  static std::shared_ptr<std::vector<uint64_t>>
+  keep(const std::shared_ptr<std::vector<uint64_t>> &arr);
   /// Zeroes n cells from i: a tail-recursive write loop keeps the
   /// writable view.
   static void zero_from(std::span<uint64_t> arr, uint64_t i, uint64_t n);
@@ -173,14 +173,13 @@ struct STArrayHelpers {
                            uint64_t n);
   /// Writes a cell, then refills the array canonically.
   static void
-  write_and_refill(const std::shared_ptr<crane::array_storage<uint64_t>> &arr,
+  write_and_refill(const std::shared_ptr<std::vector<uint64_t>> &arr,
                    uint64_t v);
   /// Replaces its array, then writes the new one.
-  static void
-  regrow_then_write(std::shared_ptr<crane::array_storage<uint64_t>> &arr,
-                    uint64_t n);
+  static void regrow_then_write(std::shared_ptr<std::vector<uint64_t>> &arr,
+                                uint64_t n);
   /// A bool array: reads one cell and writes its negation back.
-  static void flip(std::span<bool> arr, uint64_t i);
+  static void flip(std::vector<bool> &arr, uint64_t i);
   /// Drives bump, outer and swap_ends over an array made from xs.
   static List<uint64_t> helpers_list(const List<uint64_t> &xs);
   /// Writes through the array keep and write_then_pick return, then reads the

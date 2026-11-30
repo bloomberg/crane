@@ -2,9 +2,9 @@
 
 /// ST.for_each_with at B := unit, unfolded below into a local fixpoint.
 uint64_t UnitAccumLocalFix::fill(uint64_t n) {
-  std::shared_ptr<crane::array_storage<uint64_t>> a =
-      std::make_shared<crane::array_storage<uint64_t>>(
-          static_cast<std::size_t>(n), UINT64_C(0));
+  std::shared_ptr<std::vector<uint64_t>> a =
+      std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
+                                              UINT64_C(0));
   [&]() {
     auto for_each_with =
         [](const List<uint64_t> &xs, std::monostate,
@@ -27,22 +27,22 @@ uint64_t UnitAccumLocalFix::fill(uint64_t n) {
         };
     return for_each_with(ListDef::seq(UINT64_C(0), n), std::monostate{},
                          [=](std::monostate, uint64_t i) {
-                           std::span{*a}[i] = (i * 2);
+                           (*a)[i] = (i * 2);
                            return std::monostate{};
                          });
   }();
-  return std::span{std::as_const(*a)}[std::sub_sat(n, UINT64_C(1))];
+  return std::as_const(*a)[std::sub_sat(n, UINT64_C(1))];
 }
 
 uint64_t UnitAccumLocalFix::fill_top(uint64_t n) {
-  std::shared_ptr<crane::array_storage<uint64_t>> a =
-      std::make_shared<crane::array_storage<uint64_t>>(
-          static_cast<std::size_t>(n), UINT64_C(0));
+  std::shared_ptr<std::vector<uint64_t>> a =
+      std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
+                                              UINT64_C(0));
   each_unit(ListDef::seq(UINT64_C(0), n), [=](std::monostate, uint64_t i) {
-    std::span{*a}[i] = (i * 3);
+    (*a)[i] = (i * 3);
     return std::monostate{};
   });
-  return std::span{std::as_const(*a)}[std::sub_sat(n, UINT64_C(1))];
+  return std::as_const(*a)[std::sub_sat(n, UINT64_C(1))];
 }
 
 /// A pure top-level Fixpoint returning its unit accumulator.

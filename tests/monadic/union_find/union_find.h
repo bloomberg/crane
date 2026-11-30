@@ -7,7 +7,6 @@
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
-#include <crane_st.h>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -19,6 +18,7 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
+#include <vector>
 
 template <typename A> struct List;
 enum class Comparison;
@@ -2986,7 +2986,7 @@ public:
 
 void init_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t n,
              uint64_t i);
-std::shared_ptr<crane::array_storage<node>> make_ST(uint64_t n);
+std::shared_ptr<std::vector<node>> make_ST(uint64_t n);
 uint64_t find_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t fuel,
                  uint64_t x);
 void union_ST(uint64_t n, std::span<std::pair<uint64_t, uint64_t>> a,

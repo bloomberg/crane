@@ -310,8 +310,6 @@ uint64_t StNestedFixMismatch::g1(const uint64_t *, std::span<uint64_t> q,
   auto _once5 = _once4 % UINT64_C(3);
   auto _once6 = _once3 % UINT64_C(3);
   std::swap(q[_once5], q[_once6]);
-  std::shared_ptr<crane::array_storage<uint64_t>> _x4 =
-      std::make_shared<crane::array_storage<uint64_t>>(3uz, acc);
   auto _once7 = 5 + x1;
   auto _once8 = _once7 % UINT64_C(1000) * acc;
   return _once8 % UINT64_C(97);
@@ -319,8 +317,8 @@ uint64_t StNestedFixMismatch::g1(const uint64_t *, std::span<uint64_t> q,
 
 uint64_t StNestedFixMismatch::st_2() {
   std::shared_ptr<uint64_t> r0 = std::make_shared<uint64_t>(UINT64_C(9));
-  std::shared_ptr<crane::array_storage<uint64_t>> a0 =
-      std::make_shared<crane::array_storage<uint64_t>>(3uz, UINT64_C(8));
+  std::shared_ptr<std::vector<uint64_t>> a0 =
+      std::make_shared<std::vector<uint64_t>>(3uz, UINT64_C(8));
   auto h25 = [&](uint64_t k26, uint64_t acc27) -> uint64_t {
     // Explicit stack replaces the non-tail recursion of h25: _call frames are
     // pending calls, _after frames resume a caller.
@@ -396,7 +394,7 @@ uint64_t StNestedFixMismatch::st_2() {
           auto _once6 = std::min(UINT64_C(7), y32);
           auto _once7 = _once6 % UINT64_C(3);
           auto _once8 = _once5 % UINT64_C(3);
-          std::swap(std::span{*a0}[_once7], std::span{*a0}[_once8]);
+          std::swap((*a0)[_once7], (*a0)[_once8]);
           uint64_t z38 = [&]() -> uint64_t {
             if (UINT64_C(1) < UINT64_C(5)) {
               auto h39 = [&](uint64_t k40, uint64_t,
@@ -420,11 +418,10 @@ uint64_t StNestedFixMismatch::st_2() {
               auto _once11 = 3 * km37;
               uint64_t _x1 = ST::template for_each_with<uint64_t, uint64_t>(
                   ListDef::seq(UINT64_C(0), UINT64_C(0)),
-                  _once11 % UINT64_C(97),
-                  [=](uint64_t _x0,
-                      uint64_t _x1) -> uint64_t {
-                    return g1(r0.get(), std::span{*a0}, _x0, _x1);
-                  });
+                  _once11 % UINT64_C(97), [=](uint64_t _x0,
+                                              uint64_t _x1) -> uint64_t {
+                                            return g1(r0.get(), *a0, _x0, _x1);
+                                          });
               uint64_t x48 = *r0.get();
               auto h49 = [&](uint64_t k50, uint64_t _x2,
                              uint64_t *p52_view) -> uint64_t {
@@ -479,7 +476,7 @@ uint64_t StNestedFixMismatch::st_2() {
                   _once18 % UINT64_C(1000),
                   [=](uint64_t _x0,
                       uint64_t _x1) -> uint64_t {
-                    return g1(r0.get(), std::span{*a0}, _x0, _x1);
+                    return g1(r0.get(), *a0, _x0, _x1);
                   });
               auto h58 = [&](uint64_t k59, uint64_t acc60,
                              const std::shared_ptr<uint64_t> &) -> uint64_t {
@@ -491,9 +488,8 @@ uint64_t StNestedFixMismatch::st_2() {
                     return _once19 % UINT64_C(1000);
                   } else {
                     uint64_t km62 = k59 - 1;
-                    uint64_t _x0 =
-                        g1(r0.get(), std::span{*a0}, std::min(y57, y32),
-                           std::sub_sat(y32, UINT64_C(2)));
+                    uint64_t _x0 = g1(r0.get(), *a0, std::min(y57, y32),
+                                      std::sub_sat(y32, UINT64_C(2)));
                     auto _once20 =
                         std::sub_sat(km37, UINT64_C(1)) * std::min(acc60, y57);
                     *r0.get() = (_once20 % UINT64_C(97));
@@ -507,11 +503,10 @@ uint64_t StNestedFixMismatch::st_2() {
             auto _once21 = y32 + km37;
             uint64_t y64 = ST::template for_each_with<uint64_t, uint64_t>(
                 ListDef::seq(UINT64_C(0), UINT64_C(1)),
-                _once21 % UINT64_C(1000),
-                [=](uint64_t _x0,
-                    uint64_t _x1) -> uint64_t {
-                  return g1(r0.get(), std::span{*a0}, _x0, _x1);
-                });
+                _once21 % UINT64_C(1000), [=](uint64_t _x0,
+                                              uint64_t _x1) -> uint64_t {
+                                            return g1(r0.get(), *a0, _x0, _x1);
+                                          });
             auto h65 = [&](uint64_t k66, uint64_t,
                            std::span<uint64_t> q68_view) -> uint64_t {
               // Loop replaces the tail recursion: each recursive call updates
@@ -530,7 +525,7 @@ uint64_t StNestedFixMismatch::st_2() {
                 k66 = km69;
               }
             };
-            uint64_t y71 = h65(UINT64_C(4), UINT64_C(8), std::span{*a0});
+            uint64_t y71 = h65(UINT64_C(4), UINT64_C(8), *a0);
             *r0.get() = y71;
             auto _once27 =
                 std::sub_sat(y32, y32) + std::sub_sat(UINT64_C(3), y71);
@@ -643,85 +638,88 @@ uint64_t StNestedFixMismatch::st_2() {
     uint64_t y96 = h87(UINT64_C(3), _once43 % UINT64_C(1000), r0.get());
     auto _once44 = UINT64_C(8);
     uint64_t y97 = h87(UINT64_C(0), _once44 % UINT64_C(1000), r0.get());
-    auto h98 = [&](uint64_t k99, uint64_t acc100,
-                   const std::shared_ptr<uint64_t> &p101,
-                   const std::shared_ptr<crane::array_storage<uint64_t>> &q102)
-        -> uint64_t {
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      while (true) {
-        if (k99 <= 0) {
-          auto _once45 = y32 * 6;
-          return _once45 % UINT64_C(97);
-        } else {
-          uint64_t km103 = k99 - 1;
-          auto h104 =
-              [&](uint64_t k105, uint64_t acc106, uint64_t *p107_view,
-                  const std::shared_ptr<crane::array_storage<uint64_t>> &)
-                  -> uint64_t {
-                // Explicit stack replaces the non-tail recursion of h104: _call
-                // frames are pending calls, _after frames resume a caller.
-                struct _call {
-                  uint64_t acc106;
-                  uint64_t k105;
-                };
+    auto h98 =
+        [&](uint64_t k99, uint64_t acc100,
+            const std::shared_ptr<uint64_t> &p101,
+            const std::shared_ptr<std::vector<uint64_t>> &q102) -> uint64_t {
+          // Loop replaces the tail recursion: each recursive call updates the
+          // loop variables.
+          while (true) {
+            if (k99 <= 0) {
+              auto _once45 = y32 * 6;
+              return _once45 % UINT64_C(97);
+            } else {
+              uint64_t km103 = k99 - 1;
+              auto h104 =
+                  [&](uint64_t k105, uint64_t acc106, uint64_t *p107_view,
+                      const std::shared_ptr<std::vector<uint64_t>> &)
+                      -> uint64_t {
+                    // Explicit stack replaces the non-tail recursion of h104:
+                    // _call frames are pending calls, _after frames resume a
+                    // caller.
+                    struct _call {
+                      uint64_t acc106;
+                      uint64_t k105;
+                    };
 
-                struct _after_h104_in_S {};
+                    struct _after_h104_in_S {};
 
-                using _frame = std::variant<_call, _after_h104_in_S>;
-                uint64_t _result{};
-                crane::small_vector<_frame> _stack;
-                _stack.emplace_back(_call{acc106, k105});
-                while (!_stack.empty()) {
-                  _frame &_popped = _stack.back();
-                  if (std::holds_alternative<_call>(_popped)) {
-                    auto _f = std::move(std::get<_call>(_popped));
-                    _stack.pop_back();
-                    uint64_t acc106 = _f.acc106;
-                    uint64_t k105 = _f.k105;
-                    if (k105 <= 0) {
-                      _result = km103;
-                    } else {
-                      uint64_t km109 = k105 - 1;
-                      auto _once46 = y97 + acc106;
-                      auto _once47 = acc100 + _once46 % UINT64_C(1000);
-                      *p107_view = (_once47 % UINT64_C(1000));
-                      _stack.emplace_back(_after_h104_in_S{});
-                      auto _once48 = UINT64_C(24);
-                      _stack.emplace_back(_call{_once48 % UINT64_C(97), km109});
+                    using _frame = std::variant<_call, _after_h104_in_S>;
+                    uint64_t _result{};
+                    crane::small_vector<_frame> _stack;
+                    _stack.emplace_back(_call{acc106, k105});
+                    while (!_stack.empty()) {
+                      _frame &_popped = _stack.back();
+                      if (std::holds_alternative<_call>(_popped)) {
+                        auto _f = std::move(std::get<_call>(_popped));
+                        _stack.pop_back();
+                        uint64_t acc106 = _f.acc106;
+                        uint64_t k105 = _f.k105;
+                        if (k105 <= 0) {
+                          _result = km103;
+                        } else {
+                          uint64_t km109 = k105 - 1;
+                          auto _once46 = y97 + acc106;
+                          auto _once47 = acc100 + _once46 % UINT64_C(1000);
+                          *p107_view = (_once47 % UINT64_C(1000));
+                          _stack.emplace_back(_after_h104_in_S{});
+                          auto _once48 = UINT64_C(24);
+                          _stack.emplace_back(
+                              _call{_once48 % UINT64_C(97), km109});
+                        }
+                      } else {
+                        auto _f =
+                            std::move(std::get<_after_h104_in_S>(_popped));
+                        _stack.pop_back();
+                        uint64_t w110 = _result;
+                        *p107_view = w110;
+                        auto _once49 = w110 + std::sub_sat(acc100, UINT64_C(7));
+                        _result = _once49 % UINT64_C(1000);
+                      }
                     }
-                  } else {
-                    auto _f = std::move(std::get<_after_h104_in_S>(_popped));
-                    _stack.pop_back();
-                    uint64_t w110 = _result;
-                    *p107_view = w110;
-                    auto _once49 = w110 + std::sub_sat(acc100, UINT64_C(7));
-                    _result = _once49 % UINT64_C(1000);
-                  }
-                }
-                return _result;
-              };
-          uint64_t _x = h104(UINT64_C(5), y96, p101.get(), q102);
-          auto _once50 = UINT64_C(7);
-          uint64_t _x0 =
-              h104(UINT64_C(5), _once50 % UINT64_C(1000), r0.get(), q102);
-          uint64_t _x1 = *r0.get();
-          uint64_t x114 = *r0.get();
-          *r0.get() = UINT64_C(7);
-          auto _once51 = x114 + x114;
-          *r0.get() = (_once51 % UINT64_C(1000));
-          auto _once52 = UINT64_C(56);
-          auto _once53 = _once52 % UINT64_C(97);
-          auto _once54 = std::sub_sat(UINT64_C(8), y32);
-          auto _once55 = _once54 % UINT64_C(3);
-          auto _once56 = _once53 % UINT64_C(3);
-          std::swap(std::span{*q102}[_once55], std::span{*q102}[_once56]);
-          auto _once57 = km103 + std::sub_sat(y81, y96);
-          acc100 = _once57 % UINT64_C(1000);
-          k99 = km103;
-        }
-      }
-    };
+                    return _result;
+                  };
+              uint64_t _x = h104(UINT64_C(5), y96, p101.get(), q102);
+              auto _once50 = UINT64_C(7);
+              uint64_t _x0 =
+                  h104(UINT64_C(5), _once50 % UINT64_C(1000), r0.get(), q102);
+              uint64_t _x1 = *r0.get();
+              uint64_t x114 = *r0.get();
+              *r0.get() = UINT64_C(7);
+              auto _once51 = x114 + x114;
+              *r0.get() = (_once51 % UINT64_C(1000));
+              auto _once52 = UINT64_C(56);
+              auto _once53 = _once52 % UINT64_C(97);
+              auto _once54 = std::sub_sat(UINT64_C(8), y32);
+              auto _once55 = _once54 % UINT64_C(3);
+              auto _once56 = _once53 % UINT64_C(3);
+              std::swap((*q102)[_once55], (*q102)[_once56]);
+              auto _once57 = km103 + std::sub_sat(y81, y96);
+              acc100 = _once57 % UINT64_C(1000);
+              k99 = km103;
+            }
+          }
+        };
     uint64_t y115 = h98(UINT64_C(5), y81, r0, a0);
     auto _once58 = 3 * y115;
     return std::sub_sat<uint64_t>(_once58 % UINT64_C(97), UINT64_C(8));

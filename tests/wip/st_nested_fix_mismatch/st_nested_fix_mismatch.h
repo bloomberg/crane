@@ -9,7 +9,6 @@
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
-#include <crane_st.h>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -22,6 +21,7 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
+#include <vector>
 
 template <typename A> struct List;
 struct Positive;

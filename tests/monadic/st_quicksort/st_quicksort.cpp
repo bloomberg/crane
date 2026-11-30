@@ -98,11 +98,10 @@ List<uint64_t> STQuicksort::quicksort_ST_mine(const List<uint64_t> &xs) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
     return List<uint64_t>::nil();
   } else {
-    std::shared_ptr<crane::array_storage<uint64_t>> arr =
-        crane::st::new_list_array<uint64_t>(xs);
-    quicksort_ST(std::span{*arr}, UINT64_C(0),
+    std::vector<uint64_t> arr = crane::st::vector_of_list<uint64_t>(xs);
+    quicksort_ST(arr, UINT64_C(0),
                  std::sub_sat<uint64_t>(xs.length(), UINT64_C(1)));
-    return crane::st::elems<List<uint64_t>>(std::span{std::as_const(*arr)});
+    return crane::st::elems<List<uint64_t>>(arr);
   }
 }
 

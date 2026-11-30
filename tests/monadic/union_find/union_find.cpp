@@ -970,12 +970,12 @@ void init_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t n,
   }
 }
 
-std::shared_ptr<crane::array_storage<node>> make_ST(uint64_t n) {
-  std::shared_ptr<crane::array_storage<node>> a =
-      std::make_shared<crane::array_storage<std::pair<uint64_t, uint64_t>>>(
+std::shared_ptr<std::vector<node>> make_ST(uint64_t n) {
+  std::shared_ptr<std::vector<node>> a =
+      std::make_shared<std::vector<std::pair<uint64_t, uint64_t>>>(
           static_cast<std::size_t>(n),
           std::make_pair(UINT64_C(0), UINT64_C(0)));
-  init_ST(std::span{*a}, n, UINT64_C(0));
+  init_ST(*a, n, UINT64_C(0));
   return a;
 }
 
@@ -1102,9 +1102,8 @@ List<bool> run_ST(uint64_t n, std::span<std::pair<uint64_t, uint64_t>> a,
 }
 
 List<bool> union_find_ST(uint64_t n, const List<Op> &ops) {
-  std::shared_ptr<crane::array_storage<std::pair<uint64_t, uint64_t>>> a =
-      make_ST(n);
-  return run_ST(n, std::span{*a}, ops);
+  std::shared_ptr<std::vector<std::pair<uint64_t, uint64_t>>> a = make_ST(n);
+  return run_ST(n, *a, ops);
 }
 
 node get(const NatMap::template bst<std::pair<uint64_t, uint64_t>> &s,

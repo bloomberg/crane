@@ -65,22 +65,21 @@ uint64_t exec_body(std::span<uint64_t> vars, const Stmt &s) {
   }
 }
 
-uint64_t exec(const std::shared_ptr<crane::array_storage<uint64_t>> &vars,
+uint64_t exec(const std::shared_ptr<std::vector<uint64_t>> &vars,
               const Stmt &s) {
   return crane::rec<Stmt, uint64_t>(
-      [=](Stmt _x0) -> uint64_t { return exec_body(std::span{*vars}, _x0); },
+      [=](Stmt _x0) -> uint64_t { return exec_body(*vars, _x0); },
       s);
 }
 
 /// Runs s on n variables, all 0: the steps it took and the final
 /// variables.
 std::pair<uint64_t, List<uint64_t>> run(uint64_t n, const Stmt &s) {
-  std::shared_ptr<crane::array_storage<uint64_t>> vars =
-      std::make_shared<crane::array_storage<uint64_t>>(
-          static_cast<std::size_t>(n), UINT64_C(0));
+  std::shared_ptr<std::vector<uint64_t>> vars =
+      std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
+                                              UINT64_C(0));
   uint64_t steps = exec(vars, s);
-  List<uint64_t> vs =
-      crane::st::elems<List<uint64_t>>(std::span{std::as_const(*vars)});
+  List<uint64_t> vs = crane::st::elems<List<uint64_t>>(std::as_const(*vars));
   return std::make_pair(steps, std::move(vs));
 }
 

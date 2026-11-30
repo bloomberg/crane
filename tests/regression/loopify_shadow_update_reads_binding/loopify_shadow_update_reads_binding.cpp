@@ -26,8 +26,7 @@ uint64_t LoopifyShadowUpdateReadsBinding::apply_n(
       const auto &[a0, a1] =
           std::get<typename List<crane::fn<uint64_t(uint64_t)>>::Cons>(
               _loop_fs.v());
-      List<crane::fn<uint64_t(uint64_t)>> _next_fs =
-          List<crane::fn<uint64_t(uint64_t)>>(*a1);
+      List<crane::fn<uint64_t(uint64_t)>> _next_fs(*a1);
       v = a0(v);
       n = m;
       _loop_fs = std::move(_next_fs);

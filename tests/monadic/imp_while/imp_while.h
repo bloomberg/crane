@@ -16,6 +16,7 @@
 #include <string_view>
 #include <utility>
 #include <variant>
+#include <vector>
 
 template <typename A> struct List;
 template <typename Err> struct ExceptE;
@@ -458,7 +459,7 @@ public:
 uint64_t eval(std::span<const uint64_t> vars, const Expr &e);
 /// One statement: its substatements are run by call.
 uint64_t exec_body(std::span<uint64_t> vars, const Stmt &s);
-uint64_t exec(const std::shared_ptr<crane::array_storage<uint64_t>> &vars,
+uint64_t exec(const std::shared_ptr<std::vector<uint64_t>> &vars,
               const Stmt &s);
 /// Runs s on n variables, all 0: the steps it took and the final
 /// variables.

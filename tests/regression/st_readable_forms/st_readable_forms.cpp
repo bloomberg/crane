@@ -3,11 +3,10 @@
 /// pair_parts, run in C++.
 uint64_t pair_parts() {
   std::pair<uint64_t, uint64_t> r = std::make_pair(UINT64_C(3), UINT64_C(4));
-  std::shared_ptr<crane::array_storage<std::pair<uint64_t, uint64_t>>> a =
-      std::make_shared<crane::array_storage<std::pair<uint64_t, uint64_t>>>(
-          2uz, std::make_pair(UINT64_C(5), UINT64_C(6)));
+  std::vector<std::pair<uint64_t, uint64_t>>
+  a(2uz, std::make_pair(UINT64_C(5), UINT64_C(6)));
   auto [x, _] = r;
-  auto [_, y] = std::span{std::as_const(*a)}[1];
+  auto [_, y] = a[1];
   return x + y;
 }
 
@@ -43,14 +42,14 @@ uint64_t add_at(std::span<const uint64_t> arr, uint64_t acc, uint64_t i) {
 
 /// sum_with, run in C++.
 uint64_t sum_with() {
-  std::shared_ptr<crane::array_storage<uint64_t>> arr =
-      std::make_shared<crane::array_storage<uint64_t>>(4uz, UINT64_C(3));
-  std::span{*arr}[UINT64_C(2)] = UINT64_C(10);
+  std::shared_ptr<std::vector<uint64_t>> arr =
+      std::make_shared<std::vector<uint64_t>>(4uz, UINT64_C(3));
+  (*arr)[UINT64_C(2)] = UINT64_C(10);
   return ST::template for_each_with<uint64_t, uint64_t>(
       ListDef::seq(UINT64_C(0), UINT64_C(4)), UINT64_C(0),
       [=, arr = std::move(arr)](uint64_t _x0,
                                 uint64_t _x1) -> uint64_t {
-        return add_at(std::span{std::as_const(*arr)}, _x0, _x1);
+        return add_at(std::as_const(*arr), _x0, _x1);
       });
 }
 
@@ -98,9 +97,8 @@ uint64_t count_back(std::span<uint64_t> arr, uint64_t k) {
 
 /// count_back over a fresh four-element array.
 uint64_t run_count_back() {
-  std::shared_ptr<crane::array_storage<uint64_t>> arr =
-      std::make_shared<crane::array_storage<uint64_t>>(4uz, UINT64_C(0));
-  return count_back(std::span{*arr}, UINT64_C(5));
+  std::vector<uint64_t> arr(4uz, UINT64_C(0));
+  return count_back(arr, UINT64_C(5));
 }
 
 /// Ignores its reference.

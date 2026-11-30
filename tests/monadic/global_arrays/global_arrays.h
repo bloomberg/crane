@@ -17,6 +17,7 @@
 #include <string_view>
 #include <utility>
 #include <variant>
+#include <vector>
 
 struct nat_ref_class;
 template <typename A> struct List;
@@ -172,7 +173,7 @@ static_assert(RefClass<nat_ref_class, uint64_t>);
 
 struct GlobalArrays {
   /// A global array of nats, made at index 0.
-  using nat_array = std::shared_ptr<crane::array_storage<uint64_t>>;
+  using nat_array = std::shared_ptr<std::vector<uint64_t>>;
   /// Write i * i into each of the first k cells, last first.
   static void fill_squares(std::span<uint64_t> arr, uint64_t k);
   /// The squares below n, built in a fresh array.

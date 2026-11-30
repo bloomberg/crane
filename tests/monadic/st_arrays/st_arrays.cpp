@@ -1,32 +1,28 @@
 #include "st_arrays.h"
 
 uint64_t array_simp_fixed_init() {
-  std::shared_ptr<crane::array_storage<uint64_t>> arr =
-      std::make_shared<crane::array_storage<uint64_t>>(6uz, UINT64_C(5));
-  return std::span{std::as_const(*arr)}[1];
+  std::vector<uint64_t> arr(6uz, UINT64_C(5));
+  return arr[1];
 }
 
 std::pair<std::pair<uint64_t, uint64_t>, List<uint64_t>> array_simp_list() {
-  std::shared_ptr<crane::array_storage<uint64_t>> arr =
-      crane::st::new_list_array<uint64_t>(List<uint64_t>::cons(
+  std::vector<uint64_t> arr =
+      crane::st::vector_of_list<uint64_t>(List<uint64_t>::cons(
           UINT64_C(5),
           List<uint64_t>::cons(
               UINT64_C(4),
               List<uint64_t>::cons(
                   UINT64_C(3),
                   List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())))));
-  uint64_t elem = std::span{std::as_const(*arr)}[0];
-  List<uint64_t> lst =
-      crane::st::elems<List<uint64_t>>(std::span{std::as_const(*arr)});
+  uint64_t elem = arr[0];
+  List<uint64_t> lst = crane::st::elems<List<uint64_t>>(arr);
   return std::make_pair(std::make_pair(elem, lst.length()), lst);
 }
 
 List<uint64_t> swap_first_and_last_list(const List<uint64_t> &xs) {
-  std::shared_ptr<crane::array_storage<uint64_t>> arr =
-      crane::st::new_list_array<uint64_t>(xs);
-  std::swap(std::span{*arr}[0],
-            std::span{*arr}[std::sub_sat<uint64_t>(xs.length(), UINT64_C(1))]);
-  return crane::st::elems<List<uint64_t>>(std::span{std::as_const(*arr)});
+  std::vector<uint64_t> arr = crane::st::vector_of_list<uint64_t>(xs);
+  std::swap(arr[0], arr[std::sub_sat<uint64_t>(xs.length(), UINT64_C(1))]);
+  return crane::st::elems<List<uint64_t>>(arr);
 }
 
 uint64_t STArrays::array_simp_fixed_init() { return ::array_simp_fixed_init(); }

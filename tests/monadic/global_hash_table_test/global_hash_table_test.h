@@ -21,6 +21,7 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
+#include <vector>
 
 struct hashable_nat;
 struct nat_ref_class;
@@ -255,15 +256,14 @@ struct nat_ref_class {
 static_assert(RefClass<nat_ref_class, uint64_t>);
 
 template <typename K, typename A> struct state {
-  std::shared_ptr<crane::array_storage<bucket<K, A>>> buckets;
+  std::shared_ptr<std::vector<bucket<K, A>>> buckets;
   uint64_t capacity;
   uint64_t count;
 
   // ACCESSORS
   template <typename CraneU0, typename CraneU1>
   operator state<CraneU0, CraneU1>() const {
-    return {std::shared_ptr<crane::array_storage<bucket<CraneU0, CraneU1>>>(
-        buckets),
+    return {std::shared_ptr<std::vector<bucket<CraneU0, CraneU1>>>(buckets),
             capacity, count};
   }
 };
@@ -439,8 +439,8 @@ T3 ST::for_each_with(const List<T2> &xs, const T3 &v, F2 &&f) {
 template <typename T1, typename T2>
 t<T1, T2> GlobalHashTable::new_sized(uint64_t n) {
   uint64_t cap = std::max(n, UINT64_C(1));
-  std::shared_ptr<crane::array_storage<List<std::pair<T1, T2>>>> arr =
-      std::make_shared<crane::array_storage<bucket<T1, T2>>>(
+  std::shared_ptr<std::vector<List<std::pair<T1, T2>>>> arr =
+      std::make_shared<std::vector<bucket<T1, T2>>>(
           static_cast<std::size_t>(cap), List<std::pair<T1, T2>>::nil());
   return t<T1, T2>{std::make_shared<state<T1, T2>>(
       state<T1, T2>{std::move(arr), cap, UINT64_C(0)})};
@@ -460,7 +460,7 @@ template <typename _tcI0, typename T1, typename T2>
   requires Hashable<_tcI0, T1>
 std::optional<T2> GlobalHashTable::lookup(const t<T1, T2> &tbl, const T1 &k) {
   state<T1, T2> s = *tbl.cell;
-  List<std::pair<T1, T2>> b = std::span{std::as_const(*s.buckets)}[
+  List<std::pair<T1, T2>> b = std::as_const(*s.buckets)[
       HashTableDefs::template index<_tcI0, T1>(k, s.capacity)];
   return HashTableDefs::template bucket_find<_tcI0, T1, T2>(k, std::move(b));
 }
@@ -478,11 +478,11 @@ template <typename _tcI0, typename T1, typename T2>
   requires Hashable<_tcI0, T1>
 void GlobalHashTable::grow(const t<T1, T2> &tbl, const state<T1, T2> &s) {
   uint64_t cap = UINT64_C(2) * s.capacity;
-  std::shared_ptr<crane::array_storage<List<std::pair<T1, T2>>>> arr =
-      std::make_shared<crane::array_storage<bucket<T1, T2>>>(
+  std::shared_ptr<std::vector<List<std::pair<T1, T2>>>> arr =
+      std::make_shared<std::vector<bucket<T1, T2>>>(
           static_cast<std::size_t>(cap), List<std::pair<T1, T2>>::nil());
-  List<List<std::pair<T1, T2>>> bs = crane::st::elems<List<bucket<T1, T2>>>(
-      std::span{std::as_const(*s.buckets)});
+  List<List<std::pair<T1, T2>>> bs =
+      crane::st::elems<List<bucket<T1, T2>>>(std::as_const(*s.buckets));
   ST::template for_each_with<bucket<T1, T2>, std::monostate>(
       std::move(bs), std::monostate{},
       [=](std::monostate, const List<std::pair<T1, T2>> &b) {
@@ -490,7 +490,7 @@ void GlobalHashTable::grow(const t<T1, T2> &tbl, const state<T1, T2> &s) {
             b, std::monostate{},
             [=, arr = arr](std::monostate, const std::pair<T1, T2> &kv) {
               GlobalHashTable::template place<_tcI0, T1, T2>(
-                  std::span{*arr}, cap, kv.first, kv.second);
+                  *arr, cap, kv.first, kv.second);
               return std::monostate{};
             });
       });
@@ -518,11 +518,11 @@ template <typename _tcI0, typename T1, typename T2, typename F2>
 void GlobalHashTable::alter(const t<T1, T2> &tbl, const T1 &k, F2 &&f) {
   state<T1, T2> s = *tbl.cell;
   uint64_t i = HashTableDefs::template index<_tcI0, T1>(k, s.capacity);
-  List<std::pair<T1, T2>> b = std::span{std::as_const(*s.buckets)}[i];
+  List<std::pair<T1, T2>> b = std::as_const(*s.buckets)[i];
   std::optional<T2> old =
       HashTableDefs::template bucket_find<_tcI0, T1, T2>(k, b);
   std::optional<T2> upd = f(old);
-  std::span{*s.buckets}[i] =
+  (*s.buckets)[i] =
       HashTableDefs::template bucket_put<_tcI0, T1, T2>(k, upd, std::move(b));
   if (HashTableDefs::template present<T2>(std::move(old))) {
     if (HashTableDefs::template present<T2>(std::move(upd))) {
@@ -554,8 +554,8 @@ template <typename T1, typename T2, typename T4>
 T4 GlobalHashTable::fold(std::type_identity_t<crane::fn<T4(T4, T1, T2)>> f,
                          const T4 &z, const t<T1, T2> &tbl) {
   state<T1, T2> s = *tbl.cell;
-  List<List<std::pair<T1, T2>>> bs = crane::st::elems<List<bucket<T1, T2>>>(
-      std::span{std::as_const(*s.buckets)});
+  List<List<std::pair<T1, T2>>> bs =
+      crane::st::elems<List<bucket<T1, T2>>>(std::as_const(*s.buckets));
   return ST::template for_each_with<bucket<T1, T2>, T4>(
       std::move(bs), z,
       [=, f = std::move(f)](const T4 &acc, const List<std::pair<T1, T2>> &b) {
@@ -586,8 +586,8 @@ GlobalHashTable::iter(const std::type_identity_t<crane::fn<void(T1, T2)>> &f,
 template <typename T1, typename T2>
 List<std::pair<T1, T2>> GlobalHashTable::to_list(const t<T1, T2> &tbl) {
   state<T1, T2> s = *tbl.cell;
-  List<List<std::pair<T1, T2>>> bs = crane::st::elems<List<bucket<T1, T2>>>(
-      std::span{std::as_const(*s.buckets)});
+  List<List<std::pair<T1, T2>>> bs =
+      crane::st::elems<List<bucket<T1, T2>>>(std::as_const(*s.buckets));
   return bs.template concat<std::pair<T1, T2>>();
 }
 

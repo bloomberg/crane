@@ -15,6 +15,7 @@
 #include <string_view>
 #include <utility>
 #include <variant>
+#include <vector>
 
 struct nat_ref_class;
 template <typename A> struct List;
@@ -140,12 +141,9 @@ struct GlobalIndexedValueType {
   /// n empty lists, the second then set to [x; y], read back.
   template <typename T1>
   static List<List<T1>> lists_notation(uint64_t n, const T1 &x, const T1 &y) {
-    std::shared_ptr<crane::array_storage<List<T1>>> arr =
-        std::make_shared<crane::array_storage<List<T1>>>(
-            static_cast<std::size_t>(n), List<T1>::nil());
-    std::span{*arr}[UINT64_C(1)] =
-        List<T1>::cons(x, List<T1>::cons(y, List<T1>::nil()));
-    return crane::st::elems<List<List<T1>>>(std::span{std::as_const(*arr)});
+    std::vector<List<T1>> arr(static_cast<std::size_t>(n), List<T1>::nil());
+    arr[UINT64_C(1)] = List<T1>::cons(x, List<T1>::cons(y, List<T1>::nil()));
+    return crane::st::elems<List<List<T1>>>(arr);
   }
 
   /// The same over the global definition.

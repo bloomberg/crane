@@ -28,10 +28,9 @@ void STArrayHelpers::swap_ends(std::span<uint64_t> arr, uint64_t last) {
 }
 
 /// Returns one of its arrays: it keeps them, so takes them by value.
-std::shared_ptr<crane::array_storage<uint64_t>>
-STArrayHelpers::pick(bool b,
-                     std::shared_ptr<crane::array_storage<uint64_t>> arr1,
-                     std::shared_ptr<crane::array_storage<uint64_t>> arr2) {
+std::shared_ptr<std::vector<uint64_t>>
+STArrayHelpers::pick(bool b, std::shared_ptr<std::vector<uint64_t>> arr1,
+                     std::shared_ptr<std::vector<uint64_t>> arr2) {
   if (b) {
     return arr1;
   }
@@ -40,19 +39,19 @@ STArrayHelpers::pick(bool b,
 
 /// Writes its first array and passes both to pick, which keeps them:
 /// by value too.
-std::shared_ptr<crane::array_storage<uint64_t>> STArrayHelpers::write_then_pick(
-    std::shared_ptr<crane::array_storage<uint64_t>> arr1,
-    std::shared_ptr<crane::array_storage<uint64_t>> arr2) {
-  std::span{*arr1}[UINT64_C(1)] = UINT64_C(7);
+std::shared_ptr<std::vector<uint64_t>>
+STArrayHelpers::write_then_pick(std::shared_ptr<std::vector<uint64_t>> arr1,
+                                std::shared_ptr<std::vector<uint64_t>> arr2) {
+  (*arr1)[UINT64_C(1)] = UINT64_C(7);
   return pick(true, std::move(arr1), std::move(arr2));
 }
 
 /// Returns its array through the monad's Ret, a legacy mapping whose
 /// argument Crane takes to be only read: borrowed, and copied where it is
 /// returned.
-std::shared_ptr<crane::array_storage<uint64_t>> STArrayHelpers::keep(
-    const std::shared_ptr<crane::array_storage<uint64_t>> &arr) {
-  std::span{*arr}[UINT64_C(1)] = UINT64_C(7);
+std::shared_ptr<std::vector<uint64_t>>
+STArrayHelpers::keep(const std::shared_ptr<std::vector<uint64_t>> &arr) {
+  (*arr)[UINT64_C(1)] = UINT64_C(7);
   return arr;
 }
 
@@ -82,101 +81,92 @@ uint64_t STArrayHelpers::sum_from(std::span<const uint64_t> arr, uint64_t i,
 
 /// Writes a cell, then refills the array canonically.
 void STArrayHelpers::write_and_refill(
-    const std::shared_ptr<crane::array_storage<uint64_t>> &arr, uint64_t v) {
-  std::span{*arr}[UINT64_C(0)] = v;
+    const std::shared_ptr<std::vector<uint64_t>> &arr, uint64_t v) {
+  (*arr)[UINT64_C(0)] = v;
   std::ranges::fill(*arr, v);
 }
 
 /// Replaces its array, then writes the new one.
-void STArrayHelpers::regrow_then_write(
-    std::shared_ptr<crane::array_storage<uint64_t>> &arr, uint64_t n) {
-  arr = std::make_shared<crane::array_storage<uint64_t>>(n, 0);
-  std::span{*arr}[UINT64_C(0)] = n;
+void
+STArrayHelpers::regrow_then_write(std::shared_ptr<std::vector<uint64_t>> &arr,
+                                  uint64_t n) {
+  arr = std::make_shared<std::vector<uint64_t>>(n, 0);
+  (*arr)[UINT64_C(0)] = n;
 }
 
 /// A bool array: reads one cell and writes its negation back.
-void STArrayHelpers::flip(std::span<bool> arr, uint64_t i) {
+void STArrayHelpers::flip(std::vector<bool> &arr, uint64_t i) {
   bool b = arr[i];
   arr[i] = !(b);
 }
 
 /// Drives bump, outer and swap_ends over an array made from xs.
 List<uint64_t> STArrayHelpers::helpers_list(const List<uint64_t> &xs) {
-  std::shared_ptr<crane::array_storage<uint64_t>> arr =
-      crane::st::new_list_array<uint64_t>(xs);
-  bump(std::span{*arr}, UINT64_C(1));
-  outer(std::span{*arr});
-  swap_ends(std::span{*arr}, std::sub_sat<uint64_t>(xs.length(), UINT64_C(1)));
-  return crane::st::elems<List<uint64_t>>(std::span{std::as_const(*arr)});
+  std::vector<uint64_t> arr = crane::st::vector_of_list<uint64_t>(xs);
+  bump(arr, UINT64_C(1));
+  outer(arr);
+  swap_ends(arr, std::sub_sat<uint64_t>(xs.length(), UINT64_C(1)));
+  return crane::st::elems<List<uint64_t>>(arr);
 }
 
 /// Writes through the array keep and write_then_pick return, then reads the
 /// originals.
 std::pair<List<uint64_t>, List<uint64_t>>
 STArrayHelpers::keep_list(uint64_t n) {
-  std::shared_ptr<crane::array_storage<uint64_t>> arr =
-      std::make_shared<crane::array_storage<uint64_t>>(
-          static_cast<std::size_t>(n), UINT64_C(3));
-  std::shared_ptr<crane::array_storage<uint64_t>> other =
-      std::make_shared<crane::array_storage<uint64_t>>(2uz, UINT64_C(4));
-  std::shared_ptr<crane::array_storage<uint64_t>> picked =
+  std::shared_ptr<std::vector<uint64_t>> arr =
+      std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
+                                              UINT64_C(3));
+  std::shared_ptr<std::vector<uint64_t>> other =
+      std::make_shared<std::vector<uint64_t>>(2uz, UINT64_C(4));
+  std::shared_ptr<std::vector<uint64_t>> picked =
       write_then_pick(keep(arr), other);
-  std::span{*picked}[UINT64_C(0)] = UINT64_C(8);
-  List<uint64_t> elems =
-      crane::st::elems<List<uint64_t>>(std::span{std::as_const(*arr)});
+  (*picked)[UINT64_C(0)] = UINT64_C(8);
+  List<uint64_t> elems = crane::st::elems<List<uint64_t>>(std::as_const(*arr));
   List<uint64_t> others =
-      crane::st::elems<List<uint64_t>>(std::span{std::as_const(*other)});
+      crane::st::elems<List<uint64_t>>(std::as_const(*other));
   return std::make_pair(std::move(elems), std::move(others));
 }
 
 /// Drives write_and_refill, then reads the array back.
 std::pair<uint64_t, List<uint64_t>> STArrayHelpers::refill_list(uint64_t n) {
-  std::shared_ptr<crane::array_storage<uint64_t>> arr =
-      std::make_shared<crane::array_storage<uint64_t>>(3uz, UINT64_C(1));
+  std::shared_ptr<std::vector<uint64_t>> arr =
+      std::make_shared<std::vector<uint64_t>>(3uz, UINT64_C(1));
   write_and_refill(arr, n);
-  uint64_t first = peek(std::span{std::as_const(*arr)}, UINT64_C(0));
-  List<uint64_t> elems =
-      crane::st::elems<List<uint64_t>>(std::span{std::as_const(*arr)});
+  uint64_t first = peek(std::as_const(*arr), UINT64_C(0));
+  List<uint64_t> elems = crane::st::elems<List<uint64_t>>(std::as_const(*arr));
   return std::make_pair(first, std::move(elems));
 }
 
 /// Drives the recursive helpers zero_from and sum_from.
 std::pair<uint64_t, List<uint64_t>> STArrayHelpers::loops_list(uint64_t n) {
-  std::shared_ptr<crane::array_storage<uint64_t>> arr =
-      std::make_shared<crane::array_storage<uint64_t>>(
-          static_cast<std::size_t>(n), UINT64_C(2));
-  zero_from(std::span{*arr}, UINT64_C(1), UINT64_C(2));
-  uint64_t s = sum_from(std::span{std::as_const(*arr)}, UINT64_C(0), n);
-  List<uint64_t> elems =
-      crane::st::elems<List<uint64_t>>(std::span{std::as_const(*arr)});
+  std::vector<uint64_t> arr(static_cast<std::size_t>(n), UINT64_C(2));
+  zero_from(arr, UINT64_C(1), UINT64_C(2));
+  uint64_t s = sum_from(arr, UINT64_C(0), n);
+  List<uint64_t> elems = crane::st::elems<List<uint64_t>>(arr);
   return std::make_pair(s, std::move(elems));
 }
 
 /// Checks that the caller sees the array regrow_then_write reseated.
 List<uint64_t> STArrayHelpers::regrow_list(uint64_t n) {
-  std::shared_ptr<crane::array_storage<uint64_t>> arr =
-      std::make_shared<crane::array_storage<uint64_t>>(2uz, UINT64_C(5));
+  std::shared_ptr<std::vector<uint64_t>> arr =
+      std::make_shared<std::vector<uint64_t>>(2uz, UINT64_C(5));
   regrow_then_write(arr, n);
-  return crane::st::elems<List<uint64_t>>(std::span{std::as_const(*arr)});
+  return crane::st::elems<List<uint64_t>>(std::as_const(*arr));
 }
 
 /// Flips cells 0 and 2 of a bool array made from bs.
 List<bool> STArrayHelpers::flip_list(const List<bool> &bs) {
-  std::shared_ptr<crane::array_storage<bool>> arr =
-      crane::st::new_list_array<bool>(bs);
-  flip(std::span{*arr}, UINT64_C(0));
-  flip(std::span{*arr}, UINT64_C(2));
-  return crane::st::elems<List<bool>>(std::span{std::as_const(*arr)});
+  std::vector<bool> arr = crane::st::vector_of_list<bool>(bs);
+  flip(arr, UINT64_C(0));
+  flip(arr, UINT64_C(2));
+  return crane::st::elems<List<bool>>(arr);
 }
 
 /// Flips cell 1 of a bool array filled with false.
 std::pair<bool, List<bool>> STArrayHelpers::bools_filled(uint64_t n) {
-  std::shared_ptr<crane::array_storage<bool>> arr =
-      std::make_shared<crane::array_storage<bool>>(static_cast<std::size_t>(n),
-                                                   false);
-  flip(std::span{*arr}, UINT64_C(1));
-  bool b = std::span{std::as_const(*arr)}[1];
-  List<bool> elems =
-      crane::st::elems<List<bool>>(std::span{std::as_const(*arr)});
+  std::vector<bool> arr(static_cast<std::size_t>(n), false);
+  flip(arr, UINT64_C(1));
+  bool b = arr[1];
+  List<bool> elems = crane::st::elems<List<bool>>(arr);
   return std::make_pair(b, std::move(elems));
 }
