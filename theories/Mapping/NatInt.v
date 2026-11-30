@@ -81,15 +81,12 @@ Import Crane.Cpp.
 (** [Nat.double] is [n + n]; wraps at 2^64. *)
 #[export] Instance std_nat_double_mapping : OperationMapping (Ref Nat.double) :=
   pure [] ["n"] (Binop (Add Unchecked) (Arg "n") (Arg "n")).
-(** [Nat.pred] is [n - 1], keeping [pred 0 = 0]. *)
+(** [Nat.pred] is [std::sub_sat(n, 1)], keeping [pred 0 = 0]. *)
 #[export] Instance std_nat_pred_mapping : OperationMapping (Ref Nat.pred) :=
-  pure [] ["n"] (Cond (Arg "n") (Binop (Sub Unchecked) (Arg "n") (lit 1)) (Arg "n")).
-(** [Nat.sub] truncates at [0]: the wrapped difference exceeds [n] exactly
-    when [m > n]. *)
+  pure ["numeric"] ["n"] (Binop (Sub Saturating) (Arg "n") (IntLit U64 1)).
+(** [Nat.sub] truncates at [0]: it is [std::sub_sat]. *)
 #[export] Instance std_nat_sub_mapping : OperationMapping (Ref Nat.sub) :=
-  pure [] ["n"; "m"]
-    (LetIn "d" (Binop (Sub Unchecked) (Arg "n") (Arg "m"))
-       (Cond (Binop Greater (Var "d") (Arg "n")) (lit 0) (Var "d"))).
+  pure ["numeric"] ["n"; "m"] (Binop (Sub Saturating) (Arg "n") (Arg "m")).
 (** [Nat.max] is [std::max]. *)
 #[export] Instance std_nat_max_mapping : OperationMapping (Ref Nat.max) :=
   pure ["algorithm"] ["n"; "m"] (Call "std::max" [] [Arg "n"; Arg "m"]).

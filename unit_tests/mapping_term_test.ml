@@ -67,6 +67,56 @@ let () =
   check "not through a narrower Exact"
     (let i64 _ = Some It.I64 in
      fold ~arg_type:i64 (conv Wrap U8 (conv Exact I32 (Arg 0))) = conv Wrap U8 (conv Exact I32 (Arg 0)));
+  (* R4: operators on literals, with C++'s semantics for the operands'
+     types. *)
+  let max_i64 = Z.pred two_63 and min_i64 = Z.neg two_63 in
+  check "uint64 wraps on +" (fold (Binop (Add, Lit (U64, max_u64), lit U64 "1")) = lit U64 "0");
+  check "uint64 wraps on -" (fold (Binop (Subtract, lit U64 "0", lit U64 "1")) = Lit (U64, max_u64));
+  check "int64 overflow is not folded"
+    (fold (Binop (Add, Lit (I64, max_i64), lit I64 "1")) = Binop (Add, Lit (I64, max_i64), lit I64 "1"));
+  check "int64 min / -1 is not folded"
+    (fold (Binop (Divide, Lit (I64, min_i64), lit I64 "-1")) = Binop (Divide, Lit (I64, min_i64), lit I64 "-1"));
+  check "int64 min % -1 is not folded"
+    (fold (Binop (Modulo, Lit (I64, min_i64), lit I64 "-1")) = Binop (Modulo, Lit (I64, min_i64), lit I64 "-1"));
+  check "a zero divisor is not folded" (fold (Binop (Divide, lit U64 "5", lit U64 "0")) = Binop (Divide, lit U64 "5", lit U64 "0"));
+  check "division truncates toward zero" (fold (Binop (Divide, lit I32 "-7", lit I32 "2")) = lit I32 "-3");
+  check "the remainder takes the dividend's sign" (fold (Binop (Modulo, lit I32 "-7", lit I32 "2")) = lit I32 "-1");
+  check "int and uint64 meet at uint64" (fold (Binop (Add, lit I32 "-1", lit U64 "1")) = lit U64 "0");
+  check "-1 < 1u is false" (fold (Binop (Less, lit I32 "-1", lit U32 "1")) = Bool_lit false);
+  check "-1 < int64 1 is true" (fold (Binop (Less, lit I32 "-1", lit I64 "1")) = Bool_lit true);
+  check "uint8 + uint8 is an int" (fold (Binop (Add, lit U8 "255", lit U8 "1")) = lit I32 "256");
+  check "size_t meets only itself" (fold (Binop (Add, lit Size "1", lit U64 "1")) = Binop (Add, lit Size "1", lit U64 "1"));
+  check "uint32 shifts out" (fold (Binop (Shift_left, lit U32 "4294967295", lit I32 "1")) = lit U32 "4294967294");
+  check "a shift by the width is not folded"
+    (fold (Binop (Shift_left, lit U64 "1", lit I32 "64")) = Binop (Shift_left, lit U64 "1", lit I32 "64"));
+  check "a negative shift is not folded"
+    (fold (Binop (Shift_right, lit U64 "1", lit I32 "-1")) = Binop (Shift_right, lit U64 "1", lit I32 "-1"));
+  check "a signed right shift floors" (fold (Binop (Shift_right, lit I64 "-3", lit I32 "1")) = lit I64 "-2");
+  check "a uint8 promotes before a shift" (fold (Binop (Shift_left, lit U8 "255", lit I32 "1")) = lit I32 "510");
+  check "-uint64 1 wraps" (fold (Unop (Neg, lit U64 "1")) = Lit (U64, max_u64));
+  check "-int64 min is not folded" (fold (Unop (Neg, Lit (I64, min_i64))) = Unop (Neg, Lit (I64, min_i64)));
+  check "~uint32 0" (fold (Unop (Bit_not, lit U32 "0")) = lit U32 "4294967295");
+  check "!0" (fold (Unop (Not, lit I32 "0")) = Bool_lit true);
+  check "sub_sat clamps at 0" (fold (Saturating (Sub_sat, lit U64 "1", lit U64 "2")) = lit U64 "0");
+  check "add_sat clamps at 2^64-1" (fold (Saturating (Add_sat, Lit (U64, max_u64), lit U64 "1")) = Lit (U64, max_u64));
+  check "mul_sat clamps at int64 min" (fold (Saturating (Mul_sat, Lit (I64, min_i64), lit I64 "2")) = Lit (I64, min_i64));
+  check "sub_sat of a variable stays"
+    (fold ~arg_type:u64 (Saturating (Sub_sat, Arg 0, lit U64 "1")) = Saturating (Sub_sat, Arg 0, lit U64 "1"));
+  check "sub_sat of literal arguments"
+    (fold ~arg_type:u64 ~arg_literal:(fun i -> Some (z (if i = 0 then "3" else "5"))) (Saturating (Sub_sat, Arg 0, Arg 1)) = lit U64 "0");
+  (* R5: a conditional on a literal. *)
+  let div = Cond (Arg 1, Binop (Divide, Arg 0, Arg 1), lit I32 "0") in
+  let nat_lit v i = if i = 1 then Some (z v) else None in
+  check "x / 2 needs no zero test" (fold ~arg_type:u64 ~arg_literal:(nat_lit "2") div = Binop (Divide, Arg 0, Arg 1));
+  check "x / 0 is 0 at the conditional's type, uint64"
+    (fold ~arg_type:u64 ~arg_literal:(nat_lit "0") div = lit U64 "0");
+  check "a variable condition stays" (fold ~arg_type:u64 div = div);
+  check "branches of unknown types stay"
+    (fold (Cond (lit I32 "1", Arg 0, Arg 1)) = Cond (lit I32 "1", Arg 0, Arg 1));
+  check "the taken branch converted to the common type"
+    (fold ~arg_type:(fun i -> if i = 0 then Some It.I32 else Some It.U64) (Cond (Bool_lit true, Arg 0, Arg 1))
+     = Convert (Wrap, Plan (Int U64), Arg 0));
+  check "a folded comparison decides" (fold (Cond (Binop (Less, lit U64 "1", lit U64 "2"), lit U64 "7", lit U64 "8")) = lit U64 "7");
   (* Literals, as C++ spells them. *)
   check "size_t literal" (It.spell_literal Size (z "5") = "5uz");
   check "uint64 max" (It.spell_literal U64 max_u64 = "UINT64_C(18446744073709551615)");

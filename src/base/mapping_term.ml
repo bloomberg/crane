@@ -8,6 +8,7 @@ module It = Cpp_ir.Integer_type
 module Op = Cpp_ir.Binary_operator
 
 type ty = Result | Plan of Mapping_plan.type_expr
+type saturating = Add_sat | Sub_sat | Mul_sat
 
 type t =
   | Arg of int
@@ -16,6 +17,7 @@ type t =
   | String_lit of string
   | Unop of Cpp.unop * t
   | Binop of Op.t * t * t
+  | Saturating of saturating * t * t
   | Cond of t * t * t
   | Convert of Cpp.conversion * ty * t
   | Call of string * ty list * t list
@@ -54,6 +56,8 @@ let rec type_of ~(arg_type : int -> It.t option) (e : t) : It.t option =
   | Binop ((Add | Subtract | Multiply | Divide | Modulo | Bit_and | Bit_or | Bit_xor), a, b) -> (
     match (ty a, ty b) with Some a, Some b -> common (promote a) (promote b) | _ -> None )
   | Binop ((Shift_left | Shift_right), a, _) -> Option.map promote (ty a)
+  (* [std::add_sat] and its kin take two operands of one type. *)
+  | Saturating (_, a, b) -> ( match (ty a, ty b) with Some a, Some b when a = b -> Some a | _ -> None )
   | Cond (_, a, b) -> ( match (ty a, ty b) with Some a, Some b when a = b -> Some a | _ -> None )
   | Convert (_, Plan (Int t), _) -> Some t
   | _ -> None
@@ -131,8 +135,7 @@ let resolve ~fail ~headers ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t
              to be one type; write the conversions, or map the arguments' types to Int." )
       | Saturating ->
         saturates ();
-        let f = match op with Add _ -> "std::add_sat" | Sub _ -> "std::sub_sat" | _ -> "std::mul_sat" in
-        Call (f, [], [a; b])
+        Saturating ((match op with Add _ -> Add_sat | Sub _ -> Sub_sat | _ -> Mul_sat), a, b)
       | Unchecked -> Binop (plain, a, b) )
     | Binop (o, a, b) ->
       let a = go' a in
@@ -185,8 +188,73 @@ let resolve ~fail ~headers ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t
 
 (* {1 Folding} *)
 
+let saturating_callee = function Add_sat -> "std::add_sat" | Sub_sat -> "std::sub_sat" | Mul_sat -> "std::mul_sat"
+
+(* R4: the literal [a o b], [a] of type [ta] and [b] of type [tb], as C++
+   computes it; [None] where the operator is not arithmetic, a comparison or
+   a shift, where the platforms disagree on the result's type, or where C++
+   leaves the result undefined (a signed overflow, a zero divisor, a shift
+   count outside the promoted operand's width). *)
+let fold_binop (o : Op.t) ((ta : It.t), a) ((tb : It.t), b) : t option =
+  let pa = promote ta and pb = promote tb in
+  match o with
+  | Shift_left | Shift_right ->
+    if Z.sign b < 0 || Z.geq b (Z.of_int (It.width pa)) then None
+    else
+      let r = if o = Shift_left then Z.shift_left a (Z.to_int b) else Z.shift_right a (Z.to_int b) in
+      Option.map (fun r -> Lit (pa, r)) (It.wrap pa r)
+  | And | Or | Assign -> None
+  | Add | Subtract | Multiply | Divide | Modulo | Bit_and | Bit_or | Bit_xor | Less | Less_equal | Greater
+  | Greater_equal | Equal | Not_equal -> (
+    match common pa pb with
+    | None -> None
+    | Some c -> (
+      (* Both operands are converted to [c] first: modulo two to its width
+         where it is unsigned, exactly where it is signed (it then holds
+         both). *)
+      match (It.wrap c a, It.wrap c b) with
+      | Some a, Some b -> (
+        let value r =
+          if It.signed c = Some true then if It.fits c r then Some (Lit (c, r)) else None
+          else Option.map (fun r -> Lit (c, r)) (It.wrap c r)
+        in
+        let divides f = if Z.equal b Z.zero || value (Z.div a b) = None then None else value (f a b) in
+        match o with
+        | Add -> value (Z.add a b)
+        | Subtract -> value (Z.sub a b)
+        | Multiply -> value (Z.mul a b)
+        (* Truncated toward zero, the remainder taking the dividend's
+           sign, as [Z.div] and [Z.rem] are; [INT_MIN % -1] is as undefined
+           as [INT_MIN / -1]. *)
+        | Divide -> divides Z.div
+        | Modulo -> divides Z.rem
+        | Bit_and -> value (Z.logand a b)
+        | Bit_or -> value (Z.logor a b)
+        | Bit_xor -> value (Z.logxor a b)
+        | Less -> Some (Bool_lit (Z.lt a b))
+        | Less_equal -> Some (Bool_lit (Z.leq a b))
+        | Greater -> Some (Bool_lit (Z.gt a b))
+        | Greater_equal -> Some (Bool_lit (Z.geq a b))
+        | Equal -> Some (Bool_lit (Z.equal a b))
+        | Not_equal -> Some (Bool_lit (not (Z.equal a b)))
+        | Shift_left | Shift_right | And | Or | Assign -> None )
+      | _ -> None ) )
+
+(* R4 for a unary operator on the literal [v] of type [t]. *)
+let fold_unop (o : Cpp.unop) ((t : It.t), v) : t option =
+  let p = promote t in
+  let value r =
+    if It.signed p = Some true then if It.fits p r then Some (Lit (p, r)) else None
+    else Option.map (fun r -> Lit (p, r)) (It.wrap p r)
+  in
+  match o with
+  | Neg -> value (Z.neg v)
+  | Bit_not -> value (Z.lognot v)
+  | Not -> Some (Bool_lit (Z.equal v Z.zero))
+
 let rec fold ~fail ~arg_type ?(arg_literal = fun _ -> None) (e : t) : t =
   let fold = fold ~fail ~arg_type ~arg_literal in
+  let type_of = type_of ~arg_type in
   let literal (e : t) =
     match e with
     | Lit (t, v) -> Some (t, v)
@@ -194,6 +262,8 @@ let rec fold ~fail ~arg_type ?(arg_literal = fun _ -> None) (e : t) : t =
       match (arg_type i, arg_literal i) with Some t, Some v when It.fits t v -> Some (t, v) | _ -> None )
     | _ -> None
   in
+  (* The truth value of a condition that is a literal. *)
+  let truth (e : t) = match (e, literal e) with Bool_lit b, _ -> Some b | _, Some (_, v) -> Some (not (Z.equal v Z.zero)) | _ -> None in
   match e with
   | Convert (k, target, inner) -> (
     let inner = fold inner in
@@ -202,7 +272,7 @@ let rec fold ~fail ~arg_type ?(arg_literal = fun _ -> None) (e : t) : t =
     let rec strip (inner : t) =
       match inner with
       | Convert (Exact, Plan (Int b), e') -> (
-        match type_of ~arg_type e' with Some te when It.includes b te -> strip e' | _ -> inner )
+        match type_of e' with Some te when It.includes b te -> strip e' | _ -> inner )
       | _ -> inner
     in
     let inner = match k with To_enum -> inner | _ -> strip inner in
@@ -219,17 +289,60 @@ let rec fold ~fail ~arg_type ?(arg_literal = fun _ -> None) (e : t) : t =
       | Saturate -> Lit (t', It.saturate t' v)
       | To_enum -> Convert (k, target, inner) )
     (* R2: a conversion to the type its operand has is its operand. *)
-    | Plan (Int t'), None when k <> To_enum && type_of ~arg_type inner = Some t' -> inner
+    | Plan (Int t'), None when k <> To_enum && type_of inner = Some t' -> inner
     | _ -> Convert (k, target, inner) )
   | Arg _ | Lit _ | Bool_lit _ | String_lit _ | Verbatim _ | Enum_value _ -> e
-  | Unop (o, a) -> Unop (o, fold a)
-  | Binop (o, a, b) ->
+  | Unop (o, a) -> (
     let a = fold a in
-    Binop (o, a, fold b)
-  | Cond (c, a, b) ->
+    match (o, a, literal a) with
+    | Not, Bool_lit b, _ -> Bool_lit (not b)
+    | _, _, Some l -> Stdlib.Option.value (fold_unop o l) ~default:(Unop (o, a))
+    | _ -> Unop (o, a) )
+  | Binop (o, a, b) -> (
+    let a = fold a in
+    let b = fold b in
+    match (literal a, literal b) with
+    | Some la, Some lb -> Stdlib.Option.value (fold_binop o la lb) ~default:(Binop (o, a, b))
+    | _ -> (
+      match (o, truth a, truth b) with
+      | And, Some x, Some y -> Bool_lit (x && y)
+      | Or, Some x, Some y -> Bool_lit (x || y)
+      | _ -> Binop (o, a, b) ) )
+  | Saturating (o, a, b) -> (
+    let a = fold a in
+    let b = fold b in
+    match (literal a, literal b) with
+    (* R4: clamped to the operands' one type; [char] is not an operand
+       [std::add_sat] takes. *)
+    | Some (ta, x), Some (tb, y) when ta = tb && ta <> Char ->
+      let r = match o with Add_sat -> Z.add x y | Sub_sat -> Z.sub x y | Mul_sat -> Z.mul x y in
+      Lit (ta, It.saturate ta r)
+    | _ -> Saturating (o, a, b) )
+  | Cond (c, a, b) -> (
     let c = fold c in
     let a = fold a in
-    Cond (c, a, fold b)
+    let b = fold b in
+    match truth c with
+    | None -> Cond (c, a, b)
+    | Some taken -> (
+      (* R5: a conditional on a literal is the branch it takes, at the
+         conditional's type: the branches' one type, or the type the usual
+         arithmetic conversions bring two integer types to, the taken branch
+         converted to it as C++ converts it. *)
+      let x = if taken then a else b in
+      match (type_of a, type_of b) with
+      | Some ta, Some tb -> (
+        let tx = if taken then ta else tb in
+        match if ta = tb then Some ta else common (promote ta) (promote tb) with
+        | Some t when t = tx -> x
+        | Some t -> fold (Convert (Wrap, Plan (Int t), x))
+        | None -> Cond (c, a, b) )
+      | _ -> (
+        match (a, b) with
+        | Bool_lit _, Bool_lit _ -> x
+        | Enum_value (ta, _), Enum_value (tb, _) when ta = tb -> x
+        | _ when a = b -> x
+        | _ -> Cond (c, a, b) ) ) )
   | Call (f, ts, args) -> Call (f, ts, List.map fold args)
   | Method (r, m, args) ->
     let r = fold r in
@@ -248,7 +361,7 @@ let splices e i =
     | Arg j -> if j = i then acc + 1 else acc
     | Lit _ | Bool_lit _ | String_lit _ | Verbatim _ | Enum_value _ -> acc
     | Unop (_, a) | Convert (_, _, a) | Member (a, _) -> count acc a
-    | Binop (_, a, b) | Index (a, b) -> count (count acc a) b
+    | Binop (_, a, b) | Saturating (_, a, b) | Index (a, b) -> count (count acc a) b
     | Cond (c, a, b) -> count (count (count acc c) a) b
     | Call (_, _, args) | Build (_, args) -> List.fold_left count acc args
     | Method (r, _, args) -> List.fold_left count (count acc r) args
@@ -272,6 +385,7 @@ let written_names e =
     | Verbatim s -> s :: acc
     | Unop (_, a) | Member (a, _) -> go acc a
     | Binop (_, a, b) | Index (a, b) -> go (go acc a) b
+    | Saturating (o, a, b) -> go (go (saturating_callee o :: acc) a) b
     | Cond (c, a, b) -> go (go (go acc c) a) b
     | Convert (k, t, a) -> go (ty t (Cpp_ir.Integer_conversion.cast k :: acc)) a
     | Call (f, ts, args) -> List.fold_left go (List.fold_right ty ts (f :: acc)) args
@@ -297,6 +411,7 @@ let rec text (e : t) : string =
   | String_lit s -> Cpp_ir.String_literal.quote s
   | Unop (o, a) -> "(" ^ (match o with Neg -> "-" | Not -> "!" | Bit_not -> "~") ^ text a ^ ")"
   | Binop (o, a, b) -> "(" ^ operand o ~right:false a ^ " " ^ Op.spelling o ^ " " ^ operand o ~right:true b ^ ")"
+  | Saturating (o, a, b) -> saturating_callee o ^ "(" ^ list [a; b] ^ ")"
   | Cond (c, a, b) -> "(" ^ text c ^ " ? " ^ text a ^ " : " ^ text b ^ ")"
   | Convert (k, t, a) -> Cpp_ir.Integer_conversion.cast k ^ "<" ^ type_text t ^ ">(" ^ text a ^ ")"
   | Call (f, ts, args) -> f ^ types ts ^ "(" ^ list args ^ ")"
@@ -321,7 +436,7 @@ and operand o ~right e =
    ({!Cpp_ir.Written.spliced_in_parentheses}). *)
 and receiver = function
   | Arg i -> Printf.sprintf "%%a%d" i
-  | (Unop _ | Binop _ | Cond _ | Convert _ | Call _ | Method _ | Member _ | Index _ | Build _ | Enum_value _) as e ->
+  | (Unop _ | Binop _ | Saturating _ | Cond _ | Convert _ | Call _ | Method _ | Member _ | Index _ | Build _ | Enum_value _) as e ->
     text e
   | e -> "(" ^ text e ^ ")"
 

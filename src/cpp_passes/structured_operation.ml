@@ -60,6 +60,7 @@ let lower r ~(instantiate : expr -> expr) ~(types : ty list) ~(yields : ty optio
     | String_lit s -> Literal (Characters (Option.get (Pstring.of_string s)))
     | Unop (o, a) -> Unary ((match o with Neg -> Negate | Not -> Not | Bit_not -> Bit_not), go a)
     | Binop (o, a, b) -> Binary (o, go a, go b)
+    | Saturating (o, a, b) -> Named_call (T.saturating_callee o, [], [go a; go b])
     | Cond (c, a, b) -> Conditional (go c, go a, go b)
     | Convert (k, t, a) -> Integer_conversion (k, cpp_type t, go a)
     | Call (f, ts, args) -> Named_call (f, List.map cpp_type ts, List.map go args)
