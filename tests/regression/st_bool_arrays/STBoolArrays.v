@@ -99,6 +99,7 @@ Module STBoolArrays.
        set_from a 5 1;;
        c <- flip_keep b 0;;
        ST.write_array c 6 true;;
+       ST.swap_array c 0 6;;
        k <- count_true a 0 n;;
        la <- ST.array_to_list a;;
        lb <- ST.array_to_list b;;

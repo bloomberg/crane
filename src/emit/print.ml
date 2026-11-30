@@ -1371,6 +1371,7 @@ and pp_object ctx env args (e : expr) =
     str "(" ++ pp_cpp_expr ctx env args e ++ str ")"
   | Foreign_text s when String.length s > 0 && s.[0] = '*' ->
     str "(" ++ pp_cpp_expr ctx env args e ++ str ")"
+  | e when foreign_prefix_operator e -> str "(" ++ pp_cpp_expr ctx env args e ++ str ")"
   | _ -> pp_cpp_expr ctx env args e
 
 (** Pretty-print a statement as C++ source.

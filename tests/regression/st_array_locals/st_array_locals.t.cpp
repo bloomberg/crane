@@ -66,7 +66,7 @@ int main() {
     ASSERT((to_vector(ys) == std::vector<uint64_t>{3, 2, 1}));
   }
   ASSERT((to_vector(STArrayLocals::escaped(3)) ==
-          std::vector<uint64_t>{1, 7, 7}));
+          std::vector<uint64_t>{7, 7, 1}));
   ASSERT(STArrayLocals::aliased(2) == 9);
   ASSERT(STArrayLocals::captured(4, from_vector<uint64_t>({1, 3})) == 2);
   {

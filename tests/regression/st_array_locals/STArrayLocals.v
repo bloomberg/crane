@@ -58,9 +58,14 @@ Module STArrayLocals.
   (** Returns the array it creates: it escapes, so it is shared. *)
   Definition make_filled (n v : nat) : itree NatE NatArray := ST.new_array n v.
 
-  (** Writes through the array [make_filled] returned. *)
+  (** Writes through the array [make_filled] returned, and swaps two of
+      its cells: an operation indexing the vector the handle owns. *)
   Definition escaped (n : nat) : list nat :=
-    ST.run_cpp (arr <- make_filled n 7;; ST.write_array arr 0 1;; ST.array_to_list arr).
+    ST.run_cpp
+      (arr <- make_filled n 7;;
+       ST.write_array arr 0 1;;
+       ST.swap_array arr 0 (n - 1);;
+       ST.array_to_list arr).
 
   (** Writes through an alias, then reads the original: one array. *)
   Definition aliased (n : nat) : nat :=

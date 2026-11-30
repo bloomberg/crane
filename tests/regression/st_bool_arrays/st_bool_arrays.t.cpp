@@ -66,7 +66,7 @@ int main() {
             std::vector<bool>{false, true, false, true, false, true, false,
                               false}));
     ASSERT((to_vector(lb) ==
-            std::vector<bool>{false, false, true, false, true, false, true,
+            std::vector<bool>{true, false, true, false, true, false, false,
                               false}));
     ASSERT(k == 3);
   }
