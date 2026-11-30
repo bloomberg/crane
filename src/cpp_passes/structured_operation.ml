@@ -90,5 +90,9 @@ let lower r ~instantiate ~types ~yields ~values =
 
 let lower_local r ~types ~values =
   match (Base.Mapping_operation.find r).local_initialiser with
+  (* The value an argument is, as it is: no call of the operation is left
+     to name, and the passes reading what an initialiser does see the
+     argument itself. *)
+  | Some (Arg i) -> List.nth_opt values i
   | Some t -> Some (lower_term r t ~instantiate:Fun.id ~types ~yields:None ~values)
   | None -> None
