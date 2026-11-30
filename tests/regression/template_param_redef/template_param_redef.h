@@ -3,9 +3,6 @@
 #include <type_traits>
 #include <variant>
 
-enum class Unit;
-enum class Unit { TT };
-
 struct Lib {
   template <typename T1>
   static void f(std::conditional_t<true, std::monostate, T1> _x);

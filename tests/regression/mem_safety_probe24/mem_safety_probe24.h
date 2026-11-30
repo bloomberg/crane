@@ -288,7 +288,7 @@ struct MemSafetyProbe24 {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_tree_sum_in_Node{a1, crane_raw(a2)});
@@ -485,7 +485,7 @@ struct MemSafetyProbe24 {
           const mylist<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[_, a1] = std::get<typename mylist<A>::Mycons>(_sv.v());
             _stack.emplace_back(_after_length_in_Mycons{});
@@ -494,7 +494,7 @@ struct MemSafetyProbe24 {
         } else {
           auto _f = std::move(std::get<_after_length_in_Mycons>(_popped));
           _stack.pop_back();
-          _result = UINT64_C(1) + _result;
+          _result = 1 + _result;
         }
       }
       return _result;
@@ -609,7 +609,7 @@ struct MemSafetyProbe24 {
     tree t = tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
                         UINT64_C(7),
                         tree::node(tree::leaf(), UINT64_C(11), tree::leaf()));
-    tree doubled = t.map_tree([](uint64_t n) { return n * UINT64_C(2); });
+    tree doubled = t.map_tree([](uint64_t n) { return n * 2; });
     mylist<uint64_t> flat = tree_to_list(std::move(doubled));
     return sum_list(std::move(flat)) + t.tree_sum();
   }();

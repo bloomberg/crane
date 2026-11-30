@@ -133,7 +133,7 @@ N BinNat::mul(const N &n, const N &m) {
 
 uint64_t BinNat::to_nat(const N &a) {
   if (std::holds_alternative<typename N::N0>(a.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0] = std::get<typename N::Npos>(a.v());
     return Pos::to_nat(a0);
@@ -208,9 +208,8 @@ bool AsciiAsChar::odd_code(char c) {
 bool AsciiAsChar::decide(char a, char b) {
   if (std::equal_to<char>{}(a, b)) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 bool AsciiAsChar::check() {
@@ -452,7 +451,7 @@ bool AsciiAsChar::check() {
                      (true ? 1 : 0) | (false ? 2 : 0) | (false ? 4 : 0) |
                      (false ? 8 : 0) | (false ? 16 : 0) | (false ? 32 : 0) |
                      (true ? 64 : 0) | (false ? 128 : 0))) ==
-                 UINT64_C(65)));
+                 65));
       }
       default: {
         return false;

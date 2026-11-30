@@ -35,7 +35,7 @@ uint64_t MemSafetyProbe8::tree_sum_ext(uint64_t _x,
       const MemSafetyProbe8::tree &t = *_f.t;
       uint64_t _x = _f._x;
       if (std::holds_alternative<typename MemSafetyProbe8::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename MemSafetyProbe8::tree::Node>(t.v());
@@ -98,14 +98,13 @@ MemSafetyProbe8::tree_weighted(uint64_t _x, const MemSafetyProbe8::tree &t,
       const MemSafetyProbe8::tree &t = *_f.t;
       uint64_t _x = _f._x;
       if (std::holds_alternative<typename MemSafetyProbe8::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename MemSafetyProbe8::tree::Node>(t.v());
         _stack.emplace_back(
             _after_tree_weighted_in_Node{depth, a1, crane_raw(a2)});
-        _stack.emplace_back(
-            _call{UINT64_C(1) + depth, crane_raw(a0), UINT64_C(0)});
+        _stack.emplace_back(_call{1 + depth, crane_raw(a0), UINT64_C(0)});
       }
     } else if (std::holds_alternative<_after_tree_weighted_in_Node>(_popped)) {
       auto _f = std::move(std::get<_after_tree_weighted_in_Node>(_popped));
@@ -114,7 +113,7 @@ MemSafetyProbe8::tree_weighted(uint64_t _x, const MemSafetyProbe8::tree &t,
       uint64_t a1 = _f.a1;
       const MemSafetyProbe8::tree &a2 = *_f.a2;
       _stack.emplace_back(_after_tree_weighted_in_Node_2{depth, a1, _result});
-      _stack.emplace_back(_call{UINT64_C(1) + depth, &a2, UINT64_C(0)});
+      _stack.emplace_back(_call{1 + depth, &a2, UINT64_C(0)});
     } else {
       auto _f = std::move(std::get<_after_tree_weighted_in_Node_2>(_popped));
       _stack.pop_back();
@@ -139,19 +138,17 @@ MemSafetyProbe8::tree MemSafetyProbe8::make_left_spine(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t n_ = n - 1;
-      auto _cell = typename MemSafetyProbe8::tree::Node(
-          nullptr, n, std::make_shared<MemSafetyProbe8::tree>(tree::leaf()));
-      MemSafetyProbe8::tree &_node =
-          (_write ? *(*_write = std::make_shared<MemSafetyProbe8::tree>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename MemSafetyProbe8::tree::Node>(_node.v_mut()).a0;
-      n = n_;
-      continue;
     }
+    uint64_t n_ = n - 1;
+    auto _cell = typename MemSafetyProbe8::tree::Node(
+        nullptr, n, std::make_shared<MemSafetyProbe8::tree>(tree::leaf()));
+    MemSafetyProbe8::tree &_node =
+        (_write ? *(*_write = std::make_shared<MemSafetyProbe8::tree>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write = &std::get<typename MemSafetyProbe8::tree::Node>(_node.v_mut()).a0;
+    n = n_;
+    continue;
   }
   return std::move(*_root);
 }
@@ -191,7 +188,7 @@ uint64_t MemSafetyProbe8::tree_collect(uint64_t _x,
       const MemSafetyProbe8::tree &t = *_f.t;
       uint64_t _x = _f._x;
       if (std::holds_alternative<typename MemSafetyProbe8::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename MemSafetyProbe8::tree::Node>(t.v());
@@ -251,7 +248,7 @@ uint64_t MemSafetyProbe8::tree_flatten(uint64_t _x,
       const MemSafetyProbe8::tree &t = *_f.t;
       uint64_t _x = _f._x;
       if (std::holds_alternative<typename MemSafetyProbe8::tree::Leaf>(t.v())) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename MemSafetyProbe8::tree::Node>(t.v());
@@ -278,7 +275,7 @@ uint64_t MemSafetyProbe8::tree_flatten(uint64_t _x,
 /// TEST 6: Pass tree as a higher-order function argument
 /// to prevent methodification completely.
 uint64_t MemSafetyProbe8::tree_size_via_fold(const MemSafetyProbe8::tree &t) {
-  uint64_t _lc1_x = UINT64_C(0);
+  uint64_t _lc1_x = 0;
 
   // Explicit stack replaces the non-tail recursion of go: _call frames are
   // pending calls, _after frames resume a caller.
@@ -307,7 +304,7 @@ uint64_t MemSafetyProbe8::tree_size_via_fold(const MemSafetyProbe8::tree &t) {
       const MemSafetyProbe8::tree &t = *_f.t0;
       uint64_t _lc1_x = _f._x;
       if (std::holds_alternative<typename MemSafetyProbe8::tree::Leaf>(t.v())) {
-        _lc1_result = UINT64_C(0);
+        _lc1_result = 0;
       } else {
         const auto &[a0, _, a2] =
             std::get<typename MemSafetyProbe8::tree::Node>(t.v());

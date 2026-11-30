@@ -8,7 +8,7 @@ uint64_t DequeElementCast::count_items(
   const auto &[x0, a1] = e;
   switch (x0) {
   case Nonterm::NT_ITEM: {
-    return UINT64_C(0);
+    return 0;
   }
   case Nonterm::NT_ITEMS: {
     return static_cast<uint64_t>(
@@ -32,12 +32,12 @@ uint64_t DequeElementCast::get_item_num(
     } else {
       const auto &[s0] =
           std::get<typename DequeElementCast::Val::VStr>(_sv0.v());
-      return s0 + UINT64_C(100);
+      return s0 + 100;
     }
     break;
   }
   case Nonterm::NT_ITEMS: {
-    return UINT64_C(0);
+    return 0;
   }
   default:
     std::unreachable();

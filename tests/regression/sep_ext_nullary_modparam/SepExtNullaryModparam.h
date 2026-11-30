@@ -42,12 +42,12 @@ struct NatAsIntLike {
   using t = uint64_t;
 
   static const uint64_t &zero() {
-    static const uint64_t v = UINT64_C(0);
+    static const uint64_t v = 0;
     return v;
   }
 
   static const uint64_t &one() {
-    static const uint64_t v = UINT64_C(1);
+    static const uint64_t v = 1;
     return v;
   }
 

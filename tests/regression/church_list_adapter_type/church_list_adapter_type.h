@@ -166,14 +166,13 @@ struct ChurchListAdapterType {
                 List<church>::nil())))
                .template fold_left<uint64_t>(
         [](uint64_t acc, church c) {
-          return acc * UINT64_C(3) +
-                 c_nat([=, c = std::move(c)]<typename X>(
-                     std::type_identity<X>,
-                     const std::type_identity_t<crane::fn<X(X)>> &x0_,
-                     const X &x1_) -> X {
-                   return crane_any_cast<X>(
-                       c(crane_erase_fn<crane::obj>(x0_), x1_));
-                 });
+          return acc * 3 + c_nat([=, c = std::move(c)]<typename X>(
+                               std::type_identity<X>,
+                               const std::type_identity_t<crane::fn<X(X)>> &x0_,
+                               const X &x1_) -> X {
+                             return crane_any_cast<X>(
+                                 c(crane_erase_fn<crane::obj>(x0_), x1_));
+                           });
         },
         UINT64_C(0));
   }();

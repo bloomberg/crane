@@ -258,32 +258,32 @@ struct FrameBinderLocalFixAcc {
           int64_t a2 = _f.a2;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = INT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, _, _] = std::get<typename tree::Node>(_sv.v());
             List<uint64_t> l28 = List<uint64_t>::nil();
             int64_t acc29;
             if (a2 == 0) {
-              acc29 = INT64_C(0);
+              acc29 = 0;
               {
                 if (std::holds_alternative<typename List<uint64_t>::Nil>(
                         l28.v_mut())) {
                   _stack.emplace_back(_after_g1_in_Nil{acc29});
                   _stack.emplace_back(_call{crane_raw(a0), true, INT64_C(0)});
                 } else {
-                  _result = INT64_C(0);
+                  _result = 0;
                 }
               }
             } else if (a2 > 0) {
               unsigned int _x2 = static_cast<unsigned int>(a2);
-              acc29 = INT64_C(0);
+              acc29 = 0;
               {
                 if (std::holds_alternative<typename List<uint64_t>::Nil>(
                         l28.v_mut())) {
                   _stack.emplace_back(_after_g1_in_Nil_2{acc29});
                   _stack.emplace_back(_call{crane_raw(a0), true, INT64_C(0)});
                 } else {
-                  _result = INT64_C(0);
+                  _result = 0;
                 }
               }
             } else {
@@ -318,7 +318,7 @@ struct FrameBinderLocalFixAcc {
             _stack.emplace_back(_after_g1_in_Nil_3{acc29});
             _stack.emplace_back(_call{_f.a0, true, INT64_C(0)});
           } else {
-            _result = INT64_C(0);
+            _result = 0;
           }
         }
       }
@@ -417,7 +417,7 @@ struct FrameBinderLocalFixAcc {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(1);
+            _result = 1;
           } else {
             const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_tree_obs_in_Node{a1, crane_raw(a2)});
@@ -434,8 +434,8 @@ struct FrameBinderLocalFixAcc {
           auto _f = std::move(std::get<_after_tree_obs_in_Node_2>(_popped));
           _stack.pop_back();
           uint64_t a1 = _f.a1;
-          auto _once1 = _f._tmp2 * UINT64_C(7) + a1 + _result * UINT64_C(3);
-          _result = (UINT64_C(10007) ? _once1 % UINT64_C(10007) : _once1);
+          auto _once1 = _f._tmp2 * UINT64_C(7) + a1 + _result * 3;
+          _result = _once1 % UINT64_C(10007);
         }
       }
       return _result;
@@ -523,10 +523,9 @@ struct FrameBinderLocalFixAcc {
   struct sz_bool {
     constexpr static uint64_t sz(bool b) {
       if (b) {
-        return UINT64_C(1);
-      } else {
-        return UINT64_C(0);
+        return 1;
       }
+      return 0;
     }
   };
 
@@ -545,7 +544,7 @@ struct FrameBinderLocalFixAcc {
       return l.template fold_left<uint64_t>(
           [=](uint64_t a, const T1 &x) {
             auto _once1 = a + _tcI0::sz(x);
-            return (UINT64_C(10007) ? _once1 % UINT64_C(10007) : _once1);
+            return _once1 % UINT64_C(10007);
           },
           UINT64_C(0));
     }
@@ -557,7 +556,7 @@ struct FrameBinderLocalFixAcc {
     static uint64_t sz(std::pair<T1, T2> p) {
       auto _once1 = _tcI0::sz(std::move(p.first)) * UINT64_C(3) +
                     _tcI1::sz(std::move(p.second));
-      return (UINT64_C(10007) ? _once1 % UINT64_C(10007) : _once1);
+      return _once1 % UINT64_C(10007);
     }
   };
 
@@ -693,7 +692,7 @@ struct FrameBinderLocalFixAcc {
           const ptree<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, _, a2] =
                 std::get<typename ptree<A>::PNode>(_sv.v());
@@ -939,5 +938,5 @@ struct FrameBinderLocalFixAcc {
   static List<uint64_t> stake(uint64_t k, const stream &s);
   static uint64_t shd(const stream &s);
   static stream stl(const stream &s);
-  static constexpr uint64_t t_1 = UINT64_C(0);
+  static constexpr uint64_t t_1 = 0;
 };

@@ -12,18 +12,17 @@ TmcValueRoot::lst TmcValueRoot::range(uint64_t start, uint64_t count) {
                       std::make_shared<TmcValueRoot::lst>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t c = count - 1;
-      auto _cell = typename TmcValueRoot::lst::Cons(start, nullptr);
-      TmcValueRoot::lst &_node =
-          (_write ? *(*_write =
-                          std::make_shared<TmcValueRoot::lst>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename TmcValueRoot::lst::Cons>(_node.v_mut()).l;
-      count = c;
-      start = (start + 1);
-      continue;
     }
+    uint64_t c = count - 1;
+    auto _cell = typename TmcValueRoot::lst::Cons(start, nullptr);
+    TmcValueRoot::lst &_node =
+        (_write ? *(*_write =
+                        std::make_shared<TmcValueRoot::lst>(std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write = &std::get<typename TmcValueRoot::lst::Cons>(_node.v_mut()).l;
+    count = c;
+    start = (start + 1);
+    continue;
   }
   return std::move(*_root);
 }

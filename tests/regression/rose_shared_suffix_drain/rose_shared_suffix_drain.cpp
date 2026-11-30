@@ -14,7 +14,7 @@ uint64_t RoseSharedSuffixDrain::rsum(const RoseSharedSuffixDrain::rose &t) {
                       const List<RoseSharedSuffixDrain::rose> &l) -> uint64_t {
       if (std::holds_alternative<
               typename List<RoseSharedSuffixDrain::rose>::Nil>(l.v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[a2, a3] =
             std::get<typename List<RoseSharedSuffixDrain::rose>::Cons>(l.v());

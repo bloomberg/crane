@@ -18,7 +18,6 @@ uint64_t BranchCallablesCurriedJoin::t(const List<uint64_t> &l) {
   if (_cs <= 0) {
     w = [](uint64_t, BranchCallablesCurriedJoin::pt) { return true; };
   } else {
-    uint64_t _x = _cs - 1;
     crane::fn<bool(bool, BranchCallablesCurriedJoin::pt)> cf =
         [](bool, BranchCallablesCurriedJoin::pt) { return false; };
     crane::fn<bool(uint64_t)> cg = [](uint64_t) { return true; };
@@ -29,10 +28,9 @@ uint64_t BranchCallablesCurriedJoin::t(const List<uint64_t> &l) {
     };
   }
   if (w(UINT64_C(0), pt{UINT64_C(0), true})) {
-    return UINT64_C(1);
-  } else {
-    return UINT64_C(2);
+    return 1;
   }
+  return 2;
 }
 
 /// The same join as a fold_left step's result: the accumulator passes
@@ -45,20 +43,17 @@ uint64_t BranchCallablesCurriedJoin::t2(const List<uint64_t> &l) {
         if (x <= 0) {
           return [](int64_t, bool b) -> uint64_t {
             if (b) {
-              return UINT64_C(1);
-            } else {
-              return UINT64_C(0);
+              return 1;
             }
-          };
-        } else {
-          uint64_t _x = x - 1;
-          crane::fn<uint64_t(uint64_t, bool)> cf =
-              [](uint64_t n, bool) { return n; };
-          return [=, acc = std::move(acc), cf = std::move(cf)](int64_t z,
-                                                               bool eta0_) {
-            return cf(acc(z, false), eta0_);
+            return 0;
           };
         }
+        crane::fn<uint64_t(uint64_t, bool)> cf =
+            [](uint64_t n, bool) { return n; };
+        return [=, acc = std::move(acc), cf = std::move(cf)](int64_t z,
+                                                             bool eta0_) {
+          return cf(acc(z, false), eta0_);
+        };
       },
       [](int64_t, bool) { return UINT64_C(7); })(INT64_C(3), true);
 }
@@ -125,7 +120,7 @@ uint64_t BranchCallablesCurriedJoin::f1(
           while (true) {
             if (std::holds_alternative<typename List<bool>::Nil>(
                     _loop_l.v_mut())) {
-              return UINT64_C(0);
+              return 0;
             } else {
               auto &[_, a1] =
                   std::get<typename List<bool>::Cons>(_loop_l.v_mut());

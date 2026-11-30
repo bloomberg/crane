@@ -98,10 +98,9 @@ struct FixSharedPtrField {
                                                      uint64_t x) -> uint64_t {
           if (x <= 0) {
             return a0 + a1_value.mylist_sum();
-          } else {
-            uint64_t x_ = x - 1;
-            return UINT64_C(1) + _self_compute(_self_compute, x_);
           }
+          uint64_t x_ = x - 1;
+          return UINT64_C(1) + _self_compute(_self_compute, x_);
         };
         auto compute = [=, compute_impl = std::move(compute_impl)](uint64_t x)
             -> uint64_t { return compute_impl(compute_impl, x); };
@@ -133,7 +132,7 @@ struct FixSharedPtrField {
           const mylist *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename mylist::Mynil>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[_, a1] = std::get<typename mylist::Mycons>(_sv.v());
             _stack.emplace_back(_after_mylist_length_in_Mycons{});
@@ -143,7 +142,7 @@ struct FixSharedPtrField {
           auto _f =
               std::move(std::get<_after_mylist_length_in_Mycons>(_popped));
           _stack.pop_back();
-          _result = UINT64_C(1) + _result;
+          _result = 1 + _result;
         }
       }
       return _result;
@@ -174,7 +173,7 @@ struct FixSharedPtrField {
           const mylist *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename mylist::Mynil>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1] = std::get<typename mylist::Mycons>(_sv.v());
             _stack.emplace_back(_after_mylist_sum_in_Mycons{a0});
@@ -277,7 +276,7 @@ struct FixSharedPtrField {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(5));
     } else {
-      return UINT64_C(999);
+      return 999;
     }
   }();
   /// test2: With intervening allocation to increase stack pressure.
@@ -321,7 +320,7 @@ struct FixSharedPtrField {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(10));
     } else {
-      return UINT64_C(999);
+      return 999;
     }
   }();
   /// Dummy use of wrapper to keep it alive for extraction.

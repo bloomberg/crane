@@ -20,11 +20,10 @@ BinomialHeap::tree BinomialHeap::smash(const BinomialHeap::tree &t,
             return tree::node(a0, tree::node(a01, crane::shared_child(a11),
                                              crane::shared_child(a1)),
                               tree::leaf());
-          } else {
-            return tree::node(a01, tree::node(a0, crane::shared_child(a1),
-                                              crane::shared_child(a11)),
-                              tree::leaf());
           }
+          return tree::node(a01, tree::node(a0, crane::shared_child(a1),
+                                            crane::shared_child(a11)),
+                            tree::leaf());
         }
       } else {
         return tree::leaf();
@@ -260,15 +259,13 @@ BinomialHeap::priqueue BinomialHeap::insert_list(const List<uint64_t> &l,
 List<uint64_t> BinomialHeap::make_list(uint64_t n, const List<uint64_t> &l) {
   if (n <= 0) {
     return List<uint64_t>::cons(UINT64_C(0), l);
-  } else {
-    uint64_t n0 = n - 1;
-    if (n0 <= 0) {
-      return List<uint64_t>::cons(UINT64_C(1), l);
-    } else {
-      uint64_t n1 = n0 - 1;
-      return make_list(n1, List<uint64_t>::cons(((n1 + 1) + 1), l));
-    }
   }
+  uint64_t n0 = n - 1;
+  if (n0 <= 0) {
+    return List<uint64_t>::cons(UINT64_C(1), l);
+  }
+  uint64_t n1 = n0 - 1;
+  return make_list(n1, List<uint64_t>::cons(((n1 + 1) + 1), l));
 }
 
 BinomialHeap::key BinomialHeap::help(const List<BinomialHeap::tree> &c) {

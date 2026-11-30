@@ -4,25 +4,25 @@ uint64_t RecordErasedProofFieldsCase::kind_code(
     RecordErasedProofFieldsCase::ItemKind k) {
   switch (k) {
   case ItemKind::KINDA: {
-    return UINT64_C(0);
+    return 0;
   }
   case ItemKind::KINDB: {
-    return UINT64_C(1);
+    return 1;
   }
   case ItemKind::KINDC: {
-    return UINT64_C(2);
+    return 2;
   }
   case ItemKind::KINDD: {
-    return UINT64_C(3);
+    return 3;
   }
   case ItemKind::KINDE: {
-    return UINT64_C(4);
+    return 4;
   }
   case ItemKind::KINDF: {
-    return UINT64_C(5);
+    return 5;
   }
   case ItemKind::KINDG: {
-    return UINT64_C(6);
+    return 6;
   }
   default:
     std::unreachable();
@@ -36,12 +36,12 @@ uint64_t RecordErasedProofFieldsCase::tag_code(
     const auto &[a0] =
         std::get<typename RecordErasedProofFieldsCase::StoredTag::TagPrimary>(
             t.v());
-    return UINT64_C(10) + kind_code(a0);
+    return 10 + kind_code(a0);
   } else {
     const auto &[a0] =
         std::get<typename RecordErasedProofFieldsCase::StoredTag::TagSecondary>(
             t.v());
-    return UINT64_C(20) + kind_code(a0);
+    return 20 + kind_code(a0);
   }
 }
 
@@ -49,13 +49,13 @@ uint64_t RecordErasedProofFieldsCase::bucket_code(
     RecordErasedProofFieldsCase::TraceBucket b) {
   switch (b) {
   case TraceBucket::BUCKETA: {
-    return UINT64_C(30);
+    return 30;
   }
   case TraceBucket::BUCKETB: {
-    return UINT64_C(31);
+    return 31;
   }
   case TraceBucket::BUCKETC: {
-    return UINT64_C(32);
+    return 32;
   }
   default:
     std::unreachable();

@@ -21,10 +21,9 @@ struct PolyComposedLambdaTparam {
   struct sz_bool {
     constexpr static uint64_t sz(bool b) {
       if (b) {
-        return UINT64_C(1);
-      } else {
-        return UINT64_C(0);
+        return 1;
       }
+      return 0;
     }
   };
 

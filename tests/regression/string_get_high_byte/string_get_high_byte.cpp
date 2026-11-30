@@ -24,7 +24,7 @@ uint64_t BinInt::to_nat(const Z &z) {
     const auto &[a0] = std::get<typename Z::Zpos>(z.v());
     return Pos::to_nat(a0);
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 
@@ -61,22 +61,14 @@ bool Uint63Axioms::is_even(int64_t i) {
 Z Uint63Axioms::to_Z_rec(uint64_t n, int64_t i) {
   if (n <= 0) {
     return Z::z0();
-  } else {
-    uint64_t n0 = n - 1;
-    if (Uint63Axioms::is_even(i)) {
-      return IntDef::double_(Uint63Axioms::to_Z_rec(
-          n0, (INT64_C(1) >= 63
-                   ? 0
-                   : static_cast<int64_t>(
-                         static_cast<uint64_t>(i) >> (INT64_C(1) & 63)))));
-    } else {
-      return IntDef::succ_double(Uint63Axioms::to_Z_rec(
-          n0, (INT64_C(1) >= 63
-                   ? 0
-                   : static_cast<int64_t>(
-                         static_cast<uint64_t>(i) >> (INT64_C(1) & 63)))));
-    }
   }
+  uint64_t n0 = n - 1;
+  if (Uint63Axioms::is_even(i)) {
+    return IntDef::double_(Uint63Axioms::to_Z_rec(
+        n0, static_cast<int64_t>(static_cast<uint64_t>(i) >> 1)));
+  }
+  return IntDef::succ_double(Uint63Axioms::to_Z_rec(
+      n0, static_cast<int64_t>(static_cast<uint64_t>(i) >> 1)));
 }
 
 Z Uint63Axioms::to_Z(int64_t x0_) {

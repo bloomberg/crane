@@ -96,9 +96,8 @@ struct DependentExtractionTargets {
   template <typename T1> static List<T1> rep(const T1 &z, uint64_t n) {
     if (n <= 0) {
       return List<T1>::nil();
-    } else {
-      uint64_t m = n - 1;
-      return List<T1>::cons(z, rep<T1>(z, m));
     }
+    uint64_t m = n - 1;
+    return List<T1>::cons(z, rep<T1>(z, m));
   }
 };

@@ -162,7 +162,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -275,7 +275,7 @@ struct MonadClassNestedBind {
     return _tcI0::template bind<uint64_t, List<uint64_t>>(
         _tcI0::template ret<uint64_t>(x), [](uint64_t n) {
           return _tcI0::template bind<uint64_t, List<uint64_t>>(
-              _tcI0::template ret<uint64_t>(n + UINT64_C(1)), [=](uint64_t m) {
+              _tcI0::template ret<uint64_t>(n + 1), [=](uint64_t m) {
                 return _tcI0::template ret<List<uint64_t>>(List<uint64_t>::cons(
                     n, List<uint64_t>::cons(m, List<uint64_t>::nil())));
               });
@@ -288,7 +288,7 @@ struct MonadClassNestedBind {
       const List<uint64_t> &l = *_cs;
       return l.length();
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }() + chain<MList>(UINT64_C(2)).length();
 };

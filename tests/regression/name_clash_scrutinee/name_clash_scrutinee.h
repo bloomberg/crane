@@ -71,13 +71,13 @@ struct NameClashScrutinee {
         const auto &[a0] = std::get<typename shape::Circle>(this->v());
         switch (c) {
         case Color::RED: {
-          return a0 + UINT64_C(10);
+          return a0 + 10;
         }
         case Color::GREEN: {
-          return a0 + UINT64_C(20);
+          return a0 + 20;
         }
         case Color::BLUE: {
-          return a0 + UINT64_C(30);
+          return a0 + 30;
         }
         default:
           std::unreachable();
@@ -92,7 +92,7 @@ struct NameClashScrutinee {
           return a0 + a1;
         }
         case Color::BLUE: {
-          return UINT64_C(0);
+          return 0;
         }
         default:
           std::unreachable();
@@ -195,10 +195,10 @@ struct NameClashScrutinee {
             return a00;
           }
           case Color::GREEN: {
-            return a00 * UINT64_C(2);
+            return a00 * 2;
           }
           case Color::BLUE: {
-            return a00 * UINT64_C(3);
+            return a00 * 3;
           }
           default:
             std::unreachable();
@@ -213,14 +213,14 @@ struct NameClashScrutinee {
             return a00 * a10;
           }
           case Color::BLUE: {
-            return UINT64_C(0);
+            return 0;
           }
           default:
             std::unreachable();
           }
         }
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     }
   };

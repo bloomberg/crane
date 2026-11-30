@@ -140,16 +140,16 @@ struct WpmOps {
   static inline const state1 after1 = execute_wpm1(sample1);
   static inline const bool test_wpm_disabled_is_nop = (
       (ListDef::template nth<uint64_t>(UINT64_C(0), after1.rom1, UINT64_C(0)) ==
-       UINT64_C(10)) &&
+       10) &&
       ((ListDef::template nth<uint64_t>(UINT64_C(1), after1.rom1,
                                         UINT64_C(0)) ==
-        UINT64_C(11)) &&
+        11) &&
        ((ListDef::template nth<uint64_t>(UINT64_C(2), after1.rom1,
                                          UINT64_C(0)) ==
-         UINT64_C(12)) &&
+         12) &&
         (ListDef::template nth<uint64_t>(UINT64_C(3), after1.rom1,
                                          UINT64_C(0)) ==
-         UINT64_C(13)))));
+         13))));
 
   struct state2 {
     List<uint64_t> ram_sys2;
@@ -239,7 +239,7 @@ struct WpmOps {
   static inline const bool test_wpm_updates_rom_at_addr =
       ListDef::template nth<uint64_t>(UINT64_C(2), execute_wpm5(sample5).rom5,
                                       UINT64_C(0)) ==
-      UINT64_C(99);
+      99;
 
   struct state6 {
     List<uint64_t> rom6;
@@ -261,16 +261,16 @@ struct WpmOps {
   static inline const state6 after6 = execute_wpm6(sample6);
   static inline const bool test_wpm_writes_exactly_once = (
       (ListDef::template nth<uint64_t>(UINT64_C(2), after6.rom6, UINT64_C(0)) ==
-       UINT64_C(99)) &&
+       99) &&
       ((ListDef::template nth<uint64_t>(UINT64_C(0), after6.rom6,
                                         UINT64_C(0)) ==
-        UINT64_C(10)) &&
+        10) &&
        ((ListDef::template nth<uint64_t>(UINT64_C(1), after6.rom6,
                                          UINT64_C(0)) ==
-         UINT64_C(11)) &&
+         11) &&
         (ListDef::template nth<uint64_t>(UINT64_C(3), after6.rom6,
                                          UINT64_C(0)) ==
-         UINT64_C(13)))));
+         13))));
   static inline const std::pair<std::pair<
       std::pair<std::pair<std::pair<bool, bool>, bool>, uint64_t>, bool>,
                                 bool> t =

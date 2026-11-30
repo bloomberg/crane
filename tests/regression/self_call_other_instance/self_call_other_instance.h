@@ -116,7 +116,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -147,19 +147,17 @@ struct SelfCallOtherInstance {
                     const T1 &y, uint64_t n) {
     if (n <= 0) {
       return h(y);
-    } else {
-      uint64_t m = n - 1;
-      return f<bool>(
-          [](bool b) -> uint64_t {
-            if (b) {
-              return UINT64_C(10);
-            } else {
-              return UINT64_C(20);
-            }
-          },
-          true,
-          m);
     }
+    uint64_t m = n - 1;
+    return f<bool>(
+        [](bool b) -> uint64_t {
+          if (b) {
+            return 10;
+          }
+          return 20;
+        },
+        true,
+        m);
   }
 
   static uint64_t run(uint64_t n);

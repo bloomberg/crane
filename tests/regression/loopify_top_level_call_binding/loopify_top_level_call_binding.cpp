@@ -66,7 +66,7 @@ LoopifyTopLevelCallBinding::csum(const LoopifyTopLevelCallBinding::cell &c) {
       const List<LoopifyTopLevelCallBinding::cell> &l = _f.l;
       if (std::holds_alternative<
               typename List<LoopifyTopLevelCallBinding::cell>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename List<LoopifyTopLevelCallBinding::cell>::Cons>(

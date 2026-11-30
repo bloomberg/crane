@@ -3,19 +3,22 @@
 unsigned int Pos::add_carry(unsigned int x, unsigned int y) {
   if (x == 1u) {
     if (y == 1u) {
-      return 3u;
-    } else if (y % 2u != 0u) {
+      return 3;
+    }
+    if (y % 2u != 0u) {
       unsigned int q = (y - 1u) / 2u;
       return (2u * (q + 1u) + 1u);
     } else {
       unsigned int q = y / 2u;
       return (2u * (q + 1u));
     }
-  } else if (x % 2u != 0u) {
+  }
+  if (x % 2u != 0u) {
     unsigned int p = (x - 1u) / 2u;
     if (y == 1u) {
       return (2u * (p + 1u) + 1u);
-    } else if (y % 2u != 0u) {
+    }
+    if (y % 2u != 0u) {
       unsigned int q = (y - 1u) / 2u;
       return (2u * add_carry(p, q) + 1u);
     } else {
@@ -26,7 +29,8 @@ unsigned int Pos::add_carry(unsigned int x, unsigned int y) {
     unsigned int p = x / 2u;
     if (y == 1u) {
       return (2u * (p + 1u));
-    } else if (y % 2u != 0u) {
+    }
+    if (y % 2u != 0u) {
       unsigned int q = (y - 1u) / 2u;
       return (2u * add_carry(p, q));
     } else {
@@ -45,7 +49,7 @@ unsigned int NIntTest::mul_test(unsigned int x0_, unsigned int x1_) {
 }
 
 unsigned int NIntTest::sub_test(unsigned int x0_, unsigned int x1_) {
-  return (x0_ >= x1_ ? x0_ - x1_ : 0u);
+  return std::sub_sat(x0_, x1_);
 }
 
 unsigned int NIntTest::div_test(unsigned int x0_, unsigned int x1_) {
@@ -67,7 +71,7 @@ bool NIntTest::leb_test(unsigned int x0_, unsigned int x1_) {
 unsigned int NIntTest::succ_test(unsigned int x0_) { return x0_ + 1u; }
 
 unsigned int NIntTest::pred_test(unsigned int x0_) {
-  return (x0_ == 0u ? 0u : x0_ - 1u);
+  return std::sub_sat(x0_, 1u);
 }
 
 unsigned int NIntTest::double_test(unsigned int x0_) { return x0_ * 2u; }
@@ -75,10 +79,8 @@ unsigned int NIntTest::double_test(unsigned int x0_) { return x0_ * 2u; }
 bool NIntTest::is_zero(unsigned int n) {
   if (n == 0u) {
     return true;
-  } else {
-    unsigned int _x = n;
-    return false;
   }
+  return false;
 }
 
 unsigned int NIntTest::pos_add(unsigned int x0_, unsigned int x1_) {

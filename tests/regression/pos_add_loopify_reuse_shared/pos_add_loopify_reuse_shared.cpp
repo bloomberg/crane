@@ -504,13 +504,12 @@ N BinNat::add(N n, N m) {
         Positive q = std::move(crane::get<typename N::Npos>(m.v_mut()).a0);
         return N::npos_crane_reuse(std::move(m),
                                    Coq_Pos::add(a0, std::move(q)));
+      }
+      if (crane::holds_alternative<typename N::N0>(m.v())) {
+        return n;
       } else {
-        if (crane::holds_alternative<typename N::N0>(m.v())) {
-          return n;
-        } else {
-          const auto &[a00] = crane::get<typename N::Npos>(m.v());
-          return N::npos(Coq_Pos::add(a0, a00));
-        }
+        const auto &[a00] = crane::get<typename N::Npos>(m.v());
+        return N::npos(Coq_Pos::add(a0, a00));
       }
     } else {
       if (crane::holds_alternative<typename N::N0>(m.v())) {
@@ -525,7 +524,7 @@ N BinNat::add(N n, N m) {
 
 uint64_t BinNat::to_nat(const N &a0) {
   if (crane::holds_alternative<typename N::N0>(a0.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a1] = crane::get<typename N::Npos>(a0.v());
     return Pos::to_nat(a1);
@@ -535,10 +534,9 @@ uint64_t BinNat::to_nat(const N &a0) {
 N BinNat::of_nat(uint64_t n) {
   if (n <= 0) {
     return N::n0();
-  } else {
-    uint64_t n_ = n - 1;
-    return N::npos(Pos::of_succ_nat(n_));
   }
+  uint64_t n_ = n - 1;
+  return N::npos(Pos::of_succ_nat(n_));
 }
 
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential

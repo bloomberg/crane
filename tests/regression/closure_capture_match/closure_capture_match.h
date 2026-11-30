@@ -94,7 +94,7 @@ struct ClosureCaptureMatch {
           [&](uint64_t _x0) -> tree { return this->make_inserter(_x0); };
       auto &&_sv = f(UINT64_C(42));
       if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[_, a1, _] = std::get<typename tree::Node>(_sv.v());
         return a1;

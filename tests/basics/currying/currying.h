@@ -3,6 +3,7 @@
 #include "crane_fn.h"
 #include "obj.h"
 #include <cstdint>
+#include <numeric>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>

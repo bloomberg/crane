@@ -42,7 +42,7 @@ uint64_t ExistentialErasedApplyBadCpp::total(
     const List<ExistentialErasedApplyBadCpp::dyn> &l) {
   if (std::holds_alternative<
           typename List<ExistentialErasedApplyBadCpp::dyn>::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] =
         std::get<typename List<ExistentialErasedApplyBadCpp::dyn>::Cons>(l.v());

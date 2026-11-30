@@ -14,10 +14,9 @@ FixEscapeMatch::make_fn_from_head(const List<uint64_t> &l) {
     auto add_impl = [=](auto &_self_add, uint64_t x) -> uint64_t {
       if (x <= 0) {
         return a0;
-      } else {
-        uint64_t x_ = x - 1;
-        return (_self_add(_self_add, x_) + 1);
       }
+      uint64_t x_ = x - 1;
+      return (_self_add(_self_add, x_) + 1);
     };
     auto add = [=, add_impl = std::move(add_impl)](uint64_t x) -> uint64_t {
       return add_impl(add_impl, x);
@@ -42,10 +41,9 @@ FixEscapeMatch::make_fn_from_pair(const List<uint64_t> &l) {
       auto combine_impl = [=](auto &_self_combine, uint64_t x) -> uint64_t {
         if (x <= 0) {
           return a0 + a00;
-        } else {
-          uint64_t x_ = x - 1;
-          return (_self_combine(_self_combine, x_) + 1);
         }
+        uint64_t x_ = x - 1;
+        return (_self_combine(_self_combine, x_) + 1);
       };
       auto combine =
           [=, combine_impl = std::move(combine_impl)](uint64_t x) -> uint64_t {

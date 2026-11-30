@@ -62,7 +62,7 @@ template <SymbolTypes Ty> struct DefsFn {
 
   static uint64_t tail_lengths(const std::deque<frame> &frs) {
     if (frs.empty()) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const frame &f = frs.front();
       std::deque<frame> frs_ = std::deque<frame>(frs.begin() + 1, frs.end());

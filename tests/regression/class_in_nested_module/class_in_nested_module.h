@@ -18,7 +18,7 @@ struct ClassInNestedModule {
     struct SN {
       constexpr static uint64_t sz(uint64_t x) { return x; }
 
-      constexpr static uint64_t tag() { return UINT64_C(1); }
+      constexpr static uint64_t tag() { return 1; }
     };
 
     static_assert(Show<SN, uint64_t>);

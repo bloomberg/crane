@@ -148,7 +148,7 @@ public:
 };
 
 struct NToNatRepresentation {
-  static constexpr unsigned int n = 300u;
+  static constexpr unsigned int n = 300;
   static inline const uint64_t larger =
       std::max(static_cast<uint64_t>(n), UINT64_C(5));
   static inline const uint64_t smaller =

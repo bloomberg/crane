@@ -206,7 +206,7 @@ struct TailrecReorderProbe {
         _stack.pop_back();
         const mylist<T1> &l = *_f.l;
         if (std::holds_alternative<typename mylist<T1>::Mynil>(l.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a0, a1] = std::get<typename mylist<T1>::Mycons>(l.v());
           _stack.emplace_back(_after_mylist_sum_in_Mycons{a0});

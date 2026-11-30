@@ -23,17 +23,15 @@ uint64_t LocalFixPolymorphicRecursion::run(uint64_t k, uint64_t n) {
   while (true) {
     if (n <= 0) {
       return _lc1_loop_h(_lc1_loop_y);
-    } else {
-      uint64_t m = n - 1;
-      n = m;
-      _lc1_loop_y = true;
-      _lc1_loop_h = crane_erase_fn<uint64_t>([=](bool b) {
-        if (b) {
-          return UINT64_C(10) + k;
-        } else {
-          return UINT64_C(20);
-        }
-      });
     }
+    uint64_t m = n - 1;
+    n = m;
+    _lc1_loop_y = true;
+    _lc1_loop_h = crane_erase_fn<uint64_t>([=](bool b) {
+      if (b) {
+        return 10 + k;
+      }
+      return UINT64_C(20);
+    });
   }
 }

@@ -7,13 +7,13 @@
 uint64_t NativeNumberCompare::code(Comparison c) {
   switch (c) {
   case Comparison::EQ: {
-    return UINT64_C(1);
+    return 1;
   }
   case Comparison::LT: {
-    return UINT64_C(0);
+    return 0;
   }
   case Comparison::GT: {
-    return UINT64_C(2);
+    return 2;
   }
   default:
     std::unreachable();
@@ -32,9 +32,8 @@ uint64_t NativeNumberCompare::nat_cmp_(uint64_t a, uint64_t b) {
 bool NativeNumberCompare::nat_dec(uint64_t a, uint64_t b) {
   if (a == b) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 uint64_t NativeNumberCompare::n_cmp(unsigned int a, unsigned int b) {
@@ -45,9 +44,8 @@ uint64_t NativeNumberCompare::n_cmp(unsigned int a, unsigned int b) {
 bool NativeNumberCompare::n_dec(unsigned int a, unsigned int b) {
   if (a == b) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 uint64_t NativeNumberCompare::pos_cmp(unsigned int a, unsigned int b) {
@@ -58,9 +56,8 @@ uint64_t NativeNumberCompare::pos_cmp(unsigned int a, unsigned int b) {
 bool NativeNumberCompare::pos_dec(unsigned int a, unsigned int b) {
   if (a == b) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 uint64_t NativeNumberCompare::z_cmp(int64_t a, int64_t b) {
@@ -71,9 +68,8 @@ uint64_t NativeNumberCompare::z_cmp(int64_t a, int64_t b) {
 bool NativeNumberCompare::z_dec(int64_t a, int64_t b) {
   if (a == b) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 uint64_t NativeNumberCompare::nat_cmp_value(uint64_t a, uint64_t b) {

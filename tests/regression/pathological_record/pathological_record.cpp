@@ -19,22 +19,20 @@ PathologicalRecord::conditional_access(const PathologicalRecord::Rec &r,
   uint64_t c = r.f3;
   if (flag) {
     return a + b;
-  } else {
-    return b + c;
   }
+  return b + c;
 }
 
 uint64_t PathologicalRecord::countdown(uint64_t n,
                                        const PathologicalRecord::Rec &r) {
   if (n <= 0) {
     return r.f1;
-  } else {
-    uint64_t n_ = n - 1;
-    const crane::obj &_x = r.f1;
-    uint64_t b = r.f2;
-    const crane::obj &_x0 = r.f3;
-    return countdown(n_, r) + b;
   }
+  uint64_t n_ = n - 1;
+  const crane::obj &_x = r.f1;
+  uint64_t b = r.f2;
+  const crane::obj &_x0 = r.f3;
+  return countdown(n_, r) + b;
 }
 
 uint64_t PathologicalRecord::double_match(const PathologicalRecord::Rec &r1,
@@ -64,13 +62,13 @@ uint64_t PathologicalRecord::guarded_pattern(const PathologicalRecord::Rec &r) {
   uint64_t a = r.f1;
   uint64_t b = r.f2;
   uint64_t c = r.f3;
-  if (a == UINT64_C(0)) {
+  if (a == 0) {
     return b + c;
-  } else if (b == UINT64_C(0)) {
-    return a + c;
-  } else {
-    return a + b;
   }
+  if (b == 0) {
+    return a + c;
+  }
+  return a + b;
 }
 
 uint64_t

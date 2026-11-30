@@ -20,8 +20,7 @@ uint64_t SigmaTypes::use_nat_double(uint64_t n) {
 List<uint64_t> SigmaTypes::positives_up_to(uint64_t k) {
   if (k <= 0) {
     return List<uint64_t>::nil();
-  } else {
-    uint64_t k_ = k - 1;
-    return List<uint64_t>::cons(positive_succ(k_), positives_up_to(k_));
   }
+  uint64_t k_ = k - 1;
+  return List<uint64_t>::cons(positive_succ(k_), positives_up_to(k_));
 }

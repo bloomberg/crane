@@ -142,7 +142,7 @@ struct AssocTypeTvarLeak {
   struct EN {
     using E = uint64_t;
 
-    constexpr static uint64_t e0() { return UINT64_C(0); }
+    constexpr static uint64_t e0() { return 0; }
 
     static List<uint64_t> elist() {
       return List<uint64_t>::cons(

@@ -117,7 +117,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -279,24 +279,22 @@ struct LoopifyFolds {
     List<uint64_t> _loop_l = l;
     while (true) {
       if (fuel <= 0) {
-        return UINT64_C(0);
+        return 0;
+      }
+      uint64_t fuel_ = fuel - 1;
+      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l.v())) {
+        return 0;
       } else {
-        uint64_t fuel_ = fuel - 1;
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l.v())) {
-          return UINT64_C(0);
+        const auto &[a0, a1] =
+            std::get<typename List<uint64_t>::Cons>(_loop_l.v());
+        auto &&_sv0 = *a1;
+        if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv0.v())) {
+          return a0;
         } else {
-          const auto &[a0, a1] =
-              std::get<typename List<uint64_t>::Cons>(_loop_l.v());
-          auto &&_sv0 = *a1;
-          if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv0.v())) {
-            return a0;
-          } else {
-            const auto &[a00, a10] =
-                std::get<typename List<uint64_t>::Cons>(_sv0.v());
-            _loop_l =
-                List<uint64_t>::cons(f(a0, a00), crane::shared_child(a10));
-            fuel = fuel_;
-          }
+          const auto &[a00, a10] =
+              std::get<typename List<uint64_t>::Cons>(_sv0.v());
+          _loop_l = List<uint64_t>::cons(f(a0, a00), crane::shared_child(a10));
+          fuel = fuel_;
         }
       }
     }
@@ -331,7 +329,7 @@ struct LoopifyFolds {
         _stack.pop_back();
         const List<uint64_t> &l = *_f.l;
         if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
           auto &&_sv = *a1;
@@ -410,18 +408,17 @@ struct LoopifyFolds {
                         std::make_shared<List<uint64_t>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        uint64_t n_ = n - 1;
-        auto _cell = typename List<uint64_t>::Cons(x, nullptr);
-        List<uint64_t> &_node =
-            (_write ? *(*_write =
-                            std::make_shared<List<uint64_t>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-        x = f(x);
-        n = n_;
-        continue;
       }
+      uint64_t n_ = n - 1;
+      auto _cell = typename List<uint64_t>::Cons(x, nullptr);
+      List<uint64_t> &_node =
+          (_write ? *(*_write =
+                          std::make_shared<List<uint64_t>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+      x = f(x);
+      n = n_;
+      continue;
     }
     return std::move(*_root);
   }
@@ -439,19 +436,18 @@ struct LoopifyFolds {
                         std::make_shared<List<uint64_t>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        uint64_t fuel_ = fuel - 1;
-        auto [x, next_seed] = f(seed);
-        auto _cell = typename List<uint64_t>::Cons(x, nullptr);
-        List<uint64_t> &_node =
-            (_write ? *(*_write =
-                            std::make_shared<List<uint64_t>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-        seed = next_seed;
-        fuel = fuel_;
-        continue;
       }
+      uint64_t fuel_ = fuel - 1;
+      auto [x, next_seed] = f(seed);
+      auto _cell = typename List<uint64_t>::Cons(x, nullptr);
+      List<uint64_t> &_node =
+          (_write ? *(*_write =
+                          std::make_shared<List<uint64_t>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+      seed = next_seed;
+      fuel = fuel_;
+      continue;
     }
     return std::move(*_root);
   }

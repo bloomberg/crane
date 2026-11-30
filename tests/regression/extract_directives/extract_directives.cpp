@@ -15,10 +15,9 @@ uint64_t ExtractDirectives::transform(uint64_t base, uint64_t x) {
 uint64_t ExtractDirectives::safe_pred(uint64_t n) {
   if (n <= 0) {
     throw std::logic_error("absurd case");
-  } else {
-    uint64_t n0 = n - 1;
-    return n0;
   }
+  uint64_t n0 = n - 1;
+  return n0;
 }
 
 uint64_t ExtractDirectives::inner_add(uint64_t x0_, uint64_t x1_) {

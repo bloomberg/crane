@@ -54,7 +54,6 @@ List<bool> LoopifyRematchFrameBinder::h(uint64_t n) {
             _stack.emplace_back(_call{m});
           }
         } else {
-          uint64_t _x = n - 1;
           _stack.emplace_back(_after_h_in_S{m});
           _stack.emplace_back(_call{m});
         }

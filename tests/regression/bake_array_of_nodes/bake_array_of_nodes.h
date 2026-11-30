@@ -125,7 +125,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -261,7 +261,7 @@ struct BakeArrayOfNodes {
           const tree &t = *_cs;
           return root(t);
         } else {
-          return UINT64_C(0);
+          return 0;
         }
       }() + root((nested.get(INT64_C(1))).get(INT64_C(0)));
 };

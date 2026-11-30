@@ -33,11 +33,9 @@ FrameSaveCopiedBinder::lookup(std::optional<uint64_t> m, uint64_t a) {
           std::optional<
               std::pair<std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
                         uint64_t>>());
-    } else {
-      return std::optional<std::optional<std::pair<
-          std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
-          uint64_t>>>();
     }
+    return std::optional<std::optional<std::pair<
+        std::pair<crane::list<uint64_t>, crane::list<uint64_t>>, uint64_t>>>();
   } else {
     return std::optional<std::optional<std::pair<
         std::pair<crane::list<uint64_t>, crane::list<uint64_t>>, uint64_t>>>();
@@ -133,7 +131,8 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
                         std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
                         uint64_t>>(std::make_pair(std::make_pair(
                         crane::cons(a, crane::list<uint64_t>{}), std::move(s_)),
-                                                  (i ? i - 1 : i))));
+                                                  std::sub_sat(i,
+                                                               UINT64_C(1)))));
               } else if (accepting(std::move(st))) {
                 _result = std::make_pair(
                     c,
@@ -154,7 +153,8 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
           _stack.emplace_back(
               _after_scan_in_None{i, a, s_, st_, std::move(s), std::move(st)});
           _stack.emplace_back(
-              _call{std::move(st_), (i ? i - 1 : i), std::move(s_)});
+              _call{std::move(st_), std::sub_sat(i, UINT64_C(1)),
+                    std::move(s_)});
         }
       }
     } else {
@@ -185,7 +185,7 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
                      std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
                      uint64_t>>(std::make_pair(std::make_pair(
                      crane::cons(a, crane::list<uint64_t>{}), std::move(s_)),
-                                               (i ? i - 1 : i))));
+                                               std::sub_sat(i, UINT64_C(1)))));
         } else if (accepting(std::move(st))) {
           _result = std::make_pair(
               c, std::make_optional<std::pair<
@@ -211,14 +211,12 @@ bool Nat::even(uint64_t n) {
   while (true) {
     if (n <= 0) {
       return true;
-    } else {
-      uint64_t n0 = n - 1;
-      if (n0 <= 0) {
-        return false;
-      } else {
-        uint64_t n_ = n0 - 1;
-        n = n_;
-      }
     }
+    uint64_t n0 = n - 1;
+    if (n0 <= 0) {
+      return false;
+    }
+    uint64_t n_ = n0 - 1;
+    n = n_;
   }
 }

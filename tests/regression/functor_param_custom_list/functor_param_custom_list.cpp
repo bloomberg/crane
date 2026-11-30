@@ -6,7 +6,7 @@
 /// custom's conversion read it as a value -- a callee no callable plan
 /// exists for, an anomaly once a missing plan became one.  From ParseALot,
 /// whose Matcher parameter R.Ty.Sigma stopped its extraction.
-bool FunctorParamCustomList::Digits::ok(uint64_t n) { return n < UINT64_C(10); }
+bool FunctorParamCustomList::Digits::ok(uint64_t n) { return n < 10; }
 
 bool FunctorParamCustomList::all_digits(const std::deque<uint64_t> &x0_) {
   return DigitsImpl::all_ok(x0_);

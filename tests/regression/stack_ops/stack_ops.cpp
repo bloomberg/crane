@@ -25,7 +25,7 @@ uint64_t StackOps::option_or_zero(std::optional<uint64_t> o) {
     const uint64_t &n = *o;
     return n;
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 
@@ -64,7 +64,7 @@ StackOps::state_basic StackOps::push_stack(const StackOps::state_basic &s,
 uint64_t StackOps::top_or_zero(const StackOps::state_basic &s) {
   auto &&_sv = s.stack_basic;
   if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, _] = std::get<typename List<uint64_t>::Cons>(_sv.v());
     return a0;

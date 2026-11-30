@@ -7,12 +7,11 @@ void STArrayLoops::zero_from(std::span<uint64_t> arr, uint64_t i, uint64_t n) {
   while (true) {
     if (n <= 0) {
       return;
-    } else {
-      uint64_t m = n - 1;
-      arr[i] = UINT64_C(0);
-      n = m;
-      i = (i + 1);
     }
+    uint64_t m = n - 1;
+    arr[i] = UINT64_C(0);
+    n = m;
+    i = (i + 1);
   }
 }
 
@@ -42,7 +41,7 @@ uint64_t STArrayLoops::sum_from(std::span<const uint64_t> arr, uint64_t i,
       uint64_t n = _f.n;
       uint64_t i = _f.i;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n - 1;
         uint64_t x = arr[i];

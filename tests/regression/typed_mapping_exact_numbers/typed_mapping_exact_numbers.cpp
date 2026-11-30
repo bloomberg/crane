@@ -4,10 +4,9 @@ boost::multiprecision::cpp_int
 TypedMappingExactNumbers::factorial(const boost::multiprecision::cpp_int &n) {
   if (n == 0) {
     return boost::multiprecision::cpp_int("1");
-  } else {
-    boost::multiprecision::cpp_int k = boost::multiprecision::cpp_int(n - 1);
-    return boost::multiprecision::cpp_int(n * factorial(std::move(k)));
   }
+  boost::multiprecision::cpp_int k = boost::multiprecision::cpp_int(n - 1);
+  return boost::multiprecision::cpp_int(n * factorial(std::move(k)));
 }
 
 bool
@@ -19,10 +18,9 @@ boost::multiprecision::cpp_int
 TypedMappingExactNumbers::predecessor(const boost::multiprecision::cpp_int &n) {
   if (n == 0) {
     return boost::multiprecision::cpp_int("0");
-  } else {
-    boost::multiprecision::cpp_int k = boost::multiprecision::cpp_int(n - 1);
-    return k;
   }
+  boost::multiprecision::cpp_int k = boost::multiprecision::cpp_int(n - 1);
+  return k;
 }
 
 boost::multiprecision::cpp_int

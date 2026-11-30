@@ -6,19 +6,17 @@ RecordFieldPatterns::classify_point(const RecordFieldPatterns::Point &p) {
   uint64_t y = p.py;
   if (x <= 0) {
     if (y <= 0) {
-      return UINT64_C(0);
+      return 0;
     } else {
       uint64_t _x = y - 1;
-      return UINT64_C(1);
+      return 1;
     }
   } else {
     uint64_t _x = x - 1;
     if (y <= 0) {
-      return UINT64_C(2);
-    } else {
-      uint64_t _x0 = y - 1;
-      return x + y;
+      return 2;
     }
+    return x + y;
   }
 }
 
@@ -27,10 +25,9 @@ uint64_t RecordFieldPatterns::zero_x(const RecordFieldPatterns::Point &p) {
   uint64_t n = p.py;
   if (px0 <= 0) {
     return n;
-  } else {
-    uint64_t m = px0 - 1;
-    return m + n;
   }
+  uint64_t m = px0 - 1;
+  return m + n;
 }
 
 /// Apply a polymorphic function to a record — the record type flows
@@ -80,8 +77,8 @@ RecordFieldPatterns::segment_length_sq(const RecordFieldPatterns::Segment &s) {
   uint64_t y1 = seg_start0.py;
   uint64_t x2 = seg_end0.px;
   uint64_t y2 = seg_end0.py;
-  uint64_t dx = (x2 - x1 > x2 ? 0 : x2 - x1);
-  uint64_t dy = (y2 - y1 > y2 ? 0 : y2 - y1);
+  uint64_t dx = std::sub_sat(x2, x1);
+  uint64_t dy = std::sub_sat(y2, y1);
   return dx * dx + dy * dy;
 }
 
@@ -90,7 +87,7 @@ RecordFieldPatterns::bounded_range(const RecordFieldPatterns::Bounded &b) {
   uint64_t l = b.lo;
   uint64_t h = b.hi;
   uint64_t m = b.mid;
-  return (h - l > h ? 0 : h - l) + m;
+  return std::sub_sat(h, l) + m;
 }
 
 uint64_t

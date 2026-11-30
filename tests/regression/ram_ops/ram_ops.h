@@ -497,7 +497,7 @@ struct RamOps {
                                             List<List<uint64_t>>::nil()),
                            List<uint64_t>::nil()),
           UINT64_C(0)) ==
-      UINT64_C(7);
+      7;
 
   template <typename T1>
   static List<T1> update_nth_preserve(uint64_t n, const T1 &x,
@@ -527,7 +527,7 @@ struct RamOps {
           UINT64_C(3),
           execute_write(sample_preserve, UINT64_C(99)).ram_sys_preserve,
           UINT64_C(0)) ==
-      UINT64_C(40);
+      40;
   static bool ram_addr_disjointb(uint64_t b1, uint64_t c1, uint64_t r1,
                                  uint64_t i1, uint64_t b2, uint64_t c2,
                                  uint64_t r2, uint64_t i2);

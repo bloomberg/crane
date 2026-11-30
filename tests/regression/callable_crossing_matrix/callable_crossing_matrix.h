@@ -207,7 +207,7 @@ struct CallableCrossingMatrix {
   }
 
   template <typename F0> static uint64_t at_erased2(F0 &&f) {
-    return UINT64_C(0) + f(UINT64_C(1), UINT64_C(2));
+    return 0 + f(UINT64_C(1), UINT64_C(2));
   }
 
   /// Sources.

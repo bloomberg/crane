@@ -4,10 +4,9 @@ std::shared_ptr<ITree<Sum<uint64_t, uint64_t>>>
 ItreeIterLongPureLoop::step(uint64_t n) {
   if (n <= 0) {
     return itree_ret(Sum<uint64_t, uint64_t>::inr(UINT64_C(0)));
-  } else {
-    uint64_t k = n - 1;
-    return itree_ret(Sum<uint64_t, uint64_t>::inl(k));
   }
+  uint64_t k = n - 1;
+  return itree_ret(Sum<uint64_t, uint64_t>::inl(k));
 }
 
 std::shared_ptr<ITree<uint64_t>> ItreeIterLongPureLoop::count_down(uint64_t n) {

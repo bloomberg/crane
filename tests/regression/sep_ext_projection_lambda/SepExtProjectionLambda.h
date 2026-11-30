@@ -40,9 +40,8 @@ template <Sig S> struct Worker {
           std::get<typename Datatypes::template List<item>::Cons>(xs.v());
       if (a0.label == target) {
         return std::make_optional<typename S::A>(a0.payload);
-      } else {
-        return find_label(target, *a1);
       }
+      return find_label(target, *a1);
     }
   }
 };

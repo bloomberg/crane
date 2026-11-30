@@ -95,9 +95,8 @@ bool LoopifyGrouping::elem(uint64_t x, const List<uint64_t> &l) {
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
       if (x == a0) {
         return true;
-      } else {
-        _loop_l = crane_raw(a1);
       }
+      _loop_l = crane_raw(a1);
     }
   }
 }
@@ -164,16 +163,15 @@ List<uint64_t> LoopifyGrouping::remove_elem(uint64_t x,
       if (x == a0) {
         _loop_l = crane_raw(a1);
         continue;
-      } else {
-        auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
-        List<uint64_t> &_node =
-            (_write ? *(*_write =
-                            std::make_shared<List<uint64_t>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-        _loop_l = crane_raw(a1);
-        continue;
       }
+      auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
+      List<uint64_t> &_node =
+          (_write ? *(*_write =
+                          std::make_shared<List<uint64_t>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+      _loop_l = crane_raw(a1);
+      continue;
     }
   }
   return std::move(*_root);
@@ -255,7 +253,7 @@ uint64_t LoopifyGrouping::count_elem(uint64_t x, const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         if (x == a0) {
@@ -266,7 +264,7 @@ uint64_t LoopifyGrouping::count_elem(uint64_t x, const List<uint64_t> &l) {
     } else {
       auto _f = std::move(std::get<_after_count_elem_in_true>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     }
   }
   return _result;

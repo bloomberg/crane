@@ -19,9 +19,8 @@ struct MonadicArgEffect {
 
   template <typename F0> static int64_t ordered_hof(F0 &&f, int64_t n) {
     int64_t x = f(n);
-    int64_t y =
-        f(static_cast<int64_t>((static_cast<uint64_t>(n) + UINT64_C(1)) &
-                               UINT64_C(9223372036854775807)));
+    int64_t y = f(static_cast<int64_t>((static_cast<uint64_t>(n) + 1) &
+                                       UINT64_C(9223372036854775807)));
     return static_cast<int64_t>(
         (static_cast<uint64_t>(y) - static_cast<uint64_t>(x)) &
         UINT64_C(9223372036854775807));

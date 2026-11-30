@@ -12,7 +12,7 @@
 
 struct OuterMemberShadowedByNested {
   static uint64_t f(uint64_t n);
-  static constexpr uint64_t k = UINT64_C(10);
+  static constexpr uint64_t k = 10;
 
   struct Sub {
     static uint64_t f(uint64_t n);
@@ -23,7 +23,7 @@ struct OuterMemberShadowedByNested {
   static inline const uint64_t shadowed = Sub::f(UINT64_C(3)) + Sub::k;
 
   struct Node {
-    static constexpr uint64_t bonus = UINT64_C(7);
+    static constexpr uint64_t bonus = 7;
   };
 
   struct tree {

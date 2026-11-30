@@ -115,7 +115,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -204,16 +204,16 @@ struct LoadProgram {
         load_program(std::move(sample), UINT64_C(1), List<uint64_t>::nil());
     return (
         (ListDef::template nth<uint64_t>(UINT64_C(0), after.rom, UINT64_C(0)) ==
-         UINT64_C(10)) &&
+         10) &&
         ((ListDef::template nth<uint64_t>(UINT64_C(1), after.rom,
                                           UINT64_C(0)) ==
-          UINT64_C(11)) &&
+          11) &&
          ((ListDef::template nth<uint64_t>(UINT64_C(2), after.rom,
                                            UINT64_C(0)) ==
-           UINT64_C(12)) &&
+           12) &&
           (ListDef::template nth<uint64_t>(UINT64_C(3), after.rom,
                                            UINT64_C(0)) ==
-           UINT64_C(13)))));
+           13))));
   }();
   static inline const bool test_load_program_cons_rom = []() {
     state sample = state{List<uint64_t>::cons(
@@ -231,16 +231,16 @@ struct LoadProgram {
             List<uint64_t>::cons(UINT64_C(88), List<uint64_t>::nil())));
     return (
         (ListDef::template nth<uint64_t>(UINT64_C(0), after.rom, UINT64_C(0)) ==
-         UINT64_C(10)) &&
+         10) &&
         ((ListDef::template nth<uint64_t>(UINT64_C(1), after.rom,
                                           UINT64_C(0)) ==
-          UINT64_C(99)) &&
+          99) &&
          ((ListDef::template nth<uint64_t>(UINT64_C(2), after.rom,
                                            UINT64_C(0)) ==
-           UINT64_C(88)) &&
+           88) &&
           (ListDef::template nth<uint64_t>(UINT64_C(3), after.rom,
                                            UINT64_C(0)) ==
-           UINT64_C(13)))));
+           13))));
   }();
   static inline const bool test_load_preserves_rom_length = []() {
     state sample = state{List<uint64_t>::cons(
@@ -305,7 +305,7 @@ struct LoadProgram {
         set_prom_params(std::move(sample), UINT64_C(1), UINT64_C(99), true));
     return ListDef::template nth<uint64_t>(UINT64_C(1), std::move(after).rom,
                                            UINT64_C(0)) ==
-           UINT64_C(99);
+           99;
   }();
   static inline const uint64_t test_sequential_program_load = []() {
     state_simple sample =

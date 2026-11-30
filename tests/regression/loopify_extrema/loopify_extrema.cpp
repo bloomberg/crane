@@ -22,7 +22,7 @@ uint64_t LoopifyExtrema::maximum(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         auto &&_sv = *a1;
@@ -70,7 +70,7 @@ uint64_t LoopifyExtrema::minimum(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         auto &&_sv = *a1;
@@ -149,26 +149,26 @@ uint64_t LoopifyExtrema::lex_compare(const List<uint64_t> &l1,
   while (true) {
     if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l1->v())) {
       if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l2->v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
-        return UINT64_C(1);
+        return 1;
       }
     } else {
       const auto &[a0, a1] =
           std::get<typename List<uint64_t>::Cons>(_loop_l1->v());
       if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l2->v())) {
-        return UINT64_C(2);
+        return 2;
       } else {
         const auto &[a00, a10] =
             std::get<typename List<uint64_t>::Cons>(_loop_l2->v());
         if (a0 < a00) {
-          return UINT64_C(1);
-        } else if (a00 < a0) {
-          return UINT64_C(2);
-        } else {
-          _loop_l2 = crane_raw(a10);
-          _loop_l1 = crane_raw(a1);
+          return 1;
         }
+        if (a00 < a0) {
+          return 2;
+        }
+        _loop_l2 = crane_raw(a10);
+        _loop_l1 = crane_raw(a1);
       }
     }
   }

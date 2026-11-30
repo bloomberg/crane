@@ -268,7 +268,7 @@ struct MemSafetyProbe15 {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_tree_sum_in_Node{a1, crane_raw(a2)});
@@ -515,7 +515,7 @@ struct MemSafetyProbe15 {
           const mylist<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[_, a1] = std::get<typename mylist<A>::Mycons>(_sv.v());
             _stack.emplace_back(_after_length_in_Mycons{});
@@ -524,7 +524,7 @@ struct MemSafetyProbe15 {
         } else {
           auto _f = std::move(std::get<_after_length_in_Mycons>(_popped));
           _stack.pop_back();
-          _result = UINT64_C(1) + _result;
+          _result = 1 + _result;
         }
       }
       return _result;
@@ -676,8 +676,8 @@ struct MemSafetyProbe15 {
         mylist<uint64_t>::mycons(
             UINT64_C(20),
             mylist<uint64_t>::mycons(UINT64_C(30), mylist<uint64_t>::mynil())));
-    mylist<uint64_t> l2 = l.template map_list<uint64_t>(
-        [](uint64_t x) { return x + UINT64_C(1); });
+    mylist<uint64_t> l2 =
+        l.template map_list<uint64_t>([](uint64_t x) { return x + 1; });
     return sum_list(std::move(l2));
   }();
   /// TEST 9: Build a large tree and verify all values are preserved.

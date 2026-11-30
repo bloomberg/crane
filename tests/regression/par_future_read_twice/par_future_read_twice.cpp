@@ -27,7 +27,7 @@ uint64_t
 ParFutureReadTwice::join_all(const List<std::shared_future<uint64_t>> &l) {
   if (std::holds_alternative<typename List<std::shared_future<uint64_t>>::Nil>(
           l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] =
         std::get<typename List<std::shared_future<uint64_t>>::Cons>(l.v());

@@ -10,11 +10,9 @@ uint64_t SharedUptrEscape::conditional_share(uint64_t flag) {
       tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
   if (flag <= 0) {
     return t.identity().tree_sum();
-  } else {
-    uint64_t _x = flag - 1;
-    std::pair<SharedUptrEscape::tree, SharedUptrEscape::tree> p = t.dup();
-    return std::move(p.first).tree_sum() + std::move(p.second).tree_sum();
   }
+  std::pair<SharedUptrEscape::tree, SharedUptrEscape::tree> p = t.dup();
+  return std::move(p.first).tree_sum() + std::move(p.second).tree_sum();
 }
 
 SharedUptrEscape::wrapper

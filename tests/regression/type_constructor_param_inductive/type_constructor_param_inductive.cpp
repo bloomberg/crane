@@ -25,9 +25,9 @@ uint64_t TypeConstructorParamInductive::size_opt(
         std::optional<crane::obj>, uint64_t>::Wrap>(w.v());
     if (a0.has_value()) {
       const uint64_t &_x = *a0;
-      return UINT64_C(1);
+      return 1;
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   } else {
     const auto &[a0, a1] =
@@ -36,16 +36,16 @@ uint64_t TypeConstructorParamInductive::size_opt(
     return [&]() -> uint64_t {
       if (a0.has_value()) {
         const uint64_t &_x = *a0;
-        return UINT64_C(1);
+        return 1;
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     }() + [&]() -> uint64_t {
       if (a1.has_value()) {
         const uint64_t &_x = *a1;
-        return UINT64_C(1);
+        return 1;
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     }();
   }

@@ -15,7 +15,7 @@
 /// that is then stored in Some.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 FixViaSimpleLambda::make_combined(uint64_t n) {
-  uint64_t base = n * UINT64_C(2);
+  uint64_t base = n * 2;
   auto double_add_impl = [=](auto &_self_double_add, uint64_t x) -> uint64_t {
     if (x <= 0) {
       return base;

@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
@@ -442,7 +443,7 @@ struct LoopifyTrees {
           const tree<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
-            _result = UINT64_C(1);
+            _result = 1;
           } else {
             const auto &[a0, _, a2] = std::get<typename tree<A>::Node>(_sv.v());
             _stack.emplace_back(_after_count_leaves_in_Node{crane_raw(a2)});
@@ -651,7 +652,7 @@ struct LoopifyTrees {
           const tree<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, _, a2] = std::get<typename tree<A>::Node>(_sv.v());
             _stack.emplace_back(_after_tree_size_in_Node{crane_raw(a2)});
@@ -702,7 +703,7 @@ struct LoopifyTrees {
           const tree<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, _, a2] = std::get<typename tree<A>::Node>(_sv.v());
             _stack.emplace_back(_after_tree_height_in_Node{crane_raw(a2)});
@@ -924,7 +925,7 @@ struct LoopifyTrees {
           const ternary *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename ternary::TLeaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2, _] =
                 std::get<typename ternary::TNode>(_sv.v());
@@ -960,11 +961,11 @@ struct LoopifyTrees {
           _result = ([&]() -> uint64_t {
             if ((d1 <= d2 ? d2 : d1) <= _result) {
               return _result;
-            } else if (d1 <= d2) {
-              return d2;
-            } else {
-              return d1;
             }
+            if (d1 <= d2) {
+              return d2;
+            }
+            return d1;
           }() + 1);
         }
       }
@@ -1012,7 +1013,7 @@ struct LoopifyTrees {
           const ternary *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename ternary::TLeaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2, a3] =
                 std::get<typename ternary::TNode>(_sv.v());
@@ -1555,7 +1556,7 @@ struct LoopifyTrees {
           const quadtree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename quadtree::QLeaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2, a3] =
                 std::get<typename quadtree::Quad>(_sv.v());
@@ -1927,20 +1928,20 @@ struct LoopifyTrees {
           if (std::holds_alternative<typename simple_tree::SLeaf>(_sv.v())) {
             const auto &[a0] = std::get<typename simple_tree::SLeaf>(_sv.v());
             if (a0 == n) {
-              _result = UINT64_C(1);
+              _result = 1;
             } else {
-              _result = UINT64_C(0);
+              _result = 0;
             }
           } else {
             const auto &[a0, a1] =
                 std::get<typename simple_tree::SNode>(_sv.v());
-            if (n <= UINT64_C(0)) {
-              _result = UINT64_C(0);
+            if (n <= 0) {
+              _result = 0;
             } else {
               _stack.emplace_back(
                   _after_count_paths_simple_in_false{n, crane_raw(a1)});
-              _stack.emplace_back(_call{
-                  crane_raw(a0), (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1))});
+              _stack.emplace_back(
+                  _call{crane_raw(a0), std::sub_sat(n, UINT64_C(1))});
             }
           }
         } else if (std::holds_alternative<_after_count_paths_simple_in_false>(
@@ -1951,8 +1952,7 @@ struct LoopifyTrees {
           uint64_t n = _f.n;
           const simple_tree &a1 = *_f.a1;
           _stack.emplace_back(_after_count_paths_simple_in_false_2{_result});
-          _stack.emplace_back(
-              _call{_f.a1, (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1))});
+          _stack.emplace_back(_call{_f.a1, std::sub_sat(n, UINT64_C(1))});
         } else {
           auto _f = std::move(
               std::get<_after_count_paths_simple_in_false_2>(_popped));

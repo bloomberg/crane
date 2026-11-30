@@ -113,7 +113,7 @@ struct LocalFixInlinedFnJoin {
             while (true) {
               if (std::holds_alternative<typename List<bool>::Nil>(
                       _loop_l2.v_mut())) {
-                return UINT64_C(0);
+                return 0;
               } else {
                 auto &[_, a10] =
                     std::get<typename List<bool>::Cons>(_loop_l2.v_mut());

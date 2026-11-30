@@ -37,12 +37,10 @@ CraneMoveHunt::box CraneMoveHunt::record_function(CraneMoveHunt::box b0) {
   if (keep_box(b).enabled) {
     if (std::move(b).enabled) {
       return b2;
-    } else {
-      return b1;
     }
-  } else {
     return b1;
   }
+  return b1;
 }
 
 CraneMoveHunt::state
@@ -57,12 +55,10 @@ CraneMoveHunt::match_reuse(const CraneMoveHunt::state &s0) {
     CraneMoveHunt::state s2 = resolve_state(s1);
     if (s1.visible) {
       return s2;
-    } else {
-      return s1;
     }
-  } else {
     return s1;
   }
+  return s1;
 }
 
 void tick(const CraneMoveHunt::state &s) {
@@ -90,9 +86,8 @@ CraneMoveHunt::state effect_pair_frame(const CraneMoveHunt::state &s0) {
   tick(s2);
   if (quit) {
     return s2;
-  } else {
-    return std::move(s1);
   }
+  return std::move(s1);
 }
 
 CraneMoveHunt::state pure_pair_frame(const CraneMoveHunt::state &s0) {
@@ -101,9 +96,8 @@ CraneMoveHunt::state pure_pair_frame(const CraneMoveHunt::state &s0) {
   CraneMoveHunt::state s3 = CraneMoveHunt::render_state(std::move(s1));
   if (quit) {
     return s2;
-  } else {
-    return s3;
   }
+  return s3;
 }
 
 CraneMoveHunt::state exported_effect_frame() {
@@ -119,18 +113,16 @@ CraneMoveHunt::state axiom_pair_frame(const CraneMoveHunt::state &s0) {
   CraneMoveHunt::state s2 = CraneMoveHunt::resolve_state(s1);
   if (quit) {
     return s2;
-  } else {
-    return std::move(s1);
   }
+  return std::move(s1);
 }
 
 CraneMoveHunt::state axiom_nat_pair_frame(const CraneMoveHunt::state &s0) {
   auto [quit, s1] = CraneMoveHunt::handle_state(s0);
   CraneMoveHunt::state s2 = CraneMoveHunt::resolve_state(s1);
   uint64_t n = toy_tick_nat(s1);
-  if ((quit || (n == UINT64_C(0)))) {
+  if ((quit || (n == 0))) {
     return s2;
-  } else {
-    return std::move(s1);
   }
+  return std::move(s1);
 }

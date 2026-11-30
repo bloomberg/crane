@@ -19,10 +19,10 @@ SumSideSurvivesVis::first_side(const std::shared_ptr<ITree<uint64_t>> &t) {
   auto _cs = t->observe();
   if (std::holds_alternative<typename ITree<uint64_t>::Ret>(_cs)) {
     uint64_t _x = std::get_if<typename ITree<uint64_t>::Ret>(&_cs)->value;
-    return UINT64_C(0);
+    return 0;
   } else if (std::holds_alternative<typename ITree<uint64_t>::Tau>(_cs)) {
     auto _x = std::get_if<typename ITree<uint64_t>::Tau>(&_cs)->next;
-    return UINT64_C(0);
+    return 0;
   } else {
     auto e = crane_event_as<Sum1<AE, AE, crane::obj>>(
         std::get_if<typename ITree<uint64_t>::Vis>(&_cs)->effect);

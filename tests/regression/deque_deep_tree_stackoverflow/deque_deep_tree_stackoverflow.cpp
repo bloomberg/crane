@@ -47,6 +47,6 @@ uint64_t DequeDeepTreeStackoverflow::test_deep(uint64_t n) {
         std::get<typename DequeDeepTreeStackoverflow::rose::RLeaf>(_sv.v());
     return a0;
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }

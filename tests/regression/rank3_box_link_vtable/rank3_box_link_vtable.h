@@ -187,9 +187,7 @@ struct Rank3BoxLinkVtable {
                           const List<T1> &l) {
     return l.template fold_left<uint64_t>(
         [=, f = std::move(f)](uint64_t a,
-                              const T1 &x) {
-          return a * UINT64_C(3) + f(x) + UINT64_C(1);
-        },
+                              const T1 &x) { return a * 3 + f(x) + 1; },
         UINT64_C(1));
   }
 
@@ -230,7 +228,7 @@ struct Rank3BoxLinkVtable {
     return k([](const auto &a0) -> List<crane::obj> {
       return nt4<crane::obj>(crane_convert<List<crane::obj>>(a0));
     }) *
-           UINT64_C(7) +
+           7 +
            k([](const auto &a0) -> List<crane::obj> {
              return nt5<crane::obj>(crane_convert<List<crane::obj>>(a0));
            });

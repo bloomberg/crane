@@ -171,7 +171,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -399,7 +399,7 @@ struct BranchCallablesCurriedJoin {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(1);
+            _result = 1;
           } else {
             const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_tree_obs_in_Node{a1, crane_raw(a2)});
@@ -416,8 +416,8 @@ struct BranchCallablesCurriedJoin {
           auto _f = std::move(std::get<_after_tree_obs_in_Node_2>(_popped));
           _stack.pop_back();
           uint64_t a1 = _f.a1;
-          auto _once1 = _f._tmp2 * UINT64_C(7) + a1 + _result * UINT64_C(3);
-          _result = (UINT64_C(10007) ? _once1 % UINT64_C(10007) : _once1);
+          auto _once1 = _f._tmp2 * UINT64_C(7) + a1 + _result * 3;
+          _result = _once1 % UINT64_C(10007);
         }
       }
       return _result;
@@ -560,10 +560,9 @@ struct BranchCallablesCurriedJoin {
   struct sz_bool {
     constexpr static uint64_t sz(bool b) {
       if (b) {
-        return UINT64_C(1);
-      } else {
-        return UINT64_C(0);
+        return 1;
       }
+      return 0;
     }
   };
 
@@ -582,7 +581,7 @@ struct BranchCallablesCurriedJoin {
       return l.template fold_left<uint64_t>(
           [=](uint64_t a, const T1 &x) {
             auto _once1 = a + _tcI0::sz(x);
-            return (UINT64_C(10007) ? _once1 % UINT64_C(10007) : _once1);
+            return _once1 % UINT64_C(10007);
           },
           UINT64_C(0));
     }
@@ -770,7 +769,7 @@ struct BranchCallablesCurriedJoin {
   static inline const uint64_t v1 = []() -> uint64_t {
     auto _cs = sz_list<sz_tree, tree>::sz(List<tree>::nil());
     if (_cs <= 0) {
-      return UINT64_C(0);
+      return 0;
     } else {
       uint64_t _x = _cs - 1;
       crane::fn<uint64_t(List<tree>, uint64_t)> cf =
@@ -791,7 +790,7 @@ struct BranchCallablesCurriedJoin {
       if (std::holds_alternative<typename List<uint64_t>::Nil>(y.v_mut())) {
         return sz_nat::sz(UINT64_C(2));
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     } else {
       uint64_t _x = _cs - 1;
@@ -837,9 +836,9 @@ struct BranchCallablesCurriedJoin {
   template <typename F0> static uint64_t app2(F0 &&w) {
     auto &&_sv = w(ptree<bool>::pleaf(), true);
     if (std::holds_alternative<typename String::EmptyString>(_sv.v())) {
-      return UINT64_C(1);
+      return 1;
     } else {
-      return UINT64_C(2);
+      return 2;
     }
   }
 

@@ -7,6 +7,6 @@ uint64_t MatchFallbackNat::fallback(const MatchFallbackNat::maybe_nat &x) {
         std::get<typename MatchFallbackNat::maybe_nat::SomeNat>(x.v());
     return a0;
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }

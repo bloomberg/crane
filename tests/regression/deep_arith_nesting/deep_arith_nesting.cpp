@@ -3,10 +3,8 @@
 /// 1200 additions: deeper than clang's 1024-bracket limit.
 uint64_t DeepArithNesting::bump(uint64_t x) {
   return [&]() {
-    auto _lit0 = x + UINT64_C(1) + UINT64_C(1) + UINT64_C(1) + UINT64_C(1) +
-                 UINT64_C(1) + UINT64_C(1) + UINT64_C(1) + UINT64_C(1) +
-                 UINT64_C(1) + UINT64_C(1) + UINT64_C(1) + UINT64_C(1) +
-                 UINT64_C(1) + UINT64_C(1) + UINT64_C(1) + UINT64_C(1);
+    auto _lit0 =
+        x + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
     auto _lit1 = std::move(_lit0) + UINT64_C(1) + UINT64_C(1) + UINT64_C(1) +
                  UINT64_C(1) + UINT64_C(1) + UINT64_C(1) + UINT64_C(1) +
                  UINT64_C(1) + UINT64_C(1) + UINT64_C(1) + UINT64_C(1) +

@@ -190,8 +190,7 @@ struct BakeFunctorApplicationConstant {
 template <typename T1> List<T1> ListDef::repeat(const T1 &x, uint64_t n) {
   if (n <= 0) {
     return List<T1>::nil();
-  } else {
-    uint64_t k = n - 1;
-    return List<T1>::cons(x, ListDef::template repeat<T1>(x, k));
   }
+  uint64_t k = n - 1;
+  return List<T1>::cons(x, ListDef::template repeat<T1>(x, k));
 }

@@ -183,7 +183,7 @@ struct CapturingInitialiserMeyers {
   };
 
   struct Four {
-    static constexpr uint64_t base = UINT64_C(4);
+    static constexpr uint64_t base = 4;
   };
 
   using SumsFour = Sums<Four>;

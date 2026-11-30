@@ -31,7 +31,7 @@ uint64_t LoopifyTrees::tree_sum(const LoopifyTrees::tree<uint64_t> &t) {
       const LoopifyTrees::tree<uint64_t> &t = *_f.t;
       if (std::holds_alternative<typename LoopifyTrees::tree<uint64_t>::Leaf>(
               t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename LoopifyTrees::tree<uint64_t>::Node>(t.v());
@@ -93,7 +93,7 @@ uint64_t LoopifyTrees::leaf_sum(const LoopifyTrees::tree<uint64_t> &t) {
       const LoopifyTrees::tree<uint64_t> &t = *_f.t;
       if (std::holds_alternative<typename LoopifyTrees::tree<uint64_t>::Leaf>(
               t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename LoopifyTrees::tree<uint64_t>::Node>(t.v());
@@ -244,10 +244,10 @@ uint64_t LoopifyTrees::count_paths(const LoopifyTrees::tree<uint64_t> &t,
       const LoopifyTrees::tree<uint64_t> &t = *_f.t;
       if (std::holds_alternative<typename LoopifyTrees::tree<uint64_t>::Leaf>(
               t.v())) {
-        if (n == UINT64_C(0)) {
-          _result = UINT64_C(1);
+        if (n == 0) {
+          _result = 1;
         } else {
-          _result = UINT64_C(0);
+          _result = 0;
         }
       } else {
         const auto &[a0, a1, a2] =
@@ -257,10 +257,10 @@ uint64_t LoopifyTrees::count_paths(const LoopifyTrees::tree<uint64_t> &t,
             _stack.emplace_back(_after_count_paths_in_true{crane_raw(a2)});
             _stack.emplace_back(_call{UINT64_C(0), crane_raw(a0)});
           } else {
-            _result = UINT64_C(0);
+            _result = 0;
           }
         } else {
-          uint64_t remaining = (n - a1 > n ? 0 : n - a1);
+          uint64_t remaining = std::sub_sat(n, a1);
           _stack.emplace_back(
               _after_count_paths_in_false{crane_raw(a2), remaining});
           _stack.emplace_back(_call{remaining, crane_raw(a0)});
@@ -324,7 +324,7 @@ LoopifyTrees::sum_of_max_branches(const LoopifyTrees::tree<uint64_t> &t) {
       const LoopifyTrees::tree<uint64_t> &t = *_f.t;
       if (std::holds_alternative<typename LoopifyTrees::tree<uint64_t>::Leaf>(
               t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename LoopifyTrees::tree<uint64_t>::Node>(t.v());
@@ -389,12 +389,12 @@ uint64_t LoopifyTrees::sum_rose_list_fuel(uint64_t fuel,
       const List<LoopifyTrees::rose> &cs = *_f.cs;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel - 1;
         if (std::holds_alternative<typename List<LoopifyTrees::rose>::Nil>(
                 cs.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a0, a1] =
               std::get<typename List<LoopifyTrees::rose>::Cons>(cs.v());
@@ -532,12 +532,12 @@ LoopifyTrees::depth_rose_list_fuel(uint64_t fuel,
       const List<LoopifyTrees::rose> &cs = *_f.cs;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel - 1;
         if (std::holds_alternative<typename List<LoopifyTrees::rose>::Nil>(
                 cs.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a0, a1] =
               std::get<typename List<LoopifyTrees::rose>::Cons>(cs.v());
@@ -764,29 +764,27 @@ List<List<uint64_t>> LoopifyTrees::tree_levels_fuel(
                       std::make_shared<List<List<uint64_t>>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t f = fuel - 1;
+    List<uint64_t> values = extract_tree_values(_loop_trees);
+    if (std::holds_alternative<typename List<uint64_t>::Nil>(values.v())) {
+      auto _value = List<List<uint64_t>>::nil();
+      (_write ? *(*_write =
+                      std::make_shared<List<List<uint64_t>>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     } else {
-      uint64_t f = fuel - 1;
-      List<uint64_t> values = extract_tree_values(_loop_trees);
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(values.v())) {
-        auto _value = List<List<uint64_t>>::nil();
-        (_write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                        std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        List<LoopifyTrees::tree<uint64_t>> children =
-            extract_tree_children(_loop_trees);
-        auto _cell = typename List<List<uint64_t>>::Cons(values, nullptr);
-        List<List<uint64_t>> &_node =
-            (_write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                            std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write =
-            &std::get<typename List<List<uint64_t>>::Cons>(_node.v_mut()).l;
-        _loop_trees = std::move(children);
-        fuel = f;
-        continue;
-      }
+      List<LoopifyTrees::tree<uint64_t>> children =
+          extract_tree_children(_loop_trees);
+      auto _cell = typename List<List<uint64_t>>::Cons(values, nullptr);
+      List<List<uint64_t>> &_node =
+          (_write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
+                          std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<List<uint64_t>>::Cons>(_node.v_mut()).l;
+      _loop_trees = std::move(children);
+      fuel = f;
+      continue;
     }
   }
   return std::move(*_root);
@@ -1065,16 +1063,15 @@ List<uint64_t> LoopifyTrees::insert_sorted(uint64_t x,
                         std::make_shared<List<uint64_t>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
-        List<uint64_t> &_node =
-            (_write ? *(*_write =
-                            std::make_shared<List<uint64_t>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-        _loop_l = crane_raw(a1);
-        continue;
       }
+      auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
+      List<uint64_t> &_node =
+          (_write ? *(*_write =
+                          std::make_shared<List<uint64_t>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+      _loop_l = crane_raw(a1);
+      continue;
     }
   }
   return std::move(*_root);
@@ -1129,14 +1126,13 @@ uint64_t LoopifyTrees::max4_impl(uint64_t a, uint64_t b, uint64_t c,
   if ((a <= b ? b : a) <= (c <= d ? d : c)) {
     if (c <= d) {
       return d;
-    } else {
-      return c;
     }
-  } else if (a <= b) {
-    return b;
-  } else {
-    return a;
+    return c;
   }
+  if (a <= b) {
+    return b;
+  }
+  return a;
 }
 
 /// Helper: compute minimum of three values.
@@ -1144,14 +1140,13 @@ uint64_t LoopifyTrees::min3(uint64_t a, uint64_t b, uint64_t c) {
   if (a <= b) {
     if (a <= c) {
       return a;
-    } else {
-      return c;
     }
-  } else if (b <= c) {
-    return b;
-  } else {
     return c;
   }
+  if (b <= c) {
+    return b;
+  }
+  return c;
 }
 
 /// Helper: compute maximum of three values.
@@ -1159,14 +1154,13 @@ uint64_t LoopifyTrees::max3(uint64_t a, uint64_t b, uint64_t c) {
   if (b <= a) {
     if (c <= a) {
       return a;
-    } else {
-      return c;
     }
-  } else if (c <= b) {
-    return b;
-  } else {
     return c;
   }
+  if (c <= b) {
+    return b;
+  }
+  return c;
 }
 
 /// tree_min_max t finds minimum and maximum values in tree.
@@ -1224,9 +1218,9 @@ LoopifyTrees::tree_min_max(const LoopifyTrees::tree<uint64_t> &t) {
       uint64_t lmin = _f.lmin;
       uint64_t lmax = _f.lmax;
       auto [rmin, rmax] = std::move(_result);
-      _result = std::make_pair(min3((lmin == UINT64_C(0) ? a1 : lmin),
-                                    (rmin == UINT64_C(0) ? a1 : rmin), a1),
-                               max3(lmax, rmax, a1));
+      _result = std::make_pair(
+          min3((lmin == 0 ? a1 : lmin), (rmin == 0 ? a1 : rmin), a1),
+          max3(lmax, rmax, a1));
     }
   }
   return _result;
@@ -1234,7 +1228,7 @@ LoopifyTrees::tree_min_max(const LoopifyTrees::tree<uint64_t> &t) {
 
 /// all_paths_sum t sums all root-to-leaf path sums.
 uint64_t LoopifyTrees::all_paths_sum(const LoopifyTrees::tree<uint64_t> &t) {
-  uint64_t _lc1_acc = UINT64_C(0);
+  uint64_t _lc1_acc = 0;
 
   // Explicit stack replaces the non-tail recursion of sum_with_acc: _call
   // frames are pending calls, _after frames resume a caller.

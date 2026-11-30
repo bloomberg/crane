@@ -24,22 +24,19 @@ uint64_t fibst_repro(uint64_t n) {
     while (true) {
       if (n <= 0) {
         return *x_view;
-      } else {
-        uint64_t _x0 = n - 1;
-        uint64_t x_ = *x_view;
-        uint64_t y_ = *y_view;
-        *x_view = y_;
-        *y_view = (x_ + y_);
       }
+      uint64_t x_ = *x_view;
+      uint64_t y_ = *y_view;
+      *x_view = y_;
+      *y_view = (x_ + y_);
     }
   };
-  if (n <= UINT64_C(2)) {
+  if (n <= 2) {
     return n;
-  } else {
-    uint64_t x = UINT64_C(0);
-    uint64_t y = UINT64_C(1);
-    return go(&x, &y);
   }
+  uint64_t x = 0;
+  uint64_t y = 1;
+  return go(&x, &y);
 }
 
 /// Reproduces a version of fibST in STtest.v.  It recurses without

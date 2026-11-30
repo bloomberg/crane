@@ -10,26 +10,22 @@ DeepMap::tree<uint64_t> DeepMap::build_right(uint64_t n,
   while (true) {
     if (n <= 0) {
       return _loop_acc;
-    } else {
-      uint64_t n_ = n - 1;
-      uint64_t _next_n = n_;
-      _loop_acc =
-          tree<uint64_t>::node(tree<uint64_t>::leaf(), n, std::move(_loop_acc));
-      n = _next_n;
     }
+    uint64_t n_ = n - 1;
+    _loop_acc =
+        tree<uint64_t>::node(tree<uint64_t>::leaf(), n, std::move(_loop_acc));
+    n = n_;
   }
 }
 
 DeepMap::tree<uint64_t> DeepMap::map_inc(const DeepMap::tree<uint64_t> &t) {
-  return tmap<uint64_t, uint64_t>(
-      [](uint64_t x) { return x + UINT64_C(1); },
-      t);
+  return tmap<uint64_t, uint64_t>([](uint64_t x) { return x + 1; }, t);
 }
 
 /// Get root value.
 uint64_t DeepMap::root_or_zero(const DeepMap::tree<uint64_t> &t) {
   if (std::holds_alternative<typename DeepMap::tree<uint64_t>::Leaf>(t.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[_, a1, _] =
         std::get<typename DeepMap::tree<uint64_t>::Node>(t.v());

@@ -3,13 +3,13 @@
 uint64_t Comparison::cmp_to_nat(Comparison::Cmp c) {
   switch (c) {
   case Cmp::CMPLT: {
-    return UINT64_C(0);
+    return 0;
   }
   case Cmp::CMPEQ: {
-    return UINT64_C(1);
+    return 1;
   }
   case Cmp::CMPGT: {
-    return UINT64_C(2);
+    return 2;
   }
   default:
     std::unreachable();
@@ -19,11 +19,11 @@ uint64_t Comparison::cmp_to_nat(Comparison::Cmp c) {
 Comparison::Cmp Comparison::compare_nats(uint64_t a, uint64_t b) {
   if (a < b) {
     return Cmp::CMPLT;
-  } else if (a == b) {
-    return Cmp::CMPEQ;
-  } else {
-    return Cmp::CMPGT;
   }
+  if (a == b) {
+    return Cmp::CMPEQ;
+  }
+  return Cmp::CMPGT;
 }
 
 uint64_t Comparison::max_nat(uint64_t a, uint64_t b) {

@@ -25,10 +25,9 @@ ClosureMapEscape::map_to_adders(const ClosureMapEscape::mylist<uint64_t> &l) {
     auto add_impl = [=](auto &_self_add, uint64_t x) -> uint64_t {
       if (x <= 0) {
         return a0;
-      } else {
-        uint64_t x_ = x - 1;
-        return (_self_add(_self_add, x_) + 1);
       }
+      uint64_t x_ = x - 1;
+      return (_self_add(_self_add, x_) + 1);
     };
     auto add = [=, add_impl = std::move(add_impl)](uint64_t x) -> uint64_t {
       return add_impl(add_impl, x);
@@ -43,7 +42,7 @@ uint64_t ClosureMapEscape::apply_first(
     uint64_t arg) {
   if (std::holds_alternative<typename ClosureMapEscape::mylist<
           crane::fn<uint64_t(uint64_t)>>::Mynil>(fns.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, _] = std::get<typename ClosureMapEscape::mylist<
         crane::fn<uint64_t(uint64_t)>>::Mycons>(fns.v());
@@ -56,7 +55,7 @@ uint64_t ClosureMapEscape::sum_apply(
     uint64_t arg) {
   if (std::holds_alternative<typename ClosureMapEscape::mylist<
           crane::fn<uint64_t(uint64_t)>>::Mynil>(fns.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] = std::get<typename ClosureMapEscape::mylist<
         crane::fn<uint64_t(uint64_t)>>::Mycons>(fns.v());

@@ -31,12 +31,13 @@ bool ZIntTest::leb_test(int64_t x0_, int64_t x1_) { return x0_ <= x1_; }
 
 int64_t ZIntTest::z_sign(int64_t z) {
   if (z == 0) {
-    return INT64_C(0);
-  } else if (z > 0) {
+    return 0;
+  }
+  if (z > 0) {
     unsigned int _x = static_cast<unsigned int>(z);
-    return INT64_C(1);
+    return 1;
   } else {
     unsigned int _x = static_cast<unsigned int>(-z);
-    return INT64_C(-1);
+    return -1;
   }
 }

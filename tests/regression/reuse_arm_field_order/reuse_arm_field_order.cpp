@@ -12,15 +12,13 @@ ReuseArmFieldOrder::zero_heads(ReuseArmFieldOrder::lst l) {
       return lst::cons_crane_reuse(std::move(
           std::get<typename ReuseArmFieldOrder::lst::Cons>(l.v_mut()).a1),
                                    UINT64_C(0), zero_heads(std::move(xs)));
+    }
+    if (std::holds_alternative<typename ReuseArmFieldOrder::lst::Nil>(l.v_mut())) {
+      return lst::nil();
     } else {
-      if (std::holds_alternative<typename ReuseArmFieldOrder::lst::Nil>(
-              l.v_mut())) {
-        return lst::nil();
-      } else {
-        auto &[_, a1] =
-            std::get<typename ReuseArmFieldOrder::lst::Cons>(l.v_mut());
-        return lst::cons(UINT64_C(0), zero_heads(*a1));
-      }
+      auto &[_, a1] =
+          std::get<typename ReuseArmFieldOrder::lst::Cons>(l.v_mut());
+      return lst::cons(UINT64_C(0), zero_heads(*a1));
     }
   } else {
     if (std::holds_alternative<typename ReuseArmFieldOrder::lst::Nil>(l.v_mut())) {
@@ -45,7 +43,7 @@ ReuseArmFieldOrder::keep_head(ReuseArmFieldOrder::lst l) {
 
 uint64_t ReuseArmFieldOrder::sum(const ReuseArmFieldOrder::lst &l) {
   if (std::holds_alternative<typename ReuseArmFieldOrder::lst::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] =
         std::get<typename ReuseArmFieldOrder::lst::Cons>(l.v());
@@ -55,7 +53,7 @@ uint64_t ReuseArmFieldOrder::sum(const ReuseArmFieldOrder::lst &l) {
 
 uint64_t ReuseArmFieldOrder::len(const ReuseArmFieldOrder::lst &l) {
   if (std::holds_alternative<typename ReuseArmFieldOrder::lst::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[_, a1] =
         std::get<typename ReuseArmFieldOrder::lst::Cons>(l.v());

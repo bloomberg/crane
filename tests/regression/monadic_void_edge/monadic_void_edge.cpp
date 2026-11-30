@@ -3,7 +3,7 @@
 /// 1. Bind where LHS is void and RHS returns a value
 uint64_t MonadicVoidEdge::bind_void_then_value() {
   std::cout << std::string("hello") << '\n';
-  return UINT64_C(42);
+  return 42;
 }
 
 /// 2. Bind where both sides are void
@@ -18,7 +18,7 @@ uint64_t MonadicVoidEdge::let_bind_monadic_void() {
     std::cout << std::string("side effect") << '\n';
     return std::monostate{};
   }();
-  return UINT64_C(99);
+  return 99;
 }
 
 /// 4. Passing unit through a chain of binds
@@ -61,15 +61,14 @@ std::optional<std::monostate> MonadicVoidEdge::maybe_print(bool b) {
   if (b) {
     std::cout << std::string("yes") << '\n';
     return std::make_optional<std::monostate>(std::monostate{});
-  } else {
-    return std::optional<std::monostate>();
   }
+  return std::optional<std::monostate>();
 }
 
 /// 10. Bind result used in a pair
 std::pair<uint64_t, uint64_t> MonadicVoidEdge::bind_into_pair() {
-  uint64_t a = UINT64_C(1);
-  uint64_t b = UINT64_C(2);
+  uint64_t a = 1;
+  uint64_t b = 2;
   return std::make_pair(a, b);
 }
 
@@ -84,9 +83,9 @@ List<std::monostate> MonadicVoidEdge::unit_in_list() {
 /// 12. Mixed: some binds void, some value, interleaved
 uint64_t MonadicVoidEdge::mixed_binds() {
   std::cout << std::string("start") << '\n';
-  uint64_t a = UINT64_C(10);
+  uint64_t a = 10;
   std::cout << std::string("middle") << '\n';
-  uint64_t b = UINT64_C(20);
+  uint64_t b = 20;
   std::cout << std::string("end") << '\n';
   return a + b;
 }

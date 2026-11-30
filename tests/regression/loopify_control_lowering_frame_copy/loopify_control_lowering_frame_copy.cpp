@@ -77,7 +77,7 @@ LoopifyControlLoweringFrameCopy::g3(const List<List<bool>> &l38, uint64_t _x,
                       if (std::holds_alternative<typename List<
                               LoopifyControlLoweringFrameCopy::pt>::Nil>(
                               _loop_l85->v())) {
-                        return UINT64_C(0);
+                        return 0;
                       } else {
                         const auto &[_, a3] = std::get<typename List<
                             LoopifyControlLoweringFrameCopy::pt>::Cons>(

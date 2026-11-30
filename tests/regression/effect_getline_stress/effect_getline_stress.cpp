@@ -8,34 +8,30 @@ std::string EffectGetlineStress::get_or_default(bool ask) {
       std::getline(std::cin, _r);
       return _r;
     }();
-  } else {
-    return "default";
   }
+  return "default";
 }
 
 /// 2. get_line in a match arm
 std::string EffectGetlineStress::get_nth_line(uint64_t n) {
   if (n <= 0) {
     return "none";
-  } else {
-    uint64_t n0 = n - 1;
-    if (n0 <= 0) {
-      return []() -> std::string {
-        std::string _r;
-        std::getline(std::cin, _r);
-        return _r;
-      }();
-    } else {
-      uint64_t _x = n0 - 1;
-      std::string _x0;
-      std::getline(std::cin, _x0);
-      return []() -> std::string {
-        std::string _r;
-        std::getline(std::cin, _r);
-        return _r;
-      }();
-    }
   }
+  uint64_t n0 = n - 1;
+  if (n0 <= 0) {
+    return []() -> std::string {
+      std::string _r;
+      std::getline(std::cin, _r);
+      return _r;
+    }();
+  }
+  std::string _x0;
+  std::getline(std::cin, _x0);
+  return []() -> std::string {
+    std::string _r;
+    std::getline(std::cin, _r);
+    return _r;
+  }();
 }
 
 /// 3. Recursive function that uses get_line in a loop
@@ -43,12 +39,11 @@ List<std::string>
 EffectGetlineStress::read_lines(uint64_t n, const List<std::string> &acc) {
   if (n <= 0) {
     return acc;
-  } else {
-    uint64_t n_ = n - 1;
-    std::string line;
-    std::getline(std::cin, line);
-    return read_lines(n_, List<std::string>::cons(std::move(line), acc));
   }
+  uint64_t n_ = n - 1;
+  std::string line;
+  std::getline(std::cin, line);
+  return read_lines(n_, List<std::string>::cons(std::move(line), acc));
 }
 
 /// 4. get_line result immediately used in another effect
@@ -91,7 +86,6 @@ std::string EffectGetlineStress::interactive_prompt(bool ask) {
     std::getline(std::cin, line);
     std::cout << std::string("Got it") << '\n';
     return line;
-  } else {
-    return "skipped";
   }
+  return "skipped";
 }

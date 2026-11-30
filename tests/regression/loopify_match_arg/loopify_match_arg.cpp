@@ -23,7 +23,7 @@ uint64_t LoopifyMatchArg::count_dots(const List<LoopifyMatchArg::Cell> &xs) {
       const List<LoopifyMatchArg::Cell> &xs = *_f.xs;
       if (std::holds_alternative<typename List<LoopifyMatchArg::Cell>::Nil>(
               xs.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename List<LoopifyMatchArg::Cell>::Cons>(xs.v());
@@ -41,7 +41,7 @@ uint64_t LoopifyMatchArg::count_dots(const List<LoopifyMatchArg::Cell> &xs) {
     } else {
       auto _f = std::move(std::get<_after_count_dots_in_Cons>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     }
   }
   return _result;
@@ -70,7 +70,7 @@ uint64_t LoopifyMatchArg::my_length(const List<LoopifyMatchArg::Cell> &xs) {
       const List<LoopifyMatchArg::Cell> &xs = *_f.xs;
       if (std::holds_alternative<typename List<LoopifyMatchArg::Cell>::Nil>(
               xs.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[_, a1] =
             std::get<typename List<LoopifyMatchArg::Cell>::Cons>(xs.v());
@@ -80,7 +80,7 @@ uint64_t LoopifyMatchArg::my_length(const List<LoopifyMatchArg::Cell> &xs) {
     } else {
       auto _f = std::move(std::get<_after_my_length_in_Cons>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     }
   }
   return _result;

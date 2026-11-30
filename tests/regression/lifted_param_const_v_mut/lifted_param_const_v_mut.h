@@ -407,10 +407,9 @@ den_crane_body(const T1 tag, const Dvalue<typename _tcI0::ptr> u) {
             typename Dvalue_base<typename _tcI0::ptr>::DVALUE_Pointer>(a0.v())) {
       if (u.template show_dvalue<_tcI0>().eqb(Nat::o())) {
         return std::optional<std::pair<T1, Dvalue<typename _tcI0::ptr>>>();
-      } else {
-        return std::make_optional<std::pair<T1, Dvalue<typename _tcI0::ptr>>>(
-            std::make_pair(tag, u));
       }
+      return std::make_optional<std::pair<T1, Dvalue<typename _tcI0::ptr>>>(
+          std::make_pair(tag, u));
     } else {
       const auto &[a00, a10] =
           std::get<typename Dvalue_base<typename _tcI0::ptr>::DVALUE_I>(a0.v());
@@ -422,17 +421,15 @@ den_crane_body(const T1 tag, const Dvalue<typename _tcI0::ptr> u) {
                              Nat::s(Nat::s(Nat::s(Nat::s(
                                  Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))),
                              a10))));
-      } else {
-        return std::optional<std::pair<T1, Dvalue<typename _tcI0::ptr>>>();
       }
+      return std::optional<std::pair<T1, Dvalue<typename _tcI0::ptr>>>();
     }
   } else {
     if (u.template show_dvalue<_tcI0>().eqb(Nat::o())) {
       return std::optional<std::pair<T1, Dvalue<typename _tcI0::ptr>>>();
-    } else {
-      return std::make_optional<std::pair<T1, Dvalue<typename _tcI0::ptr>>>(
-          std::make_pair(tag, u));
     }
+    return std::make_optional<std::pair<T1, Dvalue<typename _tcI0::ptr>>>(
+        std::make_pair(tag, u));
   }
 }
 

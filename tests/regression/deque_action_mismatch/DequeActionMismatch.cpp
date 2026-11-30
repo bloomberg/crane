@@ -51,7 +51,7 @@ uint64_t get_length(const Specif::SigT<Tag, sem_ty> &v) {
         crane::any_cast<std::deque<crane::obj>>(a1).size());
   }
   case Tag::TAGNAT: {
-    return UINT64_C(0);
+    return 0;
   }
   default:
     std::unreachable();
@@ -64,7 +64,7 @@ uint64_t get_first(const Specif::SigT<Tag, sem_ty> &v) {
   case Tag::TAGLIST: {
     auto _cs = crane::any_cast<std::deque<crane::obj>>(a1);
     if (_cs.empty()) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &p = _cs.front();
       std::deque<crane::obj> _x =
@@ -76,7 +76,7 @@ uint64_t get_first(const Specif::SigT<Tag, sem_ty> &v) {
     break;
   }
   case Tag::TAGNAT: {
-    return UINT64_C(0);
+    return 0;
   }
   default:
     std::unreachable();

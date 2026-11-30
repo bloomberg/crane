@@ -27,14 +27,13 @@ uint64_t BenchLetIn::nested_swap(uint64_t a, uint64_t b, uint64_t c,
 
 uint64_t BenchLetIn::sum_via_pairs(uint64_t n) {
   if (n <= 0) {
-    return UINT64_C(0);
-  } else {
-    uint64_t m = n - 1;
-    BenchLetIn::pair<uint64_t, uint64_t> p =
-        pair<uint64_t, uint64_t>::pair0(n, m);
-    auto &[a0, a1] = p;
-    return a0 + sum_via_pairs(std::move(a1));
+    return 0;
   }
+  uint64_t m = n - 1;
+  BenchLetIn::pair<uint64_t, uint64_t> p =
+      pair<uint64_t, uint64_t>::pair0(n, m);
+  auto &[a0, a1] = p;
+  return a0 + sum_via_pairs(std::move(a1));
 }
 
 uint64_t BenchLetIn::mid3(uint64_t a, uint64_t b, uint64_t c) {

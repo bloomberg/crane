@@ -3,19 +3,17 @@
 uint64_t Nat::tail_add(uint64_t n, uint64_t m) {
   if (n <= 0) {
     return m;
-  } else {
-    uint64_t n0 = n - 1;
-    return Nat::tail_add(n0, (m + 1));
   }
+  uint64_t n0 = n - 1;
+  return Nat::tail_add(n0, (m + 1));
 }
 
 uint64_t Nat::tail_addmul(uint64_t r, uint64_t n, uint64_t m) {
   if (n <= 0) {
     return r;
-  } else {
-    uint64_t n0 = n - 1;
-    return Nat::tail_addmul(Nat::tail_add(m, r), n0, m);
   }
+  uint64_t n0 = n - 1;
+  return Nat::tail_addmul(Nat::tail_add(m, r), n0, m);
 }
 
 uint64_t Nat::tail_mul(uint64_t n, uint64_t m) {

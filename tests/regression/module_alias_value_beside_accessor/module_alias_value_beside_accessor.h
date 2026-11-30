@@ -23,7 +23,7 @@ struct ModuleAliasValueBesideAccessor {
   struct Outer {
     struct Inner {
       using t = uint64_t;
-      static constexpr uint64_t z = UINT64_C(1);
+      static constexpr uint64_t z = 1;
     };
 
     template <T X> struct P {

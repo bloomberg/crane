@@ -12,9 +12,8 @@ ItreeUnitCollapsesToVoid::put(const Nat &n) {
 std::shared_ptr<ITree<std::monostate>> ItreeUnitCollapsesToVoid::both(bool b) {
   if (b) {
     return put(Nat::s(Nat::o()));
-  } else {
-    return itree_ret(std::monostate{});
   }
+  return itree_ret(std::monostate{});
 }
 
 std::shared_ptr<ITree<std::monostate>> ItreeUnitCollapsesToVoid::prog() {

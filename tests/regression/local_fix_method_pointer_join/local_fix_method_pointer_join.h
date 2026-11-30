@@ -308,7 +308,7 @@ struct LocalFixMethodPointerJoin {
         }
       }();
       auto _once1 = w177(UINT64_C(0)) + w177(UINT64_C(3));
-      return (UINT64_C(10007) ? _once1 % UINT64_C(10007) : _once1);
+      return _once1 % UINT64_C(10007);
     }();
   }();
 };

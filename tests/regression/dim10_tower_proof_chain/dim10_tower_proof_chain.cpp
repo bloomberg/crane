@@ -6,19 +6,15 @@ Dim10TowerProofChainCase::nat_le_of_lt(uint64_t n, uint64_t m,
   if (n <= 0) {
     if (m <= 0) {
       return std::monostate{};
-    } else {
-      uint64_t _x = m - 1;
-      return std::monostate{};
     }
-  } else {
-    uint64_t n0 = n - 1;
-    if (m <= 0) {
-      throw std::logic_error("absurd case");
-    } else {
-      uint64_t n1 = m - 1;
-      return nat_le_of_lt(n0, n1, std::move(h_));
-    }
+    return std::monostate{};
   }
+  uint64_t n0 = n - 1;
+  if (m <= 0) {
+    throw std::logic_error("absurd case");
+  }
+  uint64_t n1 = m - 1;
+  return nat_le_of_lt(n0, n1, std::move(h_));
 }
 
 uint64_t
@@ -33,16 +29,14 @@ Dim10TowerProofChainCase::nat_to_qpos(uint64_t n) {
 
 uint64_t Dim10TowerProofChainCase::nat_sub(uint64_t n, uint64_t m) {
   if (n <= 0) {
-    return UINT64_C(0);
-  } else {
-    uint64_t n_ = n - 1;
-    if (m <= 0) {
-      return (n_ + 1);
-    } else {
-      uint64_t m_ = m - 1;
-      return nat_sub(n_, m_);
-    }
+    return 0;
   }
+  uint64_t n_ = n - 1;
+  if (m <= 0) {
+    return (n_ + 1);
+  }
+  uint64_t m_ = m - 1;
+  return nat_sub(n_, m_);
 }
 
 uint64_t Dim10TowerProofChainCase::poly_approx_dim(uint64_t x0_, uint64_t x1_) {

@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
@@ -141,18 +142,17 @@ struct LoopifyGenerators {
                         std::make_shared<List<uint64_t>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        uint64_t m = n - 1;
-        auto _cell = typename List<uint64_t>::Cons(x, nullptr);
-        List<uint64_t> &_node =
-            (_write ? *(*_write =
-                            std::make_shared<List<uint64_t>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-        x = f(x);
-        n = m;
-        continue;
       }
+      uint64_t m = n - 1;
+      auto _cell = typename List<uint64_t>::Cons(x, nullptr);
+      List<uint64_t> &_node =
+          (_write ? *(*_write =
+                          std::make_shared<List<uint64_t>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+      x = f(x);
+      n = m;
+      continue;
     }
     return std::move(*_root);
   }
@@ -234,28 +234,26 @@ struct LoopifyGenerators {
                         std::make_shared<List<uint64_t>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        uint64_t g = fuel - 1;
-        if (n == UINT64_C(0)) {
-          auto _value = List<uint64_t>::nil();
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          auto [val, next_seed] = f(seed);
-          auto _cell = typename List<uint64_t>::Cons(val, nullptr);
-          List<uint64_t> &_node =
-              (_write ? *(*_write = std::make_shared<List<uint64_t>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-          seed = next_seed;
-          n = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
-          fuel = g;
-          continue;
-        }
       }
+      uint64_t g = fuel - 1;
+      if (n == 0) {
+        auto _value = List<uint64_t>::nil();
+        (_write ? *(*_write =
+                        std::make_shared<List<uint64_t>>(std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
+      }
+      auto [val, next_seed] = f(seed);
+      auto _cell = typename List<uint64_t>::Cons(val, nullptr);
+      List<uint64_t> &_node =
+          (_write ? *(*_write =
+                          std::make_shared<List<uint64_t>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+      seed = next_seed;
+      n = std::sub_sat(n, UINT64_C(1));
+      fuel = g;
+      continue;
     }
     return std::move(*_root);
   }
@@ -303,7 +301,7 @@ struct LoopifyGenerators {
         auto _f = std::move(std::get<_after_go_in_S>(_popped));
         _lc1_stack.pop_back();
         uint64_t _lc1_i = _f.i;
-        _lc1_result = List<uint64_t>::cons(f((n - _lc1_i > n ? 0 : n - _lc1_i)),
+        _lc1_result = List<uint64_t>::cons(f(std::sub_sat(n, _lc1_i)),
                                            std::move(_lc1_result));
       }
     }

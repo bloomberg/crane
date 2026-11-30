@@ -22,9 +22,7 @@ struct IdAnyCastFlatFn {
         Datatypes::template id<crane::fn<
             crane::fn<uint64_t(uint64_t)>(crane::fn<uint64_t(uint64_t)>)>>(
             [](crane::fn<uint64_t(uint64_t)> c) {
-              return [=, c = std::move(c)](uint64_t n) {
-                return c(n) + UINT64_C(1);
-              };
+              return [=, c = std::move(c)](uint64_t n) { return c(n) + 1; };
             }),
         [](uint64_t n) { return n; })(UINT64_C(0));
   }();

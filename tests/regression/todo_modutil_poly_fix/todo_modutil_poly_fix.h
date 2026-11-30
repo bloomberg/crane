@@ -96,10 +96,9 @@ struct TodoModutilPolyFix {
   template <typename T1> static List<T1> build_nil_list(uint64_t n) {
     if (n <= 0) {
       return List<T1>::nil();
-    } else {
-      uint64_t n_ = n - 1;
-      return build_nil_list<T1>(n_);
     }
+    uint64_t n_ = n - 1;
+    return build_nil_list<T1>(n_);
   }
 
   static inline const List<uint64_t> test_nat =

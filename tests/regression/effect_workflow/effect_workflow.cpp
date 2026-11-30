@@ -52,9 +52,8 @@ std::string EffectWorkflow::conditional_create(const std::string &path) {
   if (ok) {
     std::cout << std::string("created") << '\n';
     return path;
-  } else {
-    return "exists";
   }
+  return "exists";
 }
 
 /// 3. get_line (block template) followed by env set using the result
@@ -67,17 +66,16 @@ void EffectWorkflow::read_and_set() {
 /// 4. Recursive function using effects
 uint64_t EffectWorkflow::repeat_log(uint64_t n, const std::string &msg) {
   if (n <= 0) {
-    return UINT64_C(0);
-  } else {
-    uint64_t n_ = n - 1;
-    int64_t _x = static_cast<int64_t>(
-        std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now().time_since_epoch())
-            .count());
-    std::cout << msg << '\n';
-    uint64_t r = repeat_log(n_, msg);
-    return (r + 1);
+    return 0;
   }
+  uint64_t n_ = n - 1;
+  int64_t _x = static_cast<int64_t>(
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          std::chrono::steady_clock::now().time_since_epoch())
+          .count());
+  std::cout << msg << '\n';
+  uint64_t r = repeat_log(n_, msg);
+  return (r + 1);
 }
 
 /// 5. Effect returning option, matched, then another effect

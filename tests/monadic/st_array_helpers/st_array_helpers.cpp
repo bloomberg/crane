@@ -24,7 +24,7 @@ void STArrayHelpers::outer(std::span<uint64_t> arr) {
 
 /// Swaps the first and last cells: ST.swap_array is called, not unfolded.
 void STArrayHelpers::swap_ends(std::span<uint64_t> arr, uint64_t last) {
-  std::swap(arr[UINT64_C(0)], arr[last]);
+  std::swap(arr[0], arr[last]);
 }
 
 /// Returns one of its arrays: it keeps them, so takes them by value.
@@ -34,9 +34,8 @@ STArrayHelpers::pick(bool b,
                      std::shared_ptr<crane::array_storage<uint64_t>> arr2) {
   if (b) {
     return arr1;
-  } else {
-    return arr2;
   }
+  return arr2;
 }
 
 /// Writes its first array and passes both to pick, which keeps them:
@@ -63,25 +62,22 @@ void STArrayHelpers::zero_from(std::span<uint64_t> arr, uint64_t i,
                                uint64_t n) {
   if (n <= 0) {
     return;
-  } else {
-    uint64_t m = n - 1;
-    arr[i] = UINT64_C(0);
-    zero_from(arr, (i + 1), m);
-    return;
   }
+  uint64_t m = n - 1;
+  arr[i] = UINT64_C(0);
+  zero_from(arr, (i + 1), m);
 }
 
 /// Sums n cells from i: a non-tail-recursive read keeps the read view.
 uint64_t STArrayHelpers::sum_from(std::span<const uint64_t> arr, uint64_t i,
                                   uint64_t n) {
   if (n <= 0) {
-    return UINT64_C(0);
-  } else {
-    uint64_t m = n - 1;
-    uint64_t x = arr[i];
-    uint64_t r = sum_from(arr, (i + 1), m);
-    return x + r;
+    return 0;
   }
+  uint64_t m = n - 1;
+  uint64_t x = arr[i];
+  uint64_t r = sum_from(arr, (i + 1), m);
+  return x + r;
 }
 
 /// Writes a cell, then refills the array canonically.
@@ -110,9 +106,7 @@ List<uint64_t> STArrayHelpers::helpers_list(const List<uint64_t> &xs) {
       crane::st::new_list_array<uint64_t>(xs);
   bump(std::span{*arr}, UINT64_C(1));
   outer(std::span{*arr});
-  auto _once1 = xs.length();
-  swap_ends(std::span{*arr},
-            (_once1 - UINT64_C(1) > _once1 ? 0 : _once1 - UINT64_C(1)));
+  swap_ends(std::span{*arr}, std::sub_sat<uint64_t>(xs.length(), UINT64_C(1)));
   return crane::st::elems<List<uint64_t>>(std::span{std::as_const(*arr)});
 }
 
@@ -181,7 +175,7 @@ std::pair<bool, List<bool>> STArrayHelpers::bools_filled(uint64_t n) {
       std::make_shared<crane::array_storage<bool>>(static_cast<std::size_t>(n),
                                                    false);
   flip(std::span{*arr}, UINT64_C(1));
-  bool b = std::span{std::as_const(*arr)}[UINT64_C(1)];
+  bool b = std::span{std::as_const(*arr)}[1];
   List<bool> elems =
       crane::st::elems<List<bool>>(std::span{std::as_const(*arr)});
   return std::make_pair(b, std::move(elems));

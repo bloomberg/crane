@@ -3,7 +3,7 @@
 /// Sum all values in a tree.
 uint64_t FoldClosureAccum::tree_sum(const FoldClosureAccum::tree &t) {
   if (std::holds_alternative<typename FoldClosureAccum::tree::Leaf>(t.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1, a2] =
         std::get<typename FoldClosureAccum::tree::Node>(t.v());

@@ -52,12 +52,10 @@ bool ValidatedVirtualCrossmatchTraceCase::hla_allele_eq_dec(
   if (hla_locus_eq_dec(hla_locus0, hla_locus1)) {
     if (hla_group0 == hla_group1) {
       return true;
-    } else {
-      return false;
     }
-  } else {
     return false;
   }
+  return false;
 }
 
 bool ValidatedVirtualCrossmatchTraceCase::hla_allele_eqb(
@@ -65,9 +63,8 @@ bool ValidatedVirtualCrossmatchTraceCase::hla_allele_eqb(
     const ValidatedVirtualCrossmatchTraceCase::HLAAllele &y) {
   if (hla_allele_eq_dec(x, y)) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 bool ValidatedVirtualCrossmatchTraceCase::epitope_eq_dec(
@@ -85,15 +82,12 @@ bool ValidatedVirtualCrossmatchTraceCase::epitope_eq_dec(
     if (hla_locus_eq_dec(epitope_locus0, epitope_locus1)) {
       if (Bool::bool_dec(epitope_immunogenic0, epitope_immunogenic1)) {
         return true;
-      } else {
-        return false;
       }
-    } else {
       return false;
     }
-  } else {
     return false;
   }
+  return false;
 }
 
 bool ValidatedVirtualCrossmatchTraceCase::epitope_eqb(
@@ -101,9 +95,8 @@ bool ValidatedVirtualCrossmatchTraceCase::epitope_eqb(
     const ValidatedVirtualCrossmatchTraceCase::HLAEpitope &y) {
   if (epitope_eq_dec(x, y)) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>
@@ -159,26 +152,23 @@ ValidatedVirtualCrossmatchTraceCase::allele_epitopes(
             uint64_t n2 = n1 - 1;
             if (n2 <= 0) {
               return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
+            }
+            uint64_t n3 = n2 - 1;
+            if (n3 <= 0) {
+              return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
+            }
+            uint64_t n4 = n3 - 1;
+            if (n4 <= 0) {
+              return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
+            }
+            uint64_t n5 = n4 - 1;
+            if (n5 <= 0) {
+              return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
+                  eplet_142T,
+                  List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil());
             } else {
-              uint64_t n3 = n2 - 1;
-              if (n3 <= 0) {
-                return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
-              } else {
-                uint64_t n4 = n3 - 1;
-                if (n4 <= 0) {
-                  return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
-                } else {
-                  uint64_t n5 = n4 - 1;
-                  if (n5 <= 0) {
-                    return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
-                        eplet_142T,
-                        List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil());
-                  } else {
-                    uint64_t _x = n5 - 1;
-                    return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
-                  }
-                }
-              }
+              uint64_t _x = n5 - 1;
+              return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
             }
           }
         }
@@ -246,10 +236,10 @@ ValidatedVirtualCrossmatchTraceCase::epitope_dedup(
             [=, a0 = a0](ValidatedVirtualCrossmatchTraceCase::HLAEpitope _x0)
                 -> bool { return epitope_eqb(a0, _x0); })) {
       return epitope_dedup(a1_value);
-    } else {
-      return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
-          a0, epitope_dedup(a1_value));
     }
+
+    return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
+        a0, epitope_dedup(a1_value));
   }
 }
 
@@ -266,15 +256,17 @@ ValidatedVirtualCrossmatchTraceCase::classify_mfi_with_config(
     uint64_t mfi) {
   if (mfi <= cfg.mfi_cfg_negative) {
     return MFIStrength::MFI_NEGATIVE;
-  } else if (mfi <= cfg.mfi_cfg_weak_positive) {
-    return MFIStrength::MFI_WEAKPOSITIVE;
-  } else if (mfi <= cfg.mfi_cfg_moderate) {
-    return MFIStrength::MFI_MODERATE;
-  } else if (mfi <= cfg.mfi_cfg_strong) {
-    return MFIStrength::MFI_STRONG;
-  } else {
-    return MFIStrength::MFI_VERYSTRONG;
   }
+  if (mfi <= cfg.mfi_cfg_weak_positive) {
+    return MFIStrength::MFI_WEAKPOSITIVE;
+  }
+  if (mfi <= cfg.mfi_cfg_moderate) {
+    return MFIStrength::MFI_MODERATE;
+  }
+  if (mfi <= cfg.mfi_cfg_strong) {
+    return MFIStrength::MFI_STRONG;
+  }
+  return MFIStrength::MFI_VERYSTRONG;
 }
 
 ValidatedVirtualCrossmatchTraceCase::MFIStrength
@@ -300,9 +292,9 @@ uint64_t ValidatedVirtualCrossmatchTraceCase::max_dsa_mfi(
                 [=](ValidatedVirtualCrossmatchTraceCase::HLAEpitope _x0)
                     -> bool { return epitope_eqb(ab_ab_epitope, _x0); })) {
           return std::max(acc, ab.ab_mfi);
-        } else {
-          return acc;
         }
+
+        return acc;
       },
       UINT64_C(0));
 }
@@ -356,10 +348,8 @@ ValidatedVirtualCrossmatchTraceCase::transplant_acceptability(
   case VirtualXMResult::VXM_WEAKPOSITIVE: {
     if (complement_fixing_dsa) {
       return TransplantAcceptability::UNACCEPTABLE_HIGH_RISK;
-    } else {
-      return TransplantAcceptability::ACCEPTABLE_WITH_DESENSITIZATION;
     }
-    break;
+    return TransplantAcceptability::ACCEPTABLE_WITH_DESENSITIZATION;
   }
   case VirtualXMResult::VXM_POSITIVE: {
     return TransplantAcceptability::UNACCEPTABLE_HIGH_RISK;
@@ -405,10 +395,7 @@ bool ValidatedVirtualCrossmatchTraceCase::safe_to_release(
 
 bool ValidatedVirtualCrossmatchTraceCase::order_sample_valid(
     uint64_t collection_time, uint64_t current_time) {
-  return (current_time - collection_time > current_time
-              ? 0
-              : current_time - collection_time) <=
-         UINT64_C(72) * UINT64_C(3600);
+  return std::sub_sat(current_time, collection_time) <= 259200;
 }
 
 bool ValidatedVirtualCrossmatchTraceCase::transfusion_order_authorized(
@@ -435,10 +422,9 @@ ValidatedVirtualCrossmatchTraceCase::create_safe_transfusion_order(
     return std::make_optional<
         ValidatedVirtualCrossmatchTraceCase::SafeTransfusionOrder>(
         std::move(order));
-  } else {
-    return std::optional<
-        ValidatedVirtualCrossmatchTraceCase::SafeTransfusionOrder>();
   }
+  return std::optional<
+      ValidatedVirtualCrossmatchTraceCase::SafeTransfusionOrder>();
 }
 
 bool ValidatedVirtualCrossmatchTraceCase::risk_acceptable(
@@ -460,12 +446,11 @@ bool Bool::bool_dec(bool b1, bool b2) {
   if (b1) {
     if (b2) {
       return true;
-    } else {
-      return false;
     }
-  } else if (b2) {
     return false;
-  } else {
-    return true;
   }
+  if (b2) {
+    return false;
+  }
+  return true;
 }

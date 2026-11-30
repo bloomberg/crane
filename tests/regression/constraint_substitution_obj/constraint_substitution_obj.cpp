@@ -12,17 +12,16 @@ uint64_t
 ConstraintSubstitutionObj::tree_obs(const ConstraintSubstitutionObj::tree &t) {
   if (std::holds_alternative<typename ConstraintSubstitutionObj::tree::Leaf>(
           t.v())) {
-    return UINT64_C(1);
+    return 1;
   } else {
     const auto &[a0, a1, a2] =
         std::get<typename ConstraintSubstitutionObj::tree::Node>(t.v());
-    auto _once1 =
-        tree_obs(*a0) * UINT64_C(7) + a1 + tree_obs(*a2) * UINT64_C(3);
-    return (UINT64_C(10007) ? _once1 % UINT64_C(10007) : _once1);
+    auto _once1 = tree_obs(*a0) * 7 + a1 + tree_obs(*a2) * 3;
+    return _once1 % UINT64_C(10007);
   }
 }
 
-int64_t ConstraintSubstitutionObj::h2a(uint64_t) { return INT64_C(0); }
+int64_t ConstraintSubstitutionObj::h2a(uint64_t) { return 0; }
 
 Sum<ConstraintSubstitutionObj::st<uint64_t>,
     std::optional<ConstraintSubstitutionObj::tree>>
@@ -49,37 +48,37 @@ ConstraintSubstitutionObj::h2b(uint64_t n36) {
                   tree::leaf());
             }
           }());
-    } else {
-      const List<ConstraintSubstitutionObj::st<ConstraintSubstitutionObj::pt>> &_lc1_l42 =
-          List<uint64_t>::nil().template flat_map<
-              ConstraintSubstitutionObj::st<ConstraintSubstitutionObj::pt>>(
-              [](uint64_t) {
-                return List<ConstraintSubstitutionObj::st<
-                    ConstraintSubstitutionObj::pt>>::nil();
-              });
-      const Sum<ConstraintSubstitutionObj::st<uint64_t>,
-                std::optional<ConstraintSubstitutionObj::tree>> &_lc1_acc43 =
-          Sum<ConstraintSubstitutionObj::st<uint64_t>,
-              std::optional<ConstraintSubstitutionObj::tree>>::inr(
-              std::make_optional<ConstraintSubstitutionObj::tree>(tree::leaf()));
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      const List<ConstraintSubstitutionObj::st<ConstraintSubstitutionObj::pt>> *_lc1_loop_l42 =
-          &_lc1_l42;
-      while (true) {
-        if (std::holds_alternative<
+    }
+
+    const List<ConstraintSubstitutionObj::st<ConstraintSubstitutionObj::pt>> &_lc1_l42 =
+        List<uint64_t>::nil().template flat_map<
+            ConstraintSubstitutionObj::st<ConstraintSubstitutionObj::pt>>([](
+            uint64_t) {
+          return List<
+              ConstraintSubstitutionObj::st<ConstraintSubstitutionObj::pt>>::nil();
+        });
+    const Sum<ConstraintSubstitutionObj::st<uint64_t>,
+              std::optional<ConstraintSubstitutionObj::tree>> &_lc1_acc43 =
+        Sum<ConstraintSubstitutionObj::st<uint64_t>,
+            std::optional<ConstraintSubstitutionObj::tree>>::inr(
+            std::make_optional<ConstraintSubstitutionObj::tree>(tree::leaf()));
+    // Loop replaces the tail recursion: each recursive call updates the loop
+    // variables.
+    const List<ConstraintSubstitutionObj::st<ConstraintSubstitutionObj::pt>> *_lc1_loop_l42 =
+        &_lc1_l42;
+    while (true) {
+      if (std::holds_alternative<typename List<
+              ConstraintSubstitutionObj::st<ConstraintSubstitutionObj::pt>>::Nil>(
+              _lc1_loop_l42->v())) {
+        return Sum<ConstraintSubstitutionObj::st<uint64_t>,
+                   std::optional<ConstraintSubstitutionObj::tree>>::inr(
+            std::optional<ConstraintSubstitutionObj::tree>());
+      } else {
+        const auto &[_, a1] =
+            std::get<
                 typename List<ConstraintSubstitutionObj::st<
-                    ConstraintSubstitutionObj::pt>>::Nil>(_lc1_loop_l42->v())) {
-          return Sum<ConstraintSubstitutionObj::st<uint64_t>,
-                     std::optional<ConstraintSubstitutionObj::tree>>::inr(
-              std::optional<ConstraintSubstitutionObj::tree>());
-        } else {
-          const auto &[_, a1] =
-              std::get<
-                  typename List<ConstraintSubstitutionObj::st<
-                      ConstraintSubstitutionObj::pt>>::Cons>(_lc1_loop_l42->v());
-          _lc1_loop_l42 = crane_raw(a1);
-        }
+                    ConstraintSubstitutionObj::pt>>::Cons>(_lc1_loop_l42->v());
+        _lc1_loop_l42 = crane_raw(a1);
       }
     }
   } else {

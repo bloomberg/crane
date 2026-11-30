@@ -1,24 +1,22 @@
 #include "st_fibonacci.h"
 
 uint64_t STFibonacci::fib_ST(uint64_t n) {
-  if (n < UINT64_C(2)) {
+  if (n < 2) {
     return n;
-  } else {
-    uint64_t x = UINT64_C(0);
-    uint64_t y = UINT64_C(1);
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    while (true) {
-      if (n <= 0) {
-        return x;
-      } else {
-        uint64_t k_ = n - 1;
-        uint64_t x_ = x;
-        x = y;
-        y = (x_ + y);
-        n = k_;
-      }
+  }
+  uint64_t x = 0;
+  uint64_t y = 1;
+  // Loop replaces the tail recursion: each recursive call updates the loop
+  // variables.
+  while (true) {
+    if (n <= 0) {
+      return x;
     }
+    uint64_t k_ = n - 1;
+    uint64_t x_ = x;
+    x = y;
+    y = (x_ + y);
+    n = k_;
   }
 }
 
@@ -49,11 +47,11 @@ uint64_t STFibonacci::fib_fun(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m0 = n - 1;
         if (m0 <= 0) {
-          _result = UINT64_C(1);
+          _result = 1;
         } else {
           uint64_t m = m0 - 1;
           _stack.emplace_back(_after_fib_fun_in_S{m});

@@ -92,7 +92,7 @@ MemSafetyProbe6::capture_and_reuse(uint64_t,
                                    const MemSafetyProbe6::mylist<uint64_t> &l) {
   if (std::holds_alternative<typename MemSafetyProbe6::mylist<uint64_t>::Mynil>(
           l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] =
         std::get<typename MemSafetyProbe6::mylist<uint64_t>::Mycons>(l.v());

@@ -67,7 +67,7 @@ uint64_t PartialAppPrefixWork::run(uint64_t n) {
                 uint64_t _ec2) { return compose<uint64_t>(_ec0, _ec1, _ec2); };
           },
           [](uint64_t x) { return x; });
-  uint64_t k0 = UINT64_C(5);
+  uint64_t k0 = 5;
   crane::fn<uint64_t(uint64_t)> g0 =
       fs3.template fold_right<crane::fn<uint64_t(uint64_t)>>(
           [](crane::fn<uint64_t(uint64_t)> _ec0,
@@ -103,8 +103,7 @@ uint64_t PartialAppPrefixWork::run(uint64_t n) {
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
   if (len <= 0) {
     return List<uint64_t>::nil();
-  } else {
-    uint64_t len0 = len - 1;
-    return List<uint64_t>::cons(start, ListDef::seq((start + 1), len0));
   }
+  uint64_t len0 = len - 1;
+  return List<uint64_t>::cons(start, ListDef::seq((start + 1), len0));
 }

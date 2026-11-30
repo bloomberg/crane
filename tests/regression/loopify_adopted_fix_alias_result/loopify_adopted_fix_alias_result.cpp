@@ -54,23 +54,22 @@ LoopifyAdoptedFixAliasResult::keys(uint64_t n, uint64_t i, uint64_t step) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t n_ = n - 1;
-      auto _cell = typename List<std::pair<uint64_t, uint64_t>>::Cons(
-          std::make_pair(i * step, i), nullptr);
-      LoopifyAdoptedFixAliasResult::t<uint64_t> &_node =
-          (_write ? *(*_write = std::make_shared<
-                          LoopifyAdoptedFixAliasResult::t<uint64_t>>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename List<std::pair<uint64_t, uint64_t>>::Cons>(
-              _node.v_mut())
-              .l;
-      i = (i + 1);
-      n = n_;
-      continue;
     }
+    uint64_t n_ = n - 1;
+    auto _cell = typename List<std::pair<uint64_t, uint64_t>>::Cons(
+        std::make_pair(i * step, i), nullptr);
+    LoopifyAdoptedFixAliasResult::t<uint64_t> &_node =
+        (_write ? *(*_write = std::make_shared<
+                        LoopifyAdoptedFixAliasResult::t<uint64_t>>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<typename List<std::pair<uint64_t, uint64_t>>::Cons>(
+            _node.v_mut())
+            .l;
+    i = (i + 1);
+    n = n_;
+    continue;
   }
   return std::move(*_root);
 }

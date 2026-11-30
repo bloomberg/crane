@@ -251,7 +251,7 @@ struct SharedVariantNested {
             _stack.emplace_back(_after_clen_in_Some{});
             _stack.emplace_back(_call{&c_});
           } else {
-            _result = UINT64_C(1);
+            _result = 1;
           }
         } else {
           auto _f = std::move(crane::get<_after_clen_in_Some>(_popped));
@@ -466,7 +466,7 @@ struct SharedVariantNested {
 
     uint64_t volume() const {
       if (crane::holds_alternative<typename shape::Point>(this->v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[a0, a1, a2] = crane::get<typename shape::Box3>(this->v());
         return a0 * a1 * a2;

@@ -8,9 +8,8 @@ MemSafetyProbe20::wrapped MemSafetyProbe20::wrap_if(MemSafetyProbe20::tree t,
   if (b) {
     return wrapped::wrap(
         [=, t = std::move(t)](uint64_t n) { return t.tree_sum() + n; });
-  } else {
-    return wrapped::wrap([](uint64_t n) { return n; });
   }
+  return wrapped::wrap([](uint64_t n) { return n; });
 }
 
 MemSafetyProbe20::wrapped
@@ -37,11 +36,10 @@ MemSafetyProbe20::pair_from_if(MemSafetyProbe20::tree t, bool b) {
     return std::make_pair(
         wrapped::wrap([=](uint64_t n) { return t.tree_sum() + n; }),
         t.tree_sum());
-  } else {
-    return std::make_pair(
-        wrapped::wrap([](uint64_t n) { return n; }),
-        UINT64_C(0));
   }
+  return std::make_pair(
+      wrapped::wrap([](uint64_t n) { return n; }),
+      UINT64_C(0));
 }
 
 /// TEST 4: Wrapped closure captured in a locally-constructed tree.
@@ -51,9 +49,8 @@ MemSafetyProbe20::wrapped MemSafetyProbe20::wrap_local(uint64_t n, bool b) {
   if (b) {
     return wrapped::wrap(
         [=, t = std::move(t)](uint64_t m) { return t.tree_sum() + m; });
-  } else {
-    return wrapped::wrap([](uint64_t m) { return m; });
   }
+  return wrapped::wrap([](uint64_t m) { return m; });
 }
 
 /// TEST 6: Nested wrapped closure: wrapped inside a pair inside if.
@@ -63,14 +60,12 @@ MemSafetyProbe20::nested_wrap(MemSafetyProbe20::tree t, bool b1, bool b2) {
     if (b2) {
       return wrapped::wrap(
           [=, t = std::move(t)](uint64_t n) { return t.tree_sum() + n; });
-    } else {
-      return wrapped::wrap([=, t = std::move(t)](uint64_t n) {
-        return t.tree_sum() * UINT64_C(2) + n;
-      });
     }
-  } else {
-    return wrapped::wrap([](uint64_t n) { return n; });
+    return wrapped::wrap([=, t = std::move(t)](uint64_t n) {
+      return t.tree_sum() * UINT64_C(2) + n;
+    });
   }
+  return wrapped::wrap([](uint64_t n) { return n; });
 }
 
 MemSafetyProbe20::mylist<MemSafetyProbe20::wrapped>
@@ -82,11 +77,10 @@ MemSafetyProbe20::wrap_list(MemSafetyProbe20::tree t, bool b) {
             wrapped::wrap(
                 [=](uint64_t n) { return t.tree_sum() + t.tree_sum() + n; }),
             mylist<MemSafetyProbe20::wrapped>::mynil()));
-  } else {
-    return mylist<MemSafetyProbe20::wrapped>::mycons(
-        wrapped::wrap([](uint64_t n) { return n; }),
-        mylist<MemSafetyProbe20::wrapped>::mynil());
   }
+  return mylist<MemSafetyProbe20::wrapped>::mycons(
+      wrapped::wrap([](uint64_t n) { return n; }),
+      mylist<MemSafetyProbe20::wrapped>::mynil());
 }
 
 uint64_t MemSafetyProbe20::sum_wrapped(
@@ -113,7 +107,7 @@ uint64_t MemSafetyProbe20::sum_wrapped(
       const MemSafetyProbe20::mylist<MemSafetyProbe20::wrapped> &l = *_f.l;
       if (std::holds_alternative<typename MemSafetyProbe20::mylist<
               MemSafetyProbe20::wrapped>::Mynil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename MemSafetyProbe20::mylist<
             MemSafetyProbe20::wrapped>::Mycons>(l.v());

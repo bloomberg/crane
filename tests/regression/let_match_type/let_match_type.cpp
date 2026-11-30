@@ -4,9 +4,9 @@
 uint64_t LetMatchType::let_match_nat(bool b) {
   uint64_t x;
   if (b) {
-    x = UINT64_C(1);
+    x = 1;
   } else {
-    x = UINT64_C(0);
+    x = 0;
   }
   return x + x;
 }
@@ -17,7 +17,6 @@ std::string LetMatchType::let_match_string(uint64_t n) {
   if (n <= 0) {
     s = "zero";
   } else {
-    uint64_t _x = n - 1;
     s = "nonzero";
   }
   return (s + s).substr(0, 16777211);
@@ -30,39 +29,38 @@ uint64_t LetMatchType::let_match_option(std::optional<uint64_t> o) {
     const uint64_t &n = *o;
     x = n;
   } else {
-    x = UINT64_C(0);
+    x = 0;
   }
-  return x + UINT64_C(1);
+  return x + 1;
 }
 
 /// 4. let-bound nested bool match
 uint64_t LetMatchType::let_nested_bool(bool a, bool b) {
   if (a) {
     if (b) {
-      return UINT64_C(3);
-    } else {
-      return UINT64_C(2);
+      return 3;
     }
-  } else if (b) {
-    return UINT64_C(1);
-  } else {
-    return UINT64_C(0);
+    return 2;
   }
+  if (b) {
+    return 1;
+  }
+  return 0;
 }
 
 /// 5. Multiple let-bound matches
 uint64_t LetMatchType::multi_let_match(bool a, bool b) {
   uint64_t x;
   if (a) {
-    x = UINT64_C(10);
+    x = 10;
   } else {
-    x = UINT64_C(0);
+    x = 0;
   }
   uint64_t y;
   if (b) {
-    y = UINT64_C(1);
+    y = 1;
   } else {
-    y = UINT64_C(0);
+    y = 0;
   }
   return x + y;
 }
@@ -71,7 +69,7 @@ uint64_t LetMatchType::multi_let_match(bool a, bool b) {
 uint64_t LetMatchType::let_match_in_arg(uint64_t n) {
   uint64_t x;
   if (n <= 0) {
-    x = UINT64_C(0);
+    x = 0;
   } else {
     uint64_t n_ = n - 1;
     x = n_;

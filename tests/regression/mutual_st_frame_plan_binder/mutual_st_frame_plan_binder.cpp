@@ -85,7 +85,7 @@ uint64_t
 MutualStFramePlanBinder::h4b(const List<MutualStFramePlanBinder::tree> &n76) {
   if (std::holds_alternative<typename List<MutualStFramePlanBinder::tree>::Nil>(
           n76.v())) {
-    return UINT64_C(9);
+    return 9;
   } else {
     return List<std::pair<uint64_t, MutualStFramePlanBinder::pt>>::cons(
         std::make_pair(UINT64_C(7), pt{UINT64_C(6), true}),
@@ -143,7 +143,7 @@ MutualStFramePlanBinder::h4b(const List<MutualStFramePlanBinder::tree> &n76) {
                 const auto &[_, a3] =
                     std::get<typename List<Sum<uint64_t, uint64_t>>::Cons>(
                         _loop_l90->v());
-                acc91 = UINT64_C(232);
+                acc91 = 232;
                 _loop_l90 = crane_raw(a3);
               }
             }

@@ -23,9 +23,8 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
                   const auto &[a00] = std::get<typename Positive::XI>(x.v());
                   if (_self_f(_self_f, *a0, *a00)) {
                     return true;
-                  } else {
-                    return false;
                   }
+                  return false;
                 } else {
                   return false;
                 }
@@ -35,9 +34,8 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
                   const auto &[a00] = std::get<typename Positive::XO>(x.v());
                   if (_self_f(_self_f, *a0, *a00)) {
                     return true;
-                  } else {
-                    return false;
                   }
+                  return false;
                 } else {
                   return false;
                 }
@@ -56,9 +54,9 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
         return f(sz0, sz2);
       }()) {
         return true;
-      } else {
-        return false;
       }
+
+      return false;
     } else {
       return false;
     }
@@ -141,9 +139,8 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
                   const auto &[a00] = std::get<typename Positive::XI>(x.v());
                   if (_self_f(_self_f, *a0, *a00)) {
                     return true;
-                  } else {
-                    return false;
                   }
+                  return false;
                 } else {
                   return false;
                 }
@@ -153,9 +150,8 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
                   const auto &[a00] = std::get<typename Positive::XO>(x.v());
                   if (_self_f(_self_f, *a0, *a00)) {
                     return true;
-                  } else {
-                    return false;
                   }
+                  return false;
                 } else {
                   return false;
                 }
@@ -174,9 +170,9 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
         return f(sz0, sz2);
       }()) {
         return true;
-      } else {
-        return false;
       }
+
+      return false;
     } else {
       return false;
     }
@@ -188,7 +184,6 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eqb(
     const CustomMatchLambdaScrutinee::dtyp_base &b) {
   if (dtyp_base_eq_dec(a, b)) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }

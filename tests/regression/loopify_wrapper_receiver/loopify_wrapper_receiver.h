@@ -119,12 +119,11 @@ struct LoopifyWrapperReceiver {
       while (true) {
         if (n <= 0) {
           return *_loop_self;
-        } else {
-          uint64_t m = n - 1;
-          _self_store = t::n(box<t>::b(*_loop_self));
-          _loop_self = &_self_store;
-          n = m;
         }
+        uint64_t m = n - 1;
+        _self_store = t::n(box<t>::b(*_loop_self));
+        _loop_self = &_self_store;
+        n = m;
       }
     }
 

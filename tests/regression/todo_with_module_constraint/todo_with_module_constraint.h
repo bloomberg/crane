@@ -32,7 +32,7 @@ concept OUTER_NAT = OUTER<M>;
 struct TodoWithModuleConstraint {
   struct NatInner {
     using t = uint64_t;
-    static constexpr uint64_t zero = UINT64_C(0);
+    static constexpr uint64_t zero = 0;
   };
 
   struct NatOuter {

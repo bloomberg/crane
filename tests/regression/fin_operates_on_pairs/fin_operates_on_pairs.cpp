@@ -8,26 +8,22 @@ uint64_t FinOperatesOnPairs::get_reg(const FinOperatesOnPairs::state &s,
 FinOperatesOnPairs::state
 FinOperatesOnPairs::set_reg(const FinOperatesOnPairs::state &s, uint64_t r,
                             uint64_t v) {
-  return state{
-      update_nth<uint64_t>(r, (UINT64_C(16) ? v % UINT64_C(16) : v), s.regs),
-      s.rom};
+  return state{update_nth<uint64_t>(r, v % 16, s.regs), s.rom};
 }
 
 uint64_t FinOperatesOnPairs::get_reg_pair(const FinOperatesOnPairs::state &s,
                                           uint64_t r) {
-  auto _once1 = (UINT64_C(2) ? r % UINT64_C(2) : r);
-  uint64_t base = (r - _once1 > r ? 0 : r - _once1);
-  return get_reg(s, base) * UINT64_C(16) + get_reg(s, base + UINT64_C(1));
+  uint64_t base = std::sub_sat(r, r % 2);
+  return get_reg(s, base) * 16 + get_reg(s, base + 1);
 }
 
 FinOperatesOnPairs::state
 FinOperatesOnPairs::set_reg_pair(const FinOperatesOnPairs::state &s, uint64_t r,
                                  uint64_t v) {
-  auto _once1 = (UINT64_C(2) ? r % UINT64_C(2) : r);
-  uint64_t base = (r - _once1 > r ? 0 : r - _once1);
-  uint64_t hi = (UINT64_C(16) ? v / UINT64_C(16) : 0);
-  uint64_t lo = (UINT64_C(16) ? v % UINT64_C(16) : v);
-  return set_reg(set_reg(s, base, hi), base + UINT64_C(1), lo);
+  uint64_t base = std::sub_sat(r, r % 2);
+  uint64_t hi = v / 16;
+  uint64_t lo = v % 16;
+  return set_reg(set_reg(s, base, hi), base + 1, lo);
 }
 
 FinOperatesOnPairs::state

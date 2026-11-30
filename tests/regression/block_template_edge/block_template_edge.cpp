@@ -7,9 +7,8 @@ std::string BlockTemplateEdge::block_in_if() {
   return [&]() -> std::string {
     if (b) {
       return "yes";
-    } else {
-      return "no";
     }
+    return "no";
   }();
 }
 
@@ -19,7 +18,7 @@ int64_t BlockTemplateEdge::block_in_arith() {
   std::getline(std::cin, n);
   return static_cast<int64_t>(
       (static_cast<uint64_t>(static_cast<int64_t>(std::string_view{n}.size())) +
-       UINT64_C(1)) &
+       1) &
       UINT64_C(9223372036854775807));
 }
 
@@ -36,7 +35,7 @@ std::string BlockTemplateEdge::two_strings() {
 uint64_t BlockTemplateEdge::block_unused() {
   std::string _x;
   std::getline(std::cin, _x);
-  return UINT64_C(42);
+  return 42;
 }
 
 /// 5. Block template followed by non-block operation

@@ -23,7 +23,7 @@ uint64_t NestedFixLoopify::outer(const NestedFixLoopify::lst &l) {
       _stack.pop_back();
       const NestedFixLoopify::lst &l = *_f.l;
       if (std::holds_alternative<typename NestedFixLoopify::lst::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename NestedFixLoopify::lst::Cons>(l.v());
@@ -73,18 +73,16 @@ NestedFixLoopify::lst NestedFixLoopify::mk(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t m = n - 1;
-      auto _cell = typename NestedFixLoopify::lst::Cons(UINT64_C(2), nullptr);
-      NestedFixLoopify::lst &_node =
-          (_write ? *(*_write = std::make_shared<NestedFixLoopify::lst>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename NestedFixLoopify::lst::Cons>(_node.v_mut()).a1;
-      n = m;
-      continue;
     }
+    uint64_t m = n - 1;
+    auto _cell = typename NestedFixLoopify::lst::Cons(UINT64_C(2), nullptr);
+    NestedFixLoopify::lst &_node =
+        (_write ? *(*_write = std::make_shared<NestedFixLoopify::lst>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write = &std::get<typename NestedFixLoopify::lst::Cons>(_node.v_mut()).a1;
+    n = m;
+    continue;
   }
   return std::move(*_root);
 }

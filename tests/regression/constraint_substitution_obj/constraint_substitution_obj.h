@@ -388,10 +388,9 @@ struct ConstraintSubstitutionObj {
   struct sz_bool {
     constexpr static uint64_t sz(bool b) {
       if (b) {
-        return UINT64_C(1);
-      } else {
-        return UINT64_C(0);
+        return 1;
       }
+      return 0;
     }
   };
 
@@ -403,7 +402,7 @@ struct ConstraintSubstitutionObj {
     static uint64_t sz(std::pair<T1, T2> p) {
       auto _once1 = _tcI0::sz(std::move(p.first)) * UINT64_C(3) +
                     _tcI1::sz(std::move(p.second));
-      return (UINT64_C(10007) ? _once1 % UINT64_C(10007) : _once1);
+      return _once1 % UINT64_C(10007);
     }
   };
 

@@ -93,7 +93,7 @@ public:
 };
 
 struct LoopifyUnitVoidRepro {
-  static constexpr uint64_t cell_size = UINT64_C(42);
+  static constexpr uint64_t cell_size = 42;
   static void loop(uint64_t x, uint64_t y, const List<bool> &cells);
   static int32_t run();
 };

@@ -225,16 +225,16 @@ template <Elem E> struct MutualTree {
 
   static uint64_t tree_size(const tree &t0) {
     if (std::holds_alternative<typename tree::Leaf>(t0.v())) {
-      return UINT64_C(1);
+      return 1;
     } else {
       const auto &[_, a1] = std::get<typename tree::Node>(t0.v());
-      return UINT64_C(1) + forest_size(*a1);
+      return 1 + forest_size(*a1);
     }
   }
 
   static uint64_t forest_size(const forest &f) {
     if (std::holds_alternative<typename forest::FNil>(f.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] = std::get<typename forest::FCons>(f.v());
       return tree_size(*a0) + forest_size(*a1);
@@ -253,7 +253,7 @@ template <Elem E> struct MutualTree {
 
   static uint64_t forest_sum(const forest &f) {
     if (std::holds_alternative<typename forest::FNil>(f.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] = std::get<typename forest::FCons>(f.v());
       return tree_sum(*a0) + forest_sum(*a1);
@@ -284,7 +284,7 @@ template <Elem E> struct MutualTree {
 
 struct NatElem {
   using t = uint64_t;
-  static constexpr uint64_t dflt = UINT64_C(0);
+  static constexpr uint64_t dflt = 0;
 };
 
 static_assert(Elem<NatElem>);

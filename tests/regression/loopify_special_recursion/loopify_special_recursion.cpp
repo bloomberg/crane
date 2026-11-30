@@ -134,20 +134,18 @@ LoopifySpecialRecursion::remove_if_sum_even(const List<uint64_t> &l) {
           return a00;
         }
       }();
-      if ((UINT64_C(2) ? (a0 + next_val) % UINT64_C(2) : a0 + next_val) ==
-          UINT64_C(0)) {
-        _loop_l = crane_raw(a1);
-        continue;
-      } else {
-        auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
-        List<uint64_t> &_node =
-            (_write ? *(*_write =
-                            std::make_shared<List<uint64_t>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+      if ((a0 + next_val) % 2 == 0) {
         _loop_l = crane_raw(a1);
         continue;
       }
+      auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
+      List<uint64_t> &_node =
+          (_write ? *(*_write =
+                          std::make_shared<List<uint64_t>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+      _loop_l = crane_raw(a1);
+      continue;
     }
   }
   return std::move(*_root);
@@ -271,13 +269,13 @@ uint64_t LoopifySpecialRecursion::sum_odd_indices_aux(const List<uint64_t> &l,
       uint64_t idx = _f.idx;
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-        if ((UINT64_C(2) ? idx % UINT64_C(2) : idx) == UINT64_C(1)) {
+        if (idx % 2 == 1) {
           _stack.emplace_back(_after_sum_odd_indices_aux_in_true{a0});
         }
-        _stack.emplace_back(_call{idx + UINT64_C(1), crane_raw(a1)});
+        _stack.emplace_back(_call{idx + 1, crane_raw(a1)});
       }
     } else {
       auto _f =
@@ -321,7 +319,7 @@ uint64_t LoopifySpecialRecursion::categorize_by(uint64_t k,
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         if (k < a0) {
@@ -336,15 +334,15 @@ uint64_t LoopifySpecialRecursion::categorize_by(uint64_t k,
     } else if (std::holds_alternative<_after_categorize_by_in_false>(_popped)) {
       auto _f = std::move(std::get<_after_categorize_by_in_false>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     } else if (std::holds_alternative<_after_categorize_by_in_true>(_popped)) {
       auto _f = std::move(std::get<_after_categorize_by_in_true>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(3) + _result;
+      _result = 3 + _result;
     } else {
       auto _f = std::move(std::get<_after_categorize_by_in_true_2>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(2) + _result;
+      _result = 2 + _result;
     }
   }
   return _result;
@@ -376,14 +374,12 @@ List<uint64_t> LoopifySpecialRecursion::between(uint64_t lo, uint64_t hi,
           _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
           _loop_l = crane_raw(a1);
           continue;
-        } else {
-          _loop_l = crane_raw(a1);
-          continue;
         }
-      } else {
         _loop_l = crane_raw(a1);
         continue;
       }
+      _loop_l = crane_raw(a1);
+      continue;
     }
   }
   return std::move(*_root);

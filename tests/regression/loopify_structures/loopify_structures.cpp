@@ -39,12 +39,12 @@ uint64_t LoopifyStructures::sum_nested_list_fuel(
       const List<LoopifyStructures::nested> &l = *_f.l;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel - 1;
         if (std::holds_alternative<
                 typename List<LoopifyStructures::nested>::Nil>(l.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a0, a1] =
               std::get<typename List<LoopifyStructures::nested>::Cons>(l.v());
@@ -124,12 +124,12 @@ uint64_t LoopifyStructures::depth_nested_list_fuel(
       const List<LoopifyStructures::nested> &l = *_f.l;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel - 1;
         if (std::holds_alternative<
                 typename List<LoopifyStructures::nested>::Nil>(l.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a0, a1] =
               std::get<typename List<LoopifyStructures::nested>::Cons>(l.v());
@@ -152,10 +152,10 @@ uint64_t LoopifyStructures::depth_nested_list_fuel(
           std::move(std::get<_after_depth_nested_list_fuel_in_Elem>(_popped));
       _stack.pop_back();
       uint64_t rest_max = _result;
-      if (UINT64_C(0) <= rest_max) {
+      if (0 <= rest_max) {
         _result = rest_max;
       } else {
-        _result = UINT64_C(0);
+        _result = 0;
       }
     } else if (std::holds_alternative<_after_depth_nested_list_fuel_in_NList>(
                    _popped)) {

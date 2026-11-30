@@ -3,10 +3,9 @@
 uint64_t CPS::fact_cps(uint64_t n, const crane::fn<uint64_t(uint64_t)> &k) {
   if (n <= 0) {
     return k(UINT64_C(1));
-  } else {
-    uint64_t n_ = n - 1;
-    return fact_cps(n_, [=, k = k](uint64_t r) { return k(((n_ + 1)) * r); });
   }
+  uint64_t n_ = n - 1;
+  return fact_cps(n_, [=, k = k](uint64_t r) { return k(((n_ + 1)) * r); });
 }
 
 uint64_t CPS::factorial(uint64_t n) {
@@ -16,17 +15,15 @@ uint64_t CPS::factorial(uint64_t n) {
 uint64_t CPS::fib_cps(uint64_t n, const crane::fn<uint64_t(uint64_t)> &k) {
   if (n <= 0) {
     return k(UINT64_C(0));
-  } else {
-    uint64_t n1 = n - 1;
-    if (n1 <= 0) {
-      return k(UINT64_C(1));
-    } else {
-      uint64_t n_ = n1 - 1;
-      return fib_cps(n_, [=, k = k](uint64_t a) {
-        return fib_cps(n1, [=, k = k](uint64_t b) { return k(a + b); });
-      });
-    }
   }
+  uint64_t n1 = n - 1;
+  if (n1 <= 0) {
+    return k(UINT64_C(1));
+  }
+  uint64_t n_ = n1 - 1;
+  return fib_cps(n_, [=, k = k](uint64_t a) {
+    return fib_cps(n1, [=, k = k](uint64_t b) { return k(a + b); });
+  });
 }
 
 uint64_t CPS::fibonacci(uint64_t n) {
@@ -82,9 +79,8 @@ CPS::partition_cps(crane::fn<bool(uint64_t)> p, const List<uint64_t> &l,
             -> uint64_t {
               if (p(a0)) {
                 return k(List<uint64_t>::cons(a0, yes), no);
-              } else {
-                return k(yes, List<uint64_t>::cons(a0, no));
               }
+              return k(yes, List<uint64_t>::cons(a0, no));
             });
   }
 }
@@ -98,13 +94,11 @@ uint64_t CPS::count_evens(const List<uint64_t> &l) {
 bool Nat::even(uint64_t n) {
   if (n <= 0) {
     return true;
-  } else {
-    uint64_t n0 = n - 1;
-    if (n0 <= 0) {
-      return false;
-    } else {
-      uint64_t n_ = n0 - 1;
-      return Nat::even(n_);
-    }
   }
+  uint64_t n0 = n - 1;
+  if (n0 <= 0) {
+    return false;
+  }
+  uint64_t n_ = n0 - 1;
+  return Nat::even(n_);
 }

@@ -122,10 +122,9 @@ public:
           _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
           _loop_self = crane_raw(a1);
           continue;
-        } else {
-          _loop_self = crane_raw(a1);
-          continue;
         }
+        _loop_self = crane_raw(a1);
+        continue;
       }
     }
     return std::move(*_root);
@@ -154,7 +153,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -306,7 +305,7 @@ struct HalistDependentValue {
       const auto &n = *_cs;
       return crane::any_cast<uint64_t>(n);
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }() + []() -> uint64_t {
     auto _cs1 = HAList0::halist_lookup(keyEq, Key::KLIST, m2);
@@ -314,7 +313,7 @@ struct HalistDependentValue {
       const auto &l = *_cs1;
       return List<uint64_t>(crane::any_cast<List<crane::obj>>(l)).length();
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
 };
@@ -356,8 +355,7 @@ HAList0::halist_lookup(const std::type_identity_t<EqDec<T1>> &eq, const T1 &k,
     const auto &[x0, a10] = a0;
     if (EquivDec::template equiv_dec<T1>(eq, x0, k)) {
       return std::make_optional<T2>(a10);
-    } else {
-      return HAList0::template halist_lookup<T1, T2>(eq, k, *a1);
     }
+    return HAList0::template halist_lookup<T1, T2>(eq, k, *a1);
   }
 }

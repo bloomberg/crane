@@ -3,17 +3,16 @@
 ReuseSummaryConcurrentUnit::lst ReuseSummaryConcurrentUnit::build(uint64_t n) {
   if (n <= 0) {
     return lst::nil();
-  } else {
-    uint64_t k = n - 1;
-    return lst::cons(k, build(k));
   }
+  uint64_t k = n - 1;
+  return lst::cons(k, build(k));
 }
 
 uint64_t
 ReuseSummaryConcurrentUnit::len(const ReuseSummaryConcurrentUnit::lst &l) {
   if (std::holds_alternative<typename ReuseSummaryConcurrentUnit::lst::Nil>(
           l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[_, a1] =
         std::get<typename ReuseSummaryConcurrentUnit::lst::Cons>(l.v());
@@ -30,29 +29,25 @@ uint64_t
 ReuseSummaryConcurrentUnit::churn(uint64_t n,
                                   const ReuseSummaryConcurrentUnit::lst &l) {
   if (n <= 0) {
-    return UINT64_C(0);
-  } else {
-    uint64_t k = n - 1;
-    return step(l) + churn(k, l);
+    return 0;
   }
+  uint64_t k = n - 1;
+  return step(l) + churn(k, l);
 }
 
 void ReuseSummaryConcurrentUnit::worker(uint64_t n) {
   if (n <= 0) {
     return;
-  } else {
-    uint64_t k = n - 1;
-    []() -> void {
-      if (churn(UINT64_C(200), shared) == UINT64_C(0)) {
-        std::cout << std::string("unreachable") << '\n';
-        return;
-      } else {
-        return;
-      }
-    }();
-    worker(k);
-    return;
   }
+  uint64_t k = n - 1;
+  []() -> void {
+    if (churn(UINT64_C(200), shared) == 0) {
+      std::cout << std::string("unreachable") << '\n';
+      return;
+    }
+    return;
+  }();
+  worker(k);
 }
 
 void ReuseSummaryConcurrentUnit::test() {

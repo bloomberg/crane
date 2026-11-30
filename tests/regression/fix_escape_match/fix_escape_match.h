@@ -109,7 +109,7 @@ struct FixEscapeMatch {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(3));
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
   /// Variant: fixpoint captures TWO pattern variables from the match.
@@ -123,7 +123,7 @@ struct FixEscapeMatch {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(3));
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
 };

@@ -12,15 +12,13 @@ bool LoopifyMutualCountdown::even_countdown(uint64_t n) {
   while (true) {
     if (n <= 0) {
       return true;
-    } else {
-      uint64_t n_ = n - 1;
-      if (n_ <= 0) {
-        return false;
-      } else {
-        uint64_t n_0 = n_ - 1;
-        n = n_0;
-      }
     }
+    uint64_t n_ = n - 1;
+    if (n_ <= 0) {
+      return false;
+    }
+    uint64_t n_0 = n_ - 1;
+    n = n_0;
   }
 }
 
@@ -30,14 +28,12 @@ bool LoopifyMutualCountdown::odd_countdown(uint64_t n) {
   while (true) {
     if (n <= 0) {
       return false;
-    } else {
-      uint64_t n_ = n - 1;
-      if (n_ <= 0) {
-        return true;
-      } else {
-        uint64_t n_0 = n_ - 1;
-        n = n_0;
-      }
     }
+    uint64_t n_ = n - 1;
+    if (n_ <= 0) {
+      return true;
+    }
+    uint64_t n_0 = n_ - 1;
+    n = n_0;
   }
 }

@@ -9,12 +9,10 @@ DeepTailRecursionOverflow::build(uint64_t n,
   while (true) {
     if (n <= 0) {
       return _loop_acc;
-    } else {
-      uint64_t k = n - 1;
-      uint64_t _next_n = k;
-      _loop_acc = chain::link(std::move(_loop_acc), n);
-      n = _next_n;
     }
+    uint64_t k = n - 1;
+    _loop_acc = chain::link(std::move(_loop_acc), n);
+    n = k;
   }
 }
 

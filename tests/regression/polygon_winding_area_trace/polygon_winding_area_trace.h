@@ -7,6 +7,7 @@
 #include <crane_real.h>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <stdexcept>
 #include <utility>
 #include <variant>
@@ -123,7 +124,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -149,7 +150,8 @@ struct Pos {
   static T1 iter(F0 &&f, const T1 &x, unsigned int n) {
     if (n == 1u) {
       return f(x);
-    } else if (n % 2u != 0u) {
+    }
+    if (n % 2u != 0u) {
       unsigned int n_ = (n - 1u) / 2u;
       return f(iter<T1>(f, iter<T1>(f, x, n_), n_));
     } else {

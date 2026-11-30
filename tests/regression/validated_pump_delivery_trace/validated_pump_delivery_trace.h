@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
@@ -181,7 +182,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -210,13 +211,13 @@ struct ValidatedPumpDeliveryTraceCase {
   using Minutes = uint64_t;
   using DIA_minutes = uint64_t;
   using Insulin_twentieth = uint64_t;
-  static constexpr uint64_t ONE_UNIT = UINT64_C(20);
-  static constexpr uint64_t BG_LEVEL2_HYPO = UINT64_C(54);
-  static constexpr uint64_t BG_HYPO = UINT64_C(70);
-  static constexpr uint64_t BG_HYPER = UINT64_C(180);
-  static constexpr uint64_t BG_METER_MIN = UINT64_C(20);
-  static constexpr uint64_t BG_METER_MAX = UINT64_C(600);
-  static constexpr uint64_t CARBS_SANITY_MAX = UINT64_C(200);
+  static constexpr uint64_t ONE_UNIT = 20;
+  static constexpr uint64_t BG_LEVEL2_HYPO = 54;
+  static constexpr uint64_t BG_HYPO = 70;
+  static constexpr uint64_t BG_HYPER = 180;
+  static constexpr uint64_t BG_METER_MIN = 20;
+  static constexpr uint64_t BG_METER_MAX = 600;
+  static constexpr uint64_t CARBS_SANITY_MAX = 200;
   static bool bg_in_meter_range(const Mg_dL &bg);
   static bool carbs_reasonable(const Grams &carbs);
 
@@ -343,7 +344,7 @@ struct ValidatedPumpDeliveryTraceCase {
                   this->v())) {
         const auto &[a0] =
             std::get<typename FaultStatus::Fault_LowReservoir>(this->v());
-        return a0 < UINT64_C(10);
+        return a0 < 10;
       } else if (std::holds_alternative<typename FaultStatus::Fault_BatteryLow>(
                      this->v())) {
         return false;
@@ -604,7 +605,7 @@ struct ValidatedPumpDeliveryTraceCase {
 
     uint64_t precision_result_code() const {
       if (std::holds_alternative<typename PrecisionResult::PrecOK>(this->v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[a0] =
             std::get<typename PrecisionResult::PrecError>(this->v());
@@ -631,16 +632,16 @@ struct ValidatedPumpDeliveryTraceCase {
     return PrecisionResult_rect<T1>(f, f0, p);
   }
 
-  static constexpr uint64_t prec_error_invalid_params = UINT64_C(1);
-  static constexpr uint64_t prec_error_invalid_input = UINT64_C(2);
-  static constexpr uint64_t prec_error_hypo = UINT64_C(3);
-  static constexpr uint64_t prec_error_invalid_history = UINT64_C(4);
-  static constexpr uint64_t prec_error_invalid_time = UINT64_C(5);
-  static constexpr uint64_t prec_error_stacking = UINT64_C(6);
-  static constexpr uint64_t prec_error_fault = UINT64_C(7);
-  static constexpr uint64_t prec_error_tdd_exceeded = UINT64_C(8);
-  static constexpr uint64_t prec_error_iob_high = UINT64_C(9);
-  static constexpr uint64_t prec_error_extraction_unsafe = UINT64_C(10);
+  static constexpr uint64_t prec_error_invalid_params = 1;
+  static constexpr uint64_t prec_error_invalid_input = 2;
+  static constexpr uint64_t prec_error_hypo = 3;
+  static constexpr uint64_t prec_error_invalid_history = 4;
+  static constexpr uint64_t prec_error_invalid_time = 5;
+  static constexpr uint64_t prec_error_stacking = 6;
+  static constexpr uint64_t prec_error_fault = 7;
+  static constexpr uint64_t prec_error_tdd_exceeded = 8;
+  static constexpr uint64_t prec_error_iob_high = 9;
+  static constexpr uint64_t prec_error_extraction_unsafe = 10;
   static bool bolus_too_soon(uint64_t now, const List<BolusEvent> &history);
   static Insulin_twentieth cap_twentieths(uint64_t t);
   static PrecisionResult

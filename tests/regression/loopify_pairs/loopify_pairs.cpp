@@ -287,10 +287,9 @@ LoopifyPairs::list<uint64_t> LoopifyPairs::lookup_all(
                 .l;
         _loop_l = crane_raw(a1);
         continue;
-      } else {
-        _loop_l = crane_raw(a1);
-        continue;
       }
+      _loop_l = crane_raw(a1);
+      continue;
     }
   }
   return std::move(*_root);

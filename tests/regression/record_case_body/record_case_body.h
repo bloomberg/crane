@@ -31,7 +31,7 @@ struct RecordCaseBody {
   };
 
   static uint64_t nested_record_match(const RecRec &rr);
-  static constexpr uint64_t global_const = UINT64_C(42);
+  static constexpr uint64_t global_const = 42;
   static uint64_t global_in_body(const Rec &r);
   static uint64_t guarded_body(const Rec &r);
   static Rec constructor_body(const Rec &r);

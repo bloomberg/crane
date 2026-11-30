@@ -49,11 +49,8 @@ domty garg(uint64_t n) {
                                           (false ? 128 : 0)))) +
         std::string()),
                           crane::obj(std::monostate{}));
-  } else {
-    uint64_t _x = n - 1;
-    return std::make_pair(crane::obj(UINT64_C(0)),
-                          crane::obj(std::monostate{}));
   }
+  return std::make_pair(crane::obj(UINT64_C(0)), crane::obj(std::monostate{}));
 }
 
 bool run(const SigT<std::pair<uint64_t, List<uint64_t>>,
@@ -64,9 +61,8 @@ bool run(const SigT<std::pair<uint64_t, List<uint64_t>>,
   if (crane::any_cast<bool>(
           crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(garg(n)))) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 bool check() { return run(my_entry); }
@@ -75,14 +71,13 @@ bool Bool::eqb(bool b1, bool b2) {
   if (b1) {
     if (b2) {
       return true;
-    } else {
-      return false;
     }
-  } else if (b2) {
     return false;
-  } else {
-    return true;
   }
+  if (b2) {
+    return false;
+  }
+  return true;
 }
 
 bool Ascii0::eqb0(char a, char b) {
@@ -112,33 +107,26 @@ bool Ascii0::eqb0(char a, char b) {
                                                                             b6)
                                                                 : false)) {
     return Bool::eqb(a7, b7);
-  } else {
-    return false;
   }
+  return false;
 }
 
 bool String0::eqb1(const std::string &s1, const std::string &s2) {
   if (s1.empty()) {
     if (s2.empty()) {
       return true;
-    } else {
-      char _x = s2[0];
-      std::string _x0 = s2.substr(1);
-      return false;
     }
-  } else {
-    char c1 = s1[0];
-    std::string s1_ = s1.substr(1);
-    if (s2.empty()) {
-      return false;
-    } else {
-      char c2 = s2[0];
-      std::string s2_ = s2.substr(1);
-      if (Ascii0::eqb0(c1, c2)) {
-        return String0::eqb1(std::move(s1_), std::move(s2_));
-      } else {
-        return false;
-      }
-    }
+    return false;
   }
+  char c1 = s1[0];
+  std::string s1_ = s1.substr(1);
+  if (s2.empty()) {
+    return false;
+  }
+  char c2 = s2[0];
+  std::string s2_ = s2.substr(1);
+  if (Ascii0::eqb0(c1, c2)) {
+    return String0::eqb1(std::move(s1_), std::move(s2_));
+  }
+  return false;
 }

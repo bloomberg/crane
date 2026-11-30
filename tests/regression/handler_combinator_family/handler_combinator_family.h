@@ -465,11 +465,10 @@ struct HandlerCombinatorFamily {
             [](Empty_set) -> Itree<T1, std::pair<Nat, Nat>> {
               throw std::logic_error("absurd case");
             });
-      } else {
-        return Itree<T1, std::pair<Nat, T2>>::go(
-            ItreeF<T1, std::pair<Nat, T2>, Itree<T1, std::pair<Nat, T2>>>::retf(
-                std::make_pair(s, s)));
       }
+      return Itree<T1, std::pair<Nat, T2>>::go(
+          ItreeF<T1, std::pair<Nat, T2>, Itree<T1, std::pair<Nat, T2>>>::retf(
+              std::make_pair(s, s)));
     };
   }
 

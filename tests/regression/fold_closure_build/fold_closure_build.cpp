@@ -43,7 +43,7 @@ uint64_t FoldClosureBuild::apply_all(
     uint64_t x) {
   if (std::holds_alternative<typename FoldClosureBuild::mylist<
           crane::fn<uint64_t(uint64_t)>>::Mynil>(fns.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] = std::get<typename FoldClosureBuild::mylist<
         crane::fn<uint64_t(uint64_t)>>::Mycons>(fns.v());
@@ -69,10 +69,9 @@ FoldClosureBuild::compose_with_fix(const FoldClosureBuild::mylist<uint64_t> &l,
             [=, acc = std::move(acc)](auto &_self_go, uint64_t x) -> uint64_t {
               if (x <= 0) {
                 return acc(h);
-              } else {
-                uint64_t x_ = x - 1;
-                return (_self_go(_self_go, x_) + 1);
               }
+              uint64_t x_ = x - 1;
+              return (_self_go(_self_go, x_) + 1);
             };
         auto go = [=, go_impl = std::move(go_impl)](uint64_t x) -> uint64_t {
           return go_impl(go_impl, x);

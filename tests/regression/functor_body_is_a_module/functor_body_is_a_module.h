@@ -22,12 +22,12 @@ concept T = requires {
 struct FunctorBodyIsAModule {
   struct Nat_T {
     using t = uint64_t;
-    static constexpr uint64_t z = UINT64_C(3);
+    static constexpr uint64_t z = 3;
   };
 
   struct Seven {
     using t = uint64_t;
-    static constexpr uint64_t z = UINT64_C(7);
+    static constexpr uint64_t z = 7;
   };
 
   template <T X> struct Id : X {};

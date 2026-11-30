@@ -5,15 +5,13 @@ uint64_t ParallelTest::ack(std::pair<uint64_t, uint64_t> p) {
     auto ack_m_impl = [&](auto &_self_ack_m, uint64_t n0) -> uint64_t {
       if (m <= 0) {
         return (n0 + 1);
-      } else {
-        uint64_t pm = m - 1;
-        if (n0 <= 0) {
-          return _self_f(_self_f, pm, Nat::one);
-        } else {
-          uint64_t pn = n0 - 1;
-          return _self_f(_self_f, pm, _self_ack_m(_self_ack_m, pn));
-        }
       }
+      uint64_t pm = m - 1;
+      if (n0 <= 0) {
+        return _self_f(_self_f, pm, Nat::one);
+      }
+      uint64_t pn = n0 - 1;
+      return _self_f(_self_f, pm, _self_ack_m(_self_ack_m, pn));
     };
     auto ack_m =
         [&](uint64_t n0) -> uint64_t { return ack_m_impl(ack_m_impl, n0); };

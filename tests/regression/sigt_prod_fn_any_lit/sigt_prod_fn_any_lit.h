@@ -193,9 +193,8 @@ template <SEM S> struct Make {
     if (crane::any_cast<bool>(
             crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(arg(a)))) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 };
 

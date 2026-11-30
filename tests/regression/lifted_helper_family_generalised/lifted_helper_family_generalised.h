@@ -785,13 +785,12 @@ struct LiftedHelperFamilyGeneralised {
                                             crane::obj>>::template ret<
                         Sum<std::pair<Nat, Nat>, Nat>>(
                         Sum<std::pair<Nat, Nat>, Nat>::inr(std::move(off)));
-                  } else {
-                    return Monad_itree<AllE<typename _tcI0::ptr,
-                                            crane::obj>>::template ret<
-                        Sum<std::pair<Nat, Nat>, Nat>>(
-                        Sum<std::pair<Nat, Nat>, Nat>::inl(
-                            std::make_pair(c0.pred(), Nat::s(std::move(off)))));
                   }
+                  return Monad_itree<AllE<typename _tcI0::ptr,
+                                          crane::obj>>::template ret<
+                      Sum<std::pair<Nat, Nat>, Nat>>(
+                      Sum<std::pair<Nat, Nat>, Nat>::inl(
+                          std::make_pair(c0.pred(), Nat::s(std::move(off)))));
                 },
                 std::make_pair(a0_value, Nat::o()));
           }

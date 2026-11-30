@@ -29,7 +29,7 @@ uint64_t MemSafetyProbe4::sum_through(
       if (std::holds_alternative<
               typename MemSafetyProbe4::mylist<MemSafetyProbe4::tree>::Mynil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<
             typename MemSafetyProbe4::mylist<MemSafetyProbe4::tree>::Mycons>(
@@ -74,7 +74,7 @@ uint64_t MemSafetyProbe4::add_through(
       if (std::holds_alternative<
               typename MemSafetyProbe4::mylist<MemSafetyProbe4::tree>::Mynil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<
             typename MemSafetyProbe4::mylist<MemSafetyProbe4::tree>::Mycons>(
@@ -121,7 +121,7 @@ uint64_t MemSafetyProbe4::double_partial(
       if (std::holds_alternative<
               typename MemSafetyProbe4::mylist<MemSafetyProbe4::tree>::Mynil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<
             typename MemSafetyProbe4::mylist<MemSafetyProbe4::tree>::Mycons>(
@@ -176,7 +176,7 @@ uint64_t MemSafetyProbe4::weighted_sum(
       if (std::holds_alternative<
               typename MemSafetyProbe4::mylist<MemSafetyProbe4::tree>::Mynil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<
             typename MemSafetyProbe4::mylist<MemSafetyProbe4::tree>::Mycons>(
@@ -264,7 +264,7 @@ uint64_t MemSafetyProbe4::mysum(const MemSafetyProbe4::mylist<uint64_t> &l) {
       const MemSafetyProbe4::mylist<uint64_t> &l = *_f.l;
       if (std::holds_alternative<
               typename MemSafetyProbe4::mylist<uint64_t>::Mynil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename MemSafetyProbe4::mylist<uint64_t>::Mycons>(l.v());
@@ -306,7 +306,7 @@ uint64_t MemSafetyProbe4::process_list(
       if (std::holds_alternative<
               typename MemSafetyProbe4::mylist<MemSafetyProbe4::tree>::Mynil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<
             typename MemSafetyProbe4::mylist<MemSafetyProbe4::tree>::Mycons>(

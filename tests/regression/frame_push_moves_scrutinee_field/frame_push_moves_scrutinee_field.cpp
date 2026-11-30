@@ -49,12 +49,12 @@ uint64_t FramePushMovesScrutineeField::weigh(List<List<uint64_t>> s,
       const List<uint64_t> &t = _f.t;
       List<List<uint64_t>> s = std::move(_f.s);
       if (std::holds_alternative<typename List<List<uint64_t>>::Nil>(s.v_mut())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         auto &[a0, a1] =
             std::get<typename List<List<uint64_t>>::Cons>(s.v_mut());
         if (std::holds_alternative<typename List<uint64_t>::Nil>(t.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a10] = std::get<typename List<uint64_t>::Cons>(t.v());
           _stack.emplace_back(_after_weigh1_in_Cons{t, a0, a1});

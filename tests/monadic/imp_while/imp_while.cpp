@@ -17,7 +17,7 @@ uint64_t eval(std::span<const uint64_t> vars, const Expr &e) {
     const auto &[a0, b0] = std::get<typename Expr::Sub>(e.v());
     uint64_t x = eval(vars, *a0);
     uint64_t y = eval(vars, *b0);
-    return (x - y > x ? 0 : x - y);
+    return std::sub_sat(x, y);
   } else if (std::holds_alternative<typename Expr::Mul>(e.v())) {
     const auto &[a0, b0] = std::get<typename Expr::Mul>(e.v());
     uint64_t x = eval(vars, *a0);
@@ -34,12 +34,12 @@ uint64_t eval(std::span<const uint64_t> vars, const Expr &e) {
 /// One statement: its substatements are run by call.
 uint64_t exec_body(std::span<uint64_t> vars, const Stmt &s) {
   if (std::holds_alternative<typename Stmt::Skip>(s.v())) {
-    return UINT64_C(1);
+    return 1;
   } else if (std::holds_alternative<typename Stmt::Assign>(s.v())) {
     const auto &[x0, e0] = std::get<typename Stmt::Assign>(s.v());
     uint64_t v = eval(std::span<const uint64_t>{vars}, e0);
     vars[x0] = v;
-    return UINT64_C(1);
+    return 1;
   } else if (std::holds_alternative<typename Stmt::Seq>(s.v())) {
     const auto &[s3, s4] = std::get<typename Stmt::Seq>(s.v());
     uint64_t n1 = crane::rec_call<Stmt, uint64_t>(*s3);
@@ -48,14 +48,14 @@ uint64_t exec_body(std::span<uint64_t> vars, const Stmt &s) {
   } else if (std::holds_alternative<typename Stmt::If>(s.v())) {
     const auto &[c0, s3, s4] = std::get<typename Stmt::If>(s.v());
     uint64_t v = eval(std::span<const uint64_t>{vars}, c0);
-    uint64_t n = (v == UINT64_C(0) ? crane::rec_call<Stmt, uint64_t>(*s4)
-                                   : crane::rec_call<Stmt, uint64_t>(*s3));
+    uint64_t n = (v == 0 ? crane::rec_call<Stmt, uint64_t>(*s4)
+                         : crane::rec_call<Stmt, uint64_t>(*s3));
     return (n + 1);
   } else {
     const auto &[c0, body0] = std::get<typename Stmt::While>(s.v());
     uint64_t v = eval(std::span<const uint64_t>{vars}, c0);
-    if (v == UINT64_C(0)) {
-      return UINT64_C(1);
+    if (v == 0) {
+      return 1;
     } else {
       uint64_t n1 = crane::rec_call<Stmt, uint64_t>(*body0);
       uint64_t n2 = crane::rec_call<Stmt, uint64_t>(

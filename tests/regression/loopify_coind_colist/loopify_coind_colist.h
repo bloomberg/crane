@@ -190,17 +190,16 @@ struct LoopifyCoindColist {
   static colist<T1> cotake(uint64_t n, const colist<T1> &l) {
     if (n <= 0) {
       return colist<T1>::conil();
+    }
+    uint64_t n_ = n - 1;
+    if (std::holds_alternative<typename colist<T1>::Conil>(l.v())) {
+      return colist<T1>::conil();
     } else {
-      uint64_t n_ = n - 1;
-      if (std::holds_alternative<typename colist<T1>::Conil>(l.v())) {
-        return colist<T1>::conil();
-      } else {
-        const auto &[a0, a1] = std::get<typename colist<T1>::Cocons>(l.v());
-        return colist<T1>::lazy_(
-            [=, a0 = a0]() mutable -> typename colist<T1>::Cocons {
-              return {a0, cotake<T1>(n_, a1)};
-            });
-      }
+      const auto &[a0, a1] = std::get<typename colist<T1>::Cocons>(l.v());
+      return colist<T1>::lazy_(
+          [=, a0 = a0]() mutable -> typename colist<T1>::Cocons {
+            return {a0, cotake<T1>(n_, a1)};
+          });
     }
   }
 
@@ -230,25 +229,24 @@ struct LoopifyCoindColist {
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
+      }
+      uint64_t f = fuel - 1;
+      if (std::holds_alternative<typename colist<T1>::Conil>(_loop_l.v())) {
+        auto _value = List<T1>::nil();
+        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
       } else {
-        uint64_t f = fuel - 1;
-        if (std::holds_alternative<typename colist<T1>::Conil>(_loop_l.v())) {
-          auto _value = List<T1>::nil();
-          (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[a0, a1] =
-              std::get<typename colist<T1>::Cocons>(_loop_l.v());
-          auto _cell = typename List<T1>::Cons(a0, nullptr);
-          List<T1> &_node = (
-              _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-          _loop_l = a1;
-          fuel = f;
-          continue;
-        }
+        const auto &[a0, a1] =
+            std::get<typename colist<T1>::Cocons>(_loop_l.v());
+        auto _cell = typename List<T1>::Cons(a0, nullptr);
+        List<T1> &_node =
+            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+        _loop_l = a1;
+        fuel = f;
+        continue;
       }
     }
     return std::move(*_root);
@@ -257,7 +255,7 @@ struct LoopifyCoindColist {
   static inline const List<uint64_t> test_comap = to_list<uint64_t>(
       UINT64_C(5),
       comap<uint64_t, uint64_t>(
-          [](uint64_t n) { return n * UINT64_C(2); },
+          [](uint64_t n) { return n * 2; },
           from_list<uint64_t>(List<uint64_t>::cons(
               UINT64_C(1),
               List<uint64_t>::cons(

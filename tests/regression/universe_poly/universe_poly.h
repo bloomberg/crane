@@ -223,11 +223,11 @@ struct UniversePoly {
 
   static inline const poption<uint64_t> test_map_some =
       poption_map<uint64_t, uint64_t>(
-          [](uint64_t n) { return n + UINT64_C(1); },
+          [](uint64_t n) { return n + 1; },
           poption<uint64_t>::psome(UINT64_C(5)));
   static inline const poption<uint64_t> test_map_none =
       poption_map<uint64_t, uint64_t>(
-          [](uint64_t n) { return n + UINT64_C(1); },
+          [](uint64_t n) { return n + 1; },
           poption<uint64_t>::pnone());
   static inline const poption<uint64_t> test_bind =
       poption_bind<uint64_t, uint64_t>(
@@ -236,7 +236,7 @@ struct UniversePoly {
 
   template <typename T1> static uint64_t poly_length(const List<T1> &l) {
     if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
       return (poly_length<T1>(*a1) + 1);

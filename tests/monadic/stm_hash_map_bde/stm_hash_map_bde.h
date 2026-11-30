@@ -212,9 +212,8 @@ template <typename K, typename V> struct CHT {
       const auto &[k_, v] = d_a0;
       if (eqb(k, k_)) {
         return bsl::make_optional<T2>(v);
-      } else {
-        return CHT<int, int>::template assoc_lookup<T1, T2>(eqb, k, *d_a1);
       }
+      return CHT<int, int>::template assoc_lookup<T1, T2>(eqb, k, *d_a1);
     }
   }
 
@@ -231,12 +230,11 @@ template <typename K, typename V> struct CHT {
       const auto &[k_, v_] = d_a0;
       if (eqb(k, k_)) {
         return List<bsl::pair<T1, T2>>::cons(bsl::pair<T1, T2>(k, v), *d_a1);
-      } else {
-        return List<bsl::pair<T1, T2>>::cons(
-            bsl::pair<T1, T2>(k_, v_),
-            CHT<int, int>::template assoc_insert_or_replace<T1, T2>(eqb, k, v,
-                                                                    *d_a1));
       }
+      return List<bsl::pair<T1, T2>>::cons(
+          bsl::pair<T1, T2>(k_, v_),
+          CHT<int, int>::template assoc_insert_or_replace<T1, T2>(eqb, k, v,
+                                                                  *d_a1));
     }
   }
 
@@ -253,14 +251,13 @@ template <typename K, typename V> struct CHT {
       if (eqb(k, k_)) {
         return bsl::pair<bsl::optional<T2>, List<bsl::pair<T1, T2>>>(
             bsl::make_optional<T2>(v_), *d_a1);
-      } else {
-        bsl::pair<bsl::optional<T2>, List<bsl::pair<T1, T2>>> q =
-            CHT<int, int>::template assoc_remove<T1, T2>(eqb, k, *d_a1);
-        return bsl::pair<bsl::optional<T2>, List<bsl::pair<T1, T2>>>(
-            bsl::move(q.first),
-            List<bsl::pair<T1, T2>>::cons(bsl::pair<T1, T2>(k_, v_),
-                                          bsl::move(q.second)));
       }
+      bsl::pair<bsl::optional<T2>, List<bsl::pair<T1, T2>>> q =
+          CHT<int, int>::template assoc_remove<T1, T2>(eqb, k, *d_a1);
+      return bsl::pair<bsl::optional<T2>, List<bsl::pair<T1, T2>>>(
+          bsl::move(q.first),
+          List<bsl::pair<T1, T2>>::cons(bsl::pair<T1, T2>(k_, v_),
+                                        bsl::move(q.second)));
     }
   }
 
@@ -275,14 +272,13 @@ template <typename K, typename V> struct CHT {
     while (true) {
       if (_lc1_loop_n <= 0) {
         return buckets;
-      } else {
-        unsigned int n_ = _lc1_loop_n - 1;
-        buckets.push_back(stm::atomically([&] {
-          return stm::newTVar<List<bsl::pair<T1, T2>>>(
-              List<bsl::pair<T1, T2>>::nil());
-        }));
-        _lc1_loop_n = n_;
       }
+      unsigned int n_ = _lc1_loop_n - 1;
+      buckets.push_back(stm::atomically([&] {
+        return stm::newTVar<List<bsl::pair<T1, T2>>>(
+            List<bsl::pair<T1, T2>>::nil());
+      }));
+      _lc1_loop_n = n_;
     }
   }
 
@@ -300,9 +296,8 @@ template <typename K, typename V> struct CHT {
       bsl::vector<stm::TVar<List<bsl::pair<T1, T2>>>> v = {};
       v.push_back(fb);
       return CHT<T1, T2>{eqb, hash, bsl::move(v), INT64_C(1), bsl::move(fb)};
-    } else {
-      stm::TVar<List<bsl::pair<T1, T2>>> b = bs.at(INT64_C(0));
-      return CHT<T1, T2>{eqb, hash, bsl::move(bs), n, bsl::move(b)};
     }
+    stm::TVar<List<bsl::pair<T1, T2>>> b = bs.at(INT64_C(0));
+    return CHT<T1, T2>{eqb, hash, bsl::move(bs), n, bsl::move(b)};
   }
 };

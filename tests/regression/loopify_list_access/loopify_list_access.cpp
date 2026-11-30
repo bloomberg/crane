@@ -6,16 +6,15 @@ uint64_t LoopifyListAccess::nth(uint64_t n, const List<uint64_t> &l) {
   const List<uint64_t> *_loop_l = &l;
   while (true) {
     if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] =
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-      if (n == UINT64_C(0)) {
+      if (n == 0) {
         return a0;
-      } else {
-        _loop_l = crane_raw(a1);
-        n = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
       }
+      _loop_l = crane_raw(a1);
+      n = std::sub_sat(n, UINT64_C(1));
     }
   }
 }
@@ -26,7 +25,7 @@ uint64_t LoopifyListAccess::last(const List<uint64_t> &l) {
   const List<uint64_t> *_loop_l = &l;
   while (true) {
     if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] =
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
@@ -47,16 +46,15 @@ uint64_t LoopifyListAccess::index_of_aux(uint64_t x, const List<uint64_t> &l,
   const List<uint64_t> *_loop_l = &l;
   while (true) {
     if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] =
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
       if (x == a0) {
         return idx;
-      } else {
-        idx = idx + UINT64_C(1);
-        _loop_l = crane_raw(a1);
       }
+      idx = idx + 1;
+      _loop_l = crane_raw(a1);
     }
   }
 }
@@ -77,9 +75,8 @@ bool LoopifyListAccess::member(uint64_t x, const List<uint64_t> &l) {
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
       if (x == a0) {
         return true;
-      } else {
-        _loop_l = crane_raw(a1);
       }
+      _loop_l = crane_raw(a1);
     }
   }
 }
@@ -93,7 +90,7 @@ LoopifyListAccess::lookup(uint64_t key,
   while (true) {
     if (std::holds_alternative<
             typename List<std::pair<uint64_t, uint64_t>>::Nil>(_loop_l->v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] =
           std::get<typename List<std::pair<uint64_t, uint64_t>>::Cons>(
@@ -101,9 +98,8 @@ LoopifyListAccess::lookup(uint64_t key,
       const auto &[k, v] = a0;
       if (k == key) {
         return v;
-      } else {
-        _loop_l = crane_raw(a1);
       }
+      _loop_l = crane_raw(a1);
     }
   }
 }
@@ -137,10 +133,9 @@ LoopifyListAccess::lookup_all(uint64_t key,
         _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
         _loop_l = crane_raw(a1);
         continue;
-      } else {
-        _loop_l = crane_raw(a1);
-        continue;
       }
+      _loop_l = crane_raw(a1);
+      continue;
     }
   }
   return std::move(*_root);
@@ -166,7 +161,7 @@ uint64_t LoopifyListAccess::count(uint64_t x, const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         if (x == a0) {
@@ -177,7 +172,7 @@ uint64_t LoopifyListAccess::count(uint64_t x, const List<uint64_t> &l) {
     } else {
       auto _f = std::move(std::get<_after_count_in_true>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     }
   }
   return _result;
@@ -194,12 +189,11 @@ bool LoopifyListAccess::elem_at_eq(uint64_t idx, uint64_t val,
     } else {
       const auto &[a0, a1] =
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-      if (idx == UINT64_C(0)) {
+      if (idx == 0) {
         return a0 == val;
-      } else {
-        _loop_l = crane_raw(a1);
-        idx = (idx - UINT64_C(1) > idx ? 0 : idx - UINT64_C(1));
       }
+      _loop_l = crane_raw(a1);
+      idx = std::sub_sat(idx, UINT64_C(1));
     }
   }
 }
@@ -215,12 +209,11 @@ uint64_t LoopifyListAccess::nth_default(uint64_t n, uint64_t default0,
     } else {
       const auto &[a0, a1] =
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-      if (n == UINT64_C(0)) {
+      if (n == 0) {
         return a0;
-      } else {
-        _loop_l = crane_raw(a1);
-        n = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
       }
+      _loop_l = crane_raw(a1);
+      n = std::sub_sat(n, UINT64_C(1));
     }
   }
 }

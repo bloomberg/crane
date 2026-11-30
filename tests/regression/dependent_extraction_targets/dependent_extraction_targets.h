@@ -116,7 +116,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -223,10 +223,9 @@ struct DependentExtractionTargets {
   template <typename T1> static List<T1> rep(const T1 &z, uint64_t n) {
     if (n <= 0) {
       return List<T1>::nil();
-    } else {
-      uint64_t m = n - 1;
-      return List<T1>::cons(z, rep<T1>(z, m));
     }
+    uint64_t m = n - 1;
+    return List<T1>::cons(z, rep<T1>(z, m));
   }
 
   static inline const uint64_t result =

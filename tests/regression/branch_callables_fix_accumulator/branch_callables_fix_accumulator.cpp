@@ -43,11 +43,10 @@ uint64_t BranchCallablesFixAccumulator::pick(bool b) {
                 [](const crane::fn<uint64_t(uint64_t)> &) { return true; };
             return [=, cf = std::move(cf), cg = std::move(cg)](
                 const crane::fn<uint64_t(uint64_t)> &c) { return cf(cg(c)); };
-          } else {
-            return [](const crane::fn<uint64_t(uint64_t)> &) {
-              return List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil());
-            };
           }
+          return [](const crane::fn<uint64_t(uint64_t)> &) {
+            return List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil());
+          };
         }(),
         _pa0);
   };

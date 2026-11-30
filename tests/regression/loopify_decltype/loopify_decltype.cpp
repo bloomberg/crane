@@ -24,7 +24,7 @@ uint64_t LoopifyDecltype::count_true(const List<bool> &xs) {
       _stack.pop_back();
       const List<bool> &xs = *_f.xs;
       if (std::holds_alternative<typename List<bool>::Nil>(xs.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<bool>::Cons>(xs.v());
         _stack.emplace_back(_after_count_true_in_Cons{a0});
@@ -63,7 +63,7 @@ uint64_t LoopifyDecltype::sum_flagged(const List<LoopifyDecltype::item> &xs) {
       const List<LoopifyDecltype::item> &xs = *_f.xs;
       if (std::holds_alternative<typename List<LoopifyDecltype::item>::Nil>(
               xs.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename List<LoopifyDecltype::item>::Cons>(xs.v());

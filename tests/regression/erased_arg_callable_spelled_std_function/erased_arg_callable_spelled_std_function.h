@@ -174,12 +174,10 @@ bool forall_dec(const List<T1> &l,
           a1_value, [=, hD = std::move(hD)](const T1 &x) { return hD(x); });
       if (s0) {
         return true;
-      } else {
-        return false;
       }
-    } else {
       return false;
     }
+    return false;
   }
 }
 

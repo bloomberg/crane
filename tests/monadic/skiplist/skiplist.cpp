@@ -20,28 +20,28 @@ bool skiplist_test::stm_test_insert_lookup() {
   bool c1;
   if (v5.has_value()) {
     const uint64_t &n = *v5;
-    c1 = n == UINT64_C(50);
+    c1 = n == 50;
   } else {
     c1 = false;
   }
   bool c2;
   if (v3.has_value()) {
     const uint64_t &n = *v3;
-    c2 = n == UINT64_C(30);
+    c2 = n == 30;
   } else {
     c2 = false;
   }
   bool c3;
   if (v7.has_value()) {
     const uint64_t &n = *v7;
-    c3 = n == UINT64_C(70);
+    c3 = n == 70;
   } else {
     c3 = false;
   }
   bool c4;
   if (v1.has_value()) {
     const uint64_t &n = *v1;
-    c4 = n == UINT64_C(10);
+    c4 = n == 10;
   } else {
     c4 = false;
   }
@@ -76,14 +76,14 @@ bool skiplist_test::stm_test_delete() {
   bool c2;
   if (v3.has_value()) {
     const uint64_t &n = *v3;
-    c2 = n == UINT64_C(30);
+    c2 = n == 30;
   } else {
     c2 = false;
   }
   bool c3;
   if (v7.has_value()) {
     const uint64_t &n = *v7;
-    c3 = n == UINT64_C(70);
+    c3 = n == 70;
   } else {
     c3 = false;
   }
@@ -119,7 +119,7 @@ bool skiplist_test::stm_test_minimum() {
     if (minOpt.has_value()) {
       const std::pair<uint64_t, uint64_t> &p = *minOpt;
       const auto &[k, v] = p;
-      return ((k == UINT64_C(3)) && (v == UINT64_C(30)));
+      return ((k == 3) && (v == 30));
     } else {
       return false;
     }
@@ -136,9 +136,9 @@ bool skiplist_test::stm_test_length_isEmpty() {
   sl.insert(nat_lt, nat_eq, UINT64_C(3), UINT64_C(30), UINT64_C(0));
   bool empty2 = sl.isEmpty();
   uint64_t len2 = sl.length();
-  bool c2 = len1 == UINT64_C(0);
+  bool c2 = len1 == 0;
   bool c3 = !(empty2);
-  bool c4 = len2 == UINT64_C(2);
+  bool c4 = len2 == 2;
   return (empty1 && (c2 && (c3 && c4)));
 }
 
@@ -156,14 +156,14 @@ bool skiplist_test::stm_test_front_back() {
   bool c1;
   if (frontOpt.has_value()) {
     const std::shared_ptr<SkipNode<uint64_t, uint64_t>> &p = *frontOpt;
-    c1 = SkipList<int, int>::template key<uint64_t, uint64_t>(p) == UINT64_C(3);
+    c1 = SkipList<int, int>::template key<uint64_t, uint64_t>(p) == 3;
   } else {
     c1 = false;
   }
   bool c2;
   if (backOpt.has_value()) {
     const std::shared_ptr<SkipNode<uint64_t, uint64_t>> &p = *backOpt;
-    c2 = SkipList<int, int>::template key<uint64_t, uint64_t>(p) == UINT64_C(7);
+    c2 = SkipList<int, int>::template key<uint64_t, uint64_t>(p) == 7;
   } else {
     c2 = false;
   }
@@ -184,7 +184,7 @@ bool skiplist_test::stm_test_popFront() {
   if (pop1.has_value()) {
     const std::pair<uint64_t, uint64_t> &p = *pop1;
     const auto &[k, v] = p;
-    c1 = ((k == UINT64_C(3)) && (v == UINT64_C(30)));
+    c1 = ((k == 3) && (v == 30));
   } else {
     c1 = false;
   }
@@ -192,11 +192,11 @@ bool skiplist_test::stm_test_popFront() {
   if (pop2.has_value()) {
     const std::pair<uint64_t, uint64_t> &p = *pop2;
     const auto &[k, v] = p;
-    c2 = ((k == UINT64_C(5)) && (v == UINT64_C(50)));
+    c2 = ((k == 5) && (v == 50));
   } else {
     c2 = false;
   }
-  bool c3 = len == UINT64_C(1);
+  bool c3 = len == 1;
   return (c1 && (c2 && c3));
 }
 
@@ -215,11 +215,11 @@ bool skiplist_test::stm_test_addUnique() {
   bool c4;
   if (v5.has_value()) {
     const uint64_t &n = *v5;
-    c4 = n == UINT64_C(50);
+    c4 = n == 50;
   } else {
     c4 = false;
   }
-  bool c5 = len == UINT64_C(2);
+  bool c5 = len == 2;
   return (r1 && (c2 && (r3 && (c4 && c5))));
 }
 
@@ -237,7 +237,7 @@ bool skiplist_test::stm_test_find() {
   if (pairOpt.has_value()) {
     const std::shared_ptr<SkipNode<uint64_t, uint64_t>> &p = *pairOpt;
     uint64_t k = SkipList<int, int>::template key<uint64_t, uint64_t>(p);
-    c1 = k == UINT64_C(5);
+    c1 = k == 5;
   } else {
     c1 = false;
   }
@@ -268,15 +268,14 @@ bool skiplist_test::stm_test_navigation() {
       const std::shared_ptr<SkipNode<uint64_t, uint64_t>> &second = *nextOpt;
       std::optional<std::shared_ptr<SkipNode<uint64_t, uint64_t>>> prevOpt =
           sl.previous(nat_eq, second);
-      bool c1 = SkipList<int, int>::template key<uint64_t, uint64_t>(first) ==
-                UINT64_C(1);
-      bool c2 = SkipList<int, int>::template key<uint64_t, uint64_t>(second) ==
-                UINT64_C(3);
+      bool c1 =
+          SkipList<int, int>::template key<uint64_t, uint64_t>(first) == 1;
+      bool c2 =
+          SkipList<int, int>::template key<uint64_t, uint64_t>(second) == 3;
       bool c3;
       if (prevOpt.has_value()) {
         const std::shared_ptr<SkipNode<uint64_t, uint64_t>> &p = *prevOpt;
-        c3 = SkipList<int, int>::template key<uint64_t, uint64_t>(p) ==
-             UINT64_C(1);
+        c3 = SkipList<int, int>::template key<uint64_t, uint64_t>(p) == 1;
       } else {
         c3 = false;
       }
@@ -305,21 +304,21 @@ bool skiplist_test::stm_test_bounds() {
   bool c1;
   if (lb3.has_value()) {
     const std::shared_ptr<SkipNode<uint64_t, uint64_t>> &p = *lb3;
-    c1 = SkipList<int, int>::template key<uint64_t, uint64_t>(p) == UINT64_C(4);
+    c1 = SkipList<int, int>::template key<uint64_t, uint64_t>(p) == 4;
   } else {
     c1 = false;
   }
   bool c2;
   if (lb4.has_value()) {
     const std::shared_ptr<SkipNode<uint64_t, uint64_t>> &p = *lb4;
-    c2 = SkipList<int, int>::template key<uint64_t, uint64_t>(p) == UINT64_C(4);
+    c2 = SkipList<int, int>::template key<uint64_t, uint64_t>(p) == 4;
   } else {
     c2 = false;
   }
   bool c3;
   if (ub4.has_value()) {
     const std::shared_ptr<SkipNode<uint64_t, uint64_t>> &p = *ub4;
-    c3 = SkipList<int, int>::template key<uint64_t, uint64_t>(p) == UINT64_C(6);
+    c3 = SkipList<int, int>::template key<uint64_t, uint64_t>(p) == 6;
   } else {
     c3 = false;
   }
@@ -336,8 +335,8 @@ bool skiplist_test::stm_test_removeAll() {
   uint64_t count = sl.removeAll();
   bool empty = sl.isEmpty();
   uint64_t len = sl.length();
-  bool c1 = count == UINT64_C(3);
-  bool c3 = len == UINT64_C(0);
+  bool c1 = count == 3;
+  bool c3 = len == 0;
   return (c1 && (empty && c3));
 }
 
@@ -365,8 +364,7 @@ bool skiplist_test::stm_test_bde_api() {
   bool c8;
   if (frontItem.has_value()) {
     const std::shared_ptr<SkipNode<uint64_t, uint64_t>> &p0 = *frontItem;
-    c8 =
-        SkipList<int, int>::template key<uint64_t, uint64_t>(p0) == UINT64_C(3);
+    c8 = SkipList<int, int>::template key<uint64_t, uint64_t>(p0) == 3;
   } else {
     c8 = false;
   }
@@ -375,8 +373,7 @@ bool skiplist_test::stm_test_bde_api() {
   bool c10;
   if (backItem.has_value()) {
     const std::shared_ptr<SkipNode<uint64_t, uint64_t>> &p0 = *backItem;
-    c10 =
-        SkipList<int, int>::template key<uint64_t, uint64_t>(p0) == UINT64_C(7);
+    c10 = SkipList<int, int>::template key<uint64_t, uint64_t>(p0) == 7;
   } else {
     c10 = false;
   }

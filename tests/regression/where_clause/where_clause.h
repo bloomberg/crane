@@ -152,7 +152,7 @@ struct WhereClause {
           const Expr *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename Expr::Num>(_sv.v())) {
-            _result = UINT64_C(1);
+            _result = 1;
           } else if (std::holds_alternative<typename Expr::Plus>(_sv.v())) {
             const auto &[a0, a1] = std::get<typename Expr::Plus>(_sv.v());
             _stack.emplace_back(_after_expr_size_in_Plus{crane_raw(a1)});

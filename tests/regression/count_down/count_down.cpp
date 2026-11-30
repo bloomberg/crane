@@ -7,11 +7,10 @@ void CountDown::count_down(uint64_t n) {
   while (true) {
     if (n <= 0) {
       return;
-    } else {
-      uint64_t n_ = n - 1;
-      std::cout << std::string("tick") << '\n';
-      n = n_;
     }
+    uint64_t n_ = n - 1;
+    std::cout << std::string("tick") << '\n';
+    n = n_;
   }
 }
 
@@ -22,13 +21,12 @@ void CountDown::two_prints(uint64_t n) {
   while (true) {
     if (n <= 0) {
       return;
-    } else {
-      uint64_t n_ = n - 1;
-      std::cout <<
-      (std::string("step ") + std::to_string(n)).substr(0, 16777211) << '\n';
-      std::cout << std::string("---") << '\n';
-      n = n_;
     }
+    uint64_t n_ = n - 1;
+    std::cout <<
+    (std::string("step ") + std::to_string(n)).substr(0, 16777211) << '\n';
+    std::cout << std::string("---") << '\n';
+    n = n_;
   }
 }
 
@@ -39,13 +37,12 @@ void CountDown::echo_loop(uint64_t n) {
   while (true) {
     if (n <= 0) {
       return;
-    } else {
-      uint64_t n_ = n - 1;
-      std::string line;
-      std::getline(std::cin, line);
-      std::cout << (std::string("echo: ") + line).substr(0, 16777211) << '\n';
-      n = n_;
     }
+    uint64_t n_ = n - 1;
+    std::string line;
+    std::getline(std::cin, line);
+    std::cout << (std::string("echo: ") + line).substr(0, 16777211) << '\n';
+    n = n_;
   }
 }
 
@@ -57,13 +54,11 @@ void CountDown::announce(uint64_t n) {
     if (n <= 0) {
       std::cout << std::string("done") << '\n';
       return;
-    } else {
-      uint64_t n_ = n - 1;
-      std::cout <<
-      (std::string("counting ") + std::to_string(n)).substr(0, 16777211) <<
-      '\n';
-      n = n_;
     }
+    uint64_t n_ = n - 1;
+    std::cout <<
+    (std::string("counting ") + std::to_string(n)).substr(0, 16777211) << '\n';
+    n = n_;
   }
 }
 
@@ -74,11 +69,10 @@ void CountDown::repeat_msg(uint64_t n, const std::string &msg) {
   while (true) {
     if (n <= 0) {
       return;
-    } else {
-      uint64_t n_ = n - 1;
-      std::cout << msg << '\n';
-      n = n_;
     }
+    uint64_t n_ = n - 1;
+    std::cout << msg << '\n';
+    n = n_;
   }
 }
 
@@ -110,9 +104,8 @@ void CountDown::co_count_down() {
     std::getline(std::cin, line);
     if (string_eq(std::string_view{line}, std::string_view("stop"))) {
       return;
-    } else {
-      std::cout << std::string("tick") << '\n';
     }
+    std::cout << std::string("tick") << '\n';
   }
 }
 
@@ -124,10 +117,9 @@ void CountDown::co_two_prints() {
     std::getline(std::cin, line);
     if (string_eq(std::string_view{line}, std::string_view("stop"))) {
       return;
-    } else {
-      std::cout << (std::string("got: ") + line).substr(0, 16777211) << '\n';
-      std::cout << std::string("---") << '\n';
     }
+    std::cout << (std::string("got: ") + line).substr(0, 16777211) << '\n';
+    std::cout << std::string("---") << '\n';
   }
 }
 
@@ -139,9 +131,8 @@ void CountDown::co_echo_loop() {
     std::getline(std::cin, line);
     if (string_eq(std::string_view{line}, std::string_view("quit"))) {
       return;
-    } else {
-      std::cout << (std::string("echo: ") + line).substr(0, 16777211) << '\n';
     }
+    std::cout << (std::string("echo: ") + line).substr(0, 16777211) << '\n';
   }
 }
 
@@ -154,12 +145,10 @@ void CountDown::co_announce(uint64_t round) {
     if (string_eq(std::string_view{line}, std::string_view("stop"))) {
       std::cout << std::string("done") << '\n';
       return;
-    } else {
-      std::cout <<
-      (std::string("round ") + std::to_string(round)).substr(0, 16777211) <<
-      '\n';
-      round = (round + 1);
     }
+    std::cout <<
+    (std::string("round ") + std::to_string(round)).substr(0, 16777211) << '\n';
+    round = (round + 1);
   }
 }
 
@@ -171,8 +160,7 @@ void CountDown::co_repeat(const std::string &msg) {
     std::getline(std::cin, line);
     if (string_eq(std::string_view{line}, std::string_view("stop"))) {
       return;
-    } else {
-      std::cout << msg << '\n';
     }
+    std::cout << msg << '\n';
   }
 }

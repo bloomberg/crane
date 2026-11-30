@@ -80,7 +80,7 @@ struct FactoryNameCollision {
 
     uint64_t nil0() const {
       if (std::holds_alternative<typename lst::Nil>(this->v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[a0, _] = std::get<typename lst::Cons>(this->v());
         return a0;
@@ -175,7 +175,7 @@ struct FactoryNameCollision {
         return a0;
       } else {
         const auto &[a0] = std::get<typename cased::MK0>(this->v());
-        return a0 + UINT64_C(1);
+        return a0 + 1;
       }
     }
 

@@ -3,19 +3,19 @@
 uint64_t MacroNamedConstructor::code(MacroNamedConstructor::Num n) {
   switch (n) {
   case Num::NAN_: {
-    return UINT64_C(1);
+    return 1;
   }
   case Num::INFINITY_: {
-    return UINT64_C(2);
+    return 2;
   }
   case Num::EOF_: {
-    return UINT64_C(3);
+    return 3;
   }
   case Num::NULL_: {
-    return UINT64_C(4);
+    return 4;
   }
   case Num::ERRNO: {
-    return UINT64_C(5);
+    return 5;
   }
   default:
     std::unreachable();

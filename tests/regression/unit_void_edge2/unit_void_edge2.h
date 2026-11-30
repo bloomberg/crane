@@ -27,7 +27,7 @@ struct UnitVoidEdge2 {
   static uint64_t mono_bind_match();
   static uint64_t mono_bind_opaque();
   static void count_down_unit(uint64_t n);
-  static constexpr uint64_t call_fixpoint = UINT64_C(7);
+  static constexpr uint64_t call_fixpoint = 7;
   static inline const uint64_t fixpoint_result_used = []() {
     count_down_unit(UINT64_C(50));
     return take_unit();

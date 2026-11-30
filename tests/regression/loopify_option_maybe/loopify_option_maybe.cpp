@@ -10,11 +10,10 @@ std::optional<uint64_t> LoopifyOptionMaybe::find_even(const List<uint64_t> &l) {
     } else {
       const auto &[a0, a1] =
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-      if ((UINT64_C(2) ? a0 % UINT64_C(2) : a0) == UINT64_C(0)) {
+      if (a0 % 2 == 0) {
         return std::make_optional<uint64_t>(a0);
-      } else {
-        _loop_l = crane_raw(a1);
       }
+      _loop_l = crane_raw(a1);
     }
   }
 }
@@ -32,9 +31,8 @@ LoopifyOptionMaybe::find_greater(uint64_t threshold, const List<uint64_t> &l) {
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
       if (threshold < a0) {
         return std::make_optional<uint64_t>(a0);
-      } else {
-        _loop_l = crane_raw(a1);
       }
+      _loop_l = crane_raw(a1);
     }
   }
 }
@@ -56,9 +54,8 @@ LoopifyOptionMaybe::lookup(uint64_t key,
       const auto &[k, v] = a0;
       if (key == k) {
         return std::make_optional<uint64_t>(v);
-      } else {
-        _loop_l = crane_raw(a1);
       }
+      _loop_l = crane_raw(a1);
     }
   }
 }
@@ -92,10 +89,9 @@ LoopifyOptionMaybe::lookup_all(uint64_t key,
         _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
         _loop_l = crane_raw(a1);
         continue;
-      } else {
-        _loop_l = crane_raw(a1);
-        continue;
       }
+      _loop_l = crane_raw(a1);
+      continue;
     }
   }
   return std::move(*_root);
@@ -167,12 +163,11 @@ LoopifyOptionMaybe::find_index_even_aux(const List<uint64_t> &l, uint64_t idx) {
     } else {
       const auto &[a0, a1] =
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-      if ((UINT64_C(2) ? a0 % UINT64_C(2) : a0) == UINT64_C(0)) {
+      if (a0 % 2 == 0) {
         return std::make_optional<uint64_t>(idx);
-      } else {
-        idx = idx + UINT64_C(1);
-        _loop_l = crane_raw(a1);
       }
+      idx = idx + 1;
+      _loop_l = crane_raw(a1);
     }
   }
 }

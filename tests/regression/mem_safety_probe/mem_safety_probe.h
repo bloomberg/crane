@@ -530,7 +530,7 @@ struct MemSafetyProbe {
     tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
                         UINT64_C(20),
                         tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
-    tree t2 = t.map_tree([](uint64_t n) { return n + UINT64_C(1); });
+    tree t2 = t.map_tree([](uint64_t n) { return n + 1; });
     return t2.sum_values(UINT64_C(0));
   }();
   /// ---- TEST 10: Partial application stored in Box via match ----

@@ -116,7 +116,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -148,14 +148,9 @@ struct LocalLiftedMutualClosureBack {
                               const uint64_t k) {
     if (n0 <= 0) {
       return h(y);
-    } else {
-      uint64_t m = n0 - 1;
-      return run_crane_g<T1>(
-          [=](const T1 &b) { return h(b) + UINT64_C(1); },
-          y,
-          m,
-          k);
     }
+    uint64_t m = n0 - 1;
+    return run_crane_g<T1>([=](const T1 &b) { return h(b) + 1; }, y, m, k);
   }
 
   template <typename T1>
@@ -163,10 +158,9 @@ struct LocalLiftedMutualClosureBack {
                               const uint64_t n0, const uint64_t k) {
     if (n0 <= 0) {
       return h(x) + k;
-    } else {
-      uint64_t m = n0 - 1;
-      return run_crane_f<T1>(h, x, m, k);
     }
+    uint64_t m = n0 - 1;
+    return run_crane_f<T1>(h, x, m, k);
   }
 
   static uint64_t run(uint64_t k, uint64_t n);

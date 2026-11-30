@@ -63,18 +63,16 @@ List<uint64_t> LoopifyListGenerators::range(uint64_t start, uint64_t count) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t count_ = count - 1;
-      auto _cell = typename List<uint64_t>::Cons(start, nullptr);
-      List<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-      count = count_;
-      start = start + UINT64_C(1);
-      continue;
     }
+    uint64_t count_ = count - 1;
+    auto _cell = typename List<uint64_t>::Cons(start, nullptr);
+    List<uint64_t> &_node = (
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell)));
+    _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+    count = count_;
+    start = start + 1;
+    continue;
   }
   return std::move(*_root);
 }
@@ -90,17 +88,15 @@ List<uint64_t> LoopifyListGenerators::replicate_elem(uint64_t n, uint64_t x) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t n_ = n - 1;
-      auto _cell = typename List<uint64_t>::Cons(x, nullptr);
-      List<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-      n = n_;
-      continue;
     }
+    uint64_t n_ = n - 1;
+    auto _cell = typename List<uint64_t>::Cons(x, nullptr);
+    List<uint64_t> &_node = (
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell)));
+    _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+    n = n_;
+    continue;
   }
   return std::move(*_root);
 }
@@ -175,7 +171,7 @@ LoopifyListGenerators::enumerate_aux(uint64_t idx, const List<uint64_t> &l) {
               _node.v_mut())
               .l;
       _loop_l = crane_raw(a1);
-      idx = idx + UINT64_C(1);
+      idx = idx + 1;
       continue;
     }
   }

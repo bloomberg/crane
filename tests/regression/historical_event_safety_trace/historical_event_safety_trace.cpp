@@ -20,9 +20,8 @@ uint64_t HistoricalEventSafetyTraceCase::event_to_inflow(
         event.v());
     if (t == a0.ir_timestep) {
       return a0.ir_inflow_cm;
-    } else {
-      return event_to_inflow(*a1, default_inflow, t);
     }
+    return event_to_inflow(*a1, default_inflow, t);
   }
 }
 
@@ -58,38 +57,38 @@ uint64_t HistoricalEventSafetyTraceCase::stage_from_table(
     uint64_t tail = stage_from_table(*a1, base_stage, out);
     if (out <= q) {
       return s;
-    } else {
-      return std::max(s, tail);
     }
+    return std::max(s, tail);
   }
 }
 
 uint64_t HistoricalEventSafetyTraceCase::hist_witness_stage(uint64_t out) {
-  return (UINT64_C(2) ? out / UINT64_C(2) : 0);
+  return out / 2;
 }
 
 uint64_t HistoricalEventSafetyTraceCase::hist_witness_ctrl(
     const HistoricalEventSafetyTraceCase::State &s, uint64_t) {
   if (UINT64_C(90) <= s.reservoir_level_cm) {
-    return UINT64_C(100);
-  } else {
-    return UINT64_C(50);
+    return 100;
   }
+  return 50;
 }
 
 uint64_t HistoricalEventSafetyTraceCase::hoover_controller(
     const HistoricalEventSafetyTraceCase::State &s, uint64_t) {
   if (UINT64_C(2000) <= s.reservoir_level_cm) {
-    return UINT64_C(100);
-  } else if (UINT64_C(1900) <= s.reservoir_level_cm) {
-    return UINT64_C(75);
-  } else if (UINT64_C(1800) <= s.reservoir_level_cm) {
-    return UINT64_C(50);
-  } else if (UINT64_C(1700) <= s.reservoir_level_cm) {
-    return UINT64_C(25);
-  } else {
-    return UINT64_C(0);
+    return 100;
   }
+  if (UINT64_C(1900) <= s.reservoir_level_cm) {
+    return 75;
+  }
+  if (UINT64_C(1800) <= s.reservoir_level_cm) {
+    return 50;
+  }
+  if (UINT64_C(1700) <= s.reservoir_level_cm) {
+    return 25;
+  }
+  return 0;
 }
 
 uint64_t

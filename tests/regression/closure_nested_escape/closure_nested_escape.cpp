@@ -25,7 +25,7 @@ ClosureNestedEscape::make_pair_fix(uint64_t n) {
   };
   auto mul_impl = [=](auto &_self_mul, uint64_t x) -> uint64_t {
     if (x <= 0) {
-      return UINT64_C(0);
+      return 0;
     } else {
       uint64_t x_ = x - 1;
       return n + _self_mul(_self_mul, x_);

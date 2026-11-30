@@ -267,9 +267,8 @@ struct AstLike {
         const auto &[n0] = std::get<typename AstLike::Raw_id::Name>(this->v());
         if (AstLike::eq(n0, n0)) {
           return n0;
-        } else {
-          return Nat::o();
         }
+        return Nat::o();
       } else {
         const auto &[n0] = std::get<typename AstLike::Raw_id::Anon>(this->v());
         return n0;
@@ -329,8 +328,7 @@ std::optional<T2> Lookup::assoc(const T1 &k, const List<std::pair<T1, T2>> &l) {
     const auto &[k_, v] = a0;
     if (_tcI0::dec(k, k_)) {
       return std::make_optional<T2>(v);
-    } else {
-      return Lookup::template assoc<_tcI0, T1, T2>(k, *a1);
     }
+    return Lookup::template assoc<_tcI0, T1, T2>(k, *a1);
   }
 }

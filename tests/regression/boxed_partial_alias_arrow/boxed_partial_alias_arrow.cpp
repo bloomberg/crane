@@ -4,10 +4,9 @@ BoxedPartialAliasArrow::fn_of<BoxedPartialAliasArrow::idx>
 BoxedPartialAliasArrow::pick(bool b) {
   return [=](uint64_t k) -> BoxedPartialAliasArrow::idx {
     if (b) {
-      return k + UINT64_C(1);
-    } else {
-      return k == UINT64_C(0);
+      return k + 1;
     }
+    return k == 0;
   };
 }
 

@@ -11,9 +11,8 @@ AliasArrowBranchLambda::g(bool b, const List<uint64_t> &x0_) {
       [&]() -> crane::fn<AliasArrowBranchLambda::st<uint64_t>(List<uint64_t>)> {
         if (b) {
           return [](List<uint64_t>) { return sret<uint64_t>(UINT64_C(6)); };
-        } else {
-          uint64_t k = UINT64_C(4);
-          return [=](List<uint64_t>) { return sret<uint64_t>(k); };
         }
+        uint64_t k = 4;
+        return [=](List<uint64_t>) { return sret<uint64_t>(k); };
       }())(x0_);
 }

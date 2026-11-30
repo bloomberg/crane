@@ -29,13 +29,13 @@ uint64_t FrameBoxPointerScope::z4(const List<Sum<bool, uint64_t>> &l,
       const List<Sum<bool, uint64_t>> &l = _f.l;
       if (crane::holds_alternative<typename List<Sum<bool, uint64_t>>::Nil>(
               l.v())) {
-        _result = UINT64_C(5);
+        _result = 5;
       } else {
         const auto &[_, a1] =
             crane::get<typename List<Sum<bool, uint64_t>>::Cons>(l.v());
         if (crane::holds_alternative<
                 typename List<std::pair<uint64_t, bool>>::Nil>(m.v())) {
-          _result = UINT64_C(6);
+          _result = 6;
         } else {
           const auto &[_, a10] =
               crane::get<typename List<std::pair<uint64_t, bool>>::Cons>(m.v());

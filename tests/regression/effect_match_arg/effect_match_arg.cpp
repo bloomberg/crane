@@ -7,9 +7,8 @@ void EffectMatchArg::set_bool_value(bool flag, const std::string &key) {
       [&]() -> std::string {
         if (flag) {
           return "yes";
-        } else {
-          return "no";
         }
+        return "no";
       }().c_str(),
       1);
 }
@@ -20,9 +19,8 @@ void EffectMatchArg::set_bool_key(bool flag, const std::string &value) {
       [&]() -> std::string {
         if (flag) {
           return "KEY_A";
-        } else {
-          return "KEY_B";
         }
+        return "KEY_B";
       }().c_str(),
       value.c_str(),
       1);
@@ -49,9 +47,8 @@ void EffectMatchArg::print_conditional(bool flag) {
   std::cout << [&]() -> std::string {
     if (flag) {
       return "TRUE";
-    } else {
-      return "FALSE";
     }
+    return "FALSE";
   }() << '\n';
 }
 
@@ -61,9 +58,8 @@ std::optional<std::string> EffectMatchArg::get_conditional(bool flag) {
     auto *v = std::getenv([&]() -> std::string {
       if (flag) {
         return "KEY_A";
-      } else {
-        return "KEY_B";
       }
+      return "KEY_B";
     }().c_str());
     return v ? std::optional<std::string>(v) : std::optional<std::string>();
   }();

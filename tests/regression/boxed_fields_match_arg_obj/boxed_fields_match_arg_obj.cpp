@@ -19,16 +19,14 @@ uint64_t BoxedFieldsMatchArgObj::count(uint64_t n) {
             }
           }
         };
-    return go(List<std::string>::cons("a", List<std::string>::nil()),
-              [&]() -> List<std::optional<uint64_t>> {
-                if (n <= 0) {
-                  return List<std::optional<uint64_t>>::nil();
-                } else {
-                  uint64_t _x = n - 1;
-                  return List<std::optional<uint64_t>>::cons(
-                      std::optional<uint64_t>(),
-                      List<std::optional<uint64_t>>::nil());
-                }
-              }());
+    return go(
+        List<std::string>::cons("a", List<std::string>::nil()),
+        [&]() -> List<std::optional<uint64_t>> {
+          if (n <= 0) {
+            return List<std::optional<uint64_t>>::nil();
+          }
+          return List<std::optional<uint64_t>>::cons(
+              std::optional<uint64_t>(), List<std::optional<uint64_t>>::nil());
+        }());
   }().length();
 }

@@ -29,7 +29,7 @@ uint64_t MemSafetyProbe21::tree_sum(const MemSafetyProbe21::tree &t) {
       _stack.pop_back();
       const MemSafetyProbe21::tree &t = *_f.t;
       if (std::holds_alternative<typename MemSafetyProbe21::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename MemSafetyProbe21::tree::Node>(t.v());
@@ -64,12 +64,10 @@ uint64_t MemSafetyProbe21::grow_and_sum(const MemSafetyProbe21::tree &t,
   while (true) {
     if (n <= 0) {
       return tree_sum(_loop_t);
-    } else {
-      uint64_t n_ = n - 1;
-      uint64_t _next_n = n_;
-      _loop_t = tree::node(std::move(_loop_t), n, tree::leaf());
-      n = _next_n;
     }
+    uint64_t n_ = n - 1;
+    _loop_t = tree::node(std::move(_loop_t), n, tree::leaf());
+    n = n_;
   }
 }
 
@@ -182,13 +180,11 @@ uint64_t MemSafetyProbe21::embed_grow(const MemSafetyProbe21::tree &t,
   while (true) {
     if (n <= 0) {
       return tree_sum(_loop_t);
-    } else {
-      uint64_t n_ = n - 1;
-      uint64_t _next_n = n_;
-      _loop_t = tree::node(tree::node(_loop_t, n, tree::leaf()), UINT64_C(0),
-                           tree::node(tree::leaf(), n, _loop_t));
-      n = _next_n;
     }
+    uint64_t n_ = n - 1;
+    _loop_t = tree::node(tree::node(_loop_t, n, tree::leaf()), UINT64_C(0),
+                         tree::node(tree::leaf(), n, _loop_t));
+    n = n_;
   }
 }
 
@@ -201,12 +197,10 @@ MemSafetyProbe21::tree MemSafetyProbe21::accum_tree(MemSafetyProbe21::tree acc,
   while (true) {
     if (n <= 0) {
       return _loop_acc;
-    } else {
-      uint64_t n_ = n - 1;
-      uint64_t _next_n = n_;
-      _loop_acc = tree::node(std::move(_loop_acc), n, tree::leaf());
-      n = _next_n;
     }
+    uint64_t n_ = n - 1;
+    _loop_acc = tree::node(std::move(_loop_acc), n, tree::leaf());
+    n = n_;
   }
 }
 
@@ -247,15 +241,13 @@ uint64_t MemSafetyProbe21::weave(const MemSafetyProbe21::tree &t1,
   while (true) {
     if (n <= 0) {
       return tree_sum(_loop_t1) + tree_sum(_loop_t2);
-    } else {
-      uint64_t n_ = n - 1;
-      uint64_t _next_n = n_;
-      MemSafetyProbe21::tree _next_t2 = tree::node(_loop_t1, n, tree::leaf());
-      MemSafetyProbe21::tree _next_t1 = tree::node(_loop_t2, n, tree::leaf());
-      n = _next_n;
-      _loop_t2 = std::move(_next_t2);
-      _loop_t1 = std::move(_next_t1);
     }
+    uint64_t n_ = n - 1;
+    MemSafetyProbe21::tree _next_t2 = tree::node(_loop_t1, n, tree::leaf());
+    MemSafetyProbe21::tree _next_t1 = tree::node(_loop_t2, n, tree::leaf());
+    n = n_;
+    _loop_t2 = std::move(_next_t2);
+    _loop_t1 = std::move(_next_t1);
   }
 }
 

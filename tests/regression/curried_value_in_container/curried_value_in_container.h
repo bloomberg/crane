@@ -134,7 +134,7 @@ struct CurriedValueInContainer {
       List<crane::fn<uint64_t(uint64_t, uint64_t)>>::cons(
           constK<uint64_t, uint64_t>,
           List<crane::fn<uint64_t(uint64_t, uint64_t)>>::cons(
-              [](uint64_t a, uint64_t) { return a * UINT64_C(2); },
+              [](uint64_t a, uint64_t) { return a * 2; },
               List<crane::fn<uint64_t(uint64_t, uint64_t)>>::nil()));
   static inline const uint64_t total =
       use + stored.template fold_left<uint64_t>(

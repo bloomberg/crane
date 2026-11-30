@@ -19,7 +19,7 @@ uint64_t MoveReadOutsideRegion::if_in_let(List<uint64_t> l, bool b) {
     List<uint64_t> z = grow(s);
     x = z.length() + z.length();
   } else {
-    x = UINT64_C(0);
+    x = 0;
   }
   return x + s.length();
 }

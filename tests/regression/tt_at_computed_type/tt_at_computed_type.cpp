@@ -9,17 +9,15 @@
 List<crane::obj> TtAtComputedType::nats(uint64_t n) {
   if (n <= 0) {
     return List<crane::obj>::nil();
-  } else {
-    uint64_t m = n - 1;
-    return List<crane::obj>::cons(crane::obj(), nats(m));
   }
+  uint64_t m = n - 1;
+  return List<crane::obj>::cons(crane::obj(), nats(m));
 }
 
 TtAtComputedType::tuple TtAtComputedType::ones(uint64_t n) {
   if (n <= 0) {
     return std::monostate{};
-  } else {
-    uint64_t m = n - 1;
-    return std::make_pair(crane::obj(UINT64_C(1)), crane::obj(ones(m)));
   }
+  uint64_t m = n - 1;
+  return std::make_pair(crane::obj(UINT64_C(1)), crane::obj(ones(m)));
 }

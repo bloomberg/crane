@@ -118,7 +118,7 @@ struct ListErasureCtorTypename {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(21));
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
 };

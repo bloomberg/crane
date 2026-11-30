@@ -217,9 +217,8 @@ template <SYM Ty> struct DefsFn {
         const auto &[a00] = std::get<typename symbol::T>(s2.v());
         if (Ty::t_eq_dec(a0, a00)) {
           return true;
-        } else {
-          return false;
         }
+        return false;
       } else {
         return false;
       }
@@ -231,9 +230,8 @@ template <SYM Ty> struct DefsFn {
         const auto &[a00] = std::get<typename symbol::NT>(s2.v());
         if (Ty::nt_eq_dec(a0, a00)) {
           return true;
-        } else {
-          return false;
         }
+        return false;
       }
     }
   }

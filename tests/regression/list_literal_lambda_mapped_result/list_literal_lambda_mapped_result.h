@@ -119,7 +119,7 @@ struct ListLiteralLambdaMappedResult {
       const uint64_t &x = *_cs;
       return x;
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
   static inline const List<crane::fn<std::pair<uint64_t, uint64_t>(uint64_t)>> gs =

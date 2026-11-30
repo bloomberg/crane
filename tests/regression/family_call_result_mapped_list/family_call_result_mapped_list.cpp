@@ -31,11 +31,10 @@ FamilyCallResultMappedList::den FamilyCallResultMappedList::mk(uint64_t n) {
 std::deque<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
   if (len <= 0) {
     return std::deque<uint64_t>{};
-  } else {
-    uint64_t len0 = len - 1;
-    return [](auto _a0, auto _a1) {
-      _a1.push_front(_a0);
-      return _a1;
-    }(start, ListDef::seq((start + 1), len0));
   }
+  uint64_t len0 = len - 1;
+  return [](auto _a0, auto _a1) {
+    _a1.push_front(_a0);
+    return _a1;
+  }(start, ListDef::seq((start + 1), len0));
 }

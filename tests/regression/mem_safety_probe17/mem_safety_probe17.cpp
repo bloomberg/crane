@@ -24,7 +24,7 @@ MemSafetyProbe17::sum_list(const MemSafetyProbe17::mylist<uint64_t> &l) {
       const MemSafetyProbe17::mylist<uint64_t> &l = *_f.l;
       if (std::holds_alternative<
               typename MemSafetyProbe17::mylist<uint64_t>::Mynil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<
             typename MemSafetyProbe17::mylist<uint64_t>::Mycons>(l.v());

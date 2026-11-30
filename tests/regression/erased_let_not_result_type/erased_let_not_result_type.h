@@ -98,12 +98,10 @@ struct ErasedLetNotResultType {
         auto v = S::cast(x_, x, std::move(v_));
         if (un) {
           return result::unique(std::move(v));
-        } else {
-          return result::ambig(std::move(v));
         }
-      } else {
-        return result::reject(UINT64_C(1));
+        return result::ambig(std::move(v));
       }
+      return result::reject(UINT64_C(1));
     }
 
     static uint64_t measure(uint64_t x, const result &r) {
@@ -112,10 +110,10 @@ struct ErasedLetNotResultType {
         return S::size(x, a0);
       } else if (std::holds_alternative<typename result::Ambig>(r.v())) {
         const auto &[a0] = std::get<typename result::Ambig>(r.v());
-        return UINT64_C(100) + S::size(x, a0);
+        return 100 + S::size(x, a0);
       } else {
         const auto &[a0] = std::get<typename result::Reject>(r.v());
-        return UINT64_C(1000) + a0;
+        return 1000 + a0;
       }
     }
   };

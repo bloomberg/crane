@@ -608,7 +608,7 @@ struct MutualStFramePlanBinder {
   };
 
   struct mon_nat {
-    constexpr static uint64_t munit() { return UINT64_C(0); }
+    constexpr static uint64_t munit() { return 0; }
 
     constexpr static uint64_t mop(uint64_t a0, uint64_t a1) { return a0 + a1; }
   };

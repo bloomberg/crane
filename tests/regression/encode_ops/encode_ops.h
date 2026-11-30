@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -116,7 +117,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -236,20 +237,13 @@ struct EncodeOps {
         return std::make_pair(UINT64_C(251), UINT64_C(0));
       } else if (std::holds_alternative<typename instruction1::FIM>(this->v())) {
         const auto &[a0, a1] = std::get<typename instruction1::FIM>(this->v());
-        auto _once1 = (UINT64_C(2) ? a0 % UINT64_C(2) : a0);
-        return std::make_pair(UINT64_C(32) +
-                              (a0 - _once1 > a0 ? 0 : a0 - _once1),
-                              (UINT64_C(256) ? a1 % UINT64_C(256) : a1));
+        return std::make_pair(32 + std::sub_sat(a0, a0 % 2), a1 % 256);
       } else if (std::holds_alternative<typename instruction1::JUN>(this->v())) {
         const auto &[a0] = std::get<typename instruction1::JUN>(this->v());
-        return std::make_pair(UINT64_C(64) +
-                              (UINT64_C(256) ? a0 / UINT64_C(256) : 0),
-                              (UINT64_C(256) ? a0 % UINT64_C(256) : a0));
+        return std::make_pair(64 + a0 / 256, a0 % 256);
       } else if (std::holds_alternative<typename instruction1::LDM1>(this->v())) {
         const auto &[a0] = std::get<typename instruction1::LDM1>(this->v());
-        return std::make_pair(UINT64_C(208) +
-                              (UINT64_C(16) ? a0 % UINT64_C(16) : a0),
-                              UINT64_C(0));
+        return std::make_pair(208 + a0 % 16, UINT64_C(0));
       } else if (std::holds_alternative<typename instruction1::NOP1>(this->v())) {
         return std::make_pair(UINT64_C(0), UINT64_C(0));
       } else if (std::holds_alternative<typename instruction1::RDM>(this->v())) {
@@ -359,8 +353,7 @@ struct EncodeOps {
         return std::make_pair(UINT64_C(0), UINT64_C(0));
       } else {
         const auto &[a0] = std::get<typename instruction2::LDM2>(this->v());
-        return std::make_pair(UINT64_C(13),
-                              (UINT64_C(16) ? a0 % UINT64_C(16) : a0));
+        return std::make_pair(UINT64_C(13), a0 % 16);
       }
     }
 
@@ -428,9 +421,7 @@ struct EncodeOps {
         return std::make_pair(UINT64_C(0), UINT64_C(0));
       } else {
         const auto &[a0] = std::get<typename instruction3::LDM3>(this->v());
-        return std::make_pair(UINT64_C(13) * UINT64_C(16) +
-                              (UINT64_C(16) ? a0 % UINT64_C(16) : a0),
-                              UINT64_C(0));
+        return std::make_pair(208 + a0 % 16, UINT64_C(0));
       }
     }
 

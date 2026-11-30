@@ -3,7 +3,7 @@
 #include <cstdint>
 
 struct SetCurBankModulo {
-  static constexpr uint64_t NBANKS = UINT64_C(4);
+  static constexpr uint64_t NBANKS = 4;
 
   struct state {
     uint64_t cur_bank;

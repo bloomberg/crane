@@ -93,9 +93,9 @@ BoxedElementContainerCast::size_of(BoxedElementContainerCast::Nonterminal x,
     } else if (
         std::holds_alternative<typename BoxedElementContainerCast::val::VStr>(
             _sv.v_mut())) {
-      return UINT64_C(100);
+      return 100;
     } else {
-      return UINT64_C(0);
+      return 0;
     }
     break;
   }

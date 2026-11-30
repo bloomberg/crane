@@ -154,7 +154,7 @@ struct NoMappingEventProbe {
     return reproE_rect<T1>(f, f0, r);
   }
 
-  static constexpr uint64_t cell_size = UINT64_C(42);
+  static constexpr uint64_t cell_size = 42;
   static void draw_hidden_tile(uint64_t x, uint64_t y);
   static void draw_revealed_tile(uint64_t x, uint64_t y);
   static void loop(uint64_t x, uint64_t y, const List<bool> &cells);

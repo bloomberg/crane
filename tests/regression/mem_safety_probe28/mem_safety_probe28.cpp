@@ -29,7 +29,7 @@ uint64_t MemSafetyProbe28::tree_sum(const MemSafetyProbe28::tree &t) {
       _stack.pop_back();
       const MemSafetyProbe28::tree &t = *_f.t;
       if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename MemSafetyProbe28::tree::Node>(t.v());
@@ -80,7 +80,7 @@ uint64_t MemSafetyProbe28::tree_depth(const MemSafetyProbe28::tree &t) {
       _stack.pop_back();
       const MemSafetyProbe28::tree &t = *_f.t;
       if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, _, a2] =
             std::get<typename MemSafetyProbe28::tree::Node>(t.v());
@@ -596,7 +596,7 @@ uint64_t MemSafetyProbe28::list_sum(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         _stack.emplace_back(_after_list_sum_in_Cons{a0});

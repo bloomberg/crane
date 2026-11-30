@@ -10,13 +10,13 @@ uint64_t
 UserInductiveShadowsStdlib::mine(UserInductiveShadowsStdlib::Comparison c) {
   switch (c) {
   case Comparison::LT_: {
-    return UINT64_C(0);
+    return 0;
   }
   case Comparison::EQ_: {
-    return UINT64_C(1);
+    return 1;
   }
   case Comparison::GT_: {
-    return UINT64_C(2);
+    return 2;
   }
   default:
     std::unreachable();
@@ -27,13 +27,13 @@ uint64_t UserInductiveShadowsStdlib::theirs(uint64_t a, uint64_t b) {
   switch ((a < b ? ::Comparison::LT
                  : (b < a ? ::Comparison::GT : ::Comparison::EQ))) {
   case ::Comparison::EQ: {
-    return UINT64_C(1);
+    return 1;
   }
   case ::Comparison::LT: {
-    return UINT64_C(0);
+    return 0;
   }
   case ::Comparison::GT: {
-    return UINT64_C(2);
+    return 2;
   }
   default:
     std::unreachable();
@@ -45,7 +45,6 @@ uint64_t UserInductiveShadowsStdlib::theirs(uint64_t a, uint64_t b) {
 ::Comparison UserInductiveShadowsStdlib::theirs_cmp(uint64_t a, uint64_t b) {
   if (a == b) {
     return ::Comparison::EQ;
-  } else {
-    return ::Comparison::LT;
   }
+  return ::Comparison::LT;
 }

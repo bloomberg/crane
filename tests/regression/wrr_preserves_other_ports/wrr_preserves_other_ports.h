@@ -137,7 +137,7 @@ struct WrrPreservesOtherPorts {
       UINT64_C(2)};
   static inline const bool t = ListDef::template nth<uint64_t>(
       UINT64_C(0), execute_wrr(sample).rom_ports, UINT64_C(0)) ==
-                               UINT64_C(1);
+                               1;
 };
 
 template <typename T1>

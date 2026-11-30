@@ -24,7 +24,7 @@ uint64_t LoopifyNumbers::factorial(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         uint64_t m = n - 1;
         _stack.emplace_back(_after_factorial_in_S{n});
@@ -66,11 +66,11 @@ uint64_t LoopifyNumbers::fib(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t n_ = n - 1;
         if (n_ <= 0) {
-          _result = UINT64_C(1);
+          _result = 1;
         } else {
           uint64_t m = n_ - 1;
           _stack.emplace_back(_after_fib_in_S{m});
@@ -130,19 +130,19 @@ uint64_t LoopifyNumbers::tribonacci_fuel(uint64_t fuel, uint64_t n) {
       uint64_t n = _f.n;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel - 1;
         if (n <= 0) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           uint64_t n0 = n - 1;
           if (n0 <= 0) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             uint64_t n1 = n0 - 1;
             if (n1 <= 0) {
-              _result = UINT64_C(1);
+              _result = 1;
             } else {
               uint64_t m = n1 - 1;
               _stack.emplace_back(_after_tribonacci_fuel_in_S{f, m});
@@ -184,19 +184,16 @@ uint64_t LoopifyNumbers::gcd_fuel(uint64_t fuel, uint64_t a, uint64_t b) {
   while (true) {
     if (fuel <= 0) {
       return a;
-    } else {
-      uint64_t f = fuel - 1;
-      if (b <= 0) {
-        return a;
-      } else {
-        uint64_t _x = b - 1;
-        uint64_t _next_b = (b ? a % b : a);
-        uint64_t _next_a = b;
-        fuel = f;
-        b = _next_b;
-        a = _next_a;
-      }
     }
+    uint64_t f = fuel - 1;
+    if (b <= 0) {
+      return a;
+    }
+    uint64_t _next_b = (b ? a % b : a);
+    uint64_t _next_a = b;
+    fuel = f;
+    b = _next_b;
+    a = _next_a;
   }
 }
 
@@ -235,15 +232,14 @@ uint64_t LoopifyNumbers::binomial(uint64_t n, uint64_t k) {
       uint64_t n = _f.n;
       if (n <= 0) {
         if (k <= 0) {
-          _result = UINT64_C(1);
+          _result = 1;
         } else {
-          uint64_t _x = k - 1;
-          _result = UINT64_C(0);
+          _result = 0;
         }
       } else {
         uint64_t n_ = n - 1;
         if (k <= 0) {
-          _result = UINT64_C(1);
+          _result = 1;
         } else {
           uint64_t k_ = k - 1;
           _stack.emplace_back(_after_binomial_in_S{k, n_});
@@ -295,11 +291,11 @@ uint64_t LoopifyNumbers::pascal(uint64_t row, uint64_t col) {
       uint64_t col = _f.col;
       uint64_t row = _f.row;
       if (col <= 0) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         uint64_t c = col - 1;
         if (row <= 0) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           uint64_t r = row - 1;
           _stack.emplace_back(_after_pascal_in_S{c, r});
@@ -349,7 +345,7 @@ uint64_t LoopifyNumbers::ackermann_fuel(uint64_t fuel, uint64_t m, uint64_t n) {
       uint64_t m = _f.m;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel - 1;
         if (m <= 0) {
@@ -405,17 +401,17 @@ uint64_t LoopifyNumbers::collatz_length_fuel(uint64_t fuel, uint64_t n) {
       uint64_t n = _f.n;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel - 1;
-        if (n == UINT64_C(1)) {
-          _result = UINT64_C(0);
-        } else if ((UINT64_C(2) ? n % UINT64_C(2) : n) == UINT64_C(0)) {
+        if (n == 1) {
+          _result = 0;
+        } else if (n % 2 == 0) {
           _stack.emplace_back(_after_collatz_length_fuel_in_true{});
-          _stack.emplace_back(_call{(UINT64_C(2) ? n / UINT64_C(2) : 0), f});
+          _stack.emplace_back(_call{n / 2, f});
         } else {
           _stack.emplace_back(_after_collatz_length_fuel_in_false{});
-          _stack.emplace_back(_call{UINT64_C(3) * n + UINT64_C(1), f});
+          _stack.emplace_back(_call{3 * n + 1, f});
         }
       }
     } else if (std::holds_alternative<_after_collatz_length_fuel_in_false>(
@@ -462,22 +458,21 @@ uint64_t LoopifyNumbers::digitsum_fuel(uint64_t fuel, uint64_t n) {
       uint64_t n = _f.n;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel - 1;
         if (n <= 0) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
-          uint64_t _x = n - 1;
           _stack.emplace_back(_after_digitsum_fuel_in_S{n});
-          _stack.emplace_back(_call{(UINT64_C(10) ? n / UINT64_C(10) : 0), f});
+          _stack.emplace_back(_call{n / 10, f});
         }
       }
     } else {
       auto _f = std::move(std::get<_after_digitsum_fuel_in_S>(_popped));
       _stack.pop_back();
       uint64_t n = _f.n;
-      _result = (UINT64_C(10) ? n % UINT64_C(10) : n) + _result;
+      _result = n % 10 + _result;
     }
   }
   return _result;
@@ -511,23 +506,22 @@ uint64_t LoopifyNumbers::dec_to_bin_fuel(uint64_t fuel, uint64_t n) {
       uint64_t n = _f.n;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel - 1;
         if (n <= 0) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
-          uint64_t _x = n - 1;
-          uint64_t digit = (UINT64_C(2) ? n % UINT64_C(2) : n);
+          uint64_t digit = n % 2;
           _stack.emplace_back(_after_dec_to_bin_fuel_in_S{digit});
-          _stack.emplace_back(_call{(UINT64_C(2) ? n / UINT64_C(2) : 0), f});
+          _stack.emplace_back(_call{n / 2, f});
         }
       }
     } else {
       auto _f = std::move(std::get<_after_dec_to_bin_fuel_in_S>(_popped));
       _stack.pop_back();
       uint64_t digit = _f.digit;
-      _result = digit + UINT64_C(10) * _result;
+      _result = digit + 10 * _result;
     }
   }
   return _result;
@@ -559,7 +553,7 @@ uint64_t LoopifyNumbers::sum_to(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n - 1;
         _stack.emplace_back(_after_sum_to_in_S{n});
@@ -597,7 +591,7 @@ uint64_t LoopifyNumbers::sum_squares(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n - 1;
         _stack.emplace_back(_after_sum_squares_in_S{n});
@@ -619,18 +613,17 @@ uint64_t LoopifyNumbers::alternating_sum(bool sign, uint64_t acc, uint64_t n) {
   while (true) {
     if (n <= 0) {
       return acc;
-    } else {
-      uint64_t m = n - 1;
-      uint64_t new_acc;
-      if (sign) {
-        new_acc = acc + n;
-      } else {
-        new_acc = (acc - n > acc ? 0 : acc - n);
-      }
-      n = m;
-      acc = new_acc;
-      sign = !(sign);
     }
+    uint64_t m = n - 1;
+    uint64_t new_acc;
+    if (sign) {
+      new_acc = acc + n;
+    } else {
+      new_acc = std::sub_sat(acc, n);
+    }
+    n = m;
+    acc = new_acc;
+    sign = !(sign);
   }
 }
 
@@ -672,19 +665,19 @@ uint64_t LoopifyNumbers::staircase_fuel(uint64_t fuel, uint64_t n) {
       uint64_t n = _f.n;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel - 1;
         if (n <= 0) {
-          _result = UINT64_C(1);
+          _result = 1;
         } else {
           uint64_t n0 = n - 1;
           if (n0 <= 0) {
-            _result = UINT64_C(1);
+            _result = 1;
           } else {
             uint64_t n1 = n0 - 1;
             if (n1 <= 0) {
-              _result = UINT64_C(2);
+              _result = 2;
             } else {
               uint64_t m = n1 - 1;
               _stack.emplace_back(_after_staircase_fuel_in_S{f, m});
@@ -727,11 +720,10 @@ uint64_t LoopifyNumbers::iterate_pred(uint64_t n) {
       n,
       [](uint64_t x) -> uint64_t {
         if (x <= 0) {
-          return UINT64_C(0);
-        } else {
-          uint64_t m = x - 1;
-          return m;
+          return 0;
         }
+        uint64_t m = x - 1;
+        return m;
       },
       n);
 }
@@ -765,19 +757,16 @@ uint64_t LoopifyNumbers::count_down_by_fuel(uint64_t fuel, uint64_t k,
       uint64_t n = _f.n;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel - 1;
         if (n <= 0) {
-          _result = UINT64_C(1);
+          _result = 1;
+        } else if (n < k) {
+          _result = 1;
         } else {
-          uint64_t _x = n - 1;
-          if (n < k) {
-            _result = UINT64_C(1);
-          } else {
-            _stack.emplace_back(_after_count_down_by_fuel_in_false{});
-            _stack.emplace_back(_call{(n - k > n ? 0 : n - k), f});
-          }
+          _stack.emplace_back(_after_count_down_by_fuel_in_false{});
+          _stack.emplace_back(_call{std::sub_sat(n, k), f});
         }
       }
     } else {
@@ -833,19 +822,19 @@ uint64_t LoopifyNumbers::mixed_arith_fuel(uint64_t fuel, uint64_t n) {
       uint64_t n = _f.n;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         uint64_t f = fuel - 1;
         if (n <= 0) {
-          _result = UINT64_C(1);
+          _result = 1;
         } else {
           uint64_t n0 = n - 1;
           if (n0 <= 0) {
-            _result = UINT64_C(1);
+            _result = 1;
           } else {
             uint64_t n_ = n0 - 1;
             if (n_ <= 0) {
-              _result = UINT64_C(1);
+              _result = 1;
             } else {
               uint64_t m = n_ - 1;
               _stack.emplace_back(_after_mixed_arith_fuel_in_S{f, m});
@@ -867,10 +856,8 @@ uint64_t LoopifyNumbers::mixed_arith_fuel(uint64_t fuel, uint64_t n) {
       uint64_t f = _f.f;
       uint64_t m = _f.m;
       _stack.emplace_back(_after_mixed_arith_fuel_in_S_3{_f._tmp3, _result});
-      _stack.emplace_back(_call{
-          (m == UINT64_C(0) ? UINT64_C(0)
-                            : (m - UINT64_C(1) > m ? 0 : m - UINT64_C(1))),
-          f});
+      _stack.emplace_back(_call{(m == 0 ? 0 : std::sub_sat(m, UINT64_C(1))),
+                                f});
     } else {
       auto _f = std::move(std::get<_after_mixed_arith_fuel_in_S_3>(_popped));
       _stack.pop_back();
@@ -891,25 +878,21 @@ bool LoopifyNumbers::is_even_fuel(uint64_t fuel, uint64_t n) {
   while (true) {
     if (fuel <= 0) {
       return true;
-    } else {
-      uint64_t f = fuel - 1;
-      if (n == UINT64_C(0)) {
-        return true;
-      } else {
-        uint64_t n0 = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
-        if (f <= 0) {
-          return false;
-        } else {
-          uint64_t f0 = f - 1;
-          if (n0 == UINT64_C(0)) {
-            return false;
-          } else {
-            n = (n0 - UINT64_C(1) > n0 ? 0 : n0 - UINT64_C(1));
-            fuel = f0;
-          }
-        }
-      }
     }
+    uint64_t f = fuel - 1;
+    if (n == 0) {
+      return true;
+    }
+    uint64_t n0 = std::sub_sat(n, UINT64_C(1));
+    if (f <= 0) {
+      return false;
+    }
+    uint64_t f0 = f - 1;
+    if (n0 == 0) {
+      return false;
+    }
+    n = std::sub_sat(n0, UINT64_C(1));
+    fuel = f0;
   }
 }
 
@@ -919,25 +902,21 @@ bool LoopifyNumbers::is_odd_fuel(uint64_t fuel, uint64_t n) {
   while (true) {
     if (fuel <= 0) {
       return false;
-    } else {
-      uint64_t f = fuel - 1;
-      if (n == UINT64_C(0)) {
-        return false;
-      } else {
-        uint64_t n0 = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
-        if (f <= 0) {
-          return true;
-        } else {
-          uint64_t f0 = f - 1;
-          if (n0 == UINT64_C(0)) {
-            return true;
-          } else {
-            n = (n0 - UINT64_C(1) > n0 ? 0 : n0 - UINT64_C(1));
-            fuel = f0;
-          }
-        }
-      }
     }
+    uint64_t f = fuel - 1;
+    if (n == 0) {
+      return false;
+    }
+    uint64_t n0 = std::sub_sat(n, UINT64_C(1));
+    if (f <= 0) {
+      return true;
+    }
+    uint64_t f0 = f - 1;
+    if (n0 == 0) {
+      return true;
+    }
+    n = std::sub_sat(n0, UINT64_C(1));
+    fuel = f0;
   }
 }
 
@@ -970,7 +949,7 @@ uint64_t LoopifyNumbers::power(uint64_t b, uint64_t e) {
       _stack.pop_back();
       uint64_t e = _f.e;
       if (e <= 0) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         uint64_t e_ = e - 1;
         _stack.emplace_back(_after_power_in_S{});
@@ -1012,18 +991,18 @@ uint64_t LoopifyNumbers::power_mod_fuel(uint64_t fuel, uint64_t b, uint64_t e,
       uint64_t e = _f.e;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel - 1;
-        if (e == UINT64_C(0)) {
-          _result = UINT64_C(1);
+        if (e == 0) {
+          _result = 1;
         } else {
-          if ((UINT64_C(2) ? e % UINT64_C(2) : e) == UINT64_C(0)) {
+          if (e % 2 == 0) {
             _stack.emplace_back(_after_power_mod_fuel_in_true{});
           } else {
             _stack.emplace_back(_after_power_mod_fuel_in_false{});
           }
-          _stack.emplace_back(_call{(UINT64_C(2) ? e / UINT64_C(2) : 0), f});
+          _stack.emplace_back(_call{e / 2, f});
         }
       }
     } else if (std::holds_alternative<_after_power_mod_fuel_in_false>(_popped)) {
@@ -1070,13 +1049,12 @@ uint64_t LoopifyNumbers::sum_divisors_aux(uint64_t n, uint64_t k) {
       _stack.pop_back();
       uint64_t k = _f.k;
       if (k <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t k_ = k - 1;
         if (k_ <= 0) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
-          uint64_t _x = k_ - 1;
           if ((k ? n % k : n) == UINT64_C(0)) {
             _stack.emplace_back(_after_sum_divisors_aux_in_true{k});
           }
@@ -1095,17 +1073,13 @@ uint64_t LoopifyNumbers::sum_divisors_aux(uint64_t n, uint64_t k) {
 
 uint64_t LoopifyNumbers::sum_divisors(uint64_t n) {
   if (n <= 0) {
-    return UINT64_C(0);
-  } else {
-    uint64_t n_ = n - 1;
-    if (n_ <= 0) {
-      return UINT64_C(0);
-    } else {
-      uint64_t _x = n_ - 1;
-      return sum_divisors_aux(n_,
-                              (n_ - UINT64_C(1) > n_ ? 0 : n_ - UINT64_C(1)));
-    }
+    return 0;
   }
+  uint64_t n_ = n - 1;
+  if (n_ <= 0) {
+    return 0;
+  }
+  return sum_divisors_aux(n_, std::sub_sat(n_, UINT64_C(1)));
 }
 
 /// sum_odd_indices l and sum_even_indices l are mutually recursive.
@@ -1143,11 +1117,11 @@ uint64_t LoopifyNumbers::sum_odd_indices_fuel(uint64_t fuel,
       const List<uint64_t> &l = *_f.l;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel - 1;
         if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a00, a10] =
               std::get<typename List<uint64_t>::Cons>(l.v());
@@ -1163,11 +1137,11 @@ uint64_t LoopifyNumbers::sum_odd_indices_fuel(uint64_t fuel,
       const List<uint64_t> &l0 = *_f.l0;
       uint64_t fuel0 = _f.fuel0;
       if (fuel0 <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel0 - 1;
         if (std::holds_alternative<typename List<uint64_t>::Nil>(l0.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<uint64_t>::Cons>(l0.v());
           _stack.emplace_back(_call{crane_raw(a1), f});
@@ -1209,20 +1183,20 @@ uint64_t LoopifyNumbers::sum_even_indices_fuel(uint64_t fuel,
       const List<uint64_t> &l = *_f.l;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t f = fuel - 1;
         if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
           if (f <= 0) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             uint64_t f0 = f - 1;
             auto &&_sv0 = *a1;
             if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv0.v())) {
-              _result = UINT64_C(0);
+              _result = 0;
             } else {
               const auto &[a00, a10] =
                   std::get<typename List<uint64_t>::Cons>(_sv0.v());
@@ -1263,45 +1237,45 @@ List<uint64_t> LoopifyNumbers::collatz_list_fuel(uint64_t fuel, uint64_t n) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t f = fuel - 1;
+    if (n == 1) {
+      auto _value = List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil());
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    if (n % 2 == 0) {
+      auto _cell = typename List<uint64_t>::Cons(n, nullptr);
+      List<uint64_t> &_node =
+          (_write ? *(*_write =
+                          std::make_shared<List<uint64_t>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+      n = n / 2;
+      fuel = f;
+      continue;
+    }
+    if (n % 3 == 0) {
+      auto _cell = typename List<uint64_t>::Cons(n, nullptr);
+      List<uint64_t> &_node =
+          (_write ? *(*_write =
+                          std::make_shared<List<uint64_t>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+      n = n / 3;
+      fuel = f;
+      continue;
     } else {
-      uint64_t f = fuel - 1;
-      if (n == UINT64_C(1)) {
-        auto _value = List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil());
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else if ((UINT64_C(2) ? n % UINT64_C(2) : n) == UINT64_C(0)) {
-        auto _cell = typename List<uint64_t>::Cons(n, nullptr);
-        List<uint64_t> &_node =
-            (_write ? *(*_write =
-                            std::make_shared<List<uint64_t>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-        n = (UINT64_C(2) ? n / UINT64_C(2) : 0);
-        fuel = f;
-        continue;
-      } else if ((UINT64_C(3) ? n % UINT64_C(3) : n) == UINT64_C(0)) {
-        auto _cell = typename List<uint64_t>::Cons(n, nullptr);
-        List<uint64_t> &_node =
-            (_write ? *(*_write =
-                            std::make_shared<List<uint64_t>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-        n = (UINT64_C(3) ? n / UINT64_C(3) : 0);
-        fuel = f;
-        continue;
-      } else {
-        auto _cell = typename List<uint64_t>::Cons(n, nullptr);
-        List<uint64_t> &_node =
-            (_write ? *(*_write =
-                            std::make_shared<List<uint64_t>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-        n = UINT64_C(3) * n + UINT64_C(1);
-        fuel = f;
-        continue;
-      }
+      auto _cell = typename List<uint64_t>::Cons(n, nullptr);
+      List<uint64_t> &_node =
+          (_write ? *(*_write =
+                          std::make_shared<List<uint64_t>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+      n = 3 * n + 1;
+      fuel = f;
+      continue;
     }
   }
   return std::move(*_root);
@@ -1334,7 +1308,7 @@ uint64_t LoopifyNumbers::sum_divisible_by(uint64_t k, uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n - 1;
         if ((k ? n % k : n) == UINT64_C(0)) {

@@ -439,14 +439,13 @@ struct Cotree {
   static List<T1> list_of_colist(uint64_t fuel, const colist<T1> &l) {
     if (fuel <= 0) {
       return List<T1>::nil();
+    }
+    uint64_t fuel_ = fuel - 1;
+    if (std::holds_alternative<typename colist<T1>::Conil>(l.v())) {
+      return List<T1>::nil();
     } else {
-      uint64_t fuel_ = fuel - 1;
-      if (std::holds_alternative<typename colist<T1>::Conil>(l.v())) {
-        return List<T1>::nil();
-      } else {
-        const auto &[a0, a1] = std::get<typename colist<T1>::Cocons>(l.v());
-        return List<T1>::cons(a0, list_of_colist<T1>(fuel_, a1));
-      }
+      const auto &[a0, a1] = std::get<typename colist<T1>::Cocons>(l.v());
+      return List<T1>::cons(a0, list_of_colist<T1>(fuel_, a1));
     }
   }
 
@@ -455,14 +454,13 @@ struct Cotree {
     const auto &[a0, a1] = std::get<typename cotree<T1>::Conode>(t.v());
     if (fuel <= 0) {
       return tree<T1>::node(a0, List<tree<T1>>::nil());
-    } else {
-      uint64_t fuel_ = fuel - 1;
-      return tree<T1>::node(
-          a0, list_of_colist<cotree<T1>>(fuel, a1).template map<tree<T1>>(
-                  [=](cotree<T1> _x0) -> tree<T1> {
-                    return tree_of_cotree<T1>(fuel_, _x0);
-                  }));
     }
+    uint64_t fuel_ = fuel - 1;
+    return tree<T1>::node(
+        a0, list_of_colist<cotree<T1>>(fuel, a1).template map<tree<T1>>(
+                [=](cotree<T1> _x0) -> tree<T1> {
+                  return tree_of_cotree<T1>(fuel_, _x0);
+                }));
   }
 
   template <typename T1> static uint64_t tree_size(const tree<T1> &t) {
@@ -470,7 +468,7 @@ struct Cotree {
     return ([&]() {
       auto aux_impl = [](auto &_self_aux, const List<tree<T1>> &l) -> uint64_t {
         if (std::holds_alternative<typename List<tree<T1>>::Nil>(l.v())) {
-          return UINT64_C(0);
+          return 0;
         } else {
           const auto &[a2, a3] = std::get<typename List<tree<T1>>::Cons>(l.v());
           return tree_size<T1>(a2) + _self_aux(_self_aux, *a3);
@@ -503,7 +501,7 @@ struct Cotree {
   static inline const uint64_t test_root = sample_cotree.root();
   static inline const uint64_t test_doubled_root =
       sample_cotree.template comap_cotree<uint64_t>(
-          [](uint64_t n) { return n * UINT64_C(2); })
+          [](uint64_t n) { return n * 2; })
           .root();
   static colist<uint64_t> nats(uint64_t n);
   static inline const List<uint64_t> test_first_five =

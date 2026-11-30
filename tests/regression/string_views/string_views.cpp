@@ -11,14 +11,12 @@ std::string StringViews::describe(const std::string &name,
                                            0, 16777211);
   if (static_cast<int64_t>(std::string_view{name}.size()) < INT64_C(1)) {
     return greeting;
-  } else {
-    return (
-        whole +
-        (0uz <= std::string_view{name}.size() ? std::string(std::string_view{
-                                                    name}.substr(0uz, 1uz))
-                                              : std::string()))
-               .substr(0, 16777211);
   }
+  return (whole +
+          (0uz <= std::string_view{name}.size() ? std::string(std::string_view{
+                                                      name}.substr(0uz, 1uz))
+                                                : std::string()))
+             .substr(0, 16777211);
 }
 
 int64_t StringViews::initial(std::string_view s) {
@@ -33,9 +31,8 @@ int64_t StringViews::c_size(const std::string &x0_) {
 std::string StringViews::nonempty_or(std::string s, std::string fallback) {
   if (static_cast<int64_t>(std::string_view{s}.size()) == INT64_C(0)) {
     return fallback;
-  } else {
-    return s;
   }
+  return s;
 }
 
 std::string StringViews::first_two(std::string_view s) {

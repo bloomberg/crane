@@ -12,8 +12,7 @@ uint64_t EtaMatchReturnsFun::lookup(
             std::pair<uint64_t, crane::fn<uint64_t(uint64_t)>>>::Cons>(l.v());
     if (a0.first == k) {
       return a0.second(x0_);
-    } else {
-      return lookup(*a1, k, x0_);
     }
+    return lookup(*a1, k, x0_);
   }
 }

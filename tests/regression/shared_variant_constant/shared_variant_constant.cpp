@@ -122,10 +122,9 @@ Positive SharedVariantConstant::add_ten(const Positive &p) {
 Positive SharedVariantConstant::sum_tens(uint64_t n, Positive acc) {
   if (n <= 0) {
     return acc;
-  } else {
-    uint64_t m = n - 1;
-    return sum_tens(m, add_ten(std::move(acc)));
   }
+  uint64_t m = n - 1;
+  return sum_tens(m, add_ten(std::move(acc)));
 }
 
 /// 2^110: a constant nested deeper than a compiler parses, whose

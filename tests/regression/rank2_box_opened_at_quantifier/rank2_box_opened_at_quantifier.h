@@ -234,7 +234,7 @@ struct Rank2BoxOpenedAtQuantifier {
             x0_,
             x1_);
       }) *
-             UINT64_C(10) +
+             10 +
              c_nat([=]<typename X>(
                  std::type_identity<X>,
                  const std::type_identity_t<crane::fn<X(X)>> &x0_,
@@ -266,19 +266,18 @@ struct Rank2BoxOpenedAtQuantifier {
         const uint64_t &n = *_cs;
         return n;
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     }() + [&]() -> uint64_t {
       auto _cs1 = h(List<bool>::cons(true, List<bool>::nil()));
       if (_cs1.has_value()) {
         const bool &b = *_cs1;
         if (b) {
-          return UINT64_C(10);
-        } else {
-          return UINT64_C(0);
+          return 10;
         }
+        return 0;
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     }();
   }
@@ -287,7 +286,7 @@ struct Rank2BoxOpenedAtQuantifier {
     return k([](const auto &a0) -> std::optional<crane::obj> {
       return nt3<crane::obj>(crane_convert<List<crane::obj>>(a0));
     }) *
-           UINT64_C(7) +
+           7 +
            k([](const List<crane::obj> &_x) { return _x.hd_error(); });
   }
 
@@ -296,7 +295,7 @@ struct Rank2BoxOpenedAtQuantifier {
       return use([=]<typename X>(const List<X> &x0_) -> std::optional<X> {
         return crane_convert<std::optional<X>>(h(x0_));
       }) +
-             UINT64_C(1);
+             1;
     });
   }();
 };

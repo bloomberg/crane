@@ -109,7 +109,7 @@ struct UnitVoidEdge {
   }
 
   template <typename F0> static uint64_t map_to_unit(F0 &&, uint64_t) {
-    return UINT64_C(42);
+    return 42;
   }
 
   template <typename T1> static T1 id(T1 x) { return x; }
@@ -119,7 +119,7 @@ struct UnitVoidEdge {
     return std::monostate{};
   }();
   static void id_unit_fn(uint64_t _x);
-  static constexpr uint64_t nested_lets = UINT64_C(42);
+  static constexpr uint64_t nested_lets = 42;
   static inline const std::optional<std::monostate> unit_some =
       std::make_optional<std::monostate>(std::monostate{});
   static inline const std::optional<std::monostate> unit_none =
@@ -134,9 +134,7 @@ struct UnitVoidEdge {
   static void seq_voids(uint64_t _x);
   static void conditional_unit(bool b);
 
-  template <typename T1> static uint64_t poly_take(const T1 &) {
-    return UINT64_C(42);
-  }
+  template <typename T1> static uint64_t poly_take(const T1 &) { return 42; }
 
   static inline const uint64_t take_tt =
       poly_take<std::monostate>(std::monostate{});

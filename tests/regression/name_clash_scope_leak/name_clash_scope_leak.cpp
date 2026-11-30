@@ -35,7 +35,7 @@ uint64_t NameClashScopeLeak::heads_sum(const List<uint64_t> &l1,
 /// Match on list, and in the Cons branch, match on the tail.
 uint64_t NameClashScopeLeak::first_two_sum(const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
     auto &&_sv0 = *a1;
@@ -51,10 +51,10 @@ uint64_t NameClashScopeLeak::first_two_sum(const List<uint64_t> &l) {
 /// Match where both branches contain let bindings with same name.
 uint64_t NameClashScopeLeak::branch_let_clash(const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, _] = std::get<typename List<uint64_t>::Cons>(l.v());
-    return a0 * UINT64_C(2);
+    return a0 * 2;
   }
 }
 

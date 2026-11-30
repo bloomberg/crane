@@ -82,7 +82,7 @@ uint64_t LoopifySharedVariantMovedRead::size(
       const LoopifySharedVariantMovedRead::tree &t = *_f.t;
       if (crane::holds_alternative<
               typename LoopifySharedVariantMovedRead::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[l, _, r] =
             crane::get<typename LoopifySharedVariantMovedRead::tree::Node>(

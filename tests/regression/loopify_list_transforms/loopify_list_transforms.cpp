@@ -53,7 +53,7 @@ LoopifyListTransforms::run_length_encode(const List<uint64_t> &l) {
         auto [y, n] = std::move(a01);
         if (a0 == y) {
           _result = List<std::pair<uint64_t, uint64_t>>::cons(
-              std::make_pair(y, n + UINT64_C(1)), crane::shared_child(a11));
+              std::make_pair(y, n + 1), crane::shared_child(a11));
         } else {
           _result = List<std::pair<uint64_t, uint64_t>>::cons(
               std::make_pair(a0, UINT64_C(1)),
@@ -112,9 +112,20 @@ LoopifyListTransforms::sliding_pairs_fuel(uint64_t fuel,
                           std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t fuel_ = fuel - 1;
+    if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+      auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
+      (_write ? *(*_write =
+                      std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
+                          std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     } else {
-      uint64_t fuel_ = fuel - 1;
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+      const auto &[a0, a1] =
+          std::get<typename List<uint64_t>::Cons>(_loop_l->v());
+      auto &&_sv0 = *a1;
+      if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv0.v())) {
         auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
         (_write ? *(*_write =
                         std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
@@ -122,34 +133,22 @@ LoopifyListTransforms::sliding_pairs_fuel(uint64_t fuel,
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-        auto &&_sv0 = *a1;
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv0.v())) {
-          auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
-          (_write ? *(*_write =
-                          std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
-                              std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[a00, _] =
-              std::get<typename List<uint64_t>::Cons>(_sv0.v());
-          auto _cell = typename List<std::pair<uint64_t, uint64_t>>::Cons(
-              std::make_pair(a0, a00), nullptr);
-          List<std::pair<uint64_t, uint64_t>> &_node =
-              (_write ? *(*_write = std::make_shared<
-                              List<std::pair<uint64_t, uint64_t>>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write =
-              &std::get<typename List<std::pair<uint64_t, uint64_t>>::Cons>(
-                  _node.v_mut())
-                  .l;
-          _loop_l = crane_raw(a1);
-          fuel = fuel_;
-          continue;
-        }
+        const auto &[a00, _] =
+            std::get<typename List<uint64_t>::Cons>(_sv0.v());
+        auto _cell = typename List<std::pair<uint64_t, uint64_t>>::Cons(
+            std::make_pair(a0, a00), nullptr);
+        List<std::pair<uint64_t, uint64_t>> &_node =
+            (_write ? *(*_write = std::make_shared<
+                            List<std::pair<uint64_t, uint64_t>>>(
+                            std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write =
+            &std::get<typename List<std::pair<uint64_t, uint64_t>>::Cons>(
+                _node.v_mut())
+                .l;
+        _loop_l = crane_raw(a1);
+        fuel = fuel_;
+        continue;
       }
     }
   }
@@ -164,10 +163,9 @@ LoopifyListTransforms::sliding_pairs(const List<uint64_t> &l) {
 
 uint64_t LoopifyListTransforms::abs_diff(uint64_t x, uint64_t y) {
   if (y < x) {
-    return (x - y > x ? 0 : x - y);
-  } else {
-    return (y - x > y ? 0 : y - x);
+    return std::sub_sat(x, y);
   }
+  return std::sub_sat(y, x);
 }
 
 List<uint64_t>
@@ -184,38 +182,35 @@ LoopifyListTransforms::differences_fuel(uint64_t fuel,
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t fuel_ = fuel - 1;
+    if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+      auto _value = List<uint64_t>::nil();
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     } else {
-      uint64_t fuel_ = fuel - 1;
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+      const auto &[a0, a1] =
+          std::get<typename List<uint64_t>::Cons>(_loop_l->v());
+      auto &&_sv0 = *a1;
+      if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv0.v())) {
         auto _value = List<uint64_t>::nil();
         (_write ? *(*_write =
                         std::make_shared<List<uint64_t>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-        auto &&_sv0 = *a1;
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv0.v())) {
-          auto _value = List<uint64_t>::nil();
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[a00, _] =
-              std::get<typename List<uint64_t>::Cons>(_sv0.v());
-          auto _cell =
-              typename List<uint64_t>::Cons(abs_diff(a0, a00), nullptr);
-          List<uint64_t> &_node =
-              (_write ? *(*_write = std::make_shared<List<uint64_t>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-          _loop_l = crane_raw(a1);
-          fuel = fuel_;
-          continue;
-        }
+        const auto &[a00, _] =
+            std::get<typename List<uint64_t>::Cons>(_sv0.v());
+        auto _cell = typename List<uint64_t>::Cons(abs_diff(a0, a00), nullptr);
+        List<uint64_t> &_node =
+            (_write ? *(*_write =
+                            std::make_shared<List<uint64_t>>(std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+        _loop_l = crane_raw(a1);
+        fuel = fuel_;
+        continue;
       }
     }
   }
@@ -240,27 +235,25 @@ List<uint64_t> LoopifyListTransforms::take(uint64_t n,
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t n_ = n - 1;
+    if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+      auto _value = List<uint64_t>::nil();
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     } else {
-      uint64_t n_ = n - 1;
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
-        auto _value = List<uint64_t>::nil();
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a0, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-        auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
-        List<uint64_t> &_node =
-            (_write ? *(*_write =
-                            std::make_shared<List<uint64_t>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-        _loop_l = crane_raw(a1);
-        n = n_;
-        continue;
-      }
+      const auto &[a0, a1] =
+          std::get<typename List<uint64_t>::Cons>(_loop_l->v());
+      auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
+      List<uint64_t> &_node =
+          (_write ? *(*_write =
+                          std::make_shared<List<uint64_t>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+      _loop_l = crane_raw(a1);
+      n = n_;
+      continue;
     }
   }
   return std::move(*_root);
@@ -274,16 +267,15 @@ List<uint64_t> LoopifyListTransforms::drop(uint64_t n,
   while (true) {
     if (n <= 0) {
       return *_loop_l;
+    }
+    uint64_t n_ = n - 1;
+    if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+      return List<uint64_t>::nil();
     } else {
-      uint64_t n_ = n - 1;
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
-        return List<uint64_t>::nil();
-      } else {
-        const auto &[_, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-        _loop_l = crane_raw(a1);
-        n = n_;
-      }
+      const auto &[_, a1] =
+          std::get<typename List<uint64_t>::Cons>(_loop_l->v());
+      _loop_l = crane_raw(a1);
+      n = n_;
     }
   }
 }
@@ -303,35 +295,32 @@ LoopifyListTransforms::chunks_of_fuel(uint64_t fuel, uint64_t n,
                       std::make_shared<List<List<uint64_t>>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t fuel_ = fuel - 1;
+    if (n <= 0) {
+      auto _value = List<List<uint64_t>>::nil();
+      (_write ? *(*_write =
+                      std::make_shared<List<List<uint64_t>>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l.v())) {
+      auto _value = List<List<uint64_t>>::nil();
+      (_write ? *(*_write =
+                      std::make_shared<List<List<uint64_t>>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     } else {
-      uint64_t fuel_ = fuel - 1;
-      if (n <= UINT64_C(0)) {
-        auto _value = List<List<uint64_t>>::nil();
-        (_write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                        std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l.v())) {
-          auto _value = List<List<uint64_t>>::nil();
+      auto _cell =
+          typename List<List<uint64_t>>::Cons(take(n, _loop_l), nullptr);
+      List<List<uint64_t>> &_node =
           (_write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                          std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          auto _cell =
-              typename List<List<uint64_t>>::Cons(take(n, _loop_l), nullptr);
-          List<List<uint64_t>> &_node =
-              (_write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write =
-              &std::get<typename List<List<uint64_t>>::Cons>(_node.v_mut()).l;
-          _loop_l = drop(n, _loop_l);
-          fuel = fuel_;
-          continue;
-        }
-      }
+                          std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<List<uint64_t>>::Cons>(_node.v_mut()).l;
+      _loop_l = drop(n, _loop_l);
+      fuel = fuel_;
+      continue;
     }
   }
   return std::move(*_root);
@@ -352,30 +341,28 @@ LoopifyListTransforms::rotate_left_fuel(uint64_t fuel, uint64_t n,
   while (true) {
     if (fuel <= 0) {
       return _loop_l;
+    }
+    uint64_t fuel_ = fuel - 1;
+    if (n <= 0) {
+      return _loop_l;
+    }
+    if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l.v())) {
+      return List<uint64_t>::nil();
     } else {
-      uint64_t fuel_ = fuel - 1;
-      if (n <= UINT64_C(0)) {
-        return _loop_l;
-      } else {
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l.v())) {
-          return List<uint64_t>::nil();
-        } else {
-          const auto &[a0, a1] =
-              std::get<typename List<uint64_t>::Cons>(_loop_l.v());
-          List<uint64_t> rotated =
-              a1->app(List<uint64_t>::cons(a0, List<uint64_t>::nil()));
-          _loop_l = std::move(rotated);
-          n = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
-          fuel = fuel_;
-        }
-      }
+      const auto &[a0, a1] =
+          std::get<typename List<uint64_t>::Cons>(_loop_l.v());
+      List<uint64_t> rotated =
+          a1->app(List<uint64_t>::cons(a0, List<uint64_t>::nil()));
+      _loop_l = std::move(rotated);
+      n = std::sub_sat(n, UINT64_C(1));
+      fuel = fuel_;
     }
   }
 }
 
 List<uint64_t> LoopifyListTransforms::rotate_left(uint64_t n,
                                                   const List<uint64_t> &l) {
-  return rotate_left_fuel(n + UINT64_C(1), n, l);
+  return rotate_left_fuel(n + 1, n, l);
 }
 
 List<uint64_t>
@@ -392,43 +379,40 @@ LoopifyListTransforms::uniq_sorted_fuel(uint64_t fuel,
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t fuel_ = fuel - 1;
+    if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+      auto _value = List<uint64_t>::nil();
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     } else {
-      uint64_t fuel_ = fuel - 1;
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
-        auto _value = List<uint64_t>::nil();
+      const auto &[a0, a1] =
+          std::get<typename List<uint64_t>::Cons>(_loop_l->v());
+      auto &&_sv0 = *a1;
+      if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv0.v())) {
+        auto _value = List<uint64_t>::cons(a0, List<uint64_t>::nil());
         (_write ? *(*_write =
                         std::make_shared<List<uint64_t>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-        auto &&_sv0 = *a1;
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv0.v())) {
-          auto _value = List<uint64_t>::cons(a0, List<uint64_t>::nil());
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[a00, _] =
-              std::get<typename List<uint64_t>::Cons>(_sv0.v());
-          if (a0 == a00) {
-            _loop_l = crane_raw(a1);
-            fuel = fuel_;
-            continue;
-          } else {
-            auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
-            List<uint64_t> &_node =
-                (_write ? *(*_write = std::make_shared<List<uint64_t>>(
-                                std::move(_cell)))
-                        : _root.emplace(std::move(_cell)));
-            _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-            _loop_l = crane_raw(a1);
-            fuel = fuel_;
-            continue;
-          }
+        const auto &[a00, _] =
+            std::get<typename List<uint64_t>::Cons>(_sv0.v());
+        if (a0 == a00) {
+          _loop_l = crane_raw(a1);
+          fuel = fuel_;
+          continue;
         }
+        auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
+        List<uint64_t> &_node =
+            (_write ? *(*_write =
+                            std::make_shared<List<uint64_t>>(std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+        _loop_l = crane_raw(a1);
+        fuel = fuel_;
+        continue;
       }
     }
   }
@@ -462,14 +446,14 @@ uint64_t LoopifyListTransforms::step_sum(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         uint64_t contribution;
-        if ((UINT64_C(2) ? a0 % UINT64_C(2) : a0) == UINT64_C(0)) {
+        if (a0 % 2 == 0) {
           contribution = a0;
         } else {
-          contribution = a0 * UINT64_C(2);
+          contribution = a0 * 2;
         }
         _stack.emplace_back(_after_step_sum_in_Cons{contribution});
         _stack.emplace_back(_call{crane_raw(a1)});

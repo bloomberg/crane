@@ -878,9 +878,8 @@ bool BinInt::eq_dec(const Z &x, const Z &y) {
       const auto &[a00] = std::get<typename Z::Zpos>(y.v());
       if (Coq_Pos::eq_dec(a0, a00)) {
         return true;
-      } else {
-        return false;
       }
+      return false;
     } else {
       return false;
     }
@@ -890,9 +889,8 @@ bool BinInt::eq_dec(const Z &x, const Z &y) {
       const auto &[a00] = std::get<typename Z::Zneg>(y.v());
       if (Coq_Pos::eq_dec(a0, a00)) {
         return true;
-      } else {
-        return false;
       }
+      return false;
     } else {
       return false;
     }
@@ -944,18 +942,16 @@ bool Z_as_Int::gt_le_dec(const Z &i, const Z &j) {
   bool b = BinInt::ltb(j, i);
   if (b) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 bool Z_as_Int::ge_lt_dec(const Z &i, const Z &j) {
   bool b = BinInt::ltb(i, j);
   if (b) {
     return false;
-  } else {
-    return true;
   }
+  return true;
 }
 
 Z Z_as_Int::i2z(Z n) { return n; }
@@ -1037,17 +1033,16 @@ void union_ST(uint64_t n, std::span<std::pair<uint64_t, uint64_t>> a,
   uint64_t ry = find_ST(a, n, y);
   if (rx == ry) {
     return;
+  }
+  auto [_, kx] = a[rx];
+  auto [_, ky] = a[ry];
+  if (kx < ky) {
+    a[rx] = std::make_pair(ry, kx);
+  } else if (ky < kx) {
+    a[ry] = std::make_pair(rx, ky);
   } else {
-    auto [_, kx] = a[rx];
-    auto [_, ky] = a[ry];
-    if (kx < ky) {
-      a[rx] = std::make_pair(ry, kx);
-    } else if (ky < kx) {
-      a[ry] = std::make_pair(rx, ky);
-    } else {
-      a[ry] = std::make_pair(rx, ky);
-      a[rx] = std::make_pair(rx, (kx + 1));
-    }
+    a[ry] = std::make_pair(rx, ky);
+    a[rx] = std::make_pair(rx, (kx + 1));
   }
 }
 
@@ -1183,22 +1178,21 @@ uf union_fun(uint64_t n,
   auto [ry, s1] = find_fun(n, std::move(s0), y);
   if (rx == ry) {
     return std::move(s1);
-  } else {
-    auto [_, kx] = get(s1, rx);
-    auto [_, ky] = get(s1, ry);
-    if (kx < ky) {
-      return NatMap::template add<std::pair<uint64_t, uint64_t>>(
-          rx, std::make_pair(ry, kx), std::move(s1));
-    } else if (ky < kx) {
-      return NatMap::template add<std::pair<uint64_t, uint64_t>>(
-          ry, std::make_pair(rx, ky), std::move(s1));
-    } else {
-      return NatMap::template add<std::pair<uint64_t, uint64_t>>(
-          rx, std::make_pair(rx, (kx + 1)),
-          NatMap::template add<std::pair<uint64_t, uint64_t>>(
-              ry, std::make_pair(rx, ky), std::move(s1)));
-    }
   }
+  auto [_, kx] = get(s1, rx);
+  auto [_, ky] = get(s1, ry);
+  if (kx < ky) {
+    return NatMap::template add<std::pair<uint64_t, uint64_t>>(
+        rx, std::make_pair(ry, kx), std::move(s1));
+  }
+  if (ky < kx) {
+    return NatMap::template add<std::pair<uint64_t, uint64_t>>(
+        ry, std::make_pair(rx, ky), std::move(s1));
+  }
+  return NatMap::template add<std::pair<uint64_t, uint64_t>>(
+      rx, std::make_pair(rx, (kx + 1)),
+      NatMap::template add<std::pair<uint64_t, uint64_t>>(
+          ry, std::make_pair(rx, ky), std::move(s1)));
 }
 
 std::pair<bool, uf>

@@ -9,9 +9,8 @@ struct TwiceCurriedSlotFlatArgs {
   template <typename T1> static T1 pick(bool b, T1 x, T1 y) {
     if (b) {
       return x;
-    } else {
-      return y;
     }
+    return y;
   }
 
   template <typename T1, typename F0>
@@ -21,9 +20,7 @@ struct TwiceCurriedSlotFlatArgs {
     return f(f(x));
   }
 
-  template <typename F0> static uint64_t h(F0 &&, uint64_t) {
-    return UINT64_C(4);
-  }
+  template <typename F0> static uint64_t h(F0 &&, uint64_t) { return 4; }
 
   static inline const uint64_t d = []() {
     return twice<crane::fn<uint64_t(uint64_t)>>(

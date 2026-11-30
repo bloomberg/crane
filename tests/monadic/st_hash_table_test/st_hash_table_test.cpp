@@ -107,8 +107,8 @@ fold_iter(const List<std::pair<uint64_t, uint64_t>> &kvs) {
   t<uint64_t, uint64_t> copy = STHashTable::template new0<uint64_t, uint64_t>();
   STHashTable::template iter<uint64_t, uint64_t>(
       [=](uint64_t k, uint64_t v) {
-        STHashTable::template insert<hashable_nat, uint64_t, uint64_t>(
-            copy, k, UINT64_C(2) * v);
+        STHashTable::template insert<hashable_nat, uint64_t, uint64_t>(copy, k,
+                                                                       2 * v);
         return std::monostate{};
       },
       std::move(tbl));
@@ -140,8 +140,7 @@ STHashTableTest::fold_iter(const List<std::pair<uint64_t, uint64_t>> &kvs) {
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
   if (len <= 0) {
     return List<uint64_t>::nil();
-  } else {
-    uint64_t len0 = len - 1;
-    return List<uint64_t>::cons(start, ListDef::seq((start + 1), len0));
   }
+  uint64_t len0 = len - 1;
+  return List<uint64_t>::cons(start, ListDef::seq((start + 1), len0));
 }

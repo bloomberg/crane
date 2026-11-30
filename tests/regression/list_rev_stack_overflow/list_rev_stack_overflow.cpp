@@ -10,16 +10,15 @@ List<uint64_t> ListRevStackOverflow::bld(uint64_t n, List<uint64_t> acc) {
   while (true) {
     if (n <= 0) {
       return _loop_acc;
-    } else {
-      uint64_t j = n - 1;
-      _loop_acc = List<uint64_t>::cons(j, std::move(_loop_acc));
-      n = j;
     }
+    uint64_t j = n - 1;
+    _loop_acc = List<uint64_t>::cons(j, std::move(_loop_acc));
+    n = j;
   }
 }
 
 uint64_t ListRevStackOverflow::run(uint64_t k) {
-  return bld(k + UINT64_C(200000), List<uint64_t>::nil()).rev_append(
+  return bld(k + 200000, List<uint64_t>::nil()).rev_append(
                      List<uint64_t>::nil())
              .template fold_left<uint64_t>(
                      [](uint64_t _x0,

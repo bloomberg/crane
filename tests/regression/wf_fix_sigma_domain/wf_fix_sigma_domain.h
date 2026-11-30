@@ -59,10 +59,9 @@ struct WfFixSigmaDomain {
   static uint64_t sw_functional(uint64_t a, uint64_t b, F2 &&sw0) {
     if (a <= 0) {
       return b;
-    } else {
-      uint64_t n = a - 1;
-      return (sw0(b, n) + 1);
     }
+    uint64_t n = a - 1;
+    return (sw0(b, n) + 1);
   }
 
   static uint64_t sw(uint64_t a, uint64_t b);

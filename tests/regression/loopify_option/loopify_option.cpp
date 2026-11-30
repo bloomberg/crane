@@ -17,9 +17,8 @@ std::optional<uint64_t> LoopifyOption::lookup_opt(
           _loop_l->v());
       if (a0.first == key) {
         return std::make_optional<uint64_t>(a0.second);
-      } else {
-        _loop_l = crane_raw(a1);
       }
+      _loop_l = crane_raw(a1);
     }
   }
 }

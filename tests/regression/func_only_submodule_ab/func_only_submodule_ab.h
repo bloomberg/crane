@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <numeric>
 
 struct FuncOnlySubmoduleAb {
   struct Root {

@@ -190,7 +190,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -1226,9 +1226,8 @@ template <OrderedType O> struct OrderedTypeFacts {
   static bool eqb(typename O::t x, typename O::t y) {
     if (eq_dec(std::move(x), std::move(y))) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 };
 
@@ -1385,10 +1384,9 @@ struct Coq_Pos {
       if (leb(s_, r_)) {
         return std::make_pair(Positive::xi(std::move(s)),
                               sub_mask(std::move(r_), std::move(s_)));
-      } else {
-        return std::make_pair(Positive::xo(std::move(s)),
-                              mask::ispos(std::move(r_)));
       }
+      return std::make_pair(Positive::xo(std::move(s)),
+                            mask::ispos(std::move(r_)));
     } else {
       return std::make_pair(
           Positive::xo(std::move(s)),
@@ -2361,7 +2359,7 @@ struct SameNamedFileModules {
       const uint64_t &v = *_cs;
       return v;
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
   static inline const bool larger =

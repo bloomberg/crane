@@ -9,13 +9,13 @@ bool TimingPreservesWfSimple::wf(const TimingPreservesWfSimple::state &s) {
 uint64_t TimingPreservesWfSimple::cycles(TimingPreservesWfSimple::Instr i) {
   switch (i) {
   case Instr::FIM: {
-    return UINT64_C(16);
+    return 16;
   }
   case Instr::JMS: {
-    return UINT64_C(24);
+    return 24;
   }
   default: {
-    return UINT64_C(8);
+    return 8;
   }
   }
 }

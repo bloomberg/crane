@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <cstdint>
+#include <numeric>
 
 struct Nat {
   static uint64_t div2(uint64_t n);

@@ -24,7 +24,7 @@ LoopifyShadowFromReference::suml(const LoopifyShadowFromReference::lst &l) {
       const LoopifyShadowFromReference::lst &l = *_f.l;
       if (std::holds_alternative<typename LoopifyShadowFromReference::lst::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyShadowFromReference::lst::Cons>(l.v());
@@ -93,20 +93,17 @@ LoopifyShadowFromReference::lst LoopifyShadowFromReference::upto(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t k = n - 1;
-      auto _cell = typename LoopifyShadowFromReference::lst::Cons(n, nullptr);
-      LoopifyShadowFromReference::lst &_node =
-          (_write ? *(*_write = crane::make_rc<LoopifyShadowFromReference::lst>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename LoopifyShadowFromReference::lst::Cons>(
-              _node.v_mut())
-              .a1;
-      n = k;
-      continue;
     }
+    uint64_t k = n - 1;
+    auto _cell = typename LoopifyShadowFromReference::lst::Cons(n, nullptr);
+    LoopifyShadowFromReference::lst &_node =
+        (_write ? *(*_write = crane::make_rc<LoopifyShadowFromReference::lst>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<typename LoopifyShadowFromReference::lst::Cons>(_node.v_mut()).a1;
+    n = k;
+    continue;
   }
   return std::move(*_root);
 }

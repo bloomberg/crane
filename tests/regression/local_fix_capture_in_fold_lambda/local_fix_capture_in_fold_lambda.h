@@ -402,9 +402,9 @@ struct LocalFixCaptureInFoldLambda {
                                     _self_val.v()) ? List<uint64_t>::nil()
                                                    : List<uint64_t>::nil());
             if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v_mut())) {
-              return acc + UINT64_C(1);
+              return acc + 1;
             } else {
-              return UINT64_C(0);
+              return 0;
             }
           },
           UINT64_C(0));
@@ -610,7 +610,7 @@ struct LocalFixCaptureInFoldLambda {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(1);
+            _result = 1;
           } else {
             const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_tree_obs_in_Node{a1, crane_raw(a2)});
@@ -627,8 +627,8 @@ struct LocalFixCaptureInFoldLambda {
           auto _f = std::move(std::get<_after_tree_obs_in_Node_2>(_popped));
           _stack.pop_back();
           uint64_t a1 = _f.a1;
-          auto _once1 = _f._tmp2 * UINT64_C(7) + a1 + _result * UINT64_C(3);
-          _result = (UINT64_C(10007) ? _once1 % UINT64_C(10007) : _once1);
+          auto _once1 = _f._tmp2 * UINT64_C(7) + a1 + _result * 3;
+          _result = _once1 % UINT64_C(10007);
         }
       }
       return _result;

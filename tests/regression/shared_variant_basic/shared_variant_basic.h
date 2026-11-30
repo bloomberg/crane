@@ -154,7 +154,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = crane::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -244,7 +244,7 @@ struct SharedVariantBasic {
                                            UINT64_C(9),
                                            List<uint64_t>::nil())))))))
                                                     .template fold_left<tree>(
-      [](const tree &t, uint64_t k) { return insert(k, k * UINT64_C(10), t); },
+      [](const tree &t, uint64_t k) { return insert(k, k * 10, t); },
       tree::leaf()));
   static inline const tree t1 =
       crane::immortal(insert(UINT64_C(4), UINT64_C(44), t0));
@@ -260,13 +260,13 @@ struct SharedVariantBasic {
           const uint64_t &c = *_cs2;
           return a + b + c + size(t0) + size(t1);
         } else {
-          return UINT64_C(0);
+          return 0;
         }
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
   static List<uint64_t> bump(const List<uint64_t> &l);

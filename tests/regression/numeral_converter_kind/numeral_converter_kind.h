@@ -864,11 +864,11 @@ public:
 };
 
 struct NumeralConverterKind {
-  static constexpr int64_t z_minus_one = INT64_C(-1);
-  static constexpr int64_t z_minus_ten_hex = INT64_C(-10);
-  static constexpr int64_t z_plus_twelve = INT64_C(12);
-  static constexpr int64_t z_uint = INT64_C(42);
-  static constexpr uint64_t nat_big = UINT64_C(10000);
+  static constexpr int64_t z_minus_one = -1;
+  static constexpr int64_t z_minus_ten_hex = -10;
+  static constexpr int64_t z_plus_twelve = 12;
+  static constexpr int64_t z_uint = 42;
+  static constexpr uint64_t nat_big = 10000;
   static inline const std::optional<uint64_t> nat_of_pos = Nat::of_num_int(
       Signed_int1::intdecimal(Signed_int::pos(Uint::d7(Uint::nil()))));
   static inline const std::optional<uint64_t> nat_of_neg = Nat::of_num_int(

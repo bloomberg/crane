@@ -224,10 +224,9 @@ struct LoopifyTmc {
           _write = &std::get<typename list<T1>::Cons>(_node.v_mut()).l;
           _loop_l = crane_raw(a1);
           continue;
-        } else {
-          _loop_l = crane_raw(a1);
-          continue;
         }
+        _loop_l = crane_raw(a1);
+        continue;
       }
     }
     return std::move(*_root);
@@ -272,16 +271,15 @@ struct LoopifyTmc {
         (_write ? *(*_write = std::make_shared<list<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        uint64_t m = n - 1;
-        auto _cell = typename list<T1>::Cons(x, nullptr);
-        list<T1> &_node =
-            (_write ? *(*_write = std::make_shared<list<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename list<T1>::Cons>(_node.v_mut()).l;
-        n = m;
-        continue;
       }
+      uint64_t m = n - 1;
+      auto _cell = typename list<T1>::Cons(x, nullptr);
+      list<T1> &_node =
+          (_write ? *(*_write = std::make_shared<list<T1>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename list<T1>::Cons>(_node.v_mut()).l;
+      n = m;
+      continue;
     }
     return std::move(*_root);
   }

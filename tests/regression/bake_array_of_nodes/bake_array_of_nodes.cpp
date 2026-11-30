@@ -2,7 +2,7 @@
 
 uint64_t BakeArrayOfNodes::root(const BakeArrayOfNodes::tree &t) {
   if (std::holds_alternative<typename BakeArrayOfNodes::tree::Leaf>(t.v())) {
-    return UINT64_C(9);
+    return 9;
   } else {
     const auto &[_, a1, _] =
         std::get<typename BakeArrayOfNodes::tree::Node>(t.v());

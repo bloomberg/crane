@@ -96,10 +96,9 @@ struct LazyConversionOrigin {
   template <typename T1> static T1 nth(uint64_t n, const stream<T1> &s) {
     if (n <= 0) {
       return hd<T1>(s);
-    } else {
-      uint64_t m = n - 1;
-      return nth<T1>(m, tl<T1>(s));
     }
+    uint64_t m = n - 1;
+    return nth<T1>(m, tl<T1>(s));
   }
 
   static uint64_t doubled(uint64_t n);

@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
@@ -150,7 +151,9 @@ struct PolymorphicValueEtaArity {
       List<crane::fn<uint64_t(uint64_t)>>::cons(
           [](uint64_t x) { return (x + 1); },
           List<crane::fn<uint64_t(uint64_t)>>::cons(
-              [](uint64_t _x0) -> uint64_t { return (_x0 ? _x0 - 1 : _x0); },
+              [](uint64_t _x0) -> uint64_t {
+                return std::sub_sat(_x0, UINT64_C(1));
+              },
               List<crane::fn<uint64_t(uint64_t)>>::nil()))
           .template map<crane::fn<uint64_t(uint64_t)>>(
           [](crane::fn<uint64_t(uint64_t)> _ec0) {

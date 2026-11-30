@@ -156,7 +156,7 @@ struct TyargPartialTypeApplication {
 
   static inline const std::optional<bool> bound = bind_nat<bool>(
       std::make_optional<uint64_t>(UINT64_C(3)),
-      [](uint64_t n) { return std::make_optional<bool>(n == UINT64_C(3)); });
+      [](uint64_t n) { return std::make_optional<bool>(n == 3); });
 
   template <Mon _tcI0, typename T2>
   static typename _tcI0::template M<T2> ret(const T2 &x) {

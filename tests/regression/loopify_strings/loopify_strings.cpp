@@ -136,7 +136,6 @@ LoopifyStrings::repeat_with_sep(List<uint64_t> s, const List<uint64_t> &sep,
         if (n_ <= 0) {
           _result = s;
         } else {
-          uint64_t _x = n_ - 1;
           _stack.emplace_back(_after_repeat_with_sep_in_S{});
           _stack.emplace_back(_call{n_});
         }
@@ -178,12 +177,11 @@ LoopifyStrings::string_chain_fuel(uint64_t fuel, const List<uint64_t> &s,
         _result = List<uint64_t>::nil();
       } else {
         uint64_t fuel_ = fuel - 1;
-        if (n <= UINT64_C(0)) {
+        if (n <= 0) {
           _result = List<uint64_t>::nil();
         } else {
           _stack.emplace_back(_after_string_chain_fuel_in_false{});
-          _stack.emplace_back(
-              _call{(n - UINT64_C(1) > n ? 0 : n - UINT64_C(1)), fuel_});
+          _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(1)), fuel_});
         }
       }
     } else {
@@ -358,17 +356,15 @@ List<uint64_t> LoopifyStrings::replicate(uint64_t n, uint64_t x) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t n_ = n - 1;
-      auto _cell = typename List<uint64_t>::Cons(x, nullptr);
-      List<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-      n = n_;
-      continue;
     }
+    uint64_t n_ = n - 1;
+    auto _cell = typename List<uint64_t>::Cons(x, nullptr);
+    List<uint64_t> &_node = (
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell)));
+    _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+    n = n_;
+    continue;
   }
   return std::move(*_root);
 }
@@ -383,7 +379,7 @@ LoopifyStrings::run_length_aux(uint64_t current, uint64_t count,
   const List<uint64_t> *_loop_l = &l;
   while (true) {
     if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
-      if (count == UINT64_C(0)) {
+      if (count == 0) {
         auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
         (_write ? *(*_write =
                         std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
@@ -405,30 +401,30 @@ LoopifyStrings::run_length_aux(uint64_t current, uint64_t count,
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
       if (a0 == current) {
         _loop_l = crane_raw(a1);
-        count = count + UINT64_C(1);
+        count = count + 1;
         continue;
-      } else if (count == UINT64_C(0)) {
+      }
+      if (count == 0) {
         _loop_l = crane_raw(a1);
-        count = UINT64_C(1);
-        current = a0;
-        continue;
-      } else {
-        auto _cell = typename List<std::pair<uint64_t, uint64_t>>::Cons(
-            std::make_pair(current, count), nullptr);
-        List<std::pair<uint64_t, uint64_t>> &_node =
-            (_write ? *(*_write = std::make_shared<
-                            List<std::pair<uint64_t, uint64_t>>>(
-                            std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write =
-            &std::get<typename List<std::pair<uint64_t, uint64_t>>::Cons>(
-                _node.v_mut())
-                .l;
-        _loop_l = crane_raw(a1);
-        count = UINT64_C(1);
+        count = 1;
         current = a0;
         continue;
       }
+      auto _cell = typename List<std::pair<uint64_t, uint64_t>>::Cons(
+          std::make_pair(current, count), nullptr);
+      List<std::pair<uint64_t, uint64_t>> &_node = (
+          _write ? *(*_write =
+                         std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
+                             std::move(_cell)))
+                 : _root.emplace(std::move(_cell)));
+      _write =
+          &std::get<typename List<std::pair<uint64_t, uint64_t>>::Cons>(
+              _node.v_mut())
+              .l;
+      _loop_l = crane_raw(a1);
+      count = 1;
+      current = a0;
+      continue;
     }
   }
   return std::move(*_root);

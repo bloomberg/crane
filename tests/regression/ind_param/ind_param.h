@@ -83,7 +83,7 @@ struct IndParam {
         const auto &[a0] = std::get<typename result::Ok>(r.v());
         return C::size(a0);
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     }
 

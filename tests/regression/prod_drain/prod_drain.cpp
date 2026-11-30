@@ -7,12 +7,10 @@ ProdDrain::t ProdDrain::build(uint64_t n, ProdDrain::t acc) {
   while (true) {
     if (n <= 0) {
       return _loop_acc;
-    } else {
-      uint64_t m = n - 1;
-      uint64_t _next_n = m;
-      _loop_acc = t::n(std::make_pair(std::move(_loop_acc), n));
-      n = _next_n;
     }
+    uint64_t m = n - 1;
+    _loop_acc = t::n(std::make_pair(std::move(_loop_acc), n));
+    n = m;
   }
 }
 
@@ -36,7 +34,7 @@ uint64_t ProdDrain::depth(const ProdDrain::t &x) {
       _stack.pop_back();
       const ProdDrain::t &x = _f.x;
       if (std::holds_alternative<typename ProdDrain::t::L>(x.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0] = std::get<typename ProdDrain::t::N>(x.v());
         const auto &[u, _] = (*a0);

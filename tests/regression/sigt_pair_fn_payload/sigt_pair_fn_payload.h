@@ -165,9 +165,9 @@ struct SigtPairFnPayload {
       List<item>::cons(
           mk<bool>(true, [](bool b) -> uint64_t {
             if (b) {
-              return UINT64_C(1);
+              return 1;
             } else {
-              return UINT64_C(0);
+              return 0;
             }
           }),
           List<item>::nil()));

@@ -98,16 +98,14 @@ public:
 struct FunctionVernac {
   template <typename F0> static uint64_t div2_F(F0 &&div3, uint64_t n) {
     if (n <= 0) {
-      return UINT64_C(0);
-    } else {
-      uint64_t n0 = n - 1;
-      if (n0 <= 0) {
-        return UINT64_C(0);
-      } else {
-        uint64_t p = n0 - 1;
-        return (div3(p) + 1);
-      }
+      return 0;
     }
+    uint64_t n0 = n - 1;
+    if (n0 <= 0) {
+      return 0;
+    }
+    uint64_t p = n0 - 1;
+    return (div3(p) + 1);
   }
 
   static uint64_t div2_terminate(uint64_t n);
@@ -259,17 +257,15 @@ struct FunctionVernac {
     T1 f4 = f(n);
     if (n <= 0) {
       return f4;
-    } else {
-      uint64_t n0 = n - 1;
-      if (n0 <= 0) {
-        return f3;
-      } else {
-        uint64_t n1 = n0 - 1;
-        crane::fn<T1(T1)> f5 =
-            [=, f2 = std::move(f2)](T1 _pa0) { return f2(n1, _pa0); };
-        return f5(div2_rect<T1>(f, f0, f1, n1));
-      }
     }
+    uint64_t n0 = n - 1;
+    if (n0 <= 0) {
+      return f3;
+    }
+    uint64_t n1 = n0 - 1;
+    crane::fn<T1(T1)> f5 =
+        [=, f2 = std::move(f2)](T1 _pa0) { return f2(n1, _pa0); };
+    return f5(div2_rect<T1>(f, f0, f1, n1));
   }
 
   template <typename T1, typename F0, typename F1, typename F2>
@@ -282,7 +278,7 @@ struct FunctionVernac {
   template <typename F0>
   static uint64_t list_sum_F(F0 &&list_sum0, const List<uint64_t> &l) {
     if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
       return a0 + list_sum0(*a1);

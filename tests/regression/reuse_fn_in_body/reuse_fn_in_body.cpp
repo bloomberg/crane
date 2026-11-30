@@ -4,9 +4,9 @@ uint64_t ReuseFnInBody::length(const ReuseFnInBody::mylist &l) {
   if (std::holds_alternative<typename ReuseFnInBody::mylist::Mycons>(l.v())) {
     const auto &[_, a1] =
         std::get<typename ReuseFnInBody::mylist::Mycons>(l.v());
-    return UINT64_C(1) + length(*a1);
+    return 1 + length(*a1);
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 
@@ -16,7 +16,7 @@ uint64_t ReuseFnInBody::sum(const ReuseFnInBody::mylist &l) {
         std::get<typename ReuseFnInBody::mylist::Mycons>(l.v());
     return a0 + sum(*a1);
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 

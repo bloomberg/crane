@@ -198,9 +198,8 @@ template <typename K, typename V> struct CHT {
       const auto &[k_, v] = a0;
       if (eqb(k, k_)) {
         return std::make_optional<T2>(v);
-      } else {
-        return CHT<int, int>::template assoc_lookup<T1, T2>(eqb, k, *a1);
       }
+      return CHT<int, int>::template assoc_lookup<T1, T2>(eqb, k, *a1);
     }
   }
 
@@ -218,12 +217,11 @@ template <typename K, typename V> struct CHT {
       if (eqb(k, k_)) {
         return List<std::pair<T1, T2>>::cons(std::make_pair(k, v),
                                              crane::shared_child(a1));
-      } else {
-        return List<std::pair<T1, T2>>::cons(
-            std::make_pair(k_, v_),
-            CHT<int, int>::template assoc_insert_or_replace<T1, T2>(eqb, k, v,
-                                                                    *a1));
       }
+      return List<std::pair<T1, T2>>::cons(
+          std::make_pair(k_, v_),
+          CHT<int, int>::template assoc_insert_or_replace<T1, T2>(eqb, k, v,
+                                                                  *a1));
     }
   }
 
@@ -238,13 +236,12 @@ template <typename K, typename V> struct CHT {
       const auto &[k_, v_] = a0;
       if (eqb(k, k_)) {
         return std::make_pair(std::make_optional<T2>(v_), *a1);
-      } else {
-        std::pair<std::optional<T2>, List<std::pair<T1, T2>>> q =
-            CHT<int, int>::template assoc_remove<T1, T2>(eqb, k, *a1);
-        return std::make_pair(std::move(q.first),
-                              List<std::pair<T1, T2>>::cons(
-                                  std::make_pair(k_, v_), std::move(q.second)));
       }
+      std::pair<std::optional<T2>, List<std::pair<T1, T2>>> q =
+          CHT<int, int>::template assoc_remove<T1, T2>(eqb, k, *a1);
+      return std::make_pair(std::move(q.first),
+                            List<std::pair<T1, T2>>::cons(
+                                std::make_pair(k_, v_), std::move(q.second)));
     }
   }
 
@@ -259,14 +256,13 @@ template <typename K, typename V> struct CHT {
     while (true) {
       if (_lc1_loop_n <= 0) {
         return buckets;
-      } else {
-        uint64_t n_ = _lc1_loop_n - 1;
-        buckets.push_back(stm::atomically([&] {
-          return stm::newTVar<List<std::pair<T1, T2>>>(
-              List<std::pair<T1, T2>>::nil());
-        }));
-        _lc1_loop_n = n_;
       }
+      uint64_t n_ = _lc1_loop_n - 1;
+      buckets.push_back(stm::atomically([&] {
+        return stm::newTVar<List<std::pair<T1, T2>>>(
+            List<std::pair<T1, T2>>::nil());
+      }));
+      _lc1_loop_n = n_;
     }
   }
 
@@ -284,9 +280,8 @@ template <typename K, typename V> struct CHT {
       std::vector<stm::TVar<List<std::pair<T1, T2>>>> v = {};
       v.push_back(fb);
       return CHT<T1, T2>{eqb, hash, std::move(v), INT64_C(1), std::move(fb)};
-    } else {
-      stm::TVar<List<std::pair<T1, T2>>> b = bs.at(INT64_C(0));
-      return CHT<T1, T2>{eqb, hash, std::move(bs), n, std::move(b)};
     }
+    stm::TVar<List<std::pair<T1, T2>>> b = bs.at(INT64_C(0));
+    return CHT<T1, T2>{eqb, hash, std::move(bs), n, std::move(b)};
   }
 };

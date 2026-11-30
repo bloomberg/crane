@@ -277,7 +277,7 @@ public:
         const String *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename String::EmptyString>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename String::String0>(_sv.v());
           _stack.emplace_back(_after_length_in_String0{});
@@ -814,8 +814,7 @@ struct PolySumPayloadObj {
             .template pfold<uint64_t>(
             [](uint64_t, uint64_t) { return UINT64_C(0); },
             UINT64_C(0));
-    return String::emptystring().substring(
-        UINT64_C(0), (UINT64_C(4) ? _once1 % UINT64_C(4) : _once1));
+    return String::emptystring().substring(UINT64_C(0), _once1 % UINT64_C(4));
   }
 
   static inline const uint64_t t_5 = []() {
@@ -830,7 +829,7 @@ struct PolySumPayloadObj {
           const Ascii &c = *_cs;
           return Ascii0::nat_of_ascii(c);
         } else {
-          return UINT64_C(0);
+          return 0;
         }
       }();
     }();
@@ -849,11 +848,10 @@ inline std::optional<Ascii> String::get(uint64_t n) const {
       const auto &[a0, a1] = std::get<typename String::String0>(_sv.v());
       if (n <= 0) {
         return std::make_optional<Ascii>(a0);
-      } else {
-        uint64_t n_ = n - 1;
-        _loop_self = crane_raw(a1);
-        n = n_;
       }
+      uint64_t n_ = n - 1;
+      _loop_self = crane_raw(a1);
+      n = n_;
     }
   }
 }
@@ -871,26 +869,25 @@ inline String String::substring(uint64_t n, uint64_t m) const {
         (_write ? *(*_write = std::make_shared<String>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
+      }
+      uint64_t m_ = m - 1;
+      auto &&_sv = *_loop_self;
+      if (std::holds_alternative<typename String::EmptyString>(_sv.v())) {
+        auto _value = *_loop_self;
+        (_write ? *(*_write = std::make_shared<String>(std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
       } else {
-        uint64_t m_ = m - 1;
-        auto &&_sv = *_loop_self;
-        if (std::holds_alternative<typename String::EmptyString>(_sv.v())) {
-          auto _value = *_loop_self;
-          (_write ? *(*_write = std::make_shared<String>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[a0, a1] = std::get<typename String::String0>(_sv.v());
-          auto _cell = typename String::String0(a0, nullptr);
-          String &_node =
-              (_write ? *(*_write = std::make_shared<String>(std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename String::String0>(_node.v_mut()).a1;
-          _loop_self = crane_raw(a1);
-          n = UINT64_C(0);
-          m = m_;
-          continue;
-        }
+        const auto &[a0, a1] = std::get<typename String::String0>(_sv.v());
+        auto _cell = typename String::String0(a0, nullptr);
+        String &_node =
+            (_write ? *(*_write = std::make_shared<String>(std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write = &std::get<typename String::String0>(_node.v_mut()).a1;
+        _loop_self = crane_raw(a1);
+        n = 0;
+        m = m_;
+        continue;
       }
     } else {
       uint64_t n_ = n - 1;

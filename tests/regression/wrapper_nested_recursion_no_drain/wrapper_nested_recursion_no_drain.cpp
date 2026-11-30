@@ -45,6 +45,6 @@ uint64_t WrapperNestedRecursionNoDrain::test_deep(uint64_t n) {
         std::get<typename WrapperNestedRecursionNoDrain::rose::RLeaf>(_sv.v());
     return a0;
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }

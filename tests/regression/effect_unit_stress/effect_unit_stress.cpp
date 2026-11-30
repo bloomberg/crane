@@ -22,7 +22,7 @@ std::string EffectUnitStress::bind_identity() {
 uint64_t EffectUnitStress::bind_ignore() {
   std::string _x;
   std::getline(std::cin, _x);
-  return UINT64_C(0);
+  return 0;
 }
 
 /// 4. Multiple Ret tt in if-then-else
@@ -48,15 +48,12 @@ std::pair<std::string, std::string> EffectUnitStress::pair_of_effects() {
 std::string EffectUnitStress::nat_dispatch(uint64_t n) {
   if (n <= 0) {
     return "zero";
-  } else {
-    uint64_t n0 = n - 1;
-    if (n0 <= 0) {
-      return "one";
-    } else {
-      uint64_t _x = n0 - 1;
-      return "many";
-    }
   }
+  uint64_t n0 = n - 1;
+  if (n0 <= 0) {
+    return "one";
+  }
+  return "many";
 }
 
 /// 8. let in monadic context with pure computation
@@ -64,7 +61,7 @@ int64_t EffectUnitStress::let_pure_in_monadic() {
   std::string s;
   std::getline(std::cin, s);
   int64_t n = static_cast<int64_t>(std::string_view{s}.size());
-  int64_t m = static_cast<int64_t>((static_cast<uint64_t>(n) + UINT64_C(1)) &
+  int64_t m = static_cast<int64_t>((static_cast<uint64_t>(n) + 1) &
                                    UINT64_C(9223372036854775807));
   return m;
 }
@@ -74,14 +71,13 @@ std::string EffectUnitStress::nested_if_monadic(bool b1, bool b2) {
   if (b1) {
     if (b2) {
       return "both";
-    } else {
-      return "first";
     }
-  } else if (b2) {
-    return "second";
-  } else {
-    return "neither";
+    return "first";
   }
+  if (b2) {
+    return "second";
+  }
+  return "neither";
 }
 
 /// 10. Monadic function returning option

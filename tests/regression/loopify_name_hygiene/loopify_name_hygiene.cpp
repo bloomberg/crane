@@ -56,20 +56,19 @@ LoopifyNameHygiene::Frame_ LoopifyNameHygiene::mk(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t k = n - 1;
-      auto _cell = typename LoopifyNameHygiene::Frame_::Resume_Cons_(nullptr);
-      LoopifyNameHygiene::Frame_ &_node =
-          (_write ? *(*_write = std::make_shared<LoopifyNameHygiene::Frame_>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename LoopifyNameHygiene::Frame_::Resume_Cons_>(
-              _node.v_mut())
-              .a0;
-      n = k;
-      continue;
     }
+    uint64_t k = n - 1;
+    auto _cell = typename LoopifyNameHygiene::Frame_::Resume_Cons_(nullptr);
+    LoopifyNameHygiene::Frame_ &_node =
+        (_write ? *(*_write = std::make_shared<LoopifyNameHygiene::Frame_>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<typename LoopifyNameHygiene::Frame_::Resume_Cons_>(
+            _node.v_mut())
+            .a0;
+    n = k;
+    continue;
   }
   return std::move(*_root);
 }

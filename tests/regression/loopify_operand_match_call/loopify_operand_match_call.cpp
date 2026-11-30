@@ -32,7 +32,7 @@ LoopifyOperandMatchCall::depthish(const LoopifyOperandMatchCall::tree &t) {
       const LoopifyOperandMatchCall::tree &t = *_f.t;
       if (std::holds_alternative<typename LoopifyOperandMatchCall::tree::Leaf>(
               t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[l0, r0] =
             std::get<typename LoopifyOperandMatchCall::tree::Node>(t.v());
@@ -170,7 +170,7 @@ uint64_t LoopifyOperandMatchCall::size(const LoopifyOperandMatchCall::tree &t) {
       const LoopifyOperandMatchCall::tree &t = *_f.t;
       if (std::holds_alternative<typename LoopifyOperandMatchCall::tree::Leaf>(
               t.v())) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         const auto &[l0, r0] =
             std::get<typename LoopifyOperandMatchCall::tree::Node>(t.v());

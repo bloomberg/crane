@@ -97,9 +97,8 @@ struct SigFnMatchJoin {
   template <typename T1> static T1 pick(bool b, T1 x, T1 y) {
     if (b) {
       return x;
-    } else {
-      return y;
     }
+    return y;
   }
 
   static inline const uint64_t result = []() {

@@ -170,9 +170,8 @@ public:
         const auto &[d_a0, d_a1] = bsl::get<typename List<t_A>::Cons>(_sv.v());
         if (f(d_a0)) {
           return bsl::make_optional<t_A>(d_a0);
-        } else {
-          _loop_self = crane_raw(d_a1);
         }
+        _loop_self = crane_raw(d_a1);
       }
     }
   }
@@ -200,10 +199,9 @@ public:
           _write = &bsl::get<typename List<t_A>::Cons>(_node.v_mut()).d_l;
           _loop_self = crane_raw(d_a1);
           continue;
-        } else {
-          _loop_self = crane_raw(d_a1);
-          continue;
         }
+        _loop_self = crane_raw(d_a1);
+        continue;
       }
     }
     return bsl::move(*_root);
@@ -512,9 +510,8 @@ struct TopologicalSort {
                                                    List<T1> ret) -> List<T1> {
                  if (eqb_node(e, x.first)) {
                    return List<T1>::cons(x.second, bsl::move(ret));
-                 } else {
-                   return ret;
                  }
+                 return ret;
                },
                List<T1>::nil()));
   }
@@ -574,21 +571,19 @@ struct TopologicalSort {
                   const List<T1> &seens, T1 elem, unsigned int counter) {
     if (contains<T1>(eqb_node, elem, seens)) {
       return elem;
+    }
+    if (counter <= 0) {
+      return elem;
+    }
+    unsigned int c = counter - 1;
+    List<T1> l = graph_lookup<T1>(eqb_node, elem, graph0);
+    if (bsl::holds_alternative<typename List<T1>::Nil>(l.v_mut())) {
+      return elem;
     } else {
-      if (counter <= 0) {
-        return elem;
-      } else {
-        unsigned int c = counter - 1;
-        List<T1> l = graph_lookup<T1>(eqb_node, elem, graph0);
-        if (bsl::holds_alternative<typename List<T1>::Nil>(l.v_mut())) {
-          return elem;
-        } else {
-          auto &[d_a0, d_a1] = bsl::get<typename List<T1>::Cons>(l.v_mut());
-          return cycle_entry_aux<T1>(eqb_node, graph0,
-                                     List<T1>::cons(bsl::move(elem), seens),
-                                     bsl::move(d_a0), c);
-        }
-      }
+      auto &[d_a0, d_a1] = bsl::get<typename List<T1>::Cons>(l.v_mut());
+      return cycle_entry_aux<T1>(eqb_node, graph0,
+                                 List<T1>::cons(bsl::move(elem), seens),
+                                 bsl::move(d_a0), c);
     }
   }
 
@@ -613,20 +608,18 @@ struct TopologicalSort {
                     unsigned int counter, const T1 &elem, List<T1> cycl) {
     if (counter <= 0) {
       return cycl;
-    } else {
-      unsigned int c = counter - 1;
-      if (contains<T1>(eqb_node, elem, cycl)) {
-        return cycl;
-      } else {
-        return graph_lookup<T1>(eqb_node, elem, graph0).template fold_right<
-            List<T1>>(
-            [=, graph0 = graph0](T1 _x0,
-                                 List<T1> _x1) -> List<T1> {
-              return cycle_extract_aux<T1>(eqb_node, graph0, c, _x0, _x1);
-            },
-            List<T1>::cons(elem, bsl::move(cycl)));
-      }
     }
+    unsigned int c = counter - 1;
+    if (contains<T1>(eqb_node, elem, cycl)) {
+      return cycl;
+    }
+    return graph_lookup<T1>(eqb_node, elem, graph0).template fold_right<
+        List<T1>>(
+        [=, graph0 = graph0](T1 _x0,
+                             List<T1> _x1) -> List<T1> {
+          return cycle_extract_aux<T1>(eqb_node, graph0, c, _x0, _x1);
+        },
+        List<T1>::cons(elem, bsl::move(cycl)));
   }
 
   template <typename T1, typename F0>
@@ -656,33 +649,33 @@ struct TopologicalSort {
       const List<bsl::pair<T1, List<T1>>> &graph0, unsigned int counter) {
     if (counter <= 0) {
       return List<List<T1>>::nil();
+    }
+    unsigned int c = counter - 1;
+    if (null<entry<T1>>(graph0)) {
+      return List<List<T1>>::nil();
+    }
+    List<T1> mins =
+        graph0.filter(
+            [](const bsl::pair<T1,
+                               List<T1>> &p) {
+              return null<T1>(p.second);
+            })
+            .template map<T1>(
+            [](bsl::pair<T1, List<T1>> _x0) -> T1 { return _x0.first; });
+    List<T1> mins_;
+    if (null<T1>(mins)) {
+      mins_ = cycle_extract<T1>(eqb_node, graph0);
     } else {
-      unsigned int c = counter - 1;
-      if (null<entry<T1>>(graph0)) {
-        return List<List<T1>>::nil();
-      } else {
-        List<T1> mins =
-            graph0.filter(
-                [](const bsl::pair<T1,
-                                   List<T1>> &p) {
-                  return null<T1>(p.second);
-                })
-                .template map<T1>(
-                [](bsl::pair<T1, List<T1>> _x0) -> T1 { return _x0.first; });
-        List<T1> mins_;
-        if (null<T1>(mins)) {
-          mins_ = cycle_extract<T1>(eqb_node, graph0);
-        } else {
-          mins_ = bsl::move(mins);
-        }
-        List<bsl::pair<T1, List<T1>>> rest = graph0.filter(
-            [=, eqb_node = eqb_node](const bsl::pair<T1,
-                                                     List<T1>> &entry0) {
-              return !(contains<T1>(eqb_node, entry0.first, mins_));
-            });
-        List<bsl::pair<T1, List<T1>>> rest_ =
-            rest.template map<bsl::pair<T1, List<T1>>>([=, eqb_node = eqb_node](
-                const bsl::pair<T1, List<T1>> &entry0) {
+      mins_ = bsl::move(mins);
+    }
+    List<bsl::pair<T1, List<T1>>> rest = graph0.filter(
+        [=, eqb_node = eqb_node](const bsl::pair<T1,
+                                                 List<T1>> &entry0) {
+          return !(contains<T1>(eqb_node, entry0.first, mins_));
+        });
+    List<bsl::pair<T1, List<T1>>> rest_ =
+        rest.template map<bsl::pair<T1, List<T1>>>(
+            [=, eqb_node = eqb_node](const bsl::pair<T1, List<T1>> &entry0) {
               return bsl::pair<T1, List<T1>>(
                   entry0.first,
                   entry0.second.filter(
@@ -690,11 +683,9 @@ struct TopologicalSort {
                         return !(contains<T1>(eqb_node, e, mins_));
                       }));
             });
-        return List<List<T1>>::cons(
-            bsl::move(mins_),
-            topological_sort_aux<T1>(eqb_node, bsl::move(rest_), c));
-      }
-    }
+    return List<List<T1>>::cons(
+        bsl::move(mins_),
+        topological_sort_aux<T1>(eqb_node, bsl::move(rest_), c));
   }
 
   template <typename T1, typename F0>

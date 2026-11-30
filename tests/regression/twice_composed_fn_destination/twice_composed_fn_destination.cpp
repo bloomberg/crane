@@ -11,5 +11,5 @@ uint64_t TwiceComposedFnDestination::h(uint64_t k, uint64_t x0_) {
           };
         };
       }(),
-      [](uint64_t j) { return j * UINT64_C(10); })(x0_);
+      [](uint64_t j) { return j * 10; })(x0_);
 }

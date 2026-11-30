@@ -111,17 +111,16 @@ uint64_t BinInt::to_nat(const Z &z) {
     const auto &[a0] = std::get<typename Z::Zpos>(z.v());
     return Pos::to_nat(a0);
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 
 Z BinInt::of_nat(uint64_t n) {
   if (n <= 0) {
     return Z::z0();
-  } else {
-    uint64_t n0 = n - 1;
-    return Z::zpos(Pos::of_succ_nat(n0));
   }
+  uint64_t n0 = n - 1;
+  return Z::zpos(Pos::of_succ_nat(n0));
 }
 
 Z IntDef::double_(const Z &x) {
@@ -166,7 +165,7 @@ uint64_t LoopifyStringViewDangling::drop_each(const List<bool> &l,
     if (std::holds_alternative<typename List<bool>::Nil>(_loop_l->v())) {
       auto _once1 = n2i(UINT64_C(0));
       return i2n(static_cast<int64_t>(std::string_view{_loop_s}.size())) *
-             UINT64_C(1000) +
+             1000 +
              i2n(static_cast<int64_t>(static_cast<std::size_t>(_once1) <
                                       std::string_view{_loop_s}.size()
                                           ? static_cast<unsigned char>(
@@ -231,11 +230,7 @@ Z Uint63Axioms::to_Z_rec(uint64_t n, int64_t i) {
           _stack.emplace_back(_after_to_Z_rec_in_false{});
         }
         _stack.emplace_back(
-            _call{(INT64_C(1) >= 63
-                       ? 0
-                       : static_cast<int64_t>(
-                             static_cast<uint64_t>(i) >> (INT64_C(1) & 63))),
-                  n0});
+            _call{static_cast<int64_t>(static_cast<uint64_t>(i) >> 1), n0});
       }
     } else if (std::holds_alternative<_after_to_Z_rec_in_false>(_popped)) {
       auto _f = std::move(std::get<_after_to_Z_rec_in_false>(_popped));
@@ -297,22 +292,14 @@ int64_t Uint63Axioms::of_pos_rec(uint64_t n, const Positive &p) {
     } else if (std::holds_alternative<_after_of_pos_rec_in_XI>(_popped)) {
       auto _f = std::move(std::get<_after_of_pos_rec_in_XI>(_popped));
       _stack.pop_back();
-      _result =
-          (INT64_C(1) >= 63
-               ? 0
-               : static_cast<int64_t>(
-                     (static_cast<uint64_t>(_result) << (INT64_C(1) & 63)) &
-                     UINT64_C(9223372036854775807))) |
-          INT64_C(1);
+      _result = static_cast<int64_t>((static_cast<uint64_t>(_result) << 1) &
+                                     UINT64_C(9223372036854775807)) |
+                INT64_C(1);
     } else {
       auto _f = std::move(std::get<_after_of_pos_rec_in_XO>(_popped));
       _stack.pop_back();
-      _result =
-          (INT64_C(1) >= 63
-               ? 0
-               : static_cast<int64_t>(
-                     (static_cast<uint64_t>(_result) << (INT64_C(1) & 63)) &
-                     UINT64_C(9223372036854775807)));
+      _result = static_cast<int64_t>((static_cast<uint64_t>(_result) << 1) &
+                                     UINT64_C(9223372036854775807));
     }
   }
   return _result;
@@ -331,7 +318,7 @@ int64_t Uint63Axioms::of_Z(const Z &z) {
   } else {
     const auto &[a0] = std::get<typename Z::Zneg>(z.v());
     return static_cast<int64_t>(
-        (UINT64_C(0) - static_cast<uint64_t>(Uint63Axioms::of_pos(a0))) &
+        (0 - static_cast<uint64_t>(Uint63Axioms::of_pos(a0))) &
         UINT64_C(9223372036854775807));
   }
 }

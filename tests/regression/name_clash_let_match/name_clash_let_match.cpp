@@ -3,7 +3,7 @@
 /// Variable name 'a' used in both let and match binding.
 uint64_t
 NameClashLetMatch::let_shadows_match(const NameClashLetMatch::either &e) {
-  uint64_t a = UINT64_C(100);
+  uint64_t a = 100;
   if (std::holds_alternative<typename NameClashLetMatch::either::Left>(e.v())) {
     const auto &[a1] =
         std::get<typename NameClashLetMatch::either::Left>(e.v());

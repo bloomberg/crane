@@ -8,6 +8,6 @@ uint64_t PersistentArrayDefaultConstruction::get0(
         std::get<typename PersistentArrayDefaultConstruction::t::T0>(x.v());
     return a0.get(INT64_C(0));
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }

@@ -29,7 +29,7 @@
 /// Without Set Crane Loopify the same file extracts to correct code.
 uint64_t LoopifyTailPtrAlias::hd(const LoopifyTailPtrAlias::lst &l) {
   if (std::holds_alternative<typename LoopifyTailPtrAlias::lst::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, _] =
         std::get<typename LoopifyTailPtrAlias::lst::Cons>(l.v());
@@ -47,24 +47,22 @@ uint64_t LoopifyTailPtrAlias::rot(uint64_t n, const LoopifyTailPtrAlias::lst &l,
   while (true) {
     if (n <= 0) {
       return s;
+    }
+    uint64_t m = n - 1;
+    if (std::holds_alternative<typename LoopifyTailPtrAlias::lst::Nil>(
+            _loop_l.v())) {
+      return s;
     } else {
-      uint64_t m = n - 1;
-      if (std::holds_alternative<typename LoopifyTailPtrAlias::lst::Nil>(
-              _loop_l.v())) {
-        return s;
+      const auto &[a0, a1] =
+          std::get<typename LoopifyTailPtrAlias::lst::Cons>(_loop_l.v());
+      if (a0 <= 0) {
+        LoopifyTailPtrAlias::lst _next_acc = LoopifyTailPtrAlias::lst(*a1);
+        s = s + hd(_loop_acc);
+        _loop_l = lst::cons(UINT64_C(0), lst::cons(m, lst::nil()));
+        n = m;
+        _loop_acc = std::move(_next_acc);
       } else {
-        const auto &[a0, a1] =
-            std::get<typename LoopifyTailPtrAlias::lst::Cons>(_loop_l.v());
-        if (a0 <= 0) {
-          LoopifyTailPtrAlias::lst _next_acc = LoopifyTailPtrAlias::lst(*a1);
-          s = s + hd(_loop_acc);
-          _loop_l = lst::cons(UINT64_C(0), lst::cons(m, lst::nil()));
-          n = m;
-          _loop_acc = std::move(_next_acc);
-        } else {
-          uint64_t _x = a0 - 1;
-          return s;
-        }
+        return s;
       }
     }
   }

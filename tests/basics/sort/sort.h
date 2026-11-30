@@ -121,7 +121,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -144,13 +144,12 @@ struct Sort {
     if (s) {
       return x1(ls, div_conq<T1, T2>(splitF, x, x0, x1, splitF(ls).first),
                 div_conq<T1, T2>(splitF, x, x0, x1, splitF(ls).second));
+    }
+    if (std::holds_alternative<typename List<T1>::Nil>(ls.v())) {
+      return x;
     } else {
-      if (std::holds_alternative<typename List<T1>::Nil>(ls.v())) {
-        return x;
-      } else {
-        const auto &[a0, _] = std::get<typename List<T1>::Cons>(ls.v());
-        return x0(a0);
-      }
+      const auto &[a0, _] = std::get<typename List<T1>::Cons>(ls.v());
+      return x0(a0);
     }
   }
 
@@ -207,9 +206,8 @@ struct Sort {
       auto [l1, l2] = split_pivot<T1>(le_dec0, pivot, *a1);
       if (le_dec0(a0, pivot)) {
         return std::make_pair(List<T1>::cons(a0, std::move(l1)), std::move(l2));
-      } else {
-        return std::make_pair(std::move(l1), List<T1>::cons(a0, std::move(l2)));
       }
+      return std::make_pair(std::move(l1), List<T1>::cons(a0, std::move(l2)));
     }
   }
 

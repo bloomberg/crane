@@ -12,10 +12,9 @@ uint64_t Option::get_or_default(std::optional<uint64_t> o, uint64_t default0) {
 std::optional<uint64_t> Option::safe_pred(uint64_t n) {
   if (n <= 0) {
     return std::optional<uint64_t>();
-  } else {
-    uint64_t m = n - 1;
-    return std::make_optional<uint64_t>(m);
   }
+  uint64_t m = n - 1;
+  return std::make_optional<uint64_t>(m);
 }
 
 std::optional<uint64_t> Option::chain_options(std::optional<uint64_t> o1,

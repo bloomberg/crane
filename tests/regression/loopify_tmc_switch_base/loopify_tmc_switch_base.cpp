@@ -83,18 +83,16 @@ LoopifyTmcSwitchBase::num LoopifyTmcSwitchBase::of_nat(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t m = n - 1;
-      auto _cell = typename LoopifyTmcSwitchBase::num::Su(nullptr);
-      LoopifyTmcSwitchBase::num &_node =
-          (_write ? *(*_write = std::make_shared<LoopifyTmcSwitchBase::num>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename LoopifyTmcSwitchBase::num::Su>(_node.v_mut()).n;
-      n = m;
-      continue;
     }
+    uint64_t m = n - 1;
+    auto _cell = typename LoopifyTmcSwitchBase::num::Su(nullptr);
+    LoopifyTmcSwitchBase::num &_node =
+        (_write ? *(*_write = std::make_shared<LoopifyTmcSwitchBase::num>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write = &std::get<typename LoopifyTmcSwitchBase::num::Su>(_node.v_mut()).n;
+    n = m;
+    continue;
   }
   return std::move(*_root);
 }
@@ -119,7 +117,7 @@ uint64_t LoopifyTmcSwitchBase::to_nat(const LoopifyTmcSwitchBase::num &n) {
       _stack.pop_back();
       const LoopifyTmcSwitchBase::num &n = *_f.n;
       if (std::holds_alternative<typename LoopifyTmcSwitchBase::num::Z>(n.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[n0] =
             std::get<typename LoopifyTmcSwitchBase::num::Su>(n.v());

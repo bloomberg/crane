@@ -3,14 +3,13 @@
 bool TypedMappingCopy::flag_both(bool a, bool b) {
   if (a) {
     return b;
-  } else {
-    return false;
   }
+  return false;
 }
 
 uint64_t TypedMappingCopy::bag_count(const std::vector<uint64_t> &b) {
   if (b.empty()) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const uint64_t &x = b.front();
     return x;

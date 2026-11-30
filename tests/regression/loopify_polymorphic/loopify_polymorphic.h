@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
@@ -143,7 +144,7 @@ struct LoopifyPolymorphic {
         _stack.pop_back();
         const List<T1> &l = *_f.l;
         if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
           _stack.emplace_back(_after_poly_length_in_Cons{});
@@ -152,7 +153,7 @@ struct LoopifyPolymorphic {
       } else {
         auto _f = std::move(std::get<_after_poly_length_in_Cons>(_popped));
         _stack.pop_back();
-        _result = UINT64_C(1) + _result;
+        _result = 1 + _result;
       }
     }
     return _result;
@@ -255,25 +256,23 @@ struct LoopifyPolymorphic {
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
+      }
+      uint64_t n_ = n - 1;
+      if (std::holds_alternative<typename List<T1>::Nil>(_loop_l->v())) {
+        auto _value = List<T1>::nil();
+        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
       } else {
-        uint64_t n_ = n - 1;
-        if (std::holds_alternative<typename List<T1>::Nil>(_loop_l->v())) {
-          auto _value = List<T1>::nil();
-          (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[a0, a1] =
-              std::get<typename List<T1>::Cons>(_loop_l->v());
-          auto _cell = typename List<T1>::Cons(a0, nullptr);
-          List<T1> &_node = (
-              _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-          _loop_l = crane_raw(a1);
-          n = n_;
-          continue;
-        }
+        const auto &[a0, a1] = std::get<typename List<T1>::Cons>(_loop_l->v());
+        auto _cell = typename List<T1>::Cons(a0, nullptr);
+        List<T1> &_node =
+            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+        _loop_l = crane_raw(a1);
+        n = n_;
+        continue;
       }
     }
     return std::move(*_root);
@@ -287,15 +286,14 @@ struct LoopifyPolymorphic {
     while (true) {
       if (n <= 0) {
         return *_loop_l;
+      }
+      uint64_t n_ = n - 1;
+      if (std::holds_alternative<typename List<T1>::Nil>(_loop_l->v())) {
+        return List<T1>::nil();
       } else {
-        uint64_t n_ = n - 1;
-        if (std::holds_alternative<typename List<T1>::Nil>(_loop_l->v())) {
-          return List<T1>::nil();
-        } else {
-          const auto &[_, a1] = std::get<typename List<T1>::Cons>(_loop_l->v());
-          _loop_l = crane_raw(a1);
-          n = n_;
-        }
+        const auto &[_, a1] = std::get<typename List<T1>::Cons>(_loop_l->v());
+        _loop_l = crane_raw(a1);
+        n = n_;
       }
     }
   }
@@ -310,12 +308,11 @@ struct LoopifyPolymorphic {
         return std::optional<T1>();
       } else {
         const auto &[a0, a1] = std::get<typename List<T1>::Cons>(_loop_l->v());
-        if (n == UINT64_C(0)) {
+        if (n == 0) {
           return std::make_optional<T1>(a0);
-        } else {
-          _loop_l = crane_raw(a1);
-          n = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
         }
+        _loop_l = crane_raw(a1);
+        n = std::sub_sat(n, UINT64_C(1));
       }
     }
   }
@@ -343,10 +340,9 @@ struct LoopifyPolymorphic {
           _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
           _loop_l = crane_raw(a1);
           continue;
-        } else {
-          _loop_l = crane_raw(a1);
-          continue;
         }
+        _loop_l = crane_raw(a1);
+        continue;
       }
     }
     return std::move(*_root);
@@ -531,9 +527,8 @@ struct LoopifyPolymorphic {
         const auto &[a0, a1] = std::get<typename List<T1>::Cons>(_loop_l->v());
         if (eq(x, a0)) {
           return true;
-        } else {
-          _loop_l = crane_raw(a1);
         }
+        _loop_l = crane_raw(a1);
       }
     }
   }
@@ -550,16 +545,15 @@ struct LoopifyPolymorphic {
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        uint64_t n_ = n - 1;
-        auto _cell = typename List<T1>::Cons(x, nullptr);
-        List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        n = n_;
-        continue;
       }
+      uint64_t n_ = n - 1;
+      auto _cell = typename List<T1>::Cons(x, nullptr);
+      List<T1> &_node =
+          (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      n = n_;
+      continue;
     }
     return std::move(*_root);
   }

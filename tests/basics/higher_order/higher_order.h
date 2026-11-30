@@ -160,10 +160,9 @@ struct HigherOrder {
   static T1 iterate(uint64_t n, F1 &&f, T1 x) {
     if (n <= 0) {
       return x;
-    } else {
-      uint64_t m = n - 1;
-      return f(iterate<T1>(m, f, std::move(x)));
     }
+    uint64_t m = n - 1;
+    return f(iterate<T1>(m, f, std::move(x)));
   }
 
   /// adder n returns a function that adds n to its argument.
@@ -197,7 +196,7 @@ struct HigherOrder {
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
       UINT64_C(0),
       map<uint64_t, uint64_t>(
-          [](uint64_t _x0) -> uint64_t { return UINT64_C(1) + _x0; },
+          [](uint64_t _x0) -> uint64_t { return 1 + _x0; },
           test_list));
   static inline const uint64_t test_foldr = foldr<uint64_t, uint64_t>(
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
@@ -209,16 +208,16 @@ struct HigherOrder {
       test_list);
   static inline const uint64_t test_compose =
       compose<uint64_t, uint64_t, uint64_t>(
-          [](uint64_t _x0) -> uint64_t { return UINT64_C(2) * _x0; },
-          [](uint64_t _x0) -> uint64_t { return UINT64_C(1) + _x0; },
+          [](uint64_t _x0) -> uint64_t { return 2 * _x0; },
+          [](uint64_t _x0) -> uint64_t { return 1 + _x0; },
           UINT64_C(3));
   static inline const uint64_t test_iterate = iterate<uint64_t>(
       UINT64_C(3),
-      [](uint64_t _x0) -> uint64_t { return UINT64_C(2) + _x0; },
+      [](uint64_t _x0) -> uint64_t { return 2 + _x0; },
       UINT64_C(0));
   static inline const uint64_t test_adder = adder(UINT64_C(5), UINT64_C(3));
   static inline const uint64_t test_twice = twice<uint64_t>(
-      [](uint64_t _x0) -> uint64_t { return UINT64_C(1) + _x0; },
+      [](uint64_t _x0) -> uint64_t { return 1 + _x0; },
       UINT64_C(5));
   static inline const uint64_t test_pipe = pipe<uint64_t, uint64_t>(
       UINT64_C(5),

@@ -21,9 +21,8 @@ bool PromOps::nat_list_eqb(const List<uint64_t> &xs, const List<uint64_t> &ys) {
 uint64_t PromOps::prom_data_or_zero(const PromOps::state1 &s) {
   if (s.prom_enable1) {
     return s.prom_data1;
-  } else {
-    return UINT64_C(0);
   }
+  return 0;
 }
 
 uint64_t PromOps::flagged_sum(const PromOps::state2 &s) {
@@ -91,21 +90,19 @@ PromOps::state11 PromOps::execute_wpm11(const PromOps::state11 &s) {
   if (s.prom_enable11) {
     return state11{update_nth<uint64_t>(s.prom_addr11, s.prom_data11, s.rom11),
                    s.prom_addr11, s.prom_data11, s.prom_enable11};
-  } else {
-    return s;
   }
+  return s;
 }
 
 bool Bool::eqb(bool b1, bool b2) {
   if (b1) {
     if (b2) {
       return true;
-    } else {
-      return false;
     }
-  } else if (b2) {
     return false;
-  } else {
-    return true;
   }
+  if (b2) {
+    return false;
+  }
+  return true;
 }

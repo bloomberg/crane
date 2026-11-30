@@ -10,17 +10,16 @@ void ITreeEffects::greet() {
 
 uint64_t ITreeEffects::roll_dice(uint64_t sides) {
   uint64_t n = (std::rand() % sides);
-  return n + UINT64_C(1);
+  return n + 1;
 }
 
 void ITreeEffects::timed_greeting() {
   uint64_t t = static_cast<unsigned int>(std::time(nullptr));
   std::cout << [&]() -> std::string {
-    if (t <= UINT64_C(43200)) {
+    if (t <= 43200) {
       return "Good morning";
-    } else {
-      return "Good afternoon";
     }
+    return "Good afternoon";
   }() << '\n';
 }
 

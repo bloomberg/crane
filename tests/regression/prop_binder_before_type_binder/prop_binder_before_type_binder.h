@@ -198,13 +198,12 @@ struct PropBinderBeforeTypeBinder {
   static T1 sel(F0 &&dec, T1 def, uint64_t n, T1 a) {
     if (dec(n)) {
       return a;
-    } else {
-      return def;
     }
+    return def;
   }
 
   static inline const uint64_t selected = sel<uint64_t>(
-      [](uint64_t n) { return n == UINT64_C(2); },
+      [](uint64_t n) { return n == 2; },
       UINT64_C(0),
       UINT64_C(2),
       UINT64_C(6));

@@ -3,7 +3,7 @@
 uint64_t LetPairShadow::mylist_sum(const LetPairShadow::mylist<uint64_t> &l) {
   if (std::holds_alternative<typename LetPairShadow::mylist<uint64_t>::Mynil>(
           l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] =
         std::get<typename LetPairShadow::mylist<uint64_t>::Mycons>(l.v());
@@ -17,7 +17,7 @@ std::pair<uint64_t, uint64_t> LetPairShadow::add_pair(uint64_t a, uint64_t b) {
 }
 
 std::pair<uint64_t, uint64_t> LetPairShadow::sub_pair(uint64_t a, uint64_t b) {
-  return std::make_pair((a - b > a ? 0 : a - b), a + b);
+  return std::make_pair(std::sub_sat(a, b), a + b);
 }
 
 /// Pattern 2: Two destructs of function-call results in top-level body.

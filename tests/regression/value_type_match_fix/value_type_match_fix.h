@@ -58,14 +58,14 @@ struct ValueTypeMatchFix {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(5));
     } else {
-      return UINT64_C(999);
+      return 999;
     }
   }();
   /// test2: With noise between creation and use.
   static inline const uint64_t test2 = []() {
     std::optional<crane::fn<uint64_t(uint64_t)>> o = make_adder_from_triple(
         triple::mktriple(UINT64_C(100), UINT64_C(200), UINT64_C(300)));
-    uint64_t noise = UINT64_C(42) + UINT64_C(13);
+    uint64_t noise = 55;
     if (o.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *o;
       return f(UINT64_C(0)) + noise;
@@ -84,7 +84,7 @@ struct ValueTypeMatchFix {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(3));
     } else {
-      return UINT64_C(999);
+      return 999;
     }
   }();
 };

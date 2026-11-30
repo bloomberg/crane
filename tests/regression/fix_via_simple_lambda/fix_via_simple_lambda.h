@@ -29,7 +29,7 @@ struct FixViaSimpleLambda {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(5));
     } else {
-      return UINT64_C(999);
+      return 999;
     }
   }();
   /// test2: With intervening computation to clobber the stack.
@@ -38,8 +38,8 @@ struct FixViaSimpleLambda {
     std::optional<crane::fn<uint64_t(uint64_t)>> opt =
         make_combined(UINT64_C(100));
     uint64_t noise =
-        UINT64_C(1) + UINT64_C(2) + UINT64_C(3) + UINT64_C(4) + UINT64_C(5) +
-        UINT64_C(6) + UINT64_C(7) + UINT64_C(8) + UINT64_C(9) + UINT64_C(10);
+        UINT64_C(3) + UINT64_C(3) + UINT64_C(4) + UINT64_C(5) + UINT64_C(6) +
+        UINT64_C(7) + UINT64_C(8) + UINT64_C(9) + UINT64_C(10);
     if (opt.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *opt;
       return f(UINT64_C(0));
@@ -56,7 +56,7 @@ struct FixViaSimpleLambda {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(20));
     } else {
-      return UINT64_C(999);
+      return 999;
     }
   }();
 };

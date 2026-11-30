@@ -101,13 +101,12 @@ struct R {
         return lst::cons_crane_reuse(
             std::move(std::get<typename lst::Cons>(l.v_mut()).a1), f(x),
             map1(f, std::move(xs)));
+      }
+      if (std::holds_alternative<typename lst::Nil>(l.v_mut())) {
+        return lst::nil();
       } else {
-        if (std::holds_alternative<typename lst::Nil>(l.v_mut())) {
-          return lst::nil();
-        } else {
-          auto &[a0, a1] = std::get<typename lst::Cons>(l.v_mut());
-          return lst::cons(f(std::move(a0)), map1(f, *a1));
-        }
+        auto &[a0, a1] = std::get<typename lst::Cons>(l.v_mut());
+        return lst::cons(f(std::move(a0)), map1(f, *a1));
       }
     } else {
       if (std::holds_alternative<typename lst::Nil>(l.v_mut())) {

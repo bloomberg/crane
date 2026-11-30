@@ -179,17 +179,16 @@ struct LoopifyCoindStream {
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        uint64_t n_ = n - 1;
-        auto _cell = typename List<T1>::Cons(hd<T1>(_loop_s), nullptr);
-        List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_s = tl<T1>(_loop_s);
-        n = n_;
-        continue;
       }
+      uint64_t n_ = n - 1;
+      auto _cell = typename List<T1>::Cons(hd<T1>(_loop_s), nullptr);
+      List<T1> &_node =
+          (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      _loop_s = tl<T1>(_loop_s);
+      n = n_;
+      continue;
     }
     return std::move(*_root);
   }
@@ -237,9 +236,8 @@ struct LoopifyCoindStream {
 
   static inline const stream<uint64_t> nats =
       iterate<uint64_t>([](uint64_t x) { return (x + 1); }, UINT64_C(0));
-  static inline const stream<uint64_t> doubled = smap<uint64_t, uint64_t>(
-      [](uint64_t n) { return n * UINT64_C(2); },
-      nats);
+  static inline const stream<uint64_t> doubled =
+      smap<uint64_t, uint64_t>([](uint64_t n) { return n * 2; }, nats);
   static inline const stream<uint64_t> sum_stream =
       zipWith<uint64_t, uint64_t, uint64_t>(
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },

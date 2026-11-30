@@ -30,17 +30,15 @@ bool DensityPotentialTraceCase::static_time_nonnegative_at(uint64_t n) {
        proper_time_static(sample_activation, sample_mu, Real::from_nat(n),
                           sample_time))) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 bool DensityPotentialTraceCase::density_radicand_nonnegative_at(uint64_t n) {
   if ((Real::from_z(INT64_C(0)) <= density_radicand_at(n))) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 Real DensityPotentialTraceCase::density_value_at(uint64_t n) {
@@ -51,16 +49,14 @@ Real DensityPotentialTraceCase::density_value_at(uint64_t n) {
 bool DensityPotentialTraceCase::density_value_nonnegative_at(uint64_t n) {
   if ((Real::from_z(INT64_C(0)) <= density_value_at(n))) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 bool DensityPotentialTraceCase::massive_potential_nonnegative_at(uint64_t n) {
   if ((Real::from_z(INT64_C(0)) <=
        V_eff_massive(sample_N, sample_mass, Real::from_nat(n)))) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }

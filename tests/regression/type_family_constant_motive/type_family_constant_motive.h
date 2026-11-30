@@ -60,9 +60,8 @@ struct TypeFamilyConstantMotive {
                  const T1 &hr) {
     if (m <= n) {
       return compat(n, std::max(n, m), hl);
-    } else {
-      return compat(m, std::max(n, m), hr);
     }
+    return compat(m, std::max(n, m), hr);
   }
 
   static bool larger_is_first(uint64_t n, uint64_t m);

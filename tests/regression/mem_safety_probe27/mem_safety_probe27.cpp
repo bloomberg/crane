@@ -29,7 +29,7 @@ uint64_t MemSafetyProbe27::tree_sum(const MemSafetyProbe27::tree &t) {
       _stack.pop_back();
       const MemSafetyProbe27::tree &t = *_f.t;
       if (std::holds_alternative<typename MemSafetyProbe27::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename MemSafetyProbe27::tree::Node>(t.v());
@@ -80,7 +80,7 @@ uint64_t MemSafetyProbe27::tree_depth(const MemSafetyProbe27::tree &t) {
       _stack.pop_back();
       const MemSafetyProbe27::tree &t = *_f.t;
       if (std::holds_alternative<typename MemSafetyProbe27::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, _, a2] =
             std::get<typename MemSafetyProbe27::tree::Node>(t.v());
@@ -124,12 +124,11 @@ MemSafetyProbe27::cond_pair_fn(MemSafetyProbe27::tree t, bool b) {
         crane::fn<uint64_t(uint64_t)>(
             [=, t = std::move(t)](uint64_t x) { return x + tree_sum(t); }),
         UINT64_C(1));
-  } else {
-    return std::make_pair(
-        crane::fn<uint64_t(uint64_t)>(
-            [=, t = std::move(t)](uint64_t x) { return x + tree_depth(t); }),
-        UINT64_C(2));
   }
+  return std::make_pair(
+      crane::fn<uint64_t(uint64_t)>(
+          [=, t = std::move(t)](uint64_t x) { return x + tree_depth(t); }),
+      UINT64_C(2));
 }
 
 /// TEST 3: Closure capturing TWO tree parameters.
@@ -150,9 +149,8 @@ MemSafetyProbe27::opt_tree_fn(MemSafetyProbe27::tree t, bool b) {
     return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
         crane::fn<uint64_t(uint64_t)>(
             [=, t = std::move(t)](uint64_t x) { return x + tree_sum(t); }));
-  } else {
-    return std::optional<crane::fn<uint64_t(uint64_t)>>();
   }
+  return std::optional<crane::fn<uint64_t(uint64_t)>>();
 }
 
 /// TEST 5: Nested closures — inner captures tree, outer captures inner.

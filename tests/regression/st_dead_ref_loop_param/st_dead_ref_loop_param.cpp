@@ -8,14 +8,13 @@ uint64_t st_1() {
     // variables.
     while (true) {
       if (k <= 0) {
-        return UINT64_C(5);
-      } else {
-        uint64_t k_ = k - 1;
-        k = k_;
+        return 5;
       }
+      uint64_t k_ = k - 1;
+      k = k_;
     }
   };
   uint64_t y = h(UINT64_C(4), UINT64_C(1));
   auto [a, b] = r0;
-  return y * UINT64_C(10) + a + b;
+  return y * 10 + a + b;
 }

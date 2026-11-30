@@ -88,7 +88,7 @@ struct NoloopifyMethod {
 
     uint64_t size() const {
       if (std::holds_alternative<typename tree::Leaf>(this->v())) {
-        return UINT64_C(1);
+        return 1;
       } else {
         const auto &[a0, a1] = std::get<typename tree::Node>(this->v());
         return a0->size() + a1->size();

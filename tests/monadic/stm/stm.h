@@ -138,9 +138,8 @@ struct stmtest {
     T1 x = stm::readTVar(tv);
     if (ok(x)) {
       return x;
-    } else {
-      return stm::retry<T1>();
     }
+    return stm::retry<T1>();
   }
 
   static uint64_t stm_basic_counter();

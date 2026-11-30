@@ -43,7 +43,7 @@ LoopifyMutualResultTypes::dbl_e(const LoopifyMutualResultTypes::e &x) {
               x.v())) {
         const auto &[n0] =
             std::get<typename LoopifyMutualResultTypes::e::Leaf>(x.v());
-        _result = e::leaf(UINT64_C(2) * n0);
+        _result = e::leaf(2 * n0);
       } else if (
           std::holds_alternative<typename LoopifyMutualResultTypes::e::Add>(
               x.v())) {
@@ -131,7 +131,7 @@ LoopifyMutualResultTypes::dbl_md(const LoopifyMutualResultTypes::md &m) {
                 _sv0.v())) {
           const auto &[n0] =
               std::get<typename LoopifyMutualResultTypes::e::Leaf>(_sv0.v());
-          _result = md::mconst(e::leaf(UINT64_C(2) * n0));
+          _result = md::mconst(e::leaf(2 * n0));
         } else if (
             std::holds_alternative<typename LoopifyMutualResultTypes::e::Add>(
                 _sv0.v())) {
@@ -235,7 +235,7 @@ uint64_t LoopifyMutualResultTypes::sum_e(const LoopifyMutualResultTypes::e &x) {
         auto &&_sv1 = *m0;
         if (std::holds_alternative<typename LoopifyMutualResultTypes::md::MNull>(
                 _sv1.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else if (std::holds_alternative<
                        typename LoopifyMutualResultTypes::md::MConst>(_sv1.v())) {
           const auto &[x1] =
@@ -254,7 +254,7 @@ uint64_t LoopifyMutualResultTypes::sum_e(const LoopifyMutualResultTypes::e &x) {
       const LoopifyMutualResultTypes::md &m = *_f.m;
       if (std::holds_alternative<typename LoopifyMutualResultTypes::md::MNull>(
               m.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else if (
           std::holds_alternative<typename LoopifyMutualResultTypes::md::MConst>(
               m.v())) {
@@ -354,7 +354,7 @@ LoopifyMutualResultTypes::sum_md(const LoopifyMutualResultTypes::md &m) {
       const LoopifyMutualResultTypes::md &m = *_f.m;
       if (std::holds_alternative<typename LoopifyMutualResultTypes::md::MNull>(
               m.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else if (
           std::holds_alternative<typename LoopifyMutualResultTypes::md::MConst>(
               m.v())) {
@@ -441,6 +441,4 @@ LoopifyMutualResultTypes::sum_md(const LoopifyMutualResultTypes::md &m) {
 }
 
 /// 2 * (1 + 2 + 3 + 4)
-bool LoopifyMutualResultTypes::check() {
-  return sum_e(dbl_e(sample)) == UINT64_C(20);
-}
+bool LoopifyMutualResultTypes::check() { return sum_e(dbl_e(sample)) == 20; }

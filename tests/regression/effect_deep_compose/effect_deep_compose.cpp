@@ -54,23 +54,20 @@ int64_t EffectDeepCompose::maybe_time(bool measure) {
         std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now().time_since_epoch())
             .count());
-  } else {
-    return INT64_C(0);
   }
+  return INT64_C(0);
 }
 
 /// 6. Recursive function over all three effects
 void EffectDeepCompose::repeat_n(uint64_t n) {
   if (n <= 0) {
     return;
-  } else {
-    uint64_t n_ = n - 1;
-    int64_t _x = static_cast<int64_t>(
-        std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now().time_since_epoch())
-            .count());
-    std::cout << std::string("tick") << '\n';
-    repeat_n(n_);
-    return;
   }
+  uint64_t n_ = n - 1;
+  int64_t _x = static_cast<int64_t>(
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          std::chrono::steady_clock::now().time_since_epoch())
+          .count());
+  std::cout << std::string("tick") << '\n';
+  repeat_n(n_);
 }

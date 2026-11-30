@@ -11,14 +11,14 @@ InstanceForwardsDicts::sum_exp(const InstanceForwardsDicts::exp<uint64_t> &e) {
       return a1;
     }
     case Tag::B: {
-      return UINT64_C(100) + a1;
+      return 100 + a1;
     }
     default:
       std::unreachable();
     }
   } else if (std::holds_alternative<
                  typename InstanceForwardsDicts::exp<uint64_t>::Ops>(e.v())) {
-    return UINT64_C(0);
+    return 0;
   } else if (std::holds_alternative<
                  typename InstanceForwardsDicts::exp<uint64_t>::Neg>(e.v())) {
     const auto &[a0, a1] =
@@ -30,7 +30,7 @@ InstanceForwardsDicts::sum_exp(const InstanceForwardsDicts::exp<uint64_t> &e) {
     auto &&_sv0 = *a0;
     if (std::holds_alternative<
             typename InstanceForwardsDicts::meta<uint64_t>::MNull>(_sv0.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a00] =
           std::get<typename InstanceForwardsDicts::meta<uint64_t>::MExp>(

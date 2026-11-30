@@ -119,14 +119,12 @@ MutualLoopifyAcc::tree MutualLoopifyAcc::chain(uint64_t n,
   while (true) {
     if (n <= 0) {
       return _loop_acc;
-    } else {
-      uint64_t m = n - 1;
-      _loop_acc =
-          tree::node(forest::fcons(
-              std::move(_loop_acc),
-              forest::fcons(tree::leaf(UINT64_C(1)), forest::fnil())));
-      n = m;
     }
+    uint64_t m = n - 1;
+    _loop_acc = tree::node(
+        forest::fcons(std::move(_loop_acc),
+                      forest::fcons(tree::leaf(UINT64_C(1)), forest::fnil())));
+    n = m;
   }
 }
 

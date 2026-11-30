@@ -3,40 +3,40 @@
 uint64_t LargeEnum::color_to_nat(LargeEnum::Color c) {
   switch (c) {
   case Color::RED: {
-    return UINT64_C(0);
+    return 0;
   }
   case Color::ORANGE: {
-    return UINT64_C(1);
+    return 1;
   }
   case Color::YELLOW: {
-    return UINT64_C(2);
+    return 2;
   }
   case Color::GREEN: {
-    return UINT64_C(3);
+    return 3;
   }
   case Color::BLUE: {
-    return UINT64_C(4);
+    return 4;
   }
   case Color::INDIGO: {
-    return UINT64_C(5);
+    return 5;
   }
   case Color::VIOLET: {
-    return UINT64_C(6);
+    return 6;
   }
   case Color::BLACK: {
-    return UINT64_C(7);
+    return 7;
   }
   case Color::WHITE: {
-    return UINT64_C(8);
+    return 8;
   }
   case Color::GRAY: {
-    return UINT64_C(9);
+    return 9;
   }
   case Color::BROWN: {
-    return UINT64_C(10);
+    return 10;
   }
   case Color::PINK: {
-    return UINT64_C(11);
+    return 11;
   }
   default:
     std::unreachable();
@@ -88,28 +88,28 @@ uint64_t LargeEnum::tok_to_nat(const LargeEnum::tok &t) {
     const auto &[a0] = std::get<typename LargeEnum::tok::TNum>(t.v());
     return a0;
   } else if (std::holds_alternative<typename LargeEnum::tok::TPlus>(t.v())) {
-    return UINT64_C(100);
+    return 100;
   } else if (std::holds_alternative<typename LargeEnum::tok::TMinus>(t.v())) {
-    return UINT64_C(101);
+    return 101;
   } else if (std::holds_alternative<typename LargeEnum::tok::TStar>(t.v())) {
-    return UINT64_C(102);
+    return 102;
   } else if (std::holds_alternative<typename LargeEnum::tok::TSlash>(t.v())) {
-    return UINT64_C(103);
+    return 103;
   } else if (std::holds_alternative<typename LargeEnum::tok::TLParen>(t.v())) {
-    return UINT64_C(104);
+    return 104;
   } else if (std::holds_alternative<typename LargeEnum::tok::TRParen>(t.v())) {
-    return UINT64_C(105);
+    return 105;
   } else if (std::holds_alternative<typename LargeEnum::tok::TEq>(t.v())) {
-    return UINT64_C(106);
+    return 106;
   } else if (std::holds_alternative<typename LargeEnum::tok::TBang>(t.v())) {
-    return UINT64_C(107);
+    return 107;
   } else if (std::holds_alternative<typename LargeEnum::tok::TSemicolon>(t.v())) {
-    return UINT64_C(108);
+    return 108;
   } else if (std::holds_alternative<typename LargeEnum::tok::TIdent>(t.v())) {
     const auto &[a0] = std::get<typename LargeEnum::tok::TIdent>(t.v());
-    return UINT64_C(200) + a0;
+    return 200 + a0;
   } else {
-    return UINT64_C(999);
+    return 999;
   }
 }
 

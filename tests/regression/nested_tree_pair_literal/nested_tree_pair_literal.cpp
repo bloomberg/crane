@@ -6,10 +6,10 @@
 /// std::pair through the erased constructor.
 uint64_t NestedTreePairLiteral::size(const NestedTreePairLiteral::tree &t) {
   if (std::holds_alternative<typename NestedTreePairLiteral::tree::Lf>(t.v())) {
-    return UINT64_C(1);
+    return 1;
   } else {
     const auto &[a0] =
         std::get<typename NestedTreePairLiteral::tree::Nd>(t.v());
-    return UINT64_C(2) * size(*a0);
+    return 2 * size(*a0);
   }
 }

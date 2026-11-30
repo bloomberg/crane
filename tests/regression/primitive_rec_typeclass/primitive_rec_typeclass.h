@@ -2,6 +2,7 @@
 
 #include <concepts>
 #include <cstdint>
+#include <numeric>
 #include <utility>
 
 template <typename I, typename A>

@@ -4,7 +4,6 @@ RecordParamOutOfLine::Bag::Kind
 RecordParamOutOfLine::Bag::classify(const RecordParamOutOfLine::Bag &b) {
   if (b.full) {
     return Kind::LARGE;
-  } else {
-    return Kind::SMALL;
   }
+  return Kind::SMALL;
 }

@@ -24,8 +24,8 @@ LoadProgram::load_program(LoadProgram::state s, uint64_t base,
   } else {
     const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(bytes.v());
     return load_program(
-        execute_wpm(set_prom_params(std::move(s), base, a0, true)),
-        base + UINT64_C(1), *a1);
+        execute_wpm(set_prom_params(std::move(s), base, a0, true)), base + 1,
+        *a1);
   }
 }
 

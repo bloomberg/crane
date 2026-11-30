@@ -36,7 +36,7 @@ LoopifyPartnerSelfInClosure::sum_e(const LoopifyPartnerSelfInClosure::e &x) {
         const LoopifyPartnerSelfInClosure::md &m0_value = *m0;
         if (std::holds_alternative<
                 typename LoopifyPartnerSelfInClosure::md::MNil>(m0_value.v())) {
-          _result = UINT64_C(1) + UINT64_C(0);
+          _result = 1;
         } else if (
             std::holds_alternative<
                 typename LoopifyPartnerSelfInClosure::md::MNode>(m0_value.v())) {
@@ -62,7 +62,7 @@ LoopifyPartnerSelfInClosure::sum_e(const LoopifyPartnerSelfInClosure::e &x) {
     } else {
       auto _f = std::move(std::get<_after_sum_e_in_MConst>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     }
   }
   return _result;
@@ -90,7 +90,7 @@ LoopifyPartnerSelfInClosure::sum_md(const LoopifyPartnerSelfInClosure::md &m) {
       const LoopifyPartnerSelfInClosure::md &m = *_f.m;
       if (std::holds_alternative<typename LoopifyPartnerSelfInClosure::md::MNil>(
               m.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else if (std::holds_alternative<
                      typename LoopifyPartnerSelfInClosure::md::MNode>(m.v())) {
         const auto &[l0] =
@@ -121,7 +121,7 @@ LoopifyPartnerSelfInClosure::sum_md(const LoopifyPartnerSelfInClosure::md &m) {
     } else {
       auto _f = std::move(std::get<_after_sum_md_in_Meta>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     }
   }
   return _result;
@@ -138,5 +138,5 @@ bool LoopifyPartnerSelfInClosure::check() {
                                                 md::mnil(),
                                                 List<
                                                     LoopifyPartnerSelfInClosure::md>::nil())))))) ==
-         UINT64_C(7);
+         7;
 }

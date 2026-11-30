@@ -117,9 +117,8 @@ struct SingletonClassPolyMethod {
   static typename _tcI0::template M<Nat> pick(bool b) {
     if (b) {
       return _tcI1::template ret<Nat>(Nat::s(Nat::o()));
-    } else {
-      return _tcI0::template fail<Nat>();
     }
+    return _tcI0::template fail<Nat>();
   }
 
   static inline const std::optional<Nat> picked_true =

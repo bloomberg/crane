@@ -153,47 +153,44 @@ LoopifyListOfLists::transpose_fuel(uint64_t fuel,
                       std::make_shared<List<List<uint64_t>>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t fuel_ = fuel - 1;
+    if (std::holds_alternative<typename List<List<uint64_t>>::Nil>(_loop_ll.v())) {
+      auto _value = List<List<uint64_t>>::nil();
+      (_write ? *(*_write =
+                      std::make_shared<List<List<uint64_t>>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     } else {
-      uint64_t fuel_ = fuel - 1;
-      if (std::holds_alternative<typename List<List<uint64_t>>::Nil>(
-              _loop_ll.v())) {
+      const auto &[a0, _] =
+          std::get<typename List<List<uint64_t>>::Cons>(_loop_ll.v());
+      if (std::holds_alternative<typename List<uint64_t>::Nil>(a0.v())) {
         auto _value = List<List<uint64_t>>::nil();
         (_write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
                         std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, _] =
-            std::get<typename List<List<uint64_t>>::Cons>(_loop_ll.v());
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(a0.v())) {
+        if (all_empty(_loop_ll)) {
           auto _value = List<List<uint64_t>>::nil();
           (_write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
                           std::move(_value)))
                   : _root.emplace(std::move(_value)));
           break;
-        } else {
-          if (all_empty(_loop_ll)) {
-            auto _value = List<List<uint64_t>>::nil();
-            (_write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                            std::move(_value)))
-                    : _root.emplace(std::move(_value)));
-            break;
-          } else {
-            List<uint64_t> heads = map_hd(_loop_ll);
-            List<List<uint64_t>> tails = map_tl(_loop_ll);
-            auto _cell =
-                typename List<List<uint64_t>>::Cons(std::move(heads), nullptr);
-            List<List<uint64_t>> &_node =
-                (_write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                                std::move(_cell)))
-                        : _root.emplace(std::move(_cell)));
-            _write =
-                &std::get<typename List<List<uint64_t>>::Cons>(_node.v_mut()).l;
-            _loop_ll = std::move(tails);
-            fuel = fuel_;
-            continue;
-          }
         }
+        List<uint64_t> heads = map_hd(_loop_ll);
+        List<List<uint64_t>> tails = map_tl(_loop_ll);
+        auto _cell =
+            typename List<List<uint64_t>>::Cons(std::move(heads), nullptr);
+        List<List<uint64_t>> &_node =
+            (_write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
+                            std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write =
+            &std::get<typename List<List<uint64_t>>::Cons>(_node.v_mut()).l;
+        _loop_ll = std::move(tails);
+        fuel = fuel_;
+        continue;
       }
     }
   }
@@ -220,7 +217,7 @@ uint64_t LoopifyListOfLists::list_len(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[_, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         _stack.emplace_back(_after_list_len_in_Cons{});
@@ -229,7 +226,7 @@ uint64_t LoopifyListOfLists::list_len(const List<uint64_t> &l) {
     } else {
       auto _f = std::move(std::get<_after_list_len_in_Cons>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     }
   }
   return _result;
@@ -257,7 +254,7 @@ uint64_t LoopifyListOfLists::total_length(const List<List<uint64_t>> &ll) {
       _stack.pop_back();
       const List<List<uint64_t>> &ll = *_f.ll;
       if (std::holds_alternative<typename List<List<uint64_t>>::Nil>(ll.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename List<List<uint64_t>>::Cons>(ll.v());
@@ -407,7 +404,7 @@ uint64_t LoopifyListOfLists::max_length(const List<List<uint64_t>> &ll) {
       _stack.pop_back();
       const List<List<uint64_t>> &ll = *_f.ll;
       if (std::holds_alternative<typename List<List<uint64_t>>::Nil>(ll.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename List<List<uint64_t>>::Cons>(ll.v());

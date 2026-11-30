@@ -79,10 +79,9 @@ template <HasKey K> struct Collector {
                   .l;
           _loop_ps = crane_raw(a1);
           continue;
-        } else {
-          _loop_ps = crane_raw(a1);
-          continue;
         }
+        _loop_ps = crane_raw(a1);
+        continue;
       }
     }
     return std::move(*_root);

@@ -194,9 +194,8 @@ template <SEM S> struct Make {
     if (crane::any_cast<bool>(
             crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(arg(a)))) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 };
 
@@ -208,7 +207,7 @@ struct Inst {
 using M = Make<Inst>;
 [[gnu::used]] inline const M::entry my_entry = M::mk(
     std::monostate{},
-    crane_erase_fn<bool>([](uint64_t n) { return n == UINT64_C(0); }),
+    crane_erase_fn<bool>([](uint64_t n) { return n == 0; }),
     crane_erase_fn<uint64_t>([](uint64_t n) { return (n + 1); }));
 Inst::sem my_arg(std::monostate _x);
 /// In Rocq this is true (predicate 0 =? 0 holds), and the extracted C++ now

@@ -134,13 +134,13 @@ struct VoidCallback {
   static void test_for_each_m();
   /// 3. Pure function returning unit, used in let
   static void side_effect_pure(uint64_t _x);
-  static constexpr uint64_t use_side_effect = UINT64_C(42);
+  static constexpr uint64_t use_side_effect = 42;
 
   /// 4. Callback that ignores argument and returns nat
   template <typename F0>
   static uint64_t ignore_and_count(F0 &&f, const List<uint64_t> &xs) {
     if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[_, a1] = std::get<typename List<uint64_t>::Cons>(xs.v());
       return (ignore_and_count(f, *a1) + 1);

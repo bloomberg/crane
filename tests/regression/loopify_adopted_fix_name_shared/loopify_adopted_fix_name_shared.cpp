@@ -65,10 +65,9 @@ LoopifyAdoptedFixNameShared::f(const LoopifyAdoptedFixNameShared::tree &t,
                       _loop_ts->v());
                   if (_loop_k.ltb(Nat::s(Nat::s(Nat::s(Nat::o()))))) {
                     return f(a0, std::move(_loop_k));
-                  } else {
-                    _loop_k = _loop_k.sub(Nat::s(Nat::s(Nat::s(Nat::o()))));
-                    _loop_ts = crane_raw(a1);
                   }
+                  _loop_k = _loop_k.sub(Nat::s(Nat::s(Nat::s(Nat::o()))));
+                  _loop_ts = crane_raw(a1);
                 }
               }
             };

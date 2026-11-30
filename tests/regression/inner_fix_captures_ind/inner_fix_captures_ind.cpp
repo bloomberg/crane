@@ -20,7 +20,7 @@ uint64_t InnerFixCapturesInd::len(const InnerFixCapturesInd::lst &l) {
       _stack.pop_back();
       const InnerFixCapturesInd::lst &l = *_f.l;
       if (std::holds_alternative<typename InnerFixCapturesInd::lst::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[_, a1] =
             std::get<typename InnerFixCapturesInd::lst::Cons>(l.v());
@@ -58,7 +58,7 @@ uint64_t InnerFixCapturesInd::outer(const InnerFixCapturesInd::lst &l) {
       _stack.pop_back();
       const InnerFixCapturesInd::lst &l = *_f.l;
       if (std::holds_alternative<typename InnerFixCapturesInd::lst::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[_, a1] =
             std::get<typename InnerFixCapturesInd::lst::Cons>(l.v());
@@ -107,19 +107,17 @@ InnerFixCapturesInd::lst InnerFixCapturesInd::mk(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t m = n - 1;
-      auto _cell =
-          typename InnerFixCapturesInd::lst::Cons(UINT64_C(1), nullptr);
-      InnerFixCapturesInd::lst &_node =
-          (_write ? *(*_write = std::make_shared<InnerFixCapturesInd::lst>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename InnerFixCapturesInd::lst::Cons>(_node.v_mut()).a1;
-      n = m;
-      continue;
     }
+    uint64_t m = n - 1;
+    auto _cell = typename InnerFixCapturesInd::lst::Cons(UINT64_C(1), nullptr);
+    InnerFixCapturesInd::lst &_node =
+        (_write ? *(*_write = std::make_shared<InnerFixCapturesInd::lst>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<typename InnerFixCapturesInd::lst::Cons>(_node.v_mut()).a1;
+    n = m;
+    continue;
   }
   return std::move(*_root);
 }

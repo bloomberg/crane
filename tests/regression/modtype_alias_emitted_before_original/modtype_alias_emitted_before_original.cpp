@@ -16,9 +16,8 @@ bool PeanoNat::eq_dec(const Nat &n, const Nat &m) {
       bool s = PeanoNat::eq_dec(*a0, *a00);
       if (s) {
         return true;
-      } else {
-        return false;
       }
+      return false;
     }
   }
 }

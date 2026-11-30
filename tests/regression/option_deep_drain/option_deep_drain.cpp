@@ -8,13 +8,11 @@ OptionDeepDrain::chain OptionDeepDrain::build(uint64_t n,
   while (true) {
     if (n <= 0) {
       return _loop_acc;
-    } else {
-      uint64_t m = n - 1;
-      uint64_t _next_n = m;
-      _loop_acc = chain::link(
-          n, std::make_optional<OptionDeepDrain::chain>(std::move(_loop_acc)));
-      n = _next_n;
     }
+    uint64_t m = n - 1;
+    _loop_acc = chain::link(
+        n, std::make_optional<OptionDeepDrain::chain>(std::move(_loop_acc)));
+    n = m;
   }
 }
 

@@ -52,13 +52,12 @@ struct EffectHofVoid {
   template <typename F0>
   static uint64_t apply_n(F0 &&f, const std::string &x, uint64_t n) {
     if (n <= 0) {
-      return UINT64_C(0);
-    } else {
-      uint64_t n_ = n - 1;
-      f(x);
-      uint64_t rest = apply_n(f, x, n_);
-      return (rest + 1);
+      return 0;
     }
+    uint64_t n_ = n - 1;
+    f(x);
+    uint64_t rest = apply_n(f, x, n_);
+    return (rest + 1);
   }
 
   /// 7. Use print_endline as a concrete callback

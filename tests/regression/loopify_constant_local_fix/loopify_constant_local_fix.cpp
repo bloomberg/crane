@@ -64,7 +64,7 @@ uint64_t Nat::pow(uint64_t n, uint64_t m) {
       _stack.pop_back();
       uint64_t m = _f.m;
       if (m <= 0) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         uint64_t m0 = m - 1;
         _stack.emplace_back(_after_pow_in_S{});

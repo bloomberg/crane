@@ -99,7 +99,7 @@ struct RecordMethodLiftedHelper {
 
     template <typename T1> static uint64_t anon_crane_len(const List<T1> xs) {
       if (std::holds_alternative<typename List<T1>::Nil>(xs.v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[_, a1] = std::get<typename List<T1>::Cons>(xs.v());
         return (anon_crane_len<T1>(*a1) + 1);

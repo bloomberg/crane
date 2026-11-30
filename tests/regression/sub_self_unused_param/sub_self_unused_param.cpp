@@ -8,18 +8,18 @@ SubSelfUnusedParam::stream SubSelfUnusedParam::sconst(uint64_t n) {
 }
 
 uint64_t SubSelfUnusedParam::on_box(const SubSelfUnusedParam::box &) {
-  return UINT64_C(0);
+  return 0;
 }
 
 uint64_t SubSelfUnusedParam::on_stream(const SubSelfUnusedParam::stream &) {
-  return UINT64_C(0);
+  return 0;
 }
 
 uint64_t SubSelfUnusedParam::in_branch(bool c,
                                        const SubSelfUnusedParam::box &) {
   if (c) {
-    return UINT64_C(0);
+    return 0;
   } else {
-    return UINT64_C(7);
+    return 7;
   }
 }

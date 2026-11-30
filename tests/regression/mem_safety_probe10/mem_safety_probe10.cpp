@@ -24,7 +24,7 @@ uint64_t MemSafetyProbe10::sum_fns(
       const MemSafetyProbe10::mylist<crane::fn<uint64_t(uint64_t)>> &l = *_f.l;
       if (std::holds_alternative<typename MemSafetyProbe10::mylist<
               crane::fn<uint64_t(uint64_t)>>::Mynil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename MemSafetyProbe10::mylist<
             crane::fn<uint64_t(uint64_t)>>::Mycons>(l.v());
@@ -141,9 +141,8 @@ uint64_t MemSafetyProbe10::choose_fn(std::optional<bool> o, uint64_t v,
     const bool &b = *o;
     if (b) {
       return v + n;
-    } else {
-      return v * n;
     }
+    return v * n;
   } else {
     return n;
   }
@@ -155,7 +154,7 @@ std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t>
 MemSafetyProbe10::pair_with_fn(uint64_t n) {
   return std::make_pair(
       crane::fn<uint64_t(uint64_t)>([=](uint64_t x) { return n + x; }),
-      n * UINT64_C(2));
+      n * 2);
 }
 
 /// TEST 7: Mutually recursive functions using a fixpoint
@@ -177,49 +176,47 @@ MemSafetyProbe10::build_tree_fns(const MemSafetyProbe10::tree &t,
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t d = depth - 1;
+    if (std::holds_alternative<typename MemSafetyProbe10::tree::Leaf>(
+            _loop_t->v())) {
+      auto _value = mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
+          [](uint64_t n) { return n; },
+          mylist<crane::fn<uint64_t(uint64_t)>>::mynil());
+      (_write ? *(*_write = std::make_shared<
+                      MemSafetyProbe10::mylist<crane::fn<uint64_t(uint64_t)>>>(
+                      std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     } else {
-      uint64_t d = depth - 1;
-      if (std::holds_alternative<typename MemSafetyProbe10::tree::Leaf>(
-              _loop_t->v())) {
-        auto _value = mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
-            [](uint64_t n) { return n; },
-            mylist<crane::fn<uint64_t(uint64_t)>>::mynil());
-        (
-            _write ? *(*_write = std::make_shared<MemSafetyProbe10::mylist<
-                           crane::fn<uint64_t(uint64_t)>>>(std::move(_value)))
-                   : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a0, a1, a2] =
-            std::get<typename MemSafetyProbe10::tree::Node>(_loop_t->v());
-        const MemSafetyProbe10::tree &a0_value = *a0;
-        const MemSafetyProbe10::tree &a2_value = *a2;
-        auto _cell =
-            typename MemSafetyProbe10::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons(
-                [=](uint64_t n) { return a1 + n; },
-                std::make_shared<
-                    MemSafetyProbe10::mylist<crane::fn<uint64_t(uint64_t)>>>(
-                    typename MemSafetyProbe10::mylist<
-                        crane::fn<uint64_t(uint64_t)>>::Mycons(
-                        [=, a0_value = a0_value, a2_value = a2_value](
-                            uint64_t n) {
-                          return a0_value.tree_sum() + a2_value.tree_sum() + n;
-                        },
-                        nullptr)));
-        MemSafetyProbe10::mylist<crane::fn<uint64_t(uint64_t)>> &_node =
-            (_write ? *(*_write = std::make_shared<MemSafetyProbe10::mylist<
-                            crane::fn<uint64_t(uint64_t)>>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write =
-            &std::get<typename MemSafetyProbe10::mylist<
-                crane::fn<uint64_t(uint64_t)>>::Mycons>(
-                std::get<typename MemSafetyProbe10::mylist<
-                    crane::fn<uint64_t(uint64_t)>>::Mycons>(_node.v_mut()).a1->v_mut())
-                .a1;
-        depth = d;
-        _loop_t = &a0_value;
-        continue;
-      }
+      const auto &[a0, a1, a2] =
+          std::get<typename MemSafetyProbe10::tree::Node>(_loop_t->v());
+      const MemSafetyProbe10::tree &a0_value = *a0;
+      const MemSafetyProbe10::tree &a2_value = *a2;
+      auto _cell =
+          typename MemSafetyProbe10::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons(
+              [=](uint64_t n) { return a1 + n; },
+              std::make_shared<
+                  MemSafetyProbe10::mylist<crane::fn<uint64_t(uint64_t)>>>(
+                  typename MemSafetyProbe10::mylist<
+                      crane::fn<uint64_t(uint64_t)>>::Mycons(
+                      [=, a0_value = a0_value, a2_value = a2_value](uint64_t n) {
+                        return a0_value.tree_sum() + a2_value.tree_sum() + n;
+                      },
+                      nullptr)));
+      MemSafetyProbe10::mylist<crane::fn<uint64_t(uint64_t)>> &_node =
+          (_write ? *(*_write = std::make_shared<MemSafetyProbe10::mylist<
+                          crane::fn<uint64_t(uint64_t)>>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write =
+          &std::get<typename MemSafetyProbe10::mylist<
+              crane::fn<uint64_t(uint64_t)>>::Mycons>(
+              std::get<typename MemSafetyProbe10::mylist<
+                  crane::fn<uint64_t(uint64_t)>>::Mycons>(_node.v_mut()).a1->v_mut())
+              .a1;
+      depth = d;
+      _loop_t = &a0_value;
+      continue;
     }
   }
   return std::move(*_root);

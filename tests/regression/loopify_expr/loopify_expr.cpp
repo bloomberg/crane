@@ -24,7 +24,7 @@ uint64_t LoopifyExpr::sum_shapes(const List<LoopifyExpr::shape> &l) {
       _stack.pop_back();
       const List<LoopifyExpr::shape> &l = *_f.l;
       if (std::holds_alternative<typename List<LoopifyExpr::shape>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename List<LoopifyExpr::shape>::Cons>(l.v());

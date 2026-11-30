@@ -217,7 +217,7 @@ struct MemSafetyProbe27 {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(100));
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
   /// TEST 5: Nested closures — inner captures tree, outer captures inner.

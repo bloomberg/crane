@@ -119,18 +119,17 @@ struct LoopifyEquationsWithClause {
                                  const List<uint64_t> &xs, F3 &&zeros0) {
     if (refine) {
       return (zeros0(xs) + 1);
-    } else {
-      return zeros0(xs);
     }
+    return zeros0(xs);
   }
 
   template <typename F1>
   static uint64_t zeros_functional(const List<uint64_t> &l, F1 &&zeros0) {
     if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-      return zeros_clause_2(a0, a0 == UINT64_C(0), *a1, zeros0);
+      return zeros_clause_2(a0, a0 == 0, *a1, zeros0);
     }
   }
 
@@ -349,11 +348,9 @@ struct LoopifyEquationsWithClause {
       } else {
         const auto &[x0, xs0, hind0] =
             std::get<typename zeros_graph::Zeros_graph_refinement_2>(z.v());
-        return f0(
-            x0, xs0, *hind0,
-            _self_f4(_self_f3, _self_f4, x0, x0 == UINT64_C(0), xs0,
-                     zeros_unfold_clause_2(x0, x0 == UINT64_C(0), xs0),
-                     *hind0));
+        return f0(x0, xs0, *hind0,
+                  _self_f4(_self_f3, _self_f4, x0, x0 == 0, xs0,
+                           zeros_unfold_clause_2(x0, x0 == 0, xs0), *hind0));
       }
     };
     auto f4_impl = [&](auto &_self_f3, auto &_self_f4, uint64_t, bool,
@@ -400,11 +397,9 @@ struct LoopifyEquationsWithClause {
       } else {
         const auto &[x0, xs0, hind0] =
             std::get<typename zeros_graph::Zeros_graph_refinement_2>(z.v());
-        return f0(
-            x0, xs0, *hind0,
-            _self_f4(_self_f3, _self_f4, x0, x0 == UINT64_C(0), xs0,
-                     zeros_unfold_clause_2(x0, x0 == UINT64_C(0), xs0),
-                     *hind0));
+        return f0(x0, xs0, *hind0,
+                  _self_f4(_self_f3, _self_f4, x0, x0 == 0, xs0,
+                           zeros_unfold_clause_2(x0, x0 == 0, xs0), *hind0));
       }
     };
     auto f4_impl = [&](auto &_self_f3, auto &_self_f4, uint64_t, bool,
@@ -485,7 +480,7 @@ struct LoopifyEquationsWithClause {
   template <typename F1>
   static uint64_t plain_functional(const List<uint64_t> &l, F1 &&plain0) {
     if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
       return a0 + plain0(*a1);

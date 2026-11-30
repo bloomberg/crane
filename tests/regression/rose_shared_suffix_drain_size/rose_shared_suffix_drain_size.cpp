@@ -15,7 +15,7 @@ RoseSharedSuffixDrainSize::rsize(const RoseSharedSuffixDrainSize::rose &t) {
            const List<RoseSharedSuffixDrainSize::rose> &l) -> uint64_t {
           if (std::holds_alternative<
                   typename List<RoseSharedSuffixDrainSize::rose>::Nil>(l.v())) {
-            return UINT64_C(0);
+            return 0;
           } else {
             const auto &[a2, a3] =
                 std::get<typename List<RoseSharedSuffixDrainSize::rose>::Cons>(

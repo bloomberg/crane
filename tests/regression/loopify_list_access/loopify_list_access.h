@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -112,15 +113,14 @@ struct LoopifyListAccess {
     const List<uint64_t> *_loop_l = &l;
     while (true) {
       if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename List<uint64_t>::Cons>(_loop_l->v());
         if (p(a0)) {
           return a0;
-        } else {
-          _loop_l = crane_raw(a1);
         }
+        _loop_l = crane_raw(a1);
       }
     }
   }
@@ -148,7 +148,7 @@ struct LoopifyListAccess {
         _stack.pop_back();
         const List<uint64_t> &l = *_f.l;
         if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
           if (p(a0)) {
@@ -159,7 +159,7 @@ struct LoopifyListAccess {
       } else {
         auto _f = std::move(std::get<_after_count_matching_in_true>(_popped));
         _stack.pop_back();
-        _result = UINT64_C(1) + _result;
+        _result = 1 + _result;
       }
     }
     return _result;

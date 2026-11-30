@@ -116,7 +116,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -252,11 +252,10 @@ struct LocalFixNontailFunctionResult {
                   crane::fn<uint64_t(uint64_t)> _pa0) {
                 return _self_go(_self_go, a10_value, std::move(acc), _pa0);
               };
-          if (UINT64_C(0) == UINT64_C(1)) {
+          if (false) {
             return tree::leaf();
-          } else {
-            return rv(std::move(x0_0));
           }
+          return rv(std::move(x0_0));
         }
       };
       List<tree> _lc1_l = List<tree>::nil();

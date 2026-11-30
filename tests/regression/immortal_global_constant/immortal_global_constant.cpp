@@ -79,7 +79,7 @@ uint64_t ImmortalGlobalConstant::size(const ImmortalGlobalConstant::tree &t) {
       const ImmortalGlobalConstant::tree &t = *_f.t;
       if (crane::holds_alternative<typename ImmortalGlobalConstant::tree::Leaf>(
               t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, _, a2] =
             crane::get<typename ImmortalGlobalConstant::tree::Node>(t.v());
@@ -108,12 +108,10 @@ List<uint64_t> ImmortalGlobalConstant::upto(uint64_t n, List<uint64_t> acc) {
   while (true) {
     if (n <= 0) {
       return _loop_acc;
-    } else {
-      uint64_t k = n - 1;
-      uint64_t _next_n = k;
-      _loop_acc = List<uint64_t>::cons(n, std::move(_loop_acc));
-      n = _next_n;
     }
+    uint64_t k = n - 1;
+    _loop_acc = List<uint64_t>::cons(n, std::move(_loop_acc));
+    n = k;
   }
 }
 

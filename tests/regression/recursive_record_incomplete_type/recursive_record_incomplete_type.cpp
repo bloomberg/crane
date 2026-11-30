@@ -23,7 +23,7 @@ uint64_t RecursiveRecordIncompleteType::csum(
           if (std::holds_alternative<
                   typename List<RecursiveRecordIncompleteType::cell>::Nil>(
                   l.v())) {
-            return UINT64_C(0);
+            return 0;
           } else {
             const auto &[a0, a1] =
                 std::get<

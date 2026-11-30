@@ -17,98 +17,93 @@ Tokenizer::next_token(std::basic_string_view<char> input,
     if (_lc1_loop_s.length() == INT64_C(0)) {
       return std::make_pair(std::optional<std::basic_string_view<char>>(),
                             std::string_view(nullptr, 0));
-    } else {
-      if (_lc1_loop_fuel <= 0) {
-        return std::make_pair(
-            std::make_optional<std::basic_string_view<char>>(_lc1_loop_s),
-            std::string_view(nullptr, 0));
+    }
+    if (_lc1_loop_fuel <= 0) {
+      return std::make_pair(
+          std::make_optional<std::basic_string_view<char>>(_lc1_loop_s),
+          std::string_view(nullptr, 0));
+    }
+    uint64_t fuel_ = _lc1_loop_fuel - 1;
+    int64_t c = (
+        _lc1_loop_index >= 0 &&
+        _lc1_loop_index <
+        static_cast<int64_t>(_lc1_loop_s.length()) ? static_cast<int64_t>(static_cast<
+                                                         unsigned char>(
+                                                         _lc1_loop_s[
+                                                             _lc1_loop_index]))
+                                                   : 0);
+    if (hard.contains(static_cast<char>(c))) {
+      auto _once1 =
+          static_cast<int64_t>((static_cast<uint64_t>(_lc1_loop_index) + 1) &
+                               UINT64_C(9223372036854775807));
+      return std::make_pair(std::make_optional<std::basic_string_view<char>>(
+          (true &&
+           INT64_C(0) <=
+           static_cast<int64_t>(_lc1_loop_s.length())
+               ? _lc1_loop_s.substr(INT64_C(0), _lc1_loop_index)
+               : std::basic_string_view<char>())),
+                            (_once1 >= 0 && _once1 <= static_cast<int64_t>(
+                                                          _lc1_loop_s.length())
+                                 ? _lc1_loop_s.substr(
+                                       _once1,
+                                       static_cast<int64_t>(
+                                           (static_cast<uint64_t>(
+                                                input.length()) -
+                                            static_cast<uint64_t>(
+                                                static_cast<int64_t>(
+                                                    (static_cast<uint64_t>(
+                                                         _lc1_loop_index) +
+                                                     1) &
+                                                    UINT64_C(
+                                                        9223372036854775807)))) &
+                                           UINT64_C(9223372036854775807)))
+                                 : std::basic_string_view<char>()));
+    }
+    if (soft.contains(static_cast<char>(c))) {
+      if (_lc1_loop_index == INT64_C(0)) {
+        _lc1_loop_s =
+            (true &&
+             INT64_C(1) <=
+             static_cast<int64_t>(_lc1_loop_s.length())
+                 ? _lc1_loop_s.substr(
+                       INT64_C(1),
+                       static_cast<int64_t>(
+                           (static_cast<uint64_t>(input.length()) - 1) &
+                           UINT64_C(9223372036854775807)))
+                 : std::basic_string_view<char>());
+        _lc1_loop_index = INT64_C(0);
+        _lc1_loop_fuel = fuel_;
       } else {
-        uint64_t fuel_ = _lc1_loop_fuel - 1;
-        int64_t c =
+        auto _once2 =
+            static_cast<int64_t>((static_cast<uint64_t>(_lc1_loop_index) + 1) &
+                                 UINT64_C(9223372036854775807));
+        return std::make_pair(
+            std::make_optional<std::basic_string_view<char>>(
+                (true &&
+                 INT64_C(0) <=
+                 static_cast<int64_t>(_lc1_loop_s.length())
+                     ? _lc1_loop_s.substr(INT64_C(0), _lc1_loop_index)
+                     : std::basic_string_view<char>())),
             (
-                _lc1_loop_index >= 0 &&
-                _lc1_loop_index <
-                static_cast<int64_t>(_lc1_loop_s.length()) ? static_cast<
-                                                                 int64_t>(static_cast<
-                                                                 unsigned char>(
-                                                                 _lc1_loop_s[
-                                                                     _lc1_loop_index]))
-                                                           : INT64_C(0));
-        if (hard.contains(static_cast<char>(c))) {
-          auto _once1 = static_cast<int64_t>(
-              (static_cast<uint64_t>(_lc1_loop_index) + UINT64_C(1)) &
-              UINT64_C(9223372036854775807));
-          return std::make_pair(std::make_optional<std::basic_string_view<char>>(
-              (INT64_C(0) >= 0 &&
-               INT64_C(0) <=
-               static_cast<int64_t>(_lc1_loop_s.length())
-                   ? _lc1_loop_s.substr(INT64_C(0), _lc1_loop_index)
-                   : std::basic_string_view<char>())),
-                                (_once1 >= 0 &&
-                                 _once1 <=
-                                 static_cast<int64_t>(_lc1_loop_s.length())
-                                     ? _lc1_loop_s.substr(
-                                           _once1,
-                                           static_cast<int64_t>(
-                                               (static_cast<uint64_t>(
-                                                    input.length()) -
-                                                static_cast<uint64_t>(
-                                                    static_cast<int64_t>(
-                                                        (static_cast<uint64_t>(
-                                                             _lc1_loop_index) +
-                                                         UINT64_C(1)) &
-                                                        UINT64_C(
-                                                            9223372036854775807)))) &
-                                               UINT64_C(9223372036854775807)))
-                                     : std::basic_string_view<char>()));
-        } else if (soft.contains(static_cast<char>(c))) {
-          if (_lc1_loop_index == INT64_C(0)) {
-            _lc1_loop_s =
-                (INT64_C(1) >= 0 &&
-                 INT64_C(1) <=
-                 static_cast<int64_t>(_lc1_loop_s.length())
-                     ? _lc1_loop_s.substr(
-                           INT64_C(1),
-                           static_cast<int64_t>(
-                               (static_cast<uint64_t>(input.length()) -
-                                UINT64_C(1)) &
-                               UINT64_C(9223372036854775807)))
-                     : std::basic_string_view<char>());
-            _lc1_loop_index = INT64_C(0);
-            _lc1_loop_fuel = fuel_;
-          } else {
-            auto _once2 = static_cast<int64_t>(
-                (static_cast<uint64_t>(_lc1_loop_index) + UINT64_C(1)) &
-                UINT64_C(9223372036854775807));
-            return std::make_pair(
-                std::make_optional<std::basic_string_view<char>>(
-                    (INT64_C(0) >= 0 &&
-                     INT64_C(0) <=
-                     static_cast<int64_t>(_lc1_loop_s.length())
-                         ? _lc1_loop_s.substr(INT64_C(0), _lc1_loop_index)
-                         : std::basic_string_view<char>())),
-                (_once2 >= 0 &&
-                 _once2 <=
-                 static_cast<int64_t>(_lc1_loop_s.length())
-                     ? _lc1_loop_s.substr(
-                           _once2, static_cast<int64_t>(
-                                       (static_cast<uint64_t>(input.length()) -
-                                        static_cast<uint64_t>(
-                                            static_cast<int64_t>(
-                                                (static_cast<uint64_t>(
-                                                     _lc1_loop_index) +
-                                                 UINT64_C(1)) &
-                                                UINT64_C(9223372036854775807)))) &
-                                       UINT64_C(9223372036854775807)))
-                     : std::basic_string_view<char>()));
-          }
-        } else {
-          _lc1_loop_index = static_cast<int64_t>(
-              (static_cast<uint64_t>(_lc1_loop_index) + UINT64_C(1)) &
-              UINT64_C(9223372036854775807));
-          _lc1_loop_fuel = fuel_;
-        }
+                _once2 >= 0 &&
+                _once2 <=
+                static_cast<int64_t>(_lc1_loop_s.length())
+                    ? _lc1_loop_s.substr(
+                          _once2,
+                          static_cast<int64_t>(
+                              (static_cast<uint64_t>(input.length()) -
+                               static_cast<uint64_t>(static_cast<int64_t>(
+                                   (static_cast<uint64_t>(_lc1_loop_index) +
+                                    1) &
+                                   UINT64_C(9223372036854775807)))) &
+                              UINT64_C(9223372036854775807)))
+                    : std::basic_string_view<char>()));
       }
+    } else {
+      _lc1_loop_index =
+          static_cast<int64_t>((static_cast<uint64_t>(_lc1_loop_index) + 1) &
+                               UINT64_C(9223372036854775807));
+      _lc1_loop_fuel = fuel_;
     }
   }
 }
@@ -122,19 +117,18 @@ Tokenizer::list_tokens(const std::basic_string_view<char> &input,
       -> List<std::basic_string_view<char>> {
     if (fuel <= 0) {
       return List<std::basic_string_view<char>>::nil();
+    }
+    uint64_t fuel_ = fuel - 1;
+    std::pair<std::optional<std::basic_string_view<char>>,
+              std::basic_string_view<char>> t =
+        next_token(std::move(rest), soft, hard);
+    auto _cs = std::move(t.first);
+    if (_cs.has_value()) {
+      const std::basic_string_view<char> &t_ = *_cs;
+      return List<std::basic_string_view<char>>::cons(
+          t_, _self_aux(_self_aux, fuel_, std::move(t.second)));
     } else {
-      uint64_t fuel_ = fuel - 1;
-      std::pair<std::optional<std::basic_string_view<char>>,
-                std::basic_string_view<char>> t =
-          next_token(std::move(rest), soft, hard);
-      auto _cs = std::move(t.first);
-      if (_cs.has_value()) {
-        const std::basic_string_view<char> &t_ = *_cs;
-        return List<std::basic_string_view<char>>::cons(
-            t_, _self_aux(_self_aux, fuel_, std::move(t.second)));
-      } else {
-        return List<std::basic_string_view<char>>::nil();
-      }
+      return List<std::basic_string_view<char>>::nil();
     }
   };
   uint64_t _lc1_fuel = static_cast<uint64_t>(input.length());

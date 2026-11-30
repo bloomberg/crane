@@ -26,9 +26,8 @@ std::string MatchMonadic::conditional_read(bool b) {
     std::string line;
     std::getline(std::cin, line);
     return (std::string("got: ") + line).substr(0, 16777211);
-  } else {
-    return "skipped";
   }
+  return "skipped";
 }
 
 /// 3. Nested match: match on result of another match
@@ -41,16 +40,14 @@ std::string MatchMonadic::nested_match(uint64_t n, bool b) {
     if (n0 <= 0) {
       label = "one";
     } else {
-      uint64_t _x = n0 - 1;
       label = "many";
     }
   }
   if (b) {
     std::cout << label << '\n';
     return label;
-  } else {
-    return "ignored";
   }
+  return "ignored";
 }
 
 /// 4. Match on option in monadic context
@@ -61,14 +58,14 @@ uint64_t MatchMonadic::handle_option(std::optional<uint64_t> o) {
     return n;
   } else {
     std::cout << std::string("missing") << '\n';
-    return UINT64_C(0);
+    return 0;
   }
 }
 
 /// 5. Recursive function matching on tree
 uint64_t MatchMonadic::tree_sum(const Tree<uint64_t> &t) {
   if (std::holds_alternative<typename Tree<uint64_t>::Leaf>(t.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1, a2] = std::get<typename Tree<uint64_t>::Node>(t.v());
     std::cout << std::string("visiting") << '\n';
@@ -84,7 +81,6 @@ std::string MatchMonadic::match_then_bind(uint64_t n) {
   if (n <= 0) {
     tag = "A";
   } else {
-    uint64_t _x = n - 1;
     tag = "B";
   }
   std::string line;
@@ -100,9 +96,8 @@ int64_t MatchMonadic::bind_then_match() {
   if (len == INT64_C(0)) {
     std::cout << std::string("empty") << '\n';
     return INT64_C(0);
-  } else {
-    return len;
   }
+  return len;
 }
 
 /// 8. Multiple matches in sequence

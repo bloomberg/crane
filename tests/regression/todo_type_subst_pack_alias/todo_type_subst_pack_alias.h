@@ -43,7 +43,7 @@ struct TodoTypeSubstPackAlias {
   struct nat_pack {
     using carrier = uint64_t;
 
-    constexpr static uint64_t seed() { return UINT64_C(3); }
+    constexpr static uint64_t seed() { return 3; }
 
     constexpr static uint64_t step(uint64_t x) { return (x + 1); }
   };

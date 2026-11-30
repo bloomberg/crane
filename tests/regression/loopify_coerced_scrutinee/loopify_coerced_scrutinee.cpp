@@ -90,23 +90,21 @@ LoopifyCoercedScrutinee::expr LoopifyCoercedScrutinee::nest(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t m = n - 1;
-      auto _cell = typename LoopifyCoercedScrutinee::expr::Ite(
-          std::make_shared<LoopifyCoercedScrutinee::expr>(
-              expr::iszero(expr::lit((m + 1)))),
-          std::make_shared<LoopifyCoercedScrutinee::expr>(
-              expr::lit(UINT64_C(1))),
-          nullptr);
-      LoopifyCoercedScrutinee::expr &_node =
-          (_write ? *(*_write = std::make_shared<LoopifyCoercedScrutinee::expr>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename LoopifyCoercedScrutinee::expr::Ite>(_node.v_mut()).a2;
-      n = m;
-      continue;
     }
+    uint64_t m = n - 1;
+    auto _cell = typename LoopifyCoercedScrutinee::expr::Ite(
+        std::make_shared<LoopifyCoercedScrutinee::expr>(
+            expr::iszero(expr::lit((m + 1)))),
+        std::make_shared<LoopifyCoercedScrutinee::expr>(expr::lit(UINT64_C(1))),
+        nullptr);
+    LoopifyCoercedScrutinee::expr &_node =
+        (_write ? *(*_write = std::make_shared<LoopifyCoercedScrutinee::expr>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<typename LoopifyCoercedScrutinee::expr::Ite>(_node.v_mut()).a2;
+    n = m;
+    continue;
   }
   return std::move(*_root);
 }

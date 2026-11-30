@@ -7,13 +7,11 @@
 crane::obj DepReturnAnyCast::dep(bool b) {
   if (b) {
     return UINT64_C(7);
-  } else {
-    return List<crane::obj>::cons(
-        UINT64_C(1),
-        List<crane::obj>::cons(
-            UINT64_C(2),
-            List<crane::obj>::cons(UINT64_C(3), List<crane::obj>::nil())));
   }
+  return List<crane::obj>::cons(
+      UINT64_C(1), List<crane::obj>::cons(
+                       UINT64_C(2), List<crane::obj>::cons(
+                                        UINT64_C(3), List<crane::obj>::nil())));
 }
 
 uint64_t DepReturnAnyCast::run(uint64_t k) {

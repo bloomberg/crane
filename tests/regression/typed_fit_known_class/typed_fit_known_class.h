@@ -384,7 +384,7 @@ struct TypedFitKnownClass {
     auto _cs = answer(UINT64_C(100), program);
     if (_cs.has_value()) {
       const uint64_t &n = *_cs;
-      return n == UINT64_C(6);
+      return n == 6;
     } else {
       return false;
     }
@@ -397,7 +397,7 @@ struct TypedFitKnownClass {
 
   template <typename T1> static uint64_t count(const List<T1> &l) {
     if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
       return (count<T1>(*a1) + 1);

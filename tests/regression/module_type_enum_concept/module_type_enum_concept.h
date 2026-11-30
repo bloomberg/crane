@@ -34,10 +34,10 @@ struct ModuleTypeEnumConcept {
     constexpr static uint64_t f(X::Color c) {
       switch (c) {
       case X::Color::RED: {
-        return UINT64_C(1);
+        return 1;
       }
       case X::Color::GREEN: {
-        return UINT64_C(2);
+        return 2;
       }
       default:
         std::unreachable();

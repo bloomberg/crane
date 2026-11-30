@@ -8,7 +8,7 @@
 /// as its class".  The clash is with a name Crane invented, so no amount of
 /// care on the Rocq side avoids it.
 struct Nat {
-  static constexpr uint64_t k = UINT64_C(1);
+  static constexpr uint64_t k = 1;
 };
 
 struct ModuleNamedLikeGeneratedType {

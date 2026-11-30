@@ -39,9 +39,8 @@ template <typename T1> T1 unit_rec(T1 f) { return unit_rect<T1>(std::move(f)); }
 template <typename T1> T1 bool_rect(T1 f, T1 f0, bool b) {
   if (b) {
     return f;
-  } else {
-    return f0;
   }
+  return f0;
 }
 
 template <typename T1> T1 bool_rec(T1 f, T1 f0, bool b) {
@@ -87,10 +86,9 @@ template <typename T1> T1 eq_true_rect_r(bool _x, T1 h) {
 template <typename T1, typename F1> T1 nat_rect(T1 f, F1 &&f0, uint64_t n) {
   if (n <= 0) {
     return f;
-  } else {
-    uint64_t n0 = n - 1;
-    return f0(n0, nat_rect<T1>(std::move(f), f0, n0));
   }
+  uint64_t n0 = n - 1;
+  return f0(n0, nat_rect<T1>(std::move(f), f0, n0));
 }
 
 template <typename T1, typename F1> T1 nat_rec(T1 f, F1 &&f0, uint64_t n) {
@@ -458,7 +456,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});

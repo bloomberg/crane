@@ -265,9 +265,8 @@ struct LoopifyAdvancedLists {
             std::get<typename List<uint64_t>::Cons>(_loop_l->v());
         if (p(a0)) {
           return std::make_optional<uint64_t>(a0);
-        } else {
-          _loop_l = crane_raw(a1);
         }
+        _loop_l = crane_raw(a1);
       }
     }
   }

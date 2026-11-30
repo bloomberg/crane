@@ -38,7 +38,7 @@ uint64_t JumpTargets::option_nat_or_zero(std::optional<uint64_t> o) {
     const uint64_t &n = *o;
     return n;
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 

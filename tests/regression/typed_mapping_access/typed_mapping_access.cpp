@@ -68,15 +68,13 @@ uint64_t TypedMappingAccess::pong(access_support::handle &h, uint64_t n) {
   while (true) {
     if (n <= 0) {
       return access_support::get(h);
-    } else {
-      uint64_t m = n - 1;
-      if (m <= 0) {
-        return access_support::get(access_support::reseat(h, UINT64_C(9)));
-      } else {
-        uint64_t m0 = m - 1;
-        n = m0;
-      }
     }
+    uint64_t m = n - 1;
+    if (m <= 0) {
+      return access_support::get(access_support::reseat(h, UINT64_C(9)));
+    }
+    uint64_t m0 = m - 1;
+    n = m0;
   }
 }
 
@@ -86,15 +84,13 @@ uint64_t TypedMappingAccess::ping(access_support::handle &h, uint64_t n) {
   while (true) {
     if (n <= 0) {
       return access_support::get(access_support::reseat(h, UINT64_C(9)));
-    } else {
-      uint64_t m = n - 1;
-      if (m <= 0) {
-        return access_support::get(h);
-      } else {
-        uint64_t m0 = m - 1;
-        n = m0;
-      }
     }
+    uint64_t m = n - 1;
+    if (m <= 0) {
+      return access_support::get(h);
+    }
+    uint64_t m0 = m - 1;
+    n = m0;
   }
 }
 
@@ -131,12 +127,10 @@ uint64_t TypedMappingAccess::reseat_loop(access_support::handle &h,
   while (true) {
     if (n <= 0) {
       return access_support::get(_loop_h);
-    } else {
-      uint64_t m = n - 1;
-      uint64_t _next_n = m;
-      _loop_h = access_support::reseat(_loop_h, n);
-      n = _next_n;
     }
+    uint64_t m = n - 1;
+    _loop_h = access_support::reseat(_loop_h, n);
+    n = m;
   }
 }
 
@@ -147,12 +141,10 @@ uint64_t TypedMappingAccess::push_loop(access_support::buf &b, uint64_t n) {
   while (true) {
     if (n <= 0) {
       return access_support::buf_len(_loop_b);
-    } else {
-      uint64_t m = n - 1;
-      uint64_t _next_n = m;
-      _loop_b = access_support::buf_push(_loop_b, n);
-      n = _next_n;
     }
+    uint64_t m = n - 1;
+    _loop_b = access_support::buf_push(_loop_b, n);
+    n = m;
   }
 }
 

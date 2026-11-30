@@ -23,7 +23,7 @@ uint64_t LoopifyReuseCursorTurns::sum(const LoopifyReuseCursorTurns::lst &l) {
       const LoopifyReuseCursorTurns::lst &l = *_f.l;
       if (std::holds_alternative<typename LoopifyReuseCursorTurns::lst::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyReuseCursorTurns::lst::Cons>(l.v());
@@ -295,14 +295,12 @@ bool Nat::even(uint64_t n) {
   while (true) {
     if (n <= 0) {
       return true;
-    } else {
-      uint64_t n0 = n - 1;
-      if (n0 <= 0) {
-        return false;
-      } else {
-        uint64_t n_ = n0 - 1;
-        n = n_;
-      }
     }
+    uint64_t n0 = n - 1;
+    if (n0 <= 0) {
+      return false;
+    }
+    uint64_t n_ = n0 - 1;
+    n = n_;
   }
 }

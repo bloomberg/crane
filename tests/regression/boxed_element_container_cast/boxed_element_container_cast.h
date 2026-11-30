@@ -306,7 +306,7 @@ struct BoxedElementContainerCast {
 
 template <typename T1> uint64_t Datatypes::length(const crane::list<T1> &l) {
   if (l.empty()) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const T1 &_x = l.front();
     crane::list<T1> l_ = l.tail();

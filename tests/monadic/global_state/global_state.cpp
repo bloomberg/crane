@@ -27,11 +27,11 @@ uint64_t GlobalStateTests::fib_fun(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m0 = n - 1;
         if (m0 <= 0) {
-          _result = UINT64_C(1);
+          _result = 1;
         } else {
           uint64_t m = m0 - 1;
           _stack.emplace_back(_after_fib_fun_in_S{m});
@@ -60,7 +60,7 @@ std::shared_ptr<uint64_t> GlobalStateTests::counter() {
 uint64_t
 GlobalStateTests::counter_next_mine(const std::shared_ptr<uint64_t> &ctr) {
   uint64_t a = *ctr;
-  *ctr = (a + UINT64_C(1));
+  *ctr = (a + 1);
   return a;
 }
 
@@ -81,18 +81,16 @@ List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t len0 = len - 1;
-      auto _cell = typename List<uint64_t>::Cons(start, nullptr);
-      List<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-      len = len0;
-      start = (start + 1);
-      continue;
     }
+    uint64_t len0 = len - 1;
+    auto _cell = typename List<uint64_t>::Cons(start, nullptr);
+    List<uint64_t> &_node = (
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell)));
+    _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+    len = len0;
+    start = (start + 1);
+    continue;
   }
   return std::move(*_root);
 }

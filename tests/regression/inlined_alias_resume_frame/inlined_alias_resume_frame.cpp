@@ -28,7 +28,7 @@ uint64_t InlinedAliasResumeFrame::h(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         uint64_t m = n - 1;
         _stack.emplace_back(_after_h_in_S{n, m});

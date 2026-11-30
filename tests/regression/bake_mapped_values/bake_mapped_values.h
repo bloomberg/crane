@@ -150,12 +150,12 @@ struct BakeMappedValues {
       const std::pair<std::string, uint64_t> &p = *labelled;
       const auto &[s, n] = p;
       if (static_cast<int64_t>(s.size()) == INT64_C(5)) {
-        return n + UINT64_C(5);
+        return n + 5;
       } else {
         return n;
       }
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
   static inline const uint64_t digits_sum =

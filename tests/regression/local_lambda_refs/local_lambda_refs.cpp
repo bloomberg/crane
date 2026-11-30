@@ -1,18 +1,17 @@
 #include "local_lambda_refs.h"
 
 uint64_t bump_twice() {
-  uint64_t r = UINT64_C(0);
+  uint64_t r = 0;
   auto bump = [&](uint64_t k) -> void {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
     while (true) {
       if (k <= 0) {
         return;
-      } else {
-        uint64_t k_ = k - 1;
-        r = (r + UINT64_C(1));
-        k = k_;
       }
+      uint64_t k_ = k - 1;
+      r = (r + 1);
+      k = k_;
     }
     return;
   };
@@ -22,20 +21,19 @@ uint64_t bump_twice() {
 }
 
 std::pair<uint64_t, uint64_t> bump_each() {
-  uint64_t r = UINT64_C(0);
-  uint64_t s = UINT64_C(10);
+  uint64_t r = 0;
+  uint64_t s = 10;
   auto bump = [](uint64_t k, uint64_t *x_view) -> void {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
     while (true) {
       if (k <= 0) {
         return;
-      } else {
-        uint64_t k_ = k - 1;
-        uint64_t v = *x_view;
-        *x_view = (v + UINT64_C(1));
-        k = k_;
       }
+      uint64_t k_ = k - 1;
+      uint64_t v = *x_view;
+      *x_view = (v + 1);
+      k = k_;
     }
     return;
   };
@@ -55,12 +53,11 @@ std::pair<List<uint64_t>, List<uint64_t>> fill_each() {
     while (true) {
       if (n <= 0) {
         return;
-      } else {
-        uint64_t n_ = n - 1;
-        arr_view[i] = (i + UINT64_C(1));
-        n = n_;
-        i = (i + 1);
       }
+      uint64_t n_ = n - 1;
+      arr_view[i] = (i + 1);
+      n = n_;
+      i = (i + 1);
     }
     return;
   };

@@ -32,7 +32,7 @@ uint64_t LoopifyAccumulatorReadElsewhere::size(
       const LoopifyAccumulatorReadElsewhere::tree &t = *_f.t;
       if (std::holds_alternative<
               typename LoopifyAccumulatorReadElsewhere::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, _, a2] =
             std::get<typename LoopifyAccumulatorReadElsewhere::tree::Node>(
@@ -86,7 +86,7 @@ uint64_t LoopifyAccumulatorReadElsewhere::keys(
       const LoopifyAccumulatorReadElsewhere::tree &t = *_f.t;
       if (std::holds_alternative<
               typename LoopifyAccumulatorReadElsewhere::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename LoopifyAccumulatorReadElsewhere::tree::Node>(
@@ -121,11 +121,10 @@ LoopifyAccumulatorReadElsewhere::tree LoopifyAccumulatorReadElsewhere::grow(
   while (true) {
     if (n <= 0) {
       return _loop_acc;
-    } else {
-      uint64_t m = n - 1;
-      _loop_acc = tree::node(std::move(_loop_acc), m, tree::leaf());
-      n = m;
     }
+    uint64_t m = n - 1;
+    _loop_acc = tree::node(std::move(_loop_acc), m, tree::leaf());
+    n = m;
   }
 }
 
@@ -141,14 +140,13 @@ LoopifyAccumulatorReadElsewhere::grow_counted(
   while (true) {
     if (n <= 0) {
       return std::make_pair(count, _loop_acc);
-    } else {
-      uint64_t m = n - 1;
-      LoopifyAccumulatorReadElsewhere::tree _next_acc =
-          tree::node(_loop_acc, m, _loop_acc);
-      count = count + size(_loop_acc);
-      n = m;
-      _loop_acc = std::move(_next_acc);
     }
+    uint64_t m = n - 1;
+    LoopifyAccumulatorReadElsewhere::tree _next_acc =
+        tree::node(_loop_acc, m, _loop_acc);
+    count = count + size(_loop_acc);
+    n = m;
+    _loop_acc = std::move(_next_acc);
   }
 }
 

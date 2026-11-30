@@ -16,9 +16,8 @@ uint64_t LocalMutualPolymorphicRecursion::run(uint64_t n) {
       crane::immortal(crane_erase_fn<uint64_t>([](bool b) {
         if (b) {
           return UINT64_C(10);
-        } else {
-          return UINT64_C(20);
         }
+        return UINT64_C(20);
       }));
   auto f_impl = [&](auto &_self_f, auto &_self_g,
                     const crane::fn<uint64_t(crane::obj)> &h, crane::obj y,
@@ -34,7 +33,7 @@ uint64_t LocalMutualPolymorphicRecursion::run(uint64_t n) {
       [](auto &_self_f, auto &_self_g, const crane::fn<uint64_t(crane::obj)> &h,
          crane::obj x, uint64_t n0) -> uint64_t {
         if (n0 <= 0) {
-          return h(x) + UINT64_C(1);
+          return h(x) + 1;
         } else {
           uint64_t m = n0 - 1;
           return _self_f(_self_f, _self_g, h, x, m);

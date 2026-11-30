@@ -108,7 +108,7 @@ struct TypeOnlyGlobalAsRank2Argument {
     return (k + 1);
   }
 
-  static constexpr uint64_t base = UINT64_C(0);
+  static constexpr uint64_t base = 0;
 
   template <typename T1> static uint64_t len(const List<T1> &l) {
     return grect<uint64_t, T1>(

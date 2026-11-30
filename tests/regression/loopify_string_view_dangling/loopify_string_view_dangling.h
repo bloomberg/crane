@@ -279,7 +279,7 @@ struct IntDef {
 };
 
 struct Uint63Axioms {
-  static constexpr uint64_t size = UINT64_C(63);
+  static constexpr uint64_t size = 63;
   static bool is_zero(int64_t i);
   static bool is_even(int64_t i);
   static Z to_Z_rec(uint64_t n, int64_t i);

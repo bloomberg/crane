@@ -16,9 +16,8 @@ int64_t BindTypeInference::test3() {
       [](bool b) -> int64_t {
         if (b) {
           return INT64_C(1);
-        } else {
-          return INT64_C(0);
         }
+        return INT64_C(0);
       });
 }
 

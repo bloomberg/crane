@@ -1,8 +1,6 @@
 #include "local_record_closures.h"
 
-uint64_t LocalRecordClosures::use_local(uint64_t n) {
-  return UINT64_C(3) * UINT64_C(2) + n + n * UINT64_C(2);
-}
+uint64_t LocalRecordClosures::use_local(uint64_t n) { return 6 + n + n * 2; }
 
 LocalRecordClosures::ops LocalRecordClosures::make(uint64_t n) {
   return ops{
@@ -11,5 +9,5 @@ LocalRecordClosures::ops LocalRecordClosures::make(uint64_t n) {
 }
 
 uint64_t LocalRecordClosures::two_records(uint64_t a, uint64_t b) {
-  return UINT64_C(1) + a + UINT64_C(2) * b;
+  return 1 + a + 2 * b;
 }

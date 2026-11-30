@@ -6,7 +6,6 @@
 Nat FunctorModtypeViaApplication::YY::f(bool b) {
   if (b) {
     return Nat::s(Nat::o());
-  } else {
-    return Nat::o();
   }
+  return Nat::o();
 }

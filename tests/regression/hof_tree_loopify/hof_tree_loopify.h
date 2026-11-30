@@ -441,7 +441,7 @@ struct HofTreeLoopify {
           UINT64_C(6), tree<uint64_t>::node(tree<uint64_t>::leaf(), UINT64_C(7),
                                             tree<uint64_t>::leaf())));
   static inline const tree<uint64_t> mapped = tree_map<uint64_t, uint64_t>(
-      [](uint64_t x) { return x * UINT64_C(2); },
+      [](uint64_t x) { return x * 2; },
       small_tree);
   static inline const uint64_t folded = tree_fold<uint64_t, uint64_t>(
       UINT64_C(0),

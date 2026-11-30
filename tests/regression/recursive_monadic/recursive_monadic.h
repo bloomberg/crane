@@ -117,9 +117,8 @@ struct RecursiveMonadic {
       if (pred(a0)) {
         std::cout << std::string("keep") << '\n';
         return List<uint64_t>::cons(a0, std::move(rest_));
-      } else {
-        return rest_;
       }
+      return rest_;
     }
   }
 
@@ -140,9 +139,8 @@ struct RecursiveMonadic {
       std::cout << std::string("checking") << '\n';
       if (pred(a0)) {
         return std::make_optional<uint64_t>(a0);
-      } else {
-        return find_first(pred, *a1);
       }
+      return find_first(pred, *a1);
     }
   }
 };

@@ -2,10 +2,10 @@
 
 unsigned int Ascii0::N_of_digits(const List<bool> &l) {
   if (std::holds_alternative<typename List<bool>::Nil>(l.v())) {
-    return 0u;
+    return 0;
   } else {
     const auto &[a0, a1] = std::get<typename List<bool>::Cons>(l.v());
-    return (a0 ? 1u : 0u) + 2u * Ascii0::N_of_digits(*a1);
+    return (a0 ? 1u : 0u) + 2 * Ascii0::N_of_digits(*a1);
   }
 }
 

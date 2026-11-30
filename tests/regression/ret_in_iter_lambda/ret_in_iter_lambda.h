@@ -521,10 +521,9 @@ struct RetInIterLambda {
           if (k.eqb(n)) {
             return Monad_itree<AllE<T1, crane::obj>>::template ret<
                 Sum<Nat, Nat>>(Sum<Nat, Nat>::inr(k));
-          } else {
-            return Monad_itree<AllE<T1, crane::obj>>::template ret<
-                Sum<Nat, Nat>>(Sum<Nat, Nat>::inl(Nat::s(k)));
           }
+          return Monad_itree<AllE<T1, crane::obj>>::template ret<Sum<Nat, Nat>>(
+              Sum<Nat, Nat>::inl(Nat::s(k)));
         },
         Nat::o());
   }

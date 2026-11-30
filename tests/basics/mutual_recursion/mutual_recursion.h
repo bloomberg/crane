@@ -252,7 +252,7 @@ struct MutualRecursion {
 
   template <typename T1> static uint64_t tree_size(const tree<T1> &t) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(t.v())) {
-      return UINT64_C(1);
+      return 1;
     } else {
       const auto &[a0] = std::get<typename tree<T1>::Node>(t.v());
       return forest_size<T1>(*a0);
@@ -261,7 +261,7 @@ struct MutualRecursion {
 
   template <typename T1> static uint64_t forest_size(const forest<T1> &f) {
     if (std::holds_alternative<typename forest<T1>::Empty>(f.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] = std::get<typename forest<T1>::Trees>(f.v());
       return tree_size<T1>(*a0) + forest_size<T1>(*a1);

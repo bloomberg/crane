@@ -131,7 +131,7 @@ struct ArrowBehindTypeFunction {
         return cbind<uint64_t, uint64_t, uint64_t>(
             esc(UINT64_C(5)),
             [](uint64_t) { return cret<uint64_t, uint64_t>(UINT64_C(100)); });
-      })([](uint64_t x) { return x * UINT64_C(2); });
+      })([](uint64_t x) { return x * 2; });
   using nfun = crane::obj;
   static uint64_t applyl(uint64_t n, nfun v, const List<uint64_t> &x);
   static inline const uint64_t product = applyl(

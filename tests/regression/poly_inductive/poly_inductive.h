@@ -326,7 +326,7 @@ struct PolyInductive {
           const ptree<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
-            _result = UINT64_C(1);
+            _result = 1;
           } else {
             const auto &[a0, a1] = std::get<typename ptree<A>::PNode>(_sv.v());
             _stack.emplace_back(_after_ptree_size_in_PNode{crane_raw(a1)});

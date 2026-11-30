@@ -141,8 +141,8 @@ struct MemSafetyProbe29 {
               std::move(std::get<_after_double_inner_in_INode_2>(_popped));
           _stack.pop_back();
           uint64_t a1 = _f.a1;
-          _result = inner::inode(std::move(_f._tmp2), a1 * UINT64_C(2),
-                                 std::move(_result));
+          _result =
+              inner::inode(std::move(_f._tmp2), a1 * 2, std::move(_result));
         }
       }
       return _result;
@@ -180,7 +180,7 @@ struct MemSafetyProbe29 {
           const inner *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename inner::ILeaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2] = std::get<typename inner::INode>(_sv.v());
             _stack.emplace_back(_after_inner_sum_in_INode{a1, crane_raw(a2)});
@@ -446,7 +446,7 @@ struct MemSafetyProbe29 {
           const outer *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename outer::OLeaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2] = std::get<typename outer::ONode>(_sv.v());
             _stack.emplace_back(_after_outer_sum_in_ONode{a1, crane_raw(a2)});
@@ -789,7 +789,7 @@ struct MemSafetyProbe29 {
           auto &&_sv = *_self;
           if (std::holds_alternative<typename expr::Lit>(_sv.v())) {
             const auto &[a0] = std::get<typename expr::Lit>(_sv.v());
-            _result = expr::lit(a0 * UINT64_C(2));
+            _result = expr::lit(a0 * 2);
           } else if (std::holds_alternative<typename expr::Neg>(_sv.v())) {
             const auto &[a0] = std::get<typename expr::Neg>(_sv.v());
             _stack.emplace_back(_after_double_expr_in_Neg{});
@@ -1147,7 +1147,7 @@ struct MemSafetyProbe29 {
           const tree3 *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree3::T3Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2, a3] =
                 std::get<typename tree3::T3Node>(_sv.v());

@@ -52,7 +52,7 @@ struct ModuleTypeShortNameClash {
   };
 
   struct IA {
-    static constexpr uint64_t x = UINT64_C(4);
+    static constexpr uint64_t x = 4;
   };
 
   struct IB {

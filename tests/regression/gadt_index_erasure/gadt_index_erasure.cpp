@@ -13,9 +13,8 @@ crane::obj GadtIndexErasure::eval(const GadtIndexErasure::expr &e) {
         std::get<typename GadtIndexErasure::expr::Ite>(e.v());
     if (crane::any_cast<bool>(eval(*a))) {
       return eval(*a1);
-    } else {
-      return eval(*a2);
     }
+    return eval(*a2);
   } else {
     const auto &[a0, b0] =
         std::get<typename GadtIndexErasure::expr::Pair>(e.v());

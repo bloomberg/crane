@@ -148,16 +148,16 @@ List<uint64_t> LoopifyScans::pairwise_diff(uint64_t prev,
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
       uint64_t diff;
       if (a0 < prev) {
-        uint64_t sub = (prev - a0 > prev ? 0 : prev - a0);
+        uint64_t sub = std::sub_sat(prev, a0);
         if (prev < sub) {
-          diff = UINT64_C(0);
+          diff = 0;
         } else {
           diff = sub;
         }
       } else {
-        uint64_t sub = (a0 - prev > a0 ? 0 : a0 - prev);
+        uint64_t sub = std::sub_sat(a0, prev);
         if (a0 < sub) {
-          diff = UINT64_C(0);
+          diff = 0;
         } else {
           diff = sub;
         }
@@ -192,7 +192,7 @@ List<uint64_t> LoopifyScans::accumulate_if_even(uint64_t acc,
     } else {
       const auto &[a0, a1] =
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-      if ((UINT64_C(2) ? a0 % UINT64_C(2) : a0) == UINT64_C(0)) {
+      if (a0 % 2 == 0) {
         auto _cell = typename List<uint64_t>::Cons(acc, nullptr);
         List<uint64_t> &_node =
             (_write ? *(*_write =

@@ -8,6 +8,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -120,7 +121,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -182,11 +183,10 @@ struct HistoricalEventSafetyTraceCase {
              std::is_invocable_r_v<uint64_t, F2 &, uint64_t &>
   static State step_hist(F0 &&inflow, F1 &&ctrl, F2 &&stage_fn,
                          const PlantConfig &pconf, const State &s, uint64_t t) {
-    uint64_t out = std::min(
-        UINT64_C(100) ? pconf.gate_capacity_cm * ctrl(s, t) / UINT64_C(100) : 0,
-        s.reservoir_level_cm + inflow(t));
-    auto _once1 = s.reservoir_level_cm + inflow(t);
-    uint64_t new_level = (_once1 - out > _once1 ? 0 : _once1 - out);
+    uint64_t out = std::min(pconf.gate_capacity_cm * ctrl(s, t) / UINT64_C(100),
+                            s.reservoir_level_cm + inflow(t));
+    uint64_t new_level =
+        std::sub_sat<uint64_t>(s.reservoir_level_cm + inflow(t), out);
     uint64_t new_stage = stage_fn(out);
     return State{new_level, new_stage, ctrl(s, t)};
   }
@@ -198,13 +198,12 @@ struct HistoricalEventSafetyTraceCase {
                     uint64_t max_level, uint64_t max_stage) {
     if (horizon <= 0) {
       return std::make_pair(std::make_pair(s, max_level), max_stage);
-    } else {
-      uint64_t k = horizon - 1;
-      State s_ = step_hist(inflow, ctrl, stage_fn, pconf, s, k);
-      return simulate_with_max(inflow, ctrl, stage_fn, pconf, k, s_,
-                               std::max(max_level, s_.reservoir_level_cm),
-                               std::max(max_stage, s_.downstream_stage_cm));
     }
+    uint64_t k = horizon - 1;
+    State s_ = step_hist(inflow, ctrl, stage_fn, pconf, s, k);
+    return simulate_with_max(inflow, ctrl, stage_fn, pconf, k, s_,
+                             std::max(max_level, s_.reservoir_level_cm),
+                             std::max(max_stage, s_.downstream_stage_cm));
   }
 
   template <typename F3, typename F4>

@@ -112,9 +112,8 @@ struct FitClosureAutoResult {
   template <typename T1> static T1 pick(bool b, T1 x, T1 y) {
     if (b) {
       return x;
-    } else {
-      return y;
     }
+    return y;
   }
 
   template <typename T1> static T1 hd_or(T1 d, const List<T1> &l) {

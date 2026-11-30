@@ -117,7 +117,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -232,7 +232,7 @@ struct DisassembleOps {
       const auto &[_, next] = p;
       return next;
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
   static instruction decode2(uint64_t b1, uint64_t b2);
@@ -240,14 +240,13 @@ struct DisassembleOps {
   template <typename T1> static List<T1> drop(uint64_t n, const List<T1> &l) {
     if (n <= 0) {
       return l;
+    }
+    uint64_t n_ = n - 1;
+    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
+      return List<T1>::nil();
     } else {
-      uint64_t n_ = n - 1;
-      if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-        return List<T1>::nil();
-      } else {
-        const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-        return drop<T1>(n_, *a1);
-      }
+      const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
+      return drop<T1>(n_, *a1);
     }
   }
 
@@ -269,7 +268,7 @@ struct DisassembleOps {
           const auto &[_, next] = p;
           return next;
         } else {
-          return UINT64_C(0);
+          return 0;
         }
       }();
   static instruction decode3(uint64_t b1, uint64_t b2);
@@ -317,7 +316,7 @@ struct DisassembleOps {
       const auto &[_, next] = p;
       return next;
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
   static inline const uint64_t test_decode_disassemble_2 = []() -> uint64_t {
@@ -336,7 +335,7 @@ struct DisassembleOps {
       const auto &[_, next] = p;
       return next;
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
   static inline const uint64_t test_init_state_regs = init_state.regs.length();
@@ -359,8 +358,7 @@ struct DisassembleOps {
 template <typename T1> List<T1> ListDef::repeat(const T1 &x, uint64_t n) {
   if (n <= 0) {
     return List<T1>::nil();
-  } else {
-    uint64_t k = n - 1;
-    return List<T1>::cons(x, ListDef::template repeat<T1>(x, k));
   }
+  uint64_t k = n - 1;
+  return List<T1>::cons(x, ListDef::template repeat<T1>(x, k));
 }

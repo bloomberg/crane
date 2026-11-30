@@ -401,7 +401,7 @@ uint64_t BinInt::to_nat(const Z &z) {
     const auto &[a0] = std::get<typename Z::Zpos>(z.v());
     return Pos::to_nat(a0);
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 
@@ -416,12 +416,11 @@ std::pair<Z, Z> BinInt::pos_div_eucl(const Positive &a, const Z &b) {
       return std::make_pair(
           BinInt::mul(Z::zpos(Positive::xo(Positive::xh())), std::move(q)),
           std::move(r_));
-    } else {
-      return std::make_pair(BinInt::add(
-          BinInt::mul(Z::zpos(Positive::xo(Positive::xh())), std::move(q)),
-          Z::zpos(Positive::xh())),
-                            BinInt::sub(std::move(r_), b));
     }
+    return std::make_pair(BinInt::add(
+        BinInt::mul(Z::zpos(Positive::xo(Positive::xh())), std::move(q)),
+        Z::zpos(Positive::xh())),
+                          BinInt::sub(std::move(r_), b));
   } else if (std::holds_alternative<typename Positive::XO>(a.v())) {
     const auto &[a0] = std::get<typename Positive::XO>(a.v());
     auto [q, r] = BinInt::pos_div_eucl(*a0, b);
@@ -430,18 +429,16 @@ std::pair<Z, Z> BinInt::pos_div_eucl(const Positive &a, const Z &b) {
       return std::make_pair(
           BinInt::mul(Z::zpos(Positive::xo(Positive::xh())), std::move(q)),
           std::move(r_));
-    } else {
-      return std::make_pair(BinInt::add(
-          BinInt::mul(Z::zpos(Positive::xo(Positive::xh())), std::move(q)),
-          Z::zpos(Positive::xh())),
-                            BinInt::sub(std::move(r_), b));
     }
+    return std::make_pair(BinInt::add(
+        BinInt::mul(Z::zpos(Positive::xo(Positive::xh())), std::move(q)),
+        Z::zpos(Positive::xh())),
+                          BinInt::sub(std::move(r_), b));
   } else {
     if (BinInt::leb(Z::zpos(Positive::xo(Positive::xh())), b)) {
       return std::make_pair(Z::z0(), Z::zpos(Positive::xh()));
-    } else {
-      return std::make_pair(Z::zpos(Positive::xh()), Z::z0());
     }
+    return std::make_pair(Z::zpos(Positive::xh()), Z::z0());
   }
 }
 
@@ -512,16 +509,16 @@ uint64_t
 EpochCellGlyphTraceCase::phase_code(EpochCellGlyphTraceCase::LunarPhase p) {
   switch (p) {
   case LunarPhase::NEWMOON: {
-    return UINT64_C(0);
+    return 0;
   }
   case LunarPhase::FIRSTQUARTER: {
-    return UINT64_C(1);
+    return 1;
   }
   case LunarPhase::FULLMOON: {
-    return UINT64_C(2);
+    return 2;
   }
   case LunarPhase::LASTQUARTER: {
-    return UINT64_C(3);
+    return 3;
   }
   default:
     std::unreachable();
@@ -537,67 +534,66 @@ EpochCellGlyphTraceCase::phase_from_angle(const Z &angle_deg) {
   if (BinInt::ltb(wrapped, Z::zpos(Positive::xi(Positive::xo(Positive::xi(
                                Positive::xi(Positive::xo(Positive::xh())))))))) {
     return LunarPhase::NEWMOON;
-  } else if (
-      BinInt::ltb(
+  }
+  if (BinInt::ltb(
           wrapped,
           Z::zpos(Positive::xi(Positive::xi(Positive::xi(Positive::xo(
               Positive::xo(Positive::xo(Positive::xo(Positive::xh())))))))))) {
     return LunarPhase::FIRSTQUARTER;
-  } else if (
-      BinInt::ltb(
+  }
+  if (BinInt::ltb(
           wrapped,
           Z::zpos(Positive::xi(Positive::xo(Positive::xo(Positive::xo(
               Positive::xo(Positive::xi(Positive::xi(Positive::xh())))))))))) {
     return LunarPhase::FULLMOON;
-  } else if (BinInt::ltb(
-                 std::move(wrapped),
-                 Z::zpos(Positive::xi(Positive::xi(
-                     Positive::xo(Positive::xi(Positive::xi(Positive::xi(
-                         Positive::xo(Positive::xo(Positive::xh()))))))))))) {
-    return LunarPhase::LASTQUARTER;
-  } else {
-    return LunarPhase::NEWMOON;
   }
+  if (BinInt::ltb(std::move(wrapped),
+                  Z::zpos(Positive::xi(Positive::xi(
+                      Positive::xo(Positive::xi(Positive::xi(Positive::xi(
+                          Positive::xo(Positive::xo(Positive::xh()))))))))))) {
+    return LunarPhase::LASTQUARTER;
+  }
+  return LunarPhase::NEWMOON;
 }
 
 uint64_t
 EpochCellGlyphTraceCase::zodiac_code(EpochCellGlyphTraceCase::ZodiacSign z) {
   switch (z) {
   case ZodiacSign::ARIES: {
-    return UINT64_C(0);
+    return 0;
   }
   case ZodiacSign::TAURUS: {
-    return UINT64_C(1);
+    return 1;
   }
   case ZodiacSign::GEMINI: {
-    return UINT64_C(2);
+    return 2;
   }
   case ZodiacSign::CANCER: {
-    return UINT64_C(3);
+    return 3;
   }
   case ZodiacSign::LEO: {
-    return UINT64_C(4);
+    return 4;
   }
   case ZodiacSign::VIRGO: {
-    return UINT64_C(5);
+    return 5;
   }
   case ZodiacSign::LIBRA: {
-    return UINT64_C(6);
+    return 6;
   }
   case ZodiacSign::SCORPIO: {
-    return UINT64_C(7);
+    return 7;
   }
   case ZodiacSign::SAGITTARIUS: {
-    return UINT64_C(8);
+    return 8;
   }
   case ZodiacSign::CAPRICORN: {
-    return UINT64_C(9);
+    return 9;
   }
   case ZodiacSign::AQUARIUS: {
-    return UINT64_C(10);
+    return 10;
   }
   case ZodiacSign::PISCES: {
-    return UINT64_C(11);
+    return 11;
   }
   default:
     std::unreachable();
@@ -607,19 +603,20 @@ EpochCellGlyphTraceCase::zodiac_code(EpochCellGlyphTraceCase::ZodiacSign z) {
 bool EpochCellGlyphTraceCase::eclipse_possible_at_dial(const Z &dial_pos) {
   if (BinInt::eqb(dial_pos, Z::zpos(Positive::xh()))) {
     return true;
-  } else if (BinInt::eqb(dial_pos,
-                         Z::zpos(Positive::xo(Positive::xi(Positive::xh()))))) {
-    return true;
-  } else if (BinInt::eqb(dial_pos, Z::zpos(Positive::xo(Positive::xo(
-                                       Positive::xi(Positive::xh())))))) {
-    return true;
-  } else if (BinInt::eqb(dial_pos,
-                         Z::zpos(Positive::xi(Positive::xo(
-                             Positive::xo(Positive::xo(Positive::xh()))))))) {
-    return true;
-  } else {
-    return false;
   }
+  if (BinInt::eqb(dial_pos,
+                  Z::zpos(Positive::xo(Positive::xi(Positive::xh()))))) {
+    return true;
+  }
+  if (BinInt::eqb(dial_pos, Z::zpos(Positive::xo(
+                                Positive::xo(Positive::xi(Positive::xh())))))) {
+    return true;
+  }
+  if (BinInt::eqb(dial_pos, Z::zpos(Positive::xi(Positive::xo(
+                                Positive::xo(Positive::xo(Positive::xh()))))))) {
+    return true;
+  }
+  return false;
 }
 
 EpochCellGlyphTraceCase::MechanismState EpochCellGlyphTraceCase::step(
@@ -679,10 +676,9 @@ EpochCellGlyphTraceCase::step_n(uint64_t n,
                                 EpochCellGlyphTraceCase::MechanismState s) {
   if (n <= 0) {
     return s;
-  } else {
-    uint64_t rest = n - 1;
-    return step_n(rest, step(std::move(s)));
   }
+  uint64_t rest = n - 1;
+  return step_n(rest, step(std::move(s)));
 }
 
 EpochCellGlyphTraceCase::MechanismState
@@ -719,84 +715,83 @@ EpochCellGlyphTraceCase::predict_zodiac_sign(
   if (BinInt::ltb(deg, Z::zpos(Positive::xo(Positive::xi(
                            Positive::xi(Positive::xi(Positive::xh()))))))) {
     return ZodiacSign::ARIES;
-  } else if (
-      BinInt::ltb(deg, Z::zpos(Positive::xo(Positive::xo(Positive::xi(
+  }
+  if (BinInt::ltb(deg, Z::zpos(Positive::xo(Positive::xo(Positive::xi(
                            Positive::xi(Positive::xi(Positive::xh())))))))) {
     return ZodiacSign::TAURUS;
-  } else if (BinInt::ltb(
-                 deg, Z::zpos(
-                          Positive::xo(Positive::xi(Positive::xo(Positive::xi(
-                              Positive::xi(Positive::xo(Positive::xh()))))))))) {
+  }
+  if (BinInt::ltb(
+          deg, Z::zpos(Positive::xo(Positive::xi(Positive::xo(
+                   Positive::xi(Positive::xi(Positive::xo(Positive::xh()))))))))) {
     return ZodiacSign::GEMINI;
-  } else if (BinInt::ltb(
-                 deg, Z::zpos(
-                          Positive::xo(Positive::xo(Positive::xo(Positive::xi(
-                              Positive::xi(Positive::xi(Positive::xh()))))))))) {
+  }
+  if (BinInt::ltb(
+          deg, Z::zpos(Positive::xo(Positive::xo(Positive::xo(
+                   Positive::xi(Positive::xi(Positive::xi(Positive::xh()))))))))) {
     return ZodiacSign::CANCER;
-  } else if (
-      BinInt::ltb(
+  }
+  if (BinInt::ltb(
           deg,
           Z::zpos(Positive::xo(Positive::xi(Positive::xi(Positive::xo(
               Positive::xi(Positive::xo(Positive::xo(Positive::xh())))))))))) {
     return ZodiacSign::LEO;
-  } else if (
-      BinInt::ltb(
+  }
+  if (BinInt::ltb(
           deg,
           Z::zpos(Positive::xo(Positive::xo(Positive::xi(Positive::xo(
               Positive::xi(Positive::xi(Positive::xo(Positive::xh())))))))))) {
     return ZodiacSign::VIRGO;
-  } else if (
-      BinInt::ltb(
+  }
+  if (BinInt::ltb(
           deg,
           Z::zpos(Positive::xo(Positive::xi(Positive::xo(Positive::xo(
               Positive::xi(Positive::xo(Positive::xi(Positive::xh())))))))))) {
     return ZodiacSign::LIBRA;
-  } else if (
-      BinInt::ltb(
+  }
+  if (BinInt::ltb(
           deg,
           Z::zpos(Positive::xo(Positive::xo(Positive::xo(Positive::xo(
               Positive::xi(Positive::xi(Positive::xi(Positive::xh())))))))))) {
     return ZodiacSign::SCORPIO;
-  } else if (BinInt::ltb(
-                 deg,
-                 Z::zpos(Positive::xo(Positive::xi(
-                     Positive::xi(Positive::xi(Positive::xo(Positive::xo(
-                         Positive::xo(Positive::xo(Positive::xh()))))))))))) {
-    return ZodiacSign::SAGITTARIUS;
-  } else if (BinInt::ltb(
-                 deg,
-                 Z::zpos(Positive::xo(Positive::xo(
-                     Positive::xi(Positive::xi(Positive::xo(Positive::xi(
-                         Positive::xo(Positive::xo(Positive::xh()))))))))))) {
-    return ZodiacSign::CAPRICORN;
-  } else if (BinInt::ltb(
-                 std::move(deg),
-                 Z::zpos(Positive::xo(Positive::xi(
-                     Positive::xo(Positive::xi(Positive::xo(Positive::xo(
-                         Positive::xi(Positive::xo(Positive::xh()))))))))))) {
-    return ZodiacSign::AQUARIUS;
-  } else {
-    return ZodiacSign::PISCES;
   }
+  if (BinInt::ltb(deg,
+                  Z::zpos(Positive::xo(Positive::xi(
+                      Positive::xi(Positive::xi(Positive::xo(Positive::xo(
+                          Positive::xo(Positive::xo(Positive::xh()))))))))))) {
+    return ZodiacSign::SAGITTARIUS;
+  }
+  if (BinInt::ltb(deg,
+                  Z::zpos(Positive::xo(Positive::xo(
+                      Positive::xi(Positive::xi(Positive::xo(Positive::xi(
+                          Positive::xo(Positive::xo(Positive::xh()))))))))))) {
+    return ZodiacSign::CAPRICORN;
+  }
+  if (BinInt::ltb(std::move(deg),
+                  Z::zpos(Positive::xo(Positive::xi(
+                      Positive::xo(Positive::xi(Positive::xo(Positive::xo(
+                          Positive::xi(Positive::xo(Positive::xh()))))))))))) {
+    return ZodiacSign::AQUARIUS;
+  }
+  return ZodiacSign::PISCES;
 }
 
 uint64_t EpochCellGlyphTraceCase::eclipse_category_code(
     EpochCellGlyphTraceCase::EclipseCategory c) {
   switch (c) {
   case EclipseCategory::EC_TOTALLUNAR: {
-    return UINT64_C(0);
+    return 0;
   }
   case EclipseCategory::EC_PARTIALLUNAR: {
-    return UINT64_C(1);
+    return 1;
   }
   case EclipseCategory::EC_TOTALSOLAR: {
-    return UINT64_C(2);
+    return 2;
   }
   case EclipseCategory::EC_ANNULARSOLAR: {
-    return UINT64_C(3);
+    return 3;
   }
   case EclipseCategory::EC_PARTIALSOLAR: {
-    return UINT64_C(4);
+    return 4;
   }
   default:
     std::unreachable();
@@ -807,19 +802,19 @@ uint64_t
 EpochCellGlyphTraceCase::glyph_code(EpochCellGlyphTraceCase::DialGlyph g) {
   switch (g) {
   case DialGlyph::GLYPH_SIGMA: {
-    return UINT64_C(0);
+    return 0;
   }
   case DialGlyph::GLYPH_ETA: {
-    return UINT64_C(1);
+    return 1;
   }
   case DialGlyph::GLYPH_SIGMATOTAL: {
-    return UINT64_C(2);
+    return 2;
   }
   case DialGlyph::GLYPH_ETAANNULAR: {
-    return UINT64_C(3);
+    return 3;
   }
   case DialGlyph::GLYPH_EMPTY: {
-    return UINT64_C(4);
+    return 4;
   }
   default:
     std::unreachable();
@@ -886,20 +881,19 @@ EpochCellGlyphTraceCase::DialGlyph
 EpochCellGlyphTraceCase::glyph_at_cell(const Z &cell) {
   if (BinInt::eqb(cell, Z::z0())) {
     return DialGlyph::GLYPH_SIGMATOTAL;
-  } else if (BinInt::eqb(cell,
-                         Z::zpos(Positive::xo(Positive::xi(Positive::xh()))))) {
-    return DialGlyph::GLYPH_SIGMA;
-  } else if (
-          BinInt::eqb(cell, Z::zpos(Positive::xo(
-                                Positive::xo(Positive::xi(Positive::xh())))))) {
-    return DialGlyph::GLYPH_ETA;
-  } else if (
-          BinInt::eqb(cell, Z::zpos(Positive::xi(Positive::xo(
-                                Positive::xo(Positive::xo(Positive::xh()))))))) {
-    return DialGlyph::GLYPH_SIGMA;
-  } else {
-    return DialGlyph::GLYPH_EMPTY;
   }
+  if (BinInt::eqb(cell, Z::zpos(Positive::xo(Positive::xi(Positive::xh()))))) {
+    return DialGlyph::GLYPH_SIGMA;
+  }
+  if (BinInt::eqb(cell, Z::zpos(Positive::xo(
+                            Positive::xo(Positive::xi(Positive::xh())))))) {
+    return DialGlyph::GLYPH_ETA;
+  }
+  if (BinInt::eqb(cell, Z::zpos(Positive::xi(Positive::xo(
+                            Positive::xo(Positive::xo(Positive::xh()))))))) {
+    return DialGlyph::GLYPH_SIGMA;
+  }
+  return DialGlyph::GLYPH_EMPTY;
 }
 
 uint64_t EpochCellGlyphTraceCase::count_total_lunar(
@@ -907,7 +901,7 @@ uint64_t EpochCellGlyphTraceCase::count_total_lunar(
   if (std::holds_alternative<
           typename List<EpochCellGlyphTraceCase::HistoricalEclipse>::Nil>(
           es.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] =
         std::get<
@@ -932,7 +926,7 @@ uint64_t EpochCellGlyphTraceCase::count_visible_total_lunar(
   if (std::holds_alternative<
           typename List<EpochCellGlyphTraceCase::HistoricalEclipse>::Nil>(
           es.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] =
         std::get<
@@ -943,10 +937,8 @@ uint64_t EpochCellGlyphTraceCase::count_visible_total_lunar(
       case EclipseCategory::EC_TOTALLUNAR: {
         if (a0.he_visible_mediterranean) {
           return UINT64_C(1);
-        } else {
-          return UINT64_C(0);
         }
-        break;
+        return UINT64_C(0);
       }
       default: {
         return UINT64_C(0);
@@ -962,7 +954,7 @@ uint64_t EpochCellGlyphTraceCase::visible_series_checksum(
   if (std::holds_alternative<
           typename List<EpochCellGlyphTraceCase::HistoricalEclipse>::Nil>(
           es.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] =
         std::get<
@@ -972,7 +964,7 @@ uint64_t EpochCellGlyphTraceCase::visible_series_checksum(
     if (a0.he_visible_mediterranean) {
       term = BinInt::to_nat(BinInt::abs(a0.he_saros_series));
     } else {
-      term = UINT64_C(0);
+      term = 0;
     }
     return term + visible_series_checksum(*a1);
   }

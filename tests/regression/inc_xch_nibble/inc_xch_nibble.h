@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <stdexcept>
 #include <utility>
 #include <variant>
@@ -143,12 +144,12 @@ struct IncXchNibble {
                                            UINT64_C(13)};
   static inline const bool inc_modifies_single_nibble_even =
       get_reg_pair(execute_inc(sample, UINT64_C(2)), UINT64_C(2)) ==
-      nibble_of_nat(get_reg(sample, UINT64_C(2)) + UINT64_C(1)) * UINT64_C(16) +
+      nibble_of_nat(get_reg(sample, UINT64_C(2)) + 1) * 16 +
       get_reg(sample, UINT64_C(3));
   static inline const bool inc_modifies_single_nibble_odd =
       get_reg_pair(execute_inc(sample, UINT64_C(3)), UINT64_C(3)) ==
-      get_reg(sample, UINT64_C(2)) * UINT64_C(16) +
-      nibble_of_nat(get_reg(sample, UINT64_C(3)) + UINT64_C(1));
+      get_reg(sample, UINT64_C(2)) * 16 +
+      nibble_of_nat(get_reg(sample, UINT64_C(3)) + 1);
   static inline const bool inc_preserves_pair_partner =
       get_reg(execute_inc(sample, UINT64_C(2)), UINT64_C(3)) ==
       get_reg(sample, UINT64_C(3));
@@ -157,10 +158,10 @@ struct IncXchNibble {
       get_reg(sample, UINT64_C(2));
   static inline const bool xch_modifies_single_nibble_even =
       get_reg_pair(execute_xch(sample, UINT64_C(2)), UINT64_C(2)) ==
-      nibble_of_nat(sample.acc) * UINT64_C(16) + get_reg(sample, UINT64_C(3));
+      nibble_of_nat(sample.acc) * 16 + get_reg(sample, UINT64_C(3));
   static inline const bool xch_modifies_single_nibble_odd =
       get_reg_pair(execute_xch(sample, UINT64_C(3)), UINT64_C(3)) ==
-      get_reg(sample, UINT64_C(2)) * UINT64_C(16) + nibble_of_nat(sample.acc);
+      get_reg(sample, UINT64_C(2)) * 16 + nibble_of_nat(sample.acc);
   static inline const bool xch_preserves_pair_partner =
       get_reg(execute_xch(sample, UINT64_C(2)), UINT64_C(3)) ==
       get_reg(sample, UINT64_C(3));

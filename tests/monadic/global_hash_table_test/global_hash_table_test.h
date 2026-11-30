@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -24,8 +25,6 @@
 struct hashable_nat;
 struct nat_ref_class;
 template <typename A> struct List;
-template <typename Err> struct ExceptE;
-struct Err;
 struct NatRef;
 template <typename K, typename A> struct state;
 template <typename K, typename A> struct t;
@@ -196,39 +195,6 @@ public:
   }
 };
 
-template <typename Err> struct ExceptE {
-  // DATA
-  Err a0;
-
-  // ACCESSORS
-  ExceptE<Err> clone() const { return {a0}; }
-
-  template <typename CraneU> operator ExceptE<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const Err &>) {
-        return crane_convert<CraneU>(a0);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
-
-  // CREATORS
-  static ExceptE<Err> Throw_(Err a0) { return {std::move(a0)}; }
-};
-
-struct Err {
-  // DATA
-  std::string x;
-
-  // ACCESSORS
-  Err clone() const { return {x}; }
-
-  // CREATORS
-  static Err error(std::string x) { return {std::move(x)}; }
-};
-
 template <typename k, typename a> using bucket = List<std::pair<k, a>>;
 
 struct HashTableDefs {
@@ -248,7 +214,7 @@ struct HashTableDefs {
   static bucket<T1, T2> bucket_put(const T1 &k, const std::optional<T2> &o,
                                    const List<std::pair<T1, T2>> &b);
   template <typename T1> static bool present(const std::optional<T1> &o);
-  static constexpr uint64_t default_capacity = UINT64_C(8);
+  static constexpr uint64_t default_capacity = 8;
 };
 
 struct hashable_nat {
@@ -412,9 +378,8 @@ std::optional<T2> HashTableDefs::bucket_find(const T1 &k,
     const auto &[k_, v] = a0;
     if (_tcI0::eqb(k, k_)) {
       return std::make_optional<T2>(v);
-    } else {
-      return HashTableDefs::template bucket_find<_tcI0, T1, T2>(k, *a1);
     }
+    return HashTableDefs::template bucket_find<_tcI0, T1, T2>(k, *a1);
   }
 }
 
@@ -430,11 +395,10 @@ bucket<T1, T2> HashTableDefs::bucket_remove(const T1 &k,
     const auto &[k_, v] = a0;
     if (_tcI0::eqb(k, k_)) {
       return *a1;
-    } else {
-      return List<std::pair<T1, T2>>::cons(
-          std::make_pair(k_, v),
-          HashTableDefs::template bucket_remove<_tcI0, T1, T2>(k, *a1));
     }
+    return List<std::pair<T1, T2>>::cons(
+        std::make_pair(k_, v),
+        HashTableDefs::template bucket_remove<_tcI0, T1, T2>(k, *a1));
   }
 }
 
@@ -563,10 +527,9 @@ void GlobalHashTable::alter(const t<T1, T2> &tbl, const T1 &k, F2 &&f) {
   if (HashTableDefs::template present<T2>(std::move(old))) {
     if (HashTableDefs::template present<T2>(std::move(upd))) {
       return;
-    } else {
-      GlobalHashTable::template set_count<_tcI0, T1, T2>(
-          tbl, s, (s.count ? s.count - 1 : s.count));
     }
+    GlobalHashTable::template set_count<_tcI0, T1, T2>(
+        tbl, s, std::sub_sat<uint64_t>(s.count, UINT64_C(1)));
   } else if (HashTableDefs::template present<T2>(std::move(upd))) {
     GlobalHashTable::template set_count<_tcI0, T1, T2>(tbl, s, (s.count + 1));
   }

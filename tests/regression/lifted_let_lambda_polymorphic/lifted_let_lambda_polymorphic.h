@@ -130,7 +130,7 @@ struct LiftedLetLambdaPolymorphic {
 
   static inline const uint64_t from_let =
       all<uint64_t>([](uint64_t _x0) -> uint64_t {
-        return UINT64_C(2) * _x0;
+        return 2 * _x0;
       })
           .template fold_left<uint64_t>(
           [](uint64_t a,

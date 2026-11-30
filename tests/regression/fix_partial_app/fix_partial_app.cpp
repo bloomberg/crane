@@ -8,13 +8,13 @@ uint64_t FixPartialApp::count_nodes(const FixPartialApp::tree &t,
   } else {
     const auto &[a0, _, a2] =
         std::get<typename FixPartialApp::tree::Node>(t.v());
-    return count_nodes(*a0, count_nodes(*a2, base + UINT64_C(1)));
+    return count_nodes(*a0, count_nodes(*a2, base + 1));
   }
 }
 
 uint64_t FixPartialApp::tree_sum(const FixPartialApp::tree &t) {
   if (std::holds_alternative<typename FixPartialApp::tree::Leaf>(t.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1, a2] =
         std::get<typename FixPartialApp::tree::Node>(t.v());

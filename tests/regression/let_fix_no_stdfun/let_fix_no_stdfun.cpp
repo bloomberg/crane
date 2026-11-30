@@ -1,7 +1,7 @@
 #include "let_fix_no_stdfun.h"
 
 uint64_t LetFixNoStdfun::sum_list(const List<uint64_t> &l) {
-  uint64_t _lc1_acc = UINT64_C(0);
+  uint64_t _lc1_acc = 0;
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
   uint64_t _lc1_loop_acc = _lc1_acc;
@@ -20,7 +20,7 @@ uint64_t LetFixNoStdfun::sum_list(const List<uint64_t> &l) {
 
 uint64_t LetFixNoStdfun::flat_map_sum(const List<List<uint64_t>> &xss) {
   if (std::holds_alternative<typename List<List<uint64_t>>::Nil>(xss.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] =
         std::get<typename List<List<uint64_t>>::Cons>(xss.v());

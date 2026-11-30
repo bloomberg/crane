@@ -30,9 +30,8 @@ bool PeanoNat::eq_dec(const Nat &n, const Nat &m) {
       bool s = PeanoNat::eq_dec(*a0, *a00);
       if (s) {
         return true;
-      } else {
-        return false;
       }
+      return false;
     }
   }
 }
@@ -40,9 +39,8 @@ bool PeanoNat::eq_dec(const Nat &n, const Nat &m) {
 Nat AstLib::pick(Nat a, Nat b) {
   if (PeanoNat::leb(a, b)) {
     return b;
-  } else {
-    return a;
   }
+  return a;
 }
 
 bool AstLib::RawIDOrd::eq_dec(const AstLib::RawIDOrd::t &x0_,
@@ -53,9 +51,8 @@ bool AstLib::RawIDOrd::eq_dec(const AstLib::RawIDOrd::t &x0_,
 bool viaQualified(const Raw_id &a, const Raw_id &b) {
   if (AstLib::RawIDOrd::eq_dec(a, b)) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 Nat viaColliding(Nat x0_, Nat x1_) {

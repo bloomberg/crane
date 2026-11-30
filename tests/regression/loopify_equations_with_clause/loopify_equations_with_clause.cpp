@@ -20,10 +20,10 @@ uint64_t LoopifyEquationsWithClause::zeros(const List<uint64_t> &x) {
       _stack.pop_back();
       const List<uint64_t> &x = *_f.x;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(x.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(x.v());
-        if (a0 == UINT64_C(0)) {
+        if (a0 == 0) {
           _stack.emplace_back(_after_zeros_in_true{});
         }
         _stack.emplace_back(_call{crane_raw(a1)});
@@ -42,17 +42,16 @@ LoopifyEquationsWithClause::zeros_unfold_clause_2(uint64_t, bool refine,
                                                   const List<uint64_t> &xs) {
   if (refine) {
     return (zeros(xs) + 1);
-  } else {
-    return zeros(xs);
   }
+  return zeros(xs);
 }
 
 uint64_t LoopifyEquationsWithClause::zeros_unfold(const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-    return zeros_unfold_clause_2(a0, a0 == UINT64_C(0), *a1);
+    return zeros_unfold_clause_2(a0, a0 == 0, *a1);
   }
 }
 
@@ -63,14 +62,13 @@ LoopifyEquationsWithClause::zeros_graph_correct(const List<uint64_t> &x) {
   } else {
     const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(x.v());
     return zeros_graph::zeros_graph_refinement_2(a0, *a1, [&]() {
-      bool refine = a0 == UINT64_C(0);
+      bool refine = a0 == 0;
       if (refine) {
         return zeros_clause_2_graph::zeros_clause_2_graph_equation_1(
             a0, *a1, zeros_graph_correct(*a1));
-      } else {
-        return zeros_clause_2_graph::zeros_clause_2_graph_equation_2(
-            a0, *a1, zeros_graph_correct(*a1));
       }
+      return zeros_clause_2_graph::zeros_clause_2_graph_equation_2(
+          a0, *a1, zeros_graph_correct(*a1));
     }());
   }
 }
@@ -97,7 +95,7 @@ uint64_t LoopifyEquationsWithClause::plain(const List<uint64_t> &x) {
       _stack.pop_back();
       const List<uint64_t> &x = *_f.x;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(x.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(x.v());
         _stack.emplace_back(_after_plain_in_Cons{a0});
@@ -115,7 +113,7 @@ uint64_t LoopifyEquationsWithClause::plain(const List<uint64_t> &x) {
 
 uint64_t LoopifyEquationsWithClause::plain_unfold(const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
     return a0 + plain(*a1);

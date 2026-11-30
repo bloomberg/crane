@@ -20,7 +20,7 @@ uint64_t UnusedLetLocalFixWerror::f(uint64_t) {
   const List<bool> *_lc1_loop_l0 = &_lc1_l0;
   while (true) {
     if (std::holds_alternative<typename List<bool>::Nil>(_lc1_loop_l0->v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[_, a10] =
           std::get<typename List<bool>::Cons>(_lc1_loop_l0->v());
@@ -36,7 +36,7 @@ uint64_t UnusedLetLocalFixWerror::g(uint64_t) {
   const List<bool> *_lc1_loop_l0 = &_lc1_l0;
   while (true) {
     if (std::holds_alternative<typename List<bool>::Nil>(_lc1_loop_l0->v())) {
-      return UINT64_C(3);
+      return 3;
     } else {
       const auto &[_, a10] =
           std::get<typename List<bool>::Cons>(_lc1_loop_l0->v());
@@ -70,7 +70,7 @@ uint64_t UnusedLetLocalFixWerror::h(uint64_t s) {
   const List<bool> *_lc1_loop_l = &_lc1_l;
   while (true) {
     if (std::holds_alternative<typename List<bool>::Nil>(_lc1_loop_l->v())) {
-      return UINT64_C(4);
+      return 4;
     } else {
       const auto &[_, a10] =
           std::get<typename List<bool>::Cons>(_lc1_loop_l->v());

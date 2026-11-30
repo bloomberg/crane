@@ -9,16 +9,15 @@ Positive Pos::pred_double(Positive x) {
       return Positive::xi_crane_reuse(
           std::move(crane::get<typename Positive::XI>(x.v_mut()).a0),
           Positive::xo(std::move(p)));
+    }
+    if (crane::holds_alternative<typename Positive::XI>(x.v_mut())) {
+      auto &[a0] = crane::get<typename Positive::XI>(x.v_mut());
+      return Positive::xi(Positive::xo(crane::child(a0)));
+    } else if (crane::holds_alternative<typename Positive::XO>(x.v_mut())) {
+      auto &[a0] = crane::get<typename Positive::XO>(x.v_mut());
+      return Positive::xi(pred_double(*a0));
     } else {
-      if (crane::holds_alternative<typename Positive::XI>(x.v_mut())) {
-        auto &[a0] = crane::get<typename Positive::XI>(x.v_mut());
-        return Positive::xi(Positive::xo(crane::child(a0)));
-      } else if (crane::holds_alternative<typename Positive::XO>(x.v_mut())) {
-        auto &[a0] = crane::get<typename Positive::XO>(x.v_mut());
-        return Positive::xi(pred_double(*a0));
-      } else {
-        return Positive::xh();
-      }
+      return Positive::xh();
     }
   } else {
     if (crane::holds_alternative<typename Positive::XI>(x.v_mut())) {
@@ -246,9 +245,8 @@ std::pair<N, N> BinNat::pos_div_eucl(const Positive &a, N b) {
     if (BinNat::leb(b, r_)) {
       return std::make_pair(BinNat::succ_double(std::move(q)),
                             BinNat::sub(std::move(r_), std::move(b)));
-    } else {
-      return std::make_pair(BinNat::double_(std::move(q)), std::move(r_));
     }
+    return std::make_pair(BinNat::double_(std::move(q)), std::move(r_));
   } else if (crane::holds_alternative<typename Positive::XO>(a.v())) {
     const auto &[a0] = crane::get<typename Positive::XO>(a.v());
     auto [q, r] = BinNat::pos_div_eucl(*a0, b);
@@ -256,9 +254,8 @@ std::pair<N, N> BinNat::pos_div_eucl(const Positive &a, N b) {
     if (BinNat::leb(b, r_)) {
       return std::make_pair(BinNat::succ_double(std::move(q)),
                             BinNat::sub(std::move(r_), std::move(b)));
-    } else {
-      return std::make_pair(BinNat::double_(std::move(q)), std::move(r_));
     }
+    return std::make_pair(BinNat::double_(std::move(q)), std::move(r_));
   } else {
     if (crane::holds_alternative<typename N::N0>(b.v_mut())) {
       return std::make_pair(N::n0(), N::npos(Positive::xh()));
@@ -293,7 +290,7 @@ N BinNat::div(const N &a, N b) {
 
 uint64_t BinNat::to_nat(const N &a) {
   if (crane::holds_alternative<typename N::N0>(a.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0] = crane::get<typename N::Npos>(a.v());
     return Pos::to_nat(*a0);
@@ -346,17 +343,16 @@ List<uint64_t> ReuseListShapes::take(uint64_t n, List<uint64_t> l) {
             std::move(crane::get<typename List<uint64_t>::Cons>(l.v_mut()).l),
             x, take(m, std::move(t)));
       }
+    }
+    if (crane::holds_alternative<typename List<uint64_t>::Nil>(l.v_mut())) {
+      return List<uint64_t>::nil();
     } else {
-      if (crane::holds_alternative<typename List<uint64_t>::Nil>(l.v_mut())) {
+      auto &[a0, a1] = crane::get<typename List<uint64_t>::Cons>(l.v_mut());
+      if (n <= 0) {
         return List<uint64_t>::nil();
       } else {
-        auto &[a0, a1] = crane::get<typename List<uint64_t>::Cons>(l.v_mut());
-        if (n <= 0) {
-          return List<uint64_t>::nil();
-        } else {
-          uint64_t m = n - 1;
-          return List<uint64_t>::cons(crane::unbox(a0), take(m, *a1));
-        }
+        uint64_t m = n - 1;
+        return List<uint64_t>::cons(crane::unbox(a0), take(m, *a1));
       }
     }
   } else {
@@ -381,11 +377,11 @@ List<uint64_t> ReuseListShapes::ins(uint64_t k, List<uint64_t> s) {
     const auto &[a0, a1] = crane::get<typename List<uint64_t>::Cons>(s.v());
     if (k < crane::unbox(a0)) {
       return List<uint64_t>::cons(k, s);
-    } else if (k == crane::unbox(a0)) {
-      return List<uint64_t>::cons(k, crane::child(a1));
-    } else {
-      return List<uint64_t>::cons(crane::unbox(a0), ins(k, *a1));
     }
+    if (k == crane::unbox(a0)) {
+      return List<uint64_t>::cons(k, crane::child(a1));
+    }
+    return List<uint64_t>::cons(crane::unbox(a0), ins(k, *a1));
   }
 }
 

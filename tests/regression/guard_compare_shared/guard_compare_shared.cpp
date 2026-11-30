@@ -111,21 +111,19 @@ GuardCompareShared::tree GuardCompareShared::build(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t m = n - 1;
-      auto _cell = typename GuardCompareShared::tree::Node(
-          nullptr, n,
-          crane::shared_box<GuardCompareShared::tree>::make(tree::leaf()));
-      GuardCompareShared::tree &_node =
-          (_write ? *(*_write =
-                          crane::shared_box<GuardCompareShared::tree>::make(
-                              std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &crane::get<typename GuardCompareShared::tree::Node>(_node.v_mut()).a0;
-      n = m;
-      continue;
     }
+    uint64_t m = n - 1;
+    auto _cell = typename GuardCompareShared::tree::Node(
+        nullptr, n,
+        crane::shared_box<GuardCompareShared::tree>::make(tree::leaf()));
+    GuardCompareShared::tree &_node =
+        (_write ? *(*_write = crane::shared_box<GuardCompareShared::tree>::make(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &crane::get<typename GuardCompareShared::tree::Node>(_node.v_mut()).a0;
+    n = m;
+    continue;
   }
   return std::move(*_root);
 }

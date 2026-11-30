@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
@@ -145,7 +146,7 @@ struct LoopifySearch {
         _stack.pop_back();
         const List<T1> &l = *_f.l;
         if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
           _stack.emplace_back(_after_len_impl_in_Cons{});
@@ -199,7 +200,7 @@ struct LoopifySearch {
         _stack.pop_back();
         const List<uint64_t> &l = *_f.l;
         if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
           auto &&_sv = *a1;
@@ -215,7 +216,7 @@ struct LoopifySearch {
         _stack.pop_back();
         uint64_t a0 = _f.a0;
         uint64_t m = _result;
-        if (cmp(a0, m) == UINT64_C(1)) {
+        if (cmp(a0, m) == 1) {
           _result = a0;
         } else {
           _result = m;
@@ -278,10 +279,9 @@ struct LoopifySearch {
           _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
           _loop_l = crane_raw(a1);
           continue;
-        } else {
-          _loop_l = crane_raw(a1);
-          continue;
         }
+        _loop_l = crane_raw(a1);
+        continue;
       }
     }
     return std::move(*_root);
@@ -605,11 +605,10 @@ struct LoopifySearch {
           idx = (idx + 1);
           _loop_l = crane_raw(a1);
           continue;
-        } else {
-          idx = (idx + 1);
-          _loop_l = crane_raw(a1);
-          continue;
         }
+        idx = (idx + 1);
+        _loop_l = crane_raw(a1);
+        continue;
       }
     }
     return std::move(*_root);

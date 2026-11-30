@@ -115,9 +115,8 @@ struct MemSafetyProbe25 {
                 return x + a0->tree_sum() + a1 + a2->tree_sum();
               }
             }));
-      } else {
-        return std::optional<crane::fn<uint64_t(uint64_t)>>();
       }
+      return std::optional<crane::fn<uint64_t(uint64_t)>>();
     }
 
     /// TEST 7: Return closure from match that captures a tree child,
@@ -242,7 +241,7 @@ struct MemSafetyProbe25 {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_tree_sum_in_Node{a1, crane_raw(a2)});
@@ -534,7 +533,7 @@ struct MemSafetyProbe25 {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(100));
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
 };

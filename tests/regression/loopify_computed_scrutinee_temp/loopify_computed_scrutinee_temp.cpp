@@ -25,7 +25,7 @@ uint64_t
 LoopifyComputedScrutineeTemp::hd(const LoopifyComputedScrutineeTemp::lst &l) {
   if (std::holds_alternative<typename LoopifyComputedScrutineeTemp::lst::Nil>(
           l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, _] =
         std::get<typename LoopifyComputedScrutineeTemp::lst::Cons>(l.v());
@@ -66,13 +66,13 @@ LoopifyComputedScrutineeTemp::walk(uint64_t n,
       LoopifyComputedScrutineeTemp::lst l = std::move(_f.l);
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n - 1;
         auto &&_sv = wrap(m, l);
         if (std::holds_alternative<
                 typename LoopifyComputedScrutineeTemp::lst::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a0, a1] =
               std::get<typename LoopifyComputedScrutineeTemp::lst::Cons>(

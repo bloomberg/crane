@@ -175,7 +175,7 @@ struct NestedListFnSlotFit {
             if (b) {
               return n;
             } else {
-              return UINT64_C(1);
+              return 1;
             }
           };
         },

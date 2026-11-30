@@ -7,11 +7,10 @@ SumDrain::t SumDrain::build(uint64_t n, SumDrain::t acc) {
   while (true) {
     if (n <= 0) {
       return _loop_acc;
-    } else {
-      uint64_t m = n - 1;
-      _loop_acc = t::n(Sum<uint64_t, SumDrain::t>::inr(std::move(_loop_acc)));
-      n = m;
     }
+    uint64_t m = n - 1;
+    _loop_acc = t::n(Sum<uint64_t, SumDrain::t>::inr(std::move(_loop_acc)));
+    n = m;
   }
 }
 
@@ -38,7 +37,7 @@ uint64_t SumDrain::depth(const SumDrain::t &x) {
       auto &&_sv0 = *a0;
       if (std::holds_alternative<typename Sum<uint64_t, SumDrain::t>::Inl>(
               _sv0.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a00] =
             std::get<typename Sum<uint64_t, SumDrain::t>::Inr>(_sv0.v());

@@ -24,7 +24,7 @@ struct ClassSuperclassExplicit {
   struct en {
     using ext_base = bn;
 
-    constexpr static uint64_t ext(uint64_t n) { return n + UINT64_C(1); }
+    constexpr static uint64_t ext(uint64_t n) { return n + 1; }
   };
 
   static_assert(Ext<en, uint64_t>);

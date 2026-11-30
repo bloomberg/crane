@@ -15,5 +15,5 @@ struct ParallelTest {
 };
 
 struct Nat {
-  static constexpr uint64_t one = UINT64_C(1);
+  static constexpr uint64_t one = 1;
 };

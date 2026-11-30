@@ -32,7 +32,6 @@ std::optional<std::monostate> VoidCallback::void_option(bool b) {
       print_nat(UINT64_C(1));
       return std::monostate{};
     }());
-  } else {
-    return std::optional<std::monostate>();
   }
+  return std::optional<std::monostate>();
 }

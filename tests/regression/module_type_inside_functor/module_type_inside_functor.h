@@ -36,7 +36,7 @@ struct ModuleTypeInsideFunctor {
 
   struct NatT {
     using t = uint64_t;
-    static constexpr uint64_t z = UINT64_C(6);
+    static constexpr uint64_t z = 6;
   };
 
   using M1 = Make<NatT>;

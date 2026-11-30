@@ -11,6 +11,6 @@ uint64_t EmptyInductiveElim::g(const std::optional<crane::obj> &o) {
     const crane::obj &_x = *o;
     return absurd();
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }

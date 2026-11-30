@@ -35,12 +35,12 @@ struct JcnOps {
       (check_carry_clear_gate &&
        (check_nonzero_gate &&
         (check_test_high && (check_test_low && check_zero_gate))));
-  static constexpr uint64_t JCN_JNT = UINT64_C(1);
-  static constexpr uint64_t JCN_JC = UINT64_C(2);
-  static constexpr uint64_t JCN_JZ = UINT64_C(4);
-  static constexpr uint64_t JCN_JT = UINT64_C(9);
-  static constexpr uint64_t JCN_JNC = UINT64_C(10);
-  static constexpr uint64_t JCN_JNZ = UINT64_C(12);
+  static constexpr uint64_t JCN_JNT = 1;
+  static constexpr uint64_t JCN_JC = 2;
+  static constexpr uint64_t JCN_JZ = 4;
+  static constexpr uint64_t JCN_JT = 9;
+  static constexpr uint64_t JCN_JNC = 10;
+  static constexpr uint64_t JCN_JNZ = 12;
   static inline const uint64_t test_constants = []() {
     state s = state{UINT64_C(0), true, false, UINT64_C(0)};
     return (jcn_condition(s, JCN_JC) ? UINT64_C(1) : UINT64_C(0)) +

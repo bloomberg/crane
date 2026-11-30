@@ -291,7 +291,7 @@ struct LoopifyTreePaths {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_max_path_sum_in_Node{a1, crane_raw(a2)});
@@ -433,9 +433,9 @@ struct LoopifyTreePaths {
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
             if (acc == target) {
-              _result = UINT64_C(1);
+              _result = 1;
             } else {
-              _result = UINT64_C(0);
+              _result = 0;
             }
           } else {
             const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());

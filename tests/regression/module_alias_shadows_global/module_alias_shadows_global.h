@@ -8,7 +8,7 @@ struct Nat {
 };
 
 uint64_t dbl(uint64_t n);
-inline constexpr uint64_t seven = UINT64_C(7);
+inline constexpr uint64_t seven = 7;
 template <typename M>
 concept HasX = requires {
   requires (requires {
@@ -49,7 +49,7 @@ struct ModuleAliasShadowsGlobal {
   };
 
   struct Three {
-    static constexpr uint64_t x = UINT64_C(3);
+    static constexpr uint64_t x = 3;
   };
 
   using F3 = F<Three>;

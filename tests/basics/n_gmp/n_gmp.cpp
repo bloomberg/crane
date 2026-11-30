@@ -4,18 +4,21 @@ mpz_class Pos::add_carry(const mpz_class &x, const mpz_class &y) {
   if (x == 1) {
     if (y == 1) {
       return (3_mpz);
-    } else if (y % 2 != 0) {
+    }
+    if (y % 2 != 0) {
       mpz_class q = (y - 1) / 2;
       return (2 * (q + 1) + 1);
     } else {
       mpz_class q = y / 2;
       return (2 * (q + 1));
     }
-  } else if (x % 2 != 0) {
+  }
+  if (x % 2 != 0) {
     mpz_class p = (x - 1) / 2;
     if (y == 1) {
       return (2 * (p + 1) + 1);
-    } else if (y % 2 != 0) {
+    }
+    if (y % 2 != 0) {
       mpz_class q = (y - 1) / 2;
       return (2 * add_carry(std::move(p), std::move(q)) + 1);
     } else {
@@ -26,7 +29,8 @@ mpz_class Pos::add_carry(const mpz_class &x, const mpz_class &y) {
     mpz_class p = x / 2;
     if (y == 1) {
       return (2 * (p + 1));
-    } else if (y % 2 != 0) {
+    }
+    if (y % 2 != 0) {
       mpz_class q = (y - 1) / 2;
       return (2 * add_carry(std::move(p), std::move(q)));
     } else {
@@ -75,10 +79,8 @@ mpz_class NGMPTest::double_test(const mpz_class &x0_) { return (x0_ * 2); }
 bool NGMPTest::is_zero(const mpz_class &n) {
   if (n == 0) {
     return true;
-  } else {
-    mpz_class _x = n;
-    return false;
   }
+  return false;
 }
 
 mpz_class NGMPTest::pos_add(const mpz_class &x0_, const mpz_class &x1_) {

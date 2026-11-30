@@ -44,7 +44,6 @@ std::string ReadVariableCapture::read_and_check(const std::string &path) {
       return std::string(std::istreambuf_iterator<char>(file),
                          std::istreambuf_iterator<char>());
     }();
-  } else {
-    return "";
   }
+  return "";
 }

@@ -199,7 +199,7 @@ struct MethodifiedTmcNoLoopify {
           const wrap *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename wrap::W>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0] = std::get<typename wrap::WW>(_sv.v());
             _stack.emplace_back(_after_wdepth_in_WW{});
@@ -226,16 +226,15 @@ struct MethodifiedTmcNoLoopify {
           (_write ? *(*_write = std::make_shared<wrap>(std::move(_value)))
                   : _root.emplace(std::move(_value)));
           break;
-        } else {
-          uint64_t k = n - 1;
-          auto _cell = typename wrap::WW(nullptr);
-          wrap &_node =
-              (_write ? *(*_write = std::make_shared<wrap>(std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename wrap::WW>(_node.v_mut()).a0;
-          n = k;
-          continue;
         }
+        uint64_t k = n - 1;
+        auto _cell = typename wrap::WW(nullptr);
+        wrap &_node =
+            (_write ? *(*_write = std::make_shared<wrap>(std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write = &std::get<typename wrap::WW>(_node.v_mut()).a0;
+        n = k;
+        continue;
       }
       return std::move(*_root);
     }

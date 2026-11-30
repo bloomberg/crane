@@ -101,7 +101,7 @@ struct FixLetBinderSelfReference {
           crane::fn<
               uint64_t(crane::fn<uint64_t(List<uint64_t>)>, List<uint64_t>)> h =
               [](const crane::fn<uint64_t(List<uint64_t>)> &g,
-                 const List<uint64_t> &l) { return g(l) + UINT64_C(1); };
+                 const List<uint64_t> &l) { return g(l) + 1; };
           auto f_impl = [=](auto &_self_f, List<uint64_t> l) -> uint64_t {
             crane::fn<uint64_t(List<uint64_t>)> h0 =
                 [=, h = h](List<uint64_t> _pa0) {
@@ -112,7 +112,7 @@ struct FixLetBinderSelfReference {
                       _pa0);
                 };
             if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v_mut())) {
-              return UINT64_C(0);
+              return 0;
             } else {
               auto &[_, a1] =
                   std::get<typename List<uint64_t>::Cons>(l.v_mut());

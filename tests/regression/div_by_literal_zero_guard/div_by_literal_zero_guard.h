@@ -99,9 +99,7 @@ public:
 /// (0 ? 0 / 0 : 0); the dead 0 / 0 is rejected by clang's
 /// -Wdivision-by-zero under the suite's -Werror.  The value is right.
 struct DivByLiteralZeroGuard {
-  template <typename T1> static uint64_t f(const T1 &) {
-    return UINT64_C(0) + UINT64_C(5);
-  }
+  template <typename T1> static uint64_t f(const T1 &) { return 5; }
 
   static inline const uint64_t t = f<bool>(true);
   /// A literal Nat.modulo 12 0 in a branch of a mutual fixpoint, which is

@@ -30,21 +30,20 @@ bool small_dec(const Nat &n) {
 bool allsmall(const List<Nat> &l) {
   if (forall_dec<Nat>(l, [](const Nat &a) { return small_dec(a); })) {
     return true;
-  } else {
-    return false;
   }
+
+  return false;
 }
 
 bool Bool::bool_dec(bool b1, bool b2) {
   if (b1) {
     if (b2) {
       return true;
-    } else {
-      return false;
     }
-  } else if (b2) {
     return false;
-  } else {
-    return true;
   }
+  if (b2) {
+    return false;
+  }
+  return true;
 }

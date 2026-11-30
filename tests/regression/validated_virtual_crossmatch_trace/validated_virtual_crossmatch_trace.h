@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
@@ -229,7 +230,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -405,7 +406,7 @@ struct ValidatedVirtualCrossmatchTraceCase {
                                               uint64_t mfi);
   static MFIStrength classify_mfi_safe(const ValidatedMFIConfig &vcfg,
                                        uint64_t mfi);
-  static constexpr uint64_t mfi_negative_threshold = UINT64_C(1000);
+  static constexpr uint64_t mfi_negative_threshold = 1000;
   static uint64_t max_dsa_mfi(const VirtualXMProfile &recipient,
                               const HLATyping &donor);
   static bool has_complement_fixing_dsa(const VirtualXMProfile &recipient,

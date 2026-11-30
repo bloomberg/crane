@@ -23,10 +23,9 @@ uint64_t LocalLiftedMutualClosureBack::run(uint64_t k, uint64_t n) {
          run_crane_f(
              [](bool b) -> uint64_t {
                if (b) {
-                 return UINT64_C(1);
-               } else {
-                 return UINT64_C(2);
+                 return 1;
                }
+               return 2;
              },
              true,
              n,

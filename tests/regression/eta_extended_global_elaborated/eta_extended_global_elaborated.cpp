@@ -22,15 +22,13 @@ uint64_t EtaExtendedGlobalElaborated::count_evens(const List<uint64_t> &l) {
 bool Nat::even(uint64_t n) {
   if (n <= 0) {
     return true;
-  } else {
-    uint64_t n0 = n - 1;
-    if (n0 <= 0) {
-      return false;
-    } else {
-      uint64_t n_ = n0 - 1;
-      return Nat::even(n_);
-    }
   }
+  uint64_t n0 = n - 1;
+  if (n0 <= 0) {
+    return false;
+  }
+  uint64_t n_ = n0 - 1;
+  return Nat::even(n_);
 }
 
 bool Nat::odd(uint64_t n) { return !(Nat::even(n)); }

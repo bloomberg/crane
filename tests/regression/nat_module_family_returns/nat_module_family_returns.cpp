@@ -95,44 +95,39 @@ uint64_t Nat::succ(uint64_t x) { return (x + 1); }
 bool Nat::even(uint64_t n) {
   if (n <= 0) {
     return true;
-  } else {
-    uint64_t n0 = n - 1;
-    if (n0 <= 0) {
-      return false;
-    } else {
-      uint64_t n_ = n0 - 1;
-      return even(n_);
-    }
   }
+  uint64_t n0 = n - 1;
+  if (n0 <= 0) {
+    return false;
+  }
+  uint64_t n_ = n0 - 1;
+  return even(n_);
 }
 
 bool Nat::odd(uint64_t n) { return !(even(n)); }
 
 uint64_t Nat::pow(uint64_t n, uint64_t m) {
   if (m <= 0) {
-    return UINT64_C(1);
-  } else {
-    uint64_t m0 = m - 1;
-    return n * pow(n, m0);
+    return 1;
   }
+  uint64_t m0 = m - 1;
+  return n * pow(n, m0);
 }
 
 uint64_t Nat::tail_add(uint64_t n, uint64_t m) {
   if (n <= 0) {
     return m;
-  } else {
-    uint64_t n0 = n - 1;
-    return tail_add(n0, (m + 1));
   }
+  uint64_t n0 = n - 1;
+  return tail_add(n0, (m + 1));
 }
 
 uint64_t Nat::tail_addmul(uint64_t r, uint64_t n, uint64_t m) {
   if (n <= 0) {
     return r;
-  } else {
-    uint64_t n0 = n - 1;
-    return tail_addmul(tail_add(m, r), n0, m);
   }
+  uint64_t n0 = n - 1;
+  return tail_addmul(tail_add(m, r), n0, m);
 }
 
 uint64_t Nat::tail_mul(uint64_t n, uint64_t m) {
@@ -327,10 +322,9 @@ uint64_t Nat::of_num_uint(const Uint1 &d) {
 Uint Nat::to_little_uint(uint64_t n, Uint acc) {
   if (n <= 0) {
     return acc;
-  } else {
-    uint64_t n0 = n - 1;
-    return to_little_uint(n0, Little::succ(std::move(acc)));
   }
+  uint64_t n0 = n - 1;
+  return to_little_uint(n0, Little::succ(std::move(acc)));
 }
 
 Uint Nat::to_uint(uint64_t n) {
@@ -340,10 +334,9 @@ Uint Nat::to_uint(uint64_t n) {
 Uint0 Nat::to_little_hex_uint(uint64_t n, Uint0 acc) {
   if (n <= 0) {
     return acc;
-  } else {
-    uint64_t n0 = n - 1;
-    return to_little_hex_uint(n0, Coq_Little::succ(std::move(acc)));
   }
+  uint64_t n0 = n - 1;
+  return to_little_hex_uint(n0, Coq_Little::succ(std::move(acc)));
 }
 
 Uint0 Nat::to_hex_uint(uint64_t n) {
@@ -400,25 +393,22 @@ std::pair<uint64_t, uint64_t> Nat::divmod(uint64_t x, uint64_t y, uint64_t q,
                                           uint64_t u) {
   if (x <= 0) {
     return std::make_pair(q, u);
-  } else {
-    uint64_t x_ = x - 1;
-    if (u <= 0) {
-      return divmod(x_, y, (q + 1), y);
-    } else {
-      uint64_t u_ = u - 1;
-      return divmod(x_, y, q, u_);
-    }
   }
+  uint64_t x_ = x - 1;
+  if (u <= 0) {
+    return divmod(x_, y, (q + 1), y);
+  }
+  uint64_t u_ = u - 1;
+  return divmod(x_, y, q, u_);
 }
 
 uint64_t Nat::gcd(uint64_t a, uint64_t b) {
   if (a <= 0) {
     return b;
-  } else {
-    uint64_t a_ = a - 1;
-    auto _once1 = (a_ + 1);
-    return gcd((_once1 ? b % _once1 : b), (a_ + 1));
   }
+  uint64_t a_ = a - 1;
+  auto _once1 = (a_ + 1);
+  return gcd((_once1 ? b % _once1 : b), (a_ + 1));
 }
 
 uint64_t Nat::square(uint64_t n) { return n * n; }
@@ -426,15 +416,13 @@ uint64_t Nat::square(uint64_t n) { return n * n; }
 uint64_t Nat::sqrt_iter(uint64_t k, uint64_t p, uint64_t q, uint64_t r) {
   if (k <= 0) {
     return p;
-  } else {
-    uint64_t k_ = k - 1;
-    if (r <= 0) {
-      return sqrt_iter(k_, (p + 1), ((q + 1) + 1), ((q + 1) + 1));
-    } else {
-      uint64_t r_ = r - 1;
-      return sqrt_iter(k_, p, q, r_);
-    }
   }
+  uint64_t k_ = k - 1;
+  if (r <= 0) {
+    return sqrt_iter(k_, (p + 1), ((q + 1) + 1), ((q + 1) + 1));
+  }
+  uint64_t r_ = r - 1;
+  return sqrt_iter(k_, p, q, r_);
 }
 
 uint64_t Nat::sqrt(uint64_t n) {
@@ -444,61 +432,55 @@ uint64_t Nat::sqrt(uint64_t n) {
 uint64_t Nat::log2_iter(uint64_t k, uint64_t p, uint64_t q, uint64_t r) {
   if (k <= 0) {
     return p;
-  } else {
-    uint64_t k_ = k - 1;
-    if (r <= 0) {
-      return log2_iter(k_, (p + 1), (q + 1), q);
-    } else {
-      uint64_t r_ = r - 1;
-      return log2_iter(k_, p, (q + 1), r_);
-    }
   }
+  uint64_t k_ = k - 1;
+  if (r <= 0) {
+    return log2_iter(k_, (p + 1), (q + 1), q);
+  }
+  uint64_t r_ = r - 1;
+  return log2_iter(k_, p, (q + 1), r_);
 }
 
 uint64_t Nat::log2(uint64_t n) {
-  return log2_iter((n ? n - 1 : n), UINT64_C(0), UINT64_C(1), UINT64_C(0));
+  return log2_iter(std::sub_sat(n, UINT64_C(1)), UINT64_C(0), UINT64_C(1),
+                   UINT64_C(0));
 }
 
 uint64_t Nat::div2(uint64_t n) {
   if (n <= 0) {
-    return UINT64_C(0);
-  } else {
-    uint64_t n0 = n - 1;
-    if (n0 <= 0) {
-      return UINT64_C(0);
-    } else {
-      uint64_t n_ = n0 - 1;
-      return (div2(n_) + 1);
-    }
+    return 0;
   }
+  uint64_t n0 = n - 1;
+  if (n0 <= 0) {
+    return 0;
+  }
+  uint64_t n_ = n0 - 1;
+  return (div2(n_) + 1);
 }
 
 bool Nat::testbit(uint64_t a, uint64_t n) {
   if (n <= 0) {
     return odd(a);
-  } else {
-    uint64_t n0 = n - 1;
-    return testbit(div2(a), n0);
   }
+  uint64_t n0 = n - 1;
+  return testbit(div2(a), n0);
 }
 
 uint64_t Nat::shiftl(uint64_t a, uint64_t n) {
   if (n <= 0) {
     return a;
-  } else {
-    uint64_t n0 = n - 1;
-    auto _once1 = shiftl(a, n0);
-    return _once1 + _once1;
   }
+  uint64_t n0 = n - 1;
+  auto _once1 = shiftl(a, n0);
+  return _once1 + _once1;
 }
 
 uint64_t Nat::shiftr(uint64_t a, uint64_t n) {
   if (n <= 0) {
     return a;
-  } else {
-    uint64_t n0 = n - 1;
-    return div2(shiftr(a, n0));
   }
+  uint64_t n0 = n - 1;
+  return div2(shiftr(a, n0));
 }
 
 uint64_t Nat::land(uint64_t a, uint64_t b) {
@@ -548,9 +530,8 @@ bool Nat::Private_Dec::max_dec(uint64_t n, uint64_t m) {
       [](uint64_t, uint64_t, bool h0) -> bool {
         if (h0) {
           return true;
-        } else {
-          return false;
         }
+        return false;
       },
       true,
       false);
@@ -563,9 +544,8 @@ bool Nat::Private_Dec::min_dec(uint64_t n, uint64_t m) {
       [](uint64_t, uint64_t, bool h0) -> bool {
         if (h0) {
           return true;
-        } else {
-          return false;
         }
+        return false;
       },
       true,
       false);
@@ -580,27 +560,25 @@ bool Nat::min_dec(uint64_t x0_, uint64_t x1_) {
 }
 
 uint64_t Nat::sqrt_up(uint64_t a) {
-  switch (
-      (UINT64_C(0) < a ? Comparison::LT
-                       : (a < UINT64_C(0) ? Comparison::GT : Comparison::EQ))) {
+  switch ((0 < a ? Comparison::LT
+                 : (a < 0 ? Comparison::GT : Comparison::EQ))) {
   case Comparison::LT: {
-    return (sqrt((a ? a - 1 : a)) + 1);
+    return (sqrt(std::sub_sat(a, UINT64_C(1))) + 1);
   }
   default: {
-    return UINT64_C(0);
+    return 0;
   }
   }
 }
 
 uint64_t Nat::log2_up(uint64_t a) {
-  switch (
-      (UINT64_C(1) < a ? Comparison::LT
-                       : (a < UINT64_C(1) ? Comparison::GT : Comparison::EQ))) {
+  switch ((1 < a ? Comparison::LT
+                 : (a < 1 ? Comparison::GT : Comparison::EQ))) {
   case Comparison::LT: {
-    return (log2((a ? a - 1 : a)) + 1);
+    return (log2(std::sub_sat(a, UINT64_C(1))) + 1);
   }
   default: {
-    return UINT64_C(0);
+    return 0;
   }
   }
 }
@@ -621,10 +599,9 @@ Reflect Nat::eqb_spec(uint64_t x, uint64_t y) {
 
 uint64_t Nat::b2n(bool b) {
   if (b) {
-    return UINT64_C(1);
-  } else {
-    return UINT64_C(0);
+    return 1;
   }
+  return 0;
 }
 
 uint64_t Nat::setbit(uint64_t a, uint64_t n) {
@@ -636,8 +613,7 @@ uint64_t Nat::clearbit(uint64_t a, uint64_t n) {
 }
 
 uint64_t Nat::ones(uint64_t n) {
-  auto _once1 = shiftl(UINT64_C(1), n);
-  return (_once1 ? _once1 - 1 : _once1);
+  return std::sub_sat(shiftl(UINT64_C(1), n), UINT64_C(1));
 }
 
 uint64_t Nat::lnot(uint64_t a, uint64_t n) { return lxor(a, ones(n)); }
@@ -645,14 +621,12 @@ uint64_t Nat::lnot(uint64_t a, uint64_t n) { return lxor(a, ones(n)); }
 bool Nat::Even_Odd_dec(uint64_t n) {
   if (n <= 0) {
     return true;
-  } else {
-    uint64_t n0 = n - 1;
-    if (Even_Odd_dec(n0)) {
-      return false;
-    } else {
-      return true;
-    }
   }
+  uint64_t n0 = n - 1;
+  if (Even_Odd_dec(n0)) {
+    return false;
+  }
+  return true;
 }
 
 Nat::EvenT Nat::EvenT_2(uint64_t, uint64_t h0) {
@@ -672,10 +646,9 @@ Nat::OddT Nat::EvenT_S_OddT(uint64_t, uint64_t h) {
   const uint64_t &x = h;
   if (x <= 0) {
     throw std::logic_error("absurd case");
-  } else {
-    uint64_t n = x - 1;
-    return n;
   }
+  uint64_t n = x - 1;
+  return n;
 }
 
 Nat::EvenT Nat::OddT_S_EvenT(uint64_t, uint64_t h) {
@@ -687,29 +660,25 @@ Nat::EvenT Nat::OddT_S_EvenT(uint64_t, uint64_t h) {
 Nat::EvenT Nat::even_EvenT(uint64_t n) {
   if (n <= 0) {
     return EvenT_0;
-  } else {
-    uint64_t n0 = n - 1;
-    if (n0 <= 0) {
-      throw std::logic_error("absurd case");
-    } else {
-      uint64_t n1 = n0 - 1;
-      return EvenT_2(n1, even_EvenT(n1));
-    }
   }
+  uint64_t n0 = n - 1;
+  if (n0 <= 0) {
+    throw std::logic_error("absurd case");
+  }
+  uint64_t n1 = n0 - 1;
+  return EvenT_2(n1, even_EvenT(n1));
 }
 
 Nat::OddT Nat::odd_OddT(uint64_t n) {
   if (n <= 0) {
     throw std::logic_error("absurd case");
-  } else {
-    uint64_t n0 = n - 1;
-    if (n0 <= 0) {
-      return OddT_1;
-    } else {
-      uint64_t n1 = n0 - 1;
-      return OddT_2(n1, odd_OddT(n1));
-    }
   }
+  uint64_t n0 = n - 1;
+  if (n0 <= 0) {
+    return OddT_1;
+  }
+  uint64_t n1 = n0 - 1;
+  return OddT_2(n1, odd_OddT(n1));
 }
 
 Nat::EvenT Nat::Even_EvenT(uint64_t x0_) { return even_EvenT(x0_); }
@@ -719,21 +688,18 @@ Nat::OddT Nat::Odd_OddT(uint64_t x0_) { return odd_OddT(x0_); }
 Sum<Nat::EvenT, Nat::OddT> Nat::EvenT_OddT_dec(uint64_t n) {
   if (even(n)) {
     return Sum<Nat::EvenT, Nat::OddT>::inl(even_EvenT(n));
-  } else {
-    return Sum<Nat::EvenT, Nat::OddT>::inr(odd_OddT(n));
   }
+  return Sum<Nat::EvenT, Nat::OddT>::inr(odd_OddT(n));
 }
 
 bool Datatypes::xorb(bool b1, bool b2) {
   if (b1) {
     if (b2) {
       return false;
-    } else {
-      return true;
     }
-  } else {
-    return b2;
+    return true;
   }
+  return b2;
 }
 
 CompareSpecT Datatypes::CompareSpec2Type(Comparison c) {
@@ -755,7 +721,6 @@ CompareSpecT Datatypes::CompareSpec2Type(Comparison c) {
 Reflect Bool::iff_reflect(bool b) {
   if (b) {
     return Reflect::REFLECTT;
-  } else {
-    return Reflect::REFLECTF;
   }
+  return Reflect::REFLECTF;
 }

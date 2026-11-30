@@ -160,30 +160,29 @@ struct ReuseTwoChildren {
           return tree<T1>::node_crane_reuse(
               std::move(std::get<typename tree<T1>::Node>(t.v_mut()).a0),
               insert<T1>(k, v, std::move(l)), k_, std::move(v_), std::move(r));
-        } else if (k_ < k) {
+        }
+        if (k_ < k) {
           return tree<T1>::node_crane_reuse(
               std::move(std::get<typename tree<T1>::Node>(t.v_mut()).a0),
               std::move(l), k_, std::move(v_), insert<T1>(k, v, std::move(r)));
-        } else {
-          return tree<T1>::node_crane_reuse(
-              std::move(std::get<typename tree<T1>::Node>(t.v_mut()).a0),
-              std::move(l), k, v, std::move(r));
         }
+        return tree<T1>::node_crane_reuse(
+            std::move(std::get<typename tree<T1>::Node>(t.v_mut()).a0),
+            std::move(l), k, v, std::move(r));
+      }
+      if (std::holds_alternative<typename tree<T1>::Leaf>(t.v_mut())) {
+        return tree<T1>::node(tree<T1>::leaf(), k, v, tree<T1>::leaf());
       } else {
-        if (std::holds_alternative<typename tree<T1>::Leaf>(t.v_mut())) {
-          return tree<T1>::node(tree<T1>::leaf(), k, v, tree<T1>::leaf());
-        } else {
-          auto &[a0, a1, a2, a3] = std::get<typename tree<T1>::Node>(t.v_mut());
-          if (k < a1) {
-            return tree<T1>::node(insert<T1>(k, v, *a0), std::move(a1),
-                                  crane::unbox(a2), crane::child(a3));
-          } else if (a1 < k) {
-            return tree<T1>::node(crane::child(a0), std::move(a1),
-                                  crane::unbox(a2), insert<T1>(k, v, *a3));
-          } else {
-            return tree<T1>::node(crane::child(a0), k, v, crane::child(a3));
-          }
+        auto &[a0, a1, a2, a3] = std::get<typename tree<T1>::Node>(t.v_mut());
+        if (k < a1) {
+          return tree<T1>::node(insert<T1>(k, v, *a0), std::move(a1),
+                                crane::unbox(a2), crane::child(a3));
         }
+        if (a1 < k) {
+          return tree<T1>::node(crane::child(a0), std::move(a1),
+                                crane::unbox(a2), insert<T1>(k, v, *a3));
+        }
+        return tree<T1>::node(crane::child(a0), k, v, crane::child(a3));
       }
     } else {
       if (std::holds_alternative<typename tree<T1>::Leaf>(t.v_mut())) {
@@ -193,12 +192,12 @@ struct ReuseTwoChildren {
         if (k < a1) {
           return tree<T1>::node(insert<T1>(k, v, *a0), std::move(a1),
                                 crane::unbox(a2), crane::child(a3));
-        } else if (a1 < k) {
+        }
+        if (a1 < k) {
           return tree<T1>::node(crane::child(a0), std::move(a1),
                                 crane::unbox(a2), insert<T1>(k, v, *a3));
-        } else {
-          return tree<T1>::node(crane::child(a0), k, v, crane::child(a3));
         }
+        return tree<T1>::node(crane::child(a0), k, v, crane::child(a3));
       }
     }
   }
@@ -211,20 +210,20 @@ struct ReuseTwoChildren {
       const auto &[a0, a1, a2, a3] = std::get<typename tree<T1>::Node>(t.v());
       if (k < a1) {
         return find<T1>(k, *a0);
-      } else if (a1 < k) {
-        return find<T1>(k, *a3);
-      } else {
-        return std::make_optional<T1>(crane::unbox(a2));
       }
+      if (a1 < k) {
+        return find<T1>(k, *a3);
+      }
+      return std::make_optional<T1>(crane::unbox(a2));
     }
   }
 
   template <typename T1> static uint64_t size(const tree<T1> &t) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(t.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, _, _, a3] = std::get<typename tree<T1>::Node>(t.v());
-      return UINT64_C(1) + size<T1>(*a0) + size<T1>(*a3);
+      return 1 + size<T1>(*a0) + size<T1>(*a3);
     }
   }
 
@@ -252,13 +251,13 @@ struct ReuseTwoChildren {
           const uint64_t &c = *_cs2;
           return a + b + c + size<uint64_t>(t1);
         } else {
-          return UINT64_C(0);
+          return 0;
         }
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
 };

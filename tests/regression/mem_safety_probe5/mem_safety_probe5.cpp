@@ -27,7 +27,7 @@ uint64_t MemSafetyProbe5::sum_left_vals(
       if (std::holds_alternative<
               typename MemSafetyProbe5::mylist<MemSafetyProbe5::tree>::Mynil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<
             typename MemSafetyProbe5::mylist<MemSafetyProbe5::tree>::Mycons>(
@@ -202,26 +202,25 @@ MemSafetyProbe5::make_tree_list(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t n_ = n - 1;
-      auto _cell =
-          typename MemSafetyProbe5::mylist<MemSafetyProbe5::tree>::Mycons(
-              tree::node(tree::node(tree::leaf(), n, tree::leaf()),
-                         n * UINT64_C(2), tree::leaf()),
-              nullptr);
-      MemSafetyProbe5::mylist<MemSafetyProbe5::tree> &_node =
-          (_write ? *(*_write = std::make_shared<
-                          MemSafetyProbe5::mylist<MemSafetyProbe5::tree>>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<
-              typename MemSafetyProbe5::mylist<MemSafetyProbe5::tree>::Mycons>(
-              _node.v_mut())
-              .a1;
-      n = n_;
-      continue;
     }
+    uint64_t n_ = n - 1;
+    auto _cell =
+        typename MemSafetyProbe5::mylist<MemSafetyProbe5::tree>::Mycons(
+            tree::node(tree::node(tree::leaf(), n, tree::leaf()), n * 2,
+                       tree::leaf()),
+            nullptr);
+    MemSafetyProbe5::mylist<MemSafetyProbe5::tree> &_node =
+        (_write ? *(*_write = std::make_shared<
+                        MemSafetyProbe5::mylist<MemSafetyProbe5::tree>>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<
+            typename MemSafetyProbe5::mylist<MemSafetyProbe5::tree>::Mycons>(
+            _node.v_mut())
+            .a1;
+    n = n_;
+    continue;
   }
   return std::move(*_root);
 }
@@ -251,7 +250,7 @@ uint64_t MemSafetyProbe5::sum_getters(
       const MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>> &l = *_f.l;
       if (std::holds_alternative<typename MemSafetyProbe5::mylist<
               crane::fn<uint64_t(uint64_t)>>::Mynil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename MemSafetyProbe5::mylist<
             crane::fn<uint64_t(uint64_t)>>::Mycons>(l.v());

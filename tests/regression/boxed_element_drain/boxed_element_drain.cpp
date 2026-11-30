@@ -11,7 +11,7 @@ uint64_t BoxedElementDrain::total(const BoxedElementDrain::rose &r) {
                       const crane::list<crane::box<BoxedElementDrain::rose>> &l)
         -> uint64_t {
       if (l.empty()) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const BoxedElementDrain::rose &k = l.front();
         crane::list<crane::box<BoxedElementDrain::rose>> t = l.tail();
@@ -28,11 +28,10 @@ BoxedElementDrain::rose BoxedElementDrain::spine(uint64_t d) {
   if (d <= 0) {
     return rose::node(UINT64_C(1),
                       crane::list<crane::box<BoxedElementDrain::rose>>{});
-  } else {
-    uint64_t d_ = d - 1;
-    return rose::node(
-        UINT64_C(1),
-        crane::cons(spine(d_),
-                    crane::list<crane::box<BoxedElementDrain::rose>>{}));
   }
+  uint64_t d_ = d - 1;
+  return rose::node(
+      UINT64_C(1),
+      crane::cons(spine(d_),
+                  crane::list<crane::box<BoxedElementDrain::rose>>{}));
 }

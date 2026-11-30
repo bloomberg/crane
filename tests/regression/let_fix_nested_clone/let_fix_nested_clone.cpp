@@ -1,7 +1,7 @@
 #include "let_fix_nested_clone.h"
 
 uint64_t LetFixNestedClone::sum_nested(const List<List<uint64_t>> &ll) {
-  uint64_t _lc1_acc = UINT64_C(0);
+  uint64_t _lc1_acc = 0;
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
   uint64_t _lc1_loop_acc = _lc1_acc;
@@ -36,7 +36,7 @@ uint64_t LetFixNestedClone::sum_nested(const List<List<uint64_t>> &ll) {
 }
 
 uint64_t LetFixNestedClone::count_nested(const List<List<uint64_t>> &ll) {
-  uint64_t _lc1_acc = UINT64_C(0);
+  uint64_t _lc1_acc = 0;
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
   uint64_t _lc1_loop_acc = _lc1_acc;
@@ -59,7 +59,7 @@ uint64_t LetFixNestedClone::count_nested(const List<List<uint64_t>> &ll) {
           } else {
             const auto &[_, a10] =
                 std::get<typename List<uint64_t>::Cons>(_loop_ys->v());
-            n = UINT64_C(1) + n;
+            n = 1 + n;
             _loop_ys = crane_raw(a10);
           }
         }

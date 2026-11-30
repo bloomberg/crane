@@ -113,7 +113,7 @@ struct ClosureEscapeMatch {
 
   template <typename T1> static uint64_t length(const mylist<T1> &l) {
     if (std::holds_alternative<typename mylist<T1>::Mynil>(l.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[_, a1] = std::get<typename mylist<T1>::Mycons>(l.v());
       return (length<T1>(*a1) + 1);

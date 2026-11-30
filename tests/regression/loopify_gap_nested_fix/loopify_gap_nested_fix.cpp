@@ -45,7 +45,7 @@ uint64_t LoopifyGapNestedFix::rose_sum(const LoopifyGapNestedFix::rose &r) {
       const List<LoopifyGapNestedFix::rose> &l = *_f.l;
       if (std::holds_alternative<typename List<LoopifyGapNestedFix::rose>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a00, a10] =
             std::get<typename List<LoopifyGapNestedFix::rose>::Cons>(l.v());

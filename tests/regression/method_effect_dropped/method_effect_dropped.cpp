@@ -22,5 +22,5 @@ uint64_t
 MethodEffectDropped::ordered(const MethodEffectDropped::Counter::counter &c) {
   uint64_t x = c.announce("first");
   uint64_t y = c.announce("second");
-  return (y - x > y ? 0 : y - x);
+  return std::sub_sat(y, x);
 }

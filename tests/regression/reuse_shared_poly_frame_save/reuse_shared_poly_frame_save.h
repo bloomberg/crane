@@ -104,7 +104,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = crane::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -150,15 +150,14 @@ struct ReuseSharedPolyFrameSave {
               _self_go(_self_go, std::move(rest), std::move(acc));
           return List<List<T1>>::cons_crane_reuse(std::move(l), std::move(e),
                                                   std::move(rv));
+        }
+        if (crane::holds_alternative<typename List<List<T1>>::Nil>(l.v())) {
+          return acc;
         } else {
-          if (crane::holds_alternative<typename List<List<T1>>::Nil>(l.v())) {
-            return acc;
-          } else {
-            const auto &[a0, a1] =
-                crane::get<typename List<List<T1>>::Cons>(l.v());
-            List<List<T1>> rv = _self_go(_self_go, *a1, std::move(acc));
-            return List<List<T1>>::cons(a0, std::move(rv));
-          }
+          const auto &[a0, a1] =
+              crane::get<typename List<List<T1>>::Cons>(l.v());
+          List<List<T1>> rv = _self_go(_self_go, *a1, std::move(acc));
+          return List<List<T1>>::cons(a0, std::move(rv));
         }
       } else {
         if (crane::holds_alternative<typename List<List<T1>>::Nil>(l.v())) {

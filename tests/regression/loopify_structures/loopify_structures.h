@@ -218,7 +218,7 @@ struct LoopifyStructures {
     /// nested_depth n computes maximum nesting depth.
     uint64_t nested_depth() const {
       if (std::holds_alternative<typename nested::Elem>(this->v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[a0] = std::get<typename nested::NList>(this->v());
         return (depth_nested_list_fuel(UINT64_C(1000), *a0) + 1);
@@ -494,7 +494,7 @@ struct LoopifyStructures {
           const quadtree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename quadtree::QLeaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2, a3] =
                 std::get<typename quadtree::Quad>(_sv.v());
@@ -539,14 +539,13 @@ struct LoopifyStructures {
             if ((d1 <= d2 ? d2 : d1) <= (d3 <= _result ? _result : d3)) {
               if (d3 <= _result) {
                 return _result;
-              } else {
-                return d3;
               }
-            } else if (d1 <= d2) {
-              return d2;
-            } else {
-              return d1;
+              return d3;
             }
+            if (d1 <= d2) {
+              return d2;
+            }
+            return d1;
           }() + 1);
         }
       }
@@ -782,9 +781,8 @@ struct LoopifyStructures {
             std::get<typename List<uint64_t>::Cons>(_loop_l->v());
         if (p(a0)) {
           return std::make_optional<uint64_t>(a0);
-        } else {
-          _loop_l = crane_raw(a1);
         }
+        _loop_l = crane_raw(a1);
       }
     }
   }
@@ -856,10 +854,9 @@ struct LoopifyStructures {
           _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
           _loop_l = crane_raw(a1);
           continue;
-        } else {
-          _loop_l = crane_raw(a1);
-          continue;
         }
+        _loop_l = crane_raw(a1);
+        continue;
       }
     }
     return std::move(*_root);

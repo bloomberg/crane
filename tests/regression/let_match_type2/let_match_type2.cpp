@@ -6,7 +6,6 @@ bool LetMatchType2::let_match_bool(uint64_t n) {
   if (n <= 0) {
     b = true;
   } else {
-    uint64_t _x = n - 1;
     b = false;
   }
   return !(b);
@@ -27,72 +26,68 @@ uint64_t LetMatchType2::let_match_pair(bool b) {
 List<uint64_t> LetMatchType2::let_match_list(bool b) {
   if (b) {
     return List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil());
-  } else {
-    return List<uint64_t>::nil();
   }
+  return List<uint64_t>::nil();
 }
 
 /// 4. Match returning option — might trigger std::any
 std::optional<uint64_t> LetMatchType2::let_match_opt(bool b) {
   if (b) {
     return std::make_optional<uint64_t>(UINT64_C(1));
-  } else {
-    return std::optional<uint64_t>();
   }
+  return std::optional<uint64_t>();
 }
 
 /// 5. Cascading let-matches all returning nat — should be fine
 uint64_t LetMatchType2::cascading_nat(bool a, bool b, bool c) {
   uint64_t x;
   if (a) {
-    x = UINT64_C(10);
+    x = 10;
   } else {
-    x = UINT64_C(0);
+    x = 0;
   }
   uint64_t y;
   if (b) {
-    y = UINT64_C(5);
+    y = 5;
   } else {
-    y = UINT64_C(0);
+    y = 0;
   }
   uint64_t z;
   if (c) {
-    z = UINT64_C(1);
+    z = 1;
   } else {
-    z = UINT64_C(0);
+    z = 0;
   }
   return x + y + z;
 }
 
 /// 6. Match returning function type
 uint64_t LetMatchType2::let_match_fun(bool b) {
-  uint64_t x = UINT64_C(5);
+  uint64_t x = 5;
   if (b) {
     return (x + 1);
-  } else {
-    return x;
   }
+  return x;
 }
 
 /// 7. Match result used in another match
 uint64_t LetMatchType2::match_of_match(uint64_t n) {
   uint64_t x;
   if (n <= 0) {
-    x = UINT64_C(1);
+    x = 1;
   } else {
     uint64_t _x = n - 1;
-    x = UINT64_C(2);
+    x = 2;
   }
   if (x <= 0) {
-    return UINT64_C(100);
+    return 100;
+  }
+  uint64_t n0 = x - 1;
+  if (n0 <= 0) {
+    return 200;
   } else {
-    uint64_t n0 = x - 1;
-    if (n0 <= 0) {
-      return UINT64_C(200);
-    } else {
-      uint64_t _x = n0 - 1;
-      return UINT64_C(300);
-    }
+    uint64_t _x = n0 - 1;
+    return 300;
   }
 }
 
@@ -100,10 +95,10 @@ uint64_t LetMatchType2::match_of_match(uint64_t n) {
 uint64_t LetMatchType2::let_match_bindings(uint64_t n) {
   uint64_t x;
   if (n <= 0) {
-    x = UINT64_C(0);
+    x = 0;
   } else {
     uint64_t m = n - 1;
-    x = m + UINT64_C(1);
+    x = m + 1;
   }
   return x + x;
 }

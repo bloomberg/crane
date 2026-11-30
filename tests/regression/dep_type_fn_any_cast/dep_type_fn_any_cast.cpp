@@ -3,16 +3,14 @@
 DepTypeFnAnyCast::dt DepTypeFnAnyCast::mk(uint64_t n) {
   if (n <= 0) {
     return UINT64_C(5);
-  } else {
-    uint64_t _x = n - 1;
-    return List<crane::obj>::cons(
-        UINT64_C(1),
-        List<crane::obj>::cons(
-            UINT64_C(2),
-            List<crane::obj>::cons(
-                UINT64_C(3),
-                List<crane::obj>::cons(UINT64_C(4), List<crane::obj>::nil()))));
   }
+  return List<crane::obj>::cons(
+      UINT64_C(1),
+      List<crane::obj>::cons(
+          UINT64_C(2),
+          List<crane::obj>::cons(
+              UINT64_C(3),
+              List<crane::obj>::cons(UINT64_C(4), List<crane::obj>::nil()))));
 }
 
 uint64_t DepTypeFnAnyCast::run(uint64_t k) {

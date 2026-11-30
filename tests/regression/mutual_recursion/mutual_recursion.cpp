@@ -3,55 +3,49 @@
 bool MutualRecursion::even(uint64_t n) {
   if (n <= 0) {
     return true;
-  } else {
-    uint64_t n_ = n - 1;
-    return odd(n_);
   }
+  uint64_t n_ = n - 1;
+  return odd(n_);
 }
 
 bool MutualRecursion::odd(uint64_t n) {
   if (n <= 0) {
     return false;
-  } else {
-    uint64_t n_ = n - 1;
-    return even(n_);
   }
+  uint64_t n_ = n - 1;
+  return even(n_);
 }
 
 uint64_t MutualRecursion::sum_even_indices(uint64_t n, uint64_t acc) {
   if (n <= 0) {
     return acc;
-  } else {
-    uint64_t n_ = n - 1;
-    return sum_odd_indices(n_, acc);
   }
+  uint64_t n_ = n - 1;
+  return sum_odd_indices(n_, acc);
 }
 
 uint64_t MutualRecursion::sum_odd_indices(uint64_t n, uint64_t acc) {
   if (n <= 0) {
     return acc;
-  } else {
-    uint64_t n_ = n - 1;
-    return sum_even_indices(n_, acc + n);
   }
+  uint64_t n_ = n - 1;
+  return sum_even_indices(n_, acc + n);
 }
 
 uint64_t MutualRecursion::process_a(uint64_t n, uint64_t m) {
   if (n <= 0) {
     return m;
-  } else {
-    uint64_t n_ = n - 1;
-    return process_b(n_, m) + n;
   }
+  uint64_t n_ = n - 1;
+  return process_b(n_, m) + n;
 }
 
 uint64_t MutualRecursion::process_b(uint64_t n, uint64_t m) {
   if (n <= 0) {
     return m;
-  } else {
-    uint64_t n_ = n - 1;
-    return process_a(n_, m) + m;
   }
+  uint64_t n_ = n - 1;
+  return process_a(n_, m) + m;
 }
 
 uint64_t MutualRecursion::eval_expr(const MutualRecursion::expr &e) {
@@ -75,34 +69,31 @@ uint64_t MutualRecursion::eval_expr(const MutualRecursion::expr &e) {
       return eval_expr(*a1);
     } else {
       uint64_t _x = a0 - 1;
-      return UINT64_C(0);
+      return 0;
     }
   }
 }
 
 uint64_t MutualRecursion::f1(uint64_t n) {
   if (n <= 0) {
-    return UINT64_C(0);
-  } else {
-    uint64_t n_ = n - 1;
-    return UINT64_C(1) + f2(n_);
+    return 0;
   }
+  uint64_t n_ = n - 1;
+  return 1 + f2(n_);
 }
 
 uint64_t MutualRecursion::f2(uint64_t n) {
   if (n <= 0) {
-    return UINT64_C(0);
-  } else {
-    uint64_t n_ = n - 1;
-    return UINT64_C(2) + f3(n_);
+    return 0;
   }
+  uint64_t n_ = n - 1;
+  return 2 + f3(n_);
 }
 
 uint64_t MutualRecursion::f3(uint64_t n) {
   if (n <= 0) {
-    return UINT64_C(0);
-  } else {
-    uint64_t n_ = n - 1;
-    return UINT64_C(3) + f1(n_);
+    return 0;
   }
+  uint64_t n_ = n - 1;
+  return 3 + f1(n_);
 }

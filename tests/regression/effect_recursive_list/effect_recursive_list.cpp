@@ -4,12 +4,11 @@
 List<std::string> EffectRecursiveList::read_n_lines(uint64_t n) {
   if (n <= 0) {
     return List<std::string>::nil();
-  } else {
-    uint64_t n_ = n - 1;
-    std::string line;
-    std::getline(std::cin, line);
-    return List<std::string>::cons(std::move(line), read_n_lines(n_));
   }
+  uint64_t n_ = n - 1;
+  std::string line;
+  std::getline(std::cin, line);
+  return List<std::string>::cons(std::move(line), read_n_lines(n_));
 }
 
 /// 3. Fold a list with effects, accumulating a result
@@ -31,15 +30,14 @@ std::string EffectRecursiveList::fold_effect(const List<std::string> &xs,
 uint64_t EffectRecursiveList::store_lines(const std::string &prefix,
                                           uint64_t n) {
   if (n <= 0) {
-    return UINT64_C(0);
-  } else {
-    uint64_t n_ = n - 1;
-    std::string line;
-    std::getline(std::cin, line);
-    setenv(prefix.c_str(), line.c_str(), 1);
-    uint64_t rest = store_lines(prefix, n_);
-    return (rest + 1);
+    return 0;
   }
+  uint64_t n_ = n - 1;
+  std::string line;
+  std::getline(std::cin, line);
+  setenv(prefix.c_str(), line.c_str(), 1);
+  uint64_t rest = store_lines(prefix, n_);
+  return (rest + 1);
 }
 
 /// 5. Collect env values into a list

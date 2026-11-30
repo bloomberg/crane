@@ -122,7 +122,7 @@ struct LoopifyMethodLocalFix {
         while (true) {
           auto &&_sv = *_loop_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            uint64_t _lc1_acc = UINT64_C(0);
+            uint64_t _lc1_acc = 0;
             // Loop replaces the tail recursion: each recursive call updates the
             // loop variables.
             uint64_t _lc1_loop_acc = _lc1_acc;
@@ -130,11 +130,10 @@ struct LoopifyMethodLocalFix {
             while (true) {
               if (_lc1_loop_k <= 0) {
                 return _lc1_loop_acc;
-              } else {
-                uint64_t k_ = _lc1_loop_k - 1;
-                _lc1_loop_acc = (_lc1_loop_acc + 1);
-                _lc1_loop_k = k_;
               }
+              uint64_t k_ = _lc1_loop_k - 1;
+              _lc1_loop_acc = (_lc1_loop_acc + 1);
+              _lc1_loop_k = k_;
             }
           } else {
             const auto &[a0, a1] = std::get<typename tree::Node>(_sv.v());

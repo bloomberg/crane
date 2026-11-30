@@ -294,22 +294,21 @@ bool CoalitionBidHonorTraceCase::clan_eqb(CoalitionBidHonorTraceCase::Clan c1,
                                           CoalitionBidHonorTraceCase::Clan c2) {
   if (clan_eq_dec(c1, c2)) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 uint64_t
 CoalitionBidHonorTraceCase::rank_to_nat(CoalitionBidHonorTraceCase::Rank r) {
   switch (r) {
   case Rank::WARRIOR: {
-    return UINT64_C(0);
+    return 0;
   }
   case Rank::STARCAPTAIN: {
-    return UINT64_C(3);
+    return 3;
   }
   case Rank::STARCOLONEL: {
-    return UINT64_C(4);
+    return 4;
   }
   default:
     std::unreachable();
@@ -330,13 +329,13 @@ uint64_t CoalitionBidHonorTraceCase::weight_class_value(
     CoalitionBidHonorTraceCase::WeightClass w) {
   switch (w) {
   case WeightClass::LIGHT: {
-    return UINT64_C(10);
+    return 10;
   }
   case WeightClass::HEAVY: {
-    return UINT64_C(15);
+    return 15;
   }
   case WeightClass::ASSAULT: {
-    return UINT64_C(18);
+    return 18;
   }
   default:
     std::unreachable();
@@ -347,13 +346,13 @@ uint64_t CoalitionBidHonorTraceCase::unit_class_bonus(
     CoalitionBidHonorTraceCase::UnitClass c) {
   switch (c) {
   case UnitClass::OMNIMECH: {
-    return UINT64_C(20);
+    return 20;
   }
   case UnitClass::BATTLEMECH: {
-    return UINT64_C(10);
+    return 10;
   }
   case UnitClass::ELEMENTAL: {
-    return UINT64_C(15);
+    return 15;
   }
   default:
     std::unreachable();
@@ -366,15 +365,16 @@ uint64_t CoalitionBidHonorTraceCase::unit_skill(
 }
 
 uint64_t CoalitionBidHonorTraceCase::skill_bv_multiplier_num(uint64_t skill) {
-  if (skill <= UINT64_C(4)) {
-    return UINT64_C(6);
-  } else if (skill <= UINT64_C(6)) {
-    return UINT64_C(5);
-  } else if (skill <= UINT64_C(8)) {
-    return UINT64_C(4);
-  } else {
-    return UINT64_C(3);
+  if (skill <= 4) {
+    return 6;
   }
+  if (skill <= 6) {
+    return 5;
+  }
+  if (skill <= 8) {
+    return 4;
+  }
+  return 3;
 }
 
 uint64_t CoalitionBidHonorTraceCase::unit_base_bv(
@@ -386,18 +386,15 @@ uint64_t CoalitionBidHonorTraceCase::unit_tech_bv(
     const CoalitionBidHonorTraceCase::Unit &u) {
   uint64_t base = unit_base_bv(u);
   if (u.unit_is_clan) {
-    return base + (UINT64_C(2) ? base / UINT64_C(2) : 0);
-  } else {
-    return base;
+    return base + base / 2;
   }
+  return base;
 }
 
 uint64_t CoalitionBidHonorTraceCase::unit_battle_value(
     const CoalitionBidHonorTraceCase::Unit &u) {
   uint64_t tech_bv = unit_tech_bv(u);
-  return (UINT64_C(4) ? tech_bv * skill_bv_multiplier_num(unit_skill(u)) /
-                        UINT64_C(4)
-                      : 0);
+  return tech_bv * skill_bv_multiplier_num(unit_skill(u)) / 4;
 }
 
 uint64_t CoalitionBidHonorTraceCase::unit_effective_combat_rating(
@@ -486,11 +483,10 @@ CoalitionBidHonorTraceCase::update_coalition_force(
       return List<CoalitionBidHonorTraceCase::CoalitionMember>::cons(
           CoalitionMember{a0.cm_clan, a0.cm_commander, new_force},
           crane::shared_child(a1));
-    } else {
-      uint64_t n = idx - 1;
-      return List<CoalitionBidHonorTraceCase::CoalitionMember>::cons(
-          a0, update_coalition_force(*a1, n, new_force));
     }
+    uint64_t n = idx - 1;
+    return List<CoalitionBidHonorTraceCase::CoalitionMember>::cons(
+        a0, update_coalition_force(*a1, n, new_force));
   }
 }
 
@@ -721,9 +717,8 @@ CoalitionBidHonorTraceCase::Honor CoalitionBidHonorTraceCase::ledger_lookup(
     const auto &[id, honor] = a0;
     if (id == warrior_id) {
       return honor;
-    } else {
-      return ledger_lookup(*a1, warrior_id);
     }
+    return ledger_lookup(*a1, warrior_id);
   }
 }
 
@@ -743,11 +738,10 @@ CoalitionBidHonorTraceCase::ledger_update_by_id(
     if (id == warrior_id) {
       return List<std::pair<uint64_t, Z>>::cons(std::make_pair(id, new_honor),
                                                 crane::shared_child(a1));
-    } else {
-      return List<std::pair<uint64_t, Z>>::cons(
-          std::make_pair(id, honor),
-          ledger_update_by_id(*a1, warrior_id, new_honor));
     }
+    return List<std::pair<uint64_t, Z>>::cons(
+        std::make_pair(id, honor),
+        ledger_update_by_id(*a1, warrior_id, new_honor));
   }
 }
 

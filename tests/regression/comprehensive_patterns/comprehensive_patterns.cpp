@@ -105,22 +105,23 @@ ComprehensivePatterns::make_list(uint64_t n,
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t m = n - 1;
-      auto _cell =
-          typename List<std::pair<ComprehensivePatterns::S, uint64_t>>::Cons(
-              std::make_pair(s, s.s_a), nullptr);
-      List<std::pair<ComprehensivePatterns::S, uint64_t>> &_node =
-          (_write ? *(*_write = std::make_shared<
-                          List<std::pair<ComprehensivePatterns::S, uint64_t>>>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename List<std::pair<ComprehensivePatterns::S,
-                                            uint64_t>>::Cons>(_node.v_mut()).l;
-      n = m;
-      continue;
     }
+    uint64_t m = n - 1;
+    auto _cell =
+        typename List<std::pair<ComprehensivePatterns::S, uint64_t>>::Cons(
+            std::make_pair(s, s.s_a), nullptr);
+    List<std::pair<ComprehensivePatterns::S, uint64_t>> &_node =
+        (_write ? *(*_write = std::make_shared<
+                        List<std::pair<ComprehensivePatterns::S, uint64_t>>>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<
+            typename List<std::pair<ComprehensivePatterns::S, uint64_t>>::Cons>(
+            _node.v_mut())
+            .l;
+    n = m;
+    continue;
   }
   return std::move(*_root);
 }
@@ -294,9 +295,8 @@ std::pair<ComprehensivePatterns::R2, ComprehensivePatterns::R1>
 ComprehensivePatterns::cond_proj(bool b, const ComprehensivePatterns::R2 &r2) {
   if (b) {
     return std::make_pair(r2, r2.r2_inner);
-  } else {
-    return std::make_pair(r2, r2.r2_inner);
   }
+  return std::make_pair(r2, r2.r2_inner);
 }
 
 List<std::pair<ComprehensivePatterns::R2, ComprehensivePatterns::R1>>
@@ -320,27 +320,23 @@ ComprehensivePatterns::repeat_r2(uint64_t n,
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t m = n - 1;
-      auto _cell = typename List<
-          std::pair<ComprehensivePatterns::R2,
-                    ComprehensivePatterns::R1>>::Cons(
-          std::make_pair(r2, r2.r2_inner), nullptr);
-      List<std::pair<ComprehensivePatterns::R2,
-                     ComprehensivePatterns::R1>> &_node = (
-          _write ? *(*_write = std::make_shared<List<std::pair<
-                         ComprehensivePatterns::R2,
-                         ComprehensivePatterns::R1>>>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<
-              typename List<std::pair<ComprehensivePatterns::R2,
-                                      ComprehensivePatterns::R1>>::Cons>(
-              _node.v_mut())
-              .l;
-      n = m;
-      continue;
     }
+    uint64_t m = n - 1;
+    auto _cell = typename List<
+        std::pair<ComprehensivePatterns::R2, ComprehensivePatterns::R1>>::Cons(
+        std::make_pair(r2, r2.r2_inner), nullptr);
+    List<std::pair<ComprehensivePatterns::R2,
+                   ComprehensivePatterns::R1>> &_node =
+        (_write ? *(*_write = std::make_shared<List<std::pair<
+                        ComprehensivePatterns::R2, ComprehensivePatterns::R1>>>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<typename List<
+            std::pair<ComprehensivePatterns::R2,
+                      ComprehensivePatterns::R1>>::Cons>(_node.v_mut()).l;
+    n = m;
+    continue;
   }
   return std::move(*_root);
 }
@@ -445,7 +441,7 @@ uint64_t ComprehensivePatterns::option_unwrap_proj(
     const ComprehensivePatterns::R &r = *o;
     return r.val + r.dat;
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 
@@ -491,22 +487,23 @@ ComprehensivePatterns::repeat_pair(uint64_t n,
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t m = n - 1;
-      auto _cell =
-          typename List<std::pair<ComprehensivePatterns::R, uint64_t>>::Cons(
-              std::make_pair(r, r.val), nullptr);
-      List<std::pair<ComprehensivePatterns::R, uint64_t>> &_node =
-          (_write ? *(*_write = std::make_shared<
-                          List<std::pair<ComprehensivePatterns::R, uint64_t>>>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename List<std::pair<ComprehensivePatterns::R,
-                                            uint64_t>>::Cons>(_node.v_mut()).l;
-      n = m;
-      continue;
     }
+    uint64_t m = n - 1;
+    auto _cell =
+        typename List<std::pair<ComprehensivePatterns::R, uint64_t>>::Cons(
+            std::make_pair(r, r.val), nullptr);
+    List<std::pair<ComprehensivePatterns::R, uint64_t>> &_node =
+        (_write ? *(*_write = std::make_shared<
+                        List<std::pair<ComprehensivePatterns::R, uint64_t>>>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<
+            typename List<std::pair<ComprehensivePatterns::R, uint64_t>>::Cons>(
+            _node.v_mut())
+            .l;
+    n = m;
+    continue;
   }
   return std::move(*_root);
 }
@@ -515,9 +512,8 @@ std::pair<ComprehensivePatterns::R, uint64_t>
 ComprehensivePatterns::cond_pair(bool b, const ComprehensivePatterns::R &r) {
   if (b) {
     return std::make_pair(r, r.val);
-  } else {
-    return std::make_pair(r, r.dat);
   }
+  return std::make_pair(r, r.dat);
 }
 
 uint64_t ComprehensivePatterns::nested_match(
@@ -532,7 +528,7 @@ uint64_t ComprehensivePatterns::nested_match(
       return r1.val;
     }
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 
@@ -587,19 +583,17 @@ uint64_t
 ComprehensivePatterns::proj_in_condition(const ComprehensivePatterns::NC &r) {
   if (r.nc_a == UINT64_C(0)) {
     return r.nc_b;
-  } else {
-    return r.nc_c;
   }
+  return r.nc_c;
 }
 
 uint64_t
 ComprehensivePatterns::proj_in_scrutinee(const ComprehensivePatterns::NC &r) {
   if (r.nc_a <= 0) {
     return r.nc_b;
-  } else {
-    uint64_t n = r.nc_a - 1;
-    return n + r.nc_c;
   }
+  uint64_t n = r.nc_a - 1;
+  return n + r.nc_c;
 }
 
 uint64_t
@@ -612,7 +606,7 @@ ComprehensivePatterns::call_return_proj(const ComprehensivePatterns::NC &r) {
   return return_proj_nc(r) + r.nc_b;
 }
 
-uint64_t ComprehensivePatterns::inc(uint64_t n) { return n + UINT64_C(1); }
+uint64_t ComprehensivePatterns::inc(uint64_t n) { return n + 1; }
 
 uint64_t
 ComprehensivePatterns::nested_proj_calls(const ComprehensivePatterns::NC &r) {
@@ -727,7 +721,7 @@ uint64_t ComprehensivePatterns::sum_proj(uint64_t n,
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n - 1;
         _stack.emplace_back(_after_sum_proj_in_S{});
@@ -788,9 +782,8 @@ uint64_t
 ComprehensivePatterns::bug_in_condition(const ComprehensivePatterns::State &s) {
   if (s.state_value == UINT64_C(0)) {
     return s.state_data;
-  } else {
-    return s.state_value;
   }
+  return s.state_value;
 }
 
 uint64_t ComprehensivePatterns::f1_fc(uint64_t n) { return use_proj(n); }
@@ -850,10 +843,9 @@ uint64_t ComprehensivePatterns::match_scrutinee_proj(
     const ComprehensivePatterns::State &s) {
   if (s.state_value <= 0) {
     return s.state_data;
-  } else {
-    uint64_t n = s.state_value - 1;
-    return n;
   }
+  uint64_t n = s.state_value - 1;
+  return n;
 }
 
 std::pair<ComprehensivePatterns::State,
@@ -962,7 +954,7 @@ ComprehensivePatterns::sum_values(uint64_t n,
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n - 1;
         _stack.emplace_back(_after_sum_values_in_S{});
@@ -981,9 +973,8 @@ uint64_t
 ComprehensivePatterns::branch_use(bool b, const ComprehensivePatterns::RCF &r) {
   if (b) {
     return r.cf_val;
-  } else {
-    return r.cf_val;
   }
+  return r.cf_val;
 }
 
 std::pair<ComprehensivePatterns::RCF, uint64_t>
@@ -991,9 +982,8 @@ ComprehensivePatterns::branch_different(bool b,
                                         const ComprehensivePatterns::RCF &r) {
   if (b) {
     return std::make_pair(r, r.cf_val);
-  } else {
-    return std::make_pair(r, UINT64_C(0));
   }
+  return std::make_pair(r, UINT64_C(0));
 }
 
 uint64_t ComprehensivePatterns::match_with_wild(
@@ -1002,7 +992,7 @@ uint64_t ComprehensivePatterns::match_with_wild(
     const ComprehensivePatterns::RCF &r = *o;
     return r.cf_val;
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 
@@ -1076,7 +1066,7 @@ ComprehensivePatterns::even_count(uint64_t n,
       const ComprehensivePatterns::RCF &r = *_f.r;
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n - 1;
         _stack.emplace_back(_after_odd_count_entry_in_S{});
@@ -1097,11 +1087,11 @@ ComprehensivePatterns::even_count(uint64_t n,
     } else if (std::holds_alternative<_after_even_count_in_S>(_popped)) {
       auto _f = std::move(std::get<_after_even_count_in_S>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     } else {
       auto _f = std::move(std::get<_after_odd_count_entry_in_S>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     }
   }
   return _result;
@@ -1151,7 +1141,7 @@ uint64_t ComprehensivePatterns::odd_count(uint64_t n,
       const ComprehensivePatterns::RCF &r0 = *_f.r0;
       uint64_t n0 = _f.n0;
       if (n0 <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n0 - 1;
         _stack.emplace_back(_after_odd_count_in_S{});
@@ -1160,11 +1150,11 @@ uint64_t ComprehensivePatterns::odd_count(uint64_t n,
     } else if (std::holds_alternative<_after_even_count_entry_in_S>(_popped)) {
       auto _f = std::move(std::get<_after_even_count_entry_in_S>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     } else {
       auto _f = std::move(std::get<_after_odd_count_in_S>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     }
   }
   return _result;

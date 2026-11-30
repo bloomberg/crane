@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -172,9 +173,8 @@ template <typename T1> T1 Vector::nth(uint64_t, const T0<T1> &v0, const T &p) {
       return h;
     } else {
       const auto &[n1, a10] = std::get<typename T::FS>(p.v());
-      auto _once1 = (n1 + 1);
-      return Vector::template nth<T1>((_once1 ? _once1 - 1 : _once1), *a2,
-                                      *a10);
+      return Vector::template nth<T1>(
+          std::sub_sat<uint64_t>((n1 + 1), UINT64_C(1)), *a2, *a10);
     }
   }
 }

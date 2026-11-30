@@ -14,31 +14,27 @@ BakeAlternatingTypesQuadratic::alt(uint64_t n) {
                           std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t k = n - 1;
-      auto _cell =
-          typename BakeAlternatingTypesQuadratic::mterm::MAdd(
-              std::make_shared<BakeAlternatingTypesQuadratic::mterm>(
-                  mterm::mlit(n)),
-              std::make_shared<BakeAlternatingTypesQuadratic::mlist>(
-                  typename BakeAlternatingTypesQuadratic::mlist::MCons(
-                      nullptr,
-                      std::make_shared<BakeAlternatingTypesQuadratic::mlist>(
-                          mlist::mnil()))));
-      BakeAlternatingTypesQuadratic::mterm &_node =
-          (_write ? *(*_write = std::make_shared<
-                          BakeAlternatingTypesQuadratic::mterm>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename BakeAlternatingTypesQuadratic::mlist::MCons>(
-              std::get<typename BakeAlternatingTypesQuadratic::mterm::MAdd>(
-                  _node.v_mut())
-                  .a1->v_mut())
-              .a0;
-      n = k;
-      continue;
     }
+    uint64_t k = n - 1;
+    auto _cell = typename BakeAlternatingTypesQuadratic::mterm::MAdd(
+        std::make_shared<BakeAlternatingTypesQuadratic::mterm>(mterm::mlit(n)),
+        std::make_shared<BakeAlternatingTypesQuadratic::mlist>(
+            typename BakeAlternatingTypesQuadratic::mlist::MCons(
+                nullptr, std::make_shared<BakeAlternatingTypesQuadratic::mlist>(
+                             mlist::mnil()))));
+    BakeAlternatingTypesQuadratic::mterm &_node =
+        (_write ? *(*_write =
+                        std::make_shared<BakeAlternatingTypesQuadratic::mterm>(
+                            std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<typename BakeAlternatingTypesQuadratic::mlist::MCons>(
+            std::get<typename BakeAlternatingTypesQuadratic::mterm::MAdd>(
+                _node.v_mut())
+                .a1->v_mut())
+            .a0;
+    n = k;
+    continue;
   }
   return std::move(*_root);
 }

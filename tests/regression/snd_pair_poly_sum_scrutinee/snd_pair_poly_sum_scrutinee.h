@@ -84,9 +84,9 @@ struct SndPairPolySumScrutinee {
         std::make_pair(UINT64_C(0), Sum<T1, pt>::inr(pt{UINT64_C(0), true}));
     Sum<T1, pt> sb = std::move(pp.second);
     if (std::holds_alternative<typename Sum<T1, pt>::Inl>(sb.v_mut())) {
-      return UINT64_C(1);
+      return 1;
     } else {
-      return UINT64_C(2);
+      return 2;
     }
   }
 

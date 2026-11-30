@@ -46,12 +46,10 @@ template <Sigma Ty> struct DefsFn {
           if (Ty::Sigma_dec(a0, a00)) {
             if (String_dec(*a1, *a10)) {
               return true;
-            } else {
-              return false;
             }
-          } else {
             return false;
           }
+          return false;
         }
       }
     }

@@ -119,7 +119,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -237,9 +237,9 @@ struct TypedFitCaseArgument {
   struct sz_tree {
     static uint64_t sz(tree t) {
       if (std::holds_alternative<typename tree::Leaf>(t.v_mut())) {
-        return UINT64_C(1);
+        return 1;
       } else {
-        return UINT64_C(2);
+        return 2;
       }
     }
   };

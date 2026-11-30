@@ -29,7 +29,7 @@ uint64_t MemSafetyProbe22::tree_sum(const MemSafetyProbe22::tree &t) {
       _stack.pop_back();
       const MemSafetyProbe22::tree &t = *_f.t;
       if (std::holds_alternative<typename MemSafetyProbe22::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename MemSafetyProbe22::tree::Node>(t.v());
@@ -164,8 +164,7 @@ MemSafetyProbe22::double_tree(const MemSafetyProbe22::tree &t) {
       auto _f = std::move(std::get<_after_double_tree_in_Node_2>(_popped));
       _stack.pop_back();
       uint64_t a1 = _f.a1;
-      _result =
-          tree::node(std::move(_f._tmp2), a1 * UINT64_C(2), std::move(_result));
+      _result = tree::node(std::move(_f._tmp2), a1 * 2, std::move(_result));
     }
   }
   return _result;
@@ -206,12 +205,12 @@ uint64_t MemSafetyProbe22::weighted_sum(const MemSafetyProbe22::tree &t,
       uint64_t w = _f.w;
       const MemSafetyProbe22::tree &t = *_f.t;
       if (std::holds_alternative<typename MemSafetyProbe22::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename MemSafetyProbe22::tree::Node>(t.v());
         _stack.emplace_back(_after_weighted_sum_in_Node{w, a1, crane_raw(a2)});
-        _stack.emplace_back(_call{w + UINT64_C(1), crane_raw(a0)});
+        _stack.emplace_back(_call{w + 1, crane_raw(a0)});
       }
     } else if (std::holds_alternative<_after_weighted_sum_in_Node>(_popped)) {
       auto _f = std::move(std::get<_after_weighted_sum_in_Node>(_popped));
@@ -220,7 +219,7 @@ uint64_t MemSafetyProbe22::weighted_sum(const MemSafetyProbe22::tree &t,
       uint64_t a1 = _f.a1;
       const MemSafetyProbe22::tree &a2 = *_f.a2;
       _stack.emplace_back(_after_weighted_sum_in_Node_2{w, a1, _result});
-      _stack.emplace_back(_call{w + UINT64_C(1), &a2});
+      _stack.emplace_back(_call{w + 1, &a2});
     } else {
       auto _f = std::move(std::get<_after_weighted_sum_in_Node_2>(_popped));
       _stack.pop_back();
@@ -270,14 +269,13 @@ uint64_t MemSafetyProbe22::split_sum(const MemSafetyProbe22::tree &t,
         uint64_t n_ = n - 1;
         if (std::holds_alternative<typename MemSafetyProbe22::tree::Leaf>(
                 t.v_mut())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           auto &[a0, a1, a2] =
               std::get<typename MemSafetyProbe22::tree::Node>(t.v_mut());
           _stack.emplace_back(_after_split_sum_in_Node{n_, a1, a2});
-          _stack.emplace_back(
-              _call{n_, tree::node(crane::shared_child(a0), a1 + UINT64_C(1),
-                                   tree::leaf())});
+          _stack.emplace_back(_call{
+              n_, tree::node(crane::shared_child(a0), a1 + 1, tree::leaf())});
         }
       }
     } else if (std::holds_alternative<_after_split_sum_in_Node>(_popped)) {
@@ -287,8 +285,8 @@ uint64_t MemSafetyProbe22::split_sum(const MemSafetyProbe22::tree &t,
       uint64_t a1 = _f.a1;
       std::shared_ptr<MemSafetyProbe22::tree> a2 = std::move(_f.a2);
       _stack.emplace_back(_after_split_sum_in_Node_2{_result});
-      _stack.emplace_back(_call{n_, tree::node(tree::leaf(), a1 + UINT64_C(1),
-                                               crane::shared_child(a2))});
+      _stack.emplace_back(
+          _call{n_, tree::node(tree::leaf(), a1 + 1, crane::shared_child(a2))});
     } else {
       auto _f = std::move(std::get<_after_split_sum_in_Node_2>(_popped));
       _stack.pop_back();
@@ -472,7 +470,7 @@ MemSafetyProbe22::label_depth(const MemSafetyProbe22::tree &t, uint64_t d) {
         const auto &[a0, a1, a2] =
             std::get<typename MemSafetyProbe22::tree::Node>(t.v());
         _stack.emplace_back(_after_label_depth_in_Node{d, a1, crane_raw(a2)});
-        _stack.emplace_back(_call{d + UINT64_C(1), crane_raw(a0)});
+        _stack.emplace_back(_call{d + 1, crane_raw(a0)});
       }
     } else if (std::holds_alternative<_after_label_depth_in_Node>(_popped)) {
       auto _f = std::move(std::get<_after_label_depth_in_Node>(_popped));
@@ -482,7 +480,7 @@ MemSafetyProbe22::label_depth(const MemSafetyProbe22::tree &t, uint64_t d) {
       const MemSafetyProbe22::tree &a2 = *_f.a2;
       _stack.emplace_back(
           _after_label_depth_in_Node_2{d, a1, std::move(_result)});
-      _stack.emplace_back(_call{d + UINT64_C(1), &a2});
+      _stack.emplace_back(_call{d + 1, &a2});
     } else {
       auto _f = std::move(std::get<_after_label_depth_in_Node_2>(_popped));
       _stack.pop_back();

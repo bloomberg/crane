@@ -4,7 +4,7 @@ uint64_t MemSafetyProbe11::sum_fns(
     const MemSafetyProbe11::mylist<crane::fn<uint64_t(uint64_t)>> &l) {
   if (std::holds_alternative<typename MemSafetyProbe11::mylist<
           crane::fn<uint64_t(uint64_t)>>::Mynil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] = std::get<typename MemSafetyProbe11::mylist<
         crane::fn<uint64_t(uint64_t)>>::Mycons>(l.v());

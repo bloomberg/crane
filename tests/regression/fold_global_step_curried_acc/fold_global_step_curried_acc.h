@@ -128,14 +128,11 @@ struct FoldGlobalStepCurriedAcc {
   static uint64_t step(F0 &&acc, uint64_t x, int64_t x0, bool b) {
     if (x <= 0) {
       if (b) {
-        return UINT64_C(1);
-      } else {
-        return UINT64_C(0);
+        return 1;
       }
-    } else {
-      uint64_t _x = x - 1;
-      return acc(x0, !(b));
+      return 0;
     }
+    return acc(x0, !(b));
   }
 
   static uint64_t t1(const List<uint64_t> &l);

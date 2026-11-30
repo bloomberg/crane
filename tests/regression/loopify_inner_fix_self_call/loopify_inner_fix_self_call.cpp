@@ -37,7 +37,7 @@ uint64_t LoopifyInnerFixSelfCall::size(const LoopifyInnerFixSelfCall::tree &t) {
       const LoopifyInnerFixSelfCall::tree &t = *_f.t;
       if (std::holds_alternative<typename LoopifyInnerFixSelfCall::tree::Leaf>(
               t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, _, a2] =
             std::get<typename LoopifyInnerFixSelfCall::tree::Node>(t.v());

@@ -265,9 +265,8 @@ inline bool Raw_id::raw_id_dec(const Raw_id &y) const {
       const auto &[a00] = std::get<typename Raw_id::Name>(y.v());
       if (PeanoNat::eq_dec(a0, a00)) {
         return true;
-      } else {
-        return false;
       }
+      return false;
     } else {
       return false;
     }
@@ -279,9 +278,8 @@ inline bool Raw_id::raw_id_dec(const Raw_id &y) const {
       const auto &[a00] = std::get<typename Raw_id::Anon>(y.v());
       if (PeanoNat::eq_dec(a0, a00)) {
         return true;
-      } else {
-        return false;
       }
+      return false;
     }
   }
 }

@@ -66,7 +66,7 @@ LoopifyMutualPartialApp::sum_e(const LoopifyMutualPartialApp::e<uint64_t> &x) {
         if (std::holds_alternative<
                 typename LoopifyMutualPartialApp::md<uint64_t>::MNull>(
                 m0_value.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else if (std::holds_alternative<
                        typename LoopifyMutualPartialApp::md<uint64_t>::MConst>(
                        m0_value.v())) {
@@ -162,7 +162,7 @@ uint64_t LoopifyMutualPartialApp::sum_md(
       const LoopifyMutualPartialApp::md<uint64_t> &m = *_f.m;
       if (std::holds_alternative<
               typename LoopifyMutualPartialApp::md<uint64_t>::MNull>(m.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else if (
           std::holds_alternative<
               typename LoopifyMutualPartialApp::md<uint64_t>::MConst>(m.v())) {
@@ -250,7 +250,7 @@ uint64_t LoopifyMutualPartialApp::sum_md(
 /// 313
 bool LoopifyMutualPartialApp::check() {
   return sum_e(ft_e<LoopifyMutualPartialApp::endo_double, uint64_t, uint64_t>(
-      [](uint64_t u) { return u + UINT64_C(100); },
+      [](uint64_t u) { return u + 100; },
       sample)) ==
-         UINT64_C(14) + UINT64_C(313);
+         327;
 }

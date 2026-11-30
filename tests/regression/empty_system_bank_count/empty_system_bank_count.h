@@ -115,7 +115,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -150,11 +150,11 @@ struct EmptySystemBankCount {
     List<ram_chip> bank_chips;
   };
 
-  static constexpr uint64_t NBANKS = UINT64_C(4);
-  static constexpr uint64_t NCHIPS = UINT64_C(4);
-  static constexpr uint64_t NREGS = UINT64_C(4);
-  static constexpr uint64_t NMAIN = UINT64_C(16);
-  static constexpr uint64_t NSTAT = UINT64_C(4);
+  static constexpr uint64_t NBANKS = 4;
+  static constexpr uint64_t NCHIPS = 4;
+  static constexpr uint64_t NREGS = 4;
+  static constexpr uint64_t NMAIN = 16;
+  static constexpr uint64_t NSTAT = 4;
   static inline const ram_reg empty_reg =
       ram_reg{ListDef::template repeat<uint64_t>(UINT64_C(0), NMAIN),
               ListDef::template repeat<uint64_t>(UINT64_C(0), NSTAT)};
@@ -170,8 +170,7 @@ struct EmptySystemBankCount {
 template <typename T1> List<T1> ListDef::repeat(const T1 &x, uint64_t n) {
   if (n <= 0) {
     return List<T1>::nil();
-  } else {
-    uint64_t k = n - 1;
-    return List<T1>::cons(x, ListDef::template repeat<T1>(x, k));
   }
+  uint64_t k = n - 1;
+  return List<T1>::cons(x, ListDef::template repeat<T1>(x, k));
 }

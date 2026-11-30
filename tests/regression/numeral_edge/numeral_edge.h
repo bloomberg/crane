@@ -99,28 +99,26 @@ public:
 
 struct NumeralEdge {
   /// 1. Zero
-  static constexpr uint64_t nat_zero = UINT64_C(0);
-  static constexpr unsigned int n_zero = 0u;
-  static constexpr int64_t z_zero = INT64_C(0);
+  static constexpr uint64_t nat_zero = 0;
+  static constexpr unsigned int n_zero = 0;
+  static constexpr int64_t z_zero = 0;
   /// 2. Small values
-  static constexpr uint64_t nat_one = UINT64_C(1);
-  static constexpr uint64_t nat_ten = UINT64_C(10);
-  static constexpr int64_t z_neg = INT64_C(-5);
-  static constexpr int64_t z_neg_one = INT64_C(-1);
+  static constexpr uint64_t nat_one = 1;
+  static constexpr uint64_t nat_ten = 10;
+  static constexpr int64_t z_neg = -5;
+  static constexpr int64_t z_neg_one = -1;
   /// 3. Moderate values
-  static constexpr uint64_t nat_hundred = UINT64_C(100);
-  static constexpr int64_t z_thousand = INT64_C(1000);
-  static constexpr unsigned int n_large = 65535u;
+  static constexpr uint64_t nat_hundred = 100;
+  static constexpr int64_t z_thousand = 1000;
+  static constexpr unsigned int n_large = 65535;
   /// 4. Powers of 2
-  static constexpr uint64_t nat_pow2_8 = UINT64_C(256);
-  static constexpr uint64_t nat_pow2_16 = UINT64_C(65536);
-  static constexpr int64_t z_pow2_30 = INT64_C(1073741824);
+  static constexpr uint64_t nat_pow2_8 = 256;
+  static constexpr uint64_t nat_pow2_16 = 65536;
+  static constexpr int64_t z_pow2_30 = 1073741824;
   /// 5. Numerals in arithmetic expressions
-  static inline const uint64_t add_numerals = UINT64_C(100) + UINT64_C(200);
-  static inline const int64_t mul_numerals =
-      static_cast<int64_t>(UINT64_C(10) * UINT64_C(20));
-  static inline const int64_t sub_numerals =
-      static_cast<int64_t>(UINT64_C(100) - UINT64_C(1));
+  static inline const uint64_t add_numerals = 300;
+  static inline const int64_t mul_numerals = 200;
+  static inline const int64_t sub_numerals = 99;
   /// 6. Numeral as function argument
   static uint64_t take_nat(uint64_t n);
   static inline const uint64_t test_arg = take_nat(UINT64_C(42));
@@ -141,9 +139,8 @@ struct NumeralEdge {
   /// 11. Comparison with numeral
   static bool is_big(uint64_t n);
   /// 12. Multiple Z values in one function
-  static inline const int64_t z_arith = static_cast<int64_t>(
-      UINT64_C(10) +
-      static_cast<uint64_t>(static_cast<int64_t>(UINT64_C(3) * UINT64_C(7))));
+  static inline const int64_t z_arith =
+      static_cast<int64_t>(10 + static_cast<uint64_t>(INT64_C(21)));
   /// 13. Negative Z in a pair
   static inline const std::pair<int64_t, int64_t> z_pair =
       std::make_pair(INT64_C(-42), INT64_C(42));

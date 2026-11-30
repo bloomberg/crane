@@ -29,7 +29,7 @@ uint64_t MemSafetyProbe23::tree_sum(const MemSafetyProbe23::tree &t) {
       _stack.pop_back();
       const MemSafetyProbe23::tree &t = *_f.t;
       if (std::holds_alternative<typename MemSafetyProbe23::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename MemSafetyProbe23::tree::Node>(t.v());
@@ -80,7 +80,7 @@ uint64_t MemSafetyProbe23::tree_size(const MemSafetyProbe23::tree &t) {
       _stack.pop_back();
       const MemSafetyProbe23::tree &t = *_f.t;
       if (std::holds_alternative<typename MemSafetyProbe23::tree::Leaf>(t.v())) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         const auto &[a0, _, a2] =
             std::get<typename MemSafetyProbe23::tree::Node>(t.v());
@@ -229,9 +229,9 @@ MemSafetyProbe23::dup_and_double(const MemSafetyProbe23::tree &t) {
           std::move(_f.pl);
       std::pair<MemSafetyProbe23::tree, MemSafetyProbe23::tree> pr =
           std::move(_result);
-      _result = std::make_pair(
-          std::move(t), tree::node(std::move(pl.second), a1 * UINT64_C(2),
-                                   std::move(pr.second)));
+      _result =
+          std::make_pair(std::move(t), tree::node(std::move(pl.second), a1 * 2,
+                                                  std::move(pr.second)));
     }
   }
   return _result;
@@ -555,7 +555,7 @@ uint64_t MemSafetyProbe23::mixed_recurse(const MemSafetyProbe23::tree &t,
       } else {
         uint64_t n_ = n - 1;
         if (std::holds_alternative<typename MemSafetyProbe23::tree::Leaf>(t.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1, a2] =
               std::get<typename MemSafetyProbe23::tree::Node>(t.v());

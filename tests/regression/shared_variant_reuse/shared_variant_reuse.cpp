@@ -17,28 +17,26 @@ SharedVariantReuse::insert(uint64_t k, uint64_t v, SharedVariantReuse::tree t) {
       if (k < k_) {
         return tree::node_crane_reuse(std::move(t), insert(k, v, std::move(l)),
                                       k_, v_, std::move(r));
-      } else if (k_ < k) {
+      }
+      if (k_ < k) {
         return tree::node_crane_reuse(std::move(t), std::move(l), k_, v_,
                                       insert(k, v, std::move(r)));
-      } else {
-        return tree::node_crane_reuse(std::move(t), std::move(l), k, v,
-                                      std::move(r));
       }
+      return tree::node_crane_reuse(std::move(t), std::move(l), k, v,
+                                    std::move(r));
+    }
+    if (crane::holds_alternative<typename SharedVariantReuse::tree::Leaf>(t.v())) {
+      return tree::node(tree::leaf(), k, v, tree::leaf());
     } else {
-      if (crane::holds_alternative<typename SharedVariantReuse::tree::Leaf>(
-              t.v())) {
-        return tree::node(tree::leaf(), k, v, tree::leaf());
-      } else {
-        const auto &[a0, a1, a2, a3] =
-            crane::get<typename SharedVariantReuse::tree::Node>(t.v());
-        if (k < a1) {
-          return tree::node(insert(k, v, *a0), a1, a2, *a3);
-        } else if (a1 < k) {
-          return tree::node(*a0, a1, a2, insert(k, v, *a3));
-        } else {
-          return tree::node(*a0, k, v, *a3);
-        }
+      const auto &[a0, a1, a2, a3] =
+          crane::get<typename SharedVariantReuse::tree::Node>(t.v());
+      if (k < a1) {
+        return tree::node(insert(k, v, *a0), a1, a2, *a3);
       }
+      if (a1 < k) {
+        return tree::node(*a0, a1, a2, insert(k, v, *a3));
+      }
+      return tree::node(*a0, k, v, *a3);
     }
   } else {
     if (crane::holds_alternative<typename SharedVariantReuse::tree::Leaf>(t.v())) {
@@ -48,11 +46,11 @@ SharedVariantReuse::insert(uint64_t k, uint64_t v, SharedVariantReuse::tree t) {
           crane::get<typename SharedVariantReuse::tree::Node>(t.v());
       if (k < a1) {
         return tree::node(insert(k, v, *a0), a1, a2, *a3);
-      } else if (a1 < k) {
-        return tree::node(*a0, a1, a2, insert(k, v, *a3));
-      } else {
-        return tree::node(*a0, k, v, *a3);
       }
+      if (a1 < k) {
+        return tree::node(*a0, a1, a2, insert(k, v, *a3));
+      }
+      return tree::node(*a0, k, v, *a3);
     }
   }
 }
@@ -67,14 +65,13 @@ SharedVariantReuse::lst SharedVariantReuse::bump(SharedVariantReuse::lst l) {
       SharedVariantReuse::lst xs = std::move(
           *crane::get<typename SharedVariantReuse::lst::Cons>(l.v_mut()).a1);
       return lst::cons_crane_reuse(std::move(l), (x + 1), bump(std::move(xs)));
+    }
+    if (crane::holds_alternative<typename SharedVariantReuse::lst::Nil>(l.v())) {
+      return lst::nil();
     } else {
-      if (crane::holds_alternative<typename SharedVariantReuse::lst::Nil>(l.v())) {
-        return lst::nil();
-      } else {
-        const auto &[a0, a1] =
-            crane::get<typename SharedVariantReuse::lst::Cons>(l.v());
-        return lst::cons((a0 + 1), bump(*a1));
-      }
+      const auto &[a0, a1] =
+          crane::get<typename SharedVariantReuse::lst::Cons>(l.v());
+      return lst::cons((a0 + 1), bump(*a1));
     }
   } else {
     if (crane::holds_alternative<typename SharedVariantReuse::lst::Nil>(l.v())) {

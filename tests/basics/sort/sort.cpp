@@ -12,9 +12,8 @@ List<uint64_t> Sort::sort_cons_prog(uint64_t a, const List<uint64_t> &,
     if (s0) {
       return List<uint64_t>::cons(
           a, List<uint64_t>::cons(a0, crane::shared_child(a1)));
-    } else {
-      return List<uint64_t>::cons(a0, x);
     }
+    return List<uint64_t>::cons(a0, x);
   }
 }
 
@@ -43,10 +42,9 @@ List<uint64_t> Sort::merge(List<uint64_t> l1, const List<uint64_t> &l2) {
                 std::get<typename List<uint64_t>::Cons>(l3.v());
             if (a0 <= a00) {
               return List<uint64_t>::cons(a0, merge(*a2, l3));
-            } else {
-              return List<uint64_t>::cons(
-                  a00, _self_merge_aux(_self_merge_aux, *a10));
             }
+            return List<uint64_t>::cons(a00,
+                                        _self_merge_aux(_self_merge_aux, *a10));
           }
         }
       };
@@ -86,10 +84,9 @@ List<uint64_t> Sort::psort(const List<uint64_t> &x0_) {
         if (s) {
           return List<uint64_t>::cons(
               a1, List<uint64_t>::cons(a2, List<uint64_t>::nil()));
-        } else {
-          return List<uint64_t>::cons(
-              a2, List<uint64_t>::cons(a1, List<uint64_t>::nil()));
         }
+        return List<uint64_t>::cons(
+            a2, List<uint64_t>::cons(a1, List<uint64_t>::nil()));
       },
       [](uint64_t a1, uint64_t a2, const List<uint64_t> &l,
          const List<uint64_t> &x, const List<uint64_t> &x0) {
@@ -119,7 +116,6 @@ bool Compare_dec::le_dec(uint64_t n, uint64_t m) {
   bool s = Compare_dec::le_gt_dec(n, m);
   if (s) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }

@@ -14,7 +14,7 @@ ValueFamilyOverMappedContainer::sz(const ValueFamilyOverMappedContainer::ty &t,
       const auto &x = *_cs;
       return (sz(*a0, x) + 1);
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }
 }

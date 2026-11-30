@@ -222,7 +222,7 @@ struct BoxedFields {
             const point &q = *(*a0);
             return q.py();
           } else {
-            return UINT64_C(0);
+            return 0;
           }
         }();
       }
@@ -387,7 +387,7 @@ struct BoxedFields {
           const scene *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename scene::Empty>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1] = std::get<typename scene::Layer>(_sv.v());
             _stack.emplace_back(_after_total_in_Layer{a0});

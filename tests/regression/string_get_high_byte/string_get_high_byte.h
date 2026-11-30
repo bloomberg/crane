@@ -161,7 +161,7 @@ struct IntDef {
 };
 
 struct Uint63Axioms {
-  static constexpr uint64_t size = UINT64_C(63);
+  static constexpr uint64_t size = 63;
   static bool is_zero(int64_t i);
   static bool is_even(int64_t i);
   static Z to_Z_rec(uint64_t n, int64_t i);
@@ -188,7 +188,7 @@ struct StringGetHighByte {
           (static_cast<uint64_t>(static_cast<int64_t>(
                0uz < accented.size() ? static_cast<unsigned char>(accented[0uz])
                                      : 0)) +
-           UINT64_C(100)) &
+           100) &
           UINT64_C(9223372036854775807)));
   static inline const uint64_t wide_code =
       BinInt::to_nat(Uint63Axioms::to_Z(wide));

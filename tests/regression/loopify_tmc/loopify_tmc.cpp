@@ -16,25 +16,24 @@ LoopifyTmc::list<uint64_t> LoopifyTmc::range(uint64_t lo, uint64_t hi) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t hi_ = hi - 1;
+    if (lo <= hi_) {
+      auto _cell = typename LoopifyTmc::list<uint64_t>::Cons(hi_, nullptr);
+      LoopifyTmc::list<uint64_t> &_node =
+          (_write ? *(*_write = std::make_shared<LoopifyTmc::list<uint64_t>>(
+                          std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write =
+          &std::get<typename LoopifyTmc::list<uint64_t>::Cons>(_node.v_mut()).l;
+      hi = hi_;
+      continue;
     } else {
-      uint64_t hi_ = hi - 1;
-      if (lo <= hi_) {
-        auto _cell = typename LoopifyTmc::list<uint64_t>::Cons(hi_, nullptr);
-        LoopifyTmc::list<uint64_t> &_node =
-            (_write ? *(*_write = std::make_shared<LoopifyTmc::list<uint64_t>>(
-                            std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write =
-            &std::get<typename LoopifyTmc::list<uint64_t>::Cons>(_node.v_mut()).l;
-        hi = hi_;
-        continue;
-      } else {
-        auto _value = list<uint64_t>::nil();
-        (_write ? *(*_write = std::make_shared<LoopifyTmc::list<uint64_t>>(
-                        std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      }
+      auto _value = list<uint64_t>::nil();
+      (_write ? *(*_write = std::make_shared<LoopifyTmc::list<uint64_t>>(
+                      std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     }
   }
   return std::move(*_root);

@@ -149,7 +149,7 @@ uint64_t LoopifyDispatchOnCall::size(const LoopifyDispatchOnCall::tree &t) {
       const LoopifyDispatchOnCall::tree &t = *_f.t;
       if (std::holds_alternative<typename LoopifyDispatchOnCall::tree::Leaf>(
               t.v())) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         const auto &[l0, r0] =
             std::get<typename LoopifyDispatchOnCall::tree::Node>(t.v());

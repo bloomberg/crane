@@ -157,9 +157,8 @@ public:
         const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
         if (f(a0)) {
           return std::make_optional<A>(a0);
-        } else {
-          _loop_self = crane_raw(a1);
         }
+        _loop_self = crane_raw(a1);
       }
     }
   }
@@ -187,10 +186,9 @@ public:
           _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
           _loop_self = crane_raw(a1);
           continue;
-        } else {
-          _loop_self = crane_raw(a1);
-          continue;
         }
+        _loop_self = crane_raw(a1);
+        continue;
       }
     }
     return std::move(*_root);
@@ -333,7 +331,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -497,9 +495,8 @@ struct TopologicalSort {
                                                    List<T1> ret) -> List<T1> {
                  if (eqb_node(e, x.first)) {
                    return List<T1>::cons(x.second, std::move(ret));
-                 } else {
-                   return ret;
                  }
+                 return ret;
                },
                List<T1>::nil()));
   }
@@ -559,21 +556,19 @@ struct TopologicalSort {
                             const List<T1> &seens, T1 elem, uint64_t counter) {
     if (contains<T1>(eqb_node, elem, seens)) {
       return elem;
+    }
+    if (counter <= 0) {
+      return elem;
+    }
+    uint64_t c = counter - 1;
+    List<T1> l = graph_lookup<T1>(eqb_node, elem, graph0);
+    if (std::holds_alternative<typename List<T1>::Nil>(l.v_mut())) {
+      return elem;
     } else {
-      if (counter <= 0) {
-        return elem;
-      } else {
-        uint64_t c = counter - 1;
-        List<T1> l = graph_lookup<T1>(eqb_node, elem, graph0);
-        if (std::holds_alternative<typename List<T1>::Nil>(l.v_mut())) {
-          return elem;
-        } else {
-          auto &[a0, _] = std::get<typename List<T1>::Cons>(l.v_mut());
-          return cycle_entry_aux<T1>(eqb_node, graph0,
-                                     List<T1>::cons(std::move(elem), seens),
-                                     std::move(a0), c);
-        }
-      }
+      auto &[a0, _] = std::get<typename List<T1>::Cons>(l.v_mut());
+      return cycle_entry_aux<T1>(eqb_node, graph0,
+                                 List<T1>::cons(std::move(elem), seens),
+                                 std::move(a0), c);
     }
   }
 
@@ -598,20 +593,18 @@ struct TopologicalSort {
                     uint64_t counter, const T1 &elem, List<T1> cycl) {
     if (counter <= 0) {
       return cycl;
-    } else {
-      uint64_t c = counter - 1;
-      if (contains<T1>(eqb_node, elem, cycl)) {
-        return cycl;
-      } else {
-        return graph_lookup<T1>(eqb_node, elem, graph0).template fold_right<
-            List<T1>>(
-            [=, graph0 = graph0](T1 _x0,
-                                 List<T1> _x1) -> List<T1> {
-              return cycle_extract_aux<T1>(eqb_node, graph0, c, _x0, _x1);
-            },
-            List<T1>::cons(elem, std::move(cycl)));
-      }
     }
+    uint64_t c = counter - 1;
+    if (contains<T1>(eqb_node, elem, cycl)) {
+      return cycl;
+    }
+    return graph_lookup<T1>(eqb_node, elem, graph0).template fold_right<
+        List<T1>>(
+        [=, graph0 = graph0](T1 _x0,
+                             List<T1> _x1) -> List<T1> {
+          return cycle_extract_aux<T1>(eqb_node, graph0, c, _x0, _x1);
+        },
+        List<T1>::cons(elem, std::move(cycl)));
   }
 
   template <typename T1, typename F0>
@@ -641,33 +634,33 @@ struct TopologicalSort {
       const List<std::pair<T1, List<T1>>> &graph0, uint64_t counter) {
     if (counter <= 0) {
       return List<List<T1>>::nil();
+    }
+    uint64_t c = counter - 1;
+    if (null<entry<T1>>(graph0)) {
+      return List<List<T1>>::nil();
+    }
+    List<T1> mins =
+        graph0.filter(
+            [](const std::pair<T1,
+                               List<T1>> &p) {
+              return null<T1>(p.second);
+            })
+            .template map<T1>(
+            [](std::pair<T1, List<T1>> _x0) -> T1 { return _x0.first; });
+    List<T1> mins_;
+    if (null<T1>(mins)) {
+      mins_ = cycle_extract<T1>(eqb_node, graph0);
     } else {
-      uint64_t c = counter - 1;
-      if (null<entry<T1>>(graph0)) {
-        return List<List<T1>>::nil();
-      } else {
-        List<T1> mins =
-            graph0.filter(
-                [](const std::pair<T1,
-                                   List<T1>> &p) {
-                  return null<T1>(p.second);
-                })
-                .template map<T1>(
-                [](std::pair<T1, List<T1>> _x0) -> T1 { return _x0.first; });
-        List<T1> mins_;
-        if (null<T1>(mins)) {
-          mins_ = cycle_extract<T1>(eqb_node, graph0);
-        } else {
-          mins_ = std::move(mins);
-        }
-        List<std::pair<T1, List<T1>>> rest = graph0.filter(
-            [=, eqb_node = eqb_node](const std::pair<T1,
-                                                     List<T1>> &entry0) {
-              return !(contains<T1>(eqb_node, entry0.first, mins_));
-            });
-        List<std::pair<T1, List<T1>>> rest_ =
-            rest.template map<std::pair<T1, List<T1>>>([=, eqb_node = eqb_node](
-                const std::pair<T1, List<T1>> &entry0) {
+      mins_ = std::move(mins);
+    }
+    List<std::pair<T1, List<T1>>> rest = graph0.filter(
+        [=, eqb_node = eqb_node](const std::pair<T1,
+                                                 List<T1>> &entry0) {
+          return !(contains<T1>(eqb_node, entry0.first, mins_));
+        });
+    List<std::pair<T1, List<T1>>> rest_ =
+        rest.template map<std::pair<T1, List<T1>>>(
+            [=, eqb_node = eqb_node](const std::pair<T1, List<T1>> &entry0) {
               return std::make_pair(
                   entry0.first,
                   entry0.second.filter(
@@ -675,11 +668,9 @@ struct TopologicalSort {
                         return !(contains<T1>(eqb_node, e, mins_));
                       }));
             });
-        return List<List<T1>>::cons(
-            std::move(mins_),
-            topological_sort_aux<T1>(eqb_node, std::move(rest_), c));
-      }
-    }
+    return List<List<T1>>::cons(
+        std::move(mins_),
+        topological_sort_aux<T1>(eqb_node, std::move(rest_), c));
   }
 
   template <typename T1, typename F0>

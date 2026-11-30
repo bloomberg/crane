@@ -82,9 +82,8 @@ public:
     }
     if (h) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 
   Uint uint_of_uint() const { return *this; }
@@ -159,9 +158,8 @@ public:
     }
     if (h) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 
   Signed_int int_of_int() const { return *this; }
@@ -235,9 +233,8 @@ public:
     }
     if (h) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 };
 } // namespace Number

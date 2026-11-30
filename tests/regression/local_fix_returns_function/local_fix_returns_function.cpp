@@ -11,13 +11,13 @@
 /// generated code but nowhere in Core".
 uint64_t LocalFixReturnsFunction::t(const List<uint64_t> &l) {
   const crane::fn<uint64_t(uint64_t)> &_lc1_acc = [](uint64_t x) { return x; };
-  uint64_t _lc1_x0_ = UINT64_C(1);
+  uint64_t _lc1_x0_ = 1;
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
   const List<uint64_t> *_lc1_loop_l0 = &l;
   while (true) {
     if (std::holds_alternative<typename List<uint64_t>::Nil>(_lc1_loop_l0->v())) {
-      return _lc1_x0_ + UINT64_C(1);
+      return _lc1_x0_ + 1;
     } else {
       const auto &[_, a1] =
           std::get<typename List<uint64_t>::Cons>(_lc1_loop_l0->v());

@@ -34,7 +34,7 @@ struct MultiArgFunctionValue {
       const crane::fn<uint64_t(uint64_t)> &g = *partial;
       return g(UINT64_C(2));
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
 };

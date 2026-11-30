@@ -270,7 +270,7 @@ struct ClassMethodFunctionPayload {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(1));
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }() + adders<MList>(List<uint64_t>::cons(
             UINT64_C(1),

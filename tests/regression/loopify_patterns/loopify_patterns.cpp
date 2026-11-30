@@ -24,11 +24,11 @@ uint64_t LoopifyPatterns::multi_let(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n - 1;
-        uint64_t b = m * UINT64_C(2);
-        uint64_t c = b + UINT64_C(3);
+        uint64_t b = m * 2;
+        uint64_t c = b + 3;
         _stack.emplace_back(_after_multi_let_in_S{c});
         _stack.emplace_back(_call{m});
       }
@@ -48,32 +48,27 @@ uint64_t LoopifyPatterns::nested_if_fuel(uint64_t fuel, uint64_t n) {
   // variables.
   while (true) {
     if (fuel <= 0) {
-      return UINT64_C(0);
-    } else {
-      uint64_t f = fuel - 1;
-      if (n <= 0) {
-        return UINT64_C(0);
-      } else {
-        uint64_t n_ = n - 1;
-        if (n_ <= 0) {
-          return UINT64_C(1);
-        } else {
-          uint64_t m = n_ - 1;
-          if ((UINT64_C(2) ? n_ % UINT64_C(2) : n_) == UINT64_C(0)) {
-            if (UINT64_C(10) < n_) {
-              n = (UINT64_C(2) ? n_ / UINT64_C(2) : 0);
-            } else {
-              n = m;
-            }
-          } else {
-            n = (m == UINT64_C(0) ? UINT64_C(0)
-                                  : (m - UINT64_C(1) > m ? 0
-                                                         : m - UINT64_C(1)));
-          }
-          fuel = f;
-        }
-      }
+      return 0;
     }
+    uint64_t f = fuel - 1;
+    if (n <= 0) {
+      return 0;
+    }
+    uint64_t n_ = n - 1;
+    if (n_ <= 0) {
+      return 1;
+    }
+    uint64_t m = n_ - 1;
+    if (n_ % 2 == 0) {
+      if (10 < n_) {
+        n = n_ / 2;
+      } else {
+        n = m;
+      }
+    } else {
+      n = (m == 0 ? 0 : std::sub_sat(m, UINT64_C(1)));
+    }
+    fuel = f;
   }
 }
 
@@ -102,7 +97,7 @@ uint64_t LoopifyPatterns::deep_nest(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n - 1;
         _stack.emplace_back(_after_deep_nest_in_S{});
@@ -111,7 +106,7 @@ uint64_t LoopifyPatterns::deep_nest(uint64_t n) {
     } else {
       auto _f = std::move(std::get<_after_deep_nest_in_S>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + (UINT64_C(1) + (UINT64_C(1) + _result));
+      _result = 1 + (1 + (1 + _result));
     }
   }
   return _result;
@@ -152,16 +147,15 @@ bool LoopifyPatterns::bool_chain_fuel(uint64_t fuel, uint64_t n,
         _result = false;
       } else {
         uint64_t f = fuel - 1;
-        if (n == UINT64_C(0)) {
+        if (n == 0) {
           _result = false;
         } else if (n == target) {
           _result = true;
-        } else if (n == UINT64_C(1)) {
+        } else if (n == 1) {
           _result = false;
         } else {
           _stack.emplace_back(_after_bool_chain_fuel_in_false{n, f});
-          _stack.emplace_back(
-              _call{(n - UINT64_C(1) > n ? 0 : n - UINT64_C(1)), f});
+          _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(1)), f});
         }
       }
     } else if (std::holds_alternative<_after_bool_chain_fuel_in_false>(_popped)) {
@@ -170,8 +164,7 @@ bool LoopifyPatterns::bool_chain_fuel(uint64_t fuel, uint64_t n,
       uint64_t n = _f.n;
       uint64_t f = _f.f;
       _stack.emplace_back(_after_bool_chain_fuel_in_false_2{_result});
-      _stack.emplace_back(_call{(n - UINT64_C(2) > n ? 0 : n - UINT64_C(2)),
-                                f});
+      _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(2)), f});
     } else {
       auto _f = std::move(std::get<_after_bool_chain_fuel_in_false_2>(_popped));
       _stack.pop_back();
@@ -354,13 +347,13 @@ LoopifyPatterns::guard_accum(uint64_t acc,
     } else {
       const auto &[a0, a1] = std::get<
           typename LoopifyPatterns::list<uint64_t>::Cons>(_loop_l->v());
-      if (UINT64_C(100) < a0) {
+      if (100 < a0) {
         _loop_l = crane_raw(a1);
-        acc = acc * UINT64_C(2);
-      } else if (UINT64_C(50) < a0) {
+        acc = acc * 2;
+      } else if (50 < a0) {
         _loop_l = crane_raw(a1);
         acc = acc + a0;
-      } else if (UINT64_C(0) < a0) {
+      } else if (0 < a0) {
         _loop_l = crane_raw(a1);
         acc = (acc + 1);
       } else {
@@ -391,8 +384,8 @@ LoopifyPatterns::cons_computed(uint64_t n,
       const auto &[a0, a1] = std::get<
           typename LoopifyPatterns::list<uint64_t>::Cons>(_loop_l->v());
       uint64_t next_n;
-      if (UINT64_C(0) < n) {
-        next_n = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
+      if (0 < n) {
+        next_n = std::sub_sat(n, UINT64_C(1));
       } else {
         next_n = n;
       }
@@ -437,11 +430,11 @@ uint64_t LoopifyPatterns::mod_pattern(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         uint64_t n_ = n - 1;
         if (n_ <= 0) {
-          _result = UINT64_C(1);
+          _result = 1;
         } else {
           uint64_t m = n_ - 1;
           _stack.emplace_back(_after_mod_pattern_in_S{n_});
@@ -487,10 +480,10 @@ uint64_t LoopifyPatterns::alternating_ops(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n - 1;
-        if ((UINT64_C(2) ? n % UINT64_C(2) : n) == UINT64_C(0)) {
+        if (n % 2 == 0) {
           _stack.emplace_back(_after_alternating_ops_in_true{n});
         } else {
           _stack.emplace_back(_after_alternating_ops_in_false{n});
@@ -501,7 +494,7 @@ uint64_t LoopifyPatterns::alternating_ops(uint64_t n) {
       auto _f = std::move(std::get<_after_alternating_ops_in_false>(_popped));
       _stack.pop_back();
       uint64_t n = _f.n;
-      _result = n * UINT64_C(2) + _result;
+      _result = n * 2 + _result;
     } else {
       auto _f = std::move(std::get<_after_alternating_ops_in_true>(_popped));
       _stack.pop_back();
@@ -538,23 +531,21 @@ LoopifyPatterns::replace_at(uint64_t idx, uint64_t value,
                         std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        uint64_t i = idx - 1;
-        auto _cell =
-            typename LoopifyPatterns::list<uint64_t>::Cons(a0, nullptr);
-        LoopifyPatterns::list<uint64_t> &_node =
-            (_write ? *(*_write =
-                            std::make_shared<LoopifyPatterns::list<uint64_t>>(
-                                std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write =
-            &std::get<typename LoopifyPatterns::list<uint64_t>::Cons>(
-                _node.v_mut())
-                .l;
-        _loop_l = crane_raw(a1);
-        idx = i;
-        continue;
       }
+      uint64_t i = idx - 1;
+      auto _cell = typename LoopifyPatterns::list<uint64_t>::Cons(a0, nullptr);
+      LoopifyPatterns::list<uint64_t> &_node =
+          (_write ? *(*_write =
+                          std::make_shared<LoopifyPatterns::list<uint64_t>>(
+                              std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write =
+          &std::get<typename LoopifyPatterns::list<uint64_t>::Cons>(
+              _node.v_mut())
+              .l;
+      _loop_l = crane_raw(a1);
+      idx = i;
+      continue;
     }
   }
   return std::move(*_root);
@@ -589,7 +580,7 @@ uint64_t LoopifyPatterns::nested_pattern(const LoopifyPatterns::list<
           std::pair<std::pair<uint64_t, uint64_t>, uint64_t>> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyPatterns::list<
               std::pair<std::pair<uint64_t, uint64_t>, uint64_t>>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename LoopifyPatterns::list<
             std::pair<std::pair<uint64_t, uint64_t>, uint64_t>>::Cons>(l.v());
@@ -633,7 +624,7 @@ uint64_t LoopifyPatterns::let_nested(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n - 1;
         uint64_t a = (m + 1);
@@ -672,7 +663,7 @@ uint64_t LoopifyPatterns::list_len(const LoopifyPatterns::list<uint64_t> &l) {
       const LoopifyPatterns::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyPatterns::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[_, a1] =
             std::get<typename LoopifyPatterns::list<uint64_t>::Cons>(l.v());
@@ -777,42 +768,39 @@ LoopifyPatterns::as_guard_fuel(uint64_t fuel,
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t f = fuel - 1;
+    if (std::holds_alternative<typename LoopifyPatterns::list<uint64_t>::Nil>(
+            _loop_l->v())) {
+      auto _value = list<uint64_t>::nil();
+      (_write ? *(*_write = std::make_shared<LoopifyPatterns::list<uint64_t>>(
+                      std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     } else {
-      uint64_t f = fuel - 1;
-      if (std::holds_alternative<typename LoopifyPatterns::list<uint64_t>::Nil>(
-              _loop_l->v())) {
-        auto _value = list<uint64_t>::nil();
-        (_write ? *(*_write = std::make_shared<LoopifyPatterns::list<uint64_t>>(
-                        std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a0, a1] =
-            std::get<typename LoopifyPatterns::list<uint64_t>::Cons>(
-                _loop_l->v());
-        LoopifyPatterns::list<uint64_t> all =
-            list<uint64_t>::cons(a0, crane::shared_child(a1));
-        if (UINT64_C(3) < list_len(std::move(all))) {
-          auto _cell =
-              typename LoopifyPatterns::list<uint64_t>::Cons(a0, nullptr);
-          LoopifyPatterns::list<uint64_t> &_node = (
-              _write ? *(*_write =
-                             std::make_shared<LoopifyPatterns::list<uint64_t>>(
-                                 std::move(_cell)))
-                     : _root.emplace(std::move(_cell)));
-          _write =
-              &std::get<typename LoopifyPatterns::list<uint64_t>::Cons>(
-                  _node.v_mut())
-                  .l;
-          _loop_l = crane_raw(a1);
-          fuel = f;
-          continue;
-        } else {
-          _loop_l = crane_raw(a1);
-          fuel = f;
-          continue;
-        }
+      const auto &[a0, a1] = std::get<
+          typename LoopifyPatterns::list<uint64_t>::Cons>(_loop_l->v());
+      LoopifyPatterns::list<uint64_t> all =
+          list<uint64_t>::cons(a0, crane::shared_child(a1));
+      if (3 < list_len(std::move(all))) {
+        auto _cell =
+            typename LoopifyPatterns::list<uint64_t>::Cons(a0, nullptr);
+        LoopifyPatterns::list<uint64_t> &_node =
+            (_write ? *(*_write =
+                            std::make_shared<LoopifyPatterns::list<uint64_t>>(
+                                std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write =
+            &std::get<typename LoopifyPatterns::list<uint64_t>::Cons>(
+                _node.v_mut())
+                .l;
+        _loop_l = crane_raw(a1);
+        fuel = f;
+        continue;
       }
+      _loop_l = crane_raw(a1);
+      fuel = f;
+      continue;
     }
   }
   return std::move(*_root);
@@ -851,7 +839,7 @@ LoopifyPatterns::quad_sum_pattern(const LoopifyPatterns::list<uint64_t> &l) {
       const LoopifyPatterns::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyPatterns::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyPatterns::list<uint64_t>::Cons>(l.v());
@@ -923,7 +911,7 @@ LoopifyPatterns::multi_guard(const LoopifyPatterns::list<uint64_t> &l) {
       const LoopifyPatterns::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyPatterns::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyPatterns::list<uint64_t>::Cons>(l.v());
@@ -935,12 +923,12 @@ LoopifyPatterns::multi_guard(const LoopifyPatterns::list<uint64_t> &l) {
       _stack.pop_back();
       uint64_t a0 = _f.a0;
       uint64_t rest = _result;
-      if (UINT64_C(10) < a0) {
+      if (10 < a0) {
         _result = a0 + rest;
-      } else if (UINT64_C(0) < a0) {
+      } else if (0 < a0) {
         _result = rest;
       } else {
-        _result = UINT64_C(1) + rest;
+        _result = 1 + rest;
       }
     }
   }
@@ -1067,7 +1055,7 @@ uint64_t LoopifyPatterns::sum_if_positive_else_double(
       const LoopifyPatterns::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyPatterns::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyPatterns::list<uint64_t>::Cons>(l.v());
@@ -1080,8 +1068,8 @@ uint64_t LoopifyPatterns::sum_if_positive_else_double(
       _stack.pop_back();
       uint64_t a0 = _f.a0;
       uint64_t rest = _result;
-      if (a0 == UINT64_C(0)) {
-        _result = UINT64_C(2) * a0 + rest;
+      if (a0 == 0) {
+        _result = 2 * a0 + rest;
       } else {
         _result = a0 + rest;
       }
@@ -1174,21 +1162,21 @@ uint64_t LoopifyPatterns::four_elem(const LoopifyPatterns::list<uint64_t> &l) {
       const LoopifyPatterns::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyPatterns::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyPatterns::list<uint64_t>::Cons>(l.v());
         auto &&_sv0 = *a1;
         if (std::holds_alternative<
                 typename LoopifyPatterns::list<uint64_t>::Nil>(_sv0.v())) {
-          _result = UINT64_C(1);
+          _result = 1;
         } else {
           const auto &[a00, a10] = std::get<
               typename LoopifyPatterns::list<uint64_t>::Cons>(_sv0.v());
           auto &&_sv1 = *a10;
           if (std::holds_alternative<
                   typename LoopifyPatterns::list<uint64_t>::Nil>(_sv1.v())) {
-            _result = UINT64_C(2);
+            _result = 2;
           } else {
             const auto &[a01, a11] =
                 std::get<typename LoopifyPatterns::list<uint64_t>::Cons>(
@@ -1196,7 +1184,7 @@ uint64_t LoopifyPatterns::four_elem(const LoopifyPatterns::list<uint64_t> &l) {
             auto &&_sv2 = *a11;
             if (std::holds_alternative<
                     typename LoopifyPatterns::list<uint64_t>::Nil>(_sv2.v())) {
-              _result = UINT64_C(3);
+              _result = 3;
             } else {
               const auto &[a02, a12] =
                   std::get<typename LoopifyPatterns::list<uint64_t>::Cons>(

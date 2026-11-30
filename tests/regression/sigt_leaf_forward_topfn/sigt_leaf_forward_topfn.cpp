@@ -42,11 +42,8 @@ domty garg(uint64_t n) {
                                           (false ? 128 : 0)))) +
         std::string()),
                           crane::obj(std::monostate{}));
-  } else {
-    uint64_t _x = n - 1;
-    return std::make_pair(crane::obj(UINT64_C(0)),
-                          crane::obj(std::monostate{}));
   }
+  return std::make_pair(crane::obj(UINT64_C(0)), crane::obj(std::monostate{}));
 }
 
 bool run(const SigT<std::pair<uint64_t, List<uint64_t>>,
@@ -57,9 +54,8 @@ bool run(const SigT<std::pair<uint64_t, List<uint64_t>>,
   if (crane::any_cast<bool>(
           crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(garg(n)))) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 bool check() { return run(my_entry); }

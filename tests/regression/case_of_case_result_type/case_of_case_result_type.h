@@ -139,7 +139,7 @@ struct CaseOfCaseResultType {
   static inline const uint64_t t = []() -> uint64_t {
     auto _cs = []() {
       List<bool> m = List<bool>::nil();
-      uint64_t acc = UINT64_C(0);
+      uint64_t acc = 0;
       if (std::holds_alternative<typename List<bool>::Nil>(m.v_mut())) {
         return UINT64_C(0);
       } else {
@@ -150,7 +150,7 @@ struct CaseOfCaseResultType {
       return h(UINT64_C(1));
     } else {
       uint64_t _x = _cs - 1;
-      return UINT64_C(0);
+      return 0;
     }
   }();
   static bool g(uint64_t k, uint64_t n);
@@ -178,7 +178,7 @@ struct CaseOfCaseResultType {
                                 pt{UINT64_C(0), true});
         },
         std::make_pair(std::optional<uint64_t>(), pt{UINT64_C(0), true}));
-    return UINT64_C(3);
+    return 3;
   }();
   /// A match applied to an argument: the argument is pushed into the
   /// branches, which then return what their functions did.

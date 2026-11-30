@@ -27,7 +27,7 @@ NameClashMatchMatch::subtree_value(NameClashMatchMatch::Dir d,
                                    const NameClashMatchMatch::tree &t) {
   auto &&_sv = choose_subtree(d, t);
   if (std::holds_alternative<typename NameClashMatchMatch::tree::Leaf>(_sv.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[_, a1, _] =
         std::get<typename NameClashMatchMatch::tree::Node>(_sv.v());
@@ -52,7 +52,7 @@ NameClashMatchMatch::inline_match_match(NameClashMatchMatch::Dir d,
     }
   }();
   if (std::holds_alternative<typename NameClashMatchMatch::tree::Leaf>(_sv.v())) {
-    return UINT64_C(100);
+    return 100;
   } else {
     const auto &[_, a1, _] =
         std::get<typename NameClashMatchMatch::tree::Node>(_sv.v());
@@ -95,7 +95,7 @@ uint64_t NameClashMatchMatch::double_match(const NameClashMatchMatch::tree &t) {
 /// and the result is used in another match.
 uint64_t NameClashMatchMatch::chained(const NameClashMatchMatch::tree &t) {
   if (std::holds_alternative<typename NameClashMatchMatch::tree::Leaf>(t.v())) {
-    return UINT64_C(42);
+    return 42;
   } else {
     const auto &[_, a1, _] =
         std::get<typename NameClashMatchMatch::tree::Node>(t.v());

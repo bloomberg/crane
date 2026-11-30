@@ -1,7 +1,7 @@
 #include "let_fix.h"
 
 uint64_t LetFix::local_sum(const List<uint64_t> &l) {
-  uint64_t _lc1_acc = UINT64_C(0);
+  uint64_t _lc1_acc = 0;
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
   const List<uint64_t> *_lc1_loop_xs = &l;
@@ -45,8 +45,7 @@ bool LetFix::local_mem(uint64_t n, const List<uint64_t> &l) {
     const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
     if (a0 == n) {
       return true;
-    } else {
-      return local_mem(n, *a1);
     }
+    return local_mem(n, *a1);
   }
 }

@@ -13,12 +13,12 @@ struct Rank2TaggedAbbreviationParam {
   template <typename a> using rd = crane::fn<a(uint64_t)>;
 
   template <typename T1> static rd<T1> mm(std::type_identity_t<rd<T1>> r) {
-    return [=, r = std::move(r)](uint64_t s) { return r(s + UINT64_C(2)); };
+    return [=, r = std::move(r)](uint64_t s) { return r(s + 2); };
   }
 
   template <typename F0> static uint64_t hoist(F0 &&h) {
-    return h(std::type_identity<uint64_t>{},
-             [](uint64_t s) { return s + UINT64_C(3); })(UINT64_C(1)) +
+    return h(std::type_identity<uint64_t>{}, [](uint64_t s) { return s + 3; })(
+        UINT64_C(1)) +
            (h(std::type_identity<bool>{}, Nat::even)(UINT64_C(0)) ? UINT64_C(1)
                                                                   : UINT64_C(0));
   }

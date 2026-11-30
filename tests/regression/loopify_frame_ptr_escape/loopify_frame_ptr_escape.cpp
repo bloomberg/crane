@@ -28,7 +28,7 @@
 /// Without Set Crane Loopify the same file extracts to correct code.
 uint64_t LoopifyFramePtrEscape::hd(const LoopifyFramePtrEscape::lst &l) {
   if (std::holds_alternative<typename LoopifyFramePtrEscape::lst::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, _] =
         std::get<typename LoopifyFramePtrEscape::lst::Cons>(l.v());
@@ -69,7 +69,7 @@ uint64_t LoopifyFramePtrEscape::walk(uint64_t n,
         uint64_t m = n - 1;
         if (std::holds_alternative<typename LoopifyFramePtrEscape::lst::Nil>(
                 l.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a0, a1] =
               std::get<typename LoopifyFramePtrEscape::lst::Cons>(l.v());

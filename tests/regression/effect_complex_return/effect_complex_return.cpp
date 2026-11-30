@@ -15,9 +15,8 @@ std::optional<std::string> EffectComplexReturn::maybe_read(bool do_read) {
     std::string line;
     std::getline(std::cin, line);
     return std::make_optional<std::string>(std::move(line));
-  } else {
-    return std::optional<std::string>();
   }
+  return std::optional<std::string>();
 }
 
 /// 3. Void effect followed by value effect
@@ -71,28 +70,24 @@ int64_t EffectComplexReturn::elapsed_ms() {
 List<std::string> EffectComplexReturn::read_n(uint64_t n) {
   if (n <= 0) {
     return List<std::string>::nil();
-  } else {
-    uint64_t n0 = n - 1;
-    if (n0 <= 0) {
-      std::string x;
-      std::getline(std::cin, x);
-      return List<std::string>::cons(std::move(x), List<std::string>::nil());
-    } else {
-      uint64_t n1 = n0 - 1;
-      if (n1 <= 0) {
-        std::string x;
-        std::getline(std::cin, x);
-        std::string y;
-        std::getline(std::cin, y);
-        return List<std::string>::cons(
-            std::move(x),
-            List<std::string>::cons(std::move(y), List<std::string>::nil()));
-      } else {
-        uint64_t _x = n1 - 1;
-        return List<std::string>::nil();
-      }
-    }
   }
+  uint64_t n0 = n - 1;
+  if (n0 <= 0) {
+    std::string x;
+    std::getline(std::cin, x);
+    return List<std::string>::cons(std::move(x), List<std::string>::nil());
+  }
+  uint64_t n1 = n0 - 1;
+  if (n1 <= 0) {
+    std::string x;
+    std::getline(std::cin, x);
+    std::string y;
+    std::getline(std::cin, y);
+    return List<std::string>::cons(
+        std::move(x),
+        List<std::string>::cons(std::move(y), List<std::string>::nil()));
+  }
+  return List<std::string>::nil();
 }
 
 /// 7. Env effect result used in conditional

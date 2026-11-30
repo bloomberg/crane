@@ -7,7 +7,7 @@ uint64_t SigIsItsWitness::pos_val(uint64_t n) { return pos(n); }
 
 uint64_t SigIsItsWitness::pos_match(uint64_t n) {
   const uint64_t &m = pos(n);
-  return m + UINT64_C(1);
+  return m + 1;
 }
 
 /// Nested: a sig of a sig.
@@ -30,10 +30,9 @@ List<uint64_t> SigIsItsWitness::unwrap_list(const List<uint64_t> &xs) {
 List<uint64_t> SigIsItsWitness::positives(uint64_t k) {
   if (k <= 0) {
     return List<uint64_t>::nil();
-  } else {
-    uint64_t k_ = k - 1;
-    return List<uint64_t>::cons(pos(k_), positives(k_));
   }
+  uint64_t k_ = k - 1;
+  return List<uint64_t>::cons(pos(k_), positives(k_));
 }
 
 uint64_t SigIsItsWitness::sum_positives(uint64_t k) {
@@ -44,7 +43,7 @@ uint64_t SigIsItsWitness::sum_positives(uint64_t k) {
 
 uint64_t SigIsItsWitness::rt_sum(const SigIsItsWitness::rt &t) {
   if (std::holds_alternative<typename SigIsItsWitness::rt::Leaf>(t.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] = std::get<typename SigIsItsWitness::rt::Node>(t.v());
     const SigIsItsWitness::rt &r = (*a0);

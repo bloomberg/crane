@@ -208,17 +208,15 @@ struct CoindGuard {
   template <typename T1> static List<T1> take(uint64_t n, const Stream<T1> &s) {
     if (n <= 0) {
       return List<T1>::nil();
-    } else {
-      uint64_t n_ = n - 1;
-      return List<T1>::cons(hd<T1>(s), take<T1>(n_, tl<T1>(s)));
     }
+    uint64_t n_ = n - 1;
+    return List<T1>::cons(hd<T1>(s), take<T1>(n_, tl<T1>(s)));
   }
 
   static inline const Stream<uint64_t> nats =
       iterate<uint64_t>([](uint64_t x) { return (x + 1); }, UINT64_C(0));
-  static inline const Stream<uint64_t> evens = smap<uint64_t, uint64_t>(
-      [](uint64_t n) { return n * UINT64_C(2); },
-      nats);
+  static inline const Stream<uint64_t> evens =
+      smap<uint64_t, uint64_t>([](uint64_t n) { return n * 2; }, nats);
   static inline const Stream<uint64_t> fibs =
       unfold<uint64_t, std::pair<uint64_t, uint64_t>>(
           [](std::pair<uint64_t, uint64_t> pat) {

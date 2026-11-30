@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -198,7 +199,7 @@ struct RegisterPairOps {
                               List<uint64_t>::cons(UINT64_C(0),
                                                    List<uint64_t>::nil()))))))};
   static inline const bool test_get_reg_pair_from_regs =
-      get_reg_pair(sample_from_regs, UINT64_C(2)) == UINT64_C(171);
+      get_reg_pair(sample_from_regs, UINT64_C(2)) == 171;
   static inline const bool test_get_reg_pair_odd_normalizes =
       get_reg_pair(state{List<uint64_t>::cons(
           UINT64_C(0),
@@ -231,7 +232,7 @@ struct RegisterPairOps {
   static inline const bool test_set_reg_affects_pair_high =
       get_reg_pair(set_reg(sample_pair_high, UINT64_C(2), UINT64_C(13)),
                    UINT64_C(2)) ==
-      UINT64_C(13) * UINT64_C(16) + get_reg(sample_pair_high, UINT64_C(3));
+      208 + get_reg(sample_pair_high, UINT64_C(3));
   static inline const state sample_pair_low = state{List<uint64_t>::cons(
       UINT64_C(2),
       List<uint64_t>::cons(
@@ -247,7 +248,7 @@ struct RegisterPairOps {
   static inline const bool test_set_reg_affects_pair_low =
       get_reg_pair(set_reg(sample_pair_low, UINT64_C(3), UINT64_C(12)),
                    UINT64_C(3)) ==
-      get_reg(sample_pair_low, UINT64_C(2)) * UINT64_C(16) + UINT64_C(12);
+      get_reg(sample_pair_low, UINT64_C(2)) * 16 + 12;
   static inline const state sample_idempotent = state{List<uint64_t>::cons(
       UINT64_C(0),
       List<uint64_t>::cons(
@@ -264,7 +265,7 @@ struct RegisterPairOps {
       set_reg_pair(set_reg_pair(sample_idempotent, UINT64_C(2), UINT64_C(34)),
                    UINT64_C(2), UINT64_C(171)),
       UINT64_C(2)) ==
-                                                          UINT64_C(171);
+                                                          171;
   static inline const state sample_preserves = state{List<uint64_t>::cons(
       UINT64_C(1),
       List<uint64_t>::cons(
@@ -294,18 +295,16 @@ struct RegisterPairOps {
                       UINT64_C(0),
                       List<uint64_t>::cons(UINT64_C(0),
                                            List<uint64_t>::nil()))))))};
-  static inline const bool test_even_projection =
-      pair_base(UINT64_C(6)) == UINT64_C(6);
-  static inline const bool test_odd_projection =
-      pair_base(UINT64_C(7)) == UINT64_C(6);
+  static inline const bool test_even_projection = pair_base(UINT64_C(6)) == 6;
+  static inline const bool test_odd_projection = pair_base(UINT64_C(7)) == 6;
   static inline const bool test_set_pair_get_high =
       get_reg(set_reg_pair(sample_register_pair, UINT64_C(2), UINT64_C(171)),
               UINT64_C(2)) ==
-      UINT64_C(10);
+      10;
   static inline const bool test_set_pair_get_low =
       get_reg(set_reg_pair(sample_register_pair, UINT64_C(2), UINT64_C(171)),
               UINT64_C(3)) ==
-      UINT64_C(11);
+      11;
   static uint64_t pair_index(uint64_t r);
   static bool pair_property(uint64_t r);
   static inline const List<uint64_t> test_regs =

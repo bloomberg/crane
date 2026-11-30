@@ -151,8 +151,7 @@ struct MemSafetyProbe16 {
           auto _f = std::move(std::get<_after_tree_map_val_in_Node_2>(_popped));
           _stack.pop_back();
           uint64_t a1 = _f.a1;
-          _result = tree::node(std::move(_f._tmp2), a1 + UINT64_C(1),
-                               std::move(_result));
+          _result = tree::node(std::move(_f._tmp2), a1 + 1, std::move(_result));
         }
       }
       return _result;
@@ -225,7 +224,7 @@ struct MemSafetyProbe16 {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_tree_sum_in_Node{a1, crane_raw(a2)});
@@ -422,7 +421,7 @@ struct MemSafetyProbe16 {
           const mylist<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[_, a1] = std::get<typename mylist<A>::Mycons>(_sv.v());
             _stack.emplace_back(_after_length_in_Mycons{});
@@ -431,7 +430,7 @@ struct MemSafetyProbe16 {
         } else {
           auto _f = std::move(std::get<_after_length_in_Mycons>(_popped));
           _stack.pop_back();
-          _result = UINT64_C(1) + _result;
+          _result = 1 + _result;
         }
       }
       return _result;

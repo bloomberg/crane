@@ -124,7 +124,7 @@ struct List {
           const typename List::template list<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename List::list<A>::Nil>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[_, a1] =
                 std::get<typename List::list<A>::Cons>(_sv.v());
@@ -162,9 +162,8 @@ List::list<T1> List::remove(F0 &&eq_dec, const T1 &x, const List::list<T1> &l) {
     const auto &[a0, a1] = std::get<typename List::list<T1>::Cons>(l.v());
     if (eq_dec(x, a0)) {
       return List::template remove<T1>(eq_dec, x, *a1);
-    } else {
-      return List::template list<T1>::cons(
-          a0, List::template remove<T1>(eq_dec, x, *a1));
     }
+    return List::template list<T1>::cons(
+        a0, List::template remove<T1>(eq_dec, x, *a1));
   }
 }

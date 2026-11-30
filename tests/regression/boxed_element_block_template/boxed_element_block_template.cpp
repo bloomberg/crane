@@ -17,7 +17,7 @@ BoxedElementBlockTemplate::total(const BoxedElementBlockTemplate::rose &r) {
            const crane::list<crane::box<BoxedElementBlockTemplate::rose>> &l)
             -> uint64_t {
           if (l.empty()) {
-            return UINT64_C(0);
+            return 0;
           } else {
             const BoxedElementBlockTemplate::rose &k = l.front();
             crane::list<crane::box<BoxedElementBlockTemplate::rose>> t =

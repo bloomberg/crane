@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -111,11 +112,10 @@ struct LoopifyNumericSequences {
     while (true) {
       if (n <= 0) {
         return x;
-      } else {
-        uint64_t n_ = n - 1;
-        x = f(x);
-        n = n_;
       }
+      uint64_t n_ = n - 1;
+      x = f(x);
+      n = n_;
     }
   }
 

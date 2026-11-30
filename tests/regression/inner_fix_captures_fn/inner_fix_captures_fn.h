@@ -142,7 +142,7 @@ struct InnerFixCapturesFn {
         _stack.pop_back();
         const lst &l = *_f.l;
         if (std::holds_alternative<typename lst::Nil>(l.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a0, a1] = std::get<typename lst::Cons>(l.v());
           _stack.emplace_back(_after_walk_in_Cons{a0, a1});

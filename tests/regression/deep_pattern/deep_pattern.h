@@ -114,8 +114,8 @@ struct DeepPattern {
           }
         }();
         uint64_t c = a + b;
-        uint64_t d = c * UINT64_C(2);
-        return d + UINT64_C(1);
+        uint64_t d = c * 2;
+        return d + 1;
       }
     }
 
@@ -123,22 +123,20 @@ struct DeepPattern {
       if (std::holds_alternative<typename tree::Leaf>(this->v())) {
         const auto &[a0] = std::get<typename tree::Leaf>(this->v());
         if (a0 == target) {
-          return UINT64_C(100);
-        } else {
-          return a0;
+          return 100;
         }
+        return a0;
       } else {
         const auto &[a0, _] = std::get<typename tree::Node>(this->v());
         if (this->has_value(target)) {
-          return UINT64_C(200);
+          return 200;
+        }
+        auto &&_sv0 = *a0;
+        if (std::holds_alternative<typename tree::Leaf>(_sv0.v())) {
+          const auto &[a00] = std::get<typename tree::Leaf>(_sv0.v());
+          return a00;
         } else {
-          auto &&_sv0 = *a0;
-          if (std::holds_alternative<typename tree::Leaf>(_sv0.v())) {
-            const auto &[a00] = std::get<typename tree::Leaf>(_sv0.v());
-            return a00;
-          } else {
-            return UINT64_C(0);
-          }
+          return 0;
         }
       }
     }
@@ -238,7 +236,7 @@ struct DeepPattern {
             const auto &[a01] = std::get<typename tree::Leaf>(_sv1.v());
             return a0 + a01;
           } else {
-            return UINT64_C(0);
+            return 0;
           }
         }
       } else {
@@ -262,10 +260,10 @@ struct DeepPattern {
                   const auto &[a04] = std::get<typename tree::Leaf>(_sv4.v());
                   return a00 + a01 + a03 + a04;
                 } else {
-                  return UINT64_C(0);
+                  return 0;
                 }
               } else {
-                return UINT64_C(0);
+                return 0;
               }
             }
           } else {
@@ -273,11 +271,11 @@ struct DeepPattern {
               const auto &[a02] = std::get<typename tree::Leaf>(t2.v());
               return a00 + a02;
             } else {
-              return UINT64_C(0);
+              return 0;
             }
           }
         } else {
-          return UINT64_C(0);
+          return 0;
         }
       }
     }
@@ -305,10 +303,10 @@ struct DeepPattern {
                 const auto &[a03] = std::get<typename tree::Leaf>(_sv3.v());
                 return a00 + a02 + a03;
               } else {
-                return UINT64_C(0);
+                return 0;
               }
             } else {
-              return UINT64_C(0);
+              return 0;
             }
           }
         } else {
@@ -334,14 +332,14 @@ struct DeepPattern {
                     const auto &[a05] = std::get<typename tree::Leaf>(_sv5.v());
                     return a01 + a02 + a04 + a05;
                   } else {
-                    return UINT64_C(0);
+                    return 0;
                   }
                 } else {
-                  return UINT64_C(0);
+                  return 0;
                 }
               }
             } else {
-              return UINT64_C(0);
+              return 0;
             }
           } else {
             const auto &[a01, a11] = std::get<typename tree::Node>(_sv1.v());
@@ -359,16 +357,16 @@ struct DeepPattern {
                     const auto &[a05] = std::get<typename tree::Leaf>(_sv5.v());
                     return a02 + a03 + a04 + a05;
                   } else {
-                    return UINT64_C(0);
+                    return 0;
                   }
                 } else {
-                  return UINT64_C(0);
+                  return 0;
                 }
               } else {
-                return UINT64_C(0);
+                return 0;
               }
             } else {
-              return UINT64_C(0);
+              return 0;
             }
           }
         }

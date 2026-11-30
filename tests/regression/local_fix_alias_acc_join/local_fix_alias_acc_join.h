@@ -118,7 +118,7 @@ struct LocalFixAliasAccJoin {
                 std::get<typename List<uint64_t>::Cons>(_loop_l.v_mut());
             const List<uint64_t> &a1_value = *a1;
             _loop_acc =
-                (UINT64_C(12) <= UINT64_C(0)
+                (false
                      ? crane::fn<st<uint64_t>(uint64_t)>(
                            [](uint64_t) { return sret<uint64_t>(UINT64_C(1)); })
                      : crane::fn<st<uint64_t>(uint64_t)>(std::move(_loop_acc)));

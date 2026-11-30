@@ -38,5 +38,5 @@ struct InstanceAtFunctionType {
 
   static inline const uint64_t go =
       both<SzF, SzN, uint64_t, crane::fn<uint64_t(uint64_t)>>(
-          UINT64_C(3), [](uint64_t n) { return n + UINT64_C(4); });
+          UINT64_C(3), [](uint64_t n) { return n + 4; });
 };

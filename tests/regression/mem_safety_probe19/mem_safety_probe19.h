@@ -103,12 +103,10 @@ struct MemSafetyProbe19 {
       if (b1) {
         if (b2) {
           return this->tree_sum() + n;
-        } else {
-          return this->tree_sum() + this->tree_sum() + n;
         }
-      } else {
-        return n;
+        return this->tree_sum() + this->tree_sum() + n;
       }
+      return n;
     }
 
     /// TEST 1: Return closure from if-branch.
@@ -117,9 +115,8 @@ struct MemSafetyProbe19 {
     uint64_t choose_fn(bool b, uint64_t n) const {
       if (b) {
         return this->tree_sum() + n;
-      } else {
-        return n;
       }
+      return n;
     }
 
     uint64_t tree_sum() const {
@@ -154,7 +151,7 @@ struct MemSafetyProbe19 {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_tree_sum_in_Node{a1, crane_raw(a2)});
@@ -410,9 +407,9 @@ struct MemSafetyProbe19 {
           tree::node(tree::leaf(), UINT64_C(3), tree::leaf())),
                        Choice::CLEFT, _x0);
     };
-    uint64_t a = UINT64_C(100);
-    uint64_t b = a + UINT64_C(200);
-    uint64_t c = b + UINT64_C(300);
+    uint64_t a = 100;
+    uint64_t b = a + 200;
+    uint64_t c = b + 300;
     return f(c);
   }();
 };

@@ -27,10 +27,8 @@ uint64_t TypedFitCaseArgument::via_local_fix(uint64_t n) {
         [&]() -> List<bool> {
           if (n <= 0) {
             return List<bool>::nil();
-          } else {
-            uint64_t _x = n - 1;
-            return List<bool>::cons(true, List<bool>::nil());
           }
+          return List<bool>::cons(true, List<bool>::nil());
         }(),
         List<crane::fn<uint64_t(uint64_t)>>::nil());
   }().length();
@@ -50,9 +48,9 @@ uint64_t TypedFitCaseArgument::via_record_len(const List<bool> &l) {
 
 uint64_t TypedFitCaseArgument::plain_f(const TypedFitCaseArgument::tree &t) {
   if (std::holds_alternative<typename TypedFitCaseArgument::tree::Leaf>(t.v())) {
-    return UINT64_C(1);
+    return 1;
   } else {
-    return UINT64_C(2);
+    return 2;
   }
 }
 

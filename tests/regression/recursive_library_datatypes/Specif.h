@@ -362,9 +362,8 @@ T2 eq_sig2_rec_uncurried(const T1 &x0_, const T1 &x1_, T2 x2_) {
 template <typename T1> T1 sumbool_rect(const T1 &f, const T1 &f0, bool s) {
   if (s) {
     return f;
-  } else {
-    return f0;
   }
+  return f0;
 }
 
 template <typename T1> T1 sumbool_rec(const T1 &f, const T1 &f0, bool s) {
@@ -460,9 +459,8 @@ crane::fn<bool(T1)> bool_choice(std::type_identity_t<crane::fn<bool(T1)>> h) {
   return [=, h = std::move(h)](const T1 &z) -> bool {
     if (h(z)) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   };
 }
 
@@ -473,10 +471,9 @@ dependent_choice(std::type_identity_t<crane::fn<T1(T1)>> h, T1 x0) {
                                                           uint64_t n) -> T1 {
     if (n <= 0) {
       return x0;
-    } else {
-      uint64_t n_ = n - 1;
-      return h(_self_f(_self_f, n_));
     }
+    uint64_t n_ = n - 1;
+    return h(_self_f(_self_f, n_));
   };
   auto f = [=, f_impl = std::move(f_impl)](uint64_t n) -> T1 {
     return f_impl(f_impl, n);

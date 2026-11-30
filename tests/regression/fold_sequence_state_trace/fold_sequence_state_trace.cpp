@@ -7,12 +7,11 @@ FoldSequenceStateTraceCase::line_through(std::pair<Real, Real> p1,
   const auto &[x2, y2] = p2;
   if ((x1 == x2)) {
     return Line{Real::from_z(INT64_C(1)), Real::from_z(INT64_C(0)), (-x1)};
-  } else {
-    Real a = (y1 - y2);
-    Real b = (x2 - x1);
-    Real c = ((x1 * y2) - (x2 * y1));
-    return Line{a, b, c};
   }
+  Real a = (y1 - y2);
+  Real b = (x2 - x1);
+  Real c = ((x1 * y2) - (x2 * y1));
+  return Line{a, b, c};
 }
 
 FoldSequenceStateTraceCase::Line

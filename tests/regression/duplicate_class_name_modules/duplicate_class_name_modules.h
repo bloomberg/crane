@@ -30,10 +30,9 @@ struct M2 {
   struct i {
     constexpr static uint64_t m(bool b) {
       if (b) {
-        return UINT64_C(1);
-      } else {
-        return UINT64_C(0);
+        return 1;
       }
+      return 0;
     }
   };
 

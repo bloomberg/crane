@@ -8,7 +8,7 @@ FixStateThreading::reverse_count(const List<uint64_t> &l,
   } else {
     const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
     auto [acc_, n] = reverse_count(*a1, List<uint64_t>::cons(a0, acc));
-    return std::make_pair(std::move(acc_), n + UINT64_C(1));
+    return std::make_pair(std::move(acc_), n + 1);
   }
 }
 
@@ -22,9 +22,8 @@ FixStateThreading::collect_odds_evens(const List<uint64_t> &l,
     const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
     if (Nat::even(a0)) {
       return collect_odds_evens(*a1, odds, List<uint64_t>::cons(a0, evens));
-    } else {
-      return collect_odds_evens(*a1, List<uint64_t>::cons(a0, odds), evens);
     }
+    return collect_odds_evens(*a1, List<uint64_t>::cons(a0, odds), evens);
   }
 }
 
@@ -35,20 +34,18 @@ FixStateThreading::sum_with_acc(const List<uint64_t> &l, uint64_t acc) {
   } else {
     const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
     auto [acc_, s] = sum_with_acc(*a1, acc + a0);
-    return std::make_pair(acc_, s + UINT64_C(1));
+    return std::make_pair(acc_, s + 1);
   }
 }
 
 bool Nat::even(uint64_t n) {
   if (n <= 0) {
     return true;
-  } else {
-    uint64_t n0 = n - 1;
-    if (n0 <= 0) {
-      return false;
-    } else {
-      uint64_t n_ = n0 - 1;
-      return Nat::even(n_);
-    }
   }
+  uint64_t n0 = n - 1;
+  if (n0 <= 0) {
+    return false;
+  }
+  uint64_t n_ = n0 - 1;
+  return Nat::even(n_);
 }

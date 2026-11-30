@@ -9,6 +9,7 @@
 #include <crane_itree.h>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -17,8 +18,6 @@
 #include <variant>
 
 template <typename A> struct List;
-template <typename Err> struct ExceptE;
-struct Err;
 struct NatRef;
 template <typename I, typename T>
 concept Ix = requires {
@@ -131,39 +130,6 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-template <typename Err> struct ExceptE {
-  // DATA
-  Err a0;
-
-  // ACCESSORS
-  ExceptE<Err> clone() const { return {a0}; }
-
-  template <typename CraneU> operator ExceptE<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const Err &>) {
-        return crane_convert<CraneU>(a0);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
-
-  // CREATORS
-  static ExceptE<Err> Throw_(Err a0) { return {std::move(a0)}; }
-};
-
-struct Err {
-  // DATA
-  std::string x;
-
-  // ACCESSORS
-  Err clone() const { return {x}; }
-
-  // CREATORS
-  static Err error(std::string x) { return {std::move(x)}; }
-};
-
 struct NatRef {
   // DATA
   uint64_t a;
@@ -180,22 +146,19 @@ struct NatRef {
 struct GlobalStateTests {
   struct nat_idx {
     static List<uint64_t> range(uint64_t fp, uint64_t sp) {
-      auto _once1 = UINT64_C(1) + sp;
-      return ListDef::seq(fp, (_once1 - fp > _once1 ? 0 : _once1 - fp));
+      return ListDef::seq(fp, std::sub_sat(1 + sp, fp));
     }
 
     constexpr static std::optional<uint64_t> index(uint64_t fp, uint64_t sp,
                                                    uint64_t i) {
       if (((fp <= i) && (i <= sp))) {
-        return std::make_optional<uint64_t>((i - fp > i ? 0 : i - fp));
-      } else {
-        return std::optional<uint64_t>();
+        return std::make_optional<uint64_t>(std::sub_sat(i, fp));
       }
+      return std::optional<uint64_t>();
     }
 
     constexpr static uint64_t rangeSize(uint64_t fp, uint64_t sp) {
-      auto _once2 = UINT64_C(1) + sp;
-      return (_once2 - fp > _once2 ? 0 : _once2 - fp);
+      return std::sub_sat(1 + sp, fp);
     }
 
     constexpr static uint64_t toNat(uint64_t n) { return n; }
@@ -205,14 +168,14 @@ struct GlobalStateTests {
     constexpr static uint64_t suc(uint64_t x) { return (x + 1); }
 
     constexpr static uint64_t sub(uint64_t a0, uint64_t a1) {
-      return (a0 - a1 > a0 ? 0 : a0 - a1);
+      return std::sub_sat(a0, a1);
     }
 
     constexpr static uint64_t max(uint64_t a0, uint64_t a1) {
       return std::max(a0, a1);
     }
 
-    constexpr static uint64_t zero() { return UINT64_C(0); }
+    constexpr static uint64_t zero() { return 0; }
   };
 
   static_assert(Ix<nat_idx, uint64_t>);
@@ -241,25 +204,23 @@ struct GlobalStateTests {
   template <typename _tcI0, typename _tcI1>
     requires RefClass<_tcI0, uint64_t> && Ix<_tcI1, uint64_t>
   static uint64_t fib_Glob(uint64_t n) {
-    if (n < UINT64_C(2)) {
+    if (n < 2) {
       return n;
-    } else {
-      std::shared_ptr<uint64_t> x = std::make_shared<uint64_t>(UINT64_C(0));
-      std::shared_ptr<uint64_t> y = std::make_shared<uint64_t>(UINT64_C(1));
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      while (true) {
-        if (n <= 0) {
-          return *x;
-        } else {
-          uint64_t k_ = n - 1;
-          uint64_t x_ = *x;
-          uint64_t y_ = *y;
-          *x = y_;
-          *y = (x_ + y_);
-          n = k_;
-        }
+    }
+    std::shared_ptr<uint64_t> x = std::make_shared<uint64_t>(UINT64_C(0));
+    std::shared_ptr<uint64_t> y = std::make_shared<uint64_t>(UINT64_C(1));
+    // Loop replaces the tail recursion: each recursive call updates the loop
+    // variables.
+    while (true) {
+      if (n <= 0) {
+        return *x;
       }
+      uint64_t k_ = n - 1;
+      uint64_t x_ = *x;
+      uint64_t y_ = *y;
+      *x = y_;
+      *y = (x_ + y_);
+      n = k_;
     }
   }
 

@@ -13,9 +13,8 @@ uint64_t DequeFoldCurriedAcc::g(const std::deque<uint64_t> &l, uint64_t x0_,
       crane::fn<uint64_t(uint64_t, bool)>([](uint64_t x, bool b) -> uint64_t {
         if (b) {
           return x;
-        } else {
-          return UINT64_C(0);
         }
+        return 0;
       }),
       l)(x0_, x1_);
 }

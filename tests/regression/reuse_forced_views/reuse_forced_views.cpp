@@ -35,14 +35,12 @@ ReuseForcedViews::tree ReuseForcedViews::smash(ReuseForcedViews::tree t,
                                   .a1),
                     x, tree::node(y, std::move(u1), std::move(t1)),
                     tree::leaf());
-              } else {
-                return tree::node_crane_reuse(
-                    std::move(std::get<typename ReuseForcedViews::tree::Node>(
-                        u.v_mut())
-                                  .a1),
-                    y, tree::node(x, std::move(t1), std::move(u1)),
-                    tree::leaf());
               }
+              return tree::node_crane_reuse(
+                  std::move(std::get<typename ReuseForcedViews::tree::Node>(
+                      u.v_mut())
+                                .a1),
+                  y, tree::node(x, std::move(t1), std::move(u1)), tree::leaf());
             } else {
               return tree::leaf();
             }
@@ -64,15 +62,14 @@ ReuseForcedViews::tree ReuseForcedViews::smash(ReuseForcedViews::tree t,
                       x, tree::node(std::move(a01), crane::child(a11),
                                     std::move(t1)),
                       tree::leaf());
-                } else {
-                  return tree::node_crane_reuse(
-                      std::move(std::get<typename ReuseForcedViews::tree::Node>(
-                          t.v_mut())
-                                    .a1),
-                      std::move(a01),
-                      tree::node(x, std::move(t1), crane::child(a11)),
-                      tree::leaf());
                 }
+                return tree::node_crane_reuse(
+                    std::move(std::get<typename ReuseForcedViews::tree::Node>(
+                        t.v_mut())
+                                  .a1),
+                    std::move(a01),
+                    tree::node(x, std::move(t1), crane::child(a11)),
+                    tree::leaf());
               } else {
                 return tree::leaf();
               }
@@ -96,15 +93,14 @@ ReuseForcedViews::tree ReuseForcedViews::smash(ReuseForcedViews::tree t,
                     x, tree::node(std::move(a01), crane::child(a11),
                                   std::move(t1)),
                     tree::leaf());
-              } else {
-                return tree::node_crane_reuse(
-                    std::move(std::get<typename ReuseForcedViews::tree::Node>(
-                        t.v_mut())
-                                  .a1),
-                    std::move(a01),
-                    tree::node(x, std::move(t1), crane::child(a11)),
-                    tree::leaf());
               }
+              return tree::node_crane_reuse(
+                  std::move(std::get<typename ReuseForcedViews::tree::Node>(
+                      t.v_mut())
+                                .a1),
+                  std::move(a01),
+                  tree::node(x, std::move(t1), crane::child(a11)),
+                  tree::leaf());
             } else {
               return tree::leaf();
             }
@@ -148,15 +144,14 @@ ReuseForcedViews::tree ReuseForcedViews::smash(ReuseForcedViews::tree t,
                       std::move(a0),
                       tree::node(y, std::move(u1), crane::child(a1)),
                       tree::leaf());
-                } else {
-                  return tree::node_crane_reuse(
-                      std::move(std::get<typename ReuseForcedViews::tree::Node>(
-                          u.v_mut())
-                                    .a1),
-                      y, tree::node(std::move(a0), crane::child(a1),
-                                    std::move(u1)),
-                      tree::leaf());
                 }
+                return tree::node_crane_reuse(
+                    std::move(std::get<typename ReuseForcedViews::tree::Node>(
+                        u.v_mut())
+                                  .a1),
+                    y,
+                    tree::node(std::move(a0), crane::child(a1), std::move(u1)),
+                    tree::leaf());
               } else {
                 return tree::leaf();
               }
@@ -176,13 +171,11 @@ ReuseForcedViews::tree ReuseForcedViews::smash(ReuseForcedViews::tree t,
                         tree::node(std::move(a01), crane::child(a11),
                                    crane::child(a1)),
                         tree::leaf());
-                  } else {
-                    return tree::node(
-                        std::move(a01),
-                        tree::node(std::move(a0), crane::child(a1),
-                                   crane::child(a11)),
-                        tree::leaf());
                   }
+                  return tree::node(std::move(a01),
+                                    tree::node(std::move(a0), crane::child(a1),
+                                               crane::child(a11)),
+                                    tree::leaf());
                 } else {
                   return tree::leaf();
                 }
@@ -203,12 +196,11 @@ ReuseForcedViews::tree ReuseForcedViews::smash(ReuseForcedViews::tree t,
                                                               crane::child(a11),
                                                               crane::child(a1)),
                                     tree::leaf());
-                } else {
-                  return tree::node(std::move(a01),
-                                    tree::node(std::move(a0), crane::child(a1),
-                                               crane::child(a11)),
-                                    tree::leaf());
                 }
+                return tree::node(std::move(a01),
+                                  tree::node(std::move(a0), crane::child(a1),
+                                             crane::child(a11)),
+                                  tree::leaf());
               } else {
                 return tree::leaf();
               }
@@ -248,15 +240,13 @@ ReuseForcedViews::tree ReuseForcedViews::smash(ReuseForcedViews::tree t,
                     std::move(a0),
                     tree::node(y, std::move(u1), crane::child(a1)),
                     tree::leaf());
-              } else {
-                return tree::node_crane_reuse(
-                    std::move(std::get<typename ReuseForcedViews::tree::Node>(
-                        u.v_mut())
-                                  .a1),
-                    y,
-                    tree::node(std::move(a0), crane::child(a1), std::move(u1)),
-                    tree::leaf());
               }
+              return tree::node_crane_reuse(
+                  std::move(std::get<typename ReuseForcedViews::tree::Node>(
+                      u.v_mut())
+                                .a1),
+                  y, tree::node(std::move(a0), crane::child(a1), std::move(u1)),
+                  tree::leaf());
             } else {
               return tree::leaf();
             }
@@ -275,12 +265,11 @@ ReuseForcedViews::tree ReuseForcedViews::smash(ReuseForcedViews::tree t,
                                                               crane::child(a11),
                                                               crane::child(a1)),
                                     tree::leaf());
-                } else {
-                  return tree::node(std::move(a01),
-                                    tree::node(std::move(a0), crane::child(a1),
-                                               crane::child(a11)),
-                                    tree::leaf());
                 }
+                return tree::node(std::move(a01),
+                                  tree::node(std::move(a0), crane::child(a1),
+                                             crane::child(a11)),
+                                  tree::leaf());
               } else {
                 return tree::leaf();
               }
@@ -301,12 +290,11 @@ ReuseForcedViews::tree ReuseForcedViews::smash(ReuseForcedViews::tree t,
                                   tree::node(std::move(a01), crane::child(a11),
                                              crane::child(a1)),
                                   tree::leaf());
-              } else {
-                return tree::node(std::move(a01),
-                                  tree::node(std::move(a0), crane::child(a1),
-                                             crane::child(a11)),
-                                  tree::leaf());
               }
+              return tree::node(std::move(a01),
+                                tree::node(std::move(a0), crane::child(a1),
+                                           crane::child(a11)),
+                                tree::leaf());
             } else {
               return tree::leaf();
             }

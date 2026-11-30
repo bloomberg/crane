@@ -10,7 +10,7 @@ struct ZOverflow {
   /// 2^33: just over unsigned int range
   static constexpr int64_t z_pow2_33 = INT64_C(8589934592);
   /// Z value that fits in unsigned int (should work)
-  static constexpr int64_t z_fits = INT64_C(1000000000);
+  static constexpr int64_t z_fits = 1000000000;
   /// Nat > 2^32 also overflows unsigned int
   static constexpr uint64_t big_nat = UINT64_C(4294967296);
 };

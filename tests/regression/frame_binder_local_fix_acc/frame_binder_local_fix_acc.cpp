@@ -42,12 +42,11 @@ FrameBinderLocalFixAcc::stake(uint64_t k,
                               const FrameBinderLocalFixAcc::stream &s) {
   if (k <= 0) {
     return List<uint64_t>::nil();
-  } else {
-    uint64_t k_ = k - 1;
-    const auto &[a0, a1] =
-        std::get<typename FrameBinderLocalFixAcc::stream::SCons>(s.v());
-    return List<uint64_t>::cons(a0, stake(k_, a1));
   }
+  uint64_t k_ = k - 1;
+  const auto &[a0, a1] =
+      std::get<typename FrameBinderLocalFixAcc::stream::SCons>(s.v());
+  return List<uint64_t>::cons(a0, stake(k_, a1));
 }
 
 uint64_t FrameBinderLocalFixAcc::shd(const FrameBinderLocalFixAcc::stream &s) {

@@ -121,7 +121,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -190,7 +190,7 @@ struct StreamMatchSvRedefinition {
   static inline const uint64_t t = []() {
     auto &&_sv0 = sconst(UINT64_C(0));
     const auto &[a0, _] = std::get<typename stream::SCons>(_sv0.v());
-    auto &&_sv = ListDef::seq(a0, (UINT64_C(7) ? a0 % UINT64_C(7) : a0));
+    auto &&_sv = ListDef::seq(a0, a0 % 7);
     if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv.v())) {
       return List<bool>::nil();
     } else {

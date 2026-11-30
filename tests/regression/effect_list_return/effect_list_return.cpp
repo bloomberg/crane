@@ -68,7 +68,6 @@ EffectListReturn::create_and_list(const std::string &dir) {
       }
       return result;
     }());
-  } else {
-    return std::make_pair(false, List<std::string>::nil());
   }
+  return std::make_pair(false, List<std::string>::nil());
 }

@@ -5,26 +5,25 @@
 BakedConstantsDefault::tree BakedConstantsDefault::build(uint64_t n) {
   if (n <= 0) {
     return tree::leaf();
-  } else {
-    uint64_t m = n - 1;
-    BakedConstantsDefault::tree t = build(m);
-    return tree::node(t, n, t);
   }
+  uint64_t m = n - 1;
+  BakedConstantsDefault::tree t = build(m);
+  return tree::node(t, n, t);
 }
 
 uint64_t BakedConstantsDefault::size(const BakedConstantsDefault::tree &t) {
   if (std::holds_alternative<typename BakedConstantsDefault::tree::Leaf>(t.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[l0, _, r0] =
         std::get<typename BakedConstantsDefault::tree::Node>(t.v());
-    return UINT64_C(1) + size(*l0) + size(*r0);
+    return 1 + size(*l0) + size(*r0);
   }
 }
 
 uint64_t BakedConstantsDefault::sum_tree(const BakedConstantsDefault::tree &t) {
   if (std::holds_alternative<typename BakedConstantsDefault::tree::Leaf>(t.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[l0, x0, r0] =
         std::get<typename BakedConstantsDefault::tree::Node>(t.v());
@@ -83,20 +82,18 @@ uint64_t BakedConstantsDefault::weights() {
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
   if (len <= 0) {
     return List<uint64_t>::nil();
-  } else {
-    uint64_t len0 = len - 1;
-    return List<uint64_t>::cons(start, ListDef::seq((start + 1), len0));
   }
+  uint64_t len0 = len - 1;
+  return List<uint64_t>::cons(start, ListDef::seq((start + 1), len0));
 }
 
 std::string String0::append(const std::string &s1, std::string s2) {
   if (s1.empty()) {
     return s2;
-  } else {
-    char c = s1[0];
-    std::string s1_ = s1.substr(1);
-    return std::string(1, c) + String0::append(std::move(s1_), std::move(s2));
   }
+  char c = s1[0];
+  std::string s1_ = s1.substr(1);
+  return std::string(1, c) + String0::append(std::move(s1_), std::move(s2));
 }
 
 // Baked by crane::bake: the value of crane_baked_table_6bda686fed62.

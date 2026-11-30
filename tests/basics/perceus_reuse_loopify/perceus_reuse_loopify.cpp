@@ -40,7 +40,7 @@ uint64_t R::sum1(const R::lst &l) {
       _stack.pop_back();
       const R::lst &l = *_f.l;
       if (std::holds_alternative<typename R::lst::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename R::lst::Cons>(l.v());
         _stack.emplace_back(_after_sum1_in_Cons{a0});

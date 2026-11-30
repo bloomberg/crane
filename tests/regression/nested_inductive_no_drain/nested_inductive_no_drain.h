@@ -213,7 +213,7 @@ struct NestedInductiveNoDrain {
       uint64_t _tmp3;
       auto go0_impl = [](auto &_self_go0, const lst<tree> &m) -> uint64_t {
         if (std::holds_alternative<typename lst<tree>::Nil>(m.v())) {
-          return UINT64_C(0);
+          return 0;
         } else {
           const auto &[a00, a10] = std::get<typename lst<tree>::Cons>(m.v());
           return a00.tsum() + _self_go0(_self_go0, *a10);
@@ -233,13 +233,12 @@ struct NestedInductiveNoDrain {
       while (true) {
         if (n <= 0) {
           return *_loop_self;
-        } else {
-          uint64_t m = n - 1;
-          _self_store =
-              tree::node(n, lst<tree>::cons(*_loop_self, lst<tree>::nil()));
-          _loop_self = &_self_store;
-          n = m;
         }
+        uint64_t m = n - 1;
+        _self_store =
+            tree::node(n, lst<tree>::cons(*_loop_self, lst<tree>::nil()));
+        _loop_self = &_self_store;
+        n = m;
       }
     }
 

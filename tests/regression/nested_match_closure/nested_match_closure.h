@@ -135,7 +135,7 @@ struct NestedMatchClosure {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(5));
     } else {
-      return UINT64_C(999);
+      return 999;
     }
   }();
   /// Pattern 2: Triple nesting
@@ -153,7 +153,7 @@ struct NestedMatchClosure {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(0));
     } else {
-      return UINT64_C(999);
+      return 999;
     }
   }();
   /// Pattern 3: Closure capturing variables from match AND function param.
@@ -174,7 +174,7 @@ struct NestedMatchClosure {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(3));
     } else {
-      return UINT64_C(999);
+      return 999;
     }
   }();
   /// Pattern 4: Store closure, THEN clobber stack with heavy computation

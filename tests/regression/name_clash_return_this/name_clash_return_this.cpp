@@ -28,7 +28,7 @@ NameClashReturnThis::identity_or_double(const NameClashReturnThis::shape &s) {
   if (std::holds_alternative<typename NameClashReturnThis::shape::Circle>(s.v())) {
     const auto &[a0] =
         std::get<typename NameClashReturnThis::shape::Circle>(s.v());
-    return shape::circle(a0 * UINT64_C(2));
+    return shape::circle(a0 * 2);
   } else {
     const auto &[a0, a1] =
         std::get<typename NameClashReturnThis::shape::Square>(s.v());

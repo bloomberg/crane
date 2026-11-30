@@ -253,22 +253,20 @@ struct MutualCoind {
   static List<T1> takeA(uint64_t fuel, const streamA<T1> &s) {
     if (fuel <= 0) {
       return List<T1>::nil();
-    } else {
-      uint64_t f = fuel - 1;
-      const auto &[a0, a1] = std::get<typename streamA<T1>::ConsA>(s.v());
-      return List<T1>::cons(a0, takeB<T1>(f, a1));
     }
+    uint64_t f = fuel - 1;
+    const auto &[a0, a1] = std::get<typename streamA<T1>::ConsA>(s.v());
+    return List<T1>::cons(a0, takeB<T1>(f, a1));
   }
 
   template <typename T1>
   static List<T1> takeB(uint64_t fuel, const streamB<T1> &s) {
     if (fuel <= 0) {
       return List<T1>::nil();
-    } else {
-      uint64_t f = fuel - 1;
-      const auto &[a0, a1] = std::get<typename streamB<T1>::ConsB>(s.v());
-      return List<T1>::cons(a0, takeA<T1>(f, a1));
     }
+    uint64_t f = fuel - 1;
+    const auto &[a0, a1] = std::get<typename streamB<T1>::ConsB>(s.v());
+    return List<T1>::cons(a0, takeA<T1>(f, a1));
   }
 
   static inline const uint64_t test_headA =

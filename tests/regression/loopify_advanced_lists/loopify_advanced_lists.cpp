@@ -22,7 +22,7 @@ uint64_t LoopifyAdvancedLists::product(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         _stack.emplace_back(_after_product_in_Cons{a0});
@@ -66,16 +66,15 @@ List<uint64_t> LoopifyAdvancedLists::compress(const List<uint64_t> &l) {
         if (a0 == a00) {
           _loop_l = crane_raw(a1);
           continue;
-        } else {
-          auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
-          List<uint64_t> &_node =
-              (_write ? *(*_write = std::make_shared<List<uint64_t>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-          _loop_l = crane_raw(a1);
-          continue;
         }
+        auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
+        List<uint64_t> &_node =
+            (_write ? *(*_write =
+                            std::make_shared<List<uint64_t>>(std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+        _loop_l = crane_raw(a1);
+        continue;
       }
     }
   }

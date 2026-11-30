@@ -17,11 +17,11 @@ struct SumSideSurvivesVis {
     if (std::holds_alternative<typename std::decay_t<decltype(e)>::Inl1>(e.v())) {
       const auto &_x =
           std::get<typename std::decay_t<decltype(e)>::Inl1>(e.v()).a0;
-      return UINT64_C(1);
+      return 1;
     } else {
       const auto &_x =
           std::get<typename std::decay_t<decltype(e)>::Inr1>(e.v()).a0;
-      return UINT64_C(2);
+      return 2;
     }
   }
 

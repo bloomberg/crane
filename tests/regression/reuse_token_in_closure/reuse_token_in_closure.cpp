@@ -2,7 +2,7 @@
 
 uint64_t ReuseTokenInClosure::suml(const ReuseTokenInClosure::lst &l) {
   if (std::holds_alternative<typename ReuseTokenInClosure::lst::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] =
         std::get<typename ReuseTokenInClosure::lst::Cons>(l.v());
@@ -25,22 +25,21 @@ ReuseTokenInClosure::lst ReuseTokenInClosure::g(ReuseTokenInClosure::lst l) {
               std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut()).a1),
           twice([=](uint64_t y) { return suml(lst::cons(y, t)); }, x),
           g(t));
+    }
+    if (std::holds_alternative<typename ReuseTokenInClosure::lst::Nil>(
+            l.v_mut())) {
+      return lst::nil();
     } else {
-      if (std::holds_alternative<typename ReuseTokenInClosure::lst::Nil>(
-              l.v_mut())) {
-        return lst::nil();
-      } else {
-        auto &[a0, a1] =
-            std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut());
-        const ReuseTokenInClosure::lst &a1_value = *a1;
-        return lst::cons(
-            twice(
-                [=, a1_value = a1_value](uint64_t y) {
-                  return suml(lst::cons(y, a1_value));
-                },
-                std::move(a0)),
-            g(a1_value));
-      }
+      auto &[a0, a1] =
+          std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut());
+      const ReuseTokenInClosure::lst &a1_value = *a1;
+      return lst::cons(
+          twice(
+              [=, a1_value = a1_value](uint64_t y) {
+                return suml(lst::cons(y, a1_value));
+              },
+              std::move(a0)),
+          g(a1_value));
     }
   } else {
     if (std::holds_alternative<typename ReuseTokenInClosure::lst::Nil>(
@@ -75,16 +74,14 @@ ReuseTokenInClosure::lst ReuseTokenInClosure::h(ReuseTokenInClosure::lst l) {
           std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut()).a1),
                                    suml(lst::cons(x, lst::cons(x, lst::nil()))),
                                    h(std::move(t)));
+    }
+    if (std::holds_alternative<typename ReuseTokenInClosure::lst::Nil>(
+            l.v_mut())) {
+      return lst::nil();
     } else {
-      if (std::holds_alternative<typename ReuseTokenInClosure::lst::Nil>(
-              l.v_mut())) {
-        return lst::nil();
-      } else {
-        auto &[a0, a1] =
-            std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut());
-        return lst::cons(suml(lst::cons(a0, lst::cons(a0, lst::nil()))),
-                         h(*a1));
-      }
+      auto &[a0, a1] =
+          std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut());
+      return lst::cons(suml(lst::cons(a0, lst::cons(a0, lst::nil()))), h(*a1));
     }
   } else {
     if (std::holds_alternative<typename ReuseTokenInClosure::lst::Nil>(
@@ -101,8 +98,7 @@ ReuseTokenInClosure::lst ReuseTokenInClosure::h(ReuseTokenInClosure::lst l) {
 ReuseTokenInClosure::lst ReuseTokenInClosure::upto(uint64_t n) {
   if (n <= 0) {
     return lst::nil();
-  } else {
-    uint64_t k = n - 1;
-    return lst::cons(n, upto(k));
   }
+  uint64_t k = n - 1;
+  return lst::cons(n, upto(k));
 }

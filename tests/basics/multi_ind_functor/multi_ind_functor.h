@@ -212,7 +212,7 @@ template <Elem E> struct Container {
 
   static uint64_t mlist_length(const mlist &l) {
     if (std::holds_alternative<typename mlist::MNil>(l.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[_, a1] = std::get<typename mlist::MCons>(l.v());
       return (mlist_length(*a1) + 1);
@@ -223,10 +223,9 @@ template <Elem E> struct Container {
     if (std::holds_alternative<typename mtree::Leaf>(t0.v())) {
       const auto &[a0] = std::get<typename mtree::Leaf>(t0.v());
       if (is_nothing(a0)) {
-        return UINT64_C(0);
-      } else {
-        return UINT64_C(1);
+        return 0;
       }
+      return 1;
     } else {
       const auto &[a0] = std::get<typename mtree::Node>(t0.v());
       return mlist_length(a0);
@@ -258,7 +257,7 @@ template <Elem E> struct Container {
 
 struct NatElem {
   using t = uint64_t;
-  static constexpr uint64_t dflt = UINT64_C(42);
+  static constexpr uint64_t dflt = 42;
 };
 
 static_assert(Elem<NatElem>);

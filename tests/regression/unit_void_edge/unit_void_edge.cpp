@@ -5,11 +5,9 @@ void UnitVoidEdge::return_unit(uint64_t) {}
 void UnitVoidEdge::count_down(uint64_t n) {
   if (n <= 0) {
     return;
-  } else {
-    uint64_t n_ = n - 1;
-    count_down(n_);
-    return;
   }
+  uint64_t n_ = n - 1;
+  count_down(n_);
 }
 
 void UnitVoidEdge::id_unit_fn(uint64_t) {
@@ -21,18 +19,17 @@ void UnitVoidEdge::id_unit_fn(uint64_t) {
 uint64_t UnitVoidEdge::match_option_unit(std::optional<std::monostate> o) {
   if (o.has_value()) {
     const std::monostate &_x = *o;
-    return UINT64_C(1);
+    return 1;
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 
 std::optional<std::monostate> UnitVoidEdge::return_some_tt(uint64_t n) {
-  if (n == UINT64_C(0)) {
+  if (n == 0) {
     return std::optional<std::monostate>();
-  } else {
-    return std::make_optional<std::monostate>(std::monostate{});
   }
+  return std::make_optional<std::monostate>(std::monostate{});
 }
 
 void UnitVoidEdge::unit_chain() {}
@@ -41,7 +38,7 @@ void UnitVoidEdge::helper_void(uint64_t _x) { return_unit(_x); }
 
 uint64_t UnitVoidEdge::use_helper(uint64_t n) { return n; }
 
-uint64_t UnitVoidEdge::match_unit_nontail() { return UINT64_C(7); }
+uint64_t UnitVoidEdge::match_unit_nontail() { return 7; }
 
 void UnitVoidEdge::unit_to_unit_with_work() { return; }
 
@@ -49,7 +46,7 @@ void UnitVoidEdge::seq_voids(uint64_t _x) { return_unit(_x); }
 
 void UnitVoidEdge::conditional_unit(bool) {}
 
-uint64_t UnitVoidEdge::double_match_unit() { return UINT64_C(99); }
+uint64_t UnitVoidEdge::double_match_unit() { return 99; }
 
 UnitVoidEdge::tagged_nat UnitVoidEdge::make_tagged(uint64_t n) {
   return tagged_nat{n, std::monostate{}};

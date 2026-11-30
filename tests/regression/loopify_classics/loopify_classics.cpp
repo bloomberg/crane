@@ -22,7 +22,7 @@ uint64_t LoopifyClassics::factorial(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         uint64_t n_ = n - 1;
         _stack.emplace_back(_after_factorial_in_S{n});
@@ -64,11 +64,11 @@ uint64_t LoopifyClassics::fib(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t n_ = n - 1;
         if (n_ <= 0) {
-          _result = UINT64_C(1);
+          _result = 1;
         } else {
           uint64_t n_p = n_ - 1;
           _stack.emplace_back(_after_fib_in_S{n_p});
@@ -117,18 +117,17 @@ uint64_t LoopifyClassics::ack_fuel(uint64_t fuel, uint64_t m, uint64_t n) {
       uint64_t m = _f.m;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = n + UINT64_C(1);
+        _result = n + 1;
       } else {
         uint64_t fuel_ = fuel - 1;
-        if (m == UINT64_C(0)) {
-          _result = n + UINT64_C(1);
-        } else if (n == UINT64_C(0)) {
-          _stack.emplace_back(_call{
-              UINT64_C(1), (m - UINT64_C(1) > m ? 0 : m - UINT64_C(1)), fuel_});
+        if (m == 0) {
+          _result = n + 1;
+        } else if (n == 0) {
+          _stack.emplace_back(
+              _call{UINT64_C(1), std::sub_sat(m, UINT64_C(1)), fuel_});
         } else {
           _stack.emplace_back(_after_ack_fuel_in_false{m, fuel_});
-          _stack.emplace_back(
-              _call{(n - UINT64_C(1) > n ? 0 : n - UINT64_C(1)), m, fuel_});
+          _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(1)), m, fuel_});
         }
       }
     } else {
@@ -136,15 +135,14 @@ uint64_t LoopifyClassics::ack_fuel(uint64_t fuel, uint64_t m, uint64_t n) {
       _stack.pop_back();
       uint64_t m = _f.m;
       uint64_t fuel_ = _f.fuel_;
-      _stack.emplace_back(
-          _call{_result, (m - UINT64_C(1) > m ? 0 : m - UINT64_C(1)), fuel_});
+      _stack.emplace_back(_call{_result, std::sub_sat(m, UINT64_C(1)), fuel_});
     }
   }
   return _result;
 }
 
 uint64_t LoopifyClassics::ack(uint64_t m, uint64_t n) {
-  return ack_fuel(UINT64_C(100) * (m + UINT64_C(1)) * (n + UINT64_C(1)), m, n);
+  return ack_fuel(100 * (m + 1) * (n + 1), m, n);
 }
 
 uint64_t LoopifyClassics::binomial_fuel(uint64_t fuel, uint64_t n, uint64_t k) {
@@ -180,16 +178,15 @@ uint64_t LoopifyClassics::binomial_fuel(uint64_t fuel, uint64_t n, uint64_t k) {
       uint64_t n = _f.n;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         uint64_t fuel_ = fuel - 1;
-        if (((k == UINT64_C(0)) || (k == n))) {
-          _result = UINT64_C(1);
+        if (((k == 0) || (k == n))) {
+          _result = 1;
         } else {
           _stack.emplace_back(_after_binomial_fuel_in_false{n, k, fuel_});
-          _stack.emplace_back(
-              _call{(k - UINT64_C(1) > k ? 0 : k - UINT64_C(1)),
-                    (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1)), fuel_});
+          _stack.emplace_back(_call{std::sub_sat(k, UINT64_C(1)),
+                                    std::sub_sat(n, UINT64_C(1)), fuel_});
         }
       }
     } else if (std::holds_alternative<_after_binomial_fuel_in_false>(_popped)) {
@@ -199,8 +196,7 @@ uint64_t LoopifyClassics::binomial_fuel(uint64_t fuel, uint64_t n, uint64_t k) {
       uint64_t k = _f.k;
       uint64_t fuel_ = _f.fuel_;
       _stack.emplace_back(_after_binomial_fuel_in_false_2{_result});
-      _stack.emplace_back(
-          _call{k, (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1)), fuel_});
+      _stack.emplace_back(_call{k, std::sub_sat(n, UINT64_C(1)), fuel_});
     } else {
       auto _f = std::move(std::get<_after_binomial_fuel_in_false_2>(_popped));
       _stack.pop_back();
@@ -229,18 +225,16 @@ uint64_t LoopifyClassics::gcd_fuel(uint64_t fuel, uint64_t a, uint64_t b) {
   while (true) {
     if (fuel <= 0) {
       return a;
-    } else {
-      uint64_t fuel_ = fuel - 1;
-      if (b == UINT64_C(0)) {
-        return a;
-      } else {
-        uint64_t _next_b = (b ? a % b : a);
-        uint64_t _next_a = b;
-        fuel = fuel_;
-        b = _next_b;
-        a = _next_a;
-      }
     }
+    uint64_t fuel_ = fuel - 1;
+    if (b == 0) {
+      return a;
+    }
+    uint64_t _next_b = (b ? a % b : a);
+    uint64_t _next_a = b;
+    fuel = fuel_;
+    b = _next_b;
+    a = _next_a;
   }
 }
 
@@ -268,7 +262,7 @@ uint64_t LoopifyClassics::power(uint64_t base, uint64_t exp) {
       _stack.pop_back();
       uint64_t exp = _f.exp;
       if (exp <= 0) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         uint64_t exp_ = exp - 1;
         _stack.emplace_back(_after_power_in_S{});
@@ -305,7 +299,7 @@ uint64_t LoopifyClassics::sum_to(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t n_ = n - 1;
         _stack.emplace_back(_after_sum_to_in_S{n});
@@ -343,7 +337,7 @@ uint64_t LoopifyClassics::sum_squares(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t n_ = n - 1;
         _stack.emplace_back(_after_sum_squares_in_S{n});

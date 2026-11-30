@@ -28,7 +28,7 @@ uint64_t AccumClosureEscape::apply_first(
     uint64_t x) {
   if (std::holds_alternative<typename AccumClosureEscape::mylist<
           crane::fn<uint64_t(uint64_t)>>::Mynil>(fns.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, _] = std::get<typename AccumClosureEscape::mylist<
         crane::fn<uint64_t(uint64_t)>>::Mycons>(fns.v());
@@ -42,7 +42,7 @@ uint64_t AccumClosureEscape::apply_all_sum(
     uint64_t x) {
   if (std::holds_alternative<typename AccumClosureEscape::mylist<
           crane::fn<uint64_t(uint64_t)>>::Mynil>(fns.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] = std::get<typename AccumClosureEscape::mylist<
         crane::fn<uint64_t(uint64_t)>>::Mycons>(fns.v());

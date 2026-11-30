@@ -72,7 +72,7 @@ uint64_t MemSafetyProbe::apply_all(
           *_f.fns;
       if (std::holds_alternative<typename MemSafetyProbe::mylist<
               crane::fn<uint64_t(uint64_t)>>::Mynil>(fns.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename MemSafetyProbe::mylist<
             crane::fn<uint64_t(uint64_t)>>::Mycons>(fns.v());

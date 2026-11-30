@@ -29,29 +29,25 @@ uint64_t CallableCrossingMatrix::src_match2(uint64_t n, uint64_t x0_,
                                             uint64_t x1_) {
   if (n <= 0) {
     return add2(x0_, x1_);
-  } else {
-    uint64_t _x = n - 1;
-    return x1_ + x0_;
   }
+  return x1_ + x0_;
 }
 
 uint64_t CallableCrossingMatrix::src_fix2(uint64_t m, uint64_t a, uint64_t b) {
   if (m <= 0) {
     return a + b;
-  } else {
-    uint64_t m_ = m - 1;
-    return src_fix2(m_, a, b);
   }
+  uint64_t m_ = m - 1;
+  return src_fix2(m_, a, b);
 }
 
 uint64_t CallableCrossingMatrix::src_fix3(uint64_t m, uint64_t a, uint64_t b,
                                           uint64_t c) {
   if (m <= 0) {
     return a + b + c;
-  } else {
-    uint64_t m_ = m - 1;
-    return src_fix3(m_, a, b, c);
   }
+  uint64_t m_ = m - 1;
+  return src_fix3(m_, a, b, c);
 }
 
 uint64_t CallableCrossingMatrix::src_mapping2(uint64_t x0_, uint64_t x1_) {

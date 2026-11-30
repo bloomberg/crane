@@ -187,7 +187,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -275,10 +275,9 @@ struct Rank2BoxVariableAtQuantifier {
             List<crane::fn<List<crane::obj>(List<crane::obj>)>>::nil()))
                .template fold_left<uint64_t>(
         [](uint64_t acc, const auto &h) {
-          return acc * UINT64_C(5) +
-                 use([=]<typename X>(const List<X> &x0_) -> List<X> {
-                   return crane_convert<List<X>>(h(x0_));
-                 });
+          return acc * 5 + use([=]<typename X>(const List<X> &x0_) -> List<X> {
+            return crane_convert<List<X>>(h(x0_));
+          });
         },
         UINT64_C(1));
   }();

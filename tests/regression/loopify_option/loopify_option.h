@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
@@ -154,9 +155,8 @@ struct LoopifyOption {
         const auto &[a0, a1] = std::get<typename list<T1>::Cons>(_loop_l->v());
         if (p(a0)) {
           return std::make_optional<T1>(a0);
-        } else {
-          _loop_l = crane_raw(a1);
         }
+        _loop_l = crane_raw(a1);
       }
     }
   }
@@ -192,12 +192,11 @@ struct LoopifyOption {
         return std::optional<T1>();
       } else {
         const auto &[a0, a1] = std::get<typename list<T1>::Cons>(_loop_l->v());
-        if (n == UINT64_C(0)) {
+        if (n == 0) {
           return std::make_optional<T1>(a0);
-        } else {
-          _loop_l = crane_raw(a1);
-          n = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
         }
+        _loop_l = crane_raw(a1);
+        n = std::sub_sat(n, UINT64_C(1));
       }
     }
   }
@@ -256,10 +255,9 @@ struct LoopifyOption {
         const auto &[a0, a1] = std::get<typename list<T1>::Cons>(_loop_l->v());
         if (p(a0)) {
           return std::make_optional<uint64_t>(i);
-        } else {
-          i = (i + 1);
-          _loop_l = crane_raw(a1);
         }
+        i = (i + 1);
+        _loop_l = crane_raw(a1);
       }
     }
   }

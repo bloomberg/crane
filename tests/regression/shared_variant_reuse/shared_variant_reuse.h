@@ -227,7 +227,7 @@ struct SharedVariantReuse {
           const lst *_self = _f._self;
           auto &&_sv = *_self;
           if (crane::holds_alternative<typename lst::Nil>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1] = crane::get<typename lst::Cons>(_sv.v());
             _stack.emplace_back(_after_total_in_Cons{a0});

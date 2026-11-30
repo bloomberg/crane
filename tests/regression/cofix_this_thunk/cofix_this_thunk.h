@@ -205,10 +205,9 @@ public:
   List<A> take(uint64_t n) const {
     if (n <= 0) {
       return List<A>::nil();
-    } else {
-      uint64_t m = n - 1;
-      return List<A>::cons(this->shead(), this->stail().take(m));
     }
+    uint64_t m = n - 1;
+    return List<A>::cons(this->shead(), this->stail().take(m));
   }
 
   static Sseq<uint64_t> nats_from(uint64_t n) {
@@ -221,7 +220,7 @@ public:
   /// Sum of a list
   static uint64_t sum(const List<uint64_t> &l) {
     if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
       return a0 + sum(*a1);

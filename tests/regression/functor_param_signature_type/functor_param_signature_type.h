@@ -84,9 +84,8 @@ struct FunctorParamSignatureType {
       if (D::Defs::t_eq_dec(crane::any_cast<typename D::Defs::TA::t>(x),
                             std::move(a))) {
         return true;
-      } else {
-        return false;
       }
+      return false;
     }
   };
 };

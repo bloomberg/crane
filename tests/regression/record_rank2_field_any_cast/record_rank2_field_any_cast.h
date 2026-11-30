@@ -130,15 +130,15 @@ struct RecordRank2FieldAnyCast {
         const uint64_t &n = *_cs;
         return n;
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     }() + [&]() -> uint64_t {
       auto _cs1 = h(List<List<uint64_t>>::nil());
       if (_cs1.has_value()) {
         const List<uint64_t> &_x = *_cs1;
-        return UINT64_C(100);
+        return 100;
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     }();
   }

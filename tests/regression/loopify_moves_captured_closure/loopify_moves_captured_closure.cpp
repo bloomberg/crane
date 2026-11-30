@@ -33,7 +33,7 @@ LoopifyMovesCapturedClosure::sumw(uint64_t w,
       const LoopifyMovesCapturedClosure::tree &t = *_f.t0;
       if (std::holds_alternative<
               typename LoopifyMovesCapturedClosure::tree::Leaf>(t.v())) {
-        _lc1_result = UINT64_C(0);
+        _lc1_result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename LoopifyMovesCapturedClosure::tree::Node>(t.v());
@@ -82,7 +82,7 @@ uint64_t LoopifyMovesCapturedClosure::sumw_list(uint64_t w,
       _lc1_stack.pop_back();
       const List<uint64_t> &l = *_f.l0;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _lc1_result = UINT64_C(0);
+        _lc1_result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         _lc1_stack.emplace_back(_after_go_in_Cons{a0});
@@ -101,7 +101,7 @@ uint64_t LoopifyMovesCapturedClosure::sumw_list(uint64_t w,
 uint64_t LoopifyMovesCapturedClosure::sumw_acc(uint64_t w,
                                                const List<uint64_t> &l) {
   crane::fn<uint64_t(uint64_t)> weigh = [=](uint64_t x) { return x * w; };
-  uint64_t _lc1_acc = UINT64_C(0);
+  uint64_t _lc1_acc = 0;
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
   uint64_t _lc1_loop_acc = _lc1_acc;

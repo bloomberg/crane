@@ -118,7 +118,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -209,7 +209,7 @@ struct ValueSectionParamBeforeInstance {
                   UINT64_C(2),
                   List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))));
   static inline const uint64_t m2_nat = measure2<SizeNat, uint64_t>(
-      [](uint64_t n) { return n * UINT64_C(3); },
+      [](uint64_t n) { return n * 3; },
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
       UINT64_C(2),
       UINT64_C(5));

@@ -19,7 +19,7 @@ struct TcMethodArityMismatch {
   struct MkNat {
     constexpr static uint64_t mkf(uint64_t a, uint64_t a0) {
       return [&]() {
-        uint64_t b = a + UINT64_C(1);
+        uint64_t b = a + 1;
         return [=](uint64_t k) { return k + b; };
       }()(a0);
     }

@@ -35,7 +35,7 @@ uint64_t IdFnResultUnboxed::head_or_7(uint64_t n) {
               }));
   auto &&_sv = id_1(n);
   if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv.v())) {
-    return UINT64_C(7);
+    return 7;
   } else {
     const auto &[a0, _] = std::get<typename List<uint64_t>::Cons>(_sv.v());
     return a0;

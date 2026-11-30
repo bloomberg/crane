@@ -38,7 +38,7 @@ uint64_t LentAliasByReference::bag_sum(const List<uint64_t> &b) {
       _stack.pop_back();
       const List<uint64_t> &b = *_f.b;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(b.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(b.v());
         _stack.emplace_back(_after_bag_sum_in_Cons{a0});
@@ -81,11 +81,11 @@ uint64_t LentAliasByReference::dot(const List<uint64_t> &a,
       const List<uint64_t> &b = *_f.b;
       const List<uint64_t> &a = *_f.a;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(a.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(a.v());
         if (std::holds_alternative<typename List<uint64_t>::Nil>(b.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a00, a10] =
               std::get<typename List<uint64_t>::Cons>(b.v());

@@ -86,11 +86,11 @@ template <typename _tcI0, typename _tcI1, typename T1>
 Ordering compare(const T1 &x, const T1 &y) {
   if (_tcI0::lt(x, y)) {
     return Ordering::LT;
-  } else if (_tcI1::eqb(x, y)) {
-    return Ordering::EQ;
-  } else {
-    return Ordering::GT;
   }
+  if (_tcI1::eqb(x, y)) {
+    return Ordering::EQ;
+  }
+  return Ordering::GT;
 }
 
 template <typename _tcI0, typename T1>
@@ -104,9 +104,8 @@ template <typename _tcI0, typename _tcI1, typename T1>
 std::string show_if_equal(const T1 &x, const T1 &y) {
   if (_tcI1::eqb(x, y)) {
     return _tcI0::show(x);
-  } else {
-    return "not equal";
   }
+  return "not equal";
 }
 
 template <typename _tcI0, typename _tcI1, typename _tcI2, typename T1>
@@ -116,15 +115,15 @@ std::string show_comparison(const T1 &x, const T1 &y) {
     return ((_tcI0::show(x) + std::string(" < ")).substr(0, 16777211) +
             _tcI0::show(y))
                .substr(0, 16777211);
-  } else if (_tcI2::eqb(x, y)) {
+  }
+  if (_tcI2::eqb(x, y)) {
     return ((_tcI0::show(x) + std::string(" = ")).substr(0, 16777211) +
             _tcI0::show(y))
                .substr(0, 16777211);
-  } else {
-    return ((_tcI0::show(x) + std::string(" > ")).substr(0, 16777211) +
-            _tcI0::show(y))
-               .substr(0, 16777211);
   }
+  return ((_tcI0::show(x) + std::string(" > ")).substr(0, 16777211) +
+          _tcI0::show(y))
+             .substr(0, 16777211);
 }
 
 const bool test_eq_true = is_equal<NatEq, uint64_t>(UINT64_C(42), UINT64_C(42));

@@ -138,7 +138,7 @@ struct IdBranchBoxUnrecovered {
 
   template <typename T1> static uint64_t psize(const ptree<T1> &t) {
     if (std::holds_alternative<typename ptree<T1>::PLeaf>(t.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, _, a2] = std::get<typename ptree<T1>::PNode>(t.v());
       return ((psize<T1>(*a0) + psize<T1>(*a2)) + 1);
@@ -151,7 +151,7 @@ struct IdBranchBoxUnrecovered {
     static const auto id_1 = crane::immortal(
         Datatypes::template id<crane::fn<ptree<uint64_t>(uint64_t)>>(
             [](uint64_t) { return ptree<uint64_t>::pleaf(); }));
-    uint64_t m = UINT64_C(8);
+    uint64_t m = 8;
     return id_1(m);
   }());
 };

@@ -29,7 +29,7 @@ uint64_t LoopifyPairOptionChild::sum(const LoopifyPairOptionChild::tree &t) {
       const LoopifyPairOptionChild::tree &t = _f.t;
       if (std::holds_alternative<typename LoopifyPairOptionChild::tree::Leaf>(
               t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyPairOptionChild::tree::Node>(t.v());
@@ -54,7 +54,7 @@ uint64_t LoopifyPairOptionChild::sum(const LoopifyPairOptionChild::tree &t) {
         _stack.emplace_back(_after_sum_in_Some{x, _tmp2});
         _stack.emplace_back(_call{u});
       } else {
-        _tmp1 = UINT64_C(0);
+        _tmp1 = 0;
         {
           _result = _tmp2 + x + _tmp1;
         }

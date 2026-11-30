@@ -18,14 +18,13 @@ LazyThrowTwice::stream LazyThrowTwice::upto(uint64_t n,
                                             const List<uint64_t> &l) {
   if (n <= 0) {
     return after(l);
-  } else {
-    uint64_t m = n - 1;
-    return stream::lazy_(
-        [=,
-         l = l]() mutable -> typename LazyThrowTwice::stream::SCons {
-          return {l.length(), upto(m, List<uint64_t>::cons(n, l))};
-        });
   }
+  uint64_t m = n - 1;
+  return stream::lazy_(
+      [=,
+       l = l]() mutable -> typename LazyThrowTwice::stream::SCons {
+        return {l.length(), upto(m, List<uint64_t>::cons(n, l))};
+      });
 }
 
 uint64_t LazyThrowTwice::hd(const LazyThrowTwice::stream &s) {

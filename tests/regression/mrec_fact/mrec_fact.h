@@ -449,27 +449,21 @@ struct MrecFact {
           ItreeF<Sum1<call, crane::obj, crane::obj>, T1,
                  Itree<Sum1<call, crane::obj, crane::obj>, T1>>::retf(
               UINT64_C(1)));
-    } else {
-      uint64_t m = n0 - 1;
-      return ITree::template bind<Sum1<call, crane::obj, crane::obj>, uint64_t,
-                                  uint64_t>(ITree::template trigger<
-          Sum1<call, crane::obj, crane::obj>, uint64_t>(
-          Subevent::template subevent<
-              crane::obj, Sum1<call, crane::obj, crane::obj>, uint64_t>(
-              resum_id,
-              Sum1<crane::obj, crane::obj, crane::obj>::inl1(call::fact(m)))),
-                                            [=](uint64_t r) {
-                                              return Itree<Sum1<
-                                                  call, crane::obj, crane::obj>,
-                                                           T1>::go(ItreeF<
-                                                  Sum1<call, crane::obj,
-                                                       crane::obj>,
-                                                  T1,
-                                                  Itree<Sum1<call, crane::obj,
-                                                             crane::obj>,
-                                                        T1>>::retf(n0 * r));
-                                            });
     }
+    uint64_t m = n0 - 1;
+    return ITree::template bind<Sum1<call, crane::obj, crane::obj>, uint64_t,
+                                uint64_t>(
+        ITree::template trigger<Sum1<call, crane::obj, crane::obj>, uint64_t>(
+            Subevent::template subevent<
+                crane::obj, Sum1<call, crane::obj, crane::obj>, uint64_t>(
+                resum_id,
+                Sum1<crane::obj, crane::obj, crane::obj>::inl1(call::fact(m)))),
+        [=](uint64_t r) {
+          return Itree<Sum1<call, crane::obj, crane::obj>, T1>::go(
+              ItreeF<Sum1<call, crane::obj, crane::obj>, T1,
+                     Itree<Sum1<call, crane::obj, crane::obj>, T1>>::retf(n0 *
+                                                                          r));
+        });
   }
 
   static Itree<crane::obj, uint64_t> fact(uint64_t n);

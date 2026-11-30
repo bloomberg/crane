@@ -41,10 +41,9 @@ struct SharedArrayVec {
       crane::shared_array<T1> t = v.drop(1);
       if (n <= 0) {
         return h;
-      } else {
-        uint64_t m = n - 1;
-        return vec_nth<T1>(std::move(t), m, std::move(d));
       }
+      uint64_t m = n - 1;
+      return vec_nth<T1>(std::move(t), m, std::move(d));
     }
   }
 

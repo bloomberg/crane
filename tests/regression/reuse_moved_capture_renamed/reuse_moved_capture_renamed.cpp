@@ -69,7 +69,7 @@ uint64_t ReuseMovedCaptureRenamed::apply_all(
           *_f.fs;
       if (std::holds_alternative<typename ReuseMovedCaptureRenamed::mylist<
               crane::fn<uint64_t(uint64_t)>>::Mynil>(fs.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename ReuseMovedCaptureRenamed::mylist<

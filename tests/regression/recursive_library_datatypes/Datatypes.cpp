@@ -4,21 +4,18 @@ namespace Datatypes {
 bool implb(bool b1, bool b2) {
   if (b1) {
     return b2;
-  } else {
-    return true;
   }
+  return true;
 }
 
 bool xorb(bool b1, bool b2) {
   if (b1) {
     if (b2) {
       return false;
-    } else {
-      return true;
     }
-  } else {
-    return b2;
+    return true;
   }
+  return b2;
 }
 
 Comparison CompOpp(Comparison r) {

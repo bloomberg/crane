@@ -1,6 +1,6 @@
 #include "unit_void_edge2.h"
 
-uint64_t UnitVoidEdge2::take_unit() { return UINT64_C(42); }
+uint64_t UnitVoidEdge2::take_unit() { return 42; }
 
 void UnitVoidEdge2::opaque_unit(uint64_t) {}
 
@@ -22,9 +22,8 @@ uint64_t UnitVoidEdge2::let_use_in_if(uint64_t n, bool flag) {
   opaque_unit(n);
   if (flag) {
     return take_unit();
-  } else {
-    return UINT64_C(0);
   }
+  return 0;
 }
 
 void UnitVoidEdge2::mono_bind_return() { std::cout << std::string("hello"); }
@@ -38,30 +37,27 @@ void UnitVoidEdge2::mono_chain() {
 
 uint64_t UnitVoidEdge2::mono_bind_match() {
   std::cout << std::string("test");
-  return UINT64_C(42);
+  return 42;
 }
 
 uint64_t UnitVoidEdge2::mono_bind_opaque() {
   std::cout << std::string("setup");
-  return UINT64_C(99);
+  return 99;
 }
 
 void UnitVoidEdge2::count_down_unit(uint64_t n) {
   if (n <= 0) {
     return;
-  } else {
-    uint64_t n_ = n - 1;
-    count_down_unit(n_);
-    return;
   }
+  uint64_t n_ = n - 1;
+  count_down_unit(n_);
 }
 
 std::optional<std::monostate> UnitVoidEdge2::make_some_unit(bool b) {
   if (b) {
     return std::make_optional<std::monostate>(std::monostate{});
-  } else {
-    return std::optional<std::monostate>();
   }
+  return std::optional<std::monostate>();
 }
 
 uint64_t UnitVoidEdge2::use_option_unit(std::optional<std::monostate> o) {
@@ -69,7 +65,7 @@ uint64_t UnitVoidEdge2::use_option_unit(std::optional<std::monostate> o) {
     const std::monostate &u = *o;
     return take_unit();
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 

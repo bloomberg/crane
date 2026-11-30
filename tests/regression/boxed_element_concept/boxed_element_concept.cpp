@@ -15,7 +15,7 @@ uint64_t BoxedElementConcept::size(const BoxedElementConcept::rose &r) {
            const crane::list<crane::box<BoxedElementConcept::rose>> &l)
             -> uint64_t {
           if (l.empty()) {
-            return UINT64_C(0);
+            return 0;
           } else {
             const BoxedElementConcept::rose &k = l.front();
             crane::list<crane::box<BoxedElementConcept::rose>> t = l.tail();

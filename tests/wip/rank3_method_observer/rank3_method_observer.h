@@ -332,8 +332,8 @@ struct Rank3MethodObserver {
       requires std::is_invocable_r_v<uint64_t, F0 &, const A &>
     uint64_t ob_two(F0 &&f) const {
       const auto &[a0, a1] = *this;
-      auto _once1 = f(a0) * UINT64_C(5) + f(a1);
-      return (UINT64_C(10007) ? _once1 % UINT64_C(10007) : _once1);
+      auto _once1 = f(a0) * 5 + f(a1);
+      return _once1 % UINT64_C(10007);
     }
 
     template <typename T1, typename F0> T1 two_rec(F0 &&f) const {
@@ -355,8 +355,8 @@ struct Rank3MethodObserver {
                           const List<T1> &l) {
     return l.template fold_left<uint64_t>(
         [=, f = std::move(f)](uint64_t a, const T1 &x) {
-          auto _once1 = a * UINT64_C(3) + f(x) + UINT64_C(1);
-          return (UINT64_C(10007) ? _once1 % UINT64_C(10007) : _once1);
+          auto _once1 = a * 3 + f(x) + 1;
+          return _once1 % UINT64_C(10007);
         },
         UINT64_C(1));
   }
@@ -395,25 +395,22 @@ struct Rank3MethodObserver {
                                                  List<uint64_t>::nil()))),
                     List<two<List<uint64_t>>>::nil()))
                 .template map<two<List<uint64_t>>>(h)) *
-        UINT64_C(3) +
+        3 +
         h(two<std::pair<uint64_t, bool>>::two0(
             std::make_pair(UINT64_C(7), false),
             std::make_pair(UINT64_C(7), false)))
             .ob_two(
             [](std::pair<uint64_t,
                          bool> p) { return p.first + b2n(p.second); });
-    return (UINT64_C(10007) ? _once1 % UINT64_C(10007) : _once1);
+    return _once1 % UINT64_C(10007);
   }
 
   template <typename F0> static uint64_t rank3_8(F0 &&k) {
-    auto _once1 =
-        k([](const two<crane::obj> &_x) { return _x.nt3(); }) * UINT64_C(7) +
-        k([](const auto &_x) { return _x.nt2(); });
-    return (UINT64_C(10007) ? _once1 % UINT64_C(10007) : _once1);
+    auto _once1 = k([](const two<crane::obj> &_x) { return _x.nt3(); }) * 7 +
+                  k([](const auto &_x) { return _x.nt2(); });
+    return _once1 % UINT64_C(10007);
   }
 
-  static inline const uint64_t t_2 = (
-      UINT64_C(10007) ? rank3_8([](auto &&_ec0) { return use_two_two(_ec0); }) %
-                        UINT64_C(10007)
-                      : rank3_8([](auto &&_ec0) { return use_two_two(_ec0); }));
+  static inline const uint64_t t_2 =
+      rank3_8([](auto &&_ec0) { return use_two_two(_ec0); }) % 10007;
 };

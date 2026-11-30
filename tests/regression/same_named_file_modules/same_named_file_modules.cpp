@@ -690,10 +690,9 @@ uint64_t Coq_Pos::to_nat(const Positive &x) {
 Positive Coq_Pos::of_succ_nat(uint64_t n) {
   if (n <= 0) {
     return Positive::xh();
-  } else {
-    uint64_t x = n - 1;
-    return succ(of_succ_nat(x));
   }
+  uint64_t x = n - 1;
+  return succ(of_succ_nat(x));
 }
 
 Positive Coq_Pos::pred(const Positive &x) {
@@ -735,7 +734,7 @@ uint64_t Coq_Pos::size_nat(const Positive &p) {
     const auto &[a0] = std::get<typename Positive::XO>(p.v());
     return (size_nat(*a0) + 1);
   } else {
-    return UINT64_C(1);
+    return 1;
   }
 }
 
@@ -787,44 +786,43 @@ bool Coq_Pos::ltb(const Positive &x, const Positive &y) {
 Positive Coq_Pos::gcdn(uint64_t n, const Positive &a, const Positive &b) {
   if (n <= 0) {
     return Positive::xh();
-  } else {
-    uint64_t n0 = n - 1;
-    if (std::holds_alternative<typename Positive::XI>(a.v())) {
-      const auto &[a0] = std::get<typename Positive::XI>(a.v());
-      if (std::holds_alternative<typename Positive::XI>(b.v())) {
-        const auto &[a00] = std::get<typename Positive::XI>(b.v());
-        switch (compare(*a0, *a00)) {
-        case Comparison::EQ: {
-          return a;
-        }
-        case Comparison::LT: {
-          return gcdn(n0, sub(*a00, *a0), a);
-        }
-        case Comparison::GT: {
-          return gcdn(n0, sub(*a0, *a00), b);
-        }
-        default:
-          std::unreachable();
-        }
-      } else if (std::holds_alternative<typename Positive::XO>(b.v())) {
-        const auto &[a00] = std::get<typename Positive::XO>(b.v());
-        return gcdn(n0, a, *a00);
-      } else {
-        return Positive::xh();
+  }
+  uint64_t n0 = n - 1;
+  if (std::holds_alternative<typename Positive::XI>(a.v())) {
+    const auto &[a0] = std::get<typename Positive::XI>(a.v());
+    if (std::holds_alternative<typename Positive::XI>(b.v())) {
+      const auto &[a00] = std::get<typename Positive::XI>(b.v());
+      switch (compare(*a0, *a00)) {
+      case Comparison::EQ: {
+        return a;
       }
-    } else if (std::holds_alternative<typename Positive::XO>(a.v())) {
-      const auto &[a1] = std::get<typename Positive::XO>(a.v());
-      if (std::holds_alternative<typename Positive::XI>(b.v())) {
-        return gcdn(n0, *a1, b);
-      } else if (std::holds_alternative<typename Positive::XO>(b.v())) {
-        const auto &[a00] = std::get<typename Positive::XO>(b.v());
-        return Positive::xo(gcdn(n0, *a1, *a00));
-      } else {
-        return Positive::xh();
+      case Comparison::LT: {
+        return gcdn(n0, sub(*a00, *a0), a);
       }
+      case Comparison::GT: {
+        return gcdn(n0, sub(*a0, *a00), b);
+      }
+      default:
+        std::unreachable();
+      }
+    } else if (std::holds_alternative<typename Positive::XO>(b.v())) {
+      const auto &[a00] = std::get<typename Positive::XO>(b.v());
+      return gcdn(n0, a, *a00);
     } else {
       return Positive::xh();
     }
+  } else if (std::holds_alternative<typename Positive::XO>(a.v())) {
+    const auto &[a1] = std::get<typename Positive::XO>(a.v());
+    if (std::holds_alternative<typename Positive::XI>(b.v())) {
+      return gcdn(n0, *a1, b);
+    } else if (std::holds_alternative<typename Positive::XO>(b.v())) {
+      const auto &[a00] = std::get<typename Positive::XO>(b.v());
+      return Positive::xo(gcdn(n0, *a1, *a00));
+    } else {
+      return Positive::xh();
+    }
+  } else {
+    return Positive::xh();
   }
 }
 
@@ -836,66 +834,63 @@ std::pair<Positive, std::pair<Positive, Positive>>
 Coq_Pos::ggcdn(uint64_t n, const Positive &a, const Positive &b) {
   if (n <= 0) {
     return std::make_pair(Positive::xh(), std::make_pair(a, b));
-  } else {
-    uint64_t n0 = n - 1;
-    if (std::holds_alternative<typename Positive::XI>(a.v())) {
-      const auto &[a0] = std::get<typename Positive::XI>(a.v());
-      if (std::holds_alternative<typename Positive::XI>(b.v())) {
-        const auto &[a00] = std::get<typename Positive::XI>(b.v());
-        switch (compare(*a0, *a00)) {
-        case Comparison::EQ: {
-          return std::make_pair(a,
-                                std::make_pair(Positive::xh(), Positive::xh()));
-        }
-        case Comparison::LT: {
-          auto [g, p] = ggcdn(n0, sub(*a00, *a0), a);
-          auto [ba, aa] = std::move(p);
-          return std::make_pair(
-              std::move(g),
-              std::make_pair(aa, add(aa, Positive::xo(std::move(ba)))));
-          break;
-        }
-        case Comparison::GT: {
-          auto [g, p] = ggcdn(n0, sub(*a0, *a00), b);
-          auto [ab, bb] = std::move(p);
-          return std::make_pair(
-              std::move(g),
-              std::make_pair(add(bb, Positive::xo(std::move(ab))), bb));
-          break;
-        }
-        default:
-          std::unreachable();
-        }
-      } else if (std::holds_alternative<typename Positive::XO>(b.v())) {
-        const auto &[a00] = std::get<typename Positive::XO>(b.v());
-        auto [g, p] = ggcdn(n0, a, *a00);
-        auto [aa, bb] = std::move(p);
+  }
+  uint64_t n0 = n - 1;
+  if (std::holds_alternative<typename Positive::XI>(a.v())) {
+    const auto &[a0] = std::get<typename Positive::XI>(a.v());
+    if (std::holds_alternative<typename Positive::XI>(b.v())) {
+      const auto &[a00] = std::get<typename Positive::XI>(b.v());
+      switch (compare(*a0, *a00)) {
+      case Comparison::EQ: {
+        return std::make_pair(a,
+                              std::make_pair(Positive::xh(), Positive::xh()));
+      }
+      case Comparison::LT: {
+        auto [g, p] = ggcdn(n0, sub(*a00, *a0), a);
+        auto [ba, aa] = std::move(p);
         return std::make_pair(
             std::move(g),
-            std::make_pair(std::move(aa), Positive::xo(std::move(bb))));
-      } else {
-        return std::make_pair(Positive::xh(),
-                              std::make_pair(a, Positive::xh()));
+            std::make_pair(aa, add(aa, Positive::xo(std::move(ba)))));
+        break;
       }
-    } else if (std::holds_alternative<typename Positive::XO>(a.v())) {
-      const auto &[a1] = std::get<typename Positive::XO>(a.v());
-      if (std::holds_alternative<typename Positive::XI>(b.v())) {
-        auto [g, p] = ggcdn(n0, *a1, b);
-        auto [aa, bb] = std::move(p);
+      case Comparison::GT: {
+        auto [g, p] = ggcdn(n0, sub(*a0, *a00), b);
+        auto [ab, bb] = std::move(p);
         return std::make_pair(
             std::move(g),
-            std::make_pair(Positive::xo(std::move(aa)), std::move(bb)));
-      } else if (std::holds_alternative<typename Positive::XO>(b.v())) {
-        const auto &[a00] = std::get<typename Positive::XO>(b.v());
-        auto [g, p] = ggcdn(n0, *a1, *a00);
-        return std::make_pair(Positive::xo(std::move(g)), std::move(p));
-      } else {
-        return std::make_pair(Positive::xh(),
-                              std::make_pair(a, Positive::xh()));
+            std::make_pair(add(bb, Positive::xo(std::move(ab))), bb));
+        break;
       }
+      default:
+        std::unreachable();
+      }
+    } else if (std::holds_alternative<typename Positive::XO>(b.v())) {
+      const auto &[a00] = std::get<typename Positive::XO>(b.v());
+      auto [g, p] = ggcdn(n0, a, *a00);
+      auto [aa, bb] = std::move(p);
+      return std::make_pair(
+          std::move(g),
+          std::make_pair(std::move(aa), Positive::xo(std::move(bb))));
     } else {
-      return std::make_pair(Positive::xh(), std::make_pair(Positive::xh(), b));
+      return std::make_pair(Positive::xh(), std::make_pair(a, Positive::xh()));
     }
+  } else if (std::holds_alternative<typename Positive::XO>(a.v())) {
+    const auto &[a1] = std::get<typename Positive::XO>(a.v());
+    if (std::holds_alternative<typename Positive::XI>(b.v())) {
+      auto [g, p] = ggcdn(n0, *a1, b);
+      auto [aa, bb] = std::move(p);
+      return std::make_pair(
+          std::move(g),
+          std::make_pair(Positive::xo(std::move(aa)), std::move(bb)));
+    } else if (std::holds_alternative<typename Positive::XO>(b.v())) {
+      const auto &[a00] = std::get<typename Positive::XO>(b.v());
+      auto [g, p] = ggcdn(n0, *a1, *a00);
+      return std::make_pair(Positive::xo(std::move(g)), std::move(p));
+    } else {
+      return std::make_pair(Positive::xh(), std::make_pair(a, Positive::xh()));
+    }
+  } else {
+    return std::make_pair(Positive::xh(), std::make_pair(Positive::xh(), b));
   }
 }
 
@@ -907,19 +902,17 @@ Coq_Pos::ggcd(const Positive &a, const Positive &b) {
 Positive Coq_Pos::shiftl_nat(Positive p, uint64_t n) {
   if (n <= 0) {
     return p;
-  } else {
-    uint64_t n0 = n - 1;
-    return Positive::xo(shiftl_nat(std::move(p), n0));
   }
+  uint64_t n0 = n - 1;
+  return Positive::xo(shiftl_nat(std::move(p), n0));
 }
 
 Positive Coq_Pos::shiftr_nat(Positive p, uint64_t n) {
   if (n <= 0) {
     return p;
-  } else {
-    uint64_t n0 = n - 1;
-    return div2(shiftr_nat(std::move(p), n0));
   }
+  uint64_t n0 = n - 1;
+  return div2(shiftr_nat(std::move(p), n0));
 }
 
 Positive Coq_Pos::shiftl(Positive p, const N &n) {
@@ -963,10 +956,8 @@ bool Coq_Pos::testbit_nat(const Positive &p, uint64_t n) {
   } else {
     if (n <= 0) {
       return true;
-    } else {
-      uint64_t _x = n - 1;
-      return false;
     }
+    return false;
   }
 }
 
@@ -999,15 +990,12 @@ bool Coq_Pos::testbit(const Positive &p, const N &n) {
 Positive Coq_Pos::of_nat(uint64_t n) {
   if (n <= 0) {
     return Positive::xh();
-  } else {
-    uint64_t x = n - 1;
-    if (x <= 0) {
-      return Positive::xh();
-    } else {
-      uint64_t _x = x - 1;
-      return succ(of_nat(x));
-    }
   }
+  uint64_t x = n - 1;
+  if (x <= 0) {
+    return Positive::xh();
+  }
+  return succ(of_nat(x));
 }
 
 Positive Coq_Pos::of_uint_acc(const Uint &d, Positive acc) {
@@ -1404,9 +1392,8 @@ bool Coq_Pos::eq_dec(const Positive &p, const Positive &x0) {
       const auto &[a00] = std::get<typename Positive::XI>(x0.v());
       if (eq_dec(*a0, *a00)) {
         return true;
-      } else {
-        return false;
       }
+      return false;
     } else {
       return false;
     }
@@ -1416,9 +1403,8 @@ bool Coq_Pos::eq_dec(const Positive &p, const Positive &x0) {
       const auto &[a00] = std::get<typename Positive::XO>(x0.v());
       if (eq_dec(*a0, *a00)) {
         return true;
-      } else {
-        return false;
       }
+      return false;
     } else {
       return false;
     }
@@ -1478,9 +1464,8 @@ bool Coq_Pos::Private_Dec::max_dec(Positive n, Positive m0) {
       [](Positive, Positive, bool h0) -> bool {
         if (h0) {
           return true;
-        } else {
-          return false;
         }
+        return false;
       },
       true,
       false);
@@ -1493,9 +1478,8 @@ bool Coq_Pos::Private_Dec::min_dec(Positive n, Positive m0) {
       [](Positive, Positive, bool h0) -> bool {
         if (h0) {
           return true;
-        } else {
-          return false;
         }
+        return false;
       },
       true,
       false);
@@ -1549,7 +1533,6 @@ CompareSpecT Datatypes::CompareSpec2Type(Comparison c) {
 Reflect Bool::iff_reflect(bool b) {
   if (b) {
     return Reflect::REFLECTT;
-  } else {
-    return Reflect::REFLECTF;
   }
+  return Reflect::REFLECTF;
 }

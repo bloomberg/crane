@@ -117,10 +117,9 @@ struct Typeclasses {
   struct numBool {
     constexpr static uint64_t to_nat(bool b) {
       if (b) {
-        return UINT64_C(1);
-      } else {
-        return UINT64_C(0);
+        return 1;
       }
+      return 0;
     }
   };
 
@@ -134,7 +133,7 @@ struct Typeclasses {
         const T1 &x = *o;
         return (_tcI0::to_nat(x) + 1);
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     }
   };
@@ -145,7 +144,7 @@ struct Typeclasses {
     static uint64_t to_nat(List<T1> a0) {
       auto sum_impl = [&](auto &_self_sum, const List<T1> &l) -> uint64_t {
         if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-          return UINT64_C(0);
+          return 0;
         } else {
           const auto &[a1, a2] = std::get<typename List<T1>::Cons>(l.v());
           return _tcI0::to_nat(a1) + _self_sum(_self_sum, *a2);
@@ -184,9 +183,8 @@ struct Typeclasses {
   static std::pair<T1, T1> sort_pair(const T1 &x, const T1 &y) {
     if (_tcI0::leb(x, y)) {
       return std::make_pair(x, y);
-    } else {
-      return std::make_pair(y, x);
     }
+    return std::make_pair(y, x);
   }
 
   template <typename _tcI0, typename _tcI1, typename T1>
@@ -194,9 +192,8 @@ struct Typeclasses {
   static T1 min_of(T1 x, T1 y) {
     if (_tcI0::leb(x, y)) {
       return x;
-    } else {
-      return y;
     }
+    return y;
   }
 
   template <typename _tcI0, typename _tcI1, typename T1>
@@ -204,9 +201,8 @@ struct Typeclasses {
   static T1 max_of(T1 x, T1 y) {
     if (_tcI0::leb(x, y)) {
       return y;
-    } else {
-      return x;
     }
+    return x;
   }
 
   template <typename _tcI0, typename _tcI1, typename T1>
@@ -214,9 +210,8 @@ struct Typeclasses {
   static uint64_t describe(const T1 &x, const T1 &y) {
     if (_tcI0::eqb(x, y)) {
       return _tcI1::to_nat(x);
-    } else {
-      return _tcI1::to_nat(x) + _tcI1::to_nat(y);
     }
+    return _tcI1::to_nat(x) + _tcI1::to_nat(y);
   }
 
   static inline const uint64_t test_nat = numNat::to_nat(UINT64_C(42));

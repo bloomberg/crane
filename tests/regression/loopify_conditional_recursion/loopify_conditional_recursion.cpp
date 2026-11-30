@@ -121,7 +121,7 @@ LoopifyConditionalRecursion::nested_cond(uint64_t threshold, uint64_t lo,
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         std::pair<uint64_t, bool> sub;
@@ -202,13 +202,11 @@ LoopifyConditionalRecursion::multi_return(
               const std::pair<uint64_t, uint64_t> &p = *payload;
               const auto &[a, b] = p;
               _result = std::make_pair(
-                  count + UINT64_C(1),
-                  std::make_optional<std::pair<uint64_t, uint64_t>>(
-                      std::make_pair(a + a0, b)));
+                  count + 1, std::make_optional<std::pair<uint64_t, uint64_t>>(
+                                 std::make_pair(a + a0, b)));
             } else {
               _result = std::make_pair(
-                  count + UINT64_C(1),
-                  std::optional<std::pair<uint64_t, uint64_t>>());
+                  count + 1, std::optional<std::pair<uint64_t, uint64_t>>());
             }
           }
         } else {
@@ -227,13 +225,12 @@ LoopifyConditionalRecursion::multi_return(
       if (payload.has_value()) {
         const std::pair<uint64_t, uint64_t> &p = *payload;
         const auto &[a, b] = p;
-        _result =
-            std::make_pair(count + UINT64_C(1),
-                           std::make_optional<std::pair<uint64_t, uint64_t>>(
-                               std::make_pair(a + a0, b)));
+        _result = std::make_pair(
+            count + 1, std::make_optional<std::pair<uint64_t, uint64_t>>(
+                           std::make_pair(a + a0, b)));
       } else {
         _result =
-            std::make_pair(count + UINT64_C(1),
+            std::make_pair(count + 1,
                            std::optional<std::pair<uint64_t, uint64_t>>());
       }
     }
@@ -270,7 +267,7 @@ LoopifyConditionalRecursion::accum_with_cache(uint64_t key,
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         std::optional<uint64_t> cached;
         if (a0 == key) {
-          cached = std::make_optional<uint64_t>(a0 * UINT64_C(2));
+          cached = std::make_optional<uint64_t>(a0 * 2);
         } else {
           cached = std::optional<uint64_t>();
         }

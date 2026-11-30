@@ -83,7 +83,7 @@ LoopifyRecursorInstantiated::size(const LoopifyRecursorInstantiated::expr &e) {
         _stack.emplace_back(_after_size_in_FstE{});
         _stack.emplace_back(_call{crane_raw(a)});
       } else {
-        _result = UINT64_C(1);
+        _result = 1;
       }
     } else if (std::holds_alternative<_after_size_in_FstE>(_popped)) {
       auto _f = std::move(std::get<_after_size_in_FstE>(_popped));

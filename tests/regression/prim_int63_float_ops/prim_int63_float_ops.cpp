@@ -1,7 +1,7 @@
 #include "prim_int63_float_ops.h"
 
 int64_t PrimInt63FloatOps::minus(int64_t x) {
-  return static_cast<int64_t>((UINT64_C(0) - static_cast<uint64_t>(x)) &
+  return static_cast<int64_t>((0 - static_cast<uint64_t>(x)) &
                               UINT64_C(9223372036854775807));
 }
 
@@ -114,7 +114,7 @@ bool PrimInt63FloatOps::fcmp_is(Float_comparison c, Float_comparison d) {
 
 uint64_t PrimInt63FloatOps::count_true(const List<bool> &l) {
   if (std::holds_alternative<typename List<bool>::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] = std::get<typename List<bool>::Cons>(l.v());
     return (a0 ? UINT64_C(1) : UINT64_C(0)) + count_true(*a1);

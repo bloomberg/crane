@@ -22,10 +22,9 @@ List<unsigned int> CoinductiveBde::take(unsigned int k,
                                         const CoinductiveBde::stream &s) {
   if (k <= 0) {
     return List<unsigned int>::nil();
-  } else {
-    unsigned int k_ = k - 1;
-    const auto &[d_a0, d_a1] =
-        bsl::get<typename CoinductiveBde::stream::SCons>(s.v());
-    return List<unsigned int>::cons(d_a0, take(k_, d_a1));
   }
+  unsigned int k_ = k - 1;
+  const auto &[d_a0, d_a1] =
+      bsl::get<typename CoinductiveBde::stream::SCons>(s.v());
+  return List<unsigned int>::cons(d_a0, take(k_, d_a1));
 }

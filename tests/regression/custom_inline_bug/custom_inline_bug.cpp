@@ -52,9 +52,8 @@ std::pair<CustomInlineBug::State, uint64_t>
 CustomInlineBug::pair_if(bool b, const CustomInlineBug::State &s) {
   if (b) {
     return std::make_pair(s, s.value);
-  } else {
-    return std::make_pair(s, UINT64_C(0));
   }
+  return std::make_pair(s, UINT64_C(0));
 }
 
 std::optional<std::pair<CustomInlineBug::State, uint64_t>>
@@ -100,9 +99,8 @@ List<std::pair<CustomInlineBug::State, uint64_t>>
 CustomInlineBug::count_pairs(uint64_t n, const CustomInlineBug::State &s) {
   if (n <= 0) {
     return List<std::pair<CustomInlineBug::State, uint64_t>>::nil();
-  } else {
-    uint64_t m = n - 1;
-    return List<std::pair<CustomInlineBug::State, uint64_t>>::cons(
-        std::make_pair(s, s.value), count_pairs(m, s));
   }
+  uint64_t m = n - 1;
+  return List<std::pair<CustomInlineBug::State, uint64_t>>::cons(
+      std::make_pair(s, s.value), count_pairs(m, s));
 }

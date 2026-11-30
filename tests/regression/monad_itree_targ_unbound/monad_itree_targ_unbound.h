@@ -13,7 +13,6 @@
 #include <utility>
 #include <variant>
 
-struct Empty_set;
 struct Nat;
 struct FailE;
 enum class Ev;
@@ -32,10 +31,6 @@ concept Monad = requires {
 template <typename I>
 concept Params = requires {
   { I::width() } -> std::convertible_to<Nat>;
-};
-
-struct Empty_set {
-  Empty_set() = delete;
 };
 
 struct Nat {
@@ -215,9 +210,8 @@ Monads::template stateT<env, crane_carrier_tc_609e8855cd7ad294, T2> handle(Ev) {
                            -> std::shared_ptr<ITree<std::pair<Nat, T2>>> {
                              throw std::logic_error("absurd case");
                            });
-    } else {
-      return itree_ret(std::make_pair(s, crane_convert<T2>(s)));
     }
+    return itree_ret(std::make_pair(s, crane_convert<T2>(s)));
   };
 }
 

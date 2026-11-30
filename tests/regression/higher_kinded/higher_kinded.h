@@ -195,9 +195,7 @@ struct HigherKinded {
   static inline const uint64_t test_tree_sum = tree_sum(test_tree);
   static inline const uint64_t test_tree_size = tree_size<uint64_t>(test_tree);
   static inline const Tree<uint64_t> test_tree_map =
-      tree_map<uint64_t, uint64_t>(
-          [](uint64_t n) { return n * UINT64_C(2); },
-          test_tree);
+      tree_map<uint64_t, uint64_t>([](uint64_t n) { return n * 2; }, test_tree);
   static inline const std::optional<uint64_t> test_hk_option =
       hk_map<std::optional, uint64_t>(
           []<typename A,
@@ -206,7 +204,7 @@ struct HigherKinded {
                       const std::optional<A> &x1_) -> std::optional<B> {
             return map_option<A, B>(x0_, x1_);
           },
-          [](uint64_t n) { return n + UINT64_C(1); },
+          [](uint64_t n) { return n + 1; },
           std::make_optional<uint64_t>(UINT64_C(5)));
   static inline const Tree<uint64_t> test_hk_tree = hk_map<Tree, uint64_t>(
       []<typename A,
@@ -215,6 +213,6 @@ struct HigherKinded {
                   const Tree<A> &x1_) -> Tree<B> {
         return tree_map<A, B>(x0_, x1_);
       },
-      [](uint64_t n) { return n + UINT64_C(10); },
+      [](uint64_t n) { return n + 10; },
       test_tree);
 };

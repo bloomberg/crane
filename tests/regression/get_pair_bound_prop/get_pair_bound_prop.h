@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
@@ -100,16 +101,15 @@ public:
     while (true) {
       if (n <= 0) {
         return *_loop_self;
+      }
+      uint64_t n0 = n - 1;
+      auto &&_sv = *_loop_self;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        return List<A>::nil();
       } else {
-        uint64_t n0 = n - 1;
-        auto &&_sv = *_loop_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          return List<A>::nil();
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _loop_self = crane_raw(a1);
-          n = n0;
-        }
+        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
+        _loop_self = crane_raw(a1);
+        n = n0;
       }
     }
   }
@@ -126,25 +126,24 @@ public:
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
+      }
+      uint64_t n0 = n - 1;
+      auto &&_sv = *_loop_self;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        auto _value = List<A>::nil();
+        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
       } else {
-        uint64_t n0 = n - 1;
-        auto &&_sv = *_loop_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          auto _value = List<A>::nil();
-          (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          auto _cell = typename List<A>::Cons(a0, nullptr);
-          List<A> &_node =
-              (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          _loop_self = crane_raw(a1);
-          n = n0;
-          continue;
-        }
+        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a0, nullptr);
+        List<A> &_node =
+            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
+        _loop_self = crane_raw(a1);
+        n = n0;
+        continue;
       }
     }
     return std::move(*_root);

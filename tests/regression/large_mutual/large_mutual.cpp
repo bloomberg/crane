@@ -12,7 +12,7 @@ uint64_t LargeMutual::expr_size(const LargeMutual::expr &e) {
         std::get<typename LargeMutual::expr::ECond>(e.v());
     return ((bexpr_size(*a0) + expr_size(*a1) + expr_size(*a2)) + 1);
   } else {
-    return UINT64_C(1);
+    return 1;
   }
 }
 
@@ -33,7 +33,7 @@ uint64_t LargeMutual::bexpr_size(const LargeMutual::bexpr &b) {
     const auto &[a0] = std::get<typename LargeMutual::bexpr::BNot>(b.v());
     return (bexpr_size(*a0) + 1);
   } else {
-    return UINT64_C(1);
+    return 1;
   }
 }
 
@@ -51,6 +51,6 @@ uint64_t LargeMutual::stmt_size(const LargeMutual::stmt &s) {
     const auto &[a0, a1] = std::get<typename LargeMutual::stmt::SWhile>(s.v());
     return ((bexpr_size(*a0) + stmt_size(*a1)) + 1);
   } else {
-    return UINT64_C(1);
+    return 1;
   }
 }

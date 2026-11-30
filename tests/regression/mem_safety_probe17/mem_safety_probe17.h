@@ -163,14 +163,13 @@ struct MemSafetyProbe17 {
           const qtree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename qtree::QLeaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2, a3, a4] =
                 std::get<typename qtree::QNode>(_sv.v());
             uint64_t local_weight =
-                a0->qtree_sum() + UINT64_C(2) * a1->qtree_sum() +
-                UINT64_C(3) * a2 + UINT64_C(4) * a3->qtree_sum() +
-                UINT64_C(5) * a4->qtree_sum();
+                a0->qtree_sum() + UINT64_C(2) * a1->qtree_sum() + 3 * a2 +
+                UINT64_C(4) * a3->qtree_sum() + UINT64_C(5) * a4->qtree_sum();
             _stack.emplace_back(_after_weighted_sum_in_QNode{
                 crane_raw(a1), crane_raw(a3), crane_raw(a4), local_weight});
             _stack.emplace_back(_call{crane_raw(a0)});
@@ -500,7 +499,7 @@ struct MemSafetyProbe17 {
           const qtree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename qtree::QLeaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, _, a3, a4] =
                 std::get<typename qtree::QNode>(_sv.v());
@@ -589,7 +588,7 @@ struct MemSafetyProbe17 {
           const qtree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename qtree::QLeaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, _, a3, a4] =
                 std::get<typename qtree::QNode>(_sv.v());
@@ -701,7 +700,7 @@ struct MemSafetyProbe17 {
           const qtree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename qtree::QLeaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2, a3, a4] =
                 std::get<typename qtree::QNode>(_sv.v());

@@ -9,9 +9,8 @@ std::string EffectBindAction::conditional_read(bool use_stdin) {
         std::getline(std::cin, _r);
         return _r;
       }();
-    } else {
-      return "default";
     }
+    return "default";
   }();
 }
 
@@ -66,9 +65,8 @@ std::string EffectBindAction::echo_if(bool flag) {
     if (flag) {
       std::cout << line << '\n';
       return;
-    } else {
-      return;
     }
+    return;
   }();
   return line;
 }
@@ -83,9 +81,8 @@ std::string EffectBindAction::use_helper(bool flag) {
   return [&]() -> std::string {
     if (flag) {
       return helper("yes");
-    } else {
-      return helper("no");
     }
+    return helper("no");
   }();
 }
 
@@ -95,7 +92,6 @@ std::string EffectBindAction::let_match_then_effect(uint64_t n) {
   if (n <= 0) {
     msg = "zero";
   } else {
-    uint64_t _x = n - 1;
     msg = "other";
   }
   std::cout << msg << '\n';
@@ -108,9 +104,8 @@ uint64_t EffectBindAction::discard_conditional(bool flag) {
     if (flag) {
       std::cout << std::string("flagged") << '\n';
       return;
-    } else {
-      return;
     }
+    return;
   }();
-  return UINT64_C(42);
+  return 42;
 }

@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
@@ -1161,7 +1162,8 @@ struct Pos {
   static T1 iter(F0 &&f0, const T1 &x, unsigned int n) {
     if (n == 1u) {
       return f0(x);
-    } else if (n % 2u != 0u) {
+    }
+    if (n % 2u != 0u) {
       unsigned int n_ = (n - 1u) / 2u;
       return f0(iter<T1>(f0, iter<T1>(f0, x, n_), n_));
     } else {
@@ -1180,9 +1182,8 @@ struct Pos {
       unsigned int r_ = g(f0(std::move(a0)));
       if (s_ <= r_) {
         return std::make_pair((2u * s + 1u), sub_mask(r_, s_));
-      } else {
-        return std::make_pair((2u * s), mask::ispos(r_));
       }
+      return std::make_pair((2u * s), mask::ispos(r_));
     } else {
       return std::make_pair((2u * s), sub_mask(g(f0(1u)), 4u));
     }
@@ -1207,7 +1208,8 @@ struct Coq_Pos {
   static T1 iter(F0 &&f0, const T1 &x, unsigned int n) {
     if (n == 1u) {
       return f0(x);
-    } else if (n % 2u != 0u) {
+    }
+    if (n % 2u != 0u) {
       unsigned int n_ = (n - 1u) / 2u;
       return f0(iter<T1>(f0, iter<T1>(f0, x, n_), n_));
     } else {
@@ -1254,7 +1256,8 @@ struct Coq_Pos {
     };
     if (p == 1u) {
       return a;
-    } else if (p % 2u != 0u) {
+    }
+    if (p % 2u != 0u) {
       unsigned int q = (p - 1u) / 2u;
       return f0((2u * q), f2(q));
     } else {
@@ -1273,9 +1276,9 @@ struct N {
   static unsigned int ldiff(unsigned int n, unsigned int m);
   static unsigned int lxor(unsigned int n, unsigned int m);
   using t = unsigned int;
-  static constexpr unsigned int zero = 0u;
-  static constexpr unsigned int one = 1u;
-  static constexpr unsigned int two = 2u;
+  static constexpr unsigned int zero = 0;
+  static constexpr unsigned int one = 1;
+  static constexpr unsigned int two = 2;
   static unsigned int div2(unsigned int n);
   static bool even(unsigned int n);
   static bool odd(unsigned int n);
@@ -1302,10 +1305,9 @@ struct N {
   static T1 iter(unsigned int n, F1 &&f0, T1 x) {
     if (n == 0u) {
       return x;
-    } else {
-      unsigned int p = n;
-      return Pos::template iter<T1>(f0, std::move(x), p);
     }
+    unsigned int p = n;
+    return Pos::template iter<T1>(f0, std::move(x), p);
   }
 
   static unsigned int of_uint(const Uint &x0_);
@@ -1341,7 +1343,8 @@ struct N {
       auto f1_impl = [&](auto &_self_f1, unsigned int p0) -> T1 {
         if (p0 == 1u) {
           return fS2(0u, f0);
-        } else if (p0 % 2u != 0u) {
+        }
+        if (p0 % 2u != 0u) {
           unsigned int p1 = (p0 - 1u) / 2u;
           return fS2_(p1, _self_f1(_self_f1, p1));
         } else {
@@ -1613,7 +1616,7 @@ struct ModuleAliasTargetHandling {
 
       uint64_t f() const {
         if (std::holds_alternative<typename T::A>(this->v())) {
-          return UINT64_C(0);
+          return 0;
         } else {
           const auto &[a0] = std::get<typename T::B>(this->v());
           return a0;

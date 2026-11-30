@@ -8,8 +8,8 @@
 /// generated code then has to say enum Bar to name the type at all, and the
 /// two are indistinguishable at the use site.
 struct CaseInsensitiveCollision {
-  static constexpr uint64_t foo = UINT64_C(1);
-  static constexpr uint64_t Foo = UINT64_C(2);
+  static constexpr uint64_t foo = 1;
+  static constexpr uint64_t Foo = 2;
   enum class Bar { B1, B2 };
 
   template <typename T1> static T1 bar_rect(T1 f, T1 f0, Bar b) {

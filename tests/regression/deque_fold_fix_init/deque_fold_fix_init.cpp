@@ -59,9 +59,8 @@ DequeFoldFixInit::with_let(bool b, const std::deque<uint64_t> &x0_) {
               _a1.push_front(_a0);
               return _a1;
             }(UINT64_C(1), std::move(l));
-          } else {
-            return l;
           }
+          return l;
         };
       }()))(x0_);
 }

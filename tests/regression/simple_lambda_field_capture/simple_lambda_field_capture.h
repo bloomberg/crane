@@ -116,7 +116,7 @@ struct SimpleLambdaFieldCapture {
           const mylist *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename mylist::Mynil>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1] = std::get<typename mylist::Mycons>(_sv.v());
             _stack.emplace_back(_after_mylist_sum_in_Mycons{a0});
@@ -217,7 +217,7 @@ struct SimpleLambdaFieldCapture {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(5));
     } else {
-      return UINT64_C(999);
+      return 999;
     }
   }();
   /// test2: With noise to clobber stack.

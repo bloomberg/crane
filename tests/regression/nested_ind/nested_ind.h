@@ -231,7 +231,7 @@ struct NestedInd {
           const custom_list<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename custom_list<A>::Cnil>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[_, a1] =
                 std::get<typename custom_list<A>::Ccons>(_sv.v());
@@ -242,7 +242,7 @@ struct NestedInd {
           auto _f =
               std::move(std::get<_after_custom_list_length_in_Ccons>(_popped));
           _stack.pop_back();
-          _result = UINT64_C(1) + _result;
+          _result = 1 + _result;
         }
       }
       return _result;
@@ -621,13 +621,13 @@ struct NestedInd {
 
     uint64_t expr_depth() const {
       if (std::holds_alternative<typename expr::Lit>(this->v())) {
-        return UINT64_C(0);
+        return 0;
       } else if (std::holds_alternative<typename expr::Add>(this->v())) {
         const auto &[a0] = std::get<typename expr::Add>(this->v());
         uint64_t _tmp3;
         auto aux_impl = [](auto &_self_aux, const List<expr> &l) -> uint64_t {
           if (std::holds_alternative<typename List<expr>::Nil>(l.v())) {
-            return UINT64_C(0);
+            return 0;
           } else {
             const auto &[a00, a10] = std::get<typename List<expr>::Cons>(l.v());
             return std::max(a00.expr_depth(), _self_aux(_self_aux, *a10));
@@ -643,7 +643,7 @@ struct NestedInd {
         uint64_t _tmp6;
         auto aux_impl = [](auto &_self_aux, const List<expr> &l) -> uint64_t {
           if (std::holds_alternative<typename List<expr>::Nil>(l.v())) {
-            return UINT64_C(0);
+            return 0;
           } else {
             const auto &[a00, a10] = std::get<typename List<expr>::Cons>(l.v());
             return std::max(a00.expr_depth(), _self_aux(_self_aux, *a10));
@@ -659,13 +659,13 @@ struct NestedInd {
 
     uint64_t expr_size() const {
       if (std::holds_alternative<typename expr::Lit>(this->v())) {
-        return UINT64_C(1);
+        return 1;
       } else if (std::holds_alternative<typename expr::Add>(this->v())) {
         const auto &[a0] = std::get<typename expr::Add>(this->v());
         uint64_t _tmp3;
         auto aux_impl = [](auto &_self_aux, const List<expr> &l) -> uint64_t {
           if (std::holds_alternative<typename List<expr>::Nil>(l.v())) {
-            return UINT64_C(0);
+            return 0;
           } else {
             const auto &[a00, a10] = std::get<typename List<expr>::Cons>(l.v());
             return a00.expr_size() + _self_aux(_self_aux, *a10);
@@ -681,7 +681,7 @@ struct NestedInd {
         uint64_t _tmp6;
         auto aux_impl = [](auto &_self_aux, const List<expr> &l) -> uint64_t {
           if (std::holds_alternative<typename List<expr>::Nil>(l.v())) {
-            return UINT64_C(0);
+            return 0;
           } else {
             const auto &[a00, a10] = std::get<typename List<expr>::Cons>(l.v());
             return a00.expr_size() + _self_aux(_self_aux, *a10);
@@ -704,7 +704,7 @@ struct NestedInd {
         auto sum_all_impl =
             [](auto &_self_sum_all, const List<expr> &l) -> uint64_t {
               if (std::holds_alternative<typename List<expr>::Nil>(l.v())) {
-                return UINT64_C(0);
+                return 0;
               } else {
                 const auto &[a00, a10] =
                     std::get<typename List<expr>::Cons>(l.v());
@@ -718,7 +718,7 @@ struct NestedInd {
         auto prod_all_impl =
             [](auto &_self_prod_all, const List<expr> &l) -> uint64_t {
               if (std::holds_alternative<typename List<expr>::Nil>(l.v())) {
-                return UINT64_C(1);
+                return 1;
               } else {
                 const auto &[a00, a10] =
                     std::get<typename List<expr>::Cons>(l.v());
@@ -776,7 +776,7 @@ struct NestedInd {
   static inline const uint64_t test_depth_nested = test_nested.expr_depth();
   static inline const List<uint64_t> test_literals = test_nested.literals();
   static inline const uint64_t test_doubled =
-      test_nested.lit_map([](uint64_t n) { return n * UINT64_C(2); }).eval();
+      test_nested.lit_map([](uint64_t n) { return n * 2; }).eval();
   static inline const std::pair<std::pair<
       std::pair<std::pair<std::pair<std::pair<std::pair<std::pair<std::pair<
           std::pair<std::pair<uint64_t, uint64_t>, uint64_t>, uint64_t>,

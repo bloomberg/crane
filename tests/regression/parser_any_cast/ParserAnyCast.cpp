@@ -26,7 +26,7 @@ uint64_t ParserAnyCast::get_a_value(
     return crane::any_cast<uint64_t>(a1);
   }
   case Tag::B: {
-    return UINT64_C(0);
+    return 0;
   }
   default:
     std::unreachable();

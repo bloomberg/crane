@@ -2,22 +2,20 @@
 
 uint64_t Nat::div2(uint64_t n) {
   if (n <= 0) {
-    return UINT64_C(0);
-  } else {
-    uint64_t n0 = n - 1;
-    if (n0 <= 0) {
-      return UINT64_C(0);
-    } else {
-      uint64_t n_ = n0 - 1;
-      return (div2(n_) + 1);
-    }
+    return 0;
   }
+  uint64_t n0 = n - 1;
+  if (n0 <= 0) {
+    return 0;
+  }
+  uint64_t n_ = n0 - 1;
+  return (div2(n_) + 1);
 }
 
 uint64_t SigmaAssert::safe_pred(uint64_t n) {
   // Precondition: n != 0
   assert(n != 0);
-  return (n ? n - 1 : n);
+  return std::sub_sat(n, UINT64_C(1));
 }
 
 uint64_t SigmaAssert::safe_div2(uint64_t n) {

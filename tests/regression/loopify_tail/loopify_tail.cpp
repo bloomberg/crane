@@ -14,9 +14,8 @@ bool LoopifyTail::member(uint64_t x, const LoopifyTail::list<uint64_t> &l) {
           std::get<typename LoopifyTail::list<uint64_t>::Cons>(_loop_l->v());
       if (x == a0) {
         return true;
-      } else {
-        _loop_l = crane_raw(a1);
       }
+      _loop_l = crane_raw(a1);
     }
   }
 }
@@ -34,12 +33,11 @@ uint64_t LoopifyTail::nth(uint64_t n, const LoopifyTail::list<uint64_t> &l,
     } else {
       const auto &[a0, a1] =
           std::get<typename LoopifyTail::list<uint64_t>::Cons>(_loop_l->v());
-      if (n == UINT64_C(0)) {
+      if (n == 0) {
         return a0;
-      } else {
-        _loop_l = crane_raw(a1);
-        n = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
       }
+      _loop_l = crane_raw(a1);
+      n = std::sub_sat(n, UINT64_C(1));
     }
   }
 }
@@ -55,16 +53,15 @@ LoopifyTail::lookup(uint64_t key,
     if (std::holds_alternative<
             typename LoopifyTail::list<std::pair<uint64_t, uint64_t>>::Nil>(
             _loop_l->v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] = std::get<
           typename LoopifyTail::list<std::pair<uint64_t, uint64_t>>::Cons>(
           _loop_l->v());
       if (a0.first == key) {
         return a0.second;
-      } else {
-        _loop_l = crane_raw(a1);
       }
+      _loop_l = crane_raw(a1);
     }
   }
 }

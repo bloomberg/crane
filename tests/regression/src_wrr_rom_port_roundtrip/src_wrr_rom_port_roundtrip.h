@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <stdexcept>
 #include <utility>
 #include <variant>
@@ -155,7 +156,7 @@ struct SrcWrrRomPortRoundtrip {
   static inline const state after_wrr = execute_wrr(after_src);
   static inline const bool t = ListDef::template nth<uint64_t>(
       after_src.sel_rom, after_wrr.rom_ports, UINT64_C(0)) ==
-                               UINT64_C(13);
+                               13;
 };
 
 template <typename T1>

@@ -247,7 +247,7 @@ struct FastVariant {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (crane::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, _, a2] = crane::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_size_in_Node{crane_raw(a2)});
@@ -300,7 +300,7 @@ struct FastVariant {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (crane::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2] = crane::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_sum_in_Node{a1, crane_raw(a2)});
@@ -497,12 +497,12 @@ struct FastVariant {
     uint64_t area() const {
       if (crane::holds_alternative<typename shape::Circle>(this->v())) {
         const auto &[a0] = crane::get<typename shape::Circle>(this->v());
-        return UINT64_C(3) * a0 * a0;
+        return 3 * a0 * a0;
       } else if (crane::holds_alternative<typename shape::Rect>(this->v())) {
         const auto &[a0, a1] = crane::get<typename shape::Rect>(this->v());
         return a0 * a1;
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     }
 

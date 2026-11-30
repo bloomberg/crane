@@ -170,7 +170,7 @@ inline uint64_t Tree::depth() const {
       const Tree *_self = _f._self;
       auto &&_sv = *_self;
       if (std::holds_alternative<typename Tree::Leaf>(_sv.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[_, a1] = std::get<typename Tree::Node>(_sv.v());
         _stack.emplace_back(_after_depth_in_Node{});
@@ -179,7 +179,7 @@ inline uint64_t Tree::depth() const {
     } else {
       auto _f = std::move(std::get<_after_depth_in_Node>(_popped));
       _stack.pop_back();
-      _result = _result + UINT64_C(1);
+      _result = _result + 1;
     }
   }
   return _result;

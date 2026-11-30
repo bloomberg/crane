@@ -9,12 +9,10 @@ DeepDestruct::build_aux(uint64_t n, DeepDestruct::mylist<uint64_t> acc) {
   while (true) {
     if (n <= 0) {
       return _loop_acc;
-    } else {
-      uint64_t n_ = n - 1;
-      uint64_t _next_n = n_;
-      _loop_acc = mylist<uint64_t>::mycons(n, std::move(_loop_acc));
-      n = _next_n;
     }
+    uint64_t n_ = n - 1;
+    _loop_acc = mylist<uint64_t>::mycons(n, std::move(_loop_acc));
+    n = n_;
   }
 }
 
@@ -26,7 +24,7 @@ DeepDestruct::mylist<uint64_t> DeepDestruct::build(uint64_t n) {
 uint64_t DeepDestruct::head_or_zero(const DeepDestruct::mylist<uint64_t> &l) {
   if (std::holds_alternative<typename DeepDestruct::mylist<uint64_t>::Mynil>(
           l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, _] =
         std::get<typename DeepDestruct::mylist<uint64_t>::Mycons>(l.v());

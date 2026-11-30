@@ -2,10 +2,9 @@
 
 uint64_t Coercions::bool_to_nat(bool b) {
   if (b) {
-    return UINT64_C(1);
-  } else {
-    return UINT64_C(0);
+    return 1;
   }
+  return 0;
 }
 
 uint64_t Coercions::add_bool(uint64_t n, bool b) { return n + bool_to_nat(b); }

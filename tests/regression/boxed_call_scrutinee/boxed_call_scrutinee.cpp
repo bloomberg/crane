@@ -3,10 +3,9 @@
 BoxedCallScrutinee::sel BoxedCallScrutinee::make(bool b, uint64_t n) {
   if (b) {
     return List<crane::obj>::cons(
-        n, List<crane::obj>::cons(n + UINT64_C(1), List<crane::obj>::nil()));
-  } else {
-    return pt{n, n * UINT64_C(2)};
+        n, List<crane::obj>::cons(n + 1, List<crane::obj>::nil()));
   }
+  return pt{n, n * 2};
 }
 
 uint64_t BoxedCallScrutinee::py_of(uint64_t n) {

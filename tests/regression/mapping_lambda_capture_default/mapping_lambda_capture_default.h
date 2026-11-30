@@ -11,7 +11,7 @@ struct Z {
 /// List.rev has the same shape and the same failure.  The dividend is a
 /// definition rather than a literal, which Core would fold.
 struct MappingLambdaCaptureDefault {
-  static constexpr int64_t a = INT64_C(-7);
+  static constexpr int64_t a = -7;
   static inline const int64_t d = [](int64_t _a, int64_t _b) -> int64_t {
     if (_b == 0) return INT64_C(0);
     if (_b == -1) return static_cast<int64_t>(-static_cast<uint64_t>(_a));
@@ -29,6 +29,6 @@ struct MappingLambdaCaptureDefault {
   }(a, INT64_C(2));
   static inline const int64_t run =
       static_cast<int64_t>(static_cast<uint64_t>(
-          static_cast<int64_t>(static_cast<uint64_t>(d) * UINT64_C(10))) +
+          static_cast<int64_t>(static_cast<uint64_t>(d) * 10)) +
                            static_cast<uint64_t>(m));
 };

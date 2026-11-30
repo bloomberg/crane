@@ -24,8 +24,6 @@ template <typename A> struct List;
 enum class Comparison;
 struct Positive;
 struct Z;
-template <typename Err> struct ExceptE;
-struct Err;
 template <typename X> struct Compare;
 enum class Refs;
 struct Op;
@@ -324,40 +322,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-template <typename Err> struct ExceptE {
-  // DATA
-  Err a0;
-
-  // ACCESSORS
-  ExceptE<Err> clone() const { return {a0}; }
-
-  template <typename CraneU> operator ExceptE<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const Err &>) {
-        return crane_convert<CraneU>(a0);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
-
-  // CREATORS
-  static ExceptE<Err> Throw_(Err a0) { return {std::move(a0)}; }
-};
-
 template <EqLtLe O, typename P> struct MakeOrderTac {};
-
-struct Err {
-  // DATA
-  std::string x;
-
-  // ACCESSORS
-  Err clone() const { return {x}; }
-
-  // CREATORS
-  static Err error(std::string x) { return {std::move(x)}; }
-};
 
 template <typename X> struct Compare {
   // TYPES
@@ -432,9 +397,8 @@ template <OrderedType O> struct OrderedTypeFacts {
   static bool eqb(typename O::t x, typename O::t y) {
     if (eq_dec(std::move(x), std::move(y))) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 };
 
@@ -1587,7 +1551,7 @@ template <Int I, OrderedType X> struct Raw {
         _stack.pop_back();
         const tree<T1> &m = *_f.m;
         if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a0, _, _, a3, _] =
               std::get<typename tree<T1>::Node>(m.v());
@@ -1695,16 +1659,15 @@ template <Int I, OrderedType X> struct Raw {
             std::get<typename tree<T1>::Node>(l.v());
         if (I::ge_lt_dec(height<T1>(*a0), height<T1>(*a3))) {
           return create<T1>(*a0, a1, a2, create<T1>(*a3, std::move(x), d, r));
+        }
+        auto &&_sv0 = *a3;
+        if (std::holds_alternative<typename tree<T1>::Leaf>(_sv0.v())) {
+          return assert_false<T1>(l, std::move(x), d, r);
         } else {
-          auto &&_sv0 = *a3;
-          if (std::holds_alternative<typename tree<T1>::Leaf>(_sv0.v())) {
-            return assert_false<T1>(l, std::move(x), d, r);
-          } else {
-            const auto &[a00, a10, a20, a30, _] =
-                std::get<typename tree<T1>::Node>(_sv0.v());
-            return create<T1>(create<T1>(*a0, a1, a2, *a00), a10, a20,
-                              create<T1>(*a30, std::move(x), d, r));
-          }
+          const auto &[a00, a10, a20, a30, _] =
+              std::get<typename tree<T1>::Node>(_sv0.v());
+          return create<T1>(create<T1>(*a0, a1, a2, *a00), a10, a20,
+                            create<T1>(*a30, std::move(x), d, r));
         }
       }
     } else if (I::gt_le_dec(std::move(hr), I::add(std::move(hl), I::_2))) {
@@ -1716,16 +1679,15 @@ template <Int I, OrderedType X> struct Raw {
         if (I::ge_lt_dec(height<T1>(*a30), height<T1>(*a00))) {
           return create<T1>(create<T1>(l, std::move(x), d, *a00), a10, a20,
                             *a30);
+        }
+        auto &&_sv1 = *a00;
+        if (std::holds_alternative<typename tree<T1>::Leaf>(_sv1.v())) {
+          return assert_false<T1>(l, std::move(x), d, r);
         } else {
-          auto &&_sv1 = *a00;
-          if (std::holds_alternative<typename tree<T1>::Leaf>(_sv1.v())) {
-            return assert_false<T1>(l, std::move(x), d, r);
-          } else {
-            const auto &[a01, a11, a21, a31, _] =
-                std::get<typename tree<T1>::Node>(_sv1.v());
-            return create<T1>(create<T1>(l, std::move(x), d, *a01), a11, a21,
-                              create<T1>(*a31, a10, a20, *a30));
-          }
+          const auto &[a01, a11, a21, a31, _] =
+              std::get<typename tree<T1>::Node>(_sv1.v());
+          return create<T1>(create<T1>(l, std::move(x), d, *a01), a11, a21,
+                            create<T1>(*a31, a10, a20, *a30));
         }
       }
     } else {
@@ -2434,9 +2396,8 @@ template <Int I, OrderedType X> struct Raw {
       if (std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
         if (cmp(d1, a1)) {
           return cont(cons<T1>(a2, *a3));
-        } else {
-          return false;
         }
+        return false;
       } else {
         return false;
       }

@@ -112,7 +112,7 @@ struct CallbackStaysConcrete {
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
   static uint64_t better_sum(F0 &&f, const List<uint64_t> &l) {
-    uint64_t _lc1_acc = UINT64_C(0);
+    uint64_t _lc1_acc = 0;
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
     uint64_t _lc1_loop_acc = _lc1_acc;

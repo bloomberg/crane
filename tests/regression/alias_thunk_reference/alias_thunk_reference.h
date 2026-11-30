@@ -60,6 +60,5 @@ struct AliasThunkReference {
 
   using B = A;
   static inline const uint64_t from_cofix = B::hd(B::ones());
-  static inline const uint64_t from_throwing =
-      (UINT64_C(0) == UINT64_C(1) ? B::absurd_nat() : UINT64_C(9));
+  static inline const uint64_t from_throwing = (false ? B::absurd_nat() : 9);
 };

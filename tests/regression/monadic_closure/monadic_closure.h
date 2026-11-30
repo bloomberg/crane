@@ -130,15 +130,14 @@ struct MonadicClosure {
   template <typename F0>
   static uint64_t count_matching(F0 &&pred, const List<std::string> &xs) {
     if (std::holds_alternative<typename List<std::string>::Nil>(xs.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] = std::get<typename List<std::string>::Cons>(xs.v());
       uint64_t n = count_matching(pred, *a1);
       if (pred(a0)) {
         return (n + 1);
-      } else {
-        return n;
       }
+      return n;
     }
   }
 

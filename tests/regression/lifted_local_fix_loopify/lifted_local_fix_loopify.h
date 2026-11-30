@@ -209,7 +209,7 @@ struct LiftedLocalFixLoopify {
         _stack.pop_back();
         const List<T1> &xs = *_f.xs;
         if (std::holds_alternative<typename List<T1>::Nil>(xs.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a0, a1] = std::get<typename List<T1>::Cons>(xs.v());
           _stack.emplace_back(_after_weighted_crane_sum_all_in_Cons{a0});

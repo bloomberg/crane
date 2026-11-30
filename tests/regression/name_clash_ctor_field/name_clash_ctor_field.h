@@ -169,7 +169,7 @@ struct NameClashCtorField {
         const auto &[a00, a10] = a0;
         return a00 + a10;
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     }
   };

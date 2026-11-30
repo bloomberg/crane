@@ -22,10 +22,9 @@ void NoMappingEventProbe::loop(uint64_t x, uint64_t y,
       if (a0) {
         draw_revealed_tile(x, y);
         return;
-      } else {
-        draw_hidden_tile(x, y);
-        return;
       }
+      draw_hidden_tile(x, y);
+      return;
     }();
     loop(x + cell_size, y, *a1);
   }

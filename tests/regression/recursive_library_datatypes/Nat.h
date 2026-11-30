@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <utility>
 #include <variant>
@@ -14,9 +15,9 @@
 
 namespace Nat {
 using t = uint64_t;
-inline constexpr uint64_t zero = UINT64_C(0);
-inline constexpr uint64_t one = UINT64_C(1);
-inline constexpr uint64_t two = UINT64_C(2);
+inline constexpr uint64_t zero = 0;
+inline constexpr uint64_t one = 1;
+inline constexpr uint64_t two = 2;
 uint64_t succ(uint64_t x);
 bool even(uint64_t n);
 bool odd(uint64_t n);
@@ -57,12 +58,11 @@ uint64_t shiftr(uint64_t a, uint64_t n);
 template <typename F0>
 uint64_t bitwise(F0 &&op, uint64_t n, uint64_t a, uint64_t b) {
   if (n <= 0) {
-    return UINT64_C(0);
-  } else {
-    uint64_t n_ = n - 1;
-    return (op(odd(a), odd(b)) ? UINT64_C(1) : UINT64_C(0)) +
-           UINT64_C(2) * bitwise(op, n_, div2(a), div2(b));
+    return 0;
   }
+  uint64_t n_ = n - 1;
+  return (op(odd(a), odd(b)) ? UINT64_C(1) : UINT64_C(0)) +
+         2 * bitwise(op, n_, div2(a), div2(b));
 }
 
 uint64_t land(uint64_t a, uint64_t b);

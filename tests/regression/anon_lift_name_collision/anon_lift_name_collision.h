@@ -103,7 +103,7 @@ struct Helper {
     return []() {
       auto f_impl = [](auto &_self_f, uint64_t n) -> uint64_t {
         if (n <= 0) {
-          return UINT64_C(0);
+          return 0;
         } else {
           uint64_t n0 = n - 1;
           return (_self_f(_self_f, n0) + 1);
@@ -120,7 +120,7 @@ struct AnonLiftNameCollision {
     return Helper::count + []() {
       auto f_impl = [](auto &_self_f, const List<uint64_t> &l) -> uint64_t {
         if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-          return UINT64_C(0);
+          return 0;
         } else {
           const auto &[_, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
           return (_self_f(_self_f, *a1) + 1);

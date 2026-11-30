@@ -116,20 +116,20 @@ struct BakeStdOptional {
       const uint64_t &n = *num;
       return n;
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
   static inline const uint64_t node_value = []() -> uint64_t {
     if (node.has_value()) {
       const tree &t = *node;
       if (std::holds_alternative<typename tree::Leaf>(t.v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[_, x0, _] = std::get<typename tree::Node>(t.v());
         return x0;
       }
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
 };

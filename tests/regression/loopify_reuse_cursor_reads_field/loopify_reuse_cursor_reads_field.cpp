@@ -22,7 +22,7 @@ LoopifyReuseCursorReadsField::len(const LoopifyReuseCursorReadsField::lst &l) {
       const LoopifyReuseCursorReadsField::lst &l = *_f.l;
       if (std::holds_alternative<
               typename LoopifyReuseCursorReadsField::lst::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[_, a1] =
             std::get<typename LoopifyReuseCursorReadsField::lst::Cons>(l.v());
@@ -62,7 +62,7 @@ LoopifyReuseCursorReadsField::sum(const LoopifyReuseCursorReadsField::lst &l) {
       const LoopifyReuseCursorReadsField::lst &l = *_f.l;
       if (std::holds_alternative<
               typename LoopifyReuseCursorReadsField::lst::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyReuseCursorReadsField::lst::Cons>(l.v());

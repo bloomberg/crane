@@ -453,7 +453,7 @@ struct LoopifyExpr {
               _result = expr::val(UINT64_C(0));
             } else {
               uint64_t _x = a01 - 1;
-              if (a01 == UINT64_C(1)) {
+              if (a01 == 1) {
                 _result = std::move(s1);
               } else {
                 _result = expr::mul(std::move(s1), expr::val(std::move(a01)));
@@ -528,7 +528,7 @@ struct LoopifyExpr {
               _result = expr::val(UINT64_C(0));
             } else {
               uint64_t _x = a01 - 1;
-              if (a01 == UINT64_C(1)) {
+              if (a01 == 1) {
                 _result = std::move(s1);
               } else {
                 _result = expr::mul(std::move(s1), expr::val(std::move(a01)));
@@ -661,7 +661,7 @@ struct LoopifyExpr {
               _result = expr::val(UINT64_C(0));
             } else {
               uint64_t _x = a01 - 1;
-              if (a01 == UINT64_C(1)) {
+              if (a01 == 1) {
                 _result = std::move(s1);
               } else {
                 _result = expr::mul(std::move(s1), expr::val(std::move(a01)));
@@ -737,7 +737,7 @@ struct LoopifyExpr {
             } else {
               uint64_t n1 = a01 - 1;
               expr s2 = expr::val((n1 + 1));
-              if (a00 == UINT64_C(1)) {
+              if (a00 == 1) {
                 _result = std::move(s2);
               } else {
                 _result = expr::mul(expr::val(a00), std::move(s2));
@@ -746,7 +746,7 @@ struct LoopifyExpr {
           } else if (std::holds_alternative<typename expr::Succ>(_tmp8.v_mut())) {
             auto &[a01] = std::get<typename expr::Succ>(_tmp8.v_mut());
             expr s2 = expr::succ(crane::shared_child(a01));
-            if (a00 == UINT64_C(1)) {
+            if (a00 == 1) {
               _result = std::move(s2);
             } else {
               _result = expr::mul(expr::val(a00), std::move(s2));
@@ -755,7 +755,7 @@ struct LoopifyExpr {
             auto &[a01, a11] = std::get<typename expr::Add>(_tmp8.v_mut());
             expr s2 =
                 expr::add(crane::shared_child(a01), crane::shared_child(a11));
-            if (a00 == UINT64_C(1)) {
+            if (a00 == 1) {
               _result = std::move(s2);
             } else {
               _result = expr::mul(expr::val(a00), std::move(s2));
@@ -764,7 +764,7 @@ struct LoopifyExpr {
             auto &[a01, a11] = std::get<typename expr::Mul>(_tmp8.v_mut());
             expr s2 =
                 expr::mul(crane::shared_child(a01), crane::shared_child(a11));
-            if (a00 == UINT64_C(1)) {
+            if (a00 == 1) {
               _result = std::move(s2);
             } else {
               _result = expr::mul(expr::val(a00), std::move(s2));
@@ -775,7 +775,7 @@ struct LoopifyExpr {
             expr s2 =
                 expr::cond(crane::shared_child(a01), crane::shared_child(a11),
                            crane::shared_child(a21));
-            if (a00 == UINT64_C(1)) {
+            if (a00 == 1) {
               _result = std::move(s2);
             } else {
               _result = expr::mul(expr::val(a00), std::move(s2));
@@ -831,7 +831,7 @@ struct LoopifyExpr {
               _result = expr::val(UINT64_C(0));
             } else {
               uint64_t _x = a01 - 1;
-              if (a01 == UINT64_C(1)) {
+              if (a01 == 1) {
                 _result = std::move(s1);
               } else {
                 _result = expr::mul(std::move(s1), expr::val(std::move(a01)));
@@ -922,7 +922,7 @@ struct LoopifyExpr {
           const expr *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename expr::Val>(_sv.v())) {
-            _result = UINT64_C(1);
+            _result = 1;
           } else if (std::holds_alternative<typename expr::Succ>(_sv.v())) {
             const auto &[a0] = std::get<typename expr::Succ>(_sv.v());
             _stack.emplace_back(_after_size_in_Succ{});
@@ -1044,7 +1044,7 @@ struct LoopifyExpr {
           const expr *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename expr::Val>(_sv.v())) {
-            _result = UINT64_C(1);
+            _result = 1;
           } else if (std::holds_alternative<typename expr::Succ>(_sv.v())) {
             const auto &[a0] = std::get<typename expr::Succ>(_sv.v());
             _stack.emplace_back(_call{crane_raw(a0)});
@@ -1162,7 +1162,7 @@ struct LoopifyExpr {
           const expr *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename expr::Val>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else if (std::holds_alternative<typename expr::Succ>(_sv.v())) {
             const auto &[a0] = std::get<typename expr::Succ>(_sv.v());
             _stack.emplace_back(_after_depth_in_Succ{});
@@ -1309,7 +1309,7 @@ struct LoopifyExpr {
           _stack.pop_back();
           const expr &a1 = *_f.a1;
           const expr &a2 = *_f.a2;
-          if (UINT64_C(0) < _result) {
+          if (0 < _result) {
             _stack.emplace_back(_call{_f.a1});
           } else {
             _stack.emplace_back(_call{_f.a2});
@@ -1660,7 +1660,7 @@ struct LoopifyExpr {
           const simple_expr *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename simple_expr::Lit>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else if (
                   std::holds_alternative<typename simple_expr::Plus>(_sv.v())) {
             const auto &[a0, a1] =
@@ -1769,7 +1769,7 @@ struct LoopifyExpr {
           _stack.pop_back();
           const simple_expr &a1 = *_f.a1;
           const simple_expr &a2 = *_f.a2;
-          if (UINT64_C(0) < _result) {
+          if (0 < _result) {
             _stack.emplace_back(_call{_f.a1});
           } else {
             _stack.emplace_back(_call{_f.a2});
@@ -2157,7 +2157,7 @@ struct LoopifyExpr {
           const cond_expr *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename cond_expr::CLit>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else if (std::holds_alternative<typename cond_expr::CPlus>(_sv.v())) {
             const auto &[a0, a1] = std::get<typename cond_expr::CPlus>(_sv.v());
             _stack.emplace_back(_after_depth_cond_in_CPlus{crane_raw(a1)});
@@ -2258,7 +2258,7 @@ struct LoopifyExpr {
           _stack.pop_back();
           const cond_expr &a1 = *_f.a1;
           const cond_expr &a2 = *_f.a2;
-          if (UINT64_C(0) < _result) {
+          if (0 < _result) {
             _stack.emplace_back(_call{_f.a1});
           } else {
             _stack.emplace_back(_call{_f.a2});

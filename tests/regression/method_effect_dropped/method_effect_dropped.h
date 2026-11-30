@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <iostream>
+#include <numeric>
 #include <string>
 #include <string_view>
 #include <type_traits>

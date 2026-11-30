@@ -61,7 +61,7 @@ uint64_t MemSafetyProbe2::mysum(const MemSafetyProbe2::mylist<uint64_t> &l) {
       const MemSafetyProbe2::mylist<uint64_t> &l = *_f.l;
       if (std::holds_alternative<
               typename MemSafetyProbe2::mylist<uint64_t>::Mynil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename MemSafetyProbe2::mylist<uint64_t>::Mycons>(l.v());
@@ -140,7 +140,7 @@ uint64_t MemSafetyProbe2::apply_all(
       const MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>> &fs = *_f.fs;
       if (std::holds_alternative<typename MemSafetyProbe2::mylist<
               crane::fn<uint64_t(uint64_t)>>::Mynil>(fs.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename MemSafetyProbe2::mylist<
             crane::fn<uint64_t(uint64_t)>>::Mycons>(fs.v());

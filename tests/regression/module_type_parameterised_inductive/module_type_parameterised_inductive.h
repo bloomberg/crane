@@ -157,7 +157,7 @@ struct ModuleTypeParameterisedInductive {
     template <typename T1>
     static uint64_t size(const typename X::template tr<T1> &t) {
       if (std::holds_alternative<typename X::template tr<T1>::L>(t.v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[a0, _, a2] =
             std::get<typename X::template tr<T1>::N>(t.v());

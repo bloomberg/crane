@@ -24,7 +24,7 @@ MemSafetyProbe18::sum_list(const MemSafetyProbe18::mylist<uint64_t> &l) {
       const MemSafetyProbe18::mylist<uint64_t> &l = *_f.l;
       if (std::holds_alternative<
               typename MemSafetyProbe18::mylist<uint64_t>::Mynil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<
             typename MemSafetyProbe18::mylist<uint64_t>::Mycons>(l.v());
@@ -80,24 +80,23 @@ MemSafetyProbe18::build_tree_list(const MemSafetyProbe18::tree &t, uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t n_ = n - 1;
-      auto _cell =
-          typename MemSafetyProbe18::mylist<MemSafetyProbe18::tree>::Mycons(
-              tree::node(t, n, tree::leaf()), nullptr);
-      MemSafetyProbe18::mylist<MemSafetyProbe18::tree> &_node =
-          (_write ? *(*_write = std::make_shared<
-                          MemSafetyProbe18::mylist<MemSafetyProbe18::tree>>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<
-              typename MemSafetyProbe18::mylist<MemSafetyProbe18::tree>::Mycons>(
-              _node.v_mut())
-              .a1;
-      n = n_;
-      continue;
     }
+    uint64_t n_ = n - 1;
+    auto _cell =
+        typename MemSafetyProbe18::mylist<MemSafetyProbe18::tree>::Mycons(
+            tree::node(t, n, tree::leaf()), nullptr);
+    MemSafetyProbe18::mylist<MemSafetyProbe18::tree> &_node =
+        (_write ? *(*_write = std::make_shared<
+                        MemSafetyProbe18::mylist<MemSafetyProbe18::tree>>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<
+            typename MemSafetyProbe18::mylist<MemSafetyProbe18::tree>::Mycons>(
+            _node.v_mut())
+            .a1;
+    n = n_;
+    continue;
   }
   return std::move(*_root);
 }
@@ -127,7 +126,7 @@ uint64_t MemSafetyProbe18::sum_tree_list(
       if (std::holds_alternative<
               typename MemSafetyProbe18::mylist<MemSafetyProbe18::tree>::Mynil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<
             typename MemSafetyProbe18::mylist<MemSafetyProbe18::tree>::Mycons>(

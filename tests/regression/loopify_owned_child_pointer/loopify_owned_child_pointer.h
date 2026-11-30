@@ -197,7 +197,7 @@ struct LoopifyOwnedChildPointer {
             _stack.emplace_back(_after_sz_in_pair{a0, &b});
             _stack.emplace_back(_call{&a});
           } else {
-            _result = UINT64_C(0);
+            _result = 0;
           }
         } else if (crane::holds_alternative<_after_sz_in_pair>(_popped)) {
           auto _f = std::move(crane::get<_after_sz_in_pair>(_popped));
@@ -403,7 +403,7 @@ struct LoopifyOwnedChildPointer {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (crane::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2] = crane::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_sum_in_Node{a1, crane_raw(a2)});

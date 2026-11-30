@@ -29,7 +29,7 @@ uint64_t ParUnitNotConcurrent::sum(const ParUnitNotConcurrent::tree &t) {
       const ParUnitNotConcurrent::tree &t = *_f.t;
       if (crane::holds_alternative<typename ParUnitNotConcurrent::tree::Leaf>(
               t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             crane::get<typename ParUnitNotConcurrent::tree::Node>(t.v());
@@ -65,21 +65,20 @@ ParUnitNotConcurrent::tree ParUnitNotConcurrent::mk(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t m = n - 1;
-      auto _cell = typename ParUnitNotConcurrent::tree::Node(
-          nullptr, n,
-          crane::shared_box<ParUnitNotConcurrent::tree>::make(tree::leaf()));
-      ParUnitNotConcurrent::tree &_node =
-          (_write ? *(*_write =
-                          crane::shared_box<ParUnitNotConcurrent::tree>::make(
-                              std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &crane::get<typename ParUnitNotConcurrent::tree::Node>(_node.v_mut()).a0;
-      n = m;
-      continue;
     }
+    uint64_t m = n - 1;
+    auto _cell = typename ParUnitNotConcurrent::tree::Node(
+        nullptr, n,
+        crane::shared_box<ParUnitNotConcurrent::tree>::make(tree::leaf()));
+    ParUnitNotConcurrent::tree &_node =
+        (_write ? *(*_write =
+                        crane::shared_box<ParUnitNotConcurrent::tree>::make(
+                            std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &crane::get<typename ParUnitNotConcurrent::tree::Node>(_node.v_mut()).a0;
+    n = m;
+    continue;
   }
   return std::move(*_root);
 }
@@ -147,11 +146,10 @@ uint64_t ParUnitNotConcurrent::churn(uint64_t k,
   while (true) {
     if (k <= 0) {
       return sum(_loop_t);
-    } else {
-      uint64_t j = k - 1;
-      _loop_t = mirror(std::move(_loop_t));
-      k = j;
     }
+    uint64_t j = k - 1;
+    _loop_t = mirror(std::move(_loop_t));
+    k = j;
   }
 }
 

@@ -130,20 +130,19 @@ struct LoopifyReceiverFromTemporary {
       while (true) {
         if (n <= 0) {
           return k;
+        }
+        uint64_t m = n - 1;
+        auto &&_sv = _loop_self->wrap();
+        if (std::holds_alternative<typename t::L>(_sv.v())) {
+          return k;
         } else {
-          uint64_t m = n - 1;
-          auto &&_sv = _loop_self->wrap();
-          if (std::holds_alternative<typename t::L>(_sv.v())) {
-            return k;
-          } else {
-            const auto &[a0] = std::get<typename t::N>(_sv.v());
-            const auto &_sv0 = *a0;
-            const auto &[a00] = _sv0;
-            _self_store = a00;
-            _loop_self = &_self_store;
-            n = m;
-            k = (k + 1);
-          }
+          const auto &[a0] = std::get<typename t::N>(_sv.v());
+          const auto &_sv0 = *a0;
+          const auto &[a00] = _sv0;
+          _self_store = a00;
+          _loop_self = &_self_store;
+          n = m;
+          k = (k + 1);
         }
       }
     }

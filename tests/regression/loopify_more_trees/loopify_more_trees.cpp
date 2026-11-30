@@ -208,7 +208,7 @@ uint64_t LoopifyMoreTrees::count_nodes(const LoopifyMoreTrees::tree &t) {
       _stack.pop_back();
       const LoopifyMoreTrees::tree &t = *_f.t;
       if (std::holds_alternative<typename LoopifyMoreTrees::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, _, a2] =
             std::get<typename LoopifyMoreTrees::tree::Node>(t.v());
@@ -333,7 +333,7 @@ LoopifyMoreTrees::sum_of_max_branches(const LoopifyMoreTrees::tree &t) {
       _stack.pop_back();
       const LoopifyMoreTrees::tree &t = *_f.t;
       if (std::holds_alternative<typename LoopifyMoreTrees::tree::Leaf>(t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             std::get<typename LoopifyMoreTrees::tree::Node>(t.v());
@@ -661,30 +661,28 @@ LoopifyMoreTrees::tree_levels_fuel(uint64_t fuel,
                       std::make_shared<List<List<uint64_t>>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t fuel_ = fuel - 1;
+    if (std::holds_alternative<typename List<LoopifyMoreTrees::tree>::Nil>(
+            _loop_level.v())) {
+      auto _value = List<List<uint64_t>>::nil();
+      (_write ? *(*_write =
+                      std::make_shared<List<List<uint64_t>>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     } else {
-      uint64_t fuel_ = fuel - 1;
-      if (std::holds_alternative<typename List<LoopifyMoreTrees::tree>::Nil>(
-              _loop_level.v())) {
-        auto _value = List<List<uint64_t>>::nil();
-        (_write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                        std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        List<uint64_t> values = flatten(map_tree_to_list(_loop_level));
-        List<LoopifyMoreTrees::tree> next = concat_map_children(_loop_level);
-        auto _cell =
-            typename List<List<uint64_t>>::Cons(std::move(values), nullptr);
-        List<List<uint64_t>> &_node =
-            (_write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                            std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write =
-            &std::get<typename List<List<uint64_t>>::Cons>(_node.v_mut()).l;
-        _loop_level = std::move(next);
-        fuel = fuel_;
-        continue;
-      }
+      List<uint64_t> values = flatten(map_tree_to_list(_loop_level));
+      List<LoopifyMoreTrees::tree> next = concat_map_children(_loop_level);
+      auto _cell =
+          typename List<List<uint64_t>>::Cons(std::move(values), nullptr);
+      List<List<uint64_t>> &_node =
+          (_write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
+                          std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<List<uint64_t>>::Cons>(_node.v_mut()).l;
+      _loop_level = std::move(next);
+      fuel = fuel_;
+      continue;
     }
   }
   return std::move(*_root);

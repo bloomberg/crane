@@ -8,14 +8,13 @@ PulseParseCertificateCase::first_true(const List<bool> &xs) {
     const auto &[a0, a1] = std::get<typename List<bool>::Cons>(xs.v());
     if (a0) {
       return std::make_optional<uint64_t>(UINT64_C(0));
+    }
+    auto _cs = first_true(*a1);
+    if (_cs.has_value()) {
+      const uint64_t &idx = *_cs;
+      return std::make_optional<uint64_t>((idx + 1));
     } else {
-      auto _cs = first_true(*a1);
-      if (_cs.has_value()) {
-        const uint64_t &idx = *_cs;
-        return std::make_optional<uint64_t>((idx + 1));
-      } else {
-        return std::optional<uint64_t>();
-      }
+      return std::optional<uint64_t>();
     }
   }
 }
@@ -33,9 +32,8 @@ PulseParseCertificateCase::last_true(const List<bool> &xs) {
     } else {
       if (a0) {
         return std::make_optional<uint64_t>(UINT64_C(0));
-      } else {
-        return std::optional<uint64_t>();
       }
+      return std::optional<uint64_t>();
     }
   }
 }
@@ -48,16 +46,15 @@ PulseParseCertificateCase::trace_to_runs(const List<bool> &xs) {
     const auto &[a0, a1] = std::get<typename List<bool>::Cons>(xs.v());
     if (a0) {
       return List<uint64_t>::cons(UINT64_C(2), trace_to_runs(*a1));
-    } else {
-      return List<uint64_t>::cons(UINT64_C(1), trace_to_runs(*a1));
     }
+    return List<uint64_t>::cons(UINT64_C(1), trace_to_runs(*a1));
   }
 }
 
 uint64_t
 PulseParseCertificateCase::pulse_base_from_runs(const List<uint64_t> &rs) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(rs.v())) {
-    return UINT64_C(1);
+    return 1;
   } else {
     const auto &[a0, _] = std::get<typename List<uint64_t>::Cons>(rs.v());
     return a0;
@@ -68,9 +65,8 @@ PulseParseCertificateCase::PulseClass
 PulseParseCertificateCase::classify_run_with_base(uint64_t base, uint64_t n) {
   if (((base + 1)) <= n) {
     return PulseClass::MARKLONG;
-  } else {
-    return PulseClass::MARKSHORT;
   }
+  return PulseClass::MARKSHORT;
 }
 
 List<PulseParseCertificateCase::PulseClass>

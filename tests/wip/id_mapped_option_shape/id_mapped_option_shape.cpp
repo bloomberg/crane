@@ -5,6 +5,6 @@ uint64_t IdMappedOptionShape::fo(std::optional<uint64_t> o) {
     const uint64_t &k = *o;
     return k;
   } else {
-    return UINT64_C(2);
+    return 2;
   }
 }

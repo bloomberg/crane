@@ -27,12 +27,11 @@ uint64_t UnitAccumLocalFix::fill(uint64_t n) {
         };
     return for_each_with(ListDef::seq(UINT64_C(0), n), std::monostate{},
                          [=](std::monostate, uint64_t i) {
-                           std::span{*a}[i] = (i * UINT64_C(2));
+                           std::span{*a}[i] = (i * 2);
                            return std::monostate{};
                          });
   }();
-  return std::span{std::as_const(*a)}[n - UINT64_C(1) > n ? 0
-                                                          : n - UINT64_C(1)];
+  return std::span{std::as_const(*a)}[std::sub_sat(n, UINT64_C(1))];
 }
 
 uint64_t UnitAccumLocalFix::fill_top(uint64_t n) {
@@ -40,11 +39,10 @@ uint64_t UnitAccumLocalFix::fill_top(uint64_t n) {
       std::make_shared<crane::array_storage<uint64_t>>(
           static_cast<std::size_t>(n), UINT64_C(0));
   each_unit(ListDef::seq(UINT64_C(0), n), [=](std::monostate, uint64_t i) {
-    std::span{*a}[i] = (i * UINT64_C(3));
+    std::span{*a}[i] = (i * 3);
     return std::monostate{};
   });
-  return std::span{std::as_const(*a)}[n - UINT64_C(1) > n ? 0
-                                                          : n - UINT64_C(1)];
+  return std::span{std::as_const(*a)}[std::sub_sat(n, UINT64_C(1))];
 }
 
 /// A pure top-level Fixpoint returning its unit accumulator.
@@ -132,7 +130,7 @@ UnitAccumLocalFix::walk_twice(const List<uint64_t> &l) {
 
 /// A unit accumulator threaded beside a nat one.
 uint64_t UnitAccumLocalFix::sum_with_unit(const List<uint64_t> &l) {
-  uint64_t _lc1_acc = UINT64_C(0);
+  uint64_t _lc1_acc = 0;
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
   uint64_t _lc1_loop_acc = _lc1_acc;
@@ -152,8 +150,7 @@ uint64_t UnitAccumLocalFix::sum_with_unit(const List<uint64_t> &l) {
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
   if (len <= 0) {
     return List<uint64_t>::nil();
-  } else {
-    uint64_t len0 = len - 1;
-    return List<uint64_t>::cons(start, ListDef::seq((start + 1), len0));
   }
+  uint64_t len0 = len - 1;
+  return List<uint64_t>::cons(start, ListDef::seq((start + 1), len0));
 }

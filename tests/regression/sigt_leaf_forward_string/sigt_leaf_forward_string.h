@@ -192,9 +192,8 @@ template <SEM S> struct Make {
                 std::make_pair(crane::obj(arg(a)),
                                crane::obj(std::monostate{}))))) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 };
 

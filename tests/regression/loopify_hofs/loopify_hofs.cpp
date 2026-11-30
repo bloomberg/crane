@@ -59,10 +59,9 @@ LoopifyHofs::lookup_all(uint64_t key,
         _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
         _loop_l = crane_raw(a1);
         continue;
-      } else {
-        _loop_l = crane_raw(a1);
-        continue;
       }
+      _loop_l = crane_raw(a1);
+      continue;
     }
   }
   return std::move(*_root);

@@ -121,7 +121,7 @@ LoopifyListPairing::partition(const List<uint64_t> &l) {
       _stack.pop_back();
       uint64_t a0 = _f.a0;
       auto [yes, no] = std::move(_result);
-      if ((UINT64_C(2) ? a0 % UINT64_C(2) : a0) == UINT64_C(0)) {
+      if (a0 % 2 == 0) {
         _result = std::make_pair(List<uint64_t>::cons(a0, std::move(yes)),
                                  std::move(no));
       } else {
@@ -151,73 +151,72 @@ LoopifyListPairing::zip_longest_fuel(uint64_t fuel, const List<uint64_t> &l1,
                           std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t fuel_ = fuel - 1;
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l1.v())) {
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l2.v())) {
-          auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
-          (_write ? *(*_write =
-                          std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
-                              std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[a00, a10] =
-              std::get<typename List<uint64_t>::Cons>(_loop_l2.v());
-          auto _cell = typename List<std::pair<uint64_t, uint64_t>>::Cons(
-              std::make_pair(default0, a00), nullptr);
-          List<std::pair<uint64_t, uint64_t>> &_node =
-              (_write ? *(*_write = std::make_shared<
-                              List<std::pair<uint64_t, uint64_t>>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write =
-              &std::get<typename List<std::pair<uint64_t, uint64_t>>::Cons>(
-                  _node.v_mut())
-                  .l;
-          _loop_l2 = List<uint64_t>(*a10);
-          _loop_l1 = List<uint64_t>::nil();
-          fuel = fuel_;
-          continue;
-        }
+    }
+    uint64_t fuel_ = fuel - 1;
+    if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l1.v())) {
+      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l2.v())) {
+        auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
+        (_write ? *(*_write =
+                        std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
+                            std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_l1.v());
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l2.v())) {
-          auto _cell = typename List<std::pair<uint64_t, uint64_t>>::Cons(
-              std::make_pair(a0, default0), nullptr);
-          List<std::pair<uint64_t, uint64_t>> &_node =
-              (_write ? *(*_write = std::make_shared<
-                              List<std::pair<uint64_t, uint64_t>>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write =
-              &std::get<typename List<std::pair<uint64_t, uint64_t>>::Cons>(
-                  _node.v_mut())
-                  .l;
-          _loop_l2 = List<uint64_t>::nil();
-          _loop_l1 = List<uint64_t>(*a1);
-          fuel = fuel_;
-          continue;
-        } else {
-          const auto &[a00, a10] =
-              std::get<typename List<uint64_t>::Cons>(_loop_l2.v());
-          auto _cell = typename List<std::pair<uint64_t, uint64_t>>::Cons(
-              std::make_pair(a0, a00), nullptr);
-          List<std::pair<uint64_t, uint64_t>> &_node =
-              (_write ? *(*_write = std::make_shared<
-                              List<std::pair<uint64_t, uint64_t>>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write =
-              &std::get<typename List<std::pair<uint64_t, uint64_t>>::Cons>(
-                  _node.v_mut())
-                  .l;
-          _loop_l2 = List<uint64_t>(*a10);
-          _loop_l1 = List<uint64_t>(*a1);
-          fuel = fuel_;
-          continue;
-        }
+        const auto &[a00, a10] =
+            std::get<typename List<uint64_t>::Cons>(_loop_l2.v());
+        auto _cell = typename List<std::pair<uint64_t, uint64_t>>::Cons(
+            std::make_pair(default0, a00), nullptr);
+        List<std::pair<uint64_t, uint64_t>> &_node =
+            (_write ? *(*_write = std::make_shared<
+                            List<std::pair<uint64_t, uint64_t>>>(
+                            std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write =
+            &std::get<typename List<std::pair<uint64_t, uint64_t>>::Cons>(
+                _node.v_mut())
+                .l;
+        _loop_l2 = List<uint64_t>(*a10);
+        _loop_l1 = List<uint64_t>::nil();
+        fuel = fuel_;
+        continue;
+      }
+    } else {
+      const auto &[a0, a1] =
+          std::get<typename List<uint64_t>::Cons>(_loop_l1.v());
+      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l2.v())) {
+        auto _cell = typename List<std::pair<uint64_t, uint64_t>>::Cons(
+            std::make_pair(a0, default0), nullptr);
+        List<std::pair<uint64_t, uint64_t>> &_node =
+            (_write ? *(*_write = std::make_shared<
+                            List<std::pair<uint64_t, uint64_t>>>(
+                            std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write =
+            &std::get<typename List<std::pair<uint64_t, uint64_t>>::Cons>(
+                _node.v_mut())
+                .l;
+        _loop_l2 = List<uint64_t>::nil();
+        _loop_l1 = List<uint64_t>(*a1);
+        fuel = fuel_;
+        continue;
+      } else {
+        const auto &[a00, a10] =
+            std::get<typename List<uint64_t>::Cons>(_loop_l2.v());
+        auto _cell = typename List<std::pair<uint64_t, uint64_t>>::Cons(
+            std::make_pair(a0, a00), nullptr);
+        List<std::pair<uint64_t, uint64_t>> &_node =
+            (_write ? *(*_write = std::make_shared<
+                            List<std::pair<uint64_t, uint64_t>>>(
+                            std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write =
+            &std::get<typename List<std::pair<uint64_t, uint64_t>>::Cons>(
+                _node.v_mut())
+                .l;
+        _loop_l2 = List<uint64_t>(*a10);
+        _loop_l1 = List<uint64_t>(*a1);
+        fuel = fuel_;
+        continue;
       }
     }
   }

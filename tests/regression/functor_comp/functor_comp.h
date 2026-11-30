@@ -178,7 +178,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -282,18 +282,17 @@ struct FunctorComp {
       while (true) {
         if (_lc1_loop_fuel <= 0) {
           return _lc1_loop_acc.rev();
+        }
+        uint64_t f = _lc1_loop_fuel - 1;
+        auto _cs = C::pop(_lc1_loop_c0);
+        if (_cs.has_value()) {
+          const std::pair<uint64_t, typename C::t> &p = *_cs;
+          const auto &[x, c_] = p;
+          _lc1_loop_c0 = c_;
+          _lc1_loop_acc = List<uint64_t>::cons(x, std::move(_lc1_loop_acc));
+          _lc1_loop_fuel = f;
         } else {
-          uint64_t f = _lc1_loop_fuel - 1;
-          auto _cs = C::pop(_lc1_loop_c0);
-          if (_cs.has_value()) {
-            const std::pair<uint64_t, typename C::t> &p = *_cs;
-            const auto &[x, c_] = p;
-            _lc1_loop_c0 = c_;
-            _lc1_loop_acc = List<uint64_t>::cons(x, std::move(_lc1_loop_acc));
-            _lc1_loop_fuel = f;
-          } else {
-            return _lc1_loop_acc.rev();
-          }
+          return _lc1_loop_acc.rev();
         }
       }
     }

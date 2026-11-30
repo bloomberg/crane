@@ -185,9 +185,9 @@ struct LiftedHelperFramePointer {
 
   template <typename T1> static uint64_t depth_at(const tree<T1> &b) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(b.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
-      return UINT64_C(1);
+      return 1;
     }
   }
 

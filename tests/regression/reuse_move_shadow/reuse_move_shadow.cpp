@@ -6,7 +6,7 @@ uint64_t ReuseMoveShadow::tree_sum(const ReuseMoveShadow::tree &t) {
         std::get<typename ReuseMoveShadow::tree::Node>(t.v());
     return a0 + tree_sum(*a1) + tree_sum(*a2);
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 

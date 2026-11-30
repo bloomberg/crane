@@ -37,7 +37,6 @@ uint64_t MemSafetyProbe19::make_adder(uint64_t n, bool b, uint64_t x0_) {
   MemSafetyProbe19::tree t = tree::node(tree::leaf(), n, tree::leaf());
   if (b) {
     return t.tree_sum() + x0_;
-  } else {
-    return x0_;
   }
+  return x0_;
 }

@@ -29,11 +29,9 @@ uint64_t partition(std::span<uint64_t> arr, uint64_t lo, uint64_t hi,
 
 void quicksort_ST(std::span<uint64_t> arr, uint64_t lo, uint64_t hi) {
   if (lo < hi) {
-    uint64_t p = partition(
-        arr, lo, hi,
-        lo + (UINT64_C(2) ? (hi - lo > hi ? 0 : hi - lo) / UINT64_C(2) : 0));
-    quicksort_ST(arr, lo, (p - UINT64_C(1) > p ? 0 : p - UINT64_C(1)));
-    quicksort_ST(arr, p + UINT64_C(1), hi);
+    uint64_t p = partition(arr, lo, hi, lo + std::sub_sat(hi, lo) / 2);
+    quicksort_ST(arr, lo, std::sub_sat(p, UINT64_C(1)));
+    quicksort_ST(arr, p + 1, hi);
   }
 }
 
@@ -102,9 +100,8 @@ List<uint64_t> STQuicksort::quicksort_ST_mine(const List<uint64_t> &xs) {
   } else {
     std::shared_ptr<crane::array_storage<uint64_t>> arr =
         crane::st::new_list_array<uint64_t>(xs);
-    auto _once1 = xs.length();
     quicksort_ST(std::span{*arr}, UINT64_C(0),
-                 (_once1 - UINT64_C(1) > _once1 ? 0 : _once1 - UINT64_C(1)));
+                 std::sub_sat<uint64_t>(xs.length(), UINT64_C(1)));
     return crane::st::elems<List<uint64_t>>(std::span{std::as_const(*arr)});
   }
 }

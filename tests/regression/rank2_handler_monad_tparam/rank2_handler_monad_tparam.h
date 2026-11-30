@@ -233,7 +233,7 @@ struct Rank2HandlerMonadTparam {
     using key = typename _tcI0::key;
     using state = typename mm_state::state;
 
-    constexpr static uint64_t cost() { return UINT64_C(1); }
+    constexpr static uint64_t cost() { return 1; }
   };
 
   struct Mem {
@@ -324,7 +324,7 @@ struct Rank2HandlerMonadTparam {
   struct NatParams {
     using key = uint64_t;
 
-    constexpr static uint64_t key0() { return UINT64_C(0); }
+    constexpr static uint64_t key0() { return 0; }
   };
 
   static_assert(Params<NatParams>);
@@ -343,7 +343,7 @@ struct Rank2HandlerMonadTparam {
       const auto &[_, n] = p;
       return n;
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
 };

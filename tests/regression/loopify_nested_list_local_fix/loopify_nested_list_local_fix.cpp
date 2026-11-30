@@ -12,45 +12,43 @@ LoopifyNestedListLocalFix::mterm LoopifyNestedListLocalFix::h(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t m = n - 1;
-      auto _cell = typename LoopifyNestedListLocalFix::mterm::MAdd(
-          nullptr, std::make_shared<List<LoopifyNestedListLocalFix::mterm>>(
-                       List<LoopifyNestedListLocalFix::mterm>::cons(
-                           []() {
-                             auto go = [](const List<uint64_t> &l)
-                                 -> LoopifyNestedListLocalFix::mterm {
-                               // Loop replaces the tail recursion: each
-                               // recursive call updates the loop variables.
-                               const List<uint64_t> *_loop_l = &l;
-                               while (true) {
-                                 if (std::holds_alternative<
-                                         typename List<uint64_t>::Nil>(
-                                         _loop_l->v())) {
-                                   return mterm::mlit(UINT64_C(1));
-                                 } else {
-                                   const auto &[_, a1] =
-                                       std::get<typename List<uint64_t>::Cons>(
-                                           _loop_l->v());
-                                   _loop_l = crane_raw(a1);
-                                 }
-                               }
-                             };
-                             return go(List<uint64_t>::nil());
-                           }(),
-                           List<LoopifyNestedListLocalFix::mterm>::nil())));
-      LoopifyNestedListLocalFix::mterm &_node =
-          (_write ? *(*_write =
-                          std::make_shared<LoopifyNestedListLocalFix::mterm>(
-                              std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename LoopifyNestedListLocalFix::mterm::MAdd>(
-              _node.v_mut())
-              .a0;
-      n = m;
-      continue;
     }
+    uint64_t m = n - 1;
+    auto _cell = typename LoopifyNestedListLocalFix::mterm::MAdd(
+        nullptr,
+        std::make_shared<List<LoopifyNestedListLocalFix::mterm>>(
+            List<LoopifyNestedListLocalFix::mterm>::cons(
+                []() {
+                  auto go = [](const List<uint64_t> &l)
+                      -> LoopifyNestedListLocalFix::mterm {
+                    // Loop replaces the tail recursion: each recursive call
+                    // updates the loop variables.
+                    const List<uint64_t> *_loop_l = &l;
+                    while (true) {
+                      if (std::holds_alternative<typename List<uint64_t>::Nil>(
+                              _loop_l->v())) {
+                        return mterm::mlit(UINT64_C(1));
+                      } else {
+                        const auto &[_, a1] =
+                            std::get<typename List<uint64_t>::Cons>(
+                                _loop_l->v());
+                        _loop_l = crane_raw(a1);
+                      }
+                    }
+                  };
+                  return go(List<uint64_t>::nil());
+                }(),
+                List<LoopifyNestedListLocalFix::mterm>::nil())));
+    LoopifyNestedListLocalFix::mterm &_node = (
+        _write ? *(*_write = std::make_shared<LoopifyNestedListLocalFix::mterm>(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<typename LoopifyNestedListLocalFix::mterm::MAdd>(
+            _node.v_mut())
+            .a0;
+    n = m;
+    continue;
   }
   return std::move(*_root);
 }
@@ -67,33 +65,31 @@ LoopifyNestedListLocalFix::mterm LoopifyNestedListLocalFix::h2(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t m = n - 1;
-      auto _cell = typename LoopifyNestedListLocalFix::mterm::MAdd(
-          nullptr,
-          std::make_shared<List<LoopifyNestedListLocalFix::mterm>>(
-              List<LoopifyNestedListLocalFix::mterm>::cons(
-                  mterm::mlit(UINT64_C(0)),
-                  List<LoopifyNestedListLocalFix::mterm>::cons(
-                      List<bool>::cons(true,
-                                       List<bool>::nil())
-                          .template fold_left<LoopifyNestedListLocalFix::mterm>(
-                          [](LoopifyNestedListLocalFix::mterm acc,
-                             bool) { return acc; },
-                          mterm::mlit(UINT64_C(0))),
-                      List<LoopifyNestedListLocalFix::mterm>::nil()))));
-      LoopifyNestedListLocalFix::mterm &_node =
-          (_write ? *(*_write =
-                          std::make_shared<LoopifyNestedListLocalFix::mterm>(
-                              std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename LoopifyNestedListLocalFix::mterm::MAdd>(
-              _node.v_mut())
-              .a0;
-      n = m;
-      continue;
     }
+    uint64_t m = n - 1;
+    auto _cell = typename LoopifyNestedListLocalFix::mterm::MAdd(
+        nullptr,
+        std::make_shared<List<LoopifyNestedListLocalFix::mterm>>(
+            List<LoopifyNestedListLocalFix::mterm>::cons(
+                mterm::mlit(UINT64_C(0)),
+                List<LoopifyNestedListLocalFix::mterm>::cons(
+                    List<bool>::cons(true,
+                                     List<bool>::nil())
+                        .template fold_left<LoopifyNestedListLocalFix::mterm>(
+                        [](LoopifyNestedListLocalFix::mterm acc,
+                           bool) { return acc; },
+                        mterm::mlit(UINT64_C(0))),
+                    List<LoopifyNestedListLocalFix::mterm>::nil()))));
+    LoopifyNestedListLocalFix::mterm &_node = (
+        _write ? *(*_write = std::make_shared<LoopifyNestedListLocalFix::mterm>(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<typename LoopifyNestedListLocalFix::mterm::MAdd>(
+            _node.v_mut())
+            .a0;
+    n = m;
+    continue;
   }
   return std::move(*_root);
 }
@@ -122,7 +118,7 @@ LoopifyNestedListLocalFix::size(const LoopifyNestedListLocalFix::mterm &t) {
       const LoopifyNestedListLocalFix::mterm &t = *_f.t;
       if (std::holds_alternative<
               typename LoopifyNestedListLocalFix::mterm::MLit>(t.v())) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyNestedListLocalFix::mterm::MAdd>(t.v());

@@ -9,9 +9,8 @@ void UnitMonostateErase::seq_if(bool b) {
     if (b) {
       std::cout << std::string("yes") << '\n';
       return;
-    } else {
-      return;
     }
+    return;
   }();
   std::cout << std::string("done") << '\n';
 }
@@ -24,10 +23,9 @@ void UnitMonostateErase::seq_if_both(bool b) {
     if (b) {
       std::cout << std::string("A") << '\n';
       return;
-    } else {
-      std::cout << std::string("B") << '\n';
-      return;
     }
+    std::cout << std::string("B") << '\n';
+    return;
   }();
   std::cout << std::string("done") << '\n';
 }
@@ -82,17 +80,15 @@ void UnitMonostateErase::chained_ifs(bool b1, bool b2) {
     if (b1) {
       std::cout << std::string("b1") << '\n';
       return;
-    } else {
-      return;
     }
+    return;
   }();
   [&]() -> void {
     if (b2) {
       std::cout << std::string("b2") << '\n';
       return;
-    } else {
-      return;
     }
+    return;
   }();
   std::cout << std::string("end") << '\n';
 }

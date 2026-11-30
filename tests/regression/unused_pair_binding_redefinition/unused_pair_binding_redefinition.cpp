@@ -20,7 +20,7 @@ uint64_t UnusedPairBindingRedefinition::f(uint64_t a) {
       return std::make_pair(a, a);
     }
   }();
-  x = UINT64_C(0);
+  x = 0;
   auto [_, _] = [&]() {
     List<uint64_t> l =
         List<uint64_t>::cons(a, List<uint64_t>::cons(a, List<uint64_t>::nil()));
@@ -31,7 +31,7 @@ uint64_t UnusedPairBindingRedefinition::f(uint64_t a) {
       return acc;
     }
   }();
-  return x + UINT64_C(5);
+  return x + 5;
 }
 
 uint64_t UnusedPairBindingRedefinition::g(uint64_t a) {

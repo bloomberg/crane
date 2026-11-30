@@ -14,9 +14,8 @@ crane::obj GadtEvalBranchType::eval(const GadtEvalBranchType::expr &e) {
         std::get<typename GadtEvalBranchType::expr::Ite>(e.v());
     if (crane::any_cast<bool>(eval(*a))) {
       return eval(*a1);
-    } else {
-      return eval(*a2);
     }
+    return eval(*a2);
   } else {
     const auto &[a, b] =
         std::get<typename GadtEvalBranchType::expr::PairE>(e.v());

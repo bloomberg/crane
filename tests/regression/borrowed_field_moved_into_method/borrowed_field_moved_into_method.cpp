@@ -445,9 +445,8 @@ std::pair<N, N> BinNat::pos_div_eucl(const Positive &a, const N &b) {
     if (BinNat::leb(b, r_)) {
       return std::make_pair(BinNat::succ_double(std::move(q)),
                             BinNat::sub(std::move(r_), b));
-    } else {
-      return std::make_pair(BinNat::double_(std::move(q)), std::move(r_));
     }
+    return std::make_pair(BinNat::double_(std::move(q)), std::move(r_));
   } else if (std::holds_alternative<typename Positive::XO>(a.v())) {
     const auto &[a0] = std::get<typename Positive::XO>(a.v());
     auto [q, r] = BinNat::pos_div_eucl(*a0, b);
@@ -455,9 +454,8 @@ std::pair<N, N> BinNat::pos_div_eucl(const Positive &a, const N &b) {
     if (BinNat::leb(b, r_)) {
       return std::make_pair(BinNat::succ_double(std::move(q)),
                             BinNat::sub(std::move(r_), b));
-    } else {
-      return std::make_pair(BinNat::double_(std::move(q)), std::move(r_));
     }
+    return std::make_pair(BinNat::double_(std::move(q)), std::move(r_));
   } else {
     if (std::holds_alternative<typename N::N0>(b.v())) {
       return std::make_pair(N::n0(), N::npos(Positive::xh()));

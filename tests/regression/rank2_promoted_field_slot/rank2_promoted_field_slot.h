@@ -233,7 +233,7 @@ struct Rank2PromotedFieldSlot {
     using key = typename _tcI0::key;
     using state = typename mm_state::state;
 
-    constexpr static uint64_t cost() { return UINT64_C(1); }
+    constexpr static uint64_t cost() { return 1; }
   };
 
   struct Mem {
@@ -356,7 +356,7 @@ struct Rank2PromotedFieldSlot {
   struct NatParams {
     using key = uint64_t;
 
-    constexpr static uint64_t key0() { return UINT64_C(0); }
+    constexpr static uint64_t key0() { return 0; }
   };
 
   static_assert(Params<NatParams>);
@@ -376,7 +376,7 @@ struct Rank2PromotedFieldSlot {
       const auto &[n, _] = p0;
       return n;
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
   static inline const uint64_t touched_ticks = []() -> uint64_t {
@@ -392,7 +392,7 @@ struct Rank2PromotedFieldSlot {
       const auto &[s, _] = f;
       return s.ticks;
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
 };

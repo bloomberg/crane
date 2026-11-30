@@ -7,13 +7,12 @@
 std::deque<uint64_t> AppDoublecall::gen_list(uint64_t n) {
   if (n <= 0) {
     return std::deque<uint64_t>{};
-  } else {
-    uint64_t m = n - 1;
-    return [](auto _a0, auto _a1) {
-      _a1.push_front(_a0);
-      return _a1;
-    }(n, gen_list(m));
   }
+  uint64_t m = n - 1;
+  return [](auto _a0, auto _a1) {
+    _a1.push_front(_a0);
+    return _a1;
+  }(n, gen_list(m));
 }
 
 /// When extracted, the (++) here uses the Datatypes.app template.

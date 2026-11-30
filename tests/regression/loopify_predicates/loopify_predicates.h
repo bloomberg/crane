@@ -274,10 +274,9 @@ struct LoopifyPredicates {
           _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
           _loop_l = crane_raw(a1);
           continue;
-        } else {
-          _loop_l = crane_raw(a1);
-          continue;
         }
+        _loop_l = crane_raw(a1);
+        continue;
       }
     }
     return std::move(*_root);
@@ -303,16 +302,15 @@ struct LoopifyPredicates {
         if (p(a0)) {
           _loop_l = crane_raw(a1);
           continue;
-        } else {
-          auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
-          List<uint64_t> &_node =
-              (_write ? *(*_write = std::make_shared<List<uint64_t>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-          _loop_l = crane_raw(a1);
-          continue;
         }
+        auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
+        List<uint64_t> &_node =
+            (_write ? *(*_write =
+                            std::make_shared<List<uint64_t>>(std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+        _loop_l = crane_raw(a1);
+        continue;
       }
     }
     return std::move(*_root);
@@ -412,10 +410,9 @@ struct LoopifyPredicates {
             std::get<typename List<uint64_t>::Cons>(_loop_l->v());
         if (p(a0)) {
           return std::make_optional<uint64_t>(idx);
-        } else {
-          idx = idx + UINT64_C(1);
-          _loop_l = crane_raw(a1);
         }
+        idx = idx + 1;
+        _loop_l = crane_raw(a1);
       }
     }
   }
@@ -450,14 +447,13 @@ struct LoopifyPredicates {
                               std::move(_cell)))
                       : _root.emplace(std::move(_cell)));
           _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-          idx = idx + UINT64_C(1);
-          _loop_l = crane_raw(a1);
-          continue;
-        } else {
-          idx = idx + UINT64_C(1);
+          idx = idx + 1;
           _loop_l = crane_raw(a1);
           continue;
         }
+        idx = idx + 1;
+        _loop_l = crane_raw(a1);
+        continue;
       }
     }
     return std::move(*_root);
@@ -492,16 +488,15 @@ struct LoopifyPredicates {
                           std::make_shared<List<uint64_t>>(std::move(_value)))
                   : _root.emplace(std::move(_value)));
           break;
-        } else {
-          auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
-          List<uint64_t> &_node =
-              (_write ? *(*_write = std::make_shared<List<uint64_t>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-          _loop_l = crane_raw(a1);
-          continue;
         }
+        auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
+        List<uint64_t> &_node =
+            (_write ? *(*_write =
+                            std::make_shared<List<uint64_t>>(std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+        _loop_l = crane_raw(a1);
+        continue;
       }
     }
     return std::move(*_root);

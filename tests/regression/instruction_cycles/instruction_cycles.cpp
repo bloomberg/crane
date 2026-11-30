@@ -5,28 +5,28 @@ InstructionCycles::cycles_jms(const InstructionCycles::state2 &,
                               const InstructionCycles::instruction2 &i) {
   if (std::holds_alternative<typename InstructionCycles::instruction2::JMS2>(
           i.v())) {
-    return UINT64_C(24);
+    return 24;
   } else {
-    return UINT64_C(8);
+    return 8;
   }
 }
 
 uint64_t InstructionCycles::cycles_min(InstructionCycles::Instr3 i) {
   switch (i) {
   case Instr3::FIM3: {
-    return UINT64_C(16);
+    return 16;
   }
   case Instr3::JMS3: {
-    return UINT64_C(24);
+    return 24;
   }
   case Instr3::JCNTAKEN3: {
-    return UINT64_C(16);
+    return 16;
   }
   case Instr3::ISZTAKEN3: {
-    return UINT64_C(16);
+    return 16;
   }
   default: {
-    return UINT64_C(8);
+    return 8;
   }
   }
 }
@@ -34,19 +34,19 @@ uint64_t InstructionCycles::cycles_min(InstructionCycles::Instr3 i) {
 uint64_t InstructionCycles::cycles_max(InstructionCycles::Instr4 i) {
   switch (i) {
   case Instr4::FIM4: {
-    return UINT64_C(16);
+    return 16;
   }
   case Instr4::JMS4: {
-    return UINT64_C(24);
+    return 24;
   }
   case Instr4::JCNTAKEN4: {
-    return UINT64_C(16);
+    return 16;
   }
   case Instr4::ISZTAKEN4: {
-    return UINT64_C(16);
+    return 16;
   }
   default: {
-    return UINT64_C(8);
+    return 8;
   }
   }
 }
@@ -56,7 +56,7 @@ uint64_t InstructionCycles::program_cycles5(
     const List<InstructionCycles::instruction5> &prog) {
   if (std::holds_alternative<
           typename List<InstructionCycles::instruction5>::Nil>(prog.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] = std::get<
         typename List<InstructionCycles::instruction5>::Cons>(prog.v());
@@ -65,7 +65,7 @@ uint64_t InstructionCycles::program_cycles5(
 }
 
 uint64_t InstructionCycles::cycles6(const InstructionCycles::state6 &) {
-  return UINT64_C(8);
+  return 8;
 }
 
 uint64_t InstructionCycles::program_cycles6(
@@ -73,7 +73,7 @@ uint64_t InstructionCycles::program_cycles6(
     const List<InstructionCycles::Instruction6> &prog) {
   if (std::holds_alternative<
           typename List<InstructionCycles::Instruction6>::Nil>(prog.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[_, a1] = std::get<
         typename List<InstructionCycles::Instruction6>::Cons>(prog.v());
@@ -82,7 +82,7 @@ uint64_t InstructionCycles::program_cycles6(
 }
 
 uint64_t InstructionCycles::cycles7(const InstructionCycles::state7 &) {
-  return UINT64_C(8);
+  return 8;
 }
 
 uint64_t InstructionCycles::program_cycles7(
@@ -90,7 +90,7 @@ uint64_t InstructionCycles::program_cycles7(
     const List<InstructionCycles::Instruction7> &prog) {
   if (std::holds_alternative<
           typename List<InstructionCycles::Instruction7>::Nil>(prog.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[_, a1] = std::get<
         typename List<InstructionCycles::Instruction7>::Cons>(prog.v());

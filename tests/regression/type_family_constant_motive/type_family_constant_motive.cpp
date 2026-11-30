@@ -7,9 +7,8 @@ bool Nat::Private_Dec::max_dec(uint64_t n, uint64_t m) {
       [](uint64_t, uint64_t, bool h0) -> bool {
         if (h0) {
           return true;
-        } else {
-          return false;
         }
+        return false;
       },
       true,
       false);

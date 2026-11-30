@@ -167,7 +167,7 @@ struct DenFnResultNotCast {
     uint64_t app(uint64_t n) const {
       const auto &[t0, a1] = *this;
       if (std::holds_alternative<typename ty::TNat>(t0.v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[a00, a10] = std::get<typename ty::TFun>(t0.v());
         auto &&_sv = *a00;
@@ -177,10 +177,10 @@ struct DenFnResultNotCast {
             return crane::any_cast<uint64_t>(
                 crane::any_cast<crane::fn<crane::obj(crane::obj)>>(a1)(n));
           } else {
-            return UINT64_C(0);
+            return 0;
           }
         } else {
-          return UINT64_C(0);
+          return 0;
         }
       }
     }
@@ -202,6 +202,6 @@ struct DenFnResultNotCast {
               crane_erase_fn([](uint64_t x) { return (x + 1); }))
           .app(UINT64_C(4)) +
       val::V_(ty::tfun(ty::tnat(), ty::tnat()),
-              crane_erase_fn([](uint64_t x) { return x * UINT64_C(2); }))
+              crane_erase_fn([](uint64_t x) { return x * 2; }))
           .app(UINT64_C(4));
 };

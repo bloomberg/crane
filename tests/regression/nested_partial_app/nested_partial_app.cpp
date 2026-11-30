@@ -2,7 +2,7 @@
 
 uint64_t NestedPartialApp::tree_sum(const NestedPartialApp::tree &t) {
   if (std::holds_alternative<typename NestedPartialApp::tree::Leaf>(t.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1, a2] =
         std::get<typename NestedPartialApp::tree::Node>(t.v());

@@ -22,7 +22,7 @@ uint64_t LoopifyNumericMisc::sum_abs(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         _stack.emplace_back(_after_sum_abs_in_Cons{a0});
@@ -65,11 +65,10 @@ uint64_t LoopifyNumericMisc::alternating_ops(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t n_ = n - 1;
-        if ((UINT64_C(2) ? ((n_ + 1)) % UINT64_C(2) : (n_ + 1)) ==
-            UINT64_C(0)) {
+        if (((n_ + 1)) % UINT64_C(2) == UINT64_C(0)) {
           _stack.emplace_back(_after_alternating_ops_in_true{n_});
         } else {
           _stack.emplace_back(_after_alternating_ops_in_false{n_});
@@ -111,10 +110,10 @@ uint64_t LoopifyNumericMisc::count_even(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-        if ((UINT64_C(2) ? a0 % UINT64_C(2) : a0) == UINT64_C(0)) {
+        if (a0 % 2 == 0) {
           _stack.emplace_back(_after_count_even_in_true{});
         }
         _stack.emplace_back(_call{crane_raw(a1)});
@@ -122,7 +121,7 @@ uint64_t LoopifyNumericMisc::count_even(const List<uint64_t> &l) {
     } else {
       auto _f = std::move(std::get<_after_count_even_in_true>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     }
   }
   return _result;
@@ -148,10 +147,10 @@ uint64_t LoopifyNumericMisc::count_odd(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-        if ((UINT64_C(2) ? a0 % UINT64_C(2) : a0) == UINT64_C(1)) {
+        if (a0 % 2 == 1) {
           _stack.emplace_back(_after_count_odd_in_true{});
         }
         _stack.emplace_back(_call{crane_raw(a1)});
@@ -159,7 +158,7 @@ uint64_t LoopifyNumericMisc::count_odd(const List<uint64_t> &l) {
     } else {
       auto _f = std::move(std::get<_after_count_odd_in_true>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     }
   }
   return _result;
@@ -187,7 +186,7 @@ uint64_t LoopifyNumericMisc::product(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         _stack.emplace_back(_after_product_in_Cons{a0});
@@ -225,7 +224,7 @@ uint64_t LoopifyNumericMisc::sum_of_squares(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         _stack.emplace_back(_after_sum_of_squares_in_Cons{a0});
@@ -244,9 +243,8 @@ uint64_t LoopifyNumericMisc::sum_of_squares(const List<uint64_t> &l) {
 uint64_t LoopifyNumericMisc::max_two(uint64_t a, uint64_t b) {
   if (a < b) {
     return b;
-  } else {
-    return a;
   }
+  return a;
 }
 
 uint64_t LoopifyNumericMisc::list_max(const List<uint64_t> &l) {
@@ -271,7 +269,7 @@ uint64_t LoopifyNumericMisc::list_max(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         auto &&_sv = *a1;
@@ -314,7 +312,7 @@ uint64_t LoopifyNumericMisc::list_min(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         auto &&_sv = *a1;

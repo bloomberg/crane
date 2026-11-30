@@ -15,15 +15,14 @@ ReuseLoopifiedHelper::bump_root(ReuseLoopifiedHelper::tree t) {
           *crane::get<typename ReuseLoopifiedHelper::tree::Node>(t.v_mut()).a2);
       return tree::node_crane_reuse(std::move(t), std::move(l), (k + 1),
                                     std::move(r));
+    }
+    if (crane::holds_alternative<typename ReuseLoopifiedHelper::tree::Leaf>(
+            t.v())) {
+      return tree::leaf();
     } else {
-      if (crane::holds_alternative<typename ReuseLoopifiedHelper::tree::Leaf>(
-              t.v())) {
-        return tree::leaf();
-      } else {
-        const auto &[a0, a1, a2] =
-            crane::get<typename ReuseLoopifiedHelper::tree::Node>(t.v());
-        return tree::node(*a0, (a1 + 1), *a2);
-      }
+      const auto &[a0, a1, a2] =
+          crane::get<typename ReuseLoopifiedHelper::tree::Node>(t.v());
+      return tree::node(*a0, (a1 + 1), *a2);
     }
   } else {
     if (crane::holds_alternative<typename ReuseLoopifiedHelper::tree::Leaf>(
@@ -128,7 +127,7 @@ uint64_t ReuseLoopifiedHelper::sum(const ReuseLoopifiedHelper::tree &t) {
       const ReuseLoopifiedHelper::tree &t = *_f.t;
       if (crane::holds_alternative<typename ReuseLoopifiedHelper::tree::Leaf>(
               t.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1, a2] =
             crane::get<typename ReuseLoopifiedHelper::tree::Node>(t.v());

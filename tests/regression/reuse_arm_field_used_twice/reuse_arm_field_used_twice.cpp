@@ -2,7 +2,7 @@
 
 uint64_t ReuseArmFieldUsedTwice::len(const ReuseArmFieldUsedTwice::lst &l) {
   if (std::holds_alternative<typename ReuseArmFieldUsedTwice::lst::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[_, a1] =
         std::get<typename ReuseArmFieldUsedTwice::lst::Cons>(l.v());
@@ -25,15 +25,14 @@ ReuseArmFieldUsedTwice::app2(ReuseArmFieldUsedTwice::lst a,
       return lst::cons_crane_reuse(std::move(
           std::get<typename ReuseArmFieldUsedTwice::lst::Cons>(a.v_mut()).a1),
                                    x, app2(std::move(xs), std::move(b)));
+    }
+    if (std::holds_alternative<typename ReuseArmFieldUsedTwice::lst::Nil>(
+            a.v_mut())) {
+      return b;
     } else {
-      if (std::holds_alternative<typename ReuseArmFieldUsedTwice::lst::Nil>(
-              a.v_mut())) {
-        return b;
-      } else {
-        auto &[a0, a1] =
-            std::get<typename ReuseArmFieldUsedTwice::lst::Cons>(a.v_mut());
-        return lst::cons(std::move(a0), app2(*a1, std::move(b)));
-      }
+      auto &[a0, a1] =
+          std::get<typename ReuseArmFieldUsedTwice::lst::Cons>(a.v_mut());
+      return lst::cons(std::move(a0), app2(*a1, std::move(b)));
     }
   } else {
     if (std::holds_alternative<typename ReuseArmFieldUsedTwice::lst::Nil>(
@@ -61,15 +60,14 @@ ReuseArmFieldUsedTwice::dbl(ReuseArmFieldUsedTwice::lst l) {
       return lst::cons_crane_reuse(std::move(
           std::get<typename ReuseArmFieldUsedTwice::lst::Cons>(l.v_mut()).a1),
                                    x, app2(xs, xs));
+    }
+    if (std::holds_alternative<typename ReuseArmFieldUsedTwice::lst::Nil>(
+            l.v_mut())) {
+      return lst::nil();
     } else {
-      if (std::holds_alternative<typename ReuseArmFieldUsedTwice::lst::Nil>(
-              l.v_mut())) {
-        return lst::nil();
-      } else {
-        auto &[a0, a1] =
-            std::get<typename ReuseArmFieldUsedTwice::lst::Cons>(l.v_mut());
-        return lst::cons(std::move(a0), app2(*a1, *a1));
-      }
+      auto &[a0, a1] =
+          std::get<typename ReuseArmFieldUsedTwice::lst::Cons>(l.v_mut());
+      return lst::cons(std::move(a0), app2(*a1, *a1));
     }
   } else {
     if (std::holds_alternative<typename ReuseArmFieldUsedTwice::lst::Nil>(
@@ -97,15 +95,14 @@ ReuseArmFieldUsedTwice::pairs(ReuseArmFieldUsedTwice::lst l) {
       return lst::cons_crane_reuse(std::move(
           std::get<typename ReuseArmFieldUsedTwice::lst::Cons>(l.v_mut()).a1),
                                    x + len(xs), pairs(xs));
+    }
+    if (std::holds_alternative<typename ReuseArmFieldUsedTwice::lst::Nil>(
+            l.v_mut())) {
+      return lst::nil();
     } else {
-      if (std::holds_alternative<typename ReuseArmFieldUsedTwice::lst::Nil>(
-              l.v_mut())) {
-        return lst::nil();
-      } else {
-        auto &[a0, a1] =
-            std::get<typename ReuseArmFieldUsedTwice::lst::Cons>(l.v_mut());
-        return lst::cons(a0 + len(*a1), pairs(*a1));
-      }
+      auto &[a0, a1] =
+          std::get<typename ReuseArmFieldUsedTwice::lst::Cons>(l.v_mut());
+      return lst::cons(a0 + len(*a1), pairs(*a1));
     }
   } else {
     if (std::holds_alternative<typename ReuseArmFieldUsedTwice::lst::Nil>(
@@ -121,7 +118,7 @@ ReuseArmFieldUsedTwice::pairs(ReuseArmFieldUsedTwice::lst l) {
 
 uint64_t ReuseArmFieldUsedTwice::sum(const ReuseArmFieldUsedTwice::lst &l) {
   if (std::holds_alternative<typename ReuseArmFieldUsedTwice::lst::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] =
         std::get<typename ReuseArmFieldUsedTwice::lst::Cons>(l.v());

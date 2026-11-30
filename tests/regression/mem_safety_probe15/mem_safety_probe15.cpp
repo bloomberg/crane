@@ -24,7 +24,7 @@ MemSafetyProbe15::sum_list(const MemSafetyProbe15::mylist<uint64_t> &l) {
       const MemSafetyProbe15::mylist<uint64_t> &l = *_f.l;
       if (std::holds_alternative<
               typename MemSafetyProbe15::mylist<uint64_t>::Mynil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<
             typename MemSafetyProbe15::mylist<uint64_t>::Mycons>(l.v());
@@ -178,19 +178,17 @@ MemSafetyProbe15::tree MemSafetyProbe15::left_spine(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t n_ = n - 1;
-      auto _cell = typename MemSafetyProbe15::tree::Node(
-          nullptr, n, std::make_shared<MemSafetyProbe15::tree>(tree::leaf()));
-      MemSafetyProbe15::tree &_node =
-          (_write ? *(*_write = std::make_shared<MemSafetyProbe15::tree>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename MemSafetyProbe15::tree::Node>(_node.v_mut()).a0;
-      n = n_;
-      continue;
     }
+    uint64_t n_ = n - 1;
+    auto _cell = typename MemSafetyProbe15::tree::Node(
+        nullptr, n, std::make_shared<MemSafetyProbe15::tree>(tree::leaf()));
+    MemSafetyProbe15::tree &_node =
+        (_write ? *(*_write = std::make_shared<MemSafetyProbe15::tree>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write = &std::get<typename MemSafetyProbe15::tree::Node>(_node.v_mut()).a0;
+    n = n_;
+    continue;
   }
   return std::move(*_root);
 }

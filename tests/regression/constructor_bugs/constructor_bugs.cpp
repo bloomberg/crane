@@ -10,9 +10,8 @@ ConstructorBugs::bad_branch(ConstructorBugs::source_state s1) {
   ConstructorBugs::source_state s2 = step(std::move(s1));
   if (s2.source_flag == UINT64_C(0)) {
     return std::make_pair(false, packed_state{s2, s2.source_a, s2.source_b});
-  } else {
-    return std::make_pair(false, packed_state{s2, s2.source_a, s2.source_b});
   }
+  return std::make_pair(false, packed_state{s2, s2.source_a, s2.source_b});
 }
 
 std::pair<bool, ConstructorBugs::packed_state>
@@ -31,9 +30,8 @@ ConstructorBugs::bad_complex_step(const ConstructorBugs::source_state &s1) {
   ConstructorBugs::source_state s2 = step2(s1);
   if (s2.source_flag == UINT64_C(0)) {
     return std::make_pair(false, packed_state{s2, s2.source_a, s2.source_b});
-  } else {
-    return std::make_pair(false, packed_state{s2, s2.source_a, s2.source_b});
   }
+  return std::make_pair(false, packed_state{s2, s2.source_a, s2.source_b});
 }
 
 std::pair<bool, ConstructorBugs::packed_state>
@@ -53,18 +51,17 @@ ConstructorBugs::bad_branch_list(ConstructorBugs::source_state_list s1) {
   if (s2.source_flag_list == UINT64_C(0)) {
     return std::make_pair(
         false, packed_state_list{s2, s2.source_a_list, s2.source_b_list});
-  } else {
-    return std::make_pair(
-        false, packed_state_list{s2, s2.source_a_list, s2.source_b_list});
   }
+  return std::make_pair(
+      false, packed_state_list{s2, s2.source_a_list, s2.source_b_list});
 }
 
 ConstructorBugs::state ConstructorBugs::get_state(uint64_t n) {
-  return state{n, List<uint64_t>::cons(
-                      n, List<uint64_t>::cons(
-                             n + UINT64_C(1),
-                             List<uint64_t>::cons(n + UINT64_C(2),
-                                                  List<uint64_t>::nil())))};
+  return state{
+      n, List<uint64_t>::cons(
+             n, List<uint64_t>::cons(
+                    n + 1,
+                    List<uint64_t>::cons(n + 2, List<uint64_t>::nil())))};
 }
 
 std::pair<std::pair<ConstructorBugs::state, ConstructorBugs::state>, uint64_t>
@@ -85,9 +82,8 @@ ConstructorBugs::conditional_tuple(bool b, uint64_t n) {
   ConstructorBugs::state s = get_state(n);
   if (b) {
     return std::make_pair(std::make_pair(s, s.value), s.data);
-  } else {
-    return std::make_pair(std::make_pair(s, s.value), s.data);
   }
+  return std::make_pair(std::make_pair(s, s.value), s.data);
 }
 
 uint64_t ConstructorBugs::extract_value(const ConstructorBugs::state &s) {
@@ -252,9 +248,8 @@ std::pair<ConstructorBugs::Inner, uint64_t>
 ConstructorBugs::tail_pair(const ConstructorBugs::Inner &i, bool b) {
   if (b) {
     return std::make_pair(i, i.inner_val);
-  } else {
-    return std::make_pair(i, UINT64_C(0));
   }
+  return std::make_pair(i, UINT64_C(0));
 }
 
 std::pair<std::pair<ConstructorBugs::Inner, ConstructorBugs::Inner>,
@@ -342,9 +337,8 @@ std::pair<ConstructorBugs::State0, uint64_t>
 ConstructorBugs::inline_if(bool b, const ConstructorBugs::State0 &s) {
   if (b) {
     return std::make_pair(s, s.value_inline);
-  } else {
-    return std::make_pair(s, UINT64_C(0));
   }
+  return std::make_pair(s, UINT64_C(0));
 }
 
 std::pair<std::pair<ConstructorBugs::OuterInline, ConstructorBugs::State0>,
@@ -379,11 +373,10 @@ ConstructorBugs::inline_recursive(uint64_t n,
                                   const ConstructorBugs::State0 &s) {
   if (n <= 0) {
     return List<std::pair<ConstructorBugs::State0, uint64_t>>::nil();
-  } else {
-    uint64_t m = n - 1;
-    return List<std::pair<ConstructorBugs::State0, uint64_t>>::cons(
-        std::make_pair(s, s.value_inline), inline_recursive(m, s));
   }
+  uint64_t m = n - 1;
+  return List<std::pair<ConstructorBugs::State0, uint64_t>>::cons(
+      std::make_pair(s, s.value_inline), inline_recursive(m, s));
 }
 
 std::pair<std::pair<std::pair<ConstructorBugs::State0, uint64_t>, uint64_t>,
@@ -406,9 +399,8 @@ ConstructorBugs::inline_both_branches(bool b,
                                       const ConstructorBugs::State0 &s) {
   if (b) {
     return std::make_pair(s, s.value_inline);
-  } else {
-    return std::make_pair(s, s.value_inline);
   }
+  return std::make_pair(s, s.value_inline);
 }
 
 std::pair<std::pair<ConstructorBugs::State0, uint64_t>, uint64_t>

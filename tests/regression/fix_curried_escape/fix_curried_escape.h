@@ -27,7 +27,7 @@ struct FixCurriedEscape {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(3));
     } else {
-      return UINT64_C(999);
+      return 999;
     }
   }();
   /// test2: Different base to clobber the stack.
@@ -39,7 +39,7 @@ struct FixCurriedEscape {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(7));
     } else {
-      return UINT64_C(999);
+      return 999;
     }
   }();
   /// test3: Call make_fn twice — stack reuse should clobber base.

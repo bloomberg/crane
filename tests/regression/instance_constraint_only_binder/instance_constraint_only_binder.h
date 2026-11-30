@@ -17,7 +17,7 @@ concept Conv = requires {
 
 struct InstanceConstraintOnlyBinder {
   struct natBool {
-    constexpr static bool conv(uint64_t n) { return n == UINT64_C(0); }
+    constexpr static bool conv(uint64_t n) { return n == 0; }
   };
 
   static_assert(Conv<natBool, uint64_t, bool>);
@@ -25,10 +25,9 @@ struct InstanceConstraintOnlyBinder {
   struct boolNat {
     constexpr static uint64_t conv(bool b) {
       if (b) {
-        return UINT64_C(1);
-      } else {
-        return UINT64_C(0);
+        return 1;
       }
+      return 0;
     }
   };
 
@@ -38,7 +37,7 @@ struct InstanceConstraintOnlyBinder {
             typename T3>
     requires Conv<_tcI0, T1, T2> && Conv<_tcI1, T2, T3>
   struct via {
-    static uint64_t sz(std::pair<T1, T3>) { return UINT64_C(1); }
+    static uint64_t sz(std::pair<T1, T3>) { return 1; }
   };
 
   static inline const uint64_t result =

@@ -7,9 +7,7 @@
 #include <utility>
 #include <variant>
 
-enum class Unit;
 struct Nat;
-enum class Unit { TT };
 
 struct Nat {
   // TYPES

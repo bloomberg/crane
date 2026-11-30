@@ -4,7 +4,7 @@
 uint64_t BlockTemplateTypes::test_read_nat() {
   uint64_t n;
   std::cin >> n;
-  return n + UINT64_C(1);
+  return n + 1;
 }
 
 /// %result inferred as bool, with unsigned int in same scope.
@@ -16,9 +16,8 @@ std::string BlockTemplateTypes::test_is_positive() {
   return [&]() -> std::string {
     if (b) {
       return "positive";
-    } else {
-      return "zero";
     }
+    return "zero";
   }();
 }
 
@@ -29,7 +28,7 @@ uint64_t BlockTemplateTypes::test_parse_nat() {
   std::getline(std::cin, s);
   uint64_t n;
   n = static_cast<unsigned int>(std::stoul(s));
-  return n + UINT64_C(2);
+  return n + 2;
 }
 
 /// Three different block template types in one function:
@@ -44,9 +43,8 @@ std::string BlockTemplateTypes::test_mixed() {
   return (name + [&]() -> std::string {
     if (b) {
       return " wins";
-    } else {
-      return " loses";
     }
+    return " loses";
   }())
              .substr(0, 16777211);
 }

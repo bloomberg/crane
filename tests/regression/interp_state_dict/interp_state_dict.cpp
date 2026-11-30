@@ -23,16 +23,15 @@ Itree<InterpStateDict::Cnt, std::monostate> InterpStateDict::ticks(uint64_t n) {
         ItreeF<InterpStateDict::Cnt, std::monostate,
                Itree<InterpStateDict::Cnt, std::monostate>>::retf(
             std::monostate{}));
-  } else {
-    uint64_t m = n - 1;
-    return ITree::template bind<InterpStateDict::Cnt, std::monostate,
-                                std::monostate>(
-        ITree::template trigger<InterpStateDict::Cnt, std::monostate>(
-            Subevent::template subevent<InterpStateDict::Cnt,
-                                        InterpStateDict::Cnt, std::monostate>(
-                resum_id, Cnt::TICK)),
-        [=](std::monostate) { return ticks(m); });
   }
+  uint64_t m = n - 1;
+  return ITree::template bind<InterpStateDict::Cnt, std::monostate,
+                              std::monostate>(
+      ITree::template trigger<InterpStateDict::Cnt, std::monostate>(
+          Subevent::template subevent<InterpStateDict::Cnt,
+                                      InterpStateDict::Cnt, std::monostate>(
+              resum_id, Cnt::TICK)),
+      [=](std::monostate) { return ticks(m); });
 }
 
 Itree<InterpStateDict::Cnt, uint64_t> InterpStateDict::prog(uint64_t n) {

@@ -122,14 +122,13 @@ struct FetchOps {
   template <typename T1> static List<T1> drop(uint64_t n, const List<T1> &l) {
     if (n <= 0) {
       return l;
+    }
+    uint64_t n_ = n - 1;
+    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
+      return List<T1>::nil();
     } else {
-      uint64_t n_ = n - 1;
-      if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-        return List<T1>::nil();
-      } else {
-        const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-        return drop<T1>(n_, *a1);
-      }
+      const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
+      return drop<T1>(n_, *a1);
     }
   }
 
@@ -156,7 +155,7 @@ struct FetchOps {
       const auto &[_, next] = p;
       return next;
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
   static inline const std::pair<

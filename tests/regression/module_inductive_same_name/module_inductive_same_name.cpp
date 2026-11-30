@@ -7,10 +7,10 @@ uint64_t ModuleInductiveSameName::Color_Mod::v(
     ModuleInductiveSameName::Color_Mod::Color c) {
   switch (c) {
   case Color::R: {
-    return UINT64_C(1);
+    return 1;
   }
   case Color::G: {
-    return UINT64_C(2);
+    return 2;
   }
   default:
     std::unreachable();

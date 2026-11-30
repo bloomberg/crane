@@ -35,12 +35,12 @@ uint64_t LoopifyPartnerTailAndInvoked::walk(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n - 1;
-        if ((UINT64_C(2) ? m % UINT64_C(2) : m) == UINT64_C(0)) {
+        if (m % 2 == 0) {
           if (m <= 0) {
-            _result = UINT64_C(1);
+            _result = 1;
           } else {
             uint64_t m0 = m - 1;
             _stack.emplace_back(_after_walk_in_S{});
@@ -56,7 +56,7 @@ uint64_t LoopifyPartnerTailAndInvoked::walk(uint64_t n) {
       _stack.pop_back();
       uint64_t n0 = _f.n0;
       if (n0 <= 0) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         uint64_t m = n0 - 1;
         _stack.emplace_back(_after_walk_in_S_2{});
@@ -65,7 +65,7 @@ uint64_t LoopifyPartnerTailAndInvoked::walk(uint64_t n) {
     } else if (std::holds_alternative<_after_step_entry_in_false>(_popped)) {
       auto _f = std::move(std::get<_after_step_entry_in_false>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     } else if (std::holds_alternative<_after_walk_in_S>(_popped)) {
       auto _f = std::move(std::get<_after_walk_in_S>(_popped));
       _stack.pop_back();
@@ -106,7 +106,7 @@ uint64_t LoopifyPartnerTailAndInvoked::step(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         uint64_t m = n - 1;
         _stack.emplace_back(_after_walk_entry_in_S{});
@@ -117,10 +117,10 @@ uint64_t LoopifyPartnerTailAndInvoked::step(uint64_t n) {
       _stack.pop_back();
       uint64_t n0 = _f.n0;
       if (n0 <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n0 - 1;
-        if ((UINT64_C(2) ? m % UINT64_C(2) : m) == UINT64_C(0)) {
+        if (m % 2 == 0) {
           _stack.emplace_back(_call{m});
         } else {
           _stack.emplace_back(_after_step_in_false{});
@@ -130,7 +130,7 @@ uint64_t LoopifyPartnerTailAndInvoked::step(uint64_t n) {
     } else if (std::holds_alternative<_after_step_in_false>(_popped)) {
       auto _f = std::move(std::get<_after_step_in_false>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     } else {
       auto _f = std::move(std::get<_after_walk_entry_in_S>(_popped));
       _stack.pop_back();

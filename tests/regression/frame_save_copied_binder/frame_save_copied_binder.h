@@ -5,6 +5,7 @@
 #include <conslist.h>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <utility>
 #include <variant>

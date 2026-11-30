@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
@@ -1131,9 +1132,9 @@ concept PrivateBitwiseSpec = true;
 
 struct Nat {
   using t = uint64_t;
-  static constexpr uint64_t zero = UINT64_C(0);
-  static constexpr uint64_t one = UINT64_C(1);
-  static constexpr uint64_t two = UINT64_C(2);
+  static constexpr uint64_t zero = 0;
+  static constexpr uint64_t one = 1;
+  static constexpr uint64_t two = 2;
   static uint64_t succ(uint64_t x);
   static bool even(uint64_t n);
   static bool odd(uint64_t n);
@@ -1174,12 +1175,11 @@ struct Nat {
   template <typename F0>
   static uint64_t bitwise(F0 &&op, uint64_t n, uint64_t a, uint64_t b) {
     if (n <= 0) {
-      return UINT64_C(0);
-    } else {
-      uint64_t n_ = n - 1;
-      return (op(odd(a), odd(b)) ? UINT64_C(1) : UINT64_C(0)) +
-             UINT64_C(2) * bitwise(op, n_, div2(a), div2(b));
+      return 0;
     }
+    uint64_t n_ = n - 1;
+    return (op(odd(a), odd(b)) ? UINT64_C(1) : UINT64_C(0)) +
+           2 * bitwise(op, n_, div2(a), div2(b));
   }
 
   static uint64_t land(uint64_t a, uint64_t b);
@@ -1191,10 +1191,9 @@ struct Nat {
   static T1 recursion(T1 x, F1 &&f0, uint64_t n) {
     if (n <= 0) {
       return x;
-    } else {
-      uint64_t n0 = n - 1;
-      return f0(n0, recursion<T1>(std::move(x), f0, n0));
     }
+    uint64_t n0 = n - 1;
+    return f0(n0, recursion<T1>(std::move(x), f0, n0));
   }
 
   static Decidable Decidable_eq_nat(uint64_t x, uint64_t y);
@@ -1357,24 +1356,22 @@ struct Nat {
   static T2 iter_rect(F0 &&f, T1 a, T2 h0, F3 &&hS, uint64_t n) {
     if (n <= 0) {
       return h0;
-    } else {
-      uint64_t n0 = n - 1;
-      return hS(
-          n0,
-          [&]() {
-            auto f0_impl = [&](auto &_self_f0, uint64_t n1) -> T1 {
-              if (n1 <= 0) {
-                return a;
-              } else {
-                uint64_t n2 = n1 - 1;
-                return f(_self_f0(_self_f0, n2));
-              }
-            };
-            auto f0 = [&](uint64_t n1) -> T1 { return f0_impl(f0_impl, n1); };
-            return f0(n0);
-          }(),
-          iter_rect<T1, T2>(f, a, std::move(h0), hS, n0));
     }
+    uint64_t n0 = n - 1;
+    return hS(
+        n0,
+        [&]() {
+          auto f0_impl = [&](auto &_self_f0, uint64_t n1) -> T1 {
+            if (n1 <= 0) {
+              return a;
+            }
+            uint64_t n2 = n1 - 1;
+            return f(_self_f0(_self_f0, n2));
+          };
+          auto f0 = [&](uint64_t n1) -> T1 { return f0_impl(f0_impl, n1); };
+          return f0(n0);
+        }(),
+        iter_rect<T1, T2>(f, a, std::move(h0), hS, n0));
   }
 
   struct PrivateImplementsBitwiseSpec {
@@ -1453,21 +1450,18 @@ struct Nat {
       const uint64_t &x = h;
       if (x <= 0) {
         throw std::logic_error("absurd case");
-      } else {
-        uint64_t _x = x - 1;
-        throw std::logic_error("absurd case");
       }
+      throw std::logic_error("absurd case");
     } else {
       uint64_t n = n0 - 1;
       if (n <= 0) {
         return hQP(UINT64_C(0), EvenT_0, hQ0);
-      } else {
-        uint64_t n1 = n - 1;
-        EvenT hES = OddT_S_EvenT((n1 + 1), h);
-        OddT hO = EvenT_S_OddT(n1, hES);
-        return hQP((n1 + 1), std::move(hES),
-                   hPQ(n1, hO, OddT_EvenT_rect<T1, T2>(hQP, hQ0, hPQ, n1, hO)));
       }
+      uint64_t n1 = n - 1;
+      EvenT hES = OddT_S_EvenT((n1 + 1), h);
+      OddT hO = EvenT_S_OddT(n1, hES);
+      return hQP((n1 + 1), std::move(hES),
+                 hPQ(n1, hO, OddT_EvenT_rect<T1, T2>(hQP, hQ0, hPQ, n1, hO)));
     }
   }
 
@@ -1477,12 +1471,10 @@ struct Nat {
     // Precondition: n == (2 * m)
     if (n0 <= 0) {
       return hQ0;
-    } else {
-      uint64_t n = n0 - 1;
-      OddT hO = EvenT_S_OddT(n, hES);
-      return hPQ(n, hO,
-                 OddT_EvenT_rect<T1, T2>(hQP, std::move(hQ0), hPQ, n, hO));
     }
+    uint64_t n = n0 - 1;
+    OddT hO = EvenT_S_OddT(n, hES);
+    return hPQ(n, hO, OddT_EvenT_rect<T1, T2>(hQP, std::move(hQ0), hPQ, n, hO));
   }
 };
 

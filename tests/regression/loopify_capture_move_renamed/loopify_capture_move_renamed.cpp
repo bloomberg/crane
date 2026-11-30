@@ -28,9 +28,8 @@ uint64_t LoopifyCaptureMoveRenamed::partition_cps(
           -> uint64_t {
         if (p(a0)) {
           return _loop_k(List<uint64_t>::cons(a0, yes), no);
-        } else {
-          return _loop_k(yes, List<uint64_t>::cons(a0, no));
         }
+        return _loop_k(yes, List<uint64_t>::cons(a0, no));
       };
       _loop_l = &a1_value;
     }
@@ -55,14 +54,12 @@ bool Nat::even(uint64_t n) {
   while (true) {
     if (n <= 0) {
       return true;
-    } else {
-      uint64_t n0 = n - 1;
-      if (n0 <= 0) {
-        return false;
-      } else {
-        uint64_t n_ = n0 - 1;
-        n = n_;
-      }
     }
+    uint64_t n0 = n - 1;
+    if (n0 <= 0) {
+      return false;
+    }
+    uint64_t n_ = n0 - 1;
+    n = n_;
   }
 }

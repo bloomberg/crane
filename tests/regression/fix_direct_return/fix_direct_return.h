@@ -20,10 +20,9 @@ struct FixDirectReturn {
     auto add_impl = [&](auto &_self_add, uint64_t x) -> uint64_t {
       if (x <= 0) {
         return base;
-      } else {
-        uint64_t x_ = x - 1;
-        return (_self_add(_self_add, x_) + 1);
       }
+      uint64_t x_ = x - 1;
+      return (_self_add(_self_add, x_) + 1);
     };
     auto add = [&](uint64_t x) -> uint64_t { return add_impl(add_impl, x); };
     return x0_(add(UINT64_C(0))) + add(UINT64_C(1));
@@ -34,7 +33,7 @@ struct FixDirectReturn {
       make_callback(UINT64_C(42), [](uint64_t x) { return x; });
   /// test2: make_callback(10)(fun x => x * 2) = 20 + 11 = 31.
   static inline const uint64_t test2 =
-      make_callback(UINT64_C(10), [](uint64_t x) { return x * UINT64_C(2); });
+      make_callback(UINT64_C(10), [](uint64_t x) { return x * 2; });
   /// test3: Nested — use the closure from make_callback inside another
   /// make_callback.
   static inline const uint64_t test3 = []() {

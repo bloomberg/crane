@@ -17,7 +17,6 @@ bool PeanoNat::leb(const Nat &n, const Nat &m) {
 Nat Helper::pick(Nat a, Nat b) {
   if (PeanoNat::leb(a, b)) {
     return b;
-  } else {
-    return a;
   }
+  return a;
 }

@@ -119,14 +119,14 @@ struct ComposedFnDefaultRegroup {
               crane::fn<uint64_t(bool, uint64_t)> cf =
                   [](bool b, uint64_t n) -> uint64_t {
                     if (b) {
-                      return n + UINT64_C(1);
+                      return n + 1;
                     } else {
-                      return n + UINT64_C(5);
+                      return n + 5;
                     }
                   };
               crane::fn<bool(crane::fn<uint64_t(uint64_t)>)> cg =
                   [](const crane::fn<uint64_t(uint64_t)> &g) {
-                    return g(UINT64_C(0)) == UINT64_C(0);
+                    return g(UINT64_C(0)) == 0;
                   };
               return [=, cf = std::move(cf), cg = std::move(cg)](
                   const crane::fn<uint64_t(uint64_t)> &c) {

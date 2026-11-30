@@ -156,7 +156,7 @@ struct TypeApp {
   }
 
   static inline const list<uint64_t> test_map = map<uint64_t, uint64_t>(
-      [](uint64_t x) { return x + UINT64_C(1); },
+      [](uint64_t x) { return x + 1; },
       list<uint64_t>::cons(
           UINT64_C(1),
           list<uint64_t>::cons(
@@ -176,11 +176,11 @@ struct TypeApp {
   }
 
   static inline const uint64_t test_twice =
-      twice<uint64_t>([](uint64_t x) { return x + UINT64_C(1); }, UINT64_C(10));
+      twice<uint64_t>([](uint64_t x) { return x + 1; }, UINT64_C(10));
 
   struct NatMonoid {
     using T = uint64_t;
-    static constexpr uint64_t empty = UINT64_C(0);
+    static constexpr uint64_t empty = 0;
     static uint64_t append(uint64_t x0_, uint64_t x1_);
   };
 

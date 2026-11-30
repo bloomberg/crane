@@ -160,7 +160,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -341,7 +341,7 @@ struct InlinedLocalFixParamType {
   template <typename T1> static uint64_t g(const T1 &) {
     auto go_impl = [](auto &_self_go, const List<List<T1>> &l) -> uint64_t {
       if (std::holds_alternative<typename List<List<T1>>::Nil>(l.v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[_, a1] = std::get<typename List<List<T1>>::Cons>(l.v());
         return (_self_go(_self_go, *a1) + 1);

@@ -13,7 +13,7 @@ uint64_t BoxedElementRoseTree::size(const BoxedElementRoseTree::rose &r) {
            const crane::list<crane::box<BoxedElementRoseTree::rose>> &l)
             -> uint64_t {
           if (l.empty()) {
-            return UINT64_C(0);
+            return 0;
           } else {
             const BoxedElementRoseTree::rose &k = l.front();
             crane::list<crane::box<BoxedElementRoseTree::rose>> t = l.tail();
@@ -35,7 +35,7 @@ uint64_t BoxedElementRoseTree::total(const BoxedElementRoseTree::rose &r) {
            const crane::list<crane::box<BoxedElementRoseTree::rose>> &l)
             -> uint64_t {
           if (l.empty()) {
-            return UINT64_C(0);
+            return 0;
           } else {
             const BoxedElementRoseTree::rose &k = l.front();
             crane::list<crane::box<BoxedElementRoseTree::rose>> t = l.tail();

@@ -22,11 +22,11 @@ uint64_t LoopifyNestedConstructs::multi_let(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t n_ = n - 1;
-        uint64_t b = n_ * UINT64_C(2);
-        uint64_t c = b + UINT64_C(3);
+        uint64_t b = n_ * 2;
+        uint64_t c = b + 3;
         _stack.emplace_back(_after_multi_let_in_S{c});
         _stack.emplace_back(_call{n_});
       }
@@ -45,26 +45,25 @@ uint64_t LoopifyNestedConstructs::nested_if_fuel(uint64_t fuel, uint64_t n) {
   // variables.
   while (true) {
     if (fuel <= 0) {
-      return UINT64_C(0);
-    } else {
-      uint64_t fuel_ = fuel - 1;
-      if (n <= UINT64_C(0)) {
-        return UINT64_C(0);
-      } else if (n == UINT64_C(1)) {
-        return UINT64_C(1);
-      } else {
-        if ((UINT64_C(2) ? n % UINT64_C(2) : n) == UINT64_C(0)) {
-          if (UINT64_C(10) < n) {
-            n = (UINT64_C(2) ? n / UINT64_C(2) : 0);
-          } else {
-            n = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
-          }
-        } else {
-          n = (n - UINT64_C(2) > n ? 0 : n - UINT64_C(2));
-        }
-        fuel = fuel_;
-      }
+      return 0;
     }
+    uint64_t fuel_ = fuel - 1;
+    if (n <= 0) {
+      return 0;
+    }
+    if (n == 1) {
+      return 1;
+    }
+    if (n % 2 == 0) {
+      if (10 < n) {
+        n = n / 2;
+      } else {
+        n = std::sub_sat(n, UINT64_C(1));
+      }
+    } else {
+      n = std::sub_sat(n, UINT64_C(2));
+    }
+    fuel = fuel_;
   }
 }
 
@@ -92,7 +91,7 @@ uint64_t LoopifyNestedConstructs::deep_nest(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t n_ = n - 1;
         _stack.emplace_back(_after_deep_nest_in_S{});
@@ -101,8 +100,8 @@ uint64_t LoopifyNestedConstructs::deep_nest(uint64_t n) {
     } else {
       auto _f = std::move(std::get<_after_deep_nest_in_S>(_popped));
       _stack.pop_back();
-      uint64_t mid = _result + UINT64_C(1);
-      _result = mid * UINT64_C(2);
+      uint64_t mid = _result + 1;
+      _result = mid * 2;
     }
   }
   return _result;
@@ -130,10 +129,10 @@ uint64_t LoopifyNestedConstructs::let_nested(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t n_ = n - 1;
-        uint64_t a = n_ + UINT64_C(1);
+        uint64_t a = n_ + 1;
         _stack.emplace_back(_after_let_nested_in_S{a});
         _stack.emplace_back(_call{n_});
       }
@@ -171,22 +170,21 @@ uint64_t LoopifyNestedConstructs::mod_pattern_fuel(uint64_t fuel, uint64_t n) {
       uint64_t n = _f.n;
       uint64_t fuel = _f.fuel;
       if (fuel <= 0) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         uint64_t fuel_ = fuel - 1;
-        if (n <= UINT64_C(1)) {
-          _result = UINT64_C(1);
+        if (n <= 1) {
+          _result = 1;
         } else {
           _stack.emplace_back(_after_mod_pattern_fuel_in_false{n});
-          _stack.emplace_back(
-              _call{(n - UINT64_C(1) > n ? 0 : n - UINT64_C(1)), fuel_});
+          _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(1)), fuel_});
         }
       }
     } else {
       auto _f = std::move(std::get<_after_mod_pattern_fuel_in_false>(_popped));
       _stack.pop_back();
       uint64_t n = _f.n;
-      auto _once1 = UINT64_C(1) + _result;
+      auto _once1 = 1 + _result;
       _result = (_once1 ? n % _once1 : n);
     }
   }
@@ -233,8 +231,7 @@ LoopifyNestedConstructs::tuple_constr(uint64_t n) {
       uint64_t n = _f.n;
       auto [p, c] = std::move(_result);
       const auto &[a, b] = p;
-      _result =
-          std::make_pair(std::make_pair(a + UINT64_C(1), b + n), c + n * n);
+      _result = std::make_pair(std::make_pair(a + 1, b + n), c + n * n);
     }
   }
   return _result;
@@ -267,10 +264,10 @@ uint64_t LoopifyNestedConstructs::alternating_ops(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t n_ = n - 1;
-        if ((UINT64_C(2) ? n % UINT64_C(2) : n) == UINT64_C(0)) {
+        if (n % 2 == 0) {
           _stack.emplace_back(_after_alternating_ops_in_true{n});
         } else {
           _stack.emplace_back(_after_alternating_ops_in_false{n});
@@ -281,7 +278,7 @@ uint64_t LoopifyNestedConstructs::alternating_ops(uint64_t n) {
       auto _f = std::move(std::get<_after_alternating_ops_in_false>(_popped));
       _stack.pop_back();
       uint64_t n = _f.n;
-      _result = n * UINT64_C(2) + _result;
+      _result = n * 2 + _result;
     } else {
       auto _f = std::move(std::get<_after_alternating_ops_in_true>(_popped));
       _stack.pop_back();
@@ -325,12 +322,11 @@ bool LoopifyNestedConstructs::chained_comp_fuel(uint64_t fuel, uint64_t n) {
         _result = true;
       } else {
         uint64_t fuel_ = fuel - 1;
-        if (n <= UINT64_C(2)) {
+        if (n <= 2) {
           _result = true;
         } else {
           _stack.emplace_back(_after_chained_comp_fuel_in_false{n, fuel_});
-          _stack.emplace_back(
-              _call{(n - UINT64_C(1) > n ? 0 : n - UINT64_C(1)), fuel_});
+          _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(1)), fuel_});
         }
       }
     } else if (
@@ -340,8 +336,7 @@ bool LoopifyNestedConstructs::chained_comp_fuel(uint64_t fuel, uint64_t n) {
       uint64_t n = _f.n;
       uint64_t fuel_ = _f.fuel_;
       _stack.emplace_back(_after_chained_comp_fuel_in_false_2{_result});
-      _stack.emplace_back(
-          _call{(n - UINT64_C(2) > n ? 0 : n - UINT64_C(2)), fuel_});
+      _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(2)), fuel_});
     } else {
       auto _f =
           std::move(std::get<_after_chained_comp_fuel_in_false_2>(_popped));
@@ -353,11 +348,10 @@ bool LoopifyNestedConstructs::chained_comp_fuel(uint64_t fuel, uint64_t n) {
 }
 
 uint64_t LoopifyNestedConstructs::chained_comp(uint64_t n) {
-  if (chained_comp_fuel(n * UINT64_C(2), n)) {
-    return UINT64_C(1);
-  } else {
-    return UINT64_C(0);
+  if (chained_comp_fuel(n * 2, n)) {
+    return 1;
   }
+  return 0;
 }
 
 uint64_t LoopifyNestedConstructs::compute_with_lets(uint64_t n) {
@@ -387,11 +381,11 @@ uint64_t LoopifyNestedConstructs::compute_with_lets(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t n_ = n - 1;
         if (n_ <= 0) {
-          _result = UINT64_C(1);
+          _result = 1;
         } else {
           uint64_t n_p = n_ - 1;
           _stack.emplace_back(_after_compute_with_lets_in_S{n_p});
@@ -410,7 +404,7 @@ uint64_t LoopifyNestedConstructs::compute_with_lets(uint64_t n) {
       _stack.pop_back();
       uint64_t x = _f.x;
       uint64_t z = x + _result;
-      _result = z * UINT64_C(2);
+      _result = z * 2;
     }
   }
   return _result;
@@ -438,11 +432,11 @@ uint64_t LoopifyNestedConstructs::nested_match(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t n_ = n - 1;
         if (n_ <= 0) {
-          _result = UINT64_C(1);
+          _result = 1;
         } else {
           uint64_t n_p = n_ - 1;
           _stack.emplace_back(_after_nested_match_in_S{n});

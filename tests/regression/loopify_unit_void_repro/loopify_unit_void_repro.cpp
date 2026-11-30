@@ -15,10 +15,9 @@ void LoopifyUnitVoidRepro::loop(uint64_t x, uint64_t y,
         if (a0) {
           ((void)x, (void)y);
           return;
-        } else {
-          ((void)x, (void)y);
-          return;
         }
+        ((void)x, (void)y);
+        return;
       }();
       _loop_cells = crane_raw(a1);
       x = x + cell_size;

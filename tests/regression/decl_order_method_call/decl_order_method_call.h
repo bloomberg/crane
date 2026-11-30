@@ -143,16 +143,16 @@ const uint64_t written_second = []() -> uint64_t {
   if (_cs.has_value()) {
     const List<Rv> &l = *_cs;
     if (std::holds_alternative<typename List<Rv>::Nil>(l.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[_, a1] = std::get<typename List<Rv>::Cons>(l.v());
       auto &&_sv0 = *a1;
       if (std::holds_alternative<typename List<Rv>::Nil>(_sv0.v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[a00, _] = std::get<typename List<Rv>::Cons>(_sv0.v());
         if (std::holds_alternative<typename Rv::RU>(a00.v())) {
-          return UINT64_C(0);
+          return 0;
         } else {
           const auto &[n1] = std::get<typename Rv::RS>(a00.v());
           return n1;
@@ -160,7 +160,7 @@ const uint64_t written_second = []() -> uint64_t {
       }
     }
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }();
 const bool out_of_range = []() -> bool {
@@ -184,15 +184,14 @@ std::optional<List<T1>> Regs::replace_nth(const List<T1> &l, uint64_t i,
     if (i <= 0) {
       return std::make_optional<List<T1>>(
           List<T1>::cons(x, crane::shared_child(a1)));
+    }
+    uint64_t i_ = i - 1;
+    auto _cs = Regs::template replace_nth<T1>(*a1, i_, x);
+    if (_cs.has_value()) {
+      const List<T1> &t_ = *_cs;
+      return std::make_optional<List<T1>>(List<T1>::cons(a0, t_));
     } else {
-      uint64_t i_ = i - 1;
-      auto _cs = Regs::template replace_nth<T1>(*a1, i_, x);
-      if (_cs.has_value()) {
-        const List<T1> &t_ = *_cs;
-        return std::make_optional<List<T1>>(List<T1>::cons(a0, t_));
-      } else {
-        return std::optional<List<T1>>();
-      }
+      return std::optional<List<T1>>();
     }
   }
 }

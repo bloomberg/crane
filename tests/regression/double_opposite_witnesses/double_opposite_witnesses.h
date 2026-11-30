@@ -96,7 +96,7 @@ struct DoubleOppositeWitnessesCase {
 
   template <typename T1>
   static uint64_t path_code(const T1 &, const T1 &, const Path<T1> &) {
-    return UINT64_C(1);
+    return 1;
   }
 
   using Obj = crane::obj;

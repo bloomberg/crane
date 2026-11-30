@@ -33,7 +33,7 @@ struct TcCarrierOptionCast {
         const uint64_t &n = *o;
         return n;
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     }
   };

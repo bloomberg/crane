@@ -42,9 +42,8 @@ EffectDirPath::check_and_list(const std::string &path) {
   }();
   if (isdir) {
     return first_file(path);
-  } else {
-    return std::optional<std::string>();
   }
+  return std::optional<std::string>();
 }
 
 /// 4. Path effect result chained to print
@@ -69,11 +68,11 @@ std::string EffectDirPath::classify_path(const std::string &path) {
   }();
   if (isdir) {
     return "directory";
-  } else if (isfile) {
-    return "file";
-  } else {
-    return "other";
   }
+  if (isfile) {
+    return "file";
+  }
+  return "other";
 }
 
 /// 6. create_directory bool result explicitly bound and used
@@ -86,10 +85,9 @@ std::string EffectDirPath::create_and_report(const std::string &path) {
   if (ok) {
     std::cout << std::string("Created") << '\n';
     return "created";
-  } else {
-    std::cout << std::string("Already exists") << '\n';
-    return "exists";
   }
+  std::cout << std::string("Already exists") << '\n';
+  return "exists";
 }
 
 /// 7. Recursive function counting list items from list_directory

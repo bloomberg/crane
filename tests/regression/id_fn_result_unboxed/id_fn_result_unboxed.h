@@ -118,7 +118,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -207,7 +207,7 @@ struct IdFnResultUnboxed {
       })(UINT64_C(0)).length();
   static inline const uint64_t as_number =
       Datatypes::template id<crane::fn<uint64_t(uint64_t)>>(
-          [](uint64_t x) { return x + UINT64_C(1); })(UINT64_C(4));
+          [](uint64_t x) { return x + 1; })(UINT64_C(4));
   static List<uint64_t> dup(uint64_t n);
   static inline const uint64_t dup_len = dup(UINT64_C(3)).length();
   static inline const uint64_t matched_nil = []() {
@@ -270,9 +270,8 @@ struct IdFnResultUnboxed {
   template <typename T1> static T1 pick(bool b, T1 x, T1 y) {
     if (b) {
       return x;
-    } else {
-      return y;
     }
+    return y;
   }
 
   static inline const uint64_t record_of_if = []() -> pt {
@@ -298,18 +297,17 @@ struct IdFnResultUnboxed {
 
   static inline const uint64_t excess_argument =
       hd_or<crane::fn<uint64_t(uint64_t)>>(
-          [](uint64_t k) { return k + UINT64_C(7); },
+          [](uint64_t k) { return k + 7; },
           List<crane::fn<uint64_t(uint64_t)>>::nil())(
           Datatypes::template id<crane::fn<uint64_t(uint64_t)>>(
-              [](uint64_t k) { return k * UINT64_C(2); })(UINT64_C(5)));
+              [](uint64_t k) { return k * 2; })(UINT64_C(5)));
   static inline const uint64_t local_callee_argument = []() {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
     static const auto id_1 =
         crane::immortal(Datatypes::template id<crane::fn<uint64_t(uint64_t)>>(
-            [](uint64_t l) { return l * UINT64_C(2); }));
-    crane::fn<uint64_t(uint64_t)> cf =
-        [](uint64_t k) { return k + UINT64_C(1); };
+            [](uint64_t l) { return l * 2; }));
+    crane::fn<uint64_t(uint64_t)> cf = [](uint64_t k) { return k + 1; };
     return cf(UINT64_C(0)) + cf(id_1(UINT64_C(4)));
   }();
   static inline const uint64_t record_field =

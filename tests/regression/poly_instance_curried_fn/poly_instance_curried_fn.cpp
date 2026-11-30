@@ -13,7 +13,7 @@ uint64_t PolyInstanceCurriedFn::use_result(
     const crane::fn<uint64_t(bool, uint64_t)> &f = *_cs;
     return f(true, UINT64_C(1));
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 

@@ -3,47 +3,42 @@
 bool BoolOps::my_negb(bool b) {
   if (b) {
     return false;
-  } else {
-    return true;
   }
+  return true;
 }
 
 bool BoolOps::my_andb(bool a, bool b) {
   if (a) {
     return b;
-  } else {
-    return false;
   }
+  return false;
 }
 
 bool BoolOps::my_orb(bool a, bool b) {
   if (a) {
     return true;
-  } else {
-    return b;
   }
+  return b;
 }
 
 bool BoolOps::my_xorb(bool a, bool b) {
   if (a) {
     if (b) {
       return false;
-    } else {
-      return true;
     }
-  } else if (b) {
     return true;
-  } else {
-    return false;
   }
+  if (b) {
+    return true;
+  }
+  return false;
 }
 
 uint64_t BoolOps::if_nat(bool b, uint64_t t, uint64_t f) {
   if (b) {
     return t;
-  } else {
-    return f;
   }
+  return f;
 }
 
 bool BoolOps::complex_bool(bool a, bool b, bool c) {

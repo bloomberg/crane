@@ -148,7 +148,7 @@ uint64_t LoopifySwitchBreak::count_tag(
       if (std::holds_alternative<
               typename List<std::pair<LoopifySwitchBreak::Tag, uint64_t>>::Nil>(
               ops.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<
             typename List<std::pair<LoopifySwitchBreak::Tag, uint64_t>>::Cons>(

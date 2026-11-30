@@ -283,7 +283,7 @@ struct LoopifyExprVariants {
           const cond_expr *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename cond_expr::Lit>(_sv.v())) {
-            _result = UINT64_C(1);
+            _result = 1;
           } else if (std::holds_alternative<typename cond_expr::Add>(_sv.v())) {
             const auto &[a0, a1] = std::get<typename cond_expr::Add>(_sv.v());
             _stack.emplace_back(_after_size_cond_in_Add{crane_raw(a1)});
@@ -391,7 +391,7 @@ struct LoopifyExprVariants {
           _stack.pop_back();
           const cond_expr &a1 = *_f.a1;
           const cond_expr &a2 = *_f.a2;
-          if (UINT64_C(0) < _result) {
+          if (0 < _result) {
             _stack.emplace_back(_call{_f.a1});
           } else {
             _stack.emplace_back(_call{_f.a2});
@@ -711,7 +711,7 @@ struct LoopifyExprVariants {
           const arith_expr *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename arith_expr::ANum>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else if (std::holds_alternative<typename arith_expr::AAdd>(_sv.v())) {
             const auto &[a0, a1] = std::get<typename arith_expr::AAdd>(_sv.v());
             _stack.emplace_back(_after_count_ops_in_AAdd{crane_raw(a1)});
@@ -839,7 +839,7 @@ struct LoopifyExprVariants {
           const arith_expr &a0 = *_f.a0;
           uint64_t _tmp6 = _result;
           if (_tmp6 <= 0) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             uint64_t n = _tmp6 - 1;
             _stack.emplace_back(_after_eval_arith_in_S{n});
@@ -1910,7 +1910,7 @@ struct LoopifyExprVariants {
             _stack.emplace_back(_after_list_expr_size_in_LAppend{crane_raw(a1)});
             _stack.emplace_back(_call{crane_raw(a0)});
           } else {
-            _result = UINT64_C(1);
+            _result = 1;
           }
         } else if (std::holds_alternative<_after_list_expr_size_in_LAppend>(
                        _popped)) {
@@ -1930,7 +1930,7 @@ struct LoopifyExprVariants {
           auto _f =
               std::move(std::get<_after_list_expr_size_in_LCons>(_popped));
           _stack.pop_back();
-          _result = UINT64_C(1) + _result;
+          _result = 1 + _result;
         }
       }
       return _result;
@@ -2115,16 +2115,15 @@ template <typename T1> List<T1> ListDef::repeat(const T1 &x, uint64_t n) {
       (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t k = n - 1;
-      auto _cell = typename List<T1>::Cons(x, nullptr);
-      List<T1> &_node =
-          (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-      n = k;
-      continue;
     }
+    uint64_t k = n - 1;
+    auto _cell = typename List<T1>::Cons(x, nullptr);
+    List<T1> &_node =
+        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+    n = k;
+    continue;
   }
   return std::move(*_root);
 }

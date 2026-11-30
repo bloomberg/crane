@@ -26,40 +26,35 @@ CofixThunkDanglingCapture::stream CofixThunkDanglingCapture::h(uint64_t n) {
     return stream::lazy_([]() -> CofixThunkDanglingCapture::stream {
       return sconst(UINT64_C(0));
     });
-  } else {
-    uint64_t m = n - 1;
-    auto go = [=](List<uint64_t> l,
-                  CofixThunkDanglingCapture::stream)
-        -> CofixThunkDanglingCapture::stream {
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      List<uint64_t> _loop_l = std::move(l);
-      while (true) {
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(
-                _loop_l.v_mut())) {
-          return h(m);
-        } else {
-          auto &[_, a1] =
-              std::get<typename List<uint64_t>::Cons>(_loop_l.v_mut());
-          const List<uint64_t> &a1_value = *a1;
-          _loop_l = List<uint64_t>(a1_value);
-        }
-      }
-    };
-    return stream::lazy_([=]() mutable -> CofixThunkDanglingCapture::stream {
-      return go(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-                [&]() -> CofixThunkDanglingCapture::stream {
-                  if (n <= 0) {
-                    return h(m);
-                  } else {
-                    uint64_t _x = n - 1;
-                    return sconst(UINT64_C(2));
-                  }
-                }());
-    });
   }
+  uint64_t m = n - 1;
+  auto go = [=](List<uint64_t> l,
+                CofixThunkDanglingCapture::stream)
+      -> CofixThunkDanglingCapture::stream {
+    // Loop replaces the tail recursion: each recursive call updates the loop
+    // variables.
+    List<uint64_t> _loop_l = std::move(l);
+    while (true) {
+      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l.v_mut())) {
+        return h(m);
+      } else {
+        auto &[_, a1] =
+            std::get<typename List<uint64_t>::Cons>(_loop_l.v_mut());
+        const List<uint64_t> &a1_value = *a1;
+        _loop_l = List<uint64_t>(a1_value);
+      }
+    }
+  };
+  return stream::lazy_([=]() mutable -> CofixThunkDanglingCapture::stream {
+    return go(List<uint64_t>::cons(
+        UINT64_C(1), List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
+              [&]() -> CofixThunkDanglingCapture::stream {
+                if (n <= 0) {
+                  return h(m);
+                }
+                return sconst(UINT64_C(2));
+              }());
+  });
 }
 
 /// Nested local fixpoints, the inner returning the outer's accumulator.
@@ -114,10 +109,9 @@ CofixThunkDanglingCapture::stake(uint64_t k,
                                  const CofixThunkDanglingCapture::stream &s) {
   if (k <= 0) {
     return List<uint64_t>::nil();
-  } else {
-    uint64_t k_ = k - 1;
-    const auto &[a0, a1] =
-        std::get<typename CofixThunkDanglingCapture::stream::SCons>(s.v());
-    return List<uint64_t>::cons(a0, stake(k_, a1));
   }
+  uint64_t k_ = k - 1;
+  const auto &[a0, a1] =
+      std::get<typename CofixThunkDanglingCapture::stream::SCons>(s.v());
+  return List<uint64_t>::cons(a0, stake(k_, a1));
 }

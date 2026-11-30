@@ -13,7 +13,7 @@ R::lst R::rev1(const R::lst &l) { return rev_append1(l, lst::nil()); }
 
 uint64_t R::sum1(const R::lst &l) {
   if (std::holds_alternative<typename R::lst::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] = std::get<typename R::lst::Cons>(l.v());
     return a0 + sum1(*a1);

@@ -3,6 +3,7 @@
 #include "fn.h"
 #include <cstdint>
 #include <deque>
+#include <numeric>
 #include <optional>
 #include <type_traits>
 #include <utility>
@@ -26,14 +27,14 @@ struct MappedOpCurriedElement {
               crane::fn<uint64_t(uint64_t, uint64_t)>([](uint64_t _x0,
                                                          uint64_t _x1)
                                                           -> uint64_t {
-                return (_x0 - _x1 > _x0 ? 0 : _x0 - _x1);
+                return std::sub_sat(_x0, _x1);
               }),
               std::deque<crane::fn<uint64_t(uint64_t, uint64_t)>>{}))) *
-      UINT64_C(100) +
+      100 +
       maybe_get(std::optional<crane::fn<uint64_t(uint64_t, uint64_t)>>{
           crane::fn<uint64_t(uint64_t, uint64_t)>(
               [](uint64_t _x0,
                  uint64_t _x1) -> uint64_t { return _x0 + _x1; })}) *
-      UINT64_C(10) +
+      10 +
       maybe_get(std::optional<crane::fn<uint64_t(uint64_t, uint64_t)>>{});
 };

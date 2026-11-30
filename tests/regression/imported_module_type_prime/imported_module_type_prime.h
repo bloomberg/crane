@@ -23,9 +23,8 @@ struct ImportedModuleTypePrime {
     static typename X::t pick(typename X::t a, typename X::t b) {
       if (X::leb(a, b)) {
         return a;
-      } else {
-        return b;
       }
+      return b;
     }
   };
 

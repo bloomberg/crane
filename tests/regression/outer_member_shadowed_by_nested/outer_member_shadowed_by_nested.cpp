@@ -1,9 +1,9 @@
 #include "outer_member_shadowed_by_nested.h"
 
-uint64_t OuterMemberShadowedByNested::f(uint64_t n) { return n + UINT64_C(1); }
+uint64_t OuterMemberShadowedByNested::f(uint64_t n) { return n + 1; }
 
 uint64_t OuterMemberShadowedByNested::Sub::f(uint64_t n) {
-  return UINT64_C(2) * OuterMemberShadowedByNested::f(n);
+  return 2 * OuterMemberShadowedByNested::f(n);
 }
 
 OuterMemberShadowedByNested::reader

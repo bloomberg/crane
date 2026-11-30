@@ -145,7 +145,7 @@ struct DepRecord {
 
     constexpr static uint64_t m_op(uint64_t a0, uint64_t a1) { return a0 + a1; }
 
-    constexpr static uint64_t m_id() { return UINT64_C(0); }
+    constexpr static uint64_t m_id() { return 0; }
   };
 
   static_assert(Monoid<nat_monoid>);
@@ -155,7 +155,7 @@ struct DepRecord {
 
     constexpr static uint64_t m_op(uint64_t a0, uint64_t a1) { return a0 * a1; }
 
-    constexpr static uint64_t m_id() { return UINT64_C(1); }
+    constexpr static uint64_t m_id() { return 1; }
   };
 
   static_assert(Monoid<nat_mul_monoid>);

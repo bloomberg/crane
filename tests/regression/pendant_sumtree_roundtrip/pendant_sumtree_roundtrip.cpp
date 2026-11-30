@@ -11,10 +11,10 @@ PendantSumtreeRoundtripCase::digit_of_nat(uint64_t n) {
 
 uint64_t PendantSumtreeRoundtripCase::value_digits(uint64_t, const T0<T> &ds) {
   if (std::holds_alternative<typename T0<T>::Nil0>(ds.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[h, n, a2] = std::get<typename T0<T>::Cons0>(ds.v());
-    return digit_to_nat(h) + UINT64_C(10) * value_digits(n, *a2);
+    return digit_to_nat(h) + 10 * value_digits(n, *a2);
   }
 }
 
@@ -212,7 +212,7 @@ uint64_t PendantSumtreeRoundtripCase::sumtree_depth(
     uint64_t n, const PendantSumtreeRoundtripCase::SumTree &st) {
   if (std::holds_alternative<
           typename PendantSumtreeRoundtripCase::SumTree::SumLeaf>(st.v())) {
-    return UINT64_C(1);
+    return 1;
   } else {
     const auto &[_, a1] = std::get<
         typename PendantSumtreeRoundtripCase::SumTree::SumNode>(st.v());
@@ -233,30 +233,28 @@ bool PendantSumtreeRoundtripCase::sumtree_validb_aux(
     uint64_t n, uint64_t fuel, const PendantSumtreeRoundtripCase::SumTree &st) {
   if (fuel <= 0) {
     return true;
+  }
+  uint64_t fuel_ = fuel - 1;
+  if (std::holds_alternative<
+          typename PendantSumtreeRoundtripCase::SumTree::SumLeaf>(st.v())) {
+    return true;
   } else {
-    uint64_t fuel_ = fuel - 1;
-    if (std::holds_alternative<
-            typename PendantSumtreeRoundtripCase::SumTree::SumLeaf>(st.v())) {
-      return true;
-    } else {
-      const auto &[a0, a1] =
-          std::get<typename PendantSumtreeRoundtripCase::SumTree::SumNode>(
-              st.v());
-      const List<PendantSumtreeRoundtripCase::SumTree> &a1_value = *a1;
-      List<PendantSumtreeRoundtripCase::CertifiedPendant> child_tops =
-          a1_value.template map<PendantSumtreeRoundtripCase::CertifiedPendant>(
-              [=](PendantSumtreeRoundtripCase::SumTree _x0)
-                  -> PendantSumtreeRoundtripCase::CertifiedPendant {
-                return sumtree_top(n, _x0);
-              });
-      PendantSumtreeRoundtripCase::PendantGroup g =
-          PendantGroup{a0, std::move(child_tops)};
-      return (group_sums_validb(n, std::move(g)) &&
-              a1_value.forallb([=](PendantSumtreeRoundtripCase::SumTree _x0)
-                                   -> bool {
-                return sumtree_validb_aux(n, fuel_, _x0);
-              }));
-    }
+    const auto &[a0, a1] = std::get<
+        typename PendantSumtreeRoundtripCase::SumTree::SumNode>(st.v());
+    const List<PendantSumtreeRoundtripCase::SumTree> &a1_value = *a1;
+    List<PendantSumtreeRoundtripCase::CertifiedPendant> child_tops =
+        a1_value.template map<PendantSumtreeRoundtripCase::CertifiedPendant>(
+            [=](PendantSumtreeRoundtripCase::SumTree _x0)
+                -> PendantSumtreeRoundtripCase::CertifiedPendant {
+              return sumtree_top(n, _x0);
+            });
+    PendantSumtreeRoundtripCase::PendantGroup g =
+        PendantGroup{a0, std::move(child_tops)};
+    return (
+        group_sums_validb(n, std::move(g)) &&
+        a1_value.forallb([=](PendantSumtreeRoundtripCase::SumTree _x0) -> bool {
+          return sumtree_validb_aux(n, fuel_, _x0);
+        }));
   }
 }
 
@@ -357,13 +355,11 @@ PendantSumtreeRoundtripCase::digit_vec3(const T &a, const T &b, const T &c) {
 T Fin::of_nat_lt(uint64_t p, uint64_t n) {
   if (n <= 0) {
     throw std::logic_error("absurd case");
-  } else {
-    uint64_t n_ = n - 1;
-    if (p <= 0) {
-      return T::f1(n_);
-    } else {
-      uint64_t p_ = p - 1;
-      return T::fs(n_, Fin::of_nat_lt(p_, n_));
-    }
   }
+  uint64_t n_ = n - 1;
+  if (p <= 0) {
+    return T::f1(n_);
+  }
+  uint64_t p_ = p - 1;
+  return T::fs(n_, Fin::of_nat_lt(p_, n_));
 }

@@ -20,7 +20,7 @@ uint64_t LoopifyGapIfCondition::parity(uint64_t n) {
       _stack.pop_back();
       uint64_t n = _f.n;
       if (n <= 0) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         uint64_t m = n - 1;
         _stack.emplace_back(_after_parity_in_S{});
@@ -29,10 +29,10 @@ uint64_t LoopifyGapIfCondition::parity(uint64_t n) {
     } else {
       auto _f = std::move(std::get<_after_parity_in_S>(_popped));
       _stack.pop_back();
-      if (_result == UINT64_C(0)) {
-        _result = UINT64_C(1);
+      if (_result == 0) {
+        _result = 1;
       } else {
-        _result = UINT64_C(0);
+        _result = 0;
       }
     }
   }

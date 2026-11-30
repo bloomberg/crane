@@ -488,9 +488,8 @@ template <OrderedType O> struct OrderedTypeFacts {
   static bool eqb(typename O::t x, typename O::t y) {
     if (eq_dec(std::move(x), std::move(y))) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 };
 
@@ -1252,16 +1251,15 @@ template <Int I, OrderedType X> struct Raw {
             std::get<typename tree<T1>::Node>(l.v());
         if (I::ge_lt_dec(height<T1>(*a0), height<T1>(*a3))) {
           return create<T1>(*a0, a1, a2, create<T1>(*a3, std::move(x), d, r));
+        }
+        auto &&_sv0 = *a3;
+        if (std::holds_alternative<typename tree<T1>::Leaf>(_sv0.v())) {
+          return assert_false<T1>(l, std::move(x), d, r);
         } else {
-          auto &&_sv0 = *a3;
-          if (std::holds_alternative<typename tree<T1>::Leaf>(_sv0.v())) {
-            return assert_false<T1>(l, std::move(x), d, r);
-          } else {
-            const auto &[a00, a10, a20, a30, _] =
-                std::get<typename tree<T1>::Node>(_sv0.v());
-            return create<T1>(create<T1>(*a0, a1, a2, *a00), a10, a20,
-                              create<T1>(*a30, std::move(x), d, r));
-          }
+          const auto &[a00, a10, a20, a30, _] =
+              std::get<typename tree<T1>::Node>(_sv0.v());
+          return create<T1>(create<T1>(*a0, a1, a2, *a00), a10, a20,
+                            create<T1>(*a30, std::move(x), d, r));
         }
       }
     } else if (I::gt_le_dec(std::move(hr), I::add(std::move(hl), I::_2))) {
@@ -1273,16 +1271,15 @@ template <Int I, OrderedType X> struct Raw {
         if (I::ge_lt_dec(height<T1>(*a30), height<T1>(*a00))) {
           return create<T1>(create<T1>(l, std::move(x), d, *a00), a10, a20,
                             *a30);
+        }
+        auto &&_sv1 = *a00;
+        if (std::holds_alternative<typename tree<T1>::Leaf>(_sv1.v())) {
+          return assert_false<T1>(l, std::move(x), d, r);
         } else {
-          auto &&_sv1 = *a00;
-          if (std::holds_alternative<typename tree<T1>::Leaf>(_sv1.v())) {
-            return assert_false<T1>(l, std::move(x), d, r);
-          } else {
-            const auto &[a01, a11, a21, a31, _] =
-                std::get<typename tree<T1>::Node>(_sv1.v());
-            return create<T1>(create<T1>(l, std::move(x), d, *a01), a11, a21,
-                              create<T1>(*a31, a10, a20, *a30));
-          }
+          const auto &[a01, a11, a21, a31, _] =
+              std::get<typename tree<T1>::Node>(_sv1.v());
+          return create<T1>(create<T1>(l, std::move(x), d, *a01), a11, a21,
+                            create<T1>(*a31, a10, a20, *a30));
         }
       }
     } else {
@@ -1378,12 +1375,12 @@ template <Int I, OrderedType X> struct Raw {
                   std::get<typename tree<T1>::Node>(r.v());
               if (I::gt_le_dec(a4, I::add(a40, I::_2))) {
                 return bal<T1>(*a0, a1, a2, join<T1>(*a3, x0_, x1_, r));
-              } else if (I::gt_le_dec(a40, I::add(a4, I::_2))) {
+              }
+              if (I::gt_le_dec(a40, I::add(a4, I::_2))) {
                 return bal<T1>(_self_join_aux(_self_join_aux, *a00), a10, a20,
                                *a30);
-              } else {
-                return create<T1>(l, x0_, x1_, r);
               }
+              return create<T1>(l, x0_, x1_, r);
             }
           };
       return join_aux_impl(join_aux_impl, x2_);
@@ -1613,9 +1610,8 @@ template <Int I, OrderedType X> struct Raw {
       if (std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
         if (cmp(d1, a1)) {
           return cont(cons<T1>(a2, *a3));
-        } else {
-          return false;
         }
+        return false;
       } else {
         return false;
       }

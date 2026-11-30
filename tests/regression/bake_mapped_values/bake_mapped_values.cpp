@@ -22,7 +22,7 @@ uint64_t BakeMappedValues::weight(const BakeMappedValues::spine &s) {
       _stack.pop_back();
       const BakeMappedValues::spine &s = *_f.s;
       if (std::holds_alternative<typename BakeMappedValues::spine::Root>(s.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[rest, x0] =
             std::get<typename BakeMappedValues::spine::Grow>(s.v());

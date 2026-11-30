@@ -95,10 +95,8 @@ struct SharedUptrEscape {
         const auto &[a0, _, a2] = std::get<typename tree::Node>(this->v());
         if (which <= 0) {
           return *a0;
-        } else {
-          uint64_t _x0 = which - 1;
-          return *a2;
         }
+        return *a2;
       }
     }
 
@@ -143,7 +141,7 @@ struct SharedUptrEscape {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_tree_sum_in_Node{a1, crane_raw(a2)});

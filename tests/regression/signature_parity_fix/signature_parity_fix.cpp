@@ -8,9 +8,8 @@ uint64_t SignatureParityFix::f(uint64_t seed) {
   while (true) {
     if (_lc1_loop_n <= 0) {
       return seed;
-    } else {
-      uint64_t n_ = _lc1_loop_n - 1;
-      _lc1_loop_n = n_;
     }
+    uint64_t n_ = _lc1_loop_n - 1;
+    _lc1_loop_n = n_;
   }
 }

@@ -92,9 +92,8 @@ struct RecordModuleFunctionQualifier {
     template <typename T1> static T1 pick(const Bag &b, T1 x, T1 y) {
       if (b.full) {
         return x;
-      } else {
-        return y;
       }
+      return y;
     }
 
     static Nat classify(Kind k);

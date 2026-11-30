@@ -19,10 +19,10 @@ std::shared_ptr<ITree<uint64_t>> TranslateAppliesHandler::injected() {
 uint64_t TranslateAppliesHandler::which_b(BE e) {
   switch (e) {
   case BE::B0: {
-    return UINT64_C(0);
+    return 0;
   }
   case BE::B1: {
-    return UINT64_C(1);
+    return 1;
   }
   default:
     std::unreachable();
@@ -34,11 +34,11 @@ TranslateAppliesHandler::b_of(const std::shared_ptr<ITree<uint64_t>> &t) {
   auto _cs = t->observe();
   if (std::holds_alternative<typename ITree<uint64_t>::Ret>(_cs)) {
     uint64_t _x = std::get_if<typename ITree<uint64_t>::Ret>(&_cs)->value;
-    return UINT64_C(9);
+    return 9;
   } else if (std::holds_alternative<typename ITree<uint64_t>::Tau>(_cs)) {
     std::shared_ptr<ITree<uint64_t>> _x =
         std::get_if<typename ITree<uint64_t>::Tau>(&_cs)->next;
-    return UINT64_C(9);
+    return 9;
   } else {
     auto e = crane_event_as<BE>(std::get_if<typename ITree<uint64_t>::Vis>(&_cs)
                                     ->effect);
@@ -52,10 +52,10 @@ TranslateAppliesHandler::side_of(const std::shared_ptr<ITree<uint64_t>> &t) {
   auto _cs = t->observe();
   if (std::holds_alternative<typename ITree<uint64_t>::Ret>(_cs)) {
     uint64_t _x = std::get_if<typename ITree<uint64_t>::Ret>(&_cs)->value;
-    return UINT64_C(9);
+    return 9;
   } else if (std::holds_alternative<typename ITree<uint64_t>::Tau>(_cs)) {
     auto _x = std::get_if<typename ITree<uint64_t>::Tau>(&_cs)->next;
-    return UINT64_C(9);
+    return 9;
   } else {
     auto e = crane_event_as<Sum1<AE, AE, crane::obj>>(
         std::get_if<typename ITree<uint64_t>::Vis>(&_cs)->effect);

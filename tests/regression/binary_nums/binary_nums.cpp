@@ -438,7 +438,7 @@ N BinNat::mul(const N &n, const N &m) {
 
 uint64_t BinNat::to_nat(const N &a) {
   if (std::holds_alternative<typename N::N0>(a.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0] = std::get<typename N::Npos>(a.v());
     return Pos::to_nat(a0);
@@ -620,7 +620,7 @@ uint64_t BinInt::to_nat(const Z &z) {
     const auto &[a0] = std::get<typename Z::Zpos>(z.v());
     return Pos::to_nat(a0);
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }
 

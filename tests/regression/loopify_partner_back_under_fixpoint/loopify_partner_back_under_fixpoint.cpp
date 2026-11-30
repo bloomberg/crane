@@ -58,7 +58,7 @@ uint64_t LoopifyPartnerBackUnderFixpoint::tree_size(
       const List<LoopifyPartnerBackUnderFixpoint::tree> &l = *_f.l;
       if (std::holds_alternative<
               typename List<LoopifyPartnerBackUnderFixpoint::tree>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a01, a11] = std::get<
             typename List<LoopifyPartnerBackUnderFixpoint::tree>::Cons>(l.v());
@@ -114,7 +114,7 @@ uint64_t LoopifyPartnerBackUnderFixpoint::forest_size(
       if (std::holds_alternative<
               typename List<LoopifyPartnerBackUnderFixpoint::tree>::Nil>(
               _lc1_l.v())) {
-        _lc1_result = UINT64_C(0);
+        _lc1_result = 0;
       } else {
         const auto &[a00, a10] = std::get<
             typename List<LoopifyPartnerBackUnderFixpoint::tree>::Cons>(
@@ -139,19 +139,18 @@ LoopifyPartnerBackUnderFixpoint::tree LoopifyPartnerBackUnderFixpoint::chain(
   while (true) {
     if (k <= 0) {
       return _loop_t;
-    } else {
-      uint64_t k_ = k - 1;
-      _loop_t = tree::node(
-          UINT64_C(1),
-          forest::forest0(List<LoopifyPartnerBackUnderFixpoint::tree>::cons(
-              std::move(_loop_t),
-              List<LoopifyPartnerBackUnderFixpoint::tree>::cons(
-                  tree::node(
-                      UINT64_C(1),
-                      forest::forest0(
-                          List<LoopifyPartnerBackUnderFixpoint::tree>::nil())),
-                  List<LoopifyPartnerBackUnderFixpoint::tree>::nil()))));
-      k = k_;
     }
+    uint64_t k_ = k - 1;
+    _loop_t = tree::node(
+        UINT64_C(1),
+        forest::forest0(List<LoopifyPartnerBackUnderFixpoint::tree>::cons(
+            std::move(_loop_t),
+            List<LoopifyPartnerBackUnderFixpoint::tree>::cons(
+                tree::node(
+                    UINT64_C(1),
+                    forest::forest0(
+                        List<LoopifyPartnerBackUnderFixpoint::tree>::nil())),
+                List<LoopifyPartnerBackUnderFixpoint::tree>::nil()))));
+    k = k_;
   }
 }

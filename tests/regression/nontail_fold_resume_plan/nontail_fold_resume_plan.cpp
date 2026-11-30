@@ -12,38 +12,36 @@ List<NontailFoldResumePlan::pt> NontailFoldResumePlan::g4(uint64_t n80,
                                                           int64_t x0_) {
   if (n80 <= 0) {
     return List<NontailFoldResumePlan::pt>::nil();
-  } else {
-    uint64_t m81 = n80 - 1;
-    auto go92_impl =
-        [=](auto &_self_go92, List<NontailFoldResumePlan::pt> l93,
-            crane::fn<List<NontailFoldResumePlan::pt>(int64_t)> acc94,
-            int64_t x0_0) -> List<NontailFoldResumePlan::pt> {
-          if (std::holds_alternative<
-                  typename List<NontailFoldResumePlan::pt>::Nil>(l93.v_mut())) {
-            return g4(m81, x0_0);
-          } else {
-            auto &[_, a1] =
-                std::get<typename List<NontailFoldResumePlan::pt>::Cons>(
-                    l93.v_mut());
-            const List<NontailFoldResumePlan::pt> &a1_value = *a1;
-            crane::fn<List<NontailFoldResumePlan::pt>(int64_t)> rv97 = [
-                =, a1_value = a1_value, acc94 = std::move(acc94)](int64_t _pa0) {
-              return _self_go92(_self_go92, a1_value, std::move(acc94), _pa0);
-            };
-            return List<List<uint64_t>>::nil().template fold_right<
-                crane::fn<List<NontailFoldResumePlan::pt>(int64_t)>>(
-                [](List<uint64_t>,
-                   crane::fn<List<NontailFoldResumePlan::pt>(int64_t)> acc100) {
-                  return acc100;
-                },
-                std::move(rv97))(x0_0);
-          }
-        };
-    List<NontailFoldResumePlan::pt> _lc1_l93 =
-        List<NontailFoldResumePlan::pt>::nil();
-    crane::fn<List<NontailFoldResumePlan::pt>(int64_t)> _lc1_acc94 =
-        [](int64_t) { return List<NontailFoldResumePlan::pt>::nil(); };
-    return go92_impl(go92_impl, std::move(_lc1_l93), std::move(_lc1_acc94),
-                     x0_);
   }
+  uint64_t m81 = n80 - 1;
+  auto go92_impl =
+      [=](auto &_self_go92, List<NontailFoldResumePlan::pt> l93,
+          crane::fn<List<NontailFoldResumePlan::pt>(int64_t)> acc94,
+          int64_t x0_0) -> List<NontailFoldResumePlan::pt> {
+        if (std::holds_alternative<
+                typename List<NontailFoldResumePlan::pt>::Nil>(l93.v_mut())) {
+          return g4(m81, x0_0);
+        } else {
+          auto &[_, a1] =
+              std::get<typename List<NontailFoldResumePlan::pt>::Cons>(
+                  l93.v_mut());
+          const List<NontailFoldResumePlan::pt> &a1_value = *a1;
+          crane::fn<List<NontailFoldResumePlan::pt>(int64_t)> rv97 =
+              [=, a1_value = a1_value, acc94 = std::move(acc94)](int64_t _pa0) {
+                return _self_go92(_self_go92, a1_value, std::move(acc94), _pa0);
+              };
+          return List<List<uint64_t>>::nil().template fold_right<
+              crane::fn<List<NontailFoldResumePlan::pt>(int64_t)>>(
+              [](List<uint64_t>,
+                 crane::fn<List<NontailFoldResumePlan::pt>(int64_t)> acc100) {
+                return acc100;
+              },
+              std::move(rv97))(x0_0);
+        }
+      };
+  List<NontailFoldResumePlan::pt> _lc1_l93 =
+      List<NontailFoldResumePlan::pt>::nil();
+  crane::fn<List<NontailFoldResumePlan::pt>(int64_t)> _lc1_acc94 =
+      [](int64_t) { return List<NontailFoldResumePlan::pt>::nil(); };
+  return go92_impl(go92_impl, std::move(_lc1_l93), std::move(_lc1_acc94), x0_);
 }

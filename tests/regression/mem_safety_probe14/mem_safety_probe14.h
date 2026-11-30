@@ -135,7 +135,7 @@ struct MemSafetyProbe14 {
     /// share state with the consumed tree.
     uint64_t consume_tree() const {
       if (std::holds_alternative<typename tree::Leaf>(this->v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[_, a1, _] = std::get<typename tree::Node>(this->v());
         return a1;
@@ -193,7 +193,7 @@ struct MemSafetyProbe14 {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_tree_sum_in_Node{a1, crane_raw(a2)});

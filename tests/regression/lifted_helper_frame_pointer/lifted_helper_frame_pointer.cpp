@@ -7,7 +7,7 @@ uint64_t LiftedHelperFramePointer::zigzag(
     const LiftedHelperFramePointer::tree<uint64_t> &u,
     const LiftedHelperFramePointer::tree<bool> &s,
     const LiftedHelperFramePointer::tree<bool> &w) {
-  return zigzag_crane_go(t, u) + UINT64_C(1000) * zigzag_crane_go(s, w);
+  return zigzag_crane_go(t, u) + 1000 * zigzag_crane_go(s, w);
 }
 
 LiftedHelperFramePointer::tree<bool>
@@ -76,24 +76,23 @@ LiftedHelperFramePointer::spine(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t k = n - 1;
-      auto _cell = typename LiftedHelperFramePointer::tree<uint64_t>::Node(
-          std::make_shared<LiftedHelperFramePointer::tree<uint64_t>>(
-              tree<uint64_t>::leaf()),
-          k, nullptr);
-      LiftedHelperFramePointer::tree<uint64_t> &_node =
-          (_write ? *(*_write = std::make_shared<
-                          LiftedHelperFramePointer::tree<uint64_t>>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename LiftedHelperFramePointer::tree<uint64_t>::Node>(
-              _node.v_mut())
-              .a2;
-      n = k;
-      continue;
     }
+    uint64_t k = n - 1;
+    auto _cell = typename LiftedHelperFramePointer::tree<uint64_t>::Node(
+        std::make_shared<LiftedHelperFramePointer::tree<uint64_t>>(
+            tree<uint64_t>::leaf()),
+        k, nullptr);
+    LiftedHelperFramePointer::tree<uint64_t> &_node =
+        (_write ? *(*_write = std::make_shared<
+                        LiftedHelperFramePointer::tree<uint64_t>>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<typename LiftedHelperFramePointer::tree<uint64_t>::Node>(
+            _node.v_mut())
+            .a2;
+    n = k;
+    continue;
   }
   return std::move(*_root);
 }
@@ -155,14 +154,12 @@ bool Nat::even(uint64_t n) {
   while (true) {
     if (n <= 0) {
       return true;
-    } else {
-      uint64_t n0 = n - 1;
-      if (n0 <= 0) {
-        return false;
-      } else {
-        uint64_t n_ = n0 - 1;
-        n = n_;
-      }
     }
+    uint64_t n0 = n - 1;
+    if (n0 <= 0) {
+      return false;
+    }
+    uint64_t n_ = n0 - 1;
+    n = n_;
   }
 }

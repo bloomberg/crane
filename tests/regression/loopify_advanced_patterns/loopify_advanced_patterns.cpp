@@ -20,7 +20,7 @@ uint64_t LoopifyAdvancedPatterns::len_impl(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[_, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         _stack.emplace_back(_after_len_impl_in_Cons{});
@@ -29,7 +29,7 @@ uint64_t LoopifyAdvancedPatterns::len_impl(const List<uint64_t> &l) {
     } else {
       auto _f = std::move(std::get<_after_len_impl_in_Cons>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     }
   }
   return _result;
@@ -50,7 +50,7 @@ List<uint64_t> LoopifyAdvancedPatterns::as_guard(const List<uint64_t> &l) {
     } else {
       const auto &[a0, a1] =
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-      if (UINT64_C(3) < len_impl(*_loop_l)) {
+      if (3 < len_impl(*_loop_l)) {
         auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
         List<uint64_t> &_node =
             (_write ? *(*_write =
@@ -59,10 +59,9 @@ List<uint64_t> LoopifyAdvancedPatterns::as_guard(const List<uint64_t> &l) {
         _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
         _loop_l = crane_raw(a1);
         continue;
-      } else {
-        _loop_l = crane_raw(a1);
-        continue;
       }
+      _loop_l = crane_raw(a1);
+      continue;
     }
   }
   return std::move(*_root);
@@ -93,13 +92,13 @@ uint64_t LoopifyAdvancedPatterns::multi_guard(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-        if (UINT64_C(10) < a0) {
+        if (10 < a0) {
           _stack.emplace_back(_after_multi_guard_in_true{a0});
           _stack.emplace_back(_call{crane_raw(a1)});
-        } else if (UINT64_C(0) < a0) {
+        } else if (0 < a0) {
           _stack.emplace_back(_call{crane_raw(a1)});
         } else {
           _stack.emplace_back(_after_multi_guard_in_false{});
@@ -109,7 +108,7 @@ uint64_t LoopifyAdvancedPatterns::multi_guard(const List<uint64_t> &l) {
     } else if (std::holds_alternative<_after_multi_guard_in_false>(_popped)) {
       auto _f = std::move(std::get<_after_multi_guard_in_false>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + _result;
+      _result = 1 + _result;
     } else {
       auto _f = std::move(std::get<_after_multi_guard_in_true>(_popped));
       _stack.pop_back();
@@ -145,24 +144,24 @@ uint64_t LoopifyAdvancedPatterns::four_elem(const List<uint64_t> &l) {
       _stack.pop_back();
       const List<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
         auto &&_sv0 = *a1;
         if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv0.v())) {
-          _result = UINT64_C(1);
+          _result = 1;
         } else {
           const auto &[a00, a10] =
               std::get<typename List<uint64_t>::Cons>(_sv0.v());
           auto &&_sv1 = *a10;
           if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv1.v())) {
-            _result = UINT64_C(2);
+            _result = 2;
           } else {
             const auto &[a01, a11] =
                 std::get<typename List<uint64_t>::Cons>(_sv1.v());
             auto &&_sv2 = *a11;
             if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv2.v())) {
-              _result = UINT64_C(3);
+              _result = 3;
             } else {
               const auto &[a02, a12] =
                   std::get<typename List<uint64_t>::Cons>(_sv2.v());
@@ -211,7 +210,7 @@ uint64_t LoopifyAdvancedPatterns::nested_pattern(
       const List<std::pair<std::pair<uint64_t, uint64_t>, uint64_t>> &l = *_f.l;
       if (std::holds_alternative<typename List<
               std::pair<std::pair<uint64_t, uint64_t>, uint64_t>>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename List<
             std::pair<std::pair<uint64_t, uint64_t>, uint64_t>>::Cons>(l.v());
@@ -243,15 +242,15 @@ uint64_t LoopifyAdvancedPatterns::guard_accum(uint64_t acc,
     } else {
       const auto &[a0, a1] =
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-      if (UINT64_C(100) < a0) {
+      if (100 < a0) {
         _loop_l = crane_raw(a1);
-        acc = acc * UINT64_C(2);
-      } else if (UINT64_C(50) < a0) {
+        acc = acc * 2;
+      } else if (50 < a0) {
         _loop_l = crane_raw(a1);
         acc = acc + a0;
-      } else if (UINT64_C(0) < a0) {
+      } else if (0 < a0) {
         _loop_l = crane_raw(a1);
-        acc = acc + UINT64_C(1);
+        acc = acc + 1;
       } else {
         _loop_l = crane_raw(a1);
       }
@@ -276,8 +275,8 @@ List<uint64_t> LoopifyAdvancedPatterns::cons_computed(uint64_t n,
       const auto &[a0, a1] =
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
       uint64_t next_n;
-      if (UINT64_C(0) < n) {
-        next_n = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
+      if (0 < n) {
+        next_n = std::sub_sat(n, UINT64_C(1));
       } else {
         next_n = n;
       }
@@ -339,7 +338,7 @@ uint64_t LoopifyAdvancedPatterns::sum_shapes(
       const List<LoopifyAdvancedPatterns::shape> &l = *_f.l;
       if (std::holds_alternative<
               typename List<LoopifyAdvancedPatterns::shape>::Nil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<
             typename List<LoopifyAdvancedPatterns::shape>::Cons>(l.v());
@@ -397,16 +396,16 @@ LoopifyAdvancedPatterns::count_by_shape(
       const auto &[circles, squares] = p;
       if (std::holds_alternative<
               typename LoopifyAdvancedPatterns::shape::Circle>(a0.v_mut())) {
-        _result = std::make_pair(std::make_pair(circles + UINT64_C(1), squares),
-                                 triangles);
+        _result =
+            std::make_pair(std::make_pair(circles + 1, squares), triangles);
       } else if (
           std::holds_alternative<
               typename LoopifyAdvancedPatterns::shape::Square>(a0.v_mut())) {
-        _result = std::make_pair(std::make_pair(circles, squares + UINT64_C(1)),
-                                 triangles);
+        _result =
+            std::make_pair(std::make_pair(circles, squares + 1), triangles);
       } else {
-        _result = std::make_pair(std::make_pair(circles, squares),
-                                 triangles + UINT64_C(1));
+        _result =
+            std::make_pair(std::make_pair(circles, squares), triangles + 1);
       }
     }
   }
@@ -429,23 +428,22 @@ List<uint64_t> LoopifyAdvancedPatterns::replace_at(uint64_t idx, uint64_t value,
     } else {
       const auto &[a0, a1] =
           std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-      if (idx == UINT64_C(0)) {
+      if (idx == 0) {
         auto _value = List<uint64_t>::cons(value, crane::shared_child(a1));
         (_write ? *(*_write =
                         std::make_shared<List<uint64_t>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
-        List<uint64_t> &_node =
-            (_write ? *(*_write =
-                            std::make_shared<List<uint64_t>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-        _loop_l = crane_raw(a1);
-        idx = (idx - UINT64_C(1) > idx ? 0 : idx - UINT64_C(1));
-        continue;
       }
+      auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
+      List<uint64_t> &_node =
+          (_write ? *(*_write =
+                          std::make_shared<List<uint64_t>>(std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+      _loop_l = crane_raw(a1);
+      idx = std::sub_sat(idx, UINT64_C(1));
+      continue;
     }
   }
   return std::move(*_root);

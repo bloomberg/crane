@@ -3,5 +3,5 @@
 #include <cstdint>
 
 struct RocqBug10796 {
-  static constexpr uint64_t a = UINT64_C(0);
+  static constexpr uint64_t a = 0;
 };

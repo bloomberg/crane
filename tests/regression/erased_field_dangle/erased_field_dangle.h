@@ -77,8 +77,8 @@ struct ErasedFieldDangle {
   }();
   /// Pass unboxed value to a higher-order function
   static inline const uint64_t test_hof_unbox = []() {
-    box b = box::mkbox(crane::fn<uint64_t(uint64_t)>(
-        [](uint64_t x) { return x * UINT64_C(2); }));
+    box b = box::mkbox(
+        crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x * 2; }));
     return b.template unbox<crane::fn<uint64_t(uint64_t)>>()(UINT64_C(21));
   }();
 

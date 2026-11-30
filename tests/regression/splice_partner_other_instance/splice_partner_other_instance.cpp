@@ -9,10 +9,9 @@
 /// C++ for f at a list.  Neither is spliced into the other.
 uint64_t SplicePartnerOtherInstance::weight(bool b) {
   if (b) {
-    return UINT64_C(10);
-  } else {
-    return UINT64_C(20);
+    return 10;
   }
+  return 20;
 }
 
 uint64_t SplicePartnerOtherInstance::run(uint64_t n) {

@@ -95,10 +95,10 @@ struct OppositePropertyTransferTraceCase {
   static inline const PreStableCategory sample_category = PreStableCategory{
       UINT64_C(7),
       UINT64_C(4),
-      [](uint64_t x) { return x + UINT64_C(10); },
-      [](uint64_t x) { return x + UINT64_C(3); },
-      [](uint64_t x) { return x + UINT64_C(20); },
-      [](uint64_t x) { return x + UINT64_C(5); }};
+      [](uint64_t x) { return x + 10; },
+      [](uint64_t x) { return x + 3; },
+      [](uint64_t x) { return x + 20; },
+      [](uint64_t x) { return x + 5; }};
   static inline const is_right_semi_stable sample_right_stable =
       RightStableWitness{UINT64_C(6), UINT64_C(11)};
   static inline const satisfies_triangle_2 sample_triangle2 =

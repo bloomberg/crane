@@ -172,9 +172,9 @@ struct MethodifiedMemberNameClash {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    uint64_t variant_t0() const { return UINT64_C(1); }
+    uint64_t variant_t0() const { return 1; }
 
-    uint64_t v0() const { return UINT64_C(0); }
+    uint64_t v0() const { return 0; }
 
     template <typename T1, typename F0, typename F1>
     T1 wrap_rec(F0 &&f, F1 &&f0) const {

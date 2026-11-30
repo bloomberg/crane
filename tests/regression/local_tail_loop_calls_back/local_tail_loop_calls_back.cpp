@@ -17,13 +17,11 @@ LocalTailLoopCallsBack::find(const LocalTailLoopCallsBack::tree &t,
         const auto &[a0, a1] =
             std::get<typename List<LocalTailLoopCallsBack::tree>::Cons>(
                 _loop_ts->v());
-        if (_loop_k0 == UINT64_C(0)) {
+        if (_loop_k0 == 0) {
           return find(a0, _loop_k0);
-        } else {
-          _loop_k0 =
-              (_loop_k0 - UINT64_C(1) > _loop_k0 ? 0 : _loop_k0 - UINT64_C(1));
-          _loop_ts = crane_raw(a1);
         }
+        _loop_k0 = std::sub_sat(_loop_k0, UINT64_C(1));
+        _loop_ts = crane_raw(a1);
       }
     }
   };

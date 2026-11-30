@@ -65,7 +65,7 @@ struct DepMatchUnitOption {
       const uint64_t &n = *_cs;
       return n;
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
 };

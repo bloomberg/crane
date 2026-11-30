@@ -287,7 +287,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -1266,25 +1266,25 @@ struct CoalitionBidHonorTraceCase {
                  }
                }();
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     }
 
     uint64_t phase_depth() const {
       if (std::holds_alternative<typename BatchallPhase::PhaseIdle>(this->v())) {
-        return UINT64_C(4);
+        return 4;
       } else if (
           std::holds_alternative<typename BatchallPhase::PhaseChallenged>(
               this->v())) {
-        return UINT64_C(3);
+        return 3;
       } else if (std::holds_alternative<typename BatchallPhase::PhaseResponded>(
                      this->v())) {
-        return UINT64_C(2);
+        return 2;
       } else if (std::holds_alternative<typename BatchallPhase::PhaseBidding>(
                      this->v())) {
-        return UINT64_C(1);
+        return 1;
       } else {
-        return UINT64_C(0);
+        return 0;
       }
     }
 
@@ -1556,7 +1556,7 @@ struct CoalitionBidHonorTraceCase {
       const Commander &cmd = *_cs;
       return cmd.cmd_id;
     } else {
-      return UINT64_C(0);
+      return 0;
     }
   }();
   static inline const uint64_t sample_attacker_bid_count =

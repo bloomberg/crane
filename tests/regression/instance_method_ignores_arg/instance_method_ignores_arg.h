@@ -18,7 +18,7 @@ concept C = requires {
 };
 
 struct ic {
-  static uint64_t m(crane::obj) { return UINT64_C(1); }
+  static uint64_t m(crane::obj) { return 1; }
 };
 
 static_assert(C<ic, crane::obj>);

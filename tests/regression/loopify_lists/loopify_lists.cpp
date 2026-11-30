@@ -16,19 +16,18 @@ LoopifyLists::list<uint64_t> LoopifyLists::range(uint64_t start,
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t c = count0 - 1;
-      auto _cell = typename LoopifyLists::list<uint64_t>::Cons(start, nullptr);
-      LoopifyLists::list<uint64_t> &_node =
-          (_write ? *(*_write = std::make_shared<LoopifyLists::list<uint64_t>>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename LoopifyLists::list<uint64_t>::Cons>(_node.v_mut()).l;
-      count0 = c;
-      start = (start + 1);
-      continue;
     }
+    uint64_t c = count0 - 1;
+    auto _cell = typename LoopifyLists::list<uint64_t>::Cons(start, nullptr);
+    LoopifyLists::list<uint64_t> &_node =
+        (_write ? *(*_write = std::make_shared<LoopifyLists::list<uint64_t>>(
+                        std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<typename LoopifyLists::list<uint64_t>::Cons>(_node.v_mut()).l;
+    count0 = c;
+    start = (start + 1);
+    continue;
   }
   return std::move(*_root);
 }
@@ -58,15 +57,15 @@ uint64_t LoopifyLists::step_sum(const LoopifyLists::list<uint64_t> &l) {
       const LoopifyLists::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyLists::list<uint64_t>::Cons>(l.v());
         uint64_t contribution;
-        if ((UINT64_C(2) ? a0 % UINT64_C(2) : a0) == UINT64_C(0)) {
+        if (a0 % 2 == 0) {
           contribution = a0;
         } else {
-          contribution = a0 * UINT64_C(2);
+          contribution = a0 * 2;
         }
         _stack.emplace_back(_after_step_sum_in_Cons{contribution});
         _stack.emplace_back(_call{crane_raw(a1)});
@@ -106,15 +105,15 @@ uint64_t LoopifyLists::sum_abs(const LoopifyLists::list<uint64_t> &l,
       const LoopifyLists::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyLists::list<uint64_t>::Cons>(l.v());
         uint64_t abs_val;
         if (base <= a0) {
-          abs_val = (a0 - base > a0 ? 0 : a0 - base);
+          abs_val = std::sub_sat(a0, base);
         } else {
-          abs_val = (base - a0 > base ? 0 : base - a0);
+          abs_val = std::sub_sat(base, a0);
         }
         _stack.emplace_back(_after_sum_abs_in_Cons{abs_val});
         _stack.emplace_back(_call{crane_raw(a1)});
@@ -156,28 +155,28 @@ uint64_t LoopifyLists::four_elem(const LoopifyLists::list<uint64_t> &l) {
       const LoopifyLists::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyLists::list<uint64_t>::Cons>(l.v());
         auto &&_sv0 = *a1;
         if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
                 _sv0.v())) {
-          _result = UINT64_C(1);
+          _result = 1;
         } else {
           const auto &[a00, a10] =
               std::get<typename LoopifyLists::list<uint64_t>::Cons>(_sv0.v());
           auto &&_sv1 = *a10;
           if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
                   _sv1.v())) {
-            _result = UINT64_C(2);
+            _result = 2;
           } else {
             const auto &[a01, a11] =
                 std::get<typename LoopifyLists::list<uint64_t>::Cons>(_sv1.v());
             auto &&_sv2 = *a11;
             if (std::holds_alternative<
                     typename LoopifyLists::list<uint64_t>::Nil>(_sv2.v())) {
-              _result = UINT64_C(3);
+              _result = 3;
             } else {
               const auto &[a02, a12] =
                   std::get<typename LoopifyLists::list<uint64_t>::Cons>(
@@ -233,10 +232,9 @@ LoopifyLists::between(uint64_t lo, uint64_t hi,
                 .l;
         _loop_l = crane_raw(a1);
         continue;
-      } else {
-        _loop_l = crane_raw(a1);
-        continue;
       }
+      _loop_l = crane_raw(a1);
+      continue;
     }
   }
   return std::move(*_root);
@@ -267,17 +265,17 @@ uint64_t LoopifyLists::categorize(uint64_t k,
       const LoopifyLists::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyLists::list<uint64_t>::Cons>(l.v());
         uint64_t score;
         if (k < a0) {
-          score = UINT64_C(3);
+          score = 3;
         } else if (a0 == k) {
-          score = UINT64_C(2);
+          score = 2;
         } else {
-          score = UINT64_C(1);
+          score = 1;
         }
         _stack.emplace_back(_after_categorize_in_Cons{score});
         _stack.emplace_back(_call{crane_raw(a1)});
@@ -316,7 +314,7 @@ uint64_t LoopifyLists::max_prefix_sum(const LoopifyLists::list<uint64_t> &l) {
       const LoopifyLists::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyLists::list<uint64_t>::Cons>(l.v());
@@ -329,10 +327,10 @@ uint64_t LoopifyLists::max_prefix_sum(const LoopifyLists::list<uint64_t> &l) {
       uint64_t a0 = _f.a0;
       uint64_t rest = _result;
       uint64_t sum = a0 + rest;
-      if (UINT64_C(0) <= sum) {
+      if (0 <= sum) {
         _result = sum;
       } else {
-        _result = UINT64_C(0);
+        _result = 0;
       }
     }
   }
@@ -415,7 +413,7 @@ uint64_t LoopifyLists::weighted_sum(uint64_t i,
       uint64_t i = _f.i;
       if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyLists::list<uint64_t>::Cons>(l.v());
@@ -500,20 +498,18 @@ LoopifyLists::uniq_sorted(const LoopifyLists::list<uint64_t> &l) {
         if (a0 == a00) {
           _loop_l = crane_raw(a1);
           continue;
-        } else {
-          auto _cell = typename LoopifyLists::list<uint64_t>::Cons(a0, nullptr);
-          LoopifyLists::list<uint64_t> &_node =
-              (_write ? *(*_write =
-                              std::make_shared<LoopifyLists::list<uint64_t>>(
-                                  std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write =
-              &std::get<typename LoopifyLists::list<uint64_t>::Cons>(
-                  _node.v_mut())
-                  .l;
-          _loop_l = crane_raw(a1);
-          continue;
         }
+        auto _cell = typename LoopifyLists::list<uint64_t>::Cons(a0, nullptr);
+        LoopifyLists::list<uint64_t> &_node = (
+            _write ? *(*_write = std::make_shared<LoopifyLists::list<uint64_t>>(
+                           std::move(_cell)))
+                   : _root.emplace(std::move(_cell)));
+        _write =
+            &std::get<typename LoopifyLists::list<uint64_t>::Cons>(
+                _node.v_mut())
+                .l;
+        _loop_l = crane_raw(a1);
+        continue;
       }
     }
   }
@@ -535,31 +531,28 @@ LoopifyLists::take_n(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t m = n - 1;
+    if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
+            _loop_l->v())) {
+      auto _value = list<uint64_t>::nil();
+      (_write ? *(*_write = std::make_shared<LoopifyLists::list<uint64_t>>(
+                      std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     } else {
-      uint64_t m = n - 1;
-      if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
-              _loop_l->v())) {
-        auto _value = list<uint64_t>::nil();
-        (_write ? *(*_write = std::make_shared<LoopifyLists::list<uint64_t>>(
-                        std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a0, a1] =
-            std::get<typename LoopifyLists::list<uint64_t>::Cons>(_loop_l->v());
-        auto _cell = typename LoopifyLists::list<uint64_t>::Cons(a0, nullptr);
-        LoopifyLists::list<uint64_t> &_node = (
-            _write ? *(*_write = std::make_shared<LoopifyLists::list<uint64_t>>(
-                           std::move(_cell)))
-                   : _root.emplace(std::move(_cell)));
-        _write =
-            &std::get<typename LoopifyLists::list<uint64_t>::Cons>(
-                _node.v_mut())
-                .l;
-        _loop_l = crane_raw(a1);
-        n = m;
-        continue;
-      }
+      const auto &[a0, a1] =
+          std::get<typename LoopifyLists::list<uint64_t>::Cons>(_loop_l->v());
+      auto _cell = typename LoopifyLists::list<uint64_t>::Cons(a0, nullptr);
+      LoopifyLists::list<uint64_t> &_node =
+          (_write ? *(*_write = std::make_shared<LoopifyLists::list<uint64_t>>(
+                          std::move(_cell)))
+                  : _root.emplace(std::move(_cell)));
+      _write =
+          &std::get<typename LoopifyLists::list<uint64_t>::Cons>(_node.v_mut()).l;
+      _loop_l = crane_raw(a1);
+      n = m;
+      continue;
     }
   }
   return std::move(*_root);
@@ -587,7 +580,7 @@ uint64_t LoopifyLists::len_list(const LoopifyLists::list<uint64_t> &l) {
       const LoopifyLists::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[_, a1] =
             std::get<typename LoopifyLists::list<uint64_t>::Cons>(l.v());
@@ -621,10 +614,30 @@ LoopifyLists::windows_aux(uint64_t fuel, uint64_t n,
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t f = fuel - 1;
+    if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
+            _loop_l->v())) {
+      auto _value = list<LoopifyLists::list<uint64_t>>::nil();
+      (_write ? *(*_write = std::make_shared<
+                      LoopifyLists::list<LoopifyLists::list<uint64_t>>>(
+                      std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     } else {
-      uint64_t f = fuel - 1;
+      const auto &[_, a1] =
+          std::get<typename LoopifyLists::list<uint64_t>::Cons>(_loop_l->v());
+      if (len_list(*_loop_l) < n) {
+        auto _value = list<LoopifyLists::list<uint64_t>>::nil();
+        (_write ? *(*_write = std::make_shared<
+                        LoopifyLists::list<LoopifyLists::list<uint64_t>>>(
+                        std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
+      }
+      LoopifyLists::list<uint64_t> window = take_n(n, *_loop_l);
       if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
-              _loop_l->v())) {
+              window.v())) {
         auto _value = list<LoopifyLists::list<uint64_t>>::nil();
         (_write ? *(*_write = std::make_shared<
                         LoopifyLists::list<LoopifyLists::list<uint64_t>>>(
@@ -632,43 +645,22 @@ LoopifyLists::windows_aux(uint64_t fuel, uint64_t n,
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[_, a1] =
-            std::get<typename LoopifyLists::list<uint64_t>::Cons>(_loop_l->v());
-        if (len_list(*_loop_l) < n) {
-          auto _value = list<LoopifyLists::list<uint64_t>>::nil();
-          (_write ? *(*_write = std::make_shared<
-                          LoopifyLists::list<LoopifyLists::list<uint64_t>>>(
-                          std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          LoopifyLists::list<uint64_t> window = take_n(n, *_loop_l);
-          if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
-                  window.v())) {
-            auto _value = list<LoopifyLists::list<uint64_t>>::nil();
+        auto _cell =
+            typename LoopifyLists::list<LoopifyLists::list<uint64_t>>::Cons(
+                window, nullptr);
+        LoopifyLists::list<LoopifyLists::list<uint64_t>> &_node =
             (_write ? *(*_write = std::make_shared<
                             LoopifyLists::list<LoopifyLists::list<uint64_t>>>(
-                            std::move(_value)))
-                    : _root.emplace(std::move(_value)));
-            break;
-          } else {
-            auto _cell =
-                typename LoopifyLists::list<LoopifyLists::list<uint64_t>>::Cons(
-                    window, nullptr);
-            LoopifyLists::list<LoopifyLists::list<uint64_t>> &_node =
-                (
-                    _write ? *(*_write = std::make_shared<LoopifyLists::list<
-                                   LoopifyLists::list<uint64_t>>>(
-                                   std::move(_cell)))
-                           : _root.emplace(std::move(_cell)));
-            _write =
-                &std::get<typename LoopifyLists::list<
-                    LoopifyLists::list<uint64_t>>::Cons>(_node.v_mut()).l;
-            _loop_l = crane_raw(a1);
-            fuel = f;
-            continue;
-          }
-        }
+                            std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write =
+            &std::get<
+                typename LoopifyLists::list<LoopifyLists::list<uint64_t>>::Cons>(
+                _node.v_mut())
+                .l;
+        _loop_l = crane_raw(a1);
+        fuel = f;
+        continue;
       }
     }
   }
@@ -745,10 +737,9 @@ LoopifyLists::list<uint64_t> LoopifyLists::lookup_all(
                 .l;
         _loop_l = crane_raw(a1);
         continue;
-      } else {
-        _loop_l = crane_raw(a1);
-        continue;
       }
+      _loop_l = crane_raw(a1);
+      continue;
     }
   }
   return std::move(*_root);
@@ -768,9 +759,8 @@ bool LoopifyLists::member(uint64_t x, const LoopifyLists::list<uint64_t> &l) {
           std::get<typename LoopifyLists::list<uint64_t>::Cons>(_loop_l->v());
       if (x == a0) {
         return true;
-      } else {
-        _loop_l = crane_raw(a1);
       }
+      _loop_l = crane_raw(a1);
     }
   }
 }
@@ -799,7 +789,7 @@ uint64_t LoopifyLists::product(const LoopifyLists::list<uint64_t> &l) {
       const LoopifyLists::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(1);
+        _result = 1;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyLists::list<uint64_t>::Cons>(l.v());
@@ -840,7 +830,7 @@ uint64_t LoopifyLists::sum_list(const LoopifyLists::list<uint64_t> &l) {
       const LoopifyLists::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyLists::list<uint64_t>::Cons>(l.v());
@@ -875,44 +865,41 @@ LoopifyLists::list<uint64_t> LoopifyLists::flatten_nested_fuel(
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    uint64_t f = fuel - 1;
+    if (std::holds_alternative<
+            typename LoopifyLists::list<LoopifyLists::list<uint64_t>>::Nil>(
+            _loop_l.v())) {
+      auto _value = list<uint64_t>::nil();
+      (_write ? *(*_write = std::make_shared<LoopifyLists::list<uint64_t>>(
+                      std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     } else {
-      uint64_t f = fuel - 1;
-      if (std::holds_alternative<
-              typename LoopifyLists::list<LoopifyLists::list<uint64_t>>::Nil>(
-              _loop_l.v())) {
-        auto _value = list<uint64_t>::nil();
-        (_write ? *(*_write = std::make_shared<LoopifyLists::list<uint64_t>>(
-                        std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
+      const auto &[a0, a1] = std::get<
+          typename LoopifyLists::list<LoopifyLists::list<uint64_t>>::Cons>(
+          _loop_l.v());
+      if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
+              a0.v())) {
+        _loop_l = LoopifyLists::list<LoopifyLists::list<uint64_t>>(*a1);
+        fuel = f;
+        continue;
       } else {
-        const auto &[a0, a1] = std::get<
-            typename LoopifyLists::list<LoopifyLists::list<uint64_t>>::Cons>(
-            _loop_l.v());
-        if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
-                a0.v())) {
-          _loop_l = LoopifyLists::list<LoopifyLists::list<uint64_t>>(*a1);
-          fuel = f;
-          continue;
-        } else {
-          const auto &[a00, a10] =
-              std::get<typename LoopifyLists::list<uint64_t>::Cons>(a0.v());
-          auto _cell =
-              typename LoopifyLists::list<uint64_t>::Cons(a00, nullptr);
-          LoopifyLists::list<uint64_t> &_node =
-              (_write ? *(*_write =
-                              std::make_shared<LoopifyLists::list<uint64_t>>(
-                                  std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write =
-              &std::get<typename LoopifyLists::list<uint64_t>::Cons>(
-                  _node.v_mut())
-                  .l;
-          _loop_l = list<LoopifyLists::list<uint64_t>>::cons(
-              *a10, crane::shared_child(a1));
-          fuel = f;
-          continue;
-        }
+        const auto &[a00, a10] =
+            std::get<typename LoopifyLists::list<uint64_t>::Cons>(a0.v());
+        auto _cell = typename LoopifyLists::list<uint64_t>::Cons(a00, nullptr);
+        LoopifyLists::list<uint64_t> &_node = (
+            _write ? *(*_write = std::make_shared<LoopifyLists::list<uint64_t>>(
+                           std::move(_cell)))
+                   : _root.emplace(std::move(_cell)));
+        _write =
+            &std::get<typename LoopifyLists::list<uint64_t>::Cons>(
+                _node.v_mut())
+                .l;
+        _loop_l = list<LoopifyLists::list<uint64_t>>::cons(
+            *a10, crane::shared_child(a1));
+        fuel = f;
+        continue;
       }
     }
   }
@@ -944,7 +931,7 @@ uint64_t LoopifyLists::sum_list_lengths(
       if (std::holds_alternative<
               typename LoopifyLists::list<LoopifyLists::list<uint64_t>>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<
             typename LoopifyLists::list<LoopifyLists::list<uint64_t>>::Cons>(
@@ -1083,16 +1070,15 @@ LoopifyLists::index_of_aux(uint64_t x, const LoopifyLists::list<uint64_t> &l,
   while (true) {
     if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
             _loop_l->v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] =
           std::get<typename LoopifyLists::list<uint64_t>::Cons>(_loop_l->v());
       if (x == a0) {
         return i;
-      } else {
-        i = (i + 1);
-        _loop_l = crane_raw(a1);
       }
+      i = (i + 1);
+      _loop_l = crane_raw(a1);
     }
   }
 }
@@ -1165,7 +1151,7 @@ uint64_t LoopifyLists::lookup(
     if (std::holds_alternative<
             typename LoopifyLists::list<std::pair<uint64_t, uint64_t>>::Nil>(
             _loop_l->v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a0, a1] = std::get<
           typename LoopifyLists::list<std::pair<uint64_t, uint64_t>>::Cons>(
@@ -1173,9 +1159,8 @@ uint64_t LoopifyLists::lookup(
       const auto &[k, v] = a0;
       if (k == key) {
         return v;
-      } else {
-        _loop_l = crane_raw(a1);
       }
+      _loop_l = crane_raw(a1);
     }
   }
 }
@@ -1446,24 +1431,21 @@ LoopifyLists::remove_if_sum_even(const LoopifyLists::list<uint64_t> &l) {
       } else {
         const auto &[a00, _] =
             std::get<typename LoopifyLists::list<uint64_t>::Cons>(_sv0.v());
-        if ((UINT64_C(2) ? (a0 + a00) % UINT64_C(2) : a0 + a00) ==
-            UINT64_C(0)) {
-          _loop_l = crane_raw(a1);
-          continue;
-        } else {
-          auto _cell = typename LoopifyLists::list<uint64_t>::Cons(a0, nullptr);
-          LoopifyLists::list<uint64_t> &_node =
-              (_write ? *(*_write =
-                              std::make_shared<LoopifyLists::list<uint64_t>>(
-                                  std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write =
-              &std::get<typename LoopifyLists::list<uint64_t>::Cons>(
-                  _node.v_mut())
-                  .l;
+        if ((a0 + a00) % 2 == 0) {
           _loop_l = crane_raw(a1);
           continue;
         }
+        auto _cell = typename LoopifyLists::list<uint64_t>::Cons(a0, nullptr);
+        LoopifyLists::list<uint64_t> &_node = (
+            _write ? *(*_write = std::make_shared<LoopifyLists::list<uint64_t>>(
+                           std::move(_cell)))
+                   : _root.emplace(std::move(_cell)));
+        _write =
+            &std::get<typename LoopifyLists::list<uint64_t>::Cons>(
+                _node.v_mut())
+                .l;
+        _loop_l = crane_raw(a1);
+        continue;
       }
     }
   }
@@ -1502,13 +1484,12 @@ LoopifyLists::split_at(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyLists::list<uint64_t>::Cons>(l.v());
-        if (n == UINT64_C(0)) {
+        if (n == 0) {
           _result = std::make_pair(list<uint64_t>::nil(), l);
         } else {
           _stack.emplace_back(_after_split_at_in_false{a0});
           _stack.emplace_back(
-              _call{crane_raw(a1),
-                    (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1))});
+              _call{crane_raw(a1), std::sub_sat(n, UINT64_C(1))});
         }
       }
     } else {
@@ -1587,12 +1568,11 @@ uint64_t LoopifyLists::nth(uint64_t n, const LoopifyLists::list<uint64_t> &l,
     } else {
       const auto &[a0, a1] =
           std::get<typename LoopifyLists::list<uint64_t>::Cons>(_loop_l->v());
-      if (n == UINT64_C(0)) {
+      if (n == 0) {
         return a0;
-      } else {
-        _loop_l = crane_raw(a1);
-        n = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
       }
+      _loop_l = crane_raw(a1);
+      n = std::sub_sat(n, UINT64_C(1));
     }
   }
 }
@@ -1634,12 +1614,11 @@ LoopifyLists::drop(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
     } else {
       const auto &[_, a1] =
           std::get<typename LoopifyLists::list<uint64_t>::Cons>(_loop_l->v());
-      if (n == UINT64_C(0)) {
+      if (n == 0) {
         return *_loop_l;
-      } else {
-        _loop_l = crane_raw(a1);
-        n = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
       }
+      _loop_l = crane_raw(a1);
+      n = std::sub_sat(n, UINT64_C(1));
     }
   }
 }
@@ -1712,7 +1691,7 @@ uint64_t LoopifyLists::count(uint64_t x,
       const LoopifyLists::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyLists::list<uint64_t>::Cons>(l.v());
@@ -1754,7 +1733,7 @@ uint64_t LoopifyLists::maximum(const LoopifyLists::list<uint64_t> &l) {
       const LoopifyLists::list<uint64_t> &l = *_f.l;
       if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyLists::list<uint64_t>::Cons>(l.v());
@@ -1841,23 +1820,21 @@ LoopifyLists::rotate_left_fuel(uint64_t fuel, uint64_t n,
   while (true) {
     if (fuel <= 0) {
       return _loop_l;
+    }
+    uint64_t f = fuel - 1;
+    if (n == 0) {
+      return _loop_l;
+    }
+    if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
+            _loop_l.v())) {
+      return list<uint64_t>::nil();
     } else {
-      uint64_t f = fuel - 1;
-      if (n == UINT64_C(0)) {
-        return _loop_l;
-      } else {
-        if (std::holds_alternative<typename LoopifyLists::list<uint64_t>::Nil>(
-                _loop_l.v())) {
-          return list<uint64_t>::nil();
-        } else {
-          const auto &[a0, a1] = std::get<
-              typename LoopifyLists::list<uint64_t>::Cons>(_loop_l.v());
-          _loop_l =
-              app_helper(*a1, list<uint64_t>::cons(a0, list<uint64_t>::nil()));
-          n = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
-          fuel = f;
-        }
-      }
+      const auto &[a0, a1] =
+          std::get<typename LoopifyLists::list<uint64_t>::Cons>(_loop_l.v());
+      _loop_l =
+          app_helper(*a1, list<uint64_t>::cons(a0, list<uint64_t>::nil()));
+      n = std::sub_sat(n, UINT64_C(1));
+      fuel = f;
     }
   }
 }
@@ -1968,11 +1945,10 @@ LoopifyLists::majority(const LoopifyLists::list<uint64_t> &l) {
       auto [cand, cnt] = std::move(_result);
       if (a0 == cand) {
         _result = std::make_pair(cand, (cnt + 1));
-      } else if (cnt == UINT64_C(0)) {
+      } else if (cnt == 0) {
         _result = std::make_pair(a0, UINT64_C(1));
       } else {
-        _result = std::make_pair(
-            cand, (cnt - UINT64_C(1) > cnt ? 0 : cnt - UINT64_C(1)));
+        _result = std::make_pair(cand, std::sub_sat(cnt, UINT64_C(1)));
       }
     }
   }
@@ -2115,12 +2091,11 @@ LoopifyLists::elem_at(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
     } else {
       const auto &[a0, a1] =
           std::get<typename LoopifyLists::list<uint64_t>::Cons>(_loop_l->v());
-      if (n == UINT64_C(0)) {
+      if (n == 0) {
         return std::make_optional<uint64_t>(a0);
-      } else {
-        _loop_l = crane_raw(a1);
-        n = (n - UINT64_C(1) > n ? 0 : n - UINT64_C(1));
       }
+      _loop_l = crane_raw(a1);
+      n = std::sub_sat(n, UINT64_C(1));
     }
   }
 }

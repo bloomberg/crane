@@ -27,12 +27,10 @@ LoopifyReuseBoolQualified::build(uint64_t n,
   while (true) {
     if (n <= 0) {
       return _loop_acc;
-    } else {
-      uint64_t m = n - 1;
-      uint64_t _next_n = m;
-      _loop_acc = lst::cons(n, std::move(_loop_acc));
-      n = _next_n;
     }
+    uint64_t m = n - 1;
+    _loop_acc = lst::cons(n, std::move(_loop_acc));
+    n = m;
   }
 }
 
@@ -60,7 +58,7 @@ LoopifyReuseBoolQualified::sum(const LoopifyReuseBoolQualified::lst &l) {
       const LoopifyReuseBoolQualified::lst &l = *_f.l;
       if (std::holds_alternative<typename LoopifyReuseBoolQualified::lst::Nil>(
               l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename LoopifyReuseBoolQualified::lst::Cons>(l.v());
@@ -97,8 +95,8 @@ LoopifyReuseBoolQualified::incr(LoopifyReuseBoolQualified::lst l) {
           std::get<typename LoopifyReuseBoolQualified::lst::Cons>(_loop_l->v());
       auto _rs = crane::reuse_step(_own, _uniq, a1);
       *_write = crane::make_rc_reusing_unchecked(
-          std::move(_rs.token), typename LoopifyReuseBoolQualified::lst::Cons(
-                                    a0 + UINT64_C(1), nullptr));
+          std::move(_rs.token),
+          typename LoopifyReuseBoolQualified::lst::Cons(a0 + 1, nullptr));
       _write =
           &std::get<typename LoopifyReuseBoolQualified::lst::Cons>(
               (*_write)->v_mut())

@@ -3,11 +3,9 @@
 void UnitVoidStress::consume(uint64_t n) {
   if (n <= 0) {
     return;
-  } else {
-    uint64_t m = n - 1;
-    consume(m);
-    return;
   }
+  uint64_t m = n - 1;
+  consume(m);
 }
 
 void UnitVoidStress::discard(uint64_t) {}
@@ -55,11 +53,9 @@ void UnitVoidStress::cond_void(bool b, uint64_t n) {
 void UnitVoidStress::match_nat_void(uint64_t n) {
   if (n <= 0) {
     return;
-  } else {
-    uint64_t m = n - 1;
-    consume(m);
-    return;
   }
+  uint64_t m = n - 1;
+  consume(m);
 }
 
 std::pair<std::pair<uint64_t, std::monostate>, uint64_t>
@@ -85,34 +81,29 @@ std::pair<uint64_t, uint64_t> UnitVoidStress::let_void_then_pair(uint64_t n) {
   return std::make_pair(n, UINT64_C(42));
 }
 
-uint64_t UnitVoidStress::seq_voids_value(uint64_t) { return UINT64_C(42); }
+uint64_t UnitVoidStress::seq_voids_value(uint64_t) { return 42; }
 
 uint64_t UnitVoidStress::void_in_one_branch(bool b, uint64_t n) {
   if (b) {
-    return UINT64_C(42);
-  } else {
-    return n;
+    return 42;
   }
+  return n;
 }
 
 void UnitVoidStress::even_void(uint64_t n) {
   if (n <= 0) {
     return;
-  } else {
-    uint64_t m = n - 1;
-    odd_void(m);
-    return;
   }
+  uint64_t m = n - 1;
+  odd_void(m);
 }
 
 void UnitVoidStress::odd_void(uint64_t n) {
   if (n <= 0) {
     return;
-  } else {
-    uint64_t m = n - 1;
-    even_void(m);
-    return;
   }
+  uint64_t m = n - 1;
+  even_void(m);
 }
 
 void UnitVoidStress::match_opt_void(std::optional<uint64_t> o) {

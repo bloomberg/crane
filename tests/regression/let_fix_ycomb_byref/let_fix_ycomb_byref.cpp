@@ -1,7 +1,7 @@
 #include "let_fix_ycomb_byref.h"
 
 uint64_t LetFixYcombByref::sum_list(const List<uint64_t> &l) {
-  uint64_t _lc1_acc = UINT64_C(0);
+  uint64_t _lc1_acc = 0;
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
   uint64_t _lc1_loop_acc = _lc1_acc;
@@ -36,8 +36,7 @@ List<uint64_t> LetFixYcombByref::zip_sum(const List<uint64_t> &xs,
 List<uint64_t> LetFixYcombByref::countdown(uint64_t k) {
   if (k <= 0) {
     return List<uint64_t>::nil();
-  } else {
-    uint64_t k_ = k - 1;
-    return List<uint64_t>::cons(k, countdown(k_));
   }
+  uint64_t k_ = k - 1;
+  return List<uint64_t>::cons(k, countdown(k_));
 }

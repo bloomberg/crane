@@ -25,7 +25,7 @@ uint64_t MatchRefAfterMove::nested_match_probe(
     const MatchRefAfterMove::mylist<uint64_t> &l) {
   if (std::holds_alternative<
           typename MatchRefAfterMove::mylist<uint64_t>::Mynil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] =
         std::get<typename MatchRefAfterMove::mylist<uint64_t>::Mycons>(l.v());
@@ -55,8 +55,7 @@ MatchRefAfterMove::match_into_pair(const MatchRefAfterMove::mylist<uint64_t> &l)
     const auto &[a0, a1] =
         std::get<typename MatchRefAfterMove::mylist<uint64_t>::Mycons>(l.v());
     return mypair<uint64_t, MatchRefAfterMove::mylist<uint64_t>>::mkpair(
-        a0,
-        mylist<uint64_t>::mycons(a0 + UINT64_C(1), crane::shared_child(a1)));
+        a0, mylist<uint64_t>::mycons(a0 + 1, crane::shared_child(a1)));
   }
 }
 
@@ -93,7 +92,7 @@ uint64_t
 MatchRefAfterMove::mylist_sum(const MatchRefAfterMove::mylist<uint64_t> &l) {
   if (std::holds_alternative<
           typename MatchRefAfterMove::mylist<uint64_t>::Mynil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] =
         std::get<typename MatchRefAfterMove::mylist<uint64_t>::Mycons>(l.v());
@@ -112,7 +111,7 @@ uint64_t MatchRefAfterMove::complex_match(
         MatchRefAfterMove::mylist<uint64_t>>::Left>(e.v());
     if (std::holds_alternative<
             typename MatchRefAfterMove::mylist<uint64_t>::Mynil>(a0.v())) {
-      return UINT64_C(0);
+      return 0;
     } else {
       const auto &[a00, _] = std::get<
           typename MatchRefAfterMove::mylist<uint64_t>::Mycons>(a0.v());
@@ -124,7 +123,7 @@ uint64_t MatchRefAfterMove::complex_match(
         MatchRefAfterMove::mylist<uint64_t>>::Right>(e.v());
     if (std::holds_alternative<
             typename MatchRefAfterMove::mylist<uint64_t>::Mynil>(a0.v())) {
-      return UINT64_C(999);
+      return 999;
     } else {
       const auto &[a00, a10] = std::get<
           typename MatchRefAfterMove::mylist<uint64_t>::Mycons>(a0.v());

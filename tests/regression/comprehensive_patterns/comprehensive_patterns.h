@@ -527,10 +527,10 @@ struct ComprehensivePatterns {
     Tree transform_tree() const {
       if (std::holds_alternative<typename Tree::Leaf>(this->v())) {
         const auto &[a0] = std::get<typename Tree::Leaf>(this->v());
-        return Tree::leaf(a0 + UINT64_C(1));
+        return Tree::leaf(a0 + 1);
       } else {
         const auto &[a0, a1, a2] = std::get<typename Tree::Node>(this->v());
-        return Tree::node(crane::shared_child(a0), a1 + UINT64_C(1),
+        return Tree::node(crane::shared_child(a0), a1 + 1,
                           crane::shared_child(a2));
       }
     }
@@ -767,7 +767,7 @@ struct ComprehensivePatterns {
 
     uint64_t extract_from_container() const {
       if (std::holds_alternative<typename Container::Empty>(this->v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[a0] = std::get<typename Container::Full>(this->v());
         return a0.ro_value + a0.ro_data;

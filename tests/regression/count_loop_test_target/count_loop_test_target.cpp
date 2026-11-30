@@ -13,6 +13,6 @@ CountLoopTestTarget::target_of(const CountLoopTestTarget::instruction &i) {
         std::get<typename CountLoopTestTarget::instruction::ISZ>(i.v());
     return a1;
   } else {
-    return UINT64_C(0);
+    return 0;
   }
 }

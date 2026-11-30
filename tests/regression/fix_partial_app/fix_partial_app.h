@@ -183,7 +183,7 @@ struct FixPartialApp {
   /// If the closure for g captures the function arg by &, it could dangle.
   static inline const uint64_t map_partial_bug = []() {
     crane::fn<tree(tree)> g = [](tree _x0) -> tree {
-      return tree_map([](uint64_t x) { return x + UINT64_C(1); }, _x0);
+      return tree_map([](uint64_t x) { return x + 1; }, _x0);
     };
     tree t1 = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
     tree t2 = tree::node(tree::leaf(), UINT64_C(20), tree::leaf());

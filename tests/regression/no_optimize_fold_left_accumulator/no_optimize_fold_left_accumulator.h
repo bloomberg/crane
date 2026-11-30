@@ -116,7 +116,7 @@ public:
   uint64_t length() const {
     auto length0_impl = [](auto &_self_length0, const List<A> &l) -> uint64_t {
       if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[_, a1] = std::get<typename List<A>::Cons>(l.v());
         return (_self_length0(_self_length0, *a1) + 1);

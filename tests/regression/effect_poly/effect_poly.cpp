@@ -36,10 +36,9 @@ void EffectPoly::test_when() {
 void EffectPoly::unless(bool b, std::monostate action) {
   if (b) {
     return;
-  } else {
-    {
-      action;
-    }
+  }
+  {
+    action;
   }
 }
 

@@ -177,25 +177,24 @@ public:
         (_write ? *(*_write = crane::make_rc<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
+      }
+      uint64_t n0 = n - 1;
+      auto &&_sv = *_loop_self;
+      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        auto _value = List<A>::nil();
+        (_write ? *(*_write = crane::make_rc<List<A>>(std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
       } else {
-        uint64_t n0 = n - 1;
-        auto &&_sv = *_loop_self;
-        if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          auto _value = List<A>::nil();
-          (_write ? *(*_write = crane::make_rc<List<A>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[a0, a1] = crane::get<typename List<A>::Cons>(_sv.v());
-          auto _cell = typename List<A>::Cons(crane::unbox(a0), nullptr);
-          List<A> &_node =
-              (_write ? *(*_write = crane::make_rc<List<A>>(std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write = &crane::get<typename List<A>::Cons>(_node.v_mut()).l;
-          _loop_self = crane_raw(a1);
-          n = n0;
-          continue;
-        }
+        const auto &[a0, a1] = crane::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(crane::unbox(a0), nullptr);
+        List<A> &_node =
+            (_write ? *(*_write = crane::make_rc<List<A>>(std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write = &crane::get<typename List<A>::Cons>(_node.v_mut()).l;
+        _loop_self = crane_raw(a1);
+        n = n0;
+        continue;
       }
     }
     return std::move(*_root);

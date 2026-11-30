@@ -14,15 +14,13 @@ ReusePerFunctionOn::incr_reused(ReusePerFunctionOn::lst l) {
       return lst::cons_crane_reuse(std::move(
           std::get<typename ReusePerFunctionOn::lst::Cons>(l.v_mut()).a1),
                                    (x + 1), incr_reused(std::move(xs)));
+    }
+    if (std::holds_alternative<typename ReusePerFunctionOn::lst::Nil>(l.v_mut())) {
+      return lst::nil();
     } else {
-      if (std::holds_alternative<typename ReusePerFunctionOn::lst::Nil>(
-              l.v_mut())) {
-        return lst::nil();
-      } else {
-        auto &[a0, a1] =
-            std::get<typename ReusePerFunctionOn::lst::Cons>(l.v_mut());
-        return lst::cons((std::move(a0) + 1), incr_reused(*a1));
-      }
+      auto &[a0, a1] =
+          std::get<typename ReusePerFunctionOn::lst::Cons>(l.v_mut());
+      return lst::cons((std::move(a0) + 1), incr_reused(*a1));
     }
   } else {
     if (std::holds_alternative<typename ReusePerFunctionOn::lst::Nil>(l.v_mut())) {
@@ -49,15 +47,14 @@ ReusePerFunctionOn::incr_fresh(const ReusePerFunctionOn::lst &l) {
 ReusePerFunctionOn::lst ReusePerFunctionOn::upto(uint64_t n) {
   if (n <= 0) {
     return lst::nil();
-  } else {
-    uint64_t m = n - 1;
-    return lst::cons(n, upto(m));
   }
+  uint64_t m = n - 1;
+  return lst::cons(n, upto(m));
 }
 
 uint64_t ReusePerFunctionOn::sum(const ReusePerFunctionOn::lst &l) {
   if (std::holds_alternative<typename ReusePerFunctionOn::lst::Nil>(l.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] =
         std::get<typename ReusePerFunctionOn::lst::Cons>(l.v());

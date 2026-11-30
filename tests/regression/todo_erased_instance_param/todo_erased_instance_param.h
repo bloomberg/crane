@@ -10,7 +10,7 @@ concept Default = requires {
 
 struct TodoErasedInstanceParam {
   struct natDefault {
-    constexpr static uint64_t def() { return UINT64_C(4); }
+    constexpr static uint64_t def() { return 4; }
   };
 
   static_assert(Default<natDefault, uint64_t>);

@@ -161,7 +161,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -212,7 +212,7 @@ concept Monoid = requires {
 
 struct MonoidClassArg {
   struct MNat {
-    constexpr static uint64_t unit_() { return UINT64_C(0); }
+    constexpr static uint64_t unit_() { return 0; }
 
     constexpr static uint64_t op(uint64_t a0, uint64_t a1) { return a0 + a1; }
   };

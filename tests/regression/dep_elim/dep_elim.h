@@ -181,7 +181,7 @@ struct DepElim {
           uint64_t _x = _f._x;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename fin::FZ>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[n, a1] = std::get<typename fin::FS>(_sv.v());
             _stack.emplace_back(_after_fin_to_nat_in_FS{});
@@ -540,8 +540,10 @@ struct DepElim {
   static inline const List<uint64_t> test_vec_tail_list =
       my_vec.vec_tail(UINT64_C(2)).vec_to_list(UINT64_C(2));
   static inline const List<uint64_t> test_vec_map =
-      my_vec.template vec_map<uint64_t>(
-          UINT64_C(3), [](uint64_t n) { return n + UINT64_C(1); })
+      my_vec.template vec_map<uint64_t>(UINT64_C(3),
+                                        [](uint64_t n) {
+                                          return n + 1;
+                                        })
           .vec_to_list(UINT64_C(3));
   static inline const uint64_t test_present =
       avail::present(UINT64_C(42)).get_present();

@@ -10,7 +10,7 @@ SuperfluousMoves::tick(SuperfluousMoves::game_state gs) {
 SuperfluousMoves::game_state
 SuperfluousMoves::lose_one_life(const SuperfluousMoves::game_state &gs) {
   return game_state{position{UINT64_C(9)}, gs.ghosts,
-                    (gs.lives ? gs.lives - 1 : gs.lives)};
+                    std::sub_sat<uint64_t>(gs.lives, UINT64_C(1))};
 }
 
 /// Reduced branch reproducer without the outer option * nat wrapper.
@@ -29,10 +29,8 @@ SuperfluousMoves::bad_branch(const SuperfluousMoves::loop_state &ls) {
     SuperfluousMoves::game_state gs3 = lose_one_life(std::move(gs2));
     if (gs3.lives == UINT64_C(0)) {
       return std::make_pair(false, loop_state{gs3, gs3.pacpos, gs3.ghosts});
-    } else {
-      return std::make_pair(false, loop_state{gs3, gs3.pacpos, gs3.ghosts});
     }
-    break;
+    return std::make_pair(false, loop_state{gs3, gs3.pacpos, gs3.ghosts});
   }
   case Mode::FRIGHTENED: {
     return std::make_pair(false, ls);

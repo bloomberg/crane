@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <stdexcept>
 #include <utility>
 #include <variant>
@@ -141,7 +142,7 @@ struct FimOperatesOnPairs {
                                            List<uint64_t>::nil()))))))};
   static inline const bool t = get_reg_pair(
       execute_fim(sample, UINT64_C(2), UINT64_C(171)), UINT64_C(2)) ==
-                               UINT64_C(171);
+                               171;
 };
 
 template <typename T1>

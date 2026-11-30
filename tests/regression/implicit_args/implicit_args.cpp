@@ -1,6 +1,6 @@
 #include "implicit_args.h"
 
-uint64_t ImplicitArgs::add_one(uint64_t x0_) { return UINT64_C(1) + x0_; }
+uint64_t ImplicitArgs::add_one(uint64_t x0_) { return 1 + x0_; }
 
 uint64_t ImplicitArgs::double_nat(uint64_t n) { return n + n; }
 
@@ -45,7 +45,6 @@ uint64_t ImplicitArgs::nested_implicits(uint64_t a, uint64_t b, uint64_t c) {
 uint64_t ImplicitArgs::choose_branch(bool flag, uint64_t t, uint64_t f) {
   if (flag) {
     return t;
-  } else {
-    return f;
   }
+  return f;
 }

@@ -4,9 +4,8 @@ bool Matcher::char_eq(int64_t x, int64_t y) {
   bool b = x == y;
   if (b) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 bool Matcher::regexp_eq(const Matcher::regexp &r, const Matcher::regexp &x) {
@@ -22,9 +21,8 @@ bool Matcher::regexp_eq(const Matcher::regexp &r, const Matcher::regexp &x) {
       const auto &[c2] = std::get<typename Matcher::regexp::Char>(x.v());
       if (char_eq(c0, c2)) {
         return true;
-      } else {
-        return false;
       }
+      return false;
     } else {
       return false;
     }
@@ -41,12 +39,10 @@ bool Matcher::regexp_eq(const Matcher::regexp &r, const Matcher::regexp &x) {
       if (regexp_eq(*r4, *r10)) {
         if (regexp_eq(*r5, *r20)) {
           return true;
-        } else {
-          return false;
         }
-      } else {
         return false;
       }
+      return false;
     } else {
       return false;
     }
@@ -57,12 +53,10 @@ bool Matcher::regexp_eq(const Matcher::regexp &r, const Matcher::regexp &x) {
       if (regexp_eq(*r4, *r10)) {
         if (regexp_eq(*r5, *r20)) {
           return true;
-        } else {
-          return false;
         }
-      } else {
         return false;
       }
+      return false;
     } else {
       return false;
     }
@@ -78,9 +72,8 @@ bool Matcher::regexp_eq(const Matcher::regexp &r, const Matcher::regexp &x) {
       const auto &[r4] = std::get<typename Matcher::regexp::Star>(x.v());
       if (regexp_eq(*r2, *r4)) {
         return true;
-      } else {
-        return false;
       }
+      return false;
     } else {
       return false;
     }
@@ -116,9 +109,8 @@ Matcher::regexp Matcher::OptAlt(const Matcher::regexp &r2,
     } else {
       if (regexp_eq(r2, r3)) {
         return r2;
-      } else {
-        return regexp::alt(r2, r3);
       }
+      return regexp::alt(r2, r3);
     }
   }
 }
@@ -153,9 +145,8 @@ Matcher::regexp Matcher::deriv(const Matcher::regexp &r, int64_t c) {
     const auto &[c0] = std::get<typename Matcher::regexp::Char>(r.v());
     if (char_eq(c, c0)) {
       return regexp::eps();
-    } else {
-      return regexp::zero();
     }
+    return regexp::zero();
   } else if (std::holds_alternative<typename Matcher::regexp::Cat>(r.v())) {
     const auto &[r4, r5] = std::get<typename Matcher::regexp::Cat>(r.v());
     return OptAlt(OptCat(deriv(*r4, c), *r5), OptCat(null(*r4), deriv(*r5, c)));
@@ -186,9 +177,8 @@ Matcher::regexp Matcher::derivs(Matcher::regexp r, const List<int64_t> &cs) {
 bool Matcher::deriv_parse(Matcher::regexp r, const List<int64_t> &cs) {
   if (accepts_null(derivs(std::move(r), cs))) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 /// null r returns Eps or Zero
@@ -200,27 +190,25 @@ bool Matcher::NullEpsOrZero(const Matcher::regexp &r) {
     if (NullEpsOrZero(*r4)) {
       if (NullEpsOrZero(*r5)) {
         return true;
-      } else {
-        return false;
       }
-    } else if (NullEpsOrZero(*r5)) {
-      return false;
-    } else {
       return false;
     }
+    if (NullEpsOrZero(*r5)) {
+      return false;
+    }
+    return false;
   } else if (std::holds_alternative<typename Matcher::regexp::Alt>(r.v())) {
     const auto &[r4, r5] = std::get<typename Matcher::regexp::Alt>(r.v());
     if (NullEpsOrZero(*r4)) {
       if (NullEpsOrZero(*r5)) {
         return true;
-      } else {
-        return true;
       }
-    } else if (NullEpsOrZero(*r5)) {
       return true;
-    } else {
-      return false;
     }
+    if (NullEpsOrZero(*r5)) {
+      return true;
+    }
+    return false;
   } else if (std::holds_alternative<typename Matcher::regexp::Star>(r.v())) {
     return true;
   } else {
@@ -234,15 +222,13 @@ bool Matcher::parse(Matcher::regexp r, const List<int64_t> &cs) {
   bool b = deriv_parse(std::move(r), cs);
   if (b) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }
 
 bool Matcher::parse_bool(Matcher::regexp r, const List<int64_t> &cs) {
   if (parse(std::move(r), cs)) {
     return true;
-  } else {
-    return false;
   }
+  return false;
 }

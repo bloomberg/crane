@@ -165,9 +165,8 @@ template <SEM S> struct Make {
             crane::any_cast<crane::fn<crane::obj(crane::obj)>>(a1)(
                 crane_call_erased(arg, a)))) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 };
 
@@ -177,9 +176,8 @@ struct Inst {
 };
 
 using M = Make<Inst>;
-[[gnu::used]] inline const M::entry my_entry =
-    M::mk(std::monostate{},
-          crane_erase_fn<bool>([](uint64_t n) { return n == UINT64_C(0); }));
+[[gnu::used]] inline const M::entry my_entry = M::mk(
+    std::monostate{}, crane_erase_fn<bool>([](uint64_t n) { return n == 0; }));
 Inst::sem my_arg(std::monostate _x);
 /// In Rocq this evaluates to true ((fun n => n =? 0) 0), and the extracted
 /// C++ now returns true as well.  Kept as a function (not a value) so the C++

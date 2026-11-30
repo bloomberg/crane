@@ -94,7 +94,7 @@ public:
         const Tree *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename Tree::Leaf>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[a0, _] = std::get<typename Tree::Node>(_sv.v());
           _stack.emplace_back(_after_depth_in_Node{});

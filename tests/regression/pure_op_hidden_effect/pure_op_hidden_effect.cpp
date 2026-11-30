@@ -13,9 +13,8 @@ int64_t PureOpHiddenEffect::let_arg(int64_t n) {
 int64_t PureOpHiddenEffect::match_arg(bool b, int64_t n) {
   (b
        ? probe_tick(n)
-       : probe_tick(
-             static_cast<int64_t>((static_cast<uint64_t>(n) + UINT64_C(1)) &
-                                  UINT64_C(9223372036854775807))));
+       : probe_tick(static_cast<int64_t>((static_cast<uint64_t>(n) + 1) &
+                                         UINT64_C(9223372036854775807))));
   return n;
 }
 

@@ -38,10 +38,9 @@ List<uint64_t> MergesortFuel::merge(List<uint64_t> l1,
                 std::get<typename List<uint64_t>::Cons>(l3.v());
             if (Compare_dec::le_lt_dec(a0, a00)) {
               return List<uint64_t>::cons(a0, merge(*a2, l3));
-            } else {
-              return List<uint64_t>::cons(
-                  a00, _self_merge_aux(_self_merge_aux, *a10));
             }
+            return List<uint64_t>::cons(a00,
+                                        _self_merge_aux(_self_merge_aux, *a10));
           }
         }
       };
@@ -52,20 +51,19 @@ List<uint64_t> MergesortFuel::merge(List<uint64_t> l1,
 List<uint64_t> MergesortFuel::msort_go(uint64_t fuel, const List<uint64_t> &l) {
   if (fuel <= 0) {
     return l;
+  }
+  uint64_t fuel_ = fuel - 1;
+  if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+    return List<uint64_t>::nil();
   } else {
-    uint64_t fuel_ = fuel - 1;
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-      return List<uint64_t>::nil();
+    const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
+    auto &&_sv = *a1;
+    if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv.v())) {
+      return List<uint64_t>::cons(a0, List<uint64_t>::nil());
     } else {
-      const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-      auto &&_sv = *a1;
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv.v())) {
-        return List<uint64_t>::cons(a0, List<uint64_t>::nil());
-      } else {
-        auto [l1, l2] = split(l);
-        return merge(msort_go(fuel_, std::move(l1)),
-                     msort_go(fuel_, std::move(l2)));
-      }
+      auto [l1, l2] = split(l);
+      return merge(msort_go(fuel_, std::move(l1)),
+                   msort_go(fuel_, std::move(l2)));
     }
   }
 }
@@ -78,17 +76,14 @@ List<uint64_t> MergesortFuel::msort(const List<uint64_t> &l) {
 bool Compare_dec::le_lt_dec(uint64_t n, uint64_t m) {
   if (n <= 0) {
     return true;
-  } else {
-    uint64_t n0 = n - 1;
-    if (m <= 0) {
-      return false;
-    } else {
-      uint64_t n1 = m - 1;
-      if (Compare_dec::le_lt_dec(n0, n1)) {
-        return true;
-      } else {
-        return false;
-      }
-    }
   }
+  uint64_t n0 = n - 1;
+  if (m <= 0) {
+    return false;
+  }
+  uint64_t n1 = m - 1;
+  if (Compare_dec::le_lt_dec(n0, n1)) {
+    return true;
+  }
+  return false;
 }

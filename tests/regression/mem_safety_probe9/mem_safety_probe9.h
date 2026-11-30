@@ -96,7 +96,7 @@ struct MemSafetyProbe9 {
     /// a value that's passed to a closure that captures the right subtree.
     uint64_t cross_capture() const {
       if (std::holds_alternative<typename tree::Leaf>(this->v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[a0, a1, a2] = std::get<typename tree::Node>(this->v());
         const tree &a0_value = *a0;
@@ -115,7 +115,7 @@ struct MemSafetyProbe9 {
     uint64_t triple_capture() const {
       tree _self_val = *this;
       if (std::holds_alternative<typename tree::Leaf>(this->v())) {
-        return UINT64_C(0);
+        return 0;
       } else {
         const auto &[a0, _, a2] = std::get<typename tree::Node>(this->v());
         const tree &a0_value = *a0;
@@ -164,7 +164,7 @@ struct MemSafetyProbe9 {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_tree_sum_in_Node{a1, crane_raw(a2)});
@@ -361,7 +361,7 @@ struct MemSafetyProbe9 {
           const mylist<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[_, a1] = std::get<typename mylist<A>::Mycons>(_sv.v());
             _stack.emplace_back(_after_length_in_Mycons{});
@@ -370,7 +370,7 @@ struct MemSafetyProbe9 {
         } else {
           auto _f = std::move(std::get<_after_length_in_Mycons>(_popped));
           _stack.pop_back();
-          _result = UINT64_C(1) + _result;
+          _result = 1 + _result;
         }
       }
       return _result;

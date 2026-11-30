@@ -1,20 +1,19 @@
 #include "object_model.h"
 
 std::pair<std::pair<int64_t, int64_t>, int64_t> testtoST1_ext() {
-  int64_t _lc1_ref = INT64_C(1);
+  int64_t _lc1_ref = 1;
   int64_t a = _lc1_ref;
-  int64_t _lc2_move_amt = INT64_C(2);
+  int64_t _lc2_move_amt = 2;
   _lc1_ref = static_cast<int64_t>(static_cast<uint64_t>(_lc1_ref) +
                                   static_cast<uint64_t>(_lc2_move_amt));
-  int64_t c =
-      static_cast<int64_t>(static_cast<uint64_t>(_lc1_ref) - UINT64_C(1));
+  int64_t c = static_cast<int64_t>(static_cast<uint64_t>(_lc1_ref) - 1);
   return std::make_pair(std::make_pair(a, _lc1_ref), c);
 }
 
 std::pair<std::pair<std::pair<int64_t, int64_t>, int64_t>, int64_t>
 testtoST2_ext() {
-  int64_t _lc1_ref = INT64_C(1);
-  int64_t _lc2_ref = INT64_C(10);
+  int64_t _lc1_ref = 1;
+  int64_t _lc2_ref = 10;
   int64_t b = _lc2_ref;
   _lc2_ref = static_cast<int64_t>(static_cast<uint64_t>(_lc2_ref) +
                                   static_cast<uint64_t>(_lc1_ref));
@@ -41,14 +40,13 @@ acc_test1_ext() {
         int64_t bal = *_lc1_bal_ref.get();
         if (static_cast<int64_t>(static_cast<uint64_t>(bal) -
                                  static_cast<uint64_t>(amt)) <
-            INT64_C(0)) {
+            0) {
           return std::optional<int64_t>();
-        } else {
-          *_lc1_bal_ref.get() = static_cast<int64_t>(
-              static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt));
-          return std::make_optional<int64_t>(static_cast<int64_t>(
-              static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt)));
         }
+        *_lc1_bal_ref.get() = static_cast<int64_t>(static_cast<uint64_t>(bal) -
+                                                   static_cast<uint64_t>(amt));
+        return std::make_optional<int64_t>(static_cast<int64_t>(
+            static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt)));
       }};
   int64_t a = acc.getBalance(std::monostate{});
   int64_t b = acc.deposit(UINT64_C(50));
@@ -85,14 +83,13 @@ acc_test2_ext() {
         int64_t bal = *_lc1_bal_ref.get();
         if (static_cast<int64_t>(static_cast<uint64_t>(bal) -
                                  static_cast<uint64_t>(amt)) <
-            INT64_C(0)) {
+            0) {
           return std::optional<int64_t>();
-        } else {
-          *_lc1_bal_ref.get() = static_cast<int64_t>(
-              static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt));
-          return std::make_optional<int64_t>(static_cast<int64_t>(
-              static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt)));
         }
+        *_lc1_bal_ref.get() = static_cast<int64_t>(static_cast<uint64_t>(bal) -
+                                                   static_cast<uint64_t>(amt));
+        return std::make_optional<int64_t>(static_cast<int64_t>(
+            static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt)));
       }};
   std::shared_ptr<int64_t> _lc2_bal_ref =
       std::make_shared<int64_t>(INT64_C(150));
@@ -111,14 +108,13 @@ acc_test2_ext() {
         int64_t bal = *_lc2_bal_ref.get();
         if (static_cast<int64_t>(static_cast<uint64_t>(bal) -
                                  static_cast<uint64_t>(amt)) <
-            INT64_C(0)) {
+            0) {
           return std::optional<int64_t>();
-        } else {
-          *_lc2_bal_ref.get() = static_cast<int64_t>(
-              static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt));
-          return std::make_optional<int64_t>(static_cast<int64_t>(
-              static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt)));
         }
+        *_lc2_bal_ref.get() = static_cast<int64_t>(static_cast<uint64_t>(bal) -
+                                                   static_cast<uint64_t>(amt));
+        return std::make_optional<int64_t>(static_cast<int64_t>(
+            static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt)));
       }};
   int64_t a = acc1.getBalance(std::monostate{});
   std::optional<int64_t> result = acc1.withdraw(a);
@@ -128,7 +124,8 @@ acc_test2_ext() {
       int64_t b = std::move(acc2).deposit(static_cast<uint64_t>(a < 0 ? 0 : a));
       int64_t c = std::move(acc1).getBalance(std::monostate{});
       return std::make_pair(std::make_pair(std::make_pair(a, true), b), c);
-    } else if (z > 0) {
+    }
+    if (z > 0) {
       unsigned int _x = static_cast<unsigned int>(z);
       int64_t b = std::move(acc2).getBalance(std::monostate{});
       int64_t c = std::move(acc1).getBalance(std::monostate{});
@@ -165,14 +162,13 @@ bankacc_test1_ext() {
         int64_t bal = *_lc2_bal_ref.get();
         if (static_cast<int64_t>(static_cast<uint64_t>(bal) -
                                  static_cast<uint64_t>(amt)) <
-            INT64_C(0)) {
+            0) {
           return std::optional<int64_t>();
-        } else {
-          *_lc2_bal_ref.get() = static_cast<int64_t>(
-              static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt));
-          return std::make_optional<int64_t>(static_cast<int64_t>(
-              static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt)));
         }
+        *_lc2_bal_ref.get() = static_cast<int64_t>(static_cast<uint64_t>(bal) -
+                                                   static_cast<uint64_t>(amt));
+        return std::make_optional<int64_t>(static_cast<int64_t>(
+            static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt)));
       }};
   std::shared_ptr<int64_t> _lc3_bal_ref =
       std::make_shared<int64_t>(INT64_C(150));
@@ -191,14 +187,13 @@ bankacc_test1_ext() {
         int64_t bal = *_lc3_bal_ref.get();
         if (static_cast<int64_t>(static_cast<uint64_t>(bal) -
                                  static_cast<uint64_t>(amt)) <
-            INT64_C(0)) {
+            0) {
           return std::optional<int64_t>();
-        } else {
-          *_lc3_bal_ref.get() = static_cast<int64_t>(
-              static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt));
-          return std::make_optional<int64_t>(static_cast<int64_t>(
-              static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt)));
         }
+        *_lc3_bal_ref.get() = static_cast<int64_t>(static_cast<uint64_t>(bal) -
+                                                   static_cast<uint64_t>(amt));
+        return std::make_optional<int64_t>(static_cast<int64_t>(
+            static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt)));
       }};
   BankAccountCollection acc =
       BankAccountCollection{std::move(_lc1_checking_), std::move(_lc1_saving_)};
@@ -210,7 +205,8 @@ bankacc_test1_ext() {
       int64_t b = acc.saving.deposit(static_cast<uint64_t>(a < 0 ? 0 : a));
       int64_t c = std::move(acc).checking.getBalance(std::monostate{});
       return std::make_pair(std::make_pair(std::make_pair(a, true), b), c);
-    } else if (z > 0) {
+    }
+    if (z > 0) {
       unsigned int _x = static_cast<unsigned int>(z);
       int64_t b = acc.checking.getBalance(std::monostate{});
       int64_t c = std::move(acc).saving.getBalance(std::monostate{});

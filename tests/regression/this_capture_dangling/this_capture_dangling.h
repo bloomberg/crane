@@ -106,12 +106,10 @@ struct ThisCaptureDangling {
       auto _cs = this->tree_sum();
       if (_cs <= 0) {
         return std::optional<crane::fn<uint64_t(uint64_t)>>();
-      } else {
-        uint64_t _x = _cs - 1;
-        return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
-            crane::fn<uint64_t(uint64_t)>([=, _self_val = std::move(_self_val)](
-                uint64_t x) { return x + _self_val.tree_sum(); }));
       }
+      return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
+          crane::fn<uint64_t(uint64_t)>([=, _self_val = std::move(_self_val)](
+              uint64_t x) { return x + _self_val.tree_sum(); }));
     }
 
     uint64_t tree_sum() const {
@@ -146,7 +144,7 @@ struct ThisCaptureDangling {
           const tree *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = UINT64_C(0);
+            _result = 0;
           } else {
             const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
             _stack.emplace_back(_after_tree_sum_in_Node{a1, crane_raw(a2)});
@@ -271,7 +269,7 @@ struct ThisCaptureDangling {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(10));
     } else {
-      return UINT64_C(999);
+      return 999;
     }
   }();
   /// test2: Same pattern with a larger tree (sum = 42).
@@ -287,7 +285,7 @@ struct ThisCaptureDangling {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(5));
     } else {
-      return UINT64_C(999);
+      return 999;
     }
   }();
   /// test3: Allocate another tree between getting the closure and calling it.

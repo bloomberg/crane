@@ -33,12 +33,12 @@ struct ClassSuperclassField {
     requires Ord<_tcI0, T1>
   static uint64_t cmp(const T1 &x, const T1 &y) {
     if (_tcI0::ord_eq::eqb(x, y)) {
-      return UINT64_C(0);
-    } else if (_tcI0::le(x, y)) {
-      return UINT64_C(1);
-    } else {
-      return UINT64_C(2);
+      return 0;
     }
+    if (_tcI0::le(x, y)) {
+      return 1;
+    }
+    return 2;
   }
 
   static inline const uint64_t go =

@@ -13,20 +13,18 @@ List<uint64_t> LoopifyLocalCofix::take(uint64_t n,
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t m = n - 1;
-      const auto &[a0, a1] =
-          std::get<typename LoopifyLocalCofix::stream::Cons>(_loop_s.v());
-      auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
-      List<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-      _loop_s = a1;
-      n = m;
-      continue;
     }
+    uint64_t m = n - 1;
+    const auto &[a0, a1] =
+        std::get<typename LoopifyLocalCofix::stream::Cons>(_loop_s.v());
+    auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
+    List<uint64_t> &_node = (
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell)));
+    _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+    _loop_s = a1;
+    n = m;
+    continue;
   }
   return std::move(*_root);
 }
@@ -41,6 +39,6 @@ LoopifyLocalCofix::stream LoopifyLocalCofix::from_list(List<uint64_t> l) {
               return {l.length() + n, _self_go(_self_go, (n + 1))};
             });
       };
-  uint64_t _lc1_n = UINT64_C(0);
+  uint64_t _lc1_n = 0;
   return go_impl(go_impl, _lc1_n);
 }

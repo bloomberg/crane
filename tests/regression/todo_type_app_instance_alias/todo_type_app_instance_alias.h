@@ -10,7 +10,7 @@ concept Boxed = requires {
 
 struct TodoTypeAppInstanceAlias {
   struct natBoxed {
-    constexpr static uint64_t boxed_default() { return UINT64_C(7); }
+    constexpr static uint64_t boxed_default() { return 7; }
   };
 
   static_assert(Boxed<natBoxed, uint64_t>);

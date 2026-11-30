@@ -5,21 +5,18 @@ uint64_t LoopifyGapMutual3::rot_a(uint64_t n) {
   // variables.
   while (true) {
     if (n <= 0) {
-      return UINT64_C(0);
-    } else {
-      uint64_t k = n - 1;
-      if (k <= 0) {
-        return UINT64_C(1);
-      } else {
-        uint64_t k0 = k - 1;
-        if (k0 <= 0) {
-          return UINT64_C(2);
-        } else {
-          uint64_t k1 = k0 - 1;
-          n = k1;
-        }
-      }
+      return 0;
     }
+    uint64_t k = n - 1;
+    if (k <= 0) {
+      return 1;
+    }
+    uint64_t k0 = k - 1;
+    if (k0 <= 0) {
+      return 2;
+    }
+    uint64_t k1 = k0 - 1;
+    n = k1;
   }
 }
 
@@ -28,21 +25,18 @@ uint64_t LoopifyGapMutual3::rot_b(uint64_t n) {
   // variables.
   while (true) {
     if (n <= 0) {
-      return UINT64_C(1);
-    } else {
-      uint64_t k = n - 1;
-      if (k <= 0) {
-        return UINT64_C(2);
-      } else {
-        uint64_t k0 = k - 1;
-        if (k0 <= 0) {
-          return UINT64_C(0);
-        } else {
-          uint64_t k1 = k0 - 1;
-          n = k1;
-        }
-      }
+      return 1;
     }
+    uint64_t k = n - 1;
+    if (k <= 0) {
+      return 2;
+    }
+    uint64_t k0 = k - 1;
+    if (k0 <= 0) {
+      return 0;
+    }
+    uint64_t k1 = k0 - 1;
+    n = k1;
   }
 }
 
@@ -51,20 +45,17 @@ uint64_t LoopifyGapMutual3::rot_c(uint64_t n) {
   // variables.
   while (true) {
     if (n <= 0) {
-      return UINT64_C(2);
-    } else {
-      uint64_t k = n - 1;
-      if (k <= 0) {
-        return UINT64_C(0);
-      } else {
-        uint64_t k0 = k - 1;
-        if (k0 <= 0) {
-          return UINT64_C(1);
-        } else {
-          uint64_t k1 = k0 - 1;
-          n = k1;
-        }
-      }
+      return 2;
     }
+    uint64_t k = n - 1;
+    if (k <= 0) {
+      return 0;
+    }
+    uint64_t k0 = k - 1;
+    if (k0 <= 0) {
+      return 1;
+    }
+    uint64_t k1 = k0 - 1;
+    n = k1;
   }
 }

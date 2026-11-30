@@ -119,10 +119,9 @@ public:
           _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
           _loop_self = crane_raw(a1);
           continue;
-        } else {
-          _loop_self = crane_raw(a1);
-          continue;
         }
+        _loop_self = crane_raw(a1);
+        continue;
       }
     }
     return std::move(*_root);
@@ -151,7 +150,7 @@ public:
         const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = UINT64_C(0);
+          _result = 0;
         } else {
           const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
           _stack.emplace_back(_after_length_in_Cons{});
@@ -189,16 +188,15 @@ template <typename T1> List<T1> ListDef::repeat(const T1 &x, uint64_t n) {
       (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t k = n - 1;
-      auto _cell = typename List<T1>::Cons(x, nullptr);
-      List<T1> &_node =
-          (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-      n = k;
-      continue;
     }
+    uint64_t k = n - 1;
+    auto _cell = typename List<T1>::Cons(x, nullptr);
+    List<T1> &_node =
+        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+    n = k;
+    continue;
   }
   return std::move(*_root);
 }

@@ -33,13 +33,12 @@ struct PrimStringMakeCompare {
   static inline const bool max_length_value =
       INT64_C(16777211) == INT64_C(16777211);
   static inline const bool make_clamped = []() {
-    std::string s = std::string(static_cast<std::size_t>(
-        std::min<int64_t>(static_cast<int64_t>(
-            (static_cast<uint64_t>(INT64_C(16777211)) + UINT64_C(5)) &
-            UINT64_C(9223372036854775807)),
-                          16777211)),
+    std::string s = std::string(static_cast<std::size_t>(std::min<int64_t>(
+        static_cast<int64_t>((static_cast<uint64_t>(INT64_C(16777211)) + 5) &
+                             UINT64_C(9223372036854775807)),
+        16777211)),
                                 static_cast<char>(INT64_C(300)));
-    return ((static_cast<int64_t>(s.size()) == INT64_C(16777211)) &&
+    return ((static_cast<int64_t>(s.size()) == 16777211) &&
             (static_cast<int64_t>(
                  7uz < s.size() ? static_cast<unsigned char>(s[7uz]) : 0) ==
              INT64_C(44)));

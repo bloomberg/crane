@@ -23,7 +23,7 @@ uint64_t MemSafetyProbe7::sum_list(const MemSafetyProbe7::mylist<uint64_t> &l) {
       const MemSafetyProbe7::mylist<uint64_t> &l = *_f.l;
       if (std::holds_alternative<
               typename MemSafetyProbe7::mylist<uint64_t>::Mynil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] =
             std::get<typename MemSafetyProbe7::mylist<uint64_t>::Mycons>(l.v());
@@ -109,7 +109,7 @@ uint64_t MemSafetyProbe7::sum_fns(
           *_f.l;
       if (std::holds_alternative<typename MemSafetyProbe7::mylist<
               crane::fn<uint64_t(std::monostate)>>::Mynil>(l.v())) {
-        _result = UINT64_C(0);
+        _result = 0;
       } else {
         const auto &[a0, a1] = std::get<typename MemSafetyProbe7::mylist<
             crane::fn<uint64_t(std::monostate)>>::Mycons>(l.v());
@@ -272,22 +272,20 @@ MemSafetyProbe7::mylist<uint64_t> MemSafetyProbe7::make_nat_list(uint64_t n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      uint64_t n_ = n - 1;
-      auto _cell =
-          typename MemSafetyProbe7::mylist<uint64_t>::Mycons(n, nullptr);
-      MemSafetyProbe7::mylist<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<MemSafetyProbe7::mylist<uint64_t>>(
-                              std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename MemSafetyProbe7::mylist<uint64_t>::Mycons>(
-              _node.v_mut())
-              .a1;
-      n = n_;
-      continue;
     }
+    uint64_t n_ = n - 1;
+    auto _cell = typename MemSafetyProbe7::mylist<uint64_t>::Mycons(n, nullptr);
+    MemSafetyProbe7::mylist<uint64_t> &_node =
+        (_write ? *(*_write =
+                        std::make_shared<MemSafetyProbe7::mylist<uint64_t>>(
+                            std::move(_cell)))
+                : _root.emplace(std::move(_cell)));
+    _write =
+        &std::get<typename MemSafetyProbe7::mylist<uint64_t>::Mycons>(
+            _node.v_mut())
+            .a1;
+    n = n_;
+    continue;
   }
   return std::move(*_root);
 }

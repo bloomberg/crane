@@ -7,7 +7,7 @@
 struct IterCapture {
   static inline const uint64_t run = []() {
     return []() {
-      uint64_t acc_ = UINT64_C(100);
+      uint64_t acc_ = 100;
       return [](uint64_t _crane_n, auto _crane_f, auto _crane_seed) {
         uint64_t _crane_acc = std::move(_crane_seed);
         for (uint64_t _crane_i = 0; _crane_i < _crane_n; _crane_i++) {

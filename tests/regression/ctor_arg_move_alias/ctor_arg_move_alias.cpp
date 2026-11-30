@@ -39,7 +39,7 @@ uint64_t CtorArgMoveAlias::osum(
   if (std::holds_alternative<
           typename CtorArgMoveAlias::mylist<CtorArgMoveAlias::inner>::Mynil>(
           o.v())) {
-    return UINT64_C(0);
+    return 0;
   } else {
     const auto &[a0, a1] = std::get<
         typename CtorArgMoveAlias::mylist<CtorArgMoveAlias::inner>::Mycons>(
