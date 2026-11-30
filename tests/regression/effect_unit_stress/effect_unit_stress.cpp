@@ -26,10 +26,7 @@ uint64_t EffectUnitStress::bind_ignore() {
 }
 
 /// 4. Multiple Ret tt in if-then-else
-void EffectUnitStress::conditional_tt(bool b) {
-  if (b) {
-  }
-}
+void EffectUnitStress::conditional_tt(bool) {}
 
 /// 5. Ret in one branch, effect in other
 void EffectUnitStress::conditional_mixed(bool b) {

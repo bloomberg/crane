@@ -47,10 +47,7 @@ void UnitVoidEdge::unit_to_unit_with_work() { return; }
 
 void UnitVoidEdge::seq_voids(uint64_t _x) { return_unit(_x); }
 
-void UnitVoidEdge::conditional_unit(bool b) {
-  if (b) {
-  }
-}
+void UnitVoidEdge::conditional_unit(bool) {}
 
 uint64_t UnitVoidEdge::double_match_unit() { return UINT64_C(99); }
 
