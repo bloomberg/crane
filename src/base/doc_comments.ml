@@ -186,6 +186,14 @@ let preceding cs pos =
   in
   search 0 (Array.length cs)
 
+(** Whether [c] opens with a rocqdoc heading ([* Title], [** Subtitle]):
+    it titles a section of the file, not the declaration after it. *)
+let is_heading c =
+  let b = String.trim c.body in
+  let rec stars i = if i < String.length b && b.[i] = '*' then stars (i + 1) else i in
+  let k = stars 0 in
+  k > 0 && k < String.length b && b.[k] = ' '
+
 (** Whether only whitespace and ordinary comments come before [c]. *)
 let opens_file s c = attaches s ~from:0 ~at:c.start
 
@@ -198,7 +206,7 @@ let library ~glob ~source ~source_digest =
     List.iter
       (fun d ->
         match preceding cs d.position with
-        | Some c when attaches source ~from:c.stop ~at:d.position ->
+        | Some c when (not (is_heading c)) && attaches source ~from:c.stop ~at:d.position ->
           Hashtbl.replace documented c.start ();
           let table = match d.kind with Value -> values | Module -> modules in
           if not (Kn_table.mem table d.name) then Kn_table.add table d.name c.body

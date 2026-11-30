@@ -27,7 +27,8 @@ let fn ret params body : Cpp_ir.Lowered.Decl.t =
       shape = Definition (params, body);
       binders = [];
       modes = [];
-      loop = None }
+      loop = None;
+      after_declaration = false }
 
 let () =
   let decl = fn (Apply (named "T1", [nat])) [(id "x", Apply (named "T1", [nat]))] [] in

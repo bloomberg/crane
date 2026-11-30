@@ -45,4 +45,8 @@ let () =
   check "normalize_line_endings" (M.normalize_line_endings "a\r\nb\rc\n" = "a\nb\nc\n");
   check "safe_line marks a trailing backslash" (M.safe_line "a \\" = "a \\_");
   check "safe_line leaves other lines" (M.safe_line "a b" = "a b");
+  check "empty reference" (tr "a [] b" = ["a [] b"]);
+  check "code span ending in a backslash is padded" (tr "[a\\]" = ["` a\\ `"]);
+  check "brief ending inside a span is stated" (tr "is [0 =? 0] true." = ["@brief is `0 =? 0` true."]);
+  check "brief ending after a span is left" (tr "is [a.b] true. More." = ["is `a.b` true. More."]);
   check "escape" (M.escape "@\\<>&#%x" = "\\@\\\\\\<\\>\\&\\#\\%x")

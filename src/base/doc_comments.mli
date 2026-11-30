@@ -8,7 +8,8 @@
     (the data [rocq doc] links with), and the [.v] says which [(** ... *)]
     comment precedes that position.  A comment belongs to the declaration
     whose name follows it with nothing in between but keywords, attributes
-    and a constructor bar ({!attaches}).  Each library is read at most once
+    and a constructor bar ({!attaches}), unless it opens with a heading,
+    which titles a section of the file instead.  Each library is read at most once
     per extraction, the first time one of its declarations is asked about.
 
     No comment is ever guessed: a library without a [.glob], or whose

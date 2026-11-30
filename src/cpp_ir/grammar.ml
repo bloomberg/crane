@@ -1374,6 +1374,9 @@ and Function : sig
     loop : Control_ir.Loop.t option;
         (** the ControlIR loop the body already is, where it was lowered
             from there; no later pass lowers its control *)
+    after_declaration : bool;
+        (** a definition written after a declaration of it: the declaration
+            is what a reader meets, and carries its comment *)
   }
 end =
   Function

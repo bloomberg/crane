@@ -53,13 +53,18 @@ let squash s =
   String.concat " " (List.filter (( <> ) "") (String.split_on_char ' ' (String.map (fun c -> if is_blank c then ' ' else c) s)))
 
 (** [s] as a Markdown code span: delimited by more backticks than it holds
-    in a row, padded where it starts or ends with one. *)
+    in a row, padded where it starts or ends with one, or ends with a
+    backslash, which would escape the closing backtick.  Nothing is no
+    span: it is written as the brackets it came from. *)
 let code_span s =
-  let longest = ref 0 and run = ref 0 in
-  String.iter (fun c -> if c = '`' then (incr run; longest := max !longest !run) else run := 0) s;
-  let fence = String.make (!longest + 1) '`' in
-  let pad = if s <> "" && (s.[0] = '`' || s.[String.length s - 1] = '`') then " " else "" in
-  fence ^ pad ^ s ^ pad ^ fence
+  if s = "" then "[]"
+  else
+    let longest = ref 0 and run = ref 0 in
+    String.iter (fun c -> if c = '`' then (incr run; longest := max !longest !run) else run := 0) s;
+    let fence = String.make (!longest + 1) '`' in
+    let last = s.[String.length s - 1] in
+    let pad = if s.[0] = '`' || last = '`' || last = '\\' then " " else "" in
+    fence ^ pad ^ s ^ pad ^ fence
 
 (** [closing s i]: [s.[i]] a ['['], the index of the matching [']']. *)
 let closing s i =
@@ -229,9 +234,40 @@ let tidy lines =
   let rec strip = function "" :: rest -> strip rest | l -> l in
   List.rev (strip (List.rev (strip (squeeze lines))))
 
+(** Whether Doxygen, taking the first sentence of [lines] as the brief
+    ([JAVADOC_AUTOBRIEF]), would end it inside a code span: the sentence
+    ends at the first [.], [?] or [!] of its paragraph followed by anything
+    but a letter, a digit or an underscore, wherever it is. *)
+let brief_ends_in_code lines =
+  let rec paragraph = function "" :: _ | [] -> [] | l :: rest -> l :: paragraph rest in
+  let text = String.concat "\n" (paragraph lines) in
+  let n = String.length text in
+  let continues i = i < n && is_word_char text.[i] in
+  let rec go i fence =
+    if i >= n then false
+    else
+      match text.[i] with
+      | '`' ->
+        let j = ref i in
+        while !j < n && text.[!j] = '`' do incr j done;
+        let run = !j - i in
+        go !j (if fence = 0 then run else if fence = run then 0 else fence)
+      | '.' | '?' | '!' when not (continues (i + 1)) -> fence > 0
+      | _ -> go (i + 1) fence
+  in
+  go 0 0
+
 let translate ?(headings = false) ~resolve text =
   let lines = String.split_on_char '\n' (normalize_line_endings text) in
-  tidy (List.concat_map (render ~resolve) (blocks ~headings lines)) |> List.map safe_line
+  let lines = tidy (List.concat_map (render ~resolve) (blocks ~headings lines)) in
+  (* A brief Doxygen would cut inside a span is stated as the first
+     paragraph instead. *)
+  let lines =
+    match lines with
+    | first :: rest when brief_ends_in_code (first :: rest) -> ("@brief " ^ first) :: rest
+    | lines -> lines
+  in
+  List.map safe_line lines
 
 (** {2 Comment lines} *)
 

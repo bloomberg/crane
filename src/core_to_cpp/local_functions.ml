@@ -466,7 +466,8 @@ let lifted_definition ~binders ~modes ~ret r params body tparams : Cpp_ir.Lowere
           shape = Definition (List.rev params, body);
           binders;
           modes;
-          loop = None } )
+          loop = None;
+          after_declaration = false } )
 
 (** Lower the body of member [fix_idx] of a fixpoint group, the member
     [(n, ty)] with lambda [f], under the group's names [all_fix_ids] (array

@@ -23,13 +23,15 @@ let rec split_definition : Resolved.Decl.t -> (Resolved.Decl.t * Resolved.Decl.t
       (split_definition inner)
   | _ -> None
 
-(* [d] with no template parameter's default. *)
-let rec strip_template_defaults : Resolved.Decl.t -> Resolved.Decl.t = function
+(* [d] written after its declaration: no template parameter's default, and
+   the comment left to the declaration. *)
+let rec after_declaration : Resolved.Decl.t -> Resolved.Decl.t = function
   | Template (params, constraint_, inner) ->
     let plain ((k : _ Template.Parameter_kind.t), x) =
       match k with Typename_default _ -> (Template.Parameter_kind.Typename, x) | _ -> (k, x)
     in
-    Template (List.map plain params, constraint_, strip_template_defaults inner)
+    Template (List.map plain params, constraint_, after_declaration inner)
+  | Function f -> Function {f with after_declaration = true}
   | d -> d
 
 let of_finished d =
@@ -39,5 +41,5 @@ let of_finished d =
 
 let declaration e = e.declaration
 let definition e = e.definition
-let definition_after_declaration e = strip_template_defaults e.definition
+let definition_after_declaration e = after_declaration e.definition
 let defines_function e = e.defines_function

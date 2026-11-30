@@ -29,7 +29,9 @@ let source =
       "  Definition g := (** inside a body *) f.";
       "End B.";
       "(*** a banner, not doc ***)";
-      "Definition h := 0." ]
+      "Definition h := 0.";
+      "(** ** A section heading *)";
+      "Definition k := 0." ]
 
 let at needle =
   let n = String.length needle in
@@ -55,6 +57,7 @@ let defs =
     ("def", name_at "  Definition " "f := 0.\n  Definition g", "B", "f");
     ("def", name_at "Definition " "g", "B", "g");
     ("def", name_at "Definition " "h", "<>", "h");
+    ("def", name_at "Definition " "k", "<>", "k");
     ("R12:13", 0, "Lib.File", "<> add def") ]
 
 let lib = DirPath.make (List.rev_map Id.of_string ["Lib"; "File"])
@@ -63,7 +66,7 @@ let kn ms l = KerName.make (mp ms) (Label.make l)
 
 let () =
   let cs = D.comments source in
-  check "comments found, banner and plain comments skipped" (List.length cs = 8);
+  check "comments found, banner and plain comments skipped" (List.length cs = 9);
   check "comment body" ((List.hd cs).body = " The file. ");
   check "a string's *) does not close a comment"
     (List.exists (fun (c : D.comment) -> c.body = " Second, \"*)\" in a string. ") cs);
@@ -80,6 +83,7 @@ let () =
   check "constructor after a bar" (D.value_in l (kn ["A"] "C2") = Some " Second, \"*)\" in a string. ");
   check "a comment in a body documents nothing" (D.value_in l (kn ["B"] "g") = None);
   check "a banner documents nothing" (D.value_in l (kn [] "h") = None);
+  check "a heading documents nothing" (D.value_in l (kn [] "k") = None);
   check "undocumented module" (D.module_in l (kn [] "A") = None);
   check "file comment" (D.file_in l = Some " The file. ");
   let stale = D.library ~glob:(glob ~digest:"0123" defs) ~source ~source_digest:(Digest.to_hex (Digest.string source)) in
@@ -89,7 +93,7 @@ let () =
   match D.definitions (glob defs) with
   | Some (dp, Some _, ds) ->
     check "library" (DirPath.equal dp lib);
-    check "binders and references are not definitions" (List.length ds = 10);
+    check "binders and references are not definitions" (List.length ds = 11);
     check "module named relative to the library"
       (List.exists (fun (d : D.definition) -> d.kind = D.Module && KerName.equal d.name (kn [] "B")) ds)
   | _ -> check "definitions parsed" false

@@ -161,12 +161,12 @@ let named_params : _ I.Function.shape -> _ = function
 (** The subject of a declaration written at [ctx] under the template
     parameters [type_params], if it documents one.  A function is
     documented by its declaration, or by its definition where nothing
-    declares it first: a lifted helper and a member defined outside its
-    struct are not. *)
+    declares it first: a lifted helper, a definition after its declaration
+    and a member defined outside its struct are not. *)
 let rec subject_of (ctx : Unit_plan.Cpp_state.render_ctx) type_params (d : I.Resolved.Decl.t) =
   match d with
   | Template (ps, _, inner) -> subject_of ctx (type_params @ ps) inner
-  | Function {path = {outer = (GlobRef.ConstRef _ as ref_), _; _}; shape; _}
+  | Function {path = {outer = (GlobRef.ConstRef _ as ref_), _; _}; shape; after_declaration = false; _}
     when (match shape with
          | Declaration _ -> true
          | Definition _ -> ctx.in_struct || Option.is_empty (Unit_plan.Cpp_names.out_of_line_scope ctx ref_)) ->

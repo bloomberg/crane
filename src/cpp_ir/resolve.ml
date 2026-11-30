@@ -385,7 +385,8 @@ let function_ (f : l Function.t) : r Function.t =
       | Declaration ps -> Declaration (list (fun (x, t) -> (x, type_ t)) ps) );
     binders = f.binders;
     modes = f.modes;
-    loop = f.loop }
+    loop = f.loop;
+    after_declaration = f.after_declaration }
 
 (** [decl d] is [d] at the resolved phase; raises {!Owed} also at a callable
     parameter's declared constraint or an undecided [constexpr]. *)
