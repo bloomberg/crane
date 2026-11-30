@@ -14,7 +14,9 @@
     and its declared type is the type of the
     value ([auto], or a value whose type is recorded and the same): nothing
     converts it at the binding.  The value is itself moved or a call's
-    result, which a move's operand may be.  An expression this nests deeper
+    result, which a move's operand may be, or an element a pure operation
+    reads out of a view ([T x = arr[i]; ... cons(std::move(x), ...)] is
+    [cons(arr[i], ...)]): one copy where there were a copy and a move.  An expression this nests deeper
     than a compiler parses is split again by {!Erasure.flatten_depth}, which runs
     after it.
 

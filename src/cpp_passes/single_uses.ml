@@ -65,15 +65,30 @@ let decl (d : decl) : decl =
       | Named (n, xs), Named (n', ys) -> Id.equal n n' && List.compare_lengths xs ys = 0 && List.for_all2 same xs ys
       | _ -> a = b
     in
+    (* An element a pure operation reads out of a view ([arr[i]], the read
+       view's element): a copy of it, which the next statement may make
+       where it moves the variable, sparing the move. *)
+    let element_read (init : expr) =
+      match init with
+      | Mapped_operation (r, Index _) ->
+        Base.Table.is_mapped_operation r
+        && (Base.Mapping_operation.find r).purity = Base.Mapping_operation.Pure
+      | _ -> false
+    in
     let fits (b : phase Binding.t) init =
       match b with
       | Declare_deduced _ -> true
       | Declare ((Reference _ | Auto), _) -> false
+      (* The binder of a read is declared at the type of the element the
+         view holds: the operation's result type. *)
+      | Declare _ when element_read init -> true
       | Declare (t, _) -> (
         match type_of init with Some t' -> same t' t | None -> false )
       | _ -> false
     in
-    let movable (init : expr) = match init with Move _ | Call _ | Foreign (Call, _) -> true | _ -> false in
+    let movable (init : expr) =
+      match init with Move _ | Call _ | Foreign (Call, _) -> true | _ -> element_read init
+    in
     let moved_in (e : expr) =
       let acc = ref [] in
       let rec go (e : expr) =
