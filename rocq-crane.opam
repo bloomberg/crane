@@ -13,8 +13,6 @@ depends: [
   "coq-itree"
   "coq-paco"
   "coq-color"
-  "coq-coinduction"
-  "coq-relation-algebra"
 ]
 build: ["dune" "build"]
 install: ["dune" "install"]
