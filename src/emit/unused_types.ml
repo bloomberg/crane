@@ -31,10 +31,12 @@ let decide ~prunable ~roots s (p : P.t) =
   let candidates =
     List.concat_map (fun (mp, sel) -> if prunable mp then List.filter_map (fun (_, i) -> candidate i) sel else []) s
   in
+  (* By canonical name: a global is named through whatever alias of its
+     module the code reaches it by. *)
   let named =
     List.fold_left
-      (fun m (e, rs) -> List.fold_left (fun m r -> GlobRef.Map_env.add r e m) m rs)
-      GlobRef.Map_env.empty candidates
+      (fun m (e, rs) -> List.fold_left (fun m r -> Core.Ref.Can.Map.add r e m) m rs)
+      Core.Ref.Can.Map.empty candidates
   in
   let is_candidate e = List.exists (fun (e', _) -> Base.Entity_id.equal e e') candidates in
   let owner (id : P.id) =
@@ -47,12 +49,15 @@ let decide ~prunable ~roots s (p : P.t) =
   in
   let written = ref Base.Entity_id.Set.empty in
   let rec global r =
-    match GlobRef.Map_env.find_opt r named with
+    match Core.Ref.Can.Map.find_opt r named with
     | Some e when not (Base.Entity_id.Set.mem e !written) ->
       written := Base.Entity_id.Set.add e !written;
       List.iter declaration (declarations e)
     | _ -> ()
-  and declaration (d : P.declaration) = List.iter global (Cpp_passes.Demands.globals_of_decl d.finished) in
+  (* Every global a declaration names anywhere ({!Cpp_ir.Globrefs.iter}): a
+     concept constraining a template parameter names its class, a type
+     constructor the carrier alias written for it names its arguments. *)
+  and declaration (d : P.declaration) = Cpp_ir.Globrefs.iter ~everywhere:true global d.finished in
   List.iter global roots;
   List.iter
     (fun (d : P.declaration) -> match owner d.id with Some e when is_candidate e -> () | _ -> declaration d)

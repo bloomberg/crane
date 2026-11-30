@@ -16,8 +16,10 @@ let erased_head : 'p Type.t -> bool = function
     class constraining an instance parameter or a template parameter, a
     projection, a method, a switch's enum.  Not below a type constructor,
     whose head alone is written, nor in the arguments of an application
-    whose head is erased. *)
-let iter (note : Names.GlobRef.t -> unit) (d : 'p Decl.t) =
+    whose head is erased -- unless [everywhere], which also notes what such
+    a type holds: a type constructor a carrier alias is synthesised from
+    names its arguments too. *)
+let iter ?(everywhere = false) (note : Names.GlobRef.t -> unit) (d : 'p Decl.t) =
   let rec visitor = {Children.expr = (fun e -> expr e); stmt = (fun s -> stmt s); type_ = (fun t -> ty t)}
   and ty t =
     ( match t with
@@ -31,8 +33,8 @@ let iter (note : Names.GlobRef.t -> unit) (d : 'p Decl.t) =
     | Type_of e -> expr e
     | _ -> () );
     match t with
-    | Type_constructor _ -> ()
-    | Apply (h, ts) ->
+    | Type_constructor _ when not everywhere -> ()
+    | Apply (h, ts) when not everywhere ->
       ty h;
       if not (erased_head h) then List.iter ty ts
     | _ -> Children.type_children ty t
