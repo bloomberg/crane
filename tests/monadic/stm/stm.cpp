@@ -1,35 +1,37 @@
 #include "stm.h"
 
-uint64_t stmtest::stm_basic_counter() {
-  stm::TVar<uint64_t> c = stm::newTVar<uint64_t>(UINT64_C(0));
-  stm::writeTVar(c, UINT64_C(1));
-  return stm::readTVar(c);
+uint64_t stmtest::basic_read(uint64_t x) {
+  stm::TVar<uint64_t> c =
+      stm::atomically([&] { return stm::newTVar<uint64_t>(x); });
+  return stm::atomically([&] { return stm::readTVar(c); });
 }
 
-uint64_t stmtest::io_basic_counter() {
-  return stm::atomically([&] { return stm_basic_counter(); });
+uint64_t stmtest::basic_write(uint64_t x) {
+  stm::TVar<uint64_t> c =
+      stm::atomically([&] { return stm::newTVar<uint64_t>(UINT64_C(0)); });
+  stm::atomically([&] { return stm::writeTVar(c, x); });
+  return stm::atomically([&] { return stm::readTVar(c); });
 }
 
-uint64_t stmtest::stm_inc(uint64_t x) {
-  stm::TVar<uint64_t> c = stm::newTVar<uint64_t>(x);
-  STMDefs::template modify_tvar<uint64_t>(c,
-                                          [](uint64_t n) { return (n + 1); });
-  return stm::readTVar(c);
+uint64_t stmtest::increment(uint64_t x) {
+  stm::TVar<uint64_t> c =
+      stm::atomically([&] { return stm::newTVar<uint64_t>(x); });
+  stm::atomically([&] {
+    return STMDefs::template modify_tvar<uint64_t>(
+        c, [](uint64_t x0) { return (x0 + 1); });
+  });
+  return stm::atomically([&] { return stm::readTVar(c); });
 }
 
-uint64_t stmtest::io_inc(uint64_t x) {
-  return stm::atomically([&] { return stm_inc(x); });
-}
-
-uint64_t stmtest::stm_add_self(uint64_t x) {
-  stm::TVar<uint64_t> c = stm::newTVar<uint64_t>(x);
-  uint64_t v = stm::readTVar(c);
-  stm::writeTVar(c, v + x);
-  return stm::readTVar(c);
-}
-
-uint64_t stmtest::io_add_self(uint64_t x) {
-  return stm::atomically([&] { return stm_add_self(x); });
+uint64_t stmtest::write_read(uint64_t x) {
+  stm::TVar<uint64_t> c =
+      stm::atomically([&] { return stm::newTVar<uint64_t>(UINT64_C(0)); });
+  return stm::atomically([&] {
+    return [&]() {
+      stm::writeTVar(c, x);
+      return stm::readTVar(c);
+    }();
+  });
 }
 
 void stmtest::stm_enqueue(const stm::TVar<List<uint64_t>> &q, uint64_t x) {
@@ -53,15 +55,17 @@ uint64_t stmtest::stm_tryDequeue(const stm::TVar<List<uint64_t>> &q,
   return stm::orElse<uint64_t>(stm_dequeue(q), dflt);
 }
 
-uint64_t stmtest::stm_queue_roundtrip(uint64_t x) {
-  stm::TVar<List<uint64_t>> q =
-      stm::newTVar<List<uint64_t>>(List<uint64_t>::nil());
-  stm_enqueue(q, x);
-  return stm_dequeue(std::move(q));
-}
-
-uint64_t stmtest::io_queue_roundtrip(uint64_t x) {
-  return stm::atomically([&] { return stm_queue_roundtrip(x); });
+uint64_t stmtest::io_queue_roundtrip(uint64_t x, uint64_t y) {
+  stm::TVar<List<uint64_t>> q = stm::atomically(
+      [&] { return stm::newTVar<List<uint64_t>>(List<uint64_t>::nil()); });
+  stm::atomically([&] {
+    return [&]() {
+      stm_enqueue(q, x);
+      stm_enqueue(q, y);
+      return std::monostate{};
+    }();
+  });
+  return stm::atomically([&] { return stm_dequeue(std::move(q)); });
 }
 
 uint64_t stmtest::stm_orElse_retry_example() {
