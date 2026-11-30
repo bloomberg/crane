@@ -271,3 +271,36 @@
   (alias runtest)
   (deps st_nested_fix_mismatch.t.exe)
   (action (run ./st_nested_fix_mismatch.t.exe))))
+
+(subdir rank2_obj_member_nt5
+ (rule
+  (targets rank2_obj_member_nt5.t.exe)
+  (deps Rank2ObjMemberNt5.vo rank2_obj_member_nt5.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_obj_member_nt5.t.exe rank2_obj_member_nt5.t.cpp rank2_obj_member_nt5.cpp)))
+ (rule
+  (alias runtest)
+  (deps rank2_obj_member_nt5.t.exe)
+  (action (run ./rank2_obj_member_nt5.t.exe))))
+
+(subdir rank2_typed_fit_argument_unrelated
+ (rule
+  (targets rank2_typed_fit_argument_unrelated.t.exe)
+  (deps Rank2TypedFitArgumentUnrelated.vo rank2_typed_fit_argument_unrelated.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_typed_fit_argument_unrelated.t.exe rank2_typed_fit_argument_unrelated.t.cpp rank2_typed_fit_argument_unrelated.cpp)))
+ (rule
+  (alias runtest)
+  (deps rank2_typed_fit_argument_unrelated.t.exe)
+  (action (run ./rank2_typed_fit_argument_unrelated.t.exe))))
+
+(subdir rank2_bad_any_cast
+ (rule
+  (targets rank2_bad_any_cast.t.exe)
+  (deps Rank2BadAnyCast.vo rank2_bad_any_cast.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_bad_any_cast.t.exe rank2_bad_any_cast.t.cpp rank2_bad_any_cast.cpp)))
+ (rule
+  (alias runtest)
+  (deps rank2_bad_any_cast.t.exe)
+  (action (run ./rank2_bad_any_cast.t.exe))))
