@@ -17025,6 +17025,28 @@
   (deps st_bool_arrays.t.exe)
   (action (run ./st_bool_arrays.t.exe))))
 
+(subdir st_array_conversions
+ (rule
+  (targets st_array_conversions.t.exe)
+  (deps STArrayConversions.vo st_array_conversions.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} st_array_conversions.t.exe st_array_conversions.t.cpp st_array_conversions.cpp)))
+ (rule
+  (alias runtest)
+  (deps st_array_conversions.t.exe)
+  (action (run ./st_array_conversions.t.exe))))
+
+(subdir global_array_conversions
+ (rule
+  (targets global_array_conversions.t.exe)
+  (deps GlobalArrayConversions.vo global_array_conversions.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} global_array_conversions.t.exe global_array_conversions.t.cpp global_array_conversions.cpp)))
+ (rule
+  (alias runtest)
+  (deps global_array_conversions.t.exe)
+  (action (run ./global_array_conversions.t.exe))))
+
 (subdir st_array_locals
  (rule
   (targets st_array_locals.t.exe)

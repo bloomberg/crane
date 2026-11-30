@@ -3,11 +3,11 @@
 
 (** [ST.array_of_list] under [Set Crane SharedVariant] (Ephyra round 34,
     FZ_ST + FZ_ARRAYS).  The list is a generated [List], whose alternatives
-    live in a [crane::shared_variant] under SharedVariant; crane_st.h's
-    [vector_of_list] walked it with [std::get_if], which only takes a
-    [std::variant]: clang's "no matching function for call to 'get_if'"
-    ([new_list_array] did the same on main).  It now finds [get_if] by the
-    variant's namespace. *)
+    live in a [crane::shared_variant] under SharedVariant; a C++ helper
+    once walked it with [std::get_if], which only takes a [std::variant]:
+    clang's "no matching function for call to 'get_if'".  [array_of_list]
+    is now a Rocq loop over the list, matched as any generated code matches
+    it. *)
 
 From Stdlib Require Import Arith.PeanoNat List.
 From Corelib Require PrimString.

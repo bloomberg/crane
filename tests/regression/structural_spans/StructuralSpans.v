@@ -155,8 +155,9 @@ Axiom buf_elems : forall {A : Type}, Buf A -> list A.
        PureOperation [{| argument_name := "b"; argument_use := Read |}] ReturnValue [] |}.
 
 #[export] Instance buf_elems_mapping : OperationMapping (Ref (@buf_elems)) :=
-  {| operation_headers := ["crane_st.h"];
-     operation_cpp := Expr "crane::st::elems<List<%stored(element)>>(%arg(b))";
+  {| operation_headers := ["numeric"; "utility"];
+     operation_cpp :=
+       Expr "std::accumulate(%arg(b).rbegin(), %arg(b).rend(), List<%stored(element)>::nil(), [](List<%stored(element)> acc, const %stored(element) &x) { return List<%stored(element)>::cons(x, std::move(acc)); })";
      operation_contract :=
        PureOperation [{| argument_name := "b"; argument_use := Read |}] ReturnValue [] |}.
 
