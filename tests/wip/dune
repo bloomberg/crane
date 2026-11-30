@@ -249,3 +249,14 @@
   (alias runtest)
   (deps rank3_method_observer.t.exe)
   (action (run ./rank3_method_observer.t.exe))))
+
+(subdir st_local_fix_return
+ (rule
+  (targets st_local_fix_return.t.exe)
+  (deps StLocalFixReturn.vo st_local_fix_return.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} st_local_fix_return.t.exe st_local_fix_return.t.cpp st_local_fix_return.cpp)))
+ (rule
+  (alias runtest)
+  (deps st_local_fix_return.t.exe)
+  (action (run ./st_local_fix_return.t.exe))))
