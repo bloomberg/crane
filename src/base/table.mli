@@ -743,16 +743,22 @@ val output_directory_for_module : unit -> string
 val claim_output_target : string -> unit
 
 (** [claim_extracted_unit mp target] records that the Rocq library [mp] was
-    extracted into the C++ unit [target], unless some unit already claims it.
-    The claim is persisted in the [.vo], so a later extraction in a file that
-    [Require]s [mp] can see it. *)
-val claim_extracted_unit : ModPath.t -> string -> unit
+    extracted into the C++ unit [target], unless some unit already claims it,
+    all but the type declarations [unwritten] (by entity), which nothing the
+    unit wrote named.  The claim is persisted in the [.vo], so a later
+    extraction in a file that [Require]s [mp] can see it. *)
+val claim_extracted_unit : ?unwritten:GlobRef.t list -> ModPath.t -> string -> unit
 
 (** [extracted_unit_of mp] is the C++ unit another file's extraction put the
     Rocq library [mp] into, if one has claimed it.  A unit of the file being
     compiled is never one: it emits that file's own modules, as each of the
     file's units does, so no other of them can include its header. *)
 val extracted_unit_of : ModPath.t -> string option
+
+(** Whether the unit {!extracted_unit_of} [mp] did not write the type
+    declaration of entity [r], which a later extraction naming it then
+    writes itself. *)
+val unwritten_by_claimant : ModPath.t -> GlobRef.t -> bool
 
 (** {2 AccessOpaque parameter} *)
 

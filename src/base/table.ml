@@ -2036,27 +2036,34 @@ let claim_output_target target =
    depends on that library must include its header rather than re-emit its
    declarations, which would be a duplicate symbol at link time.  The map is
    written into the [.vo] so that [Require]-ing the library carries it.  Each
-   claim keeps the library whose compilation made it. *)
+   claim keeps the library whose compilation made it, and the type
+   declarations of the library the unit did not write because nothing it
+   wrote named them ([Emit.Unused_types]). *)
 let extracted_units = Summary.ref MPmap.empty ~name:"CraneExtractedUnits"
 
 let set_extracted_unit mp claim =
   extracted_units := MPmap.add mp claim !extracted_units
 
-let extracted_units_object : ModPath.t * (string * DirPath.t) -> obj =
+let extracted_units_object : ModPath.t * (string * DirPath.t * GlobRef.t list) -> obj =
   declare_object
   @@ superglobal_object_nodischarge
        "Crane Extracted Units"
        ~cache:(fun (mp, claim) -> set_extracted_unit mp claim)
        ~subst:None
 
-let claim_extracted_unit mp target =
+let claim_extracted_unit ?(unwritten = []) mp target =
   if not (MPmap.mem mp !extracted_units) then
-    Lib.add_leaf (extracted_units_object (mp, (target, Lib.library_dp ())))
+    Lib.add_leaf (extracted_units_object (mp, (target, Lib.library_dp (), unwritten)))
 
 let extracted_unit_of mp =
   match MPmap.find_opt mp !extracted_units with
-  | Some (target, dp) when not (DirPath.equal dp (Lib.library_dp ())) -> Some target
+  | Some (target, dp, _) when not (DirPath.equal dp (Lib.library_dp ())) -> Some target
   | _ -> None
+
+let unwritten_by_claimant mp r =
+  match MPmap.find_opt mp !extracted_units with
+  | Some (_, dp, unwritten) when not (DirPath.equal dp (Lib.library_dp ())) -> List.exists (GlobRef.CanOrd.equal r) unwritten
+  | _ -> false
 
 (** {2 Crane Extraction AccessOpaque} *)
 

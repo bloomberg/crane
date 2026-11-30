@@ -22,6 +22,14 @@ let partition (type g t) keep (Program p : (g * t) program) : (g * t) program * 
   let kept, rest = List.partition (fun (mp, _) -> keep mp) p.structure in
   (Program { p with structure = kept }, Program { p with structure = rest })
 
+let partition_items (type g t) keep (Program p : (g * t) program) : (g * t) program * (g * t) program =
+  let split (mp, sel) =
+    let kept, rest = List.partition (fun (_, item) -> keep mp item) sel in
+    ((if kept = [] then [] else [(mp, kept)]), if rest = [] then [] else [(mp, rest)])
+  in
+  let kept, rest = List.split (List.map split p.structure) in
+  (Program { p with structure = List.concat kept }, Program { p with structure = List.concat rest })
+
 let modules (type g t) (Program p : (g * t) program) : (Names.ModPath.t * (g * t) program) list =
   List.map (fun ((mp, _) as m) -> (mp, Program { p with structure = [m] })) p.structure
 

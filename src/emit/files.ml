@@ -1727,25 +1727,29 @@ let finishing (aheads : Entities.ahead list) =
 
 (** Record the unit's program ({!Cpp_passes.Unit_program.record_ahead}) and finish
     what was generated ahead, [aheads] in the order generated, all at once
-    ({!Cpp_passes.Unit_program.finish}), installing the program.  Then demand every
+    ({!Cpp_passes.Unit_program.finish}), installing the program without the
+    entities [unused] finds in it ({!Unused_types}).  Then demand every
     header the files will need for what they write ({!Cpp_passes.Demands}): the
     finished program's, and those of the module-type concepts and eponymous
     record fields generated ahead of them. *)
-let finish_ahead cx u (aheads : Entities.ahead list) =
+let finish_ahead ?(unused = fun _ -> Base.Entity_id.Set.empty) cx u (aheads : Entities.ahead list) =
   List.iter (fun (a : Entities.ahead) -> List.iter Cpp_passes.Unit_program.record_ahead a.entities) aheads;
   let helpers = List.concat_map (fun (a : Entities.ahead) -> a.helpers) aheads in
   Cpp_passes.Unit_program.record_lifted_ahead helpers;
   let program = Cpp_passes.Unit_program.finish ~check_control:Control_to_cpp.Lower.check_lowered u (finishing aheads) in
   Cpp_passes.Unit_program.check_finished program;
+  let unused = unused program in
+  let program = Cpp_passes.Unit_program.without u (fun e -> Base.Entity_id.Set.mem e unused) program in
   Cpp_passes.Unit_program.install program;
   List.iter Base.Table.demand_header
     (Cpp_passes.Unit_program.demands program
     @ List.concat_map (Cpp_passes.Demands.of_modtype_concept u) (Entities.generated_concepts ())
-    @ List.concat_map (Cpp_passes.Demands.of_type u) (Entities.generated_record_field_types ()))
+    @ List.concat_map (Cpp_passes.Demands.of_type u) (Entities.generated_record_field_types ()));
+  unused
 
 (** Generate and finish the one declaration [d], an element of [module_]. *)
 let generate_decl_ahead cx u ~module_ d =
-  generating_ahead @@ fun () -> finish_ahead cx u [Entities.generate_ahead cx ~module_ d]
+  generating_ahead @@ fun () -> ignore (finish_ahead cx u [Entities.generate_ahead cx ~module_ d] : Base.Entity_id.Set.t)
 
 (** What the modules of the structure [s] name around their declarations,
     as {!pp_structure_elem} writes them: the concept constraining a functor's
@@ -1847,7 +1851,7 @@ let plan_function_reads () =
        (fun reads d -> List.fold_right Core.Ref.Can.Set.add (function_globals d) reads)
        Core.Ref.Can.Set.empty (Cpp_passes.Unit_program.installed_finished ()))
 
-let generate_ahead cx u s =
+let generate_ahead cx u ~prunable s =
   generating_ahead @@ fun () ->
   (* Everything is generated first, and finished after ({!finish_ahead}).  A
      wrapper's functions are finished as one group, as {!file_views} finishes
@@ -1907,12 +1911,14 @@ let generate_ahead cx u s =
       | _ -> ())
     s;
   let aheads = List.rev !aheads in
-  finish_ahead cx u aheads;
+  let roots = List.concat_map Cpp_passes.Demands.globals_of_type (Entities.generated_record_field_types ()) in
+  let unused = finish_ahead ~unused:(Unused_types.decide ~prunable ~roots s) cx u aheads in
+  let s = Unused_types.without unused s in
   (* A body is a function of its declaration, not of the bodies generated or
      finished before it: under [CRANE_CHECK_IR] everything is finished and
      generated again in the reverse order and must come out the same, so no
      body can depend on what happened to be generated before it. *)
-  if Base.Probe.checking () then
+  if Base.Probe.checking () then (
     Entities.regenerating @@ fun () ->
     Cpp_passes.Unit_program.refinish ~check_control:Control_to_cpp.Lower.check_lowered u (finishing (List.rev aheads));
     ignore @@ walk_as_rendered cx ~reversed:true ~modtype:(Entities.modtype_concept cx)
@@ -1937,7 +1943,8 @@ let generate_ahead cx u s =
           | Wrapper_nothing -> () )
         | Core.Module.Structure_item.Declaration d -> Entities.regenerate_ahead cx ~module_ d
         | _ -> ())
-      s
+      s );
+  s
 
 (** The declarations the header writes in the struct of the module [mp] of
     elements [sel], read off what was generated ahead of the files

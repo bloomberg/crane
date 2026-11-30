@@ -92,6 +92,12 @@ val structure : ('g * _) program -> 'g Core.Program.at
 (** [partition keep p] splits [p]'s top-level modules by [keep]. *)
 val partition : (Names.ModPath.t -> bool) -> ('g * 't) program -> ('g * 't) program * ('g * 't) program
 
+(** [partition_items keep p] splits each of [p]'s top-level modules by
+    [keep] on its top-level items, a module left with none in neither
+    program, the order of the modules kept in each. *)
+val partition_items :
+  (Names.ModPath.t -> 'g Core.Module.Structure_item.at -> bool) -> ('g * 't) program -> ('g * 't) program * ('g * 't) program
+
 (** Each top-level module of [p], as a program of its own. *)
 val modules : ('g * 't) program -> (Names.ModPath.t * ('g * 't) program) list
 

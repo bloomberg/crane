@@ -165,6 +165,13 @@ val record_lifted_ahead : Cpp_ir.Lowered.Decl.t list -> unit
     one id are a violation. *)
 val finish : check_control:Pipeline.control_check -> Unit_plan.Context.t -> job list -> t
 
+(** [without u drop t] is [t] without the source entities [drop] admits:
+    their generations, their declarations and the helpers lifted out of
+    them, finished and not to be written; the headers, globals and promoted
+    variables the rest write read off them again.  {!refinish} passes over
+    a declaration taken out. *)
+val without : Unit_plan.Context.t -> (Base.Entity_id.t -> bool) -> t -> t
+
 (** Under [CRANE_CHECK_IR], fail unless [t] finished exactly the
     declarations its generations gave: those its entities name, and each
     lifted helper's. *)

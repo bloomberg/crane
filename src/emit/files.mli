@@ -74,8 +74,12 @@ val plan_callables :
 
 (** Generate every function the renders write, and every instance's struct,
     before either file is rendered, for both files
-    ({!Entities.generating_ahead}), in the unit given. *)
-val generate_ahead : Core_to_cpp.Lowering_state.t -> Unit_plan.Context.t -> Core.Program.t -> unit
+    ({!Entities.generating_ahead}), in the unit given.  Returns the structure
+    the files write: the given one without the type declarations of the
+    libraries [prunable] admits that nothing written names
+    ({!Unused_types}). *)
+val generate_ahead :
+  Core_to_cpp.Lowering_state.t -> Unit_plan.Context.t -> prunable:(Names.ModPath.t -> bool) -> Core.Program.t -> Core.Program.t
 
 (** Generate what one declaration, an element of the module [module_], is
     written as, before it is rendered, and finish it into the unit's

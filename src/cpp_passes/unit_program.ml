@@ -103,6 +103,9 @@ type t = {
   entry_point : entry_point option;
       (** The [main] a generation called for an [int main()] wrapper
           around, if one did. *)
+  dropped : Id_set.t;
+      (** The declarations {!without} took out: finished, and not
+          written. *)
 }
 
 and entry_point = {
@@ -119,7 +122,8 @@ let empty =
     demands = [];
     globals = [];
     promoted = [];
-    entry_point = None }
+    entry_point = None;
+    dropped = Id_set.empty }
 
 let entities t = List.rev t.entities
 let declarations t = t.declarations
@@ -227,6 +231,25 @@ let finish ~check_control u jobs =
     globals = !globals;
     promoted = List.rev !promoted }
 
+let without u drop t =
+  let dropped_entity = function
+    | Source e -> drop e
+    | Generated g -> Stdlib.Option.fold ~none:false ~some:drop (Base.Generated_entity_id.owner g)
+  in
+  let entities = List.filter (fun e -> not (drop e.entity_id)) t.entities in
+  let lifted = List.filter (fun h -> not (dropped_entity (Generated h.helper_id))) t.lifted in
+  let kept, gone = List.partition (fun d -> not (dropped_entity d.id.owner)) t.declarations in
+  let collect f = List.concat_map (fun d -> f d.finished) kept in
+  { t with
+    entities;
+    lifted;
+    declarations = kept;
+    by_id = List.fold_left (fun m d -> Id_map.remove d.id m) t.by_id gone;
+    demands = List.sort_uniq compare (collect (Demands.of_decl u));
+    globals = collect Demands.globals_of_decl;
+    promoted = collect Demands.promoted_of_decl;
+    dropped = List.fold_left (fun s d -> Id_set.add d.id s) t.dropped gone }
+
 let check_finished t =
   if Base.Probe.checking () then begin
     let generated = generated_declarations t in
@@ -265,6 +288,7 @@ let refinish ~check_control u jobs =
     (fun (id, d) ->
       match find id with
       | Some f when finishes_as ~check_control u d f -> ()
+      | None when Id_set.mem id !program.dropped -> ()
       | Some _ | None ->
         CErrors.anomaly
           Pp.(str "Crane: a declaration was finished differently again in the reverse order.") )

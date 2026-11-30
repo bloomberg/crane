@@ -1650,7 +1650,8 @@ let declares struc =
     for the whole unit), renders each file once, checks the result against
     the plan, then writes and formats them.  Returns what the next unit of
     a separate extraction starts from ({!Accumulated_plan.for_next_unit}). *)
-let print_structure_to_file cx ?(namespace = None) ?(unit_includes = [])
+let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(prunable = fun _ -> false)
+    ?(report_unused = ignore)
   ?(earlier = Accumulated_plan.start ~accessors:Unit_plan.Cpp_state.no_accessors)
     (fn, si, mo) dry (loops : Core_to_control.Loop_facts.t) (core : Core_passes.Phase.normalized Core_passes.Phase.program) =
   let dry = dry || Base.Probe.census_dry () in
@@ -1702,28 +1703,36 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = [])
      a render depend on having run before: [CRANE_RENDER_TWICE] renders both
      files again once both are rendered, and fails unless each comes out the
      same: rendering is a function of the frozen plan alone. *)
+  (* The structure the files write, once generating ahead has decided which
+     types nothing written names ({!Emit.Unused_types}). *)
+  let written = ref struc in
   let render_impl () =
     Base.Pipeline_trace.event "emit" "render_impl";
-    d.pp_struct cx struc
+    d.pp_struct cx !written
   in
   let render_intf () =
     Base.Pipeline_trace.event "emit" "render_intf";
-    d.pp_hstruct cx struc
+    d.pp_hstruct cx !written
   in
   let intf_first = Sys.getenv_opt "CRANE_RENDER_ORDER" = Some "intf-first" in
   (* Every function is generated before either render, reading the plans
      emission reads, and each pass is handed the position it plans for. *)
   end_planning ();
   Base.Pipeline_trace.event "emit" "generate_ahead";
-  Emit.Files.generate_ahead cx u struc;
-  Base.Common.plan_written_files (Emit.Files.files_named_ahead cx u struc);
+  written := Emit.Files.generate_ahead cx u ~prunable struc;
+  let unused = Emit.Unused_types.unused_in ~written:!written struc in
+  report_unused unused;
+  let plans = Core_to_cpp.Lowering_state.plans cx in
+  with_plans cx {plans with analysis = Option.map (Emit.Unused_types.analysis_without unused) plans.analysis}
+  @@ fun () ->
+  Base.Common.plan_written_files (Emit.Files.files_named_ahead cx u !written);
   Base.Table.plan_written_customs (Emit.Files.customs_written_ahead cx u);
   Base.Table.check_written_mapping_headers ();
   Emit.Files.plan_function_reads ();
   Base.Pipeline_trace.event "emit" "plan_file_layout";
-  Emit.Files.plan_file_layout cx u struc;
+  Emit.Files.plan_file_layout cx u !written;
   Base.Pipeline_trace.event "emit" "plan_ctor_aliases";
-  let ctor_aliases = Emit.Files.plan_ctor_aliases cx struc in
+  let ctor_aliases = Emit.Files.plan_ctor_aliases cx !written in
   with_plans cx {(Core_to_cpp.Lowering_state.plans cx) with ctor_aliases = Some ctor_aliases} @@ fun () ->
   let generated_checkpoint = checkpoint () in
   let body_impl, body_hstruct =
@@ -2065,18 +2074,47 @@ let full_extr_reading cx opaque_access f (refs, mps) read =
              [MPfile]; dropping it after the first would silently emit
              nothing. *)
           let current = MPfile (Lib.library_dp ()) in
+          (* A type declaration the claiming unit did not write is this
+             unit's to write, if it names it. *)
           let foreign, own =
-            Core_passes.Phase.partition
-              (fun mp ->
+            Core_passes.Phase.partition_items
+              (fun mp item ->
                 (not (ModPath.equal mp current))
+                && ( match Base.Table.extracted_unit_of mp with
+                   | Some unit -> not (String.equal unit target)
+                   | None -> false )
                 &&
-                match Base.Table.extracted_unit_of mp with
-                | Some unit -> not (String.equal unit target)
-                | None -> false )
+                match Emit.Unused_types.type_entity item with
+                | Some e -> not (Base.Table.unwritten_by_claimant mp (Base.Entity_id.to_ref e))
+                | None -> true )
               core
           in
-          List.iter (fun (mp, _) -> Base.Table.claim_extracted_unit mp target) (Core_passes.Phase.modules own);
           (List.map fst (Core_passes.Phase.modules foreign), own)
+      in
+      (* The libraries the extraction names something of, with the file
+         being compiled: their declarations are the unit's API.  Any other
+         library's type declarations are written where something written
+         names them ({!Emit.Unused_types}). *)
+      let requested =
+        MPfile (Lib.library_dp ())
+        :: List.map (fun r -> Base.Table.base_mp (Base.Table.modpath_of_r r)) refs
+        @ List.map Base.Table.base_mp mps
+      in
+      let prunable mp = f <> None && not (List.exists (ModPath.equal mp) requested) in
+      let unused = ref Base.Entity_id.Set.empty in
+      let claim () =
+        Option.iter
+          (fun target ->
+            List.iter
+              (fun (mp, _) ->
+                let unwritten =
+                  List.filter
+                    (fun r -> ModPath.equal (Base.Table.base_mp (Base.Table.modpath_of_r r)) mp)
+                    (List.map Base.Entity_id.to_ref (Base.Entity_id.Set.elements !unused))
+                in
+                Base.Table.claim_extracted_unit ~unwritten mp target )
+              (Core_passes.Phase.modules core) )
+          f
       in
       let unit_includes =
         List.sort_uniq String.compare (List.filter_map Base.Table.extracted_unit_of foreign)
@@ -2094,7 +2132,10 @@ let full_extr_reading cx opaque_access f (refs, mps) read =
         if source <> "" then
           Base.Doc_comments.set_table (Base.Doc_comments.parse_file source)
       | _ -> () );
-      ignore (freeze cx core (print_structure_to_file cx ~unit_includes filenames false));
+      ignore
+        (freeze cx core
+           (print_structure_to_file cx ~unit_includes ~prunable ~report_unused:(fun u -> unused := u) filenames false));
+      claim ();
       Option.iter Base.Mapping_interface.record f;
       read refs )
 
