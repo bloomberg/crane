@@ -126,6 +126,11 @@ let depth = Base.Pipeline_trace.pass "depth" Erasure.flatten_depth
 let trailing_returns = Base.Pipeline_trace.pass "trailing_returns" Erasure.drop_trailing_returns
 let common_suffixes = Base.Pipeline_trace.pass "common_suffixes" Erasure.hoist_common_suffixes
 
+(** An [else] branch after a [then] branch that never falls through follows
+    the [if]: after {!common_suffixes}, which may leave an [if] with no
+    [else]. *)
+let flat_exits = Base.Pipeline_trace.pass "flat_exits" Erasure.flatten_exits
+
 let qualifiers = Base.Pipeline_trace.pass "qualifiers" Erasure.lower_qualifiers
 (* The slots of the pointers of a declaration of the unit [u]. *)
 let pointer_slots u = Base.Pipeline_trace.pass "pointer_slots" (Erasure.lower_pointer_slots u)
@@ -248,7 +253,7 @@ let settled_passes u : Erasure.settled Base.Pipeline_trace.pass list =
     initialiser holding a lambda that captures is invoked in place.  [u] is
     the unit the declaration is of. *)
 let instantiation_passes u =
-  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; depth; trailing_returns; common_suffixes; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers]
+  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; depth; trailing_returns; common_suffixes; flat_exits; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers]
 
 let pass_names =
   Base.Pipeline_trace.names (lowered_passes ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached)

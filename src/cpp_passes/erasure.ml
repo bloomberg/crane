@@ -857,35 +857,56 @@ let type_pieces r text (tys : ty list) =
   foreign_pieces ~element:(fun i -> Option.map wrapper_pieces (boxed_by ~boxing:true r tys i)) tokens
 
 (** A custom match whose template is a chain of conditionals on its
-    scrutinee, binding nothing ({!Cpp_ir.Foreign_template.conditional_chain}),
-    as the conditionals: [if] statements, each test the mapping's text on the
-    scrutinee.  Its branches are then statements like any other, and an
-    [else] holding one more test continues the chain. *)
+    scrutinee ({!Cpp_ir.Foreign_template.conditional_chain}), as the
+    conditionals: [if] statements, each test the mapping's text on the
+    scrutinee.  A branch's binders the template declares by value before
+    its statements -- [nat]'s [uint64_t m = n - 1;] -- are declarations of
+    them, initialised by the mapping's text, where the branch reads them.
+    Its branches are then statements like any other, and an [else] holding
+    one more test continues the chain. *)
 let conditional_match (m : phase Custom_match.t) : stmt option =
-  if List.exists (fun (b : phase Custom_match.branch) -> b.params <> []) m.branches then None
-  else
-    match Cpp_ir.Foreign_template.conditional_chain (custom_match_text m) with
-    | None -> None
-    | Some (tests, final) -> (
-      let body i = Option.map (fun (b : phase Custom_match.branch) -> b.body) (List.nth_opt m.branches i) in
-      let condition test : expr =
-        let pieces =
-          List.map
-            (function
-              | Cpp_ir.Foreign_template.Text t -> Cpp_ir.Foreign.Text t
-              | _ -> Cpp_ir.Foreign.Value 0)
-            test
+  match Cpp_ir.Foreign_template.conditional_chain (custom_match_text m) with
+  | None -> None
+  | Some (tests, final) -> (
+    let on_scrutinee tokens : expr =
+      let pieces =
+        List.map (function Cpp_ir.Foreign_template.Text t -> Cpp_ir.Foreign.Text t | _ -> Cpp_ir.Foreign.Value 0) tokens
+      in
+      Foreign (Call, {custom = m.inductive; types = []; values = [m.scrutinee]; yields = None; pieces})
+    in
+    let body ({branch; bindings} : Cpp_ir.Foreign_template.chain_branch) =
+      let ( let* ) = Option.bind in
+      let* b = List.nth_opt m.branches branch in
+      let declared = List.map (fun (d : Cpp_ir.Foreign_template.chain_binding) -> d.binder) bindings in
+      if List.length declared <> List.length b.params || List.sort compare declared <> List.init (List.length b.params) Fun.id
+      then None
+      else
+        let declaration (d : Cpp_ir.Foreign_template.chain_binding) : stmt list option =
+          let p = List.nth b.params d.binder in
+          let* type_ : ty =
+            match d.type_ with
+            | [Br_var_ty (i, j)] when i = branch && j = d.binder -> Some p.type_
+            | [Ty_arg k] -> List.nth_opt m.type_args k
+            (* The matched type, which a custom match calls its return
+               type. *)
+            | [Ty] -> Some m.return_type
+            | tokens when List.for_all (function Cpp_ir.Foreign_template.Text _ -> true | _ -> false) tokens ->
+              Some (External (String.trim (String.concat "" (List.map (function Cpp_ir.Foreign_template.Text t -> t | _ -> "") tokens)), []))
+            | _ -> None
+          in
+          if p.used then Some [(Bind_variable (p.name, Declare (type_, p.binder), on_scrutinee d.init) : stmt)] else Some []
         in
-        Foreign (Call, {custom = m.inductive; types = []; values = [m.scrutinee]; yields = None; pieces})
-      in
-      let rec chain = function
-        | [] -> ( match final with None -> Some [] | Some k -> body k )
-        | (test, i) :: rest -> (
-          match (body i, chain rest) with
-          | Some then_, Some else_ -> Some [If {condition = condition test; then_; else_}]
-          | _ -> None )
-      in
-      match chain tests with Some [s] -> Some s | _ -> None )
+        let* decls = List.fold_right (fun d acc -> let* acc = acc in let* ds = declaration d in Some (ds @ acc)) bindings (Some []) in
+        Some (decls @ b.body)
+    in
+    let rec chain = function
+      | [] -> ( match final with None -> Some [] | Some k -> body k )
+      | (test, i) :: rest -> (
+        match (body i, chain rest) with
+        | Some then_, Some else_ -> Some [If {condition = on_scrutinee test; then_; else_}]
+        | _ -> None )
+    in
+    match chain tests with Some [s] -> Some s | _ -> None )
 
 (* A custom match is instantiated on its instantiated scrutinee: the one
    that is written.  Its children are instantiated first, the scrutinee
@@ -986,6 +1007,10 @@ let drop_trailing_returns (d : settled) : settled = Branch_tails.drop_trailing_r
 (** Statements both branches of an [if] end with, written once after it
     ({!Branch_tails.hoist_common_suffixes}). *)
 let hoist_common_suffixes (d : settled) : settled = Branch_tails.hoist_common_suffixes d
+
+(** An [else] branch after a [then] branch that never falls through follows
+    the [if] ({!Branch_tails.flatten_exits}). *)
+let flatten_exits (d : settled) : settled = Branch_tails.flatten_exits d
 
 (** Copies of a local propagated ({!Copies.decl}). *)
 let propagate_copies (d : settled) : settled = Copies.decl d

@@ -555,6 +555,17 @@ let standard_names_written tokens = standard_names_in (List.filter_map (function
 (* A match template's tokens as characters of its literal text and holes. *)
 type chain_item = Char of char | Hole of custom_case
 
+type chain_binding = {
+  binder : int;
+  type_ : custom_case list;
+  init : custom_case list;
+}
+
+type chain_branch = {
+  branch : int;
+  bindings : chain_binding list;
+}
+
 let conditional_chain s =
   let items =
     List.concat_map
@@ -567,23 +578,18 @@ let conditional_chain s =
     else match l with Char c :: rest when c = w.[i] -> word w (i + 1) rest | _ -> None
   in
   let ( let* ) = Option.bind in
-  (* the test up to the parenthesis closing the one already opened *)
-  let rec test depth acc = function
-    | Char ')' :: rest when depth = 0 -> Some (List.rev acc, rest)
+  (* the tokens up to [stop] at parenthesis depth 0, which closes them; only
+     [%scrut] among the holes *)
+  let rec upto stop depth acc = function
+    | Char c :: rest when c = stop && depth = 0 -> Some (List.rev acc, rest)
     | (Char c as x) :: rest ->
       let depth = if c = '(' then depth + 1 else if c = ')' then depth - 1 else depth in
-      test depth (x :: acc) rest
-    | (Hole Scrut as x) :: rest -> test depth (x :: acc) rest
+      upto stop depth (x :: acc) rest
+    | (Hole Scrut as x) :: rest -> upto stop depth (x :: acc) rest
     | _ -> None
   in
-  let braced l =
-    let* l = word "{" 0 (ws l) in
-    match ws l with
-    | Hole (Body i) :: rest ->
-      let* rest = word "}" 0 (ws rest) in
-      Some (i, ws rest)
-    | _ -> None
-  in
+  (* the test up to the parenthesis closing the one already opened *)
+  let test = upto ')' 0 [] in
   let tokens items =
     let flush buf acc = if Buffer.length buf = 0 then acc else Text (Buffer.contents buf) :: acc in
     let buf = Buffer.create 16 in
@@ -601,21 +607,61 @@ let conditional_chain s =
     in
     List.rev (flush buf acc)
   in
+  (* [T %b{i}a{j} = init;]: the binder's type, written as literal text, its
+     own type hole, the matched type or a type argument, by value -- no reference, no [auto] --
+     and its initialiser, the literal text and [%scrut]. *)
+  let rec bindings i acc l =
+    match ws l with
+    | Hole (Body i') :: rest when i' = i -> Some (List.rev acc, rest)
+    | l ->
+      let rec type_ ty = function
+        | Hole (Br_var (i', j)) :: rest when i' = i -> Some (List.rev ty, j, rest)
+        | (Char c as x) :: rest when c <> '&' && c <> ';' && c <> '{' && c <> '}' -> type_ (x :: ty) rest
+        | (Hole (Br_var_ty (i', _)) as x) :: rest when i' = i -> type_ (x :: ty) rest
+        | (Hole (Ty_arg _ | Ty) as x) :: rest -> type_ (x :: ty) rest
+        | _ -> None
+      in
+      let* ty, j, rest = type_ [] l in
+      let ty =
+        List.filter_map (function Text t -> ( match String.trim t with "" -> None | t -> Some (Text t) ) | h -> Some h) (tokens ty)
+      in
+      let written = String.trim (String.concat "" (List.map (function Text t -> t | _ -> "%") ty)) in
+      if written = "auto" || written = "" then None
+      else
+        let* rest = word "=" 0 (ws rest) in
+        let* init, rest = upto ';' 0 [] rest in
+        bindings i ({binder = j; type_ = ty; init = tokens init} :: acc) rest
+  in
+  let braced l =
+    let* l = word "{" 0 (ws l) in
+    match ws l with
+    | Hole (Body i) :: rest ->
+      let* rest = word "}" 0 (ws rest) in
+      Some ({branch = i; bindings = []}, ws rest)
+    | l -> (
+      (* the branch is the one whose first binder the first declaration
+         names *)
+      let rec first = function Hole (Br_var (i, _)) :: _ -> Some i | _ :: rest -> first rest | [] -> None in
+      let* i = first l in
+      let* bs, rest = bindings i [] l in
+      let* rest = word "}" 0 (ws rest) in
+      Some ({branch = i; bindings = bs}, ws rest) )
+  in
   let rec conditional l =
     let* l = word "if" 0 (ws l) in
     let* l = word "(" 0 (ws l) in
-    let* cond, l = test 0 [] l in
-    let* i, l = braced l in
+    let* cond, l = test l in
+    let* b, l = braced l in
     match l with
-    | [] -> Some ([(tokens cond, i)], None)
+    | [] -> Some ([(tokens cond, b)], None)
     | l -> (
       let* l = word "else" 0 l in
       match ws l with
       | Char '{' :: _ as l ->
-        let* j, l = braced l in
-        if l = [] then Some ([(tokens cond, i)], Some j) else None
+        let* b', l = braced l in
+        if l = [] then Some ([(tokens cond, b)], Some b') else None
       | l ->
         let* tests, final = conditional l in
-        Some ((tokens cond, i) :: tests, final) )
+        Some ((tokens cond, b) :: tests, final) )
   in
   conditional items

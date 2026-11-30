@@ -23,9 +23,21 @@
     condition, where that is written plainly ([==] for [!=], a variable's
     negation); otherwise nothing is hoisted.
 
+    {!flatten_exits}: an [else] branch after a [then] branch control never
+    runs past the end of -- it returns, throws, continues, breaks, or ends
+    with a conditional all of whose branches do -- runs exactly when the
+    [then] branch does not, so its statements follow the [if] in the
+    enclosing block: [if (c) { return; } else { ... }] is [if (c) { return;
+    } ...].  Only where no name changes meaning: the branch declares
+    nothing at its top level, or the [if] ends its block and every
+    declaration of each name the branch declares is in the branch (none
+    is a parameter, a sibling's, or an enclosing block's, which it would
+    then redeclare or shadow).
+
     Passes of {!Pipeline}, run through {!Erasure} after the mappings are
     instantiated: a match on a [bool] is a custom match until then, and
     only its instantiation makes it the [if] these passes read. *)
 
 val drop_trailing_returns : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
 val hoist_common_suffixes : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
+val flatten_exits : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t

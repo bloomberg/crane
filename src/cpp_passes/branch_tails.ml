@@ -138,3 +138,57 @@ let hoist_common_suffixes (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
   and expr e = Cpp_ir.Map.expr (rw ()) e
   and rw () = Cpp_ir.Map.make ~stmts ~expr ~stmt ~type_:Fun.id () in
   Cpp_ir.Map.decl (rw ()) d
+
+(** {2 Exits} *)
+
+(* Whether control never runs past the end of [ss]: it ends with a jump --
+   [return], [throw], [continue], [break], an abort -- or with an [if] both
+   of whose branches end so, or a block that does. *)
+let rec exits (ss : stmt list) =
+  match List.rev ss with
+  | (Return _ | Throw _ | Continue | Break | Expression (Abort _)) :: _ -> true
+  | If {then_; else_; _} :: _ -> exits then_ && exits else_
+  | Block b :: _ -> exits b
+  | _ -> false
+
+let flatten_exits : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
+  Cpp_ir.Decl.map_bodies (fun (signature : _ Cpp_ir.Decl.signature) body ->
+      (* How often each name is declared in the whole body, a parameter
+         once: an [else] branch's names may join the enclosing block only
+         where every declaration of them is in the branch. *)
+      let count stmts =
+        let counts = Hashtbl.create 16 in
+        V.iter_declarations (fun x -> Hashtbl.replace counts x (1 + Option.default 0 (Hashtbl.find_opt counts x))) stmts;
+        fun x -> Option.default 0 (Hashtbl.find_opt counts x)
+      in
+      let everywhere =
+        let in_body = count body in
+        fun x -> in_body x + if List.exists (fun (p, _) -> Names.Id.equal p x) signature.params then 1 else 0
+      in
+      (* The statements of an [else] branch may follow its [if] in the
+         enclosing block where they declare nothing there; or where the [if]
+         ends the block, so that no statement after it sees what they
+         declare, and nothing else declares their names, so that none is
+         declared twice in the block nor shadows a name the block refers
+         to. *)
+      let movable ~last else_ =
+        match List.concat_map V.declared_here else_ with
+        | [] -> true
+        | names ->
+          last
+          &&
+          let here = count else_ in
+          List.for_all (fun x -> everywhere x = here x) names
+      in
+      let rec stmts (ss : stmt list) : stmt list =
+        match ss with
+        | [] -> []
+        | s :: rest -> (
+          match (stmt s : stmt) with
+          | If ({else_ = _ :: _ as else_; _} as i) when exits i.then_ && movable ~last:(rest = []) else_ ->
+            (If {i with else_ = []} : stmt) :: (else_ @ stmts rest)
+          | s -> s :: stmts rest )
+      and stmt s = Cpp_ir.Map.stmt (rw ()) s
+      and expr e = Cpp_ir.Map.expr (rw ()) e
+      and rw () = Cpp_ir.Map.make ~stmts ~expr ~stmt ~type_:Fun.id () in
+      stmts body )

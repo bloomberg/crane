@@ -275,13 +275,10 @@ let assigned : type p. p Stmt.t list -> Id.Set.t =
   List.iter stmt stmts;
   !acc
 
-(** The variables [stmts] declare at any depth, each once, in the order they
-    are first declared: the names a body would carry into any scope it is
-    spliced into. *)
-let declared : type p. p Stmt.t list -> Id.t list =
- fun stmts ->
-  let acc = ref [] in
-  let note x = if not (mem x !acc) then acc := x :: !acc in
+(** [f x] for each variable [stmts] declare at any depth, a lambda's
+    parameters included, as often as they declare it, in order. *)
+let iter_declarations : type p. (Id.t -> unit) -> p Stmt.t list -> unit =
+ fun note stmts ->
   let rec visitor = {Children.expr = (fun e -> expr e); stmt = (fun s -> stmt s); type_ = (fun _ -> ())}
   and stmt (s : p Stmt.t) =
     ( match s with
@@ -309,7 +306,15 @@ let declared : type p. p Stmt.t list -> Id.t list =
     (match e with Lambda l -> List.iter (fun (_, x) -> Option.iter note x) l.params | _ -> ());
     Children.expr visitor e
   in
-  List.iter stmt stmts;
+  List.iter stmt stmts
+
+(** The variables [stmts] declare at any depth, each once, in the order they
+    are first declared: the names a body would carry into any scope it is
+    spliced into. *)
+let declared : type p. p Stmt.t list -> Id.t list =
+ fun stmts ->
+  let acc = ref [] in
+  iter_declarations (fun x -> if not (mem x !acc) then acc := x :: !acc) stmts;
   List.rev !acc
 
 (** Whether evaluating [e] has no effect: a variable, a literal, a

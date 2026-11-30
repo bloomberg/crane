@@ -112,10 +112,28 @@ val bound_by_value : string -> string
     move. *)
 val declared_by_value : string -> int -> int -> bool
 
+(** A variable a branch of a {!conditional_chain} declares before its
+    statements, [T %b{i}a{j} = init;]: binder [j], its type (literal text,
+    [%b{i}t{j}], [%ty] or a type argument; never a reference nor [auto]), and its
+    initialiser (literal text and [%scrut]). *)
+type chain_binding = {
+  binder : int;
+  type_ : custom_case list;
+  init : custom_case list;
+}
+
+(** A branch of a {!conditional_chain}: the variables it declares, then its
+    statements, [%br{branch}]. *)
+type chain_branch = {
+  branch : int;
+  bindings : chain_binding list;
+}
+
 (** [Some (tests, final)] when the match template [s] is a chain of
-    conditionals on its scrutinee, binding nothing:
-    [if (T0) { %br{i0} } else if (T1) { %br{i1} } ... else { %br{k} }],
+    conditionals on its scrutinee:
+    [if (T0) { B0 } else if (T1) { B1 } ... else { Bk }],
     each test [T] the tokens of its literal text and [%scrut], paired with
     the branch it runs; [final] the branch of the closing [else], if there
-    is one. *)
-val conditional_chain : string -> ((custom_case list * int) list * int option) option
+    is one.  A branch [B] is [%br{i}], or declarations of its binders by
+    value before it ({!chain_binding}). *)
+val conditional_chain : string -> ((custom_case list * chain_branch) list * chain_branch option) option

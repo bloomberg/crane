@@ -193,6 +193,10 @@ val drop_trailing_returns : settled -> settled
     ({!Branch_tails.hoist_common_suffixes}). *)
 val hoist_common_suffixes : settled -> settled
 
+(** [flatten_exits decl]: an [else] branch after a [then] branch that never
+    falls through follows the [if] ({!Branch_tails.flatten_exits}). *)
+val flatten_exits : settled -> settled
+
 (** [lower_qualifiers decl] spells each type qualifying a member in value
     position as what the printer writes there: a named global becomes the
     value it names.  After {!instantiate_foreign}, which turns a mapped
