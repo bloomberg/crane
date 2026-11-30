@@ -260,3 +260,14 @@
   (alias runtest)
   (deps st_local_fix_return.t.exe)
   (action (run ./st_local_fix_return.t.exe))))
+
+(subdir st_nested_fix_mismatch
+ (rule
+  (targets st_nested_fix_mismatch.t.exe)
+  (deps StNestedFixMismatch.vo st_nested_fix_mismatch.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} st_nested_fix_mismatch.t.exe st_nested_fix_mismatch.t.cpp st_nested_fix_mismatch.cpp)))
+ (rule
+  (alias runtest)
+  (deps st_nested_fix_mismatch.t.exe)
+  (action (run ./st_nested_fix_mismatch.t.exe))))
