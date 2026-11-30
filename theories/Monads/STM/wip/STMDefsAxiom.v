@@ -12,6 +12,12 @@ From Corelib Require Import PrimString.
 From Stdlib Require Import NArith Program.Equality.
 From Crane Require Extraction.
 From Crane Require Import Monads.ITree.
+From Crane Require Import Mapping.Descriptor Mapping.Cpp.
+From Corelib Require PrimString.
+Import PrimString.PStringNotations.
+From Stdlib Require List.
+Import List.ListNotations Crane.Cpp.
+Local Open Scope pstring_scope.
 
 From ITree Require Import Basics.Basics.
 
@@ -60,8 +66,10 @@ Inductive tvarE : Type -> Type :=
 Inductive stmControlE : Type -> Type :=
 | Retry : stmControlE void.
 
-Crane Extract Inductive stmControlE => ""
-  [ "stm::retry()" ].
+(** [Retry] is [stm::retry], which throws to the enclosing [atomically]. *)
+#[export] Instance stmControlE_mapping (T : Type) : TypeMapping (stmControlE T) :=
+  event_family []
+    [event (Ref (@Retry)) "stm::retry()"].
 
 Definition stmE : Type -> Type := stmControlE +' tvarE.
 Crane Extract Skip stmE.
@@ -85,13 +93,15 @@ Variant runStmE : Type -> Type :=
 Definition atomically {E} `{runStmE -< E} {A} (t : itree stmE A) : itree E A :=
   trigger (Atomically t).
 
-Crane Extract Inductive runStmE => ""
-  [ "stm::atomically([&] { return %a0; })" ].
+(** [Atomically] is [stm::atomically] over a nullary lambda. *)
+#[export] Instance runStmE_mapping (T : Type) : TypeMapping (runStmE T) :=
+  event_family []
+    [event (Ref (@Atomically)) "stm::atomically([&] { return %a0; })"].
 
 
 
 (*
-Definition orElse {A} {K} {V : K -> Type} `{EqDec K eq} (t1 t2 : itree (stmControlE +' tvarE V) A) : itree (stmE V) A :=
+Definition or_else {A} {K} {V : K -> Type} `{EqDec K eq} (t1 t2 : itree (stmControlE +' tvarE V) A) : itree (stmE V) A :=
   (cofix _orElse (m : halist (pkey K nat) (pkey_type V)) t :=
     match observe t with
     | RetF a =>
@@ -105,22 +115,31 @@ Definition orElse {A} {K} {V : K -> Type} `{EqDec K eq} (t1 t2 : itree (stmContr
 
 
 
-Definition newTVar {A} (a : A) : itree stmE (TVar A) := trigger (inr1 (NewTVar a)).
-Definition readTVar {A} (v : TVar A) : itree stmE A := trigger (inr1 (ReadTVar v)).
-Definition writeTVar {A} (v : TVar A) (a : A) : itree stmE unit := trigger (inr1 (WriteTVar v a)).
+Definition new_tvar {A} (a : A) : itree stmE (TVar A) := trigger (inr1 (NewTVar a)).
+Definition read_tvar {A} (v : TVar A) : itree stmE A := trigger (inr1 (ReadTVar v)).
+Definition write_tvar {A} (v : TVar A) (a : A) : itree stmE unit := trigger (inr1 (WriteTVar v a)).
 
 Definition check (b : bool) : itree stmE unit :=
   if b then Ret tt else retry.
 
-Definition modifyTVar {A} (a : TVar A) (f : A -> A) : itree stmE unit :=
-  val <- readTVar a ;;
-  writeTVar a (f val) ;;
+Definition modify_tvar {A} (a : TVar A) (f : A -> A) : itree stmE unit :=
+  val <- read_tvar a ;;
+  write_tvar a (f val) ;;
   Ret tt.
 
-Crane Extract Inlined Constant atomically => "stm::atomically([&] { return %a0; })".
-(*Crane Extract Inlined Constant orElse => "stm::orElse<%t0>(%a0, %a1)".*)
-Crane Extract Inlined Constant retry => "stm::retry<%t2>()".
-Crane Extract Inlined Constant newTVar => "stm::newTVar(%a1)".
+(** [atomically] is [stm::atomically] over a nullary lambda. *)
+#[export] Instance atomically_mapping : OperationMapping (Ref (@atomically)) :=
+  effect_cpp [] ["t"]
+    (Expr "stm::atomically([&] { return %arg(t); })").
+(* or_else: stm::or_else<A>(t1, t2), once or_else is defined. *)
+(** [retry] is [stm::retry] at the expected result type. *)
+#[export] Instance retry_mapping : OperationMapping (Ref (@retry)) :=
+  effect_cpp [] []
+    (Structured (Call "stm::retry" [TypeParameter "A"] [])).
+(** [new_tvar] is [stm::new_tvar] of the value, taking ownership of it. *)
+#[export] Instance new_tvar_mapping : OperationMapping (Ref (@new_tvar)) :=
+  effect_args [] (uses Take ["a"])
+    (Structured (Call "stm::new_tvar" [] [Arg "a"])).
 
 
 
