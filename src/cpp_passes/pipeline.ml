@@ -131,11 +131,11 @@ let common_suffixes = Base.Pipeline_trace.pass "common_suffixes" Erasure.hoist_c
     [else]. *)
 let flat_exits = Base.Pipeline_trace.pass "flat_exits" Erasure.flatten_exits
 
-(** A numeral whose type a declaration, a return type, an assignment, an
-    index or the other operand states is spelled bare
-    ({!Contextual_literals}): after {!foreign}, which lowers the operators of
-    a structured mapping. *)
-let contextual_literals = Base.Pipeline_trace.pass "contextual_literals" Erasure.spell_contextual_literals
+(** What a declaration, a return type, an assignment, an index or an
+    operand states is not spelled again: a numeral is spelled bare, a
+    saturating operator's type is deduced ({!Contextual_spelling}).  After
+    {!foreign}, which lowers the operators of a structured mapping. *)
+let contextual_spelling = Base.Pipeline_trace.pass "contextual_spelling" Erasure.spell_contextually
 
 let qualifiers = Base.Pipeline_trace.pass "qualifiers" Erasure.lower_qualifiers
 (* The slots of the pointers of a declaration of the unit [u]. *)
@@ -259,7 +259,7 @@ let settled_passes u : Erasure.settled Base.Pipeline_trace.pass list =
     initialiser holding a lambda that captures is invoked in place.  [u] is
     the unit the declaration is of. *)
 let instantiation_passes u =
-  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; depth; trailing_returns; common_suffixes; flat_exits; contextual_literals; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers]
+  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; depth; trailing_returns; common_suffixes; flat_exits; contextual_spelling; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers]
 
 let pass_names =
   Base.Pipeline_trace.names (lowered_passes ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached)

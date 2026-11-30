@@ -651,7 +651,7 @@ and Numeral : sig
         (** the spelling where the type the numeral is converted to is
             stated and is its own, where its mapping offers one for this
             value: an [int] literal's digits.  Chosen, or not, once
-            ({!Cpp_passes.Contextual_literals}), after which it is [None]. *)
+            ({!Cpp_passes.Contextual_spelling}), after which it is [None]. *)
   }
 end =
   Numeral

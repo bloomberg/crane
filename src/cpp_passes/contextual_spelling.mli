@@ -1,7 +1,10 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** Numerals spelled bare where the type they are converted to is stated.
+(** What a context states needs no spelling of its own.
+
+    {b Numerals} are spelled bare where the type they are converted to is
+    stated.
 
     A numeral of a type whose mapping writes it with
     [ContextualIntegerToken] -- [nat]'s [UINT64_C(5)] -- and whose value is
@@ -28,6 +31,12 @@
     argument, an [auto] variable, a deduced return, a conditional whose other
     arm is a literal too or has another type.  A numeral whose value is not
     an [int] -- [INT64_MIN], one above [INT32_MAX] -- has no bare spelling.
+
+    {b A saturating operator's type}, [std::sub_sat<uint64_t>(a, b)], which
+    a structured mapping writes where its operands' one type is known
+    ({!Structured_operation}), goes where both operands evidently have it --
+    a local declared at it, a numeral of it, an operator on such -- and
+    deduction gives it: [std::sub_sat(hi, lo)].
 
     A pass of {!Pipeline}, after the mappings are instantiated
     ({!Erasure.instantiate_foreign}), so that it sees the operators a

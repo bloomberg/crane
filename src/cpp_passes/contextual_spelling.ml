@@ -1,8 +1,8 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** Numerals spelled bare where the type they are converted to is stated.
-    See [contextual_literals.mli]. *)
+(** What a context states needs no spelling of its own.  See
+    [contextual_spelling.mli]. *)
 
 open Names
 module It = Cpp_ir.Integer_type
@@ -47,6 +47,13 @@ type scope = {
 let declare scope x ty = {scope with locals = Id.Map.add x ty scope.locals}
 let hide scope x = {scope with locals = Id.Map.remove x scope.locals}
 
+(* Whether [f] is the C++ function of a saturating operator. *)
+let saturating f = List.exists (fun o -> String.equal f (Base.Mapping_term.saturating_callee o)) [Add_sat; Sub_sat; Mul_sat]
+
+(* Whether a numeral of [r] is of type [ty]. *)
+let literal_type r ty =
+  Base.Mapping_plan.is_type_head r && same (Base.Mapping_plan.cpp_type (Base.Mapping_plan.find r) []) ty
+
 (* The type the value of [e] has, where it is known and [e] is not a literal
    with a bare spelling: a local's declared type, an arithmetic operator's on
    operands of that type (one of them may be such a literal), a shift's left
@@ -65,7 +72,18 @@ let rec value_type scope (e : expr) : ty option =
   | Binary ((Shift_left | Shift_right), a, _) -> value_type scope a
   | Integer_conversion (_, ty, _) -> Some ty
   | Call ({yields = Typed ty; _}, _, _) -> Some ty
+  | Named_call (f, [ty], [_; _]) when saturating f -> Some ty
+  | Named_call (f, [], [a; b]) when saturating f -> (
+    match (value_type scope a, value_type scope b) with Some t, Some t' when same t t' -> Some t | _ -> None )
   | _ -> None
+
+(* Whether an operand evidently has the type [ty]: a value of it, or a
+   literal of it however it is spelled. *)
+and evidently scope ty (e : expr) =
+  match (value_type scope e, contextual e) with
+  | Some t, _ -> same t ty
+  | None, Some (t, _) -> same t ty
+  | None, None -> ( match e with Numeral (r, _) | Mapped_operation (_, Numeral (r, _)) -> literal_type r ty | _ -> false )
 
 (* [v] converted to a variable or a return of type [ty]. *)
 let converted_to ty v = bare_at ty v
@@ -99,6 +117,8 @@ let rec expr scope (e : expr) : expr =
   | Conditional (c, a, b) ->
     let a, b = operands scope a b in
     Conditional (sub c, a, b)
+  | Named_call (f, [ty], [a; b]) when saturating f ->
+    Named_call (f, (if evidently scope ty a && evidently scope ty b then [] else [ty]), [sub a; sub b])
   | _ -> Cpp_ir.Map.expr (rw scope) e
 
 (* [a] and [b] rewritten, one of them spelled bare where it is a literal of

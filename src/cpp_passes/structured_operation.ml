@@ -60,7 +60,14 @@ let lower r ~(instantiate : expr -> expr) ~(types : ty list) ~(yields : ty optio
     | String_lit s -> Literal (Characters (Option.get (Pstring.of_string s)))
     | Unop (o, a) -> Unary ((match o with Neg -> Negate | Not -> Not | Bit_not -> Bit_not), go a)
     | Binop (o, a, b) -> Binary (o, go a, go b)
-    | Saturating (o, a, b) -> Named_call (T.saturating_callee o, [], [go a; go b])
+    (* At the operands' one type, where it is known: [std::sub_sat]
+       deduces it from both operands, which a value of another integer type
+       a mapping supplies for an argument -- a [std::size_t] length --
+       would contradict.  Where both operands are evidently of it the
+       argument goes ({!Contextual_spelling}). *)
+    | Saturating (o, a, b) as e ->
+      let at = match T.type_of ~arg_type e with Some t -> [(External (Cpp_ir.Integer_type.spelling t, []) : ty)] | None -> [] in
+      Named_call (T.saturating_callee o, at, [go a; go b])
     | Cond (c, a, b) -> Conditional (go c, go a, go b)
     | Convert (k, t, a) -> Integer_conversion (k, cpp_type t, go a)
     | Call (f, ts, args) -> Named_call (f, List.map cpp_type ts, List.map go args)
