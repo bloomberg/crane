@@ -8,9 +8,10 @@
     every operation taking a view of it ([read_array], [array_length],
     [array_to_list]) is given the shared pointer itself: the pass that
     converts a function body's arguments to the views their callees take
-    only rewrote an initialiser's string literals.  clang: "type
+    only rewrote an initialiser's string literals (clang: "type
     'std::shared_ptr<std::vector<uint64_t>>' does not provide a subscript
-    operator", "no member named 'size'". *)
+    operator").  The bodies of the lambdas an initialiser holds now take
+    views as a function's body does. *)
 
 From Stdlib Require Import Arith.PeanoNat List.
 From ITree Require Import Events.Exception ITree.

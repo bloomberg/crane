@@ -722,7 +722,13 @@ let transform_decl u (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
     (* An initialiser converts implicitly where its callee takes a view;
        only a string literal, which would become a canonical string first,
        is made the view of itself. *)
-    | Variable v -> Variable {v with init = literal_views u v.init}
+    | Variable v -> (
+      let init = literal_views u v.init in
+      (* The bodies of the lambdas it holds (one invoked in place, as a
+         statement block's) take views as a function's body does. *)
+      match transform_body u [] [] [Return (Some init)] with
+      | [Return (Some init)] -> Variable {v with init}
+      | _ -> Variable {v with init} )
     | d -> Cpp_ir.Decl.map_bodies (fun s body -> transform_body u s.params s.modes body) d
   in
   decl d

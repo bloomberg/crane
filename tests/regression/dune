@@ -17047,6 +17047,17 @@
   (deps global_array_conversions.t.exe)
   (action (run ./global_array_conversions.t.exe))))
 
+(subdir st_constant_array_view
+ (rule
+  (targets st_constant_array_view.t.exe)
+  (deps STConstantArrayView.vo st_constant_array_view.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} st_constant_array_view.t.exe st_constant_array_view.t.cpp st_constant_array_view.cpp)))
+ (rule
+  (alias runtest)
+  (deps st_constant_array_view.t.exe)
+  (action (run ./st_constant_array_view.t.exe))))
+
 (subdir st_array_locals
  (rule
   (targets st_array_locals.t.exe)
