@@ -612,6 +612,28 @@
   (deps pure_op_hidden_effect.t.exe)
   (action (run ./pure_op_hidden_effect.t.exe))))
 
+(subdir method_effect_dropped
+ (rule
+  (targets method_effect_dropped.t.exe)
+  (deps MethodEffectDropped.vo method_effect_dropped.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} method_effect_dropped.t.exe method_effect_dropped.t.cpp method_effect_dropped.cpp)))
+ (rule
+  (alias runtest)
+  (deps method_effect_dropped.t.exe)
+  (action (run ./method_effect_dropped.t.exe))))
+
+(subdir monadic_arg_effect
+ (rule
+  (targets monadic_arg_effect.t.exe)
+  (deps MonadicArgEffect.vo monadic_arg_effect.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} monadic_arg_effect.t.exe monadic_arg_effect.t.cpp monadic_arg_effect.cpp)))
+ (rule
+  (alias runtest)
+  (deps monadic_arg_effect.t.exe)
+  (action (run ./monadic_arg_effect.t.exe))))
+
 (subdir singleton_class_poly_method
  (rule
   (targets singleton_class_poly_method.t.exe)

@@ -12,8 +12,13 @@ type phase = Cpp_ir.Lowered.phase
 module Map = Cpp_ir.Map
 open Local_facts
 
+(* Whether [e] is a call, which a statement may evaluate for its effect
+   alone. *)
+let a_call (e : expr) = match e with Call _ | Method_call _ | Erased_call _ | Tolerant_call _ -> true | _ -> false
+
 (* Dead stores dropped: see [dead_stores.mli]. *)
 let decl (d : decl) : decl =
+  let fx = Effects.of_decl d in
   let by_value (t : ty) = match t with Reference _ -> false | _ -> true in
   let body params (ss : stmt list) =
     (* Each name declared, with whether it is declared once, by value. *)
@@ -41,7 +46,7 @@ let decl (d : decl) : decl =
         let saved = !self in
         (* Only a store dropped whole reads nothing: one whose value is kept
            as a statement still reads what it reads. *)
-        if effect_free e then self := Some x;
+        if Effects.effect_free fx e then self := Some x;
         fe e;
         self := saved
       | None, Bind_variable (x, (Declare (t, _) | Declare_deduced (Typed t, _)), init) ->
@@ -57,7 +62,7 @@ let decl (d : decl) : decl =
     (* An unread variable some store or initialiser of which computes what
        cannot be dropped or kept as a statement stays. *)
     let kept = Hashtbl.create 4 in
-    let removable (e : expr) = effect_free e || match e with Call _ -> true | _ -> false in
+    let removable (e : expr) = Effects.effect_free fx e || a_call e in
     let rec note (s : stmt) =
       ( match (store s, s) with
       | Some (x, e), _ when unread x && not (removable e) -> Hashtbl.replace kept x ()
@@ -72,7 +77,7 @@ let decl (d : decl) : decl =
        said, which keeps every statement as it is. *)
     let blocked = ref false in
     let rec removed (e : expr) : stmt list option =
-      if effect_free e then Some [] else match e with Call _ -> Some [Expression (Map.expr (rw ()) e)] | _ -> None
+      if Effects.effect_free fx e then Some [] else if a_call e then Some [Expression (Map.expr (rw ()) e)] else None
     and rs (s : stmt) : stmt list =
       match (store s, s) with
       | Some (x, e), _ when dead x -> (

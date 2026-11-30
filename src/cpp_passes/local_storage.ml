@@ -147,21 +147,17 @@ let blind_write_position r =
       | _ -> None )
     | _ -> None
 
-(** Whether evaluating [e] has no effect but its value
-    ({!Operation_effects.may_have_effect}). *)
-let effect_free e = not (Operation_effects.may_have_effect e)
-
 (* Whether [s] is a call of an operation that only writes, through the
    argument {!blind_write_position} names, a view of [x], its other
-   arguments {!effect_free}. *)
-let blind_write_to x (s : stmt) =
+   arguments {!Effects.effect_free}. *)
+let blind_write_to fx x (s : stmt) =
   match s with
   | Expression (Call (_, Entity (r, _, Some {inline = Some _; _}), args)) -> (
     match blind_write_position r with
     | Some pos -> (
       match List.nth_opt args pos with
       | Some (Foreign (Call, {values = [Local y]; _})) when Id.equal x y ->
-        List.for_all effect_free (List.filteri (fun i _ -> i <> pos) args)
+        List.for_all (Effects.effect_free fx) (List.filteri (fun i _ -> i <> pos) args)
       | _ -> false )
     | None -> false )
   | _ -> false
@@ -170,9 +166,9 @@ let blind_write_to x (s : stmt) =
     a local identity that nothing else in [ss] uses: such a local is only
     ever set, so it and every store into it are dead.  [None] where
     something else uses [x]. *)
-let without_blind_writes x (ss : stmt list) =
+let without_blind_writes fx x (ss : stmt list) =
   let rec drop (s : stmt) : stmt list =
-    if blind_write_to x s then []
+    if blind_write_to fx x s then []
     else
       match s with
       | Block b -> [Block (List.concat_map drop b)]
@@ -188,25 +184,29 @@ let without_blind_writes x (ss : stmt list) =
   let ss' = List.concat_map drop ss in
   if Cpp_ir.Variables.mem x (Cpp_ir.Variables.free_in_body ss') then None else Some ss'
 
-let rec stmts (ss : stmt list) : stmt list =
+(* [ss] with each local identity only viewed held in a local, in a body of
+   the declaration [fx] was made of. *)
+let rec stmts fx (ss : stmt list) : stmt list =
   match ss with
   | [] -> []
   | (Bind_variable (x, Declare (t, b), init) as s) :: rest -> (
-    let rest = stmts rest in
+    let rest = stmts fx rest in
     match (local_form t, initial_argument init) with
     | Some (g, stored, view), Some arg when only_viewed g x rest -> (
       if traced then Printf.eprintf "local storage: %s\n%!" (Id.to_string x);
-      match without_blind_writes x rest with
-      | Some rest when effect_free arg -> rest
+      match without_blind_writes fx x rest with
+      | Some rest when Effects.effect_free fx arg -> rest
       | Some rest -> Expression arg :: rest
       | None -> Bind_variable (x, Declare (stored, b), arg) :: respell g x view rest )
-    | _ -> fs s :: rest )
+    | _ -> fs fx s :: rest )
   | s :: rest ->
-    let s = fs s in
-    s :: stmts rest
+    let s = fs fx s in
+    s :: stmts fx rest
 
-and fs (s : stmt) : stmt = Cpp_ir.Map.stmt (rw ()) s
-and fe (e : expr) : expr = Cpp_ir.Map.expr (rw ()) e
-and rw () = Cpp_ir.Map.make ~stmts ~expr:fe ~stmt:fs ~type_:Fun.id ()
+and fs fx (s : stmt) : stmt = Cpp_ir.Map.stmt (rw fx) s
+and fe fx (e : expr) : expr = Cpp_ir.Map.expr (rw fx) e
+and rw fx = Cpp_ir.Map.make ~stmts:(stmts fx) ~expr:(fe fx) ~stmt:(fs fx) ~type_:Fun.id ()
 
-let transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t = Cpp_ir.Decl.map_bodies (fun _ body -> stmts body)
+let transform_decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
+  let fx = Effects.of_decl d in
+  Cpp_ir.Decl.map_bodies (fun _ body -> stmts fx body) d

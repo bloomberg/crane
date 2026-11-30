@@ -41,15 +41,15 @@ let tail_branch (m : _ Cpp_ir.Stmt.Custom_match.t) =
    {} else { ... }] reads worse than one -- except an [if]'s [else] branch,
    which is then not written.  An [if] left with neither branch is its
    condition, evaluated where it may have an effect. *)
-let rec drop_tail (ss : stmt list) : stmt list =
-  let keep_nonempty b = match drop_tail b with [] -> [(Return None : stmt)] | b' -> b' in
+let rec drop_tail fx (ss : stmt list) : stmt list =
+  let keep_nonempty b = match drop_tail fx b with [] -> [(Return None : stmt)] | b' -> b' in
   match List.rev ss with
   | Return None :: rest -> List.rev rest
   | If i :: rest -> (
-    let else_ = drop_tail i.else_ in
-    let then_ = if else_ = [] then drop_tail i.then_ else keep_nonempty i.then_ in
+    let else_ = drop_tail fx i.else_ in
+    let then_ = if else_ = [] then drop_tail fx i.then_ else keep_nonempty i.then_ in
     match (then_, else_) with
-    | [], [] when Local_facts.effect_free i.condition -> List.rev rest
+    | [], [] when Effects.effect_free fx i.condition -> List.rev rest
     | [], [] -> List.rev ((Expression i.condition : stmt) :: rest)
     | _ -> List.rev ((If {i with then_; else_} : stmt) :: rest) )
   | Match (scrut, branches, default) :: rest ->
@@ -61,10 +61,10 @@ let rec drop_tail (ss : stmt list) : stmt list =
       let branches = List.mapi (fun i (b : _ Cpp_ir.Stmt.Custom_match.branch) -> if i = k then {b with body = keep_nonempty b.body} else b) m.branches in
       List.rev ((Custom_match {m with branches} : stmt) :: rest)
     | None -> ss )
-  | Block b :: rest -> List.rev ((Block (drop_tail b) : stmt) :: rest)
+  | Block b :: rest -> List.rev ((Block (drop_tail fx b) : stmt) :: rest)
   | _ -> ss
 
-let drop_trailing_returns = on_bodies drop_tail
+let drop_trailing_returns d = on_bodies (drop_tail (Effects.of_decl d)) d
 
 (** {2 Common suffixes} *)
 

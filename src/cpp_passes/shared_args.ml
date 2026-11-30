@@ -50,8 +50,6 @@ let operation : expr -> operation option = function
         pure = op.Base.Mapping_operation.purity = Base.Mapping_operation.Pure }
   | _ -> None
 
-let may_have_effect = Operation_effects.may_have_effect
-
 (* An operation mapping's arguments, evaluated once each, in source order,
    before its text: unless at most one of them computes
    anything and the text splices that one once, or the operation is pure
@@ -63,12 +61,12 @@ let may_have_effect = Operation_effects.may_have_effect
    temporary, so that a [Take] still receives an rvalue -- unless the text
    writes or replaces it in place ([in_place]), which takes the temporary as
    the lvalue it is. *)
-let prepare_operation_args fresh bind discard {splices; in_place; pure} (args : expr list) : expr list =
+let prepare_operation_args fx fresh bind discard {splices; in_place; pure} (args : expr list) : expr list =
   let computing = List.filter (fun (_, a) -> not (free_to_repeat a)) (List.mapi (fun i a -> (i, a)) args) in
   match computing with
   | [] -> args
   | [(i, _)] when splices i = 1 -> args
-  | _ when pure && List.for_all (fun (_, a) -> not (may_have_effect a)) computing ->
+  | _ when pure && List.for_all (fun (_, a) -> not (Effects.may_have_effect fx a)) computing ->
     (* A pure operation none of whose computing arguments has an effect:
        their order is not observable, so only an argument the text splices
        more than once is bound ahead (once), and one it does not splice is
@@ -81,7 +79,7 @@ let prepare_operation_args fresh bind discard {splices; in_place; pure} (args : 
           match splices i with
           | 1 -> a
           | 0 ->
-            if may_have_effect a then discard a;
+            if Effects.may_have_effect fx a then discard a;
             a
           | _ ->
             let x = fresh () in
@@ -95,7 +93,7 @@ let prepare_operation_args fresh bind discard {splices; in_place; pure} (args : 
         else
           match splices i with
           | 0 ->
-            if may_have_effect a then discard a;
+            if Effects.may_have_effect fx a then discard a;
             a
           | n ->
             let x = fresh () in
@@ -107,14 +105,14 @@ let prepare_operation_args fresh bind discard {splices; in_place; pure} (args : 
 (* [e] with each argument it must evaluate once named, at every position [e]
    evaluates unconditionally; [bind x a] binds [x] to [a] ahead of [e], in
    evaluation order. *)
-let rec name_args fresh bind discard (e : expr) : expr =
+let rec name_args fx fresh bind discard (e : expr) : expr =
   if not (evaluates_operands e) then e
   else
-    let e = Cpp_ir.Map.expr (Cpp_ir.Map.make ~expr:(name_args fresh bind discard) ~stmt:Fun.id ~type_:Fun.id ()) e in
+    let e = Cpp_ir.Map.expr (Cpp_ir.Map.make ~expr:(name_args fx fresh bind discard) ~stmt:Fun.id ~type_:Fun.id ()) e in
     match e with
     | Call (sg, f, args) -> (
       match (operation f, repeating_template f) with
-      | Some op, _ -> Call (sg, f, prepare_operation_args fresh bind discard op args)
+      | Some op, _ -> Call (sg, f, prepare_operation_args fx fresh bind discard op args)
       | None, Some t ->
         let named =
           List.mapi
@@ -132,14 +130,14 @@ let rec name_args fresh bind discard (e : expr) : expr =
 
 (* The statements a rewrite of [s] puts ahead of it, and [s] rewritten: only
    where [s] evaluates its expression once, as its first act. *)
-let in_stmt fresh (s : stmt) : stmt list =
+let in_stmt fx fresh (s : stmt) : stmt list =
   let bound = ref [] in
   let bind ~by_value x a =
     let ty : Cpp_ir.Lowered.Type.t = if by_value then Auto else Reference (Forwarding, Auto) in
     bound := (Cpp_ir.Typed.bind (x) (ty) (a) : stmt) :: !bound
   in
   let discard a = bound := (Expression a : stmt) :: !bound in
-  let e' e = name_args fresh bind discard e in
+  let e' e = name_args fx fresh bind discard e in
   let s : stmt =
     match s with
     | Return (Some e) -> Return (Some (e' e))
@@ -153,6 +151,7 @@ let in_stmt fresh (s : stmt) : stmt list =
 (* Fresh names avoid every name declared or read in a block seen so far,
    each block noted before its statements are rewritten. *)
 let transform_decl d =
+  let fx = Effects.of_decl d in
   let used = ref Id.Set.empty in
   let note_ids stmts =
     used := Id.Set.union !used (Id.Set.of_list (Cpp_ir.Variables.declared stmts @ Cpp_ir.Variables.free_in_body stmts))
@@ -165,7 +164,7 @@ let transform_decl d =
   in
   let rec block stmts =
     note_ids stmts;
-    List.concat_map (fun s -> in_stmt fresh (stmt s)) stmts
+    List.concat_map (fun s -> in_stmt fx fresh (stmt s)) stmts
   and stmt s = Cpp_ir.Map.stmt (children ()) s
   and expr e = Cpp_ir.Map.expr (children ()) e
   and children () = Cpp_ir.Map.make ~stmts:block ~expr ~stmt ~type_:Fun.id () in

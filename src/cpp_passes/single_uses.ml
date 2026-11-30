@@ -18,6 +18,7 @@ open Local_facts
 
 (* Single uses inlined: see [single_uses.mli]. *)
 let decl (d : decl) : decl =
+  let fx = Effects.of_decl d in
   let body params (ss : stmt list) =
     let decls = Hashtbl.create 16 in
     let declare x (t : ty) = Hashtbl.replace decls x (match Hashtbl.find_opt decls x with Some _ -> None | None -> Some t) in
@@ -110,7 +111,7 @@ let decl (d : decl) : decl =
         then None
         else
           Option.map rebuild
-            (rewrite_read x e ~beside:effect_free ~at:(fun (e : expr) ->
+            (rewrite_read x e ~beside:(Effects.effect_free fx) ~at:(fun (e : expr) ->
                  match e with Move (Local y) when Id.equal x y -> Some init | _ -> None ))
     in
     let rec stmts (ss : stmt list) : stmt list = after_each (Uses.suffixes ss)

@@ -7,8 +7,9 @@
     ({!Erasure.drop_local_derefs}) -- and so does its declaration, where it is a
     local; a parameter stays, unnamed by the printer as one nothing reads.
     What an assignment or an initialiser computes is still evaluated where
-    it may have an effect: a call stays as a statement.  Anything else that
-    is not plainly free of effects keeps the variable.
+    it may have an effect ({!Effects.may_have_effect}): a call, of a
+    function, method or function value, stays as a statement.  Anything
+    else that may have an effect keeps the variable.
 
     Scalar replacement leaves such variables: a reference written and never
     read is a local only ever set, and a loop helper's parameter read only

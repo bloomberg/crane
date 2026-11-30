@@ -3,8 +3,9 @@
 
 (** What the passes that drop, propagate and inline locals ({!Dead_stores},
     {!Copies}, {!Single_uses}, {!Temporaries}) share: what a statement binds
-    and assigns, whether an expression may have an effect, and the one
-    rewrite putting a value back where a variable holding it is read. *)
+    and assigns, and the one rewrite putting a value back where a variable
+    holding it is read.  Whether an expression may have an effect is
+    {!Effects}'s. *)
 
 open Names
 
@@ -21,11 +22,6 @@ val store : Cpp_ir.Lowered.Stmt.t -> (Id.t * Cpp_ir.Lowered.Expr.t) option
 (** The variables a statement list assigns, at any depth:
     {!Cpp_ir.Variables.assigned}, and the mapping stores {!store} reads. *)
 val assigned_in : Cpp_ir.Lowered.Stmt.t list -> Id.Set.t
-
-(** Whether evaluating [e] has no effect: it calls no function but a
-    constructor (or its factory), a pure mapped operation or a mapping's
-    text whose type is no monadic action, and runs no lambda. *)
-val effect_free : Cpp_ir.Lowered.Expr.t -> bool
 
 (** [rewrite_read ~beside ~at x e] is [e] with its one read of [x]
     rewritten by [at], where that read is evaluated whenever [e] is -- not

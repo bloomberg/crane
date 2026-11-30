@@ -2,8 +2,7 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
 (** What the passes that drop, propagate and inline locals ask of a
-    statement: what it binds and assigns, and whether an expression may have
-    an effect.  See [local_facts.mli]. *)
+    statement: what it binds and assigns.  See [local_facts.mli]. *)
 
 open Names
 open Cpp_ir.Grammar
@@ -55,38 +54,6 @@ let assigned_in (ss : stmt list) =
   in
   List.iter fs ss;
   !acc
-
-(* Whether a call of [r] has no effect: a constructor, a pure mapped
-   operation, a mapping's text whose type is no monadic action. *)
-let pure_global r =
-  match r with
-  | GlobRef.ConstructRef _ -> true
-  | _ when Base.Table.is_mapped_operation r -> (Base.Mapping_operation.find r).purity = Base.Mapping_operation.Pure
-  | _ when Base.Table.is_custom r -> (
-    match Base.Table.find_type r with
-    | ty -> not (Base.Type_util.is_monadic_core_type (Base.Type_util.core_codomain ty))
-    | exception Not_found -> Base.Table.is_inline_custom r )
-  | _ -> false
-
-(* Whether evaluating [e] has no effect: it calls no function but a
-   constructor (or its factory) or a {!pure_global}, and runs no lambda. *)
-let rec effect_free (e : expr) =
-  let here =
-    match e with
-    | Call ({constructs = Some _; _}, _, _) -> true
-    | Call (_, Entity (r, _, _), _) -> pure_global r
-    | Foreign (Call, f) -> pure_global f.custom
-    (* A pure operation's body calls only what the mapping names. *)
-    | Mapped_operation (r, _) when pure_global r -> true
-    | Mapped_operation _ -> false
-    | Call _ | Lambda _ | Foreign _ -> false
-    | _ -> true
-  in
-  here
-  &&
-  let ok = ref true in
-  Cpp_ir.Subterms.expr ~expr:(fun e -> if not (effect_free e) then ok := false) ~stmts:(fun _ -> ok := false) e;
-  !ok
 
 (* [e] with its one read of [x] rewritten: see [local_facts.mli]. *)
 let rec rewrite_read ~beside ~at x (e : expr) : expr option =
