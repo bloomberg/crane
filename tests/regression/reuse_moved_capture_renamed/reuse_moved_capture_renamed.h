@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// A closure taking by move a pattern variable that translation renames.
+///
+/// Under Crane Reuse the list `adders` walks is owned, so the closure each
+/// cell holds takes the tree it closes over by move.  Translation names the
+/// tree by the field binding the match makes, and renamed the variable
+/// inside the closure but not the capture moving it: the closure moved a
+/// name that was not in scope.
 
 #include <cstdint>
 #include <memory>

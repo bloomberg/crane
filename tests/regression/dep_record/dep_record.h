@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -160,6 +162,7 @@ struct DepRecord {
 
   static_assert(Monoid<nat_mul_monoid>);
 
+  /// @tparam _tcI0 instance of class Monoid
   template <Monoid _tcI0>
   static typename _tcI0::m_carrier
   mfold(const List<typename _tcI0::m_carrier> &l) {

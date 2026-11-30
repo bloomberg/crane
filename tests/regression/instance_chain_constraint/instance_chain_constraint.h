@@ -1,4 +1,26 @@
 #pragma once
+/// @file
+/// Crane bug: an instance over a chain of class instances
+/// (`overlaps_ptoi {P : Provenance} {A : @Pointer P} {Pi : @PI P A}`)
+/// is constrained with the class's *type field* unresolved, so the
+/// constraint fails at any concrete instance.
+///
+/// Observed (post-unapplied_subevent_handler install):
+/// template \<Provenance _tcI0, Pointer _tcI1, typename _tcI2\>
+/// requires PI\<_tcI2, ptr\>          // `ptr` = file-scope std::any fallback
+/// struct overlaps_ptoi { ... };
+/// The constraint should read `PI<_tcI2, typename _tcI1::ptr>`.
+/// Diagnostic at the use:
+/// error: constraints not satisfied for class template 'overlaps_ptoi'
+/// `with _tcI0 = provNat, _tcI1 = ptrNat, _tcI2 = piNat`
+/// (Vellvm: "because 'I::ptr_to_int(std::declval\<ptr\>())' would be
+/// invalid: no viable conversion from 'std::any' to 'typename
+/// PointerV\<IPZ\>::ptr'")
+///
+/// Reduced from Vellvm, <tt>Semantics/Interfaces/Pointer\.v:84</tt>
+/// (`Instance overlaps_ptoi {P : Provenance} {A : @Pointer P} {PI : @PI P A} :
+/// @Overlaps P A`), used by `Memory1::memcpy`'s `no_overlap`
+/// (`requires Pointer<_tcI1, prov> && PI<_tcI2, ptr, prov>`).
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +33,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -88,6 +114,7 @@ public:
     }
   }
 
+  /// Truncated subtraction: `n-m` is `0` if `n<=m`
   Nat sub(const Nat &m) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.

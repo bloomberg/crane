@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// A constructor's factory method takes its name by lowercasing the
+/// constructor, without asking the naming oracle for a fresh one.  Two
+/// independent sources of collision follow, and both are expected to be
+/// resolved by renaming the factory, not by emitting a clash:
+///
+/// - `lst` is methodified, so the definition `nil` lands inside the same
+/// struct as the factory for `Nil`.  Both take no argument, so they differ
+/// only in return type, which C++ refuses to overload.
+///
+/// - `Cons` and `CONS` differ only in case, so they lowercase to one factory
+/// name and the second declaration redeclares the first.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -20,7 +32,6 @@ struct FactoryNameCollision {
 
   struct lst {
     // TYPES
-    /// Methodified onto lst: its C++ name must stay clear of Nil's factory.
     struct Nil {};
 
     struct Cons {
@@ -42,7 +53,6 @@ struct FactoryNameCollision {
 
     explicit lst(Cons _v) : v_(std::move(_v)) {}
 
-    /// Methodified onto lst: its C++ name must stay clear of Nil's factory.
     static lst nil() { return lst(Nil{}); }
 
     static lst cons(uint64_t a0, crane::shared_child_slot<lst> a1) {
@@ -78,6 +88,8 @@ struct FactoryNameCollision {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
+    /// Methodified onto FactoryNameCollision::lst: its C++ name must stay clear
+    /// of `Nil`'s factory.
     uint64_t nil0() const {
       if (std::holds_alternative<typename lst::Nil>(this->v())) {
         return 0;

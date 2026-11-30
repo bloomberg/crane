@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// A method of a module's eponymous type, used as a function value by a
+/// definition of that same module.  The value is a function of the receiver,
+/// so it is written as a forwarding lambda; `this->size()` would apply the
+/// method instead of naming it, inside a static member function that has no
+/// `this`.  The second inductive keeps the module from being promoted to the
+/// type itself, so `sizes` is defined out of line in the implementation.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +21,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -97,6 +108,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,13 +1,5 @@
 #include "constraint_substitution_obj.h"
 
-/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: generated program, shrunk by ephyra and delta-reduced
-/// (unrelated-looking declarations kept are needed for the trigger).
-///
-/// A mutual fixpoint returning sum (st nat) (option tree) (with st A := nat ->
-/// A * nat) through a local fixpoint over list (st pt): instantiating a
-/// requires clause in theories/cpp/obj.h fails, "substitution into constraint
-/// expression resulted in a non-constant expression".
 uint64_t
 ConstraintSubstitutionObj::tree_obs(const ConstraintSubstitutionObj::tree &t) {
   if (std::holds_alternative<typename ConstraintSubstitutionObj::tree::Leaf>(

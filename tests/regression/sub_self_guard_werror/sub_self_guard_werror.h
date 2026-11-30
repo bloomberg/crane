@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,10 +12,15 @@
 
 template <typename A> struct List;
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `N` for qualification purpose.
 struct N {};
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `Pos` for qualification purpose.
 struct Pos {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -100,13 +106,14 @@ public:
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// Subtraction of a variable from itself: the mapping guard compares the
-/// variable with itself (a >= a ? a - a : 0u for N.sub a a, (a - a) > a
-/// for nat), which -Wtautological-compare rejects under -Werror (the
+/// variable with itself (<tt>a \>= a \? a - a : 0u</tt> for <tt>N\.sub a
+/// a</tt>, `(a - a) > a`
+/// for `nat`), which -Wtautological-compare rejects under -Werror (the
 /// comparison forms in self_comparison_werror are fixed).  Values are right.
 struct SubSelfGuardWerror {
   static unsigned int f(unsigned int a);
   static uint64_t g(uint64_t a);
-  /// Pos.sub stops at one, so p - p is one.
+  /// <tt>Pos\.sub</tt> stops at one, so `p - p` is one.
   static unsigned int h(unsigned int p);
   /// The subtraction inside a local fixpoint, of its accumulator.
   static unsigned int k(const List<uint64_t> &l, unsigned int acc);

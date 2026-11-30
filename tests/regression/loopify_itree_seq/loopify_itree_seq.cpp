@@ -1,8 +1,5 @@
 #include "loopify_itree_seq.h"
 
-/// Tail-recursive countdown using erased ITree. In sequential mode, itree is
-/// erased so this becomes a plain tail-recursive C++ function. Loopify should
-/// convert it to a while loop.
 uint64_t LoopifyItreeSeq::count_down(uint64_t n) {
   uint64_t _lc1_acc = 0;
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -18,7 +15,6 @@ uint64_t LoopifyItreeSeq::count_down(uint64_t n) {
   }
 }
 
-/// Sum 1..n via tail recursion with accumulator.
 uint64_t LoopifyItreeSeq::sum_to(uint64_t n) {
   uint64_t _lc1_acc = 0;
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -34,7 +30,6 @@ uint64_t LoopifyItreeSeq::sum_to(uint64_t n) {
   }
 }
 
-/// Non-tail recursive: build a list counting down from n.
 List<uint64_t> LoopifyItreeSeq::countdown_list(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of countdown_list: _call
   // frames are pending calls, _after frames resume a caller.

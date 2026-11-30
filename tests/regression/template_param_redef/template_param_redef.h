@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <type_traits>
 #include <variant>

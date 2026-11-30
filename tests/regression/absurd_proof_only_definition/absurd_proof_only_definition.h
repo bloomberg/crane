@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Crane bug: a definition whose only arguments are proofs and whose body is
+/// absurd is declared as a function and used as a value. <tt>absurd_nat (H : 0
+/// = 1) : nat := False_rect _ \.\.\.</tt> is declared `static uint64_t
+/// absurd_nat();` -- a body that throws keeps a nullary function -- but
+/// its use, with the proof argument erased, names it as a constant:
+/// "incompatible operand types ('uint64_t (*)()' and 'unsigned long
+/// long')", and for a `list` result, "base of member reference is a
+/// function".  A proof-only definition with an ordinary body becomes a
+/// constant and works.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,8 +22,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

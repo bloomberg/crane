@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -153,12 +155,13 @@ struct ClosuresInData {
               List<crane::fn<uint64_t(uint64_t)>>::cons(
                   [](uint64_t x) { return x * x; },
                   List<crane::fn<uint64_t(uint64_t)>>::nil())));
-  /// apply_all fns x applies every function in fns to x,
+  /// `apply_all fns x` applies every function in @p fns to @p x,
   /// returning the list of results.
   static List<uint64_t>
   apply_all(const List<crane::fn<uint64_t(uint64_t)>> &fns, uint64_t x);
 
-  /// A pair of invertible transformations: forward and backward.
+  /// A pair of invertible transformations: ClosuresInData::forward and
+  /// ClosuresInData::backward.
   struct transform {
     crane::fn<uint64_t(uint64_t)> forward;
     crane::fn<uint64_t(uint64_t)> backward;
@@ -170,7 +173,7 @@ struct ClosuresInData {
       [](uint64_t x) { return x / 2; }};
   static uint64_t apply_forward(const transform &t, uint64_t x);
   static uint64_t apply_backward(const transform &t, uint64_t x);
-  /// compose_all fns x folds fns left, threading x through each
+  /// `compose_all fns x` folds @p fns left, threading @p x through each
   /// function in sequence.
   static uint64_t compose_all(const List<crane::fn<uint64_t(uint64_t)>> &fns,
                               uint64_t x);
@@ -183,8 +186,8 @@ struct ClosuresInData {
               List<crane::fn<uint64_t(uint64_t)>>::cons(
                   [](uint64_t x) { return x + 10; },
                   List<crane::fn<uint64_t(uint64_t)>>::nil())));
-  /// maybe_apply mf x applies function mf to x if present,
-  /// otherwise returns x unchanged.
+  /// `maybe_apply mf x` applies function @p mf to @p x if present,
+  /// otherwise returns @p x unchanged.
   static uint64_t
   maybe_apply(const std::optional<crane::fn<uint64_t(uint64_t)>> &mf,
               uint64_t x);

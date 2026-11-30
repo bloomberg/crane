@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -144,7 +145,7 @@ struct LoopifyLists {
     return list_rect<T1, T2>(std::move(f), f0, l);
   }
 
-  /// stutter l duplicates each element: 1,2 -> 1,1,2,2.
+  /// `stutter l` duplicates each element: `1,2` -\> `1,1,2,2`.
   template <typename T1> static list<T1> stutter(const list<T1> &l) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -176,7 +177,7 @@ struct LoopifyLists {
     return std::move(*_root);
   }
 
-  /// snoc l x appends x at the end (reverse cons).
+  /// `snoc l x` appends x at the end (reverse cons).
   template <typename T1> static list<T1> snoc(const list<T1> &l, const T1 &x) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -203,7 +204,7 @@ struct LoopifyLists {
     return std::move(*_root);
   }
 
-  /// intersperse sep l inserts separator between elements.
+  /// `intersperse sep l` inserts separator between elements.
   template <typename T1>
   static list<T1> intersperse(const T1 &sep, const list<T1> &l) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -245,7 +246,7 @@ struct LoopifyLists {
     return std::move(*_root);
   }
 
-  /// replicate n x creates n copies of x.
+  /// `replicate n x` creates n copies of x.
   template <typename T1> static list<T1> replicate(uint64_t n, const T1 &x) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -270,7 +271,7 @@ struct LoopifyLists {
     return std::move(*_root);
   }
 
-  /// replicate_list n l repeats list l n times.
+  /// `replicate_list n l` repeats list l n times.
   template <typename T1>
   static list<T1> replicate_list(uint64_t n, const list<T1> &l) {
     // Explicit stack replaces the non-tail recursion of replicate_list: _call
@@ -381,7 +382,9 @@ struct LoopifyLists {
     return _result;
   }
 
-  /// init_list n f generates f 0, f 1, ..., f (n-1).
+  /// `init_list n f` generates <tt>f 0, f 1, \.\.\., f (n-1)</tt>.
+  ///
+  /// @tparam F1 callable for parameter @p f
   template <typename T1, typename F1>
     requires std::is_invocable_r_v<T1, F1 &, uint64_t>
   static list<T1> init_list(uint64_t n, F1 &&f) {
@@ -425,10 +428,11 @@ struct LoopifyLists {
     return _lc1_result;
   }
 
-  /// range start count generates start, start+1, ..., start+count-1.
+  /// `range start count` generates <tt>start, start+1, \.\.\.,
+  /// start+count-1</tt>.
   static list<uint64_t> range(uint64_t start, uint64_t count0);
 
-  /// tails l returns all suffixes.
+  /// `tails l` returns all suffixes.
   template <typename T1> static list<list<T1>> tails(const list<T1> &l) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -458,7 +462,7 @@ struct LoopifyLists {
     return std::move(*_root);
   }
 
-  /// inits l returns all prefixes (complex recursion pattern).
+  /// `inits l` returns all prefixes (complex recursion pattern).
   template <typename T1> static list<list<T1>> inits(const list<T1> &l) {
     // Explicit stack replaces the non-tail recursion of inits: _call frames are
     // pending calls, _after frames resume a caller.
@@ -540,7 +544,9 @@ struct LoopifyLists {
     return _result;
   }
 
-  /// scanl f acc l returns intermediate fold results.
+  /// `scanl f acc l` returns intermediate fold results.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename F0>
     requires std::is_invocable_r_v<T2, F0 &, T2 &, const T1 &>
   static list<T2> scanl(F0 &&f, const T2 &acc, const list<T1> &l) {
@@ -572,7 +578,7 @@ struct LoopifyLists {
     return std::move(*_root);
   }
 
-  /// group_by eq l groups consecutive equal elements.
+  /// `group_by eq l` groups consecutive equal elements.
   template <typename T1, typename F0>
   static list<list<T1>> group_by_aux(F0 &&eq, const T1 &prev,
                                      const list<T1> &acc, const list<T1> &l) {
@@ -623,7 +629,7 @@ struct LoopifyLists {
     }
   }
 
-  /// chunks_of n l splits into chunks of size n.
+  /// `chunks_of n l` splits into chunks of size n.
   template <typename T1>
   static list<list<T1>> chunks_of_aux(uint64_t n, const list<T1> &l,
                                       uint64_t fuel) {
@@ -776,18 +782,18 @@ struct LoopifyLists {
     return chunks_of_aux<T1>(n, l, (length(l) + 1));
   }
 
-  /// step_sum l sums with conditional contributions: even values as-is, odd
+  /// `step_sum l` sums with conditional contributions: even values as-is, odd
   /// doubled.
   static uint64_t step_sum(const list<uint64_t> &l);
-  /// sum_abs l sums absolute values (using monus for nat).
+  /// `sum_abs l` sums absolute values (using monus for nat).
   static uint64_t sum_abs(const list<uint64_t> &l, uint64_t base);
-  /// four_elem l multi-case pattern matching on list structure.
+  /// `four_elem l` multi-case pattern matching on list structure.
   static uint64_t four_elem(const list<uint64_t> &l);
-  /// between lo hi l filters elements in range lo, hi.
+  /// `between lo hi l` filters elements in range `lo, hi`.
   static list<uint64_t> between(uint64_t lo, uint64_t hi,
                                 const list<uint64_t> &l);
 
-  /// count_matching p l counts elements satisfying predicate.
+  /// `count_matching p l` counts elements satisfying predicate.
   template <typename F0>
   static uint64_t count_matching(F0 &&p, const list<uint64_t> &l) {
     // Explicit stack replaces the non-tail recursion of count_matching: _call
@@ -826,16 +832,18 @@ struct LoopifyLists {
     return _result;
   }
 
-  /// categorize k l categorizes elements: 1 for <k, 2 for =k, 3 for >k.
+  /// `categorize k l` categorizes elements: 1 for \<k, 2 for =k, 3 for \>k.
   static uint64_t categorize(uint64_t k, const list<uint64_t> &l);
-  /// max_prefix_sum l maximum prefix sum (Kadane-like).
+  /// `max_prefix_sum l` maximum prefix sum (Kadane-like).
   static uint64_t max_prefix_sum(const list<uint64_t> &l);
-  /// pairwise_sum l sums consecutive pairs: 1,2,3,4 -> 3,7.
+  /// `pairwise_sum l` sums consecutive pairs: `1,2,3,4` -\> `3,7`.
   static list<uint64_t> pairwise_sum(const list<uint64_t> &l);
-  /// weighted_sum i l weighted sum with increasing weights.
+  /// `weighted_sum i l` weighted sum with increasing weights.
   static uint64_t weighted_sum(uint64_t i, const list<uint64_t> &l);
 
-  /// zip_with f l1 l2 zips two lists with a function.
+  /// `zip_with f l1 l2` zips two lists with a function.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename T3, typename F0>
     requires std::is_invocable_r_v<T3, F0 &, const T1 &, const T2 &>
   static list<T3> zip_with(F0 &&f, const list<T1> &l1, const list<T2> &l2) {
@@ -875,7 +883,7 @@ struct LoopifyLists {
     return std::move(*_root);
   }
 
-  /// zip_longest l1 l2 def zips with default for mismatched lengths.
+  /// `zip_longest l1 l2 def` zips with default for mismatched lengths.
   template <typename T1>
   static list<std::pair<T1, T1>>
   zip_longest_aux(uint64_t fuel, const list<T1> &l1, const list<T1> &l2,
@@ -995,7 +1003,7 @@ struct LoopifyLists {
     return zip_longest_aux<T1>((len + 1), l1, l2, default0);
   }
 
-  /// sliding_pairs l returns consecutive pairs: 1,2,3 -> (1,2),(2,3).
+  /// `sliding_pairs l` returns consecutive pairs: `1,2,3` -\> `(1,2),(2,3)`.
   template <typename T1>
   static list<std::pair<T1, T1>> sliding_pairs(const list<T1> &l) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -1037,7 +1045,7 @@ struct LoopifyLists {
     return std::move(*_root);
   }
 
-  /// partition3 p q l partitions into 3 groups based on 2 predicates.
+  /// `partition3 p q l` partitions into 3 groups based on 2 predicates.
   template <typename F0, typename F1>
   static std::pair<std::pair<list<uint64_t>, list<uint64_t>>, list<uint64_t>>
   partition3(F0 &&p, F1 &&q, const list<uint64_t> &l) {
@@ -1095,7 +1103,7 @@ struct LoopifyLists {
     return _result;
   }
 
-  /// transpose m transposes a matrix (list of lists).
+  /// `transpose m` transposes a matrix (list of lists).
   template <typename T1>
   static list<list<T1>> transpose_fuel(uint64_t fuel, const list<list<T1>> &m) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -1245,7 +1253,7 @@ struct LoopifyLists {
     return transpose_fuel<T1>(UINT64_C(100), m);
   }
 
-  /// map_accum_l f acc l maps with accumulator from left.
+  /// `map_accum_l f acc l` maps with accumulator from left.
   template <typename T1, typename T2, typename T3, typename F0>
   static std::pair<T3, list<T2>> map_accum_l(F0 &&f, const T3 &acc,
                                              const list<T1> &l) {
@@ -1291,25 +1299,25 @@ struct LoopifyLists {
     return _result;
   }
 
-  /// prefix_sums acc l returns all prefix sums: 1,2,3 -> 0,1,3,6.
+  /// `prefix_sums acc l` returns all prefix sums: `1,2,3` -\> `0,1,3,6`.
   static list<uint64_t> prefix_sums(uint64_t acc, const list<uint64_t> &l);
-  /// uniq_sorted l removes consecutive duplicates from sorted list.
+  /// `uniq_sorted l` removes consecutive duplicates from sorted list.
   static list<uint64_t> uniq_sorted(const list<uint64_t> &l);
   /// Helper: take first n elements.
   static list<uint64_t> take_n(uint64_t n, const list<uint64_t> &l);
   /// Helper: list length.
   static uint64_t len_list(const list<uint64_t> &l);
-  /// windows n l returns all sliding windows of size n.
+  /// `windows n l` returns all sliding windows of size n.
   static list<list<uint64_t>> windows_aux(uint64_t fuel, uint64_t n,
                                           const list<uint64_t> &l);
   static list<list<uint64_t>> windows(uint64_t n, const list<uint64_t> &l);
-  /// is_prefix_of l1 l2 checks if l1 is a prefix of l2.
+  /// `is_prefix_of l1 l2` checks if l1 is a prefix of l2.
   static bool is_prefix_of(const list<uint64_t> &l1, const list<uint64_t> &l2);
-  /// lookup_all key l finds all values for key in association list.
+  /// `lookup_all key l` finds all values for key in association list.
   static list<uint64_t>
   lookup_all(uint64_t key, const list<std::pair<uint64_t, uint64_t>> &l);
 
-  /// delete_by eq x l deletes first element equal to x by custom equality.
+  /// `delete_by eq x l` deletes first element equal to x by custom equality.
   template <typename F0>
   static list<uint64_t> delete_by(F0 &&eq, uint64_t x,
                                   const list<uint64_t> &l) {
@@ -1348,7 +1356,7 @@ struct LoopifyLists {
     return std::move(*_root);
   }
 
-  /// find_indices p l returns list of indices where predicate holds.
+  /// `find_indices p l` returns list of indices where predicate holds.
   template <typename F0>
   static list<uint64_t> find_indices_aux(F0 &&p, const list<uint64_t> &l,
                                          uint64_t i) {
@@ -1391,14 +1399,14 @@ struct LoopifyLists {
     return find_indices_aux(p, l, UINT64_C(0));
   }
 
-  /// member x l checks if x is in the list.
+  /// `member x l` checks if x is in the list.
   static bool member(uint64_t x, const list<uint64_t> &l);
-  /// product l multiplies all elements in the list.
+  /// `product l` multiplies all elements in the list.
   static uint64_t product(const list<uint64_t> &l);
-  /// sum_list l sums all elements in the list.
+  /// `sum_list l` sums all elements in the list.
   static uint64_t sum_list(const list<uint64_t> &l);
 
-  /// flatten l flattens a list of lists.
+  /// `flatten l` flattens a list of lists.
   template <typename T1> static list<T1> flatten(const list<list<T1>> &l) {
     // Explicit stack replaces the non-tail recursion of flatten: _call frames
     // are pending calls, _after frames resume a caller.
@@ -1475,53 +1483,53 @@ struct LoopifyLists {
     return _result;
   }
 
-  /// flatten_nested l alternative flatten with different pattern: flattens one
-  /// level at a time.
-  /// Pattern: :: rest -> flatten rest, (x :: xs) :: rest -> x :: flatten (xs ::
-  /// rest).
+  /// `flatten_nested l` alternative flatten with different pattern: flattens
+  /// one level at a time.
+  /// Pattern: [] :: rest -\> flatten rest, (x :: xs) :: rest -\> x :: flatten
+  /// (xs :: rest).
   static list<uint64_t> flatten_nested_fuel(uint64_t fuel,
                                             const list<list<uint64_t>> &l);
   static uint64_t sum_list_lengths(const list<list<uint64_t>> &l);
   static list<uint64_t> flatten_nested(const list<list<uint64_t>> &l);
-  /// compress l removes consecutive duplicates: 1,1,2,2,2,3 -> 1,2,3.
+  /// `compress l` removes consecutive duplicates: `1,1,2,2,2,3` -\> `1,2,3`.
   static list<uint64_t> compress(const list<uint64_t> &l);
-  /// group_pairs l groups consecutive elements into pairs: 1,2,3,4 ->
-  /// (1,2),(3,4).
+  /// `group_pairs l` groups consecutive elements into pairs: `1,2,3,4` -\>
+  /// `(1,2),(3,4)`.
   static list<std::pair<uint64_t, uint64_t>>
   group_pairs(const list<uint64_t> &l);
-  /// swizzle l separates elements by position: 1,2,3,4 -> (1,3,2,4).
+  /// `swizzle l` separates elements by position: `1,2,3,4` -\> (`1,3`,`2,4`).
   static std::pair<list<uint64_t>, list<uint64_t>>
   swizzle(const list<uint64_t> &l);
-  /// index_of_aux x l i finds first index of x in l starting from i.
+  /// `index_of_aux x l i` finds first index of x in l starting from i.
   static uint64_t index_of_aux(uint64_t x, const list<uint64_t> &l, uint64_t i);
   static uint64_t index_of(uint64_t x, const list<uint64_t> &l);
-  /// interleave l1 l2 interleaves two lists: 1,2 3,4 -> 1,3,2,4.
+  /// `interleave l1 l2` interleaves two lists: `1,2` `3,4` -\> `1,3,2,4`.
   static list<uint64_t> interleave(const list<uint64_t> &l1,
                                    const list<uint64_t> &l2);
-  /// lookup key l finds value for key in association list.
+  /// `lookup key l` finds value for key in association list.
   static uint64_t lookup(uint64_t key,
                          const list<std::pair<uint64_t, uint64_t>> &l);
-  /// group l groups consecutive equal elements: 1,1,2,2,2,3 ->
-  /// [1,1],[2,2,2],[3].
+  /// `group l` groups consecutive equal elements: `1,1,2,2,2,3` -\>
+  /// `1,1],[2,2,2],[3`.
   static list<list<uint64_t>> group_fuel(uint64_t fuel,
                                          const list<uint64_t> &l);
   static list<list<uint64_t>> group(const list<uint64_t> &l);
   /// Internal helper: reverse a list.
   static list<uint64_t> rev_helper(list<uint64_t> acc, const list<uint64_t> &l);
-  /// reverse_insert x l inserts x and reverses at each step.
+  /// `reverse_insert x l` inserts x and reverses at each step.
   static list<uint64_t> reverse_insert(uint64_t x, const list<uint64_t> &l);
   /// Internal helper: append lists.
   static list<uint64_t> app_helper(const list<uint64_t> &l1, list<uint64_t> l2);
-  /// double_append l1 l2 appends with doubling: 1,2 3 -> 1,3,3,3,3.
+  /// `double_append l1 l2` appends with doubling: `1,2` `3` -\> `1,3,3,3,3`.
   static list<uint64_t> double_append(const list<uint64_t> &l1,
                                       list<uint64_t> l2);
-  /// remove_if_sum_even l removes element if sum with next is even.
+  /// `remove_if_sum_even l` removes element if sum with next is even.
   static list<uint64_t> remove_if_sum_even(const list<uint64_t> &l);
-  /// split_at n l splits list at index n into (prefix, suffix).
+  /// `split_at n l` splits list at index n into (prefix, suffix).
   static std::pair<list<uint64_t>, list<uint64_t>>
   split_at(uint64_t n, const list<uint64_t> &l);
 
-  /// span p l splits list at first element not satisfying p.
+  /// `span p l` splits list at first element not satisfying p.
   template <typename F0>
   static std::pair<list<uint64_t>, list<uint64_t>>
   span(F0 &&p, const list<uint64_t> &l) {
@@ -1569,42 +1577,43 @@ struct LoopifyLists {
     return _result;
   }
 
-  /// unzip l splits list of pairs into two lists.
+  /// `unzip l` splits list of pairs into two lists.
   static std::pair<list<uint64_t>, list<uint64_t>>
   unzip(const list<std::pair<uint64_t, uint64_t>> &l);
-  /// nth n l default returns nth element or default if out of bounds.
+  /// `nth n l default` returns nth element or default if out of bounds.
   static uint64_t nth(uint64_t n, const list<uint64_t> &l, uint64_t default0);
-  /// last l default returns last element or default if empty.
+  /// `last l default` returns last element or default if empty.
   static uint64_t last(const list<uint64_t> &l, uint64_t default0);
-  /// drop n l drops first n elements.
+  /// `drop n l` drops first n elements.
   static list<uint64_t> drop(uint64_t n, const list<uint64_t> &l);
-  /// init l returns all but last element.
+  /// `init l` returns all but last element.
   static list<uint64_t> init(const list<uint64_t> &l);
-  /// count x l counts occurrences of x in l.
+  /// `count x l` counts occurrences of x in l.
   static uint64_t count(uint64_t x, const list<uint64_t> &l);
-  /// maximum l finds maximum element (returns 0 for empty list).
+  /// `maximum l` finds maximum element (returns 0 for empty list).
   static uint64_t maximum(const list<uint64_t> &l);
-  /// minmax l finds both minimum and maximum in one pass.
+  /// `minmax l` finds both minimum and maximum in one pass.
   static std::pair<uint64_t, uint64_t> minmax(const list<uint64_t> &l);
   /// Helper for rotate_left.
   static list<uint64_t> rotate_left_fuel(uint64_t fuel, uint64_t n,
                                          const list<uint64_t> &l);
-  /// rotate_left n l rotates list left by n positions: rotate 2 1,2,3,4 ->
-  /// 3,4,1,2.
+  /// `rotate_left n l` rotates list left by n positions: rotate 2 `1,2,3,4` -\>
+  /// `3,4,1,2`.
   static list<uint64_t> rotate_left(uint64_t n, const list<uint64_t> &l);
-  /// intercalate sep lists joins lists with separator: intercalate 0
-  /// [1,2],[3,4] -> 1,2,0,3,4.
+  /// `intercalate sep lists` joins lists with separator: intercalate `0`
+  /// `1,2],[3,4` -\> `1,2,0,3,4`.
   static list<uint64_t> intercalate(const list<uint64_t> &sep,
                                     const list<list<uint64_t>> &lists);
-  /// majority l finds majority element using Boyer-Moore voting algorithm.
+  /// `majority l` finds majority element using Boyer-Moore voting algorithm.
   /// Returns (candidate, count).
   static std::pair<uint64_t, uint64_t> majority(const list<uint64_t> &l);
-  /// zip3 l1 l2 l3 zips three lists into triples.
+  /// `zip3 l1 l2 l3` zips three lists into triples.
   static list<std::pair<std::pair<uint64_t, uint64_t>, uint64_t>>
   zip3(const list<uint64_t> &l1, const list<uint64_t> &l2,
        const list<uint64_t> &l3);
-  /// sum_and_count l returns both sum and count in one pass.
+  /// `sum_and_count l` returns both sum and count in one pass.
   static std::pair<uint64_t, uint64_t> sum_and_count(const list<uint64_t> &l);
-  /// elem_at n l returns element at index n (like nth but with different name).
+  /// `elem_at n l` returns element at index n (like nth but with different
+  /// name).
   static std::optional<uint64_t> elem_at(uint64_t n, const list<uint64_t> &l);
 };

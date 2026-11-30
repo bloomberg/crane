@@ -1,10 +1,5 @@
 #include "list_erasure_ctor_typename.h"
 
-/// Using nth_error on a list (nat -> nat) instantiates the
-/// erasure-converting List constructor, whose body names the source
-/// instantiation's constructor structs.  Because list is not merged into
-/// its List wrapper struct, those names are dependent and must be spelled
-/// typename List::template list<_U>::Nil.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 ListErasureCtorTypename::pick(uint64_t n) {
   return List::template nth_error<crane::fn<uint64_t(uint64_t)>>(

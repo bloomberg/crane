@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Crane bug: a function argument whose type is quantified over a type and
+/// mentions a family of it, `f0 : forall A x (t : list A), P A t -> P A (x ::
+/// t)`, is adapted with the wrong signature, and the program throws
+/// `std::bad_any_cast`.  The argument is erased to
+/// <tt>crane_erase_fn\<crane::obj\>([](crane::obj, List\<crane::obj\>, uint64_t
+/// k) { \.\.\. })</tt>, which unboxes its list parameter as a
+/// `List<crane::obj>`;
+/// `grect2` calls it with a `List<uint64_t>`.  A rank-2 argument without
+/// the family works.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +21,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// An interaction-tree-shaped coinductive under SharedVariant: `tree` is a
+/// record around one `treeF` layer, a shared variant, so the layer is one
+/// word naming its own block.  A `crane::lazy` holds such a layer, once
+/// evaluated, in its own word rather than in a node (`Ret` and `Vis` build
+/// no node), while a suspended layer (`Tau` under a cofix) keeps its thunk
+/// node.  The driver checks the semantics of both kinds of cell: forcing
+/// once through aliases, a thunk that throws and is forced again, a thunk
+/// that forces itself, long delegated chains, copies and moves, a nullary
+/// alternative, and boxing into `crane::obj`.
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -142,9 +152,11 @@ struct LazyDirectLayer {
   static tree Vis(uint64_t e, const crane::fn<tree(uint64_t)> &k);
   static inline const tree Stop =
       crane::immortal(tree::go(treeF<tree>::stopf()));
+  /// @p n taus before a LazyDirectLayer::Ret: each tau is suspended.
   static tree taus(uint64_t n, uint64_t r);
+  /// Asks @p n events, adding up the answers.
   static tree ask(uint64_t n, uint64_t acc);
-  /// The tree t runs to, answering every event with e + 1, within fuel
+  /// The tree @p t runs to, answering every event with `e + 1`, within @p fuel
   /// steps.
   static std::optional<uint64_t> run(uint64_t fuel, const tree &t);
 };

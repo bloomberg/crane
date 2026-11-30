@@ -1,14 +1,5 @@
 #include "loopify_top_level_call_binding.h"
 
-/// A recursive call bound at the top of a function's body, the rest of
-/// the body after it.
-///
-/// csum's body matches nothing: it adds key c to a local fixpoint
-/// applied to kids c, which Normalize binds first.  The machine adopts
-/// the fixpoint, which calls back into csum, and reroutes the bound call
-/// to it.  The machine rewrote its body one top-level statement at a time,
-/// so the binding never resumed into the addition after it, and the
-/// rerouted call was left naming the entry, which is no function.
 uint64_t
 LoopifyTopLevelCallBinding::key(const LoopifyTopLevelCallBinding::cell &c) {
   const auto &[key1, _] =
@@ -95,7 +86,6 @@ LoopifyTopLevelCallBinding::csum(const LoopifyTopLevelCallBinding::cell &c) {
   return _result;
 }
 
-/// A chain n cells deep, each holding k.
 LoopifyTopLevelCallBinding::cell LoopifyTopLevelCallBinding::chain(uint64_t n,
                                                                    uint64_t k) {
   // Explicit stack replaces the non-tail recursion of chain: _call frames are

@@ -1,4 +1,34 @@
 #pragma once
+/// @file
+/// A match on a call's result spells the result at the wrong type
+/// variable.
+///
+/// `handle_bot` returns `nat + X`, where `X` is the event's index.  Called
+/// from `run_exc`'s `VisF` branch, `X` is `VisF`'s existential answer type,
+/// which C++ has erased -- the event is cast to <tt>Sum1\<\.\.\.,
+/// std::any\></tt> and
+/// `handle_bot<_tcI0>(e)` deduces `X` as `std::any`.  The match on the
+/// result, though, spells it `Sum<Nat, T1>`, with `T1` being `run_exc`'s own
+/// result type, and asks the variant for an alternative it does not have:
+///
+/// error: static assertion failed due to requirement
+/// 'value != __not_found': type not found in type list
+///
+/// Writing `X` out at the call would not help: the argument is the erased
+/// event, and would not convert.  The existential has to be spelled erased
+/// where the match reads it.
+///
+/// Where `T1` comes from: extraction writes the call's type argument for
+/// `X` as `Tvar 2` -- `db_from_rel_context` numbers every type-sorted
+/// binder in scope, and `VisF`'s existential is one, after `A` -- but by
+/// translation the call carries `Tvar 1`, `A`'s number, so the two were
+/// merged somewhere in between.  The match's scrutinee annotation is
+/// <tt>sum nat \?</tt>; its hole is filled from the call's instantiated
+/// codomain
+/// (`infer_ml_body_type`), and that is where `T1` enters.
+///
+/// Reported by the Vellvm-side session at install \#22, in `run_bot` /
+/// `handle_bot`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -29,6 +59,10 @@ concept Params = requires {
   -> std::convertible_to<typename I::ptr>;
 });
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -85,6 +119,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -232,6 +267,7 @@ struct Denot {
   using CFGEtop = Sum1<OtherE, FailE<ptr>, x>;
   template <typename ptr, typename r> using CFGtop = std::shared_ptr<ITree<r>>;
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1>
   static Sum<Nat, T1> handle_bot(const CFGEtop<typename _tcI0::ptr, T1> &e) {
     if (std::holds_alternative<typename std::decay_t<decltype(e)>::Inl1>(e.v())) {
@@ -246,6 +282,7 @@ struct Denot {
     }
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1>
   static CFGtop<typename _tcI0::ptr, Sum<exc<typename _tcI0::ptr>, T1>>
   run_exc(const CFGtop<typename _tcI0::ptr, T1> &t) {

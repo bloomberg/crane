@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -87,11 +88,13 @@ struct ClosurePairThis {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// BUG HYPOTHESIS: get_fn_pair returns two closures in a pair.
-    /// When methodified, both closures capture the raw this pointer.
-    /// The pair is custom-extracted as std::make_pair, so the closures
-    /// are evaluated and stored while this is still valid.
-    /// But after get_fn_pair returns, the temporary tree may be
+    /// BUG HYPOTHESIS: ClosurePairThis::get_fn_pair returns two closures in a
+    /// pair.
+    /// When methodified, both closures capture the raw `this` pointer.
+    /// The pair is custom-extracted as `std::make_pair`, so the closures
+    /// are evaluated and stored while `this` is still valid.
+    /// But after ClosurePairThis::get_fn_pair returns, the temporary tree may
+    /// be
     /// destroyed — calling either closure is then use-after-free.
     std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>>
     get_fn_pair(uint64_t flag) const {

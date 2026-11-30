@@ -41,9 +41,6 @@ uint64_t MemSafetyProbe10::sum_fns(
   return _result;
 }
 
-/// TEST 2: Build closures during list traversal,
-/// where each closure captures the HEAD of the list
-/// and the closure from the previous step.
 uint64_t
 MemSafetyProbe10::chain_adders(const MemSafetyProbe10::mylist<uint64_t> &l,
                                const crane::fn<uint64_t(uint64_t)> &acc,
@@ -67,8 +64,6 @@ MemSafetyProbe10::chain_adders(const MemSafetyProbe10::mylist<uint64_t> &l,
   }
 }
 
-/// TEST 3: Recursive function returning a list of closures.
-/// Each closure captures the tree node's value and subtrees.
 MemSafetyProbe10::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe10::collect_adders(const MemSafetyProbe10::tree &t) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -133,8 +128,6 @@ MemSafetyProbe10::collect_adders(const MemSafetyProbe10::tree &t) {
   return std::move(*_root);
 }
 
-/// TEST 4: Closure returned from nested match.
-/// Tests return_captures_by_value through Sif branches.
 uint64_t MemSafetyProbe10::choose_fn(std::optional<bool> o, uint64_t v,
                                      uint64_t n) {
   if (o.has_value()) {
@@ -148,8 +141,6 @@ uint64_t MemSafetyProbe10::choose_fn(std::optional<bool> o, uint64_t v,
   }
 }
 
-/// TEST 6: Function returning closure in pair.
-/// Tests pair construction with closure.
 std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t>
 MemSafetyProbe10::pair_with_fn(uint64_t n) {
   return std::make_pair(
@@ -157,8 +148,6 @@ MemSafetyProbe10::pair_with_fn(uint64_t n) {
       n * 2);
 }
 
-/// TEST 7: Mutually recursive functions using a fixpoint
-/// where one captures the other's result as a closure.
 MemSafetyProbe10::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe10::build_tree_fns(const MemSafetyProbe10::tree &t,
                                  uint64_t depth) {

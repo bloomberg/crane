@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// Crane bug (Ephyra round 33, FZ_RANK2, pre-existing, not minimised):
+/// Expected: compiles. Actual: clang: no matching member function for call to a
+/// method taking a rank-2 argument (ob_two).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -19,8 +23,10 @@ template <typename A> struct List;
 struct Positive;
 struct Z;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -192,6 +198,7 @@ public:
     return std::move(*_root);
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -220,6 +227,11 @@ public:
   }
 };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -294,6 +306,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Z is a datatype representing the integers in a binary way.
+/// An integer is either zero or a strictly positive number
+/// (coded as a positive) or a strictly negative number
+/// (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation;
+/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -360,6 +378,7 @@ struct Pos {
 };
 
 struct BinInt {
+  /// From `Z` to `nat` by rounding negative numbers to 0
   static uint64_t to_nat(const Z &z);
   static Z abs(const Z &z);
 };
@@ -1111,6 +1130,7 @@ struct Rank2NoMatchingMemberCall {
     }
   };
 
+  /// @tparam _tcI0 instance of class Mon
   template <typename _tcI0, typename T1>
     requires Mon<_tcI0, T1>
   static T1 mconcat(const List<T1> &l) {

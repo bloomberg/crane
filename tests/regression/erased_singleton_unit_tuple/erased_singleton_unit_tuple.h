@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,10 +12,53 @@
 
 template <typename A> struct List;
 enum class Sym;
+/// Runtime bad_any_cast repro (now fixed). Mirrors Crane's codegen for
+/// theories/Parser/Defs.v's `rev_tuple_cons_case`:
+/// exact (concat_tuple (rev xs') `x` (f xs' vs) (v, tt)).
+/// The singleton tuple `(v, tt) : symbols_semty [x]` -- where `symbols_semty
+/// gamma := tuple (map symbol_semty gamma)` erases to std::any and `v` is
+/// destructured from an erased tuple (so it is std::any) -- was emitted by
+/// Crane
+/// as
+/// std::make_pair(v, std::monostate{})
+/// i.e. a `std::pair<std::any, std::monostate>`: the `tt : unit` component was
+/// left as a raw `std::monostate{}` instead of being erased to
+/// `std::any(std::monostate{})`. So the value's dynamic type was
+/// `pair<any, monostate>`. But every consumer of an erased `symbols_semty`
+/// destructures with <tt>std::any_cast\<std::pair\<std::any,
+/// std::any\>\>(\.\.\.)</tt>, which
+/// requires the boxed type to be EXACTLY `pair<any,any>` -\> std::bad_any_cast
+/// at
+/// runtime.
+///
+/// Root cause: the producer-side "box each component when the pair flows into a
+/// value-dependent erased slot" logic (`flows_into_erased_slot` in
+/// gen_expr_custom_cons) keys on <tt>resolves_to_any_type
+/// tctx\.current_cpp_return_type</tt>. head1's return type `syms_semty [A]` is
+/// a
+/// MULTI-LEVEL alias (`syms_semty -> tuple -> std::any`);
+/// `resolves_to_any_type`
+/// only followed one level (via `find_type_opt`, which has no entry for a
+/// type-level Definition), so it returned false and the `unit` component was
+/// left
+/// unboxed.  Fix (translation.ml): `resolves_to_any_type` now also follows the
+/// `using`-alias expansion recorded as a typedef
+/// (<tt>Table\.lookup_typedef_unchecked</tt>)
+/// for `ConstRef`s, so the `syms_semty -> tuple -> std::any` chain resolves and
+/// both components get boxed to `pair<any,any>`.
+///
+/// Repro: cons_sem builds erased tuples correctly (generic over head symbol
+/// and tail list -\> make_pair(any(v), rest), a proper pair\<any,any\>).
+/// head1 mirrors rev_tuple_cons_case's `(v, tt)`: a singleton erased tuple
+/// from an erased head.  firstOf is a generic consumer destructuring an erased
+/// tuple as pair\<any,any\>.  check feeds head1's output into firstOf.
+/// (cons_sem builds the input from a runtime `n` so we avoid an unrelated
+/// concrete-literal-to-erased coercion artifact at static-init time.)
 using tuple = crane::obj;
 using sym_semty = crane::obj;
 using syms_semty = tuple;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

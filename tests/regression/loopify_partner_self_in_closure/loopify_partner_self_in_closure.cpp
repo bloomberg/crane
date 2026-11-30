@@ -1,10 +1,5 @@
 #include "loopify_partner_self_in_closure.h"
 
-/// sum_e calls its partner sum_md as an operand, and sum_md calls
-/// sum_e back, so sum_e's machine would enter a copy of sum_md -- but
-/// sum_md also calls itself inside the closure it folds a list with, and
-/// the copy a machine enters is no value a closure could call.  Its body
-/// runs in place of the call instead.
 uint64_t
 LoopifyPartnerSelfInClosure::sum_e(const LoopifyPartnerSelfInClosure::e &x) {
   // Explicit stack replaces the non-tail recursion of sum_e: _call frames are
@@ -127,7 +122,6 @@ LoopifyPartnerSelfInClosure::sum_md(const LoopifyPartnerSelfInClosure::md &m) {
   return _result;
 }
 
-/// 1 + (2 + (1 + 3))
 bool LoopifyPartnerSelfInClosure::check() {
   return sum_e(e::meta(md::mnode(List<LoopifyPartnerSelfInClosure::md>::cons(
       md::mconst(e::leaf(UINT64_C(2))), List<LoopifyPartnerSelfInClosure::md>::cons(

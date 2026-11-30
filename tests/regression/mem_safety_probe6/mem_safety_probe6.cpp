@@ -1,6 +1,5 @@
 #include "mem_safety_probe6.h"
 
-/// TEST 5: Chain of closures each pre-computing from the tail.
 MemSafetyProbe6::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe6::build_chain(const MemSafetyProbe6::mylist<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -85,8 +84,6 @@ uint64_t MemSafetyProbe6::apply_chain(
   return _result;
 }
 
-/// TEST 6: Closure captures tail, then tail is used again
-/// after the closure is created — tests double use.
 uint64_t
 MemSafetyProbe6::capture_and_reuse(uint64_t,
                                    const MemSafetyProbe6::mylist<uint64_t> &l) {

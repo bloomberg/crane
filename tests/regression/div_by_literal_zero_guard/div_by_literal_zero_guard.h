@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +12,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,14 +97,15 @@ public:
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// Nat.div 0 0 in a polymorphic definition is not folded and prints
-/// (0 ? 0 / 0 : 0); the dead 0 / 0 is rejected by clang's
+/// <tt>Nat\.div 0 0</tt> in a polymorphic definition is not folded and prints
+/// <tt>(0 \? 0 / 0 : 0)</tt>; the dead `0 / 0` is rejected by clang's
 /// -Wdivision-by-zero under the suite's -Werror.  The value is right.
 struct DivByLiteralZeroGuard {
   template <typename T1> static uint64_t f(const T1 &) { return 5; }
 
   static inline const uint64_t t = f<bool>(true);
-  /// A literal Nat.modulo 12 0 in a branch of a mutual fixpoint, which is
+  /// A literal <tt>Nat\.modulo 12 0</tt> in a branch of a mutual fixpoint,
+  /// which is
   /// not polymorphic.
   static uint64_t ev(const List<uint64_t> &l);
   static uint64_t od(const List<uint64_t> &l);

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -121,10 +123,10 @@ public:
 /// Two branches producing function values of different C++ types, with no
 /// common type spelled for the result (the pair-of-lambdas form in
 /// branch_pairs_of_lambdas is fixed):
-/// - t: in a fold_left step, one branch returns a composed let-lambda,
+/// - `t`: in a `fold_left` step, one branch returns a composed let-lambda,
 /// the other a plain lambda: "return type '(lambda ...)' must match
 /// previous return type '(lambda ...)'".
-/// - u: a class method (sz) in one if branch and a lambda from a match
+/// - `u`: a class method (`sz`) in one `if` branch and a lambda from a match
 /// in the other, as a constructor argument: "incompatible operand types
 /// ('uint64_t (uint64_t)' and '(lambda ...)')".
 

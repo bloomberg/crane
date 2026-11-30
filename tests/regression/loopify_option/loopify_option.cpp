@@ -1,6 +1,5 @@
 #include "loopify_option.h"
 
-/// lookup_opt key l looks up key in an association list.
 std::optional<uint64_t> LoopifyOption::lookup_opt(
     uint64_t key, const LoopifyOption::list<std::pair<uint64_t, uint64_t>> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -137,8 +139,8 @@ struct ListDef {
   template <typename T1> static List<T1> repeat(const T1 &x, uint64_t n);
 };
 
-/// Same associated-type resolution as assoc_type_tvar_leak, reached
-/// through option rather than list.
+/// Same associated-type resolution as `assoc_type_tvar_leak`, reached
+/// through `option` rather than `list`.
 template <typename I>
 concept Opt = requires {
   typename I::O;
@@ -164,6 +166,7 @@ struct AssocTypeOptionLeak {
 
   static_assert(Opt<OL>);
 
+  /// @tparam _tcI0 instance of class Opt
   template <Opt _tcI0> constexpr static uint64_t go(uint64_t n) {
     auto _cs = _tcI0::some_(n);
     if (_cs.has_value()) {

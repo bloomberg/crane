@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// Crane bug: a local function of type `nat -> nat -> nat`, passed unapplied
+/// where a `nat -> (nat -> nat)` is expected, is not curried to the slot.
+/// A global, a class method and a `let`-bound <tt>fun a b =\> \.\.\.</tt> are
+/// curried
+/// there; two other local functions are passed flat:
+/// - a `let fix` whose body returns <tt>fun x =\> \.\.\.</tt>, emitted as a
+/// flat
+/// two-argument lambda, given to <tt>List\.map mk l</tt> at `list (nat ->
+/// nat)`;
+/// - a function parameter `f : nat -> nat -> nat` in <tt>List\.map f l</tt>.
+/// Both are "no matching member function for call to 'map'".
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,8 +26,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

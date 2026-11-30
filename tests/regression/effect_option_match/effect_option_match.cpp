@@ -1,6 +1,5 @@
 #include "effect_option_match.h"
 
-/// 1. get_env returns option, match immediately
 std::string EffectOptionMatch::show_or_default(const std::string &name,
                                                const std::string &default0) {
   std::optional<std::string> mv = [&]() -> std::optional<std::string> {
@@ -15,7 +14,6 @@ std::string EffectOptionMatch::show_or_default(const std::string &name,
   }
 }
 
-/// 2. get_env with effect in one branch
 std::string EffectOptionMatch::show_or_ask(const std::string &name) {
   std::optional<std::string> mv = [&]() -> std::optional<std::string> {
     auto *v = std::getenv(name.c_str());
@@ -34,7 +32,6 @@ std::string EffectOptionMatch::show_or_ask(const std::string &name) {
   }
 }
 
-/// 3. Multiple option matches in sequence
 std::string EffectOptionMatch::get_first_set(const List<std::string> &names) {
   if (std::holds_alternative<typename List<std::string>::Nil>(names.v())) {
     return "none";
@@ -71,7 +68,6 @@ std::string EffectOptionMatch::get_first_set(const List<std::string> &names) {
   }
 }
 
-/// 4. set then get, match on result
 bool EffectOptionMatch::set_and_verify(const std::string &name,
                                        const std::string &value) {
   setenv(name.c_str(), value.c_str(), 1);
@@ -87,7 +83,6 @@ bool EffectOptionMatch::set_and_verify(const std::string &name,
   }
 }
 
-/// 5. Recursive function with option matching
 std::optional<std::string>
 EffectOptionMatch::find_env_value(const List<std::string> &names) {
   if (std::holds_alternative<typename List<std::string>::Nil>(names.v())) {

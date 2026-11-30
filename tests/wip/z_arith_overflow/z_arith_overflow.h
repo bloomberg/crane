@@ -1,14 +1,17 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 
+/// Every definitions and early properties about binary integers
+/// are placed in a module `Z` for qualification purpose.
 struct Z {};
 
 struct ZArithOverflow {
-  /// Compute 3,100,000,000 via nat -> Z conversion.
-  /// 3,100,000,000 fits in unsigned int (< 2^32) and int64_t.
+  /// Compute 3,100,000,000 via nat -\> Z conversion.
+  /// 3,100,000,000 fits in unsigned int (\< 2^32) and int64_t.
   static inline const int64_t big_z = INT64_C(3100000000);
-  /// 3,100,000,000^2 = 9,610,000,000,000,000,000 > INT64_MAX.
+  /// 3,100,000,000^2 = 9,610,000,000,000,000,000 \> INT64_MAX.
   /// In Rocq: perfectly fine (Z is arbitrary precision).
   /// In C++: signed integer multiplication overflow — UB.
   static inline const int64_t overflow_mul = static_cast<int64_t>(

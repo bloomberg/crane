@@ -1,16 +1,5 @@
 #include "fold_closure_build.h"
 
-/// Pattern 1: Build a COMPOSED function via fold.
-/// Each step wraps the accumulator in a new closure.
-///
-/// Equivalent to:
-/// compose_all 10, 20, 30 id
-/// = fold_left (fun acc h => fun x => acc(h + x)) id 10,20,30
-/// = fun x => id(10 + (20 + (30 + x)))
-/// = fun x => 60 + x
-///
-/// The inner closure fun x => acc(h+x) captures acc (std::function)
-/// and h (unsigned int). If these are captured by =, safe. By &, dangles.
 uint64_t
 FoldClosureBuild::compose_adders(const FoldClosureBuild::mylist<uint64_t> &l,
                                  uint64_t x0_) {
@@ -22,8 +11,6 @@ FoldClosureBuild::compose_adders(const FoldClosureBuild::mylist<uint64_t> &l,
       l)(x0_);
 }
 
-/// Pattern 3: Fold producing a list of closures (not composing them).
-/// Each closure captures the list element from the fold iteration.
 FoldClosureBuild::mylist<crane::fn<uint64_t(uint64_t)>>
 FoldClosureBuild::collect_adders(const FoldClosureBuild::mylist<uint64_t> &l) {
   return fold_left<FoldClosureBuild::mylist<crane::fn<uint64_t(uint64_t)>>,
@@ -51,15 +38,6 @@ uint64_t FoldClosureBuild::apply_all(
   }
 }
 
-/// Pattern 4: Fold with a FIXPOINT as accumulator.
-/// The fixpoint captures both acc and h from the fold callback.
-///
-/// BUG HYPOTHESIS: The fixpoint go uses & to capture acc and h.
-/// acc is the std::function accumulator from fold_left.
-/// h is the current list element.
-/// Both are locals in the fold callback's scope.
-/// When fold returns, these scopes are destroyed, but the
-/// final fixpoint (stored in the accumulator) still references them.
 uint64_t
 FoldClosureBuild::compose_with_fix(const FoldClosureBuild::mylist<uint64_t> &l,
                                    uint64_t x0_) {

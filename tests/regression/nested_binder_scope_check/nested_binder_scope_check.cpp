@@ -1,16 +1,5 @@
 #include "nested_binder_scope_check.h"
 
-/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
-///
-/// A let (or a local fixpoint call) nested in the argument of another one
-/// fails the Core boundary check under CRANE_CHECK_IR=1 (the test suite's
-/// setting): "binder scopes: the variable at index 2 is a to the names in
-/// scope and q to the binders typed in scope".  Without the check the C++
-/// is right.
-///
-/// - f: nested record updates through lets.
-/// - g: a local fixpoint call as the accumulator of another.
 NestedBinderScopeCheck::pt NestedBinderScopeCheck::f(uint64_t a) {
   NestedBinderScopeCheck::pt p;
   NestedBinderScopeCheck::pt q = pt{UINT64_C(0), true};

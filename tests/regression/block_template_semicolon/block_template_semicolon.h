@@ -1,4 +1,19 @@
 #pragma once
+/// @file
+/// Test: Block template (\%result) with semicolons in string arguments.
+///
+/// The Sblock_custom rendering in cpp_print.ml splits the rendered body
+/// on ';' to produce separate statements. If a string argument passed to
+/// the template contains a semicolon, the split could break the string
+/// literal across multiple "statements."
+///
+/// Example: read_trimmed "a;b" should produce:
+/// { std::ifstream _f("a;b"s); std::getline(_f, s); }
+/// NOT:
+/// { std::ifstream _f("a;
+/// b"s);
+/// std::getline(_f, s);
+/// };
 
 #include <fstream>
 #include <string>

@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// A definition whose body passes type abstractions (`fun X => nt5 X`),
+/// made a method of the inductive its first parameter is (`ntc8`, a method
+/// of `box`, once a second inductive is in the module).  Fixed: the method
+/// head read the body's annotations to find the type variables it names,
+/// the body type of each abstraction among them, and lowered the
+/// abstraction's own variable, `Bound 1` there, outside its generic
+/// lambda (CRANE_CHECK_IR: quantified variable 1 reached a C++ type
+/// unbound).  That variable is no variable of the head.
 
 #include "crane_fn.h"
 #include "obj.h"

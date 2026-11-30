@@ -1,6 +1,5 @@
 #include "name_clash_nested_deep.h"
 
-/// Four levels of nested matching.
 uint64_t NameClashNestedDeep::deep4(
     const NameClashNestedDeep::mylist &a, const NameClashNestedDeep::mylist &b,
     const NameClashNestedDeep::mylist &c,
@@ -35,7 +34,6 @@ uint64_t NameClashNestedDeep::deep4(
   }
 }
 
-/// Match in a let, then match on the let result.
 uint64_t
 NameClashNestedDeep::let_match_chain(const NameClashNestedDeep::mylist &xs,
                                      const NameClashNestedDeep::mylist &ys) {
@@ -71,7 +69,6 @@ NameClashNestedDeep::let_match_chain(const NameClashNestedDeep::mylist &xs,
   }
 }
 
-/// Matching where the same list is matched multiple times.
 uint64_t
 NameClashNestedDeep::multi_match_same(const NameClashNestedDeep::mylist &xs) {
   uint64_t first = [&]() {
@@ -107,7 +104,6 @@ NameClashNestedDeep::multi_match_same(const NameClashNestedDeep::mylist &xs) {
   return first + second;
 }
 
-/// Nested match where inner match scrutinee is a field from outer match.
 uint64_t
 NameClashNestedDeep::nested_field_match(const NameClashNestedDeep::mylist &xs) {
   if (std::holds_alternative<typename NameClashNestedDeep::mylist::MyNil>(

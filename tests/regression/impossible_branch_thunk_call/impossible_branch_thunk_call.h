@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -136,7 +138,7 @@ struct ImpossibleBranchThunkCall {
   /// Matching on an indexed inductive at a fixed index leaves a branch that
   /// is impossible in Rocq.  Applying its absurd eliminator is itself
   /// unreachable, so the branch must emit the throw alone rather than calling
-  /// the throwing thunk's std::any result.
+  /// the throwing thunk's `std::any` result.
   struct tagged {
     // TYPES
     struct TN {

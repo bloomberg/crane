@@ -22,7 +22,6 @@ uint64_t MacroNamedConstructor::code(MacroNamedConstructor::Num n) {
   }
 }
 
-/// The standard library's own float_class has a NAN constructor.
 bool MacroNamedConstructor::is_normal(double f) {
   switch ([](double _x) {
     const int _c = std::fpclassify(_x);

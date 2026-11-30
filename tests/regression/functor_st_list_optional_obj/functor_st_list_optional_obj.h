@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,6 +17,7 @@ template <typename A, typename B> struct Sum;
 struct Ascii;
 struct String;
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -80,6 +82,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   bool a0;
@@ -101,6 +104,7 @@ struct Ascii {
   }
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};
@@ -164,9 +168,10 @@ public:
 /// testing of Crane: generated program, shrunk by ephyra and delta-reduced
 /// (unrelated-looking declarations kept are needed for the trigger).
 ///
-/// In a functor, a local fixpoint over list (st string) whose accumulator is
-/// sum (option nat) (option string): the None is built as optional<crane::obj>
-/// where optional<unsigned long long> is expected ("no viable conversion").
+/// In a functor, a local fixpoint over `list (st string)` whose accumulator is
+/// `sum (option nat) (option string)`: the `None` is built as
+/// `optional<crane::obj>` where `optional<unsigned long long>` is expected ("no
+/// viable conversion").
 template <typename M>
 concept SIG3 = requires {
   typename M::t;

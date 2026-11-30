@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// Crane bug: two module types with the same short name, declared in
+/// different modules, become two C++ concepts with the same name.  A
+/// concept cannot be declared inside a struct, so each is emitted at
+/// namespace scope under its short name, `T`: "redefinition of concept 'T'
+/// with different template parameters or requirements".  The standard
+/// library hits it when `FMapList` and `MSetList` are used together: the
+/// two libraries' `OrderedType` module types clash.
 
 #include <concepts>
 #include <cstdint>

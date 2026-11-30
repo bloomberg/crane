@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// The child module `List` collides with the `List` struct the standard
+/// library's `list` is written as, so everything this file declares is
+/// written inside the struct `CollisionStructConceptNamesInductive`, and
+/// Keyed's concept at the top of the file.  The concept names key, a
+/// type alias, and color, an inductive written as an enum, both members of
+/// the struct, so neither was declared where the concept is.  Each moves out
+/// ahead of the concept and leaves a member alias behind, through which the
+/// struct still names it: both are spelled bare, wherever they are.  An
+/// inductive written as a struct is spelled qualified by the struct, and
+/// does not move (wip collision_struct_concept_names_struct).
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -19,6 +30,10 @@ concept Keyed = requires {
   { I::color_of(std::declval<A>()) } -> std::convertible_to<Color>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -75,6 +90,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -173,6 +189,7 @@ struct CollisionStructConceptNamesInductive {
 
   static_assert(Keyed<keyed_nat, Nat>);
 
+  /// @tparam _tcI0 instance of class Keyed
   template <typename _tcI0, typename T1>
     requires Keyed<_tcI0, T1>
   static bool same(const T1 &x, const T1 &y) {

@@ -1,4 +1,26 @@
 #pragma once
+/// @file
+/// Crane bug: matching on `observe t` for `t : itree AllE R`, where `AllE`
+/// is a family alias over a section variable, writes the scrutinee's
+/// alternatives with the family as `std::any`.
+///
+/// Observed (edb2edd97), in `run`:
+/// auto \&\&_sv0 = t.observe(); // ItreeF\<Sum1\<aE\<Nat\>, BE, std::any\>,
+/// Nat, ...\>
+/// if (std::holds_alternative\<typename ItreeF\<std::any, Nat, Itree\<std::any,
+/// Nat\>\>::RetF\>(_sv0.v()))
+/// The alternative types must be <tt>ItreeF\<Sum1\<aE\<Nat\>, BE, std::any\>,
+/// \.\.\.\>::RetF</tt>
+/// (the parameter `t` is spelled correctly).  Diagnostic, from libc++:
+/// error: static assertion failed due to requirement 'value != __not_found':
+/// type not found in type list
+/// With a closed local family (`Variant noE`) the same `run` compiles
+/// (itree_interp, itree_mrec).
+///
+/// Reduced from Vellvm: the same static_assert appears twice in the
+/// interpretation stack on edb2edd97 (<tt>Run\.run_bot</tt> and friends match
+/// on
+/// `observe` at `MCFGEbot` / `CFGEbot`).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,6 +38,10 @@ template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 template <typename E1, typename E2, typename X> struct Sum1;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -98,6 +124,8 @@ public:
   }
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -196,6 +224,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -245,17 +277,24 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// Sum of type constructors `Type -> Type`.
+///
+/// `sum1 : (Type -> Type) -> (Type -> Type) -> (Type -> Type)`.
 template <typename E1, typename E2, typename X> struct Sum1 {
   // TYPES
   struct Inl1 {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -17,6 +18,8 @@ struct Positive;
 struct N;
 struct String;
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `Pos` for qualification purpose.
 struct Coq_Pos {
   static Positive succ(const Positive &x);
   static Positive add(const Positive &x, const Positive &y);
@@ -28,8 +31,9 @@ struct Ascii0 {
   static N N_of_digits(const List<bool> &l);
   static N N_of_ascii(char a);
   static uint64_t nat_of_ascii(char a);
-}; /// With Mapping.AsciiChar, a character is a C++ char: identifier
+};
 
+/// With <tt>Mapping\.AsciiChar</tt>, a character is a C++ `char`: identifier
 /// comparison compares bytes instead of building a binary natural per
 /// character.  The constructor packs bits and a match unpacks them, so
 /// code that looks inside a character still works.
@@ -42,6 +46,7 @@ struct AsciiAsChar {
   static bool check();
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -125,6 +130,11 @@ public:
 
 enum class Comparison { EQ, LT, GT };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -199,6 +209,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// N is a datatype representing natural numbers in a binary way,
+/// by extending the positive datatype with a zero.
+/// Numbers in N will also be denoted using a decimal notation;
+/// e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
 struct N {
   // TYPES
   struct N0 {};
@@ -253,10 +267,13 @@ struct Pos {
 
 struct BinNat {
   static N add(const N &n, const N &m);
+  /// Multiplication
   static N mul(const N &n, const N &m);
+  /// Translation from `N` to `nat` and back.
   static uint64_t to_nat(const N &a);
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};

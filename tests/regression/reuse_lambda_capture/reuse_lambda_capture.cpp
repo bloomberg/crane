@@ -10,17 +10,6 @@ uint64_t ReuseLambdaCapture::length(const ReuseLambdaCapture::mylist &l) {
   }
 }
 
-/// BUG: reuse fires, then length l inside the lambda accesses
-/// moved-from fields of l.
-///
-/// The reuse path does:
-/// auto x  = std::move(_rf.d_a0);
-/// auto xs = std::move(_rf.d_a1);   // _rf.d_a1 is now null
-/// _rf.d_a0 = x + 1;
-/// _rf.d_a1 = map(lambda, xs);      // lambda calls length(l)
-/// // l is the same object as _rf
-/// // l.d_a1 is null -> crash
-/// return _rf;
 ReuseLambdaCapture::mylist
 ReuseLambdaCapture::add_length_to_each(const ReuseLambdaCapture::mylist &l,
                                        bool b) {

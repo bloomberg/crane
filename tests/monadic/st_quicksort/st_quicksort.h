@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// In-place quicksort on an ST array (Lomuto partition), next to the pure
+/// quicksort_fun. `STQuicksortProofs` shows that the two agree.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -23,8 +26,10 @@
 template <typename A> struct List;
 enum class Refs;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -105,6 +110,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// filter
   template <typename F0> List<A> filter(F0 &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -174,6 +180,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -202,11 +209,24 @@ public:
   }
 };
 
+/// The types a program sees: references and arrays holding values of a
+/// type.
 enum class Refs { BUILD_REFS };
+/// The Lomuto scan of <tt>arr[i\.\.hi-1]</tt> against the pivot value @p pv: an
+/// element `<= pv` is swapped to @p s, the next free slot of the small
+/// region <tt>lo\.\.s-1</tt>.  Returns the final @p s, with its bounds.  It
+/// recurses on the accessibility of `hi - i`, which is erased; the
+/// proofs are left as holes and closed below the definition.
 uint64_t lomuto_scan(std::span<uint64_t> arr, uint64_t pv, uint64_t lo,
                      uint64_t hi, uint64_t i, uint64_t s);
+/// Lomuto partition of <tt>arr[lo\.\.hi]</tt> around `arr[pividx]`; returns the
+/// final position of the pivot, within <tt>lo\.\.hi</tt>.
 uint64_t partition(std::span<uint64_t> arr, uint64_t lo, uint64_t hi,
                    uint64_t pividx);
+/// In-place quicksort of <tt>arr[lo\.\.hi]</tt>.  The pivot comes out of an
+/// effectful partition, so the recursion is not structural: it is on
+/// the accessibility of `hi - lo`, which partition's bounds decrease.
+/// The proofs are erased; no counter runs.
 void quicksort_ST(std::span<uint64_t> arr, uint64_t lo, uint64_t hi);
 
 template <typename F1>
@@ -227,11 +247,17 @@ List<uint64_t> quicksort_fun_functional(const List<uint64_t> &l,
 }
 
 struct STQuicksort {
+  /// quicksort_fun, unfolded so it extracts here.
   static List<uint64_t> quicksort_fun(const List<uint64_t> &x);
+  /// quicksort_ST_list at the C++ references.
   static List<uint64_t> quicksort_ST_mine(const List<uint64_t> &xs);
+  /// <tt>List\.nth</tt> on `nat`, extracted for the C++ test driver.
   static uint64_t nth(uint64_t n, const List<uint64_t> &l, uint64_t default0);
+  /// The elements of @p l, each followed by `", "`.
   static std::string list_to_string_helper(const List<uint64_t> &l);
+  /// @p l printed between brackets, for comparing the two sorts.
   static std::string list_to_string(const List<uint64_t> &l);
+  /// An unsorted input shared by both sorts.
   [[gnu::used]] static inline const List<uint64_t> input_lst1 =
       List<uint64_t>::cons(
           UINT64_C(212498),
@@ -254,6 +280,9 @@ struct STQuicksort {
                                           List<uint64_t>::cons(
                                               UINT64_C(10645),
                                               List<uint64_t>::nil()))))))))));
+  /// STQuicksort::input_lst1 sorted in place, printed; benchmarked against the
+  /// pure sort.
   static std::string test_quicksort_ST();
+  /// STQuicksort::input_lst1 sorted by STQuicksort::quicksort_fun, printed.
   static std::string test_quicksort_fun();
 };

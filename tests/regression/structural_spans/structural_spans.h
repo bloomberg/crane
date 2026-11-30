@@ -1,4 +1,27 @@
 #pragma once
+/// @file
+/// Spans over a structural buffer.  `Buf A` is a test-only mapping of a
+/// mutable buffer: a `std::vector<A>` with a read view `std::span<const A>`
+/// (materialised by copying the elements) and a writable view `std::span<A>`
+/// (borrow-only):
+///
+/// - `total` only reads: `std::span<const T>`.
+/// - `bump` reads and writes an element: `std::span<T>`.
+/// - `grow` writes an element and calls buf_resize, which may reallocate
+/// (`WriteCanonical`, `InvalidatesViews`): not a span, the buffer by
+/// reference, `std::vector<T>&`.
+/// - `window_total` passes a subspan (buf_window, a view borrowed from
+/// its argument) straight to buf_total: no copy.
+/// - `window` returns the subspan as a Buf: it escapes its owner, and is
+/// materialised as a `std::vector`.
+/// - `fresh_window_total` takes a subspan of a temporary buffer, bound
+/// ahead of the call that reads it twice: the temporary is bound ahead
+/// of it, so that it outlives the view.
+/// - `self_append` appends a buffer to itself: buf_append reads `src`
+/// through a view and resizes `dst`, so the view of the same buffer
+/// would dangle; Crane passes a view of a copy instead.
+/// - `Ring A` has a borrow-only read view: a subrange of one escaping its
+/// owner is refused at extraction.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -18,6 +41,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

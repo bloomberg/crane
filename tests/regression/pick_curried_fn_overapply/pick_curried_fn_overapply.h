@@ -1,4 +1,21 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 25. A polymorphic function instantiated at a
+/// function type, `pick` at `A := (nat -> nat) -> nat -> nat`, fully applied
+/// and passed as the step of another polymorphic function (`twice`). Crane
+/// eta-expanded the call to the two arrows the instantiation adds past
+/// `pick`'s own and applied the `crane::fn` that `pick` returns to both at
+/// once, <tt>pick\<\.\.\.\>(true, f, g)(_x0, _x1)</tt>, while the type argument
+/// the call
+/// writes (the slot's grouping, `(nat -> nat) -> (nat -> nat)`) makes the
+/// result take one argument at a time ("no matching function for call to
+/// object of type 'crane::fn\<...\>'").
+///
+/// Fixed: a call that fills its callee's declared parameters is written as
+/// the call whatever number of arrows the instantiation leaves after it
+/// (<tt>Application\.eta_fun</tt>'s `saturated`, which was limited to one); its
+/// result is the callable the type argument spells, evaluated once, as
+/// Rocq evaluates it.
 
 #include "fn.h"
 #include <cstdint>

@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// Well-founded recursion through an `Equations` clause helper.
+///
+/// A `with` clause makes `Equations` generate a helper, `zeros_clause_2`,
+/// that the functional passes the recursion to as an argument.  The knot
+/// `Ml_knot` ties is then read in the helper's body, which it instantiates
+/// where the functional calls it: `zeros` recurses by calling itself, and
+/// is loopified as `plain` is, over a list deeper than the C++ stack.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +23,10 @@
 #include <variant>
 
 template <typename A> struct List;
+/// The `FunctionalInduction f` typeclass is meant to register functional
+/// induction
+/// principles associated to a function `f`. Such principles are automatically
+/// generated for definitions made using `Equations`.
 template <typename I, typename A>
 concept FunctionalInduction = requires {
   typename I::fun_ind_prf_ty;
@@ -30,8 +42,10 @@ concept FunctionalInduction = requires {
   -> std::convertible_to<typename I::fun_ind_prf_ty>;
 });
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

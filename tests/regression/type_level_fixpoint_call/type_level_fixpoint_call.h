@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -6,7 +7,7 @@
 #include <cstdint>
 #include <functional>
 
-/// A Fixpoint returning Type erases to std::any: a value of type ty 1
+/// A `Fixpoint` returning `Type` erases to `std::any`: a value of type `ty 1`
 /// is stored as an erased callable and applied through the canonical
 /// adapter.
 struct TypeLevelFixpointCall {

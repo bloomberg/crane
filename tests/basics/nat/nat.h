@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include <atomic>
@@ -7,7 +8,6 @@
 #include <variant>
 
 struct Nat {
-  /// Peano natural numbers: O is zero and S n is the successor of n.
   // TYPES
   struct O {};
 
@@ -75,7 +75,7 @@ public:
     return this->template nat_rect<T1>(std::move(f), f0);
   }
 
-  /// add m n computes the sum of m and n by recursion on m.
+  /// `add m n` computes the sum of `m` and @p n by recursion on `m`.
   Nat add(Nat n) const {
     if (std::holds_alternative<typename Nat::O>(this->v())) {
       return n;
@@ -85,7 +85,7 @@ public:
     }
   }
 
-  /// Convert a Peano nat to a machine int.
+  /// Convert a Peano Nat::nat to a machine Nat::int_.
   int32_t nat_to_int() const {
     if (std::holds_alternative<typename Nat::O>(this->v())) {
       return 0;

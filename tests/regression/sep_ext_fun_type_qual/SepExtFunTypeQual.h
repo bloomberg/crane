@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include <concepts>
@@ -24,6 +25,7 @@ concept S = requires {
 };
 
 template <S M> struct MyModule {
+  /// Trivial definition; only the generated concept for S matters here.
   static typename M::t test(typename M::t x) { return x; }
 };
 } // namespace SepExtFunTypeQual

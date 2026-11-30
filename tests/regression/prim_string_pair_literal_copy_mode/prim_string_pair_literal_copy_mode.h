@@ -1,4 +1,21 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 24. A `match` on a pair literal whose first
+/// component is a primitive string literal, under <tt>Mapping\.Std</tt>
+/// (primitive strings as `std::string`): the match is reduced to binding
+/// the field, `std::string p = "ab"; return p;`, and the copy-mode check
+/// under `CRANE_CHECK_IR` reported the ownership plan copying `p` where
+/// its declaration clones it.  The C++ was right.  The generator found it
+/// also through a `sum` literal (`of_sum`) and a list literal
+/// (`of_list`).  Fixed: `p`'s Core type is the literal's
+/// (<tt>Core\.Type\.String</tt>), which the ownership plan
+/// (<tt>Ownership_ir\.Region</tt>)
+/// took for bits, while C++ spells it as the primitive-string mapping's
+/// type, which a copy clones; the plan now reads it as that mapping's
+/// type, as a parameter of type <tt>PrimString\.string</tt> already was.
+///
+/// Expected: extracts under `CRANE_CHECK_IR`; `len 0 = 2`,
+/// `of_sum 0 = "cd"`, `of_list 0 = "f"`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -16,6 +33,7 @@ template <typename A> struct List;
 struct Positive;
 struct Z;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -97,6 +115,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -171,6 +194,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Z is a datatype representing the integers in a binary way.
+/// An integer is either zero or a strictly positive number
+/// (coded as a positive) or a strictly negative number
+/// (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation;
+/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -234,6 +263,7 @@ struct Pos {
 };
 
 struct BinInt {
+  /// From `Z` to `nat` by rounding negative numbers to 0
   static uint64_t to_nat(const Z &z);
 };
 
@@ -244,6 +274,7 @@ struct IntDef {
 
 struct Uint63Axioms {
   static constexpr uint64_t size = 63;
+  /// Translation to Z
   static bool is_zero(int64_t i);
   static bool is_even(int64_t i);
   static Z to_Z_rec(uint64_t n, int64_t i);

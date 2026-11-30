@@ -1,4 +1,22 @@
 #pragma once
+/// @file
+/// Crane bug: a lambda binder whose type is a definition over a
+/// section-local instance's `Type` field spells the field bare -- the
+/// file-scope `std::any` -- where the declaration's own type writes the
+/// definition by name:
+/// template \<Params _tcI0, ...\>
+/// static stateT\<FusedS\<typename _tcI0::ptr\>, ..., T1\> fused(...) {
+/// return `=`(std::pair\<state, Nat\> s) mutable { ... };
+/// The binder's annotation is the definition unfolded, and `state` in it
+/// names no instance in `fused`'s scope; the slot, the declared return
+/// type unfolded, spells it <tt>FusedS\<\.\.\.\></tt>.
+///
+/// Reduced from Vellvm, <tt>Semantics/InterpretationStack\.v</tt>
+/// `fused_trigger`
+/// (`fun _ e s => r <- trigger e;; ret (s, r)` at `stateT FusedS (itree
+/// MCFGEbot)`), where `ret (s, r)` then builds <tt>pair\<std::any,
+/// \.\.\.\></tt>
+/// against the expected `pair<FusedS, T>`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -19,9 +37,14 @@ template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 
 struct Function {
+  /// The identity function.
   static crane::obj Id_IFun(crane::obj e);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -131,6 +154,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -239,6 +263,7 @@ public:
   }
 };
 
+/// The identity morphism for the object `a : obj` is written `id_ a`.
 template <typename obj, typename c> using Id_ = crane::fn<c(obj)>;
 template <typename obj, typename c> using ReSum = c;
 
@@ -247,11 +272,17 @@ struct CategoryOps {
   static T2 id_(const std::type_identity_t<Id_<T1, T2>> &id_0, const T1 &x0_);
   template <typename T1, typename T2>
   static T2 resum(const T1 &_x, const T1 &_x0, T2 reSum);
+  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that,
+  /// if you have a list `E +' E +' F` (associated to the right:
+  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
+  /// `E -< E +' E +' F`.
   template <typename T1, typename T2>
   static ReSum<T1, T2> ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
                                 const T1 &x1_);
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -350,6 +381,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -399,18 +434,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
@@ -451,6 +496,7 @@ struct ITree {
     return subst<T1, T2, T3>(std::move(k), u);
   }
 
+  /// Atomic itrees triggering a single event.
   template <typename T1, typename T2>
   static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
     return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
@@ -463,6 +509,7 @@ struct ITree {
   }
 };
 
+/// The name of the category.
 template <typename e, typename f> using IFun = crane::fn<f(e)>;
 
 struct Monads {
@@ -533,6 +580,7 @@ struct BinderTypeNamesSectionField {
   template <typename CraneTcArg>
   using crane_carrier_tc_63634b67fb88739b = Itree<CntE, CraneTcArg>;
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1>
   static Monads::template stateT<FusedS<typename _tcI0::ptr>,
                                  crane_carrier_tc_63634b67fb88739b, T1>
@@ -560,16 +608,19 @@ struct BinderTypeNamesSectionField {
     };
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static Nat size_of(const FusedS<typename _tcI0::ptr> &s) {
     return MemStateV<_tcI0>::sz(s.first).add(s.second);
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static FusedS<typename _tcI0::ptr> start(const Nat &n) {
     return std::make_pair(MemStateV<_tcI0>::init(), n);
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static Itree<CntE, std::pair<FusedS<typename _tcI0::ptr>, Nat>>
   after_cnt(const Nat &n) {

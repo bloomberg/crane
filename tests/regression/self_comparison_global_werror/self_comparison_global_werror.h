@@ -1,4 +1,18 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 21). A variant left by the fixes of
+/// `self_comparison_werror` (rounds 1 and 2): a self-comparison whose
+/// operand is a top-level constant, <tt>N\.eqb f1 f1</tt> and <tt>Nat\.leb k
+/// k</tt>.
+///
+/// Expected: compiles with the suite's flags; `result = 2`.
+///
+/// Fixed: printed as `f1 == f1` and `k <= k`, which clang's
+/// `-Wtautological-compare` rejects under `-Werror` ("self-comparison
+/// always evaluates to true").  The self-comparison fold recognised only
+/// one variable or one projection of it; it now folds any two identical
+/// pure operands: variables, globals no mapping spells, literals, and
+/// constructors and calls over them.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,8 +27,11 @@
 
 template <typename A> struct List;
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `N` for qualification purpose.
 struct N {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,6 +112,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// filter
   template <typename F0> List<A> filter(F0 &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,13 +16,16 @@
 template <typename A> struct List;
 
 struct EtaClosureFixpoint {
-  /// The Fixpoint form of the eta-expansion arity bug: adder is emitted
-  /// as uint64_t adder(uint64_t, uint64_t), so map adder ... cannot build
-  /// the std::function<uint64_t(uint64_t)> it is declared to produce.
+  /// The `Fixpoint` form of the eta-expansion arity bug:
+  /// EtaClosureFixpoint::adder is emitted
+  /// as `uint64_t adder(uint64_t, uint64_t)`, so <tt>map adder \.\.\.</tt>
+  /// cannot build
+  /// the `std::function<uint64_t(uint64_t)>` it is declared to produce.
   static uint64_t adder(uint64_t n, uint64_t k);
   static uint64_t run(uint64_t k);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

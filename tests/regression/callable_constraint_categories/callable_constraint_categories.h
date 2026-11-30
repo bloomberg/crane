@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,8 +12,9 @@
 
 struct CallableConstraintCategories {
   /// A callable parameter's constraint states the calls the body makes, with
-  /// the operands' real categories: map hands its callback a borrowed
-  /// element, curry a temporary pair, foldl a moved accumulator.
+  /// the operands' real categories: `map` hands its callback a borrowed
+  /// element, CallableConstraintCategories::curry a temporary pair, `foldl` a
+  /// moved accumulator.
   template <typename A> struct lst {
     // TYPES
     struct Nil {};

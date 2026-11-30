@@ -1,4 +1,22 @@
 #pragma once
+/// @file
+/// A rank-3 parameter, `k : (forall X, list X -> list X) -> nat`, given
+/// a function that applies its argument partially (`map (h (list nat))`),
+/// passed a polymorphic constant `@nt4` and one declared at an alias.
+/// The box `k` is applied to is opened into a generic lambda that `map`'s
+/// `std::is_invocable_r_v` constraint asks about.  With its return type
+/// deduced, the satisfaction check instantiates its body, and clang (Apple
+/// 21 and Homebrew 22.1.3) then emits the vtable of
+/// `__shared_ptr_emplace<List<crane::obj>>` without its virtual members:
+/// the program did not link.  Valid C++; reduced:
+/// {`template <class T> struct Box { virtual void f() {} }; template <class U>
+/// void g(U) { new Box<U>(); } template <class F> requires requires(F f) {
+/// f(0); } void map(F f) { f(0); } int main() { auto h = [](auto a) -> int {
+/// g(a); return 0; }; map([=](auto x) { return h(x); }); // undefined
+/// Box<int>::f() }`}
+/// Writing `-> int` on the outer lambda links.  Crane now states the
+/// generic lambda's return type, the quantifier body's result.  Found by
+/// Ephyra round 32 (FZ_RANK2).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +32,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -151,6 +170,7 @@ public:
     return std::move(*_root);
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

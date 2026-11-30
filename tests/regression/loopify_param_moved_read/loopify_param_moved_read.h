@@ -1,4 +1,20 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 24 (under `CRANE_LOOPIFY_CENSUS`, which turns
+/// Loopify on everywhere; `Set Crane Loopify` is enough). Under Loopify, a
+/// tree recursion `g t s` that passes the string parameter `s` on in its
+/// `Node` case, and in its `Leaf` case re-matches `t`: the inner `Leaf`
+/// branch reads `s` inside a `fold_left` step, the dead inner `Node`
+/// branch passes `inr s` to a local fixpoint.  The ownership check under
+/// `CRANE_CHECK_IR` reported "s is read after it is moved", though the C++
+/// moved `s` only on paths that return.  Fixed: the move check
+/// (<tt>Ownership_ir\.Move_check</tt>) let control fall past a match without a
+/// default, as if no branch might be taken, and so followed the inner
+/// `Nil`/`Cons` match (both branches returning) round the loop to its
+/// head, which reads `s`.  A match without a default is exhaustive.
+///
+/// Expected: extracts under `CRANE_CHECK_IR`; `result = 0` (`g` of a leaf
+/// is `inr ""`).
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -16,6 +32,7 @@ template <typename A> struct List;
 struct Ascii;
 struct String;
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -80,6 +97,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -180,6 +198,7 @@ public:
   }
 };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   bool a0;
@@ -201,6 +220,7 @@ struct Ascii {
   }
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};
@@ -259,6 +279,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Length
   uint64_t length() const {
     const String *_self = this;
 

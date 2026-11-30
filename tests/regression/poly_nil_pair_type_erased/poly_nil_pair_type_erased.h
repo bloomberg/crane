@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -16,6 +17,7 @@ template <typename A> struct List;
 struct Ascii;
 struct String;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -116,6 +118,7 @@ public:
   }
 };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   bool a0;
@@ -137,6 +140,7 @@ struct Ascii {
   }
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};
@@ -195,6 +199,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Length
   uint64_t length() const {
     const String *_self = this;
 
@@ -237,12 +242,12 @@ public:
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// @nil (nat * A) in a polymorphic definition still loses the type
-/// parameter (the @nil A case in poly_nil_type_erased is fixed): the
-/// fold_left receiver is a list of crane::obj pairs and its requires
+/// `@nil (nat * A)` in a polymorphic definition still loses the type
+/// parameter (the `@nil A` case in poly_nil_type_erased is fixed): the
+/// `fold_left` receiver is a list of `crane::obj` pairs and its `requires`
 /// clause rejects the step function.
 
-/// @nil (list A) in a definition constrained by a class: no fold_left
+/// `@nil (list A)` in a definition constrained by a class: no `fold_left`
 /// matched a list of erased elements.
 template <typename I, typename A>
 concept Sz = requires {
@@ -264,6 +269,7 @@ struct PolyNilPairTypeErased {
 
   static_assert(Sz<sz_nat, uint64_t>);
 
+  /// @tparam _tcI0 instance of class Sz
   template <typename _tcI0, typename T1>
     requires Sz<_tcI0, T1>
   static String f1(const T1 &) {

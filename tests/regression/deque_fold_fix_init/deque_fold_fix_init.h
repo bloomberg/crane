@@ -1,4 +1,22 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 22). A variant left by the round-20 fix of
+/// `deque_fold_function_acc`: <tt>List\.fold_left</tt> with a function-typed
+/// accumulator under <tt>Mapping\.DequeList</tt>, whose initial value is the
+/// result of a local fixpoint (`t_1`) or a let-bound lambda (`t_2`) rather
+/// than a lambda literal.
+///
+/// Expected: compiles; `t_1 = 100 + 10 + 1 + 2 + 3 = 116` and `t_2 = 1`.
+///
+/// Fixed: compile error "no viable overloaded '='". The round-20 fix
+/// wrapped the initial value in <tt>crane::fn(\.\.\.)</tt> only where it was
+/// written
+/// as a lambda or a function's name; here it is an immediately invoked
+/// lambda that defines the fixpoint (or binds `c`) and returns a closure,
+/// so the mapping's `auto _a` was still a closure type that the step's
+/// closures do not assign to.  An argument of a mapping at a parameter
+/// declared at a type variable instantiated at a function type is now
+/// wrapped whatever it is written as.
 
 #include "fn.h"
 #include <cstdint>

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,8 +15,9 @@
 /// A recursive call matched through a coercion is bound before the match,
 /// as one matched directly is.
 ///
-/// In a type-indexed evaluator if eval c then ... reads the call through a
-/// coercion to bool, since eval returns its index erased.  Normalize left
+/// In a type-indexed evaluator <tt>if eval c then \.\.\.</tt> reads the call
+/// through a
+/// coercion to `bool`, since `eval` returns its index erased.  Normalize left
 /// anything under a coercion where it stood, so the plan had no point to
 /// resume at, and Loopify bound the call itself, in a variable the plan knew
 /// nothing of.  Normalize now binds it; the continuation casts the result of
@@ -337,7 +339,7 @@ struct LoopifyCoercedScrutinee {
   }
 
   static crane::obj eval(const expr &e);
-  /// n conditionals, each taking its else branch until the innermost.
+  /// @p n conditionals, each taking its else branch until the innermost.
   static expr nest(uint64_t n);
   static inline const uint64_t deep =
       crane::any_cast<uint64_t>(eval(nest(UINT64_C(50))));

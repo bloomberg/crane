@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,6 +17,10 @@ struct Nat;
 template <typename A> struct List;
 template <typename A, typename P> struct SigT;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -99,6 +104,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -199,6 +205,8 @@ public:
   }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -237,16 +245,16 @@ template <typename A, typename P> struct SigT {
 };
 
 struct SigtErasedStructuredBinding {
-  /// Destructuring the pair payload of a sigT emits a C++ structured binding
-  /// applied directly to the std::any that projT2() returns:
+  /// Destructuring the pair payload of a `sigT` emits a C++ structured binding
+  /// applied directly to the `std::any` that `projT2()` returns:
   ///
-  /// auto x, f = i.projT2();
+  /// auto `x, f` = i.projT2();
   ///
   /// error: cannot bind private member '__h_' of 'std::any'
   /// error: type 'std::any::_Storage' does not provide a call operator
   /// (crane_fn.h:148)
   ///
-  /// The payload has to be any_cast to std::pair<std::any, std::any> first.
+  /// The payload has to be `any_cast` to `std::pair<std::any, std::any>` first.
   using item = SigT<crane::obj, std::pair<crane::obj, crane::obj>>;
 
   template <typename T1, typename F1> static item mkitem(const T1 &x, F1 &&f) {

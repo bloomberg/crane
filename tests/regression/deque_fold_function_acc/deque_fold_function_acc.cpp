@@ -13,8 +13,6 @@ uint64_t DequeFoldFunctionAcc::compose_all(const std::deque<uint64_t> &l,
       crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x; }))(x0_);
 }
 
-/// The same through fold_right, and with a global function as the
-/// initial value.
 uint64_t DequeFoldFunctionAcc::compose_right(const std::deque<uint64_t> &l,
                                              uint64_t x0_) {
   return [](auto _f, auto _a, const auto &_l) {
@@ -43,7 +41,6 @@ uint64_t DequeFoldFunctionAcc::compose_glob(const std::deque<uint64_t> &l,
       crane::fn<uint64_t(uint64_t)>(twice))(x0_);
 }
 
-/// A list of functions built by the mapped map, applied.
 std::deque<crane::fn<uint64_t(uint64_t)>>
 DequeFoldFunctionAcc::adders(const std::deque<uint64_t> &l) {
   return [](auto _f, const auto &_l) {

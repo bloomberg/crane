@@ -282,17 +282,6 @@ bool BinInt::eqb(const Z &x, const Z &y) {
   }
 }
 
-/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
-///
-/// Nat.leb n n (and Nat.eqb n n, Nat.ltb n n) prints n <= n; clang's
-/// -Wtautological-compare rejects that under the test suite's -Werror.  The
-/// value is right; the generated code does not build with Crane's own flags.
-///
-/// Fixed in Core: simpl folds a pure comparison of one variable with
-/// itself to its value (Nat, N, Pos, Z leb/eqb/ltb, Bool.eqb).
-/// It missed the argument of a recursive call (rec_arg) and two equal
-/// projection chains of one variable (proj_le_self).
 bool SelfComparisonWerror::le_self(uint64_t) { return true; }
 
 bool SelfComparisonWerror::eq_self(uint64_t _x) { return le_self(_x); }
@@ -321,7 +310,6 @@ bool SelfComparisonWerror::pos_eq_self(const Positive &_x) {
 
 bool SelfComparisonWerror::pos_lt_self(const Positive &) { return false; }
 
-/// The comparison as the argument of a recursive call.
 bool SelfComparisonWerror::rec_arg(const List<uint64_t> &l, uint64_t, bool b) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
     return b;
@@ -331,7 +319,6 @@ bool SelfComparisonWerror::rec_arg(const List<uint64_t> &l, uint64_t, bool b) {
   }
 }
 
-/// The same pure projection of one variable on both sides.
 bool SelfComparisonWerror::proj_le_self(const SelfComparisonWerror::pt &) {
   return true;
 }

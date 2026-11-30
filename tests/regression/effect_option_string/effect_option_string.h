@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// Test: option match in various contexts where branches produce
+/// string variables vs string literals, stressing IIFE return type
+/// deduction and custom match template expansion.
 
 #include <cstdint>
 #include <cstdlib>

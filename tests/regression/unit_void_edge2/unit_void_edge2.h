@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// Edge cases for unit→void extraction — round 2.
+/// Focuses on variable usage after unit binding.
 
 #include "crane_fn.h"
 #include "obj.h"

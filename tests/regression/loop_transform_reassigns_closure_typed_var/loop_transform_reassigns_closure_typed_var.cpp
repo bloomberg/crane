@@ -1,7 +1,5 @@
 #include "loop_transform_reassigns_closure_typed_var.h"
 
-/// Takes a unit so that Crane leaves it a free function and something
-/// concrete instantiates map_In.
 Lst<Nat> run() {
   return Lst<Nat>::cons(
       Nat::s(Nat::o()),

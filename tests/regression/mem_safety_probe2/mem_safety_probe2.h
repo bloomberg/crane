@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -206,6 +207,8 @@ struct MemSafetyProbe2 {
     }
 
     /// TEST 2: CPS-style: pass a continuation that captures value types.
+    ///
+    /// @tparam F0 callable for parameter @p k
     template <typename T1, typename F0>
       requires std::is_invocable_r_v<T1, F0 &, crane::fn<uint64_t(uint64_t)>>
     T1 with_tree(F0 &&k) const {

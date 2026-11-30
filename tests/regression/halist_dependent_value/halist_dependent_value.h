@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,9 +17,12 @@ template <typename A> struct List;
 template <typename A, typename P> struct SigT;
 
 struct Sumbool {
+  /// Any decidability function in type `sumbool` can be turned into a function
+  /// returning a boolean with the corresponding specification:
   static bool bool_of_sumbool(bool s);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -99,6 +103,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// filter
   template <typename F0> List<A> filter(F0 &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -169,6 +174,8 @@ public:
   }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -206,6 +213,8 @@ template <typename A, typename P> struct SigT {
   }
 };
 
+/// The EqDec class gives a decision procedure for a particular
+/// setoid equality.
 template <typename a> using EqDec = crane::fn<bool(a, a)>;
 
 struct EquivDec {
@@ -214,27 +223,34 @@ struct EquivDec {
                         const T1 &x0_, const T1 &x1_);
 };
 
+/// A dependent association list; halist_add keeps keys unique, and
+/// halist_lookup reads the first binding.
 template <typename k, typename v> using halist = List<SigT<k, v>>;
 
 struct HAList0 {
+  /// Drop every binding of @p k.
   template <typename T1, typename T2>
   static halist<T1, T2> halist_remove(const std::type_identity_t<EqDec<T1>> &eq,
                                       const T1 &k, const List<SigT<T1, T2>> &m);
+  /// Bind @p k to @p v at the front, replacing any old binding.
   template <typename T1, typename T2>
   static halist<T1, T2> halist_add(const std::type_identity_t<EqDec<T1>> &eq,
                                    const T1 &k, const T2 &v,
                                    const List<SigT<T1, T2>> &m);
+  /// The first binding of @p k, its value cast to `V k` along the decided
+  /// key equality.
   template <typename T1, typename T2>
   static std::optional<T2>
   halist_lookup(const std::type_identity_t<EqDec<T1>> &eq, const T1 &k,
                 const List<SigT<T1, T2>> &l);
 };
 
-/// halist K V is indexed by a value family V : K -> Type.  Crane gives
-/// halist_add the signature halist<T1,T2> halist_add(EqDec<T1>, T1 k, T2 v,
-/// ...) -- the same template parameter T2 stands for the family and for the
-/// value.  T2 is deduced as vty from the map argument, so passing a
-/// uint64_t for v leaves no viable overload.
+/// `halist K V` is indexed by a value family `V : K -> Type`.  Crane gives
+/// `halist_add` the signature <tt>halist\<T1,T2\> halist_add(EqDec\<T1\>, T1 k,
+/// T2 v, \.\.\.)</tt> -- the same template parameter `T2` stands for the family
+/// and for the
+/// value.  `T2` is deduced as `vty` from the map argument, so passing a
+/// `uint64_t` for `v` leaves no viable overload.
 struct HalistDependentValue {
   enum class Key { KNAT, KLIST };
 

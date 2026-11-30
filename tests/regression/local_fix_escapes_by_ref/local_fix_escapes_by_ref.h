@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -26,6 +27,7 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -125,6 +127,7 @@ public:
     }
   }
 
+  /// An alternative tail-recursive definition for reverse
   List<A> rev_append(List<A> l_) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -144,36 +147,40 @@ public:
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);
 };
 
-/// map_monad_acc (Vellvm's ListUtil.map_monad_acc) is a local fix
-/// whose recursive call sits in a bind continuation.  Crane emitted the
-/// fix as auto loop_impl = [&](auto &_self_loop, ...) { ... f(a0) ... }
-/// and the continuation as [=](T3 b) { return _self_loop(_self_loop, ...);
-/// }, which copied loop_impl -- still holding f and the enclosing frame
+/// `map_monad_acc` (Vellvm's <tt>ListUtil\.map_monad_acc</tt>) is a local `fix`
+/// whose recursive call sits in a `bind` continuation.  Crane emitted the
+/// fix as <tt>auto loop_impl = [\&](auto \&_self_loop, \.\.\.) { \.\.\. f(a0)
+/// \.\.\. }</tt>
+/// and the continuation as <tt>[=](T3 b) { return _self_loop(_self_loop,
+/// \.\.\.); }</tt>, which copied `loop_impl` -- still holding `f` and the
+/// enclosing frame
 /// {e by reference} -- into a closure that escapes.  In a state monad the
 /// bind does not run the continuation; it returns a function of the state,
-/// which is called after map_monad_acc has returned, by when f is a
+/// which is called after `map_monad_acc` has returned, by when `f` is a
 /// dangling reference.  The fixpoint's escape analysis looked only at the
 /// code after the fixpoint, never inside its own bodies, and not at all
 /// when the fixpoint is applied where it is defined.  A self-call inside a
 /// closure the fixpoint's body builds now makes the fixpoint capture by
 /// value.
 ///
-/// check alone can pass, because the dead frame is often still intact;
+/// `check` alone can pass, because the dead frame is often still intact;
 /// the test driver also builds the state function, overwrites the stack,
 /// and only then runs it.
 ///
-/// Found in Vellvm's mem-scan and alloca-churn (Memory1's state monad
-/// memS).
+/// Found in Vellvm's mem-scan and alloca-churn (`Memory1`'s state monad
+/// `memS`).
 struct LocalFixEscapesByRef {
-  /// A record, like Vellvm's MemS: bind builds a new state function and
-  /// returns it without running k.
+  /// A record, like Vellvm's `MemS`: `bind` builds a new state function and
+  /// returns it without running `k`.
   template <typename A> struct res {
     // DATA
     uint64_t s;

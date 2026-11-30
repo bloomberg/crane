@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,10 @@ template <typename A> struct List;
 struct Collider;
 struct Raw_id;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -70,6 +75,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -151,6 +157,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// The inductive that collides with `AstLib`'s first child, which is what
+/// forces `AstLib` to be emitted as a wrapper struct at all.
 struct Collider {
   // TYPES
   struct Tag0 {};
@@ -184,6 +192,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// The interface the bystander is passed through, in its own file: a module
+/// type inside the wrapper is the same defect in a worse position.
 template <typename M>
 concept Ord = requires {
   typename M::t;
@@ -246,16 +256,20 @@ public:
 struct AstLib {
   static Nat pick(Nat a, Nat b);
 
+  /// Not colliding: the printer nests it inside the same wrapper struct.
   struct RawIDOrd {
     using t = Raw_id;
     static bool eq_dec(const t &x0_, const t &x1_);
   };
 };
 
+/// The control: the bystander named through a `::` reference.
 bool viaQualified(const Raw_id &a, const Raw_id &b);
+/// The defect: the same bystander named bare, as a functor argument.
 using RM = Make<AstLib::RawIDOrd>;
 const RM::template tbl<bool> start = RM::template empty<bool>();
 Nat viaColliding(Nat x0_, Nat x1_);
+/// Keeps <tt>Coll\.Collider</tt> alive, so the collision it causes is real.
 Nat keepColl(const Collider &r);
 
 inline bool Raw_id::raw_id_dec(const Raw_id &y) const {

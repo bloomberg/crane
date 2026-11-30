@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -12,6 +13,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -68,12 +73,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// In a generic function over a Monad M, the class variable M leaks into
+/// In a generic function over a `Monad M`, the class variable `M` leaks into
 /// the parameter type of an inner lambda instead of the method's own element
 /// type:
 ///
-/// return bind<_tcI0>(m, =(const T2 &x) mutable {
-/// return bind<_tcI0>(f(x), (M y) { return ret<_tcI0>(y); });
+/// return bind\<_tcI0\>(m, `=`(const T2 \&x) mutable {
+/// return bind\<_tcI0\>(f(x), [](M y) { return ret\<_tcI0\>(y); });
 /// });
 ///
 /// error: unknown type name 'M'   (should be T2)
@@ -91,11 +96,13 @@ concept Monad = requires {
 };
 
 struct HktLambdaParamCarrier {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template M<T2> ret(const T2 &x) {
     return _tcI0::template ret<T2>(x);
   }
 
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template M<T3> bind(typename _tcI0::template M<T2> x,
                                              F1 &&x0) {
@@ -124,6 +131,7 @@ struct HktLambdaParamCarrier {
 
   static_assert(Monad<OptM>);
 
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template M<T2> twice(typename _tcI0::template M<T2> m,
                                               const std::type_identity_t<

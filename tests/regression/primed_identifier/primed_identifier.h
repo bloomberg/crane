@@ -1,4 +1,23 @@
 #pragma once
+/// @file
+/// Crane bug: a Rocq identifier containing a prime is emitted verbatim into
+/// C++, where `'`  is not an identifier character.
+///
+/// Both a user definition (twice_) and a Rocq-generated instance name
+/// (Sized_nat_, from two instances of the same class on the same type) are
+/// affected.
+///
+/// Expected: the prime is mangled, e.g. `twice_`.
+/// Actual:   Nat twice'(const Nat\& n)
+/// warning: missing terminating ' character
+/// error: expected ';' after top level declarator
+/// error: redefinition of 'twice'
+///
+/// The generated file's layout also collapses from the prime onward --
+/// statements are jammed onto single lines -- so the pretty-printer is
+/// reading the `'`  as an open quote too.
+///
+/// Seen in Vellvm as `Traversal::TFunctor_list'(h4)`.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -15,6 +34,10 @@ struct PrimedIdentifier {
   static Nat use(const Nat &n);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -103,6 +126,7 @@ concept Sized = requires {
   { I::size(std::declval<T>()) } -> std::convertible_to<Nat>;
 };
 
+/// @tparam _tcI0 instance of class Sized
 template <typename _tcI0, typename T1>
   requires Sized<_tcI0, T1>
 Nat size(const T1 &x0_) {

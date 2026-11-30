@@ -1,10 +1,15 @@
 #pragma once
+/// @file
 
 #include <gmpxx.h>
 #include <utility>
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `N` for qualification purpose.
 struct N {};
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `Pos` for qualification purpose.
 struct Pos {
   static mpz_class add_carry(const mpz_class &x, const mpz_class &y);
 };

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,14 @@
 struct T;
 template <typename A> struct T0;
 
+/// `fin n` is a way to represent \\<tt>1 \.\. n\\</tt>
+///
+/// `fin n` can be seen as a n-uplet of unit. `F1` is the first element of
+/// the n-uplet. If `f` is the k-th element of the (n-1)-uplet, `FS f` is the
+/// (k+1)-th element of  the n-uplet.
+///
+/// Author: Pierre Boutillier
+/// Institution: PPS, INRIA 12/2010-01/2012-07/2012
 struct T {
   // TYPES
   struct F1 {
@@ -143,10 +152,11 @@ struct Vector {
   static T2 fold_left(F0 &&f, T2 b, uint64_t _x, const T0<T1> &v0);
 };
 
-/// Vector.nth eliminates the vector under a motive Fin.t n -> A and then
+/// <tt>Vector\.nth</tt> eliminates the vector under a motive <tt>Fin\.t n -\>
+/// A</tt> and then
 /// applies the result to the index.  The generated match keeps the motive's
-/// arrow as the lambda's declared return type, std::function<T1(T)>, while
-/// each branch returns a T1 -- so the extra argument is consumed twice in
+/// arrow as the lambda's declared return type, `std::function<T1(T)>`, while
+/// each branch returns a `T1` -- so the extra argument is consumed twice in
 /// the type and once in the term.
 struct DependentVectorNth {
   static inline const T0<uint64_t> v = T0<uint64_t>::cons(

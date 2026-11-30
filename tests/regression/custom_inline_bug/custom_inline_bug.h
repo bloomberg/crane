@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Custom inline extraction bugs: std::make_optional and std::make_pair
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

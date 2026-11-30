@@ -1,4 +1,30 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 24 (whose generator writes its own typed
+/// mappings). Under <tt>Mapping\.Std</tt> a primitive-string parameter that is
+/// only read is taken as `std::string_view`.  Passed as an operation
+/// mapping's argument typed by a type variable, which the template is
+/// given canonically and returns, the view went into the template as it
+/// was, so the template's result was a `std::string_view` (or did not
+/// type at all) where the declaration returns `std::string`.
+///
+/// - `deque_fold`: <tt>Mapping\.DequeList</tt>'s `fold_left` with the parameter
+/// as
+/// the initial accumulator: `auto _a` was a `std::string_view`, which the
+/// step `[](std::string a, uint64_t) { return a; }` cannot take.
+/// - `maybe_get`: a test-local `OperationMapping` of
+/// `mb_get : maybe A -> A -> A` as <tt>_m\.has_value() \? *_m : _d</tt>: the
+/// conditional's type was `std::string_view` ("no viable conversion from
+/// returned value of type 'std::string_view' to function return type
+/// 'std::string'").
+///
+/// Fixed: the access analysis counted a `Read` argument as one a view may
+/// be passed to whatever its binder's type; one the template is given no
+/// view of (its binder typed by a type variable) needs the canonical
+/// representation, so the parameter is now a `const std::string &`
+/// (<tt>Core_plan\.Access\.read_off</tt>).
+///
+/// Expected: compiles; `result = 6`.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -15,6 +41,11 @@
 struct Positive;
 struct Z;
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -89,6 +120,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Z is a datatype representing the integers in a binary way.
+/// An integer is either zero or a strictly positive number
+/// (coded as a positive) or a strictly negative number
+/// (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation;
+/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -157,11 +194,13 @@ struct IntDef {
 };
 
 struct BinInt {
+  /// From `Z` to `nat` by rounding negative numbers to 0
   static uint64_t to_nat(const Z &z);
 };
 
 struct Uint63Axioms {
   static constexpr uint64_t size = 63;
+  /// Translation to Z
   static bool is_zero(int64_t i);
   static bool is_even(int64_t i);
   static Z to_Z_rec(uint64_t n, int64_t i);

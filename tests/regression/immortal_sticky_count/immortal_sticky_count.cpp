@@ -18,12 +18,10 @@ uint64_t ImmortalStickyCount::size(const ImmortalStickyCount::tree &t) {
   }
 }
 
-/// Built at run time: counted.
 ImmortalStickyCount::tree ImmortalStickyCount::fresh(uint64_t x0_) {
   return full(x0_);
 }
 
-/// n uses of the global, each a copy.
 uint64_t ImmortalStickyCount::sizes(uint64_t n, uint64_t acc) {
   if (n <= 0) {
     return acc;

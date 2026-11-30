@@ -1,8 +1,5 @@
 #include "eta_closure_fixpoint.h"
 
-/// The Fixpoint form of the eta-expansion arity bug: adder is emitted
-/// as uint64_t adder(uint64_t, uint64_t), so map adder ... cannot build
-/// the std::function<uint64_t(uint64_t)> it is declared to produce.
 uint64_t EtaClosureFixpoint::adder(uint64_t n, uint64_t k) {
   if (n <= 0) {
     return k;

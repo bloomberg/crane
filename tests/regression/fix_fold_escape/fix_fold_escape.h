@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -96,6 +98,8 @@ public:
 
 struct FixFoldEscape {
   /// Manual fold_left to avoid stdlib extraction complications.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<List<crane::fn<uint64_t(uint64_t)>>, F0 &,
                                    List<crane::fn<uint64_t(uint64_t)>> &&,
@@ -112,13 +116,13 @@ struct FixFoldEscape {
   }
 
   /// Collect fixpoint closures by folding over a list of nats.
-  /// Each iteration creates a new fixpoint adder that captures the
-  /// current element n from the fold callback's parameter.
+  /// Each iteration creates a new fixpoint `adder` that captures the
+  /// current element `n` from the fold callback's parameter.
   ///
-  /// BUG HYPOTHESIS: The callback lambda's parameter n lives on the
-  /// callback's stack frame. The fixpoint adder captures n by &.
-  /// The callback returns cons adder acc, storing the closure.
-  /// After the callback returns, n is destroyed. Later iterations and
+  /// BUG HYPOTHESIS: The callback lambda's parameter `n` lives on the
+  /// callback's stack frame. The fixpoint `adder` captures `n` by `&`.
+  /// The callback returns `cons adder acc`, storing the closure.
+  /// After the callback returns, `n` is destroyed. Later iterations and
   /// the final result contain dangling closures.
   static List<crane::fn<uint64_t(uint64_t)>>
   collect_adders(const List<uint64_t> &l);
@@ -126,8 +130,8 @@ struct FixFoldEscape {
                              uint64_t x);
   static uint64_t sum_apply(const List<crane::fn<uint64_t(uint64_t)>> &l,
                             uint64_t x);
-  /// test1: collect_adders 10; 20; 30 -> adder_30; adder_20; adder_10
-  /// (reversed by fold_left). apply_head picks adder_30, apply to 5 -> 35.
+  /// test1: collect_adders `10; 20; 30` -\> `adder_30; adder_20; adder_10`
+  /// (reversed by fold_left). apply_head picks adder_30, apply to 5 -\> 35.
   static inline const uint64_t test1 =
       apply_head(collect_adders(List<uint64_t>::cons(
           UINT64_C(10),

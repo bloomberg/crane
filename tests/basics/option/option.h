@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Test extraction of option type to std::optional
 
 #include "fn.h"
 #include <cstdint>

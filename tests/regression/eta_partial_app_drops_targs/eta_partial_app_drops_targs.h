@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -42,6 +43,10 @@ concept Fun = requires {
   } -> std::convertible_to<typename I::template F<crane::obj>>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -98,6 +103,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -179,17 +185,20 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// @tparam _tcI0 instance of class Mon
 template <Mon _tcI0, typename T2>
 typename _tcI0::template m<T2> mret(const T2 &x) {
   return _tcI0::template mret<T2>(x);
 }
 
+/// @tparam _tcI0 instance of class Mon
 template <Mon _tcI0, typename T2, typename T3, typename F1>
 typename _tcI0::template m<T3> mbind(typename _tcI0::template m<T2> x,
                                      F1 &&x0) {
   return _tcI0::template mbind<T2, T3>(std::move(x), x0);
 }
 
+/// @tparam _tcI0 instance of class Mon
 template <Mon _tcI0, typename T2, typename T3>
 typename _tcI0::template m<T3>
 liftM(const std::type_identity_t<crane::fn<T3(T2)>> &f,
@@ -199,6 +208,7 @@ liftM(const std::type_identity_t<crane::fn<T3(T2)>> &f,
   });
 }
 
+/// @tparam _tcI0 instance of class Fun
 template <Fun _tcI0, typename T2, typename T3, typename F0>
 typename _tcI0::template F<T3> ffmap(F0 &&x,
                                      typename _tcI0::template F<T2> x0) {

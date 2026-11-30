@@ -26,10 +26,6 @@ uint64_t OptionSomeEscape::sum_values(const OptionSomeEscape::tree &t,
   }
 }
 
-/// BUG: Partial application stored in Some (std::make_optional).
-/// The & lambda captures parameter t by reference.
-/// return_captures_by_value doesn't handle lambdas inside
-/// std::make_optional. When the function returns, t is destroyed.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 OptionSomeEscape::option_escape(OptionSomeEscape::tree t) {
   return std::make_optional<crane::fn<uint64_t(uint64_t)>>(

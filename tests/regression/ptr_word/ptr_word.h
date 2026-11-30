@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// `Set Crane SharedVariant`: a block address is held as a pointer and swapped
+/// a word at a time, so that it keeps its capability on targets where a
+/// pointer is more than its address bits (such as Fil-C).
 
 #include "crane_variant.h"
 #include "shared_variant.h"

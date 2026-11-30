@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 #include <memory>
@@ -14,19 +15,19 @@
 /// With Loopify + Reuse + NonAtomicRc all on, the TMC loop emits a
 /// reuse-uniqueness latch
 ///
-/// LoopifyReuseBoolQualified::bool _uniq = true;   <-- qualified bool
+/// LoopifyReuseBoolQualified::bool _uniq = true;   \<-- qualified `bool`
 ///
 /// inside the extracted module's namespace, so clang rejects it with
-/// "expected unqualified-id" and every later use of _uniq is an
+/// "expected unqualified-id" and every later use of `_uniq` is an
 /// undeclared identifier.
 ///
-/// Root cause: src/loopify.ml:3406 declares the latch with
-/// Tid (Id.of_string "bool", []). Tid is the *user-defined* type
+/// Root cause: <tt>src/loopify\.ml:3406</tt> declares the latch with
+/// <tt>Tid (Id\.of_string "bool", [])</tt>. `Tid` is the *user-defined* type
 /// constructor, so the printer prefixes it with the current module
 /// namespace; a builtin needs a raw type instead.
 ///
 /// Any TMC-shaped fixpoint triggers it. All three options are required:
-/// dropping Set Crane Reuse. removes the latch and the file compiles.
+/// dropping <tt>Set Crane Reuse\.</tt> removes the latch and the file compiles.
 struct LoopifyReuseBoolQualified {
   struct lst {
     // TYPES

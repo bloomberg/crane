@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -18,6 +19,8 @@ struct Datatypes {
   template <typename T1> static uint64_t length(const crane::list<T1> &l);
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -56,17 +59,17 @@ struct ListDef {
 };
 
 /// A container cast into a callee generic over the element, over a list
-/// mapped with a BoxedComponent box.
+/// mapped with a `BoxedComponent` box.
 ///
-/// val recurses through list, so list (string * val) is
-/// crane::list<crane::box<std::pair<std::string, Val>>> wherever it is
-/// written.  The predicate below hands an erased list (string * val) to
-/// nodupKeys, a function template over list (string * A) whose own
+/// `val` recurses through `list`, so `list (string * val)` is
+/// `crane::list<crane::box<std::pair<std::string, Val>>>` wherever it is
+/// written.  The predicate below hands an erased `list (string * val)` to
+/// `nodupKeys`, a function template over `list (string * A)` whose own
 /// declaration never boxes its element (a bare type variable never recurses).
 /// The cast that recovers the argument must therefore name the element
 /// unboxed, as the declaration does, or template argument deduction fails;
-/// the action hands the same leaf to VAssoc's concrete factory, whose cast
-/// keeps the box.  run_entry and action_size run both.
+/// the action hands the same leaf to `VAssoc`'s concrete factory, whose cast
+/// keeps the box.  `run_entry` and `action_size` run both.
 struct BoxedElementContainerCast {
   using tuple = crane::obj;
 

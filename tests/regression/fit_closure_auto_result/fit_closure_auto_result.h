@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 31.  A polymorphic helper instantiated at a
+/// function type and handed to `id`, whose argument is a box: the lambda
+/// argument of the helper is a closure whose result its body does not
+/// write (`auto`).  The C++ was right, but under `CRANE_CHECK_IR` the
+/// typed fit check found `closure (nat)->auto` unrelated to the slot
+/// `fn(nat)->nat` and stopped extraction.
+///
+/// Fixed: `auto`, a type C++ deduces, is undecided in
+/// <tt>Coerce\.unrelated</tt>,
+/// as a box is.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +24,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

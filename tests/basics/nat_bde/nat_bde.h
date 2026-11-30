@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <atomic>
 #include <bsl_concepts.h>

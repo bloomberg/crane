@@ -1,4 +1,28 @@
 #pragma once
+/// @file
+/// Crane bug: a `VisF` built from a literal continuation types the
+/// continuation's *result* as `std::any` instead of the tree.
+///
+/// Observed (`t` below):
+/// treeF\<askE, Nat, tree\<askE, Nat\>\>::visf(askE::ask(...),
+/// std::function\<std::any(std::any)\>([](const std::any \&n) -\> std::any {
+/// return tree\<askE, Nat\>::go(... retf(Nat::s(std::any_cast\<Nat\>(n)))); }))
+/// The argument side is right (the existential `X` is erased and the body
+/// casts `n` back to `Nat`).  The field is `std::function<T(std::any)>`
+/// with `T = tree<askE, Nat>`, so the continuation must return that.
+/// Diagnostic:
+/// error: no viable conversion from 'function\<std::any (std::any)\>' to
+/// 'function\<tree\<askE, Nat\> (std::any)\>'
+///
+/// Possibly the same layer as family_sum_alias's remaining failure, and a
+/// sibling of vis_cont_type (that one is a continuation built by wrapping
+/// an existing one inside a generic function; this one is a lambda literal
+/// at a concrete type).
+///
+/// Reduced from Vellvm's vanilla-ITree extraction: every
+/// <tt>Vis e (fun x =\> \.\.\.)</tt> / `trigger` result continuation; also
+/// ITree's own
+/// <tt>ITree\.trigger e := Vis e (fun x =\> Ret x)</tt>.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +37,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

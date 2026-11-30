@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Crane bug: an instance whose class arguments mention its own type
+/// variable in more than one position gets a method signature substituted
+/// twice.  For `Instance unw {A} : Conv (wrap A) A`, the class's `A` maps to
+/// `wrap A'` and its `B` to `A'`, but the substitutions are applied one
+/// after the other over a shared variable numbering, so `B` -\> `A'` is then
+/// rewritten again by `A` -\> `wrap A'`, and the method is emitted as
+/// `wrap<T1> conv(wrap<T1>)`.  Its body returns the unwrapped value: "no
+/// viable conversion from returned value of type 'const unsigned long long'
+/// to function return type 'wrap\<unsigned long long\>'".
 
 #include "crane_fn.h"
 #include "obj.h"

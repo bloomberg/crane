@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -108,15 +109,15 @@ struct HofClosureEscape {
 
   /// wrap_some is a helper that takes a function and wraps it in Some.
   /// The partial application happens at the CALL SITE of wrap_some,
-  /// so the & lambda is created by the caller and passed through.
+  /// so the `&` lambda is created by the caller and passed through.
   template <typename F0>
   static std::optional<crane::fn<uint64_t(uint64_t)>> wrap_some(F0 &&f) {
     return std::make_optional<crane::fn<uint64_t(uint64_t)>>(f);
   }
 
-  /// BUG: The partial application sum_values t creates a & lambda.
+  /// BUG: The partial application sum_values t creates a `&` lambda.
   /// Even though wrap_some just passes f through to Some,
-  /// the & lambda was created in hof_escape's stack frame.
+  /// the `&` lambda was created in hof_escape's stack frame.
   /// When hof_escape returns, captured t is destroyed.
   static std::optional<crane::fn<uint64_t(uint64_t)>> hof_escape(const tree &t);
   static uint64_t

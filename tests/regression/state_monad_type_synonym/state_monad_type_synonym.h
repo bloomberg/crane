@@ -1,11 +1,12 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include "shared_block.h"
 #include <cstdint>
 #include <utility>
 
-/// A state-monad type synonym (st A := nat -> (A * nat)) makes a definition
+/// A state-monad type synonym (`st A := nat -> (A * nat)`) makes a definition
 /// a value of function type: a bare reference to it is a data member, so it
 /// must not be spelled as a nullary call.
 struct StateMonadTypeSynonym {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "obj.h"
 #include <stdexcept>
@@ -51,6 +52,9 @@ template <typename T1> T1 eq_ex_rec(const T1 &x0_) {
   return eq_ex_rect<T1>(x0_);
 }
 
+/// In order to have a performant `inversion_sigma`, we define
+/// specialized versions for when we have constructors on one or
+/// both sides of the equality
 template <typename T1> T1 eq_ex_rect_ex_intro_l(const T1 &x0_) {
   return eq_ex_rect<T1>(x0_);
 }
@@ -81,6 +85,9 @@ template <typename T1> T1 eq_ex2_rec(const T1 &x0_) {
   return eq_ex2_rect<T1>(x0_);
 }
 
+/// In order to have a performant `inversion_sigma`, we define
+/// specialized versions for when we have constructors on one or
+/// both sides of the equality
 template <typename T1> T1 eq_ex2_rect_ex_intro2_l(const T1 &x0_) {
   return eq_ex2_rect<T1>(x0_);
 }

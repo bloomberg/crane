@@ -1,7 +1,5 @@
 #include "baked_constants.h"
 
-/// build n has 2^n - 1 nodes, but only n distinct ones: each node's
-/// two children are one value.
 BakedConstants::tree BakedConstants::build(uint64_t n) {
   if (n <= 0) {
     return tree::leaf();
@@ -31,7 +29,6 @@ uint64_t BakedConstants::sum_tree(const BakedConstants::tree &t) {
   }
 }
 
-/// Baked: a table of rows, two of them the same row.
 crane::shared_array<uint64_t> BakedConstants::row(uint64_t k) {
   return vec_of_list<uint64_t>(
       ListDef::seq(UINT64_C(0), UINT64_C(10)).template map<uint64_t>(
@@ -79,7 +76,6 @@ uint64_t BakedConstants::weights() {
       UINT64_C(0));
 }
 
-/// What cannot be baked.
 uint64_t BakedConstants::twice(uint64_t n) { return n + n; }
 
 BakedConstants::stream BakedConstants::ones() {

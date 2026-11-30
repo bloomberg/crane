@@ -1,4 +1,24 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 28. Variant of round 25's
+/// `twice_fn_transformer_step`: the same nested `twice` whose step
+/// transforms function transformers, but over a two-argument function,
+/// `A := (bool -> nat -> nat) -> bool -> nat -> nat`. The inner `twice`'s
+/// template argument spelled the transformer over the flat
+/// `crane::fn<uint64_t(bool, uint64_t)>`, and lowering bound the step's
+/// first parameter `k` at it, but the representation plan, which planned
+/// the lambda's binders against the Core instantiation, gave `k` the flat
+/// three-argument type: `k h b n` was called `k(h, b, n)` ("no matching
+/// function for call to object of type ..."; under CRANE_CHECK_IR,
+/// "variable read binder type").
+///
+/// Fixed: the representation plan plans a lambda passed to a global at its
+/// parameter at the call's grouping (<tt>Calls\.grouped_instantiation</tt>),
+/// the
+/// position of a call nested in another's argument being that argument's
+/// parameter at the outer call's grouping
+/// (<tt>Representation_plan\.region</tt>),
+/// as lowering builds it.
 
 #include "fn.h"
 #include <cstdint>

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -116,10 +118,10 @@ struct LoopifyMatchArg {
     return cell_rect<T1>(std::move(f), std::move(f0), std::move(f1), c);
   }
 
-  /// Count the number of Dot cells in a list.
-  /// The match on c inside the Cons branch triggers bug 2.
+  /// Count the number of `Dot` cells in a list.
+  /// The match on `c` inside the `Cons` branch triggers bug 2.
   static uint64_t count_dots(const List<Cell> &xs);
-  /// A plain recursive length — triggers bug 1 (missing <vector>)
+  /// A plain recursive length — triggers bug 1 (missing \<vector\>)
   /// when loopify converts it to an explicit-stack loop.
   static uint64_t my_length(const List<Cell> &xs);
 };

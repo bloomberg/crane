@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@
 template <typename A> struct List;
 template <typename A, typename P> struct SigT;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,6 +97,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -127,7 +131,7 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 };
 
-/// Abstract semantic-type family, mirroring parse-a-lot's nt_semty.
+/// Abstract semantic-type family, mirroring parse-a-lot's `nt_semty`.
 template <typename M>
 concept SEM = requires {
   typename M::idx;
@@ -135,17 +139,17 @@ concept SEM = requires {
 };
 
 template <SEM S> struct Make {
-  /// production-analog: an index plus a list of indices.
+  /// `production`-analog: an index plus a list of indices.
   using prod2 = std::pair<typename S::idx, List<typename S::idx>>;
-  /// predicate_semty-analog: a value-dependent function type. The
-  /// let (a, _) := p blocks reduction for a variable p, so Crane must erase
-  /// pred_ty p to std::any — exactly like predicate_semty in Defs.v.
+  /// `predicate_semty`-analog: a value-dependent function type. The
+  /// `let (a, _) := p` blocks reduction for a variable `p`, so Crane must erase
+  /// `pred_ty p` to `std::any` — exactly like `predicate_semty` in Defs.v.
   using pred_ty = crane::obj;
-  /// grammar_entry-analog: a dependent pair carrying the function payload.
+  /// `grammar_entry`-analog: a dependent pair carrying the function payload.
   using entry = SigT<prod2, pred_ty>;
 
   /// Build an entry from a concrete index and a predicate lambda.
-  /// The lambda is stored at the erased type pred_ty (a, []) = std::any.
+  /// The lambda is stored at the erased type `pred_ty (a, [])` = `std::any`.
   template <typename F1> static entry mk(typename S::idx a, F1 &&f) {
     return SigT<prod2, crane::obj>::existt(
         std::make_pair(std::move(a), List<typename S::idx>::nil()),
@@ -153,8 +157,9 @@ template <SEM S> struct Make {
   }
 
   /// Look up + apply: destructure the entry and apply the stored predicate.
-  /// Here the projected f has C++ static type std::any, so Crane emits
-  /// any_cast<std::function<...>>(f)(...) — the failing cast.
+  /// Here the projected `f` has C++ static type `std::any`, so Crane emits
+  /// <tt>any_cast\<std::function\<\.\.\.\>\>(f)(\.\.\.)</tt> — the failing
+  /// cast.
   template <typename F1>
   static bool run(const SigT<std::pair<typename S::idx, List<typename S::idx>>,
                              crane::obj> &e,
@@ -179,8 +184,8 @@ using M = Make<Inst>;
 [[gnu::used]] inline const M::entry my_entry = M::mk(
     std::monostate{}, crane_erase_fn<bool>([](uint64_t n) { return n == 0; }));
 Inst::sem my_arg(std::monostate _x);
-/// In Rocq this evaluates to true ((fun n => n =? 0) 0), and the extracted
-/// C++ now returns true as well.  Kept as a function (not a value) so the C++
+/// In Rocq this evaluates to `true` ((fun n =\> n =? 0) 0), and the extracted
+/// C++ now returns `true` as well.  Kept as a function (not a value) so the C++
 /// test driver can invoke it under try/catch (before the fix it threw
-/// std::bad_any_cast).
+/// `std::bad_any_cast`).
 bool check();

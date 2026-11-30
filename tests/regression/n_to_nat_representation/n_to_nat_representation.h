@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Crane bug: <tt>Mapping\.NInt</tt> converts <tt>N\.to_nat</tt> to `unsigned
+/// int`, whatever
+/// `nat` is represented as.  Under <tt>Mapping\.NatInt</tt> a `nat` is a
+/// `uint64_t`, so <tt>Nat\.max (N\.to_nat n) 5</tt> -- `std::max` of an
+/// `unsigned int` and a `uint64_t` -- cannot deduce one type: "no matching
+/// function for call to 'max'", and the same for `min`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,10 +21,14 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `N` for qualification purpose.
 struct N {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

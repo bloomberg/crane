@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// A `let`-bound local `fix` that is partially applied.
+///
+/// Crane eta-expands the remaining parameter but types the wrapper's parameter
+/// from the wrong position of the fix's signature, so the wrapper cannot call
+/// the function it wraps:
+///
+/// {v
+/// no matching function for call to object of type '(lambda ...)'
+/// v}
 
 #include "crane_fn.h"
 #include <atomic>
@@ -8,8 +18,13 @@
 
 enum class Bool0;
 struct Nat;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

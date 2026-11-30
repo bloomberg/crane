@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// A function whose result type is itself a function, defined by a match whose
+/// branches already return function values.  Crane eta-expands the result but
+/// then returns the branch's function object instead of applying it:
+///
+/// {v
+/// no viable conversion from returned value of type
+/// 'const std::function\<unsigned long long (unsigned long long)\>'
+/// to function return type 'uint64_t'
+/// v}
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -12,8 +22,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

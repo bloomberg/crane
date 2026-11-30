@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -97,7 +99,9 @@ struct CallbackStaysConcrete {
   /// A callback the body only calls -- through a local fixpoint entered where
   /// it is written, or under a bind that is desugared into statements -- keeps
   /// its own type, and is passed by reference rather than erased into a
-  /// crane::fn.
+  /// `crane::fn`.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
   static uint64_t sum_map_acc(F0 &&f, const List<uint64_t> &l, uint64_t acc) {

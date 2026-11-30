@@ -1,4 +1,23 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 22, first in the BDE flavour; the std flavour
+/// fails the same way). A `match` on a literal list of `inl` values, with
+/// list patterns of depth two, in a function returning a list of pairs.
+///
+/// Expected: compiles; `result = 0` (the scrutinee has two elements).
+///
+/// Fixed: compile error "no viable conversion from 'Sum\<std::string,
+/// crane::obj\>' to 'std::pair\<std::string, unsigned long long\>'".  The
+/// match was simplified to bind the scrutinee's tail
+/// (<tt>auto l = List\<\.\.\.\>::cons(Sum\<\.\.\.\>::inl("b"), \.\.\.)</tt>),
+/// and that list
+/// was spelled at the function's return type
+/// <tt>List\<std::pair\<\.\.\.\>\></tt>: a
+/// let's right-hand side fell back to the enclosing function's result
+/// wherever the binder's type had lost a component (here `inl`'s `nat`,
+/// which nothing constrains, so it stays `crane::obj`).  It now falls back
+/// to the binder's own type, its erased parts spelled erased, and never to
+/// the enclosing result.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +34,7 @@
 template <typename A, typename B> struct Sum;
 template <typename A> struct List;
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -79,6 +99,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

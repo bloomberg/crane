@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -368,7 +369,7 @@ struct MemSafetyProbe4 {
   };
 
   /// TEST 1: Partial app applied to recursive result.
-  /// The closure f captures tree t by &, but must survive across the
+  /// The closure f captures tree t by `&`, but must survive across the
   /// recursive call in the loopified version.
   /// f(sum_through(xs)) requires f to be stored in a continuation frame.
   static uint64_t sum_through(const mylist<tree> &l);
@@ -428,6 +429,8 @@ struct MemSafetyProbe4 {
 
   /// TEST 6: Recursive function where partial app is used as argument
   /// to a higher-order function alongside the recursive call.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
   static uint64_t apply_to(F0 &&f, uint64_t x0_) {

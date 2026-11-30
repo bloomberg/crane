@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// A module type and a class whose concepts name a type of the outermost
+/// module, so that module's struct holds back every assertion of them
+/// until both concepts are declared after it: one of a module nested two
+/// structs deep, one of a module and one of an instance nested three deep.
+/// Each assertion names its subject from where it is finally written,
+/// qualified by every struct it left.
 
 #include <concepts>
 #include <cstdint>

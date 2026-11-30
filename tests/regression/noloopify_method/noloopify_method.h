@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Crane bug: `Crane NoLoopify` does not reach a function made a method of
+/// its inductive.  `size` below becomes `tree::size()` -- read through a
+/// closure, which is what makes it a method -- and is loopified although
+/// the command names it: a method's setting is looked up for its
+/// inductive, never for the function.  The dune rule checks the header for
+/// the loop.
 
 #include "crane_fn.h"
 #include "fn.h"

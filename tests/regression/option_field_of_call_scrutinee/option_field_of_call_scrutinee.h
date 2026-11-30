@@ -1,4 +1,20 @@
 #pragma once
+/// @file
+/// Crane bug: matching on an `option` that is a field of a call's result,
+/// <tt>match sub (mk n) with Some l =\> \.\.\.</tt>, evaluates the call twice
+/// and binds
+/// the payload by reference into a temporary.  The `std::optional` mapping
+/// of <tt>Mapping\.Std</tt> names its scrutinee twice -- <tt>if
+/// (\%scrut\.has_value()) { const T\& x = *\%scrut; \.\.\. }</tt> -- and Crane
+/// copies a scrutinee into a
+/// local `_cs` first only when it is a call.  A field read off a call is
+/// treated as cheap, so the generated code is
+/// <tt>if (mk(n)\.sub\.has_value()) { const List\<uint64_t\> \&l = *mk(n)\.sub;
+/// \.\.\.</tt>
+/// and `l` refers into a `box` destroyed at the end of that statement.
+/// Clang rejects it (`-Wdangling-gsl` under `-Werror`); without the warning
+/// it is a heap use-after-free.  A bare call and a user inductive's field
+/// read off a call are both handled.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,9 +30,12 @@
 template <typename A> struct List;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

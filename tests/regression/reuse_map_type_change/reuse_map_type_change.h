@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 #include <memory>
@@ -14,23 +15,23 @@
 /// Reuse bug: the Perceus reuse pass recycles a cell of the *input* type to
 /// build a value of the *output* type.
 ///
-/// For a type-changing map : (A -> B) -> lst A -> lst B, the cons arm
-/// rebuilds lst B while the recycled cell belongs to lst A, so codegen
+/// For a type-changing `map : (A -> B) -> lst A -> lst B`, the cons arm
+/// rebuilds `lst B` while the recycled cell belongs to `lst A`, so codegen
 /// emits
 ///
-/// return lst<T2>::cons__reuse(std::move(std::get<1>(l.v_mut()).a1), ...)
-/// ^ crane::rc<lst<T1>>, parameter wants
-/// crane::rc<lst<T2>>
+/// return lst\<T2\>::cons__reuse(std::move(std::get\<1\>(l.v_mut()).a1), ...)
+/// ^ crane::rc\<lst\<T1\>\>, parameter wants
+/// crane::rc\<lst\<T2\>\>
 ///
 /// and clang rejects it ("no viable conversion"). The types are not merely
-/// inconvenient: lst<A> and lst<B> have different size, alignment and
+/// inconvenient: `lst<A>` and `lst<B>` have different size, alignment and
 /// destructor, so constructing one in the other's storage would be undefined
 /// behaviour even if the token were castable. The reuse candidate search
 /// never checks that the matched inductive and the rebuilt constructor agree
 /// on their type arguments.
 ///
-/// go1 (A = B = nat) compiles, so the failure needs a map that actually
-/// changes the element type. Removing Set Crane Reuse. makes the file
+/// `go1` (A = B = nat) compiles, so the failure needs a map that actually
+/// changes the element type. Removing <tt>Set Crane Reuse\.</tt> makes the file
 /// compile.
 struct ReuseMapTypeChange {
   template <typename A> struct lst {

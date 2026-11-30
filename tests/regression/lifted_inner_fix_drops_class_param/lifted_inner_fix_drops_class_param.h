@@ -1,4 +1,22 @@
 #pragma once
+/// @file
+/// A `let`-bound inner function inside a `Fixpoint` is lifted to a top-level
+/// helper, and the lift keeps the <tt>typename _tcI0::\.\.\.</tt> spellings its
+/// body was
+/// written with while giving the helper a template head that does not declare
+/// `_tcI0`:
+///
+/// {v
+/// template \<typename T1\>
+/// std::optional\<List\<dv\<typename _tcI0::PTR::ptr, ...\>\>\>
+/// _collect_go_all(const std::optional\<Nat\> pad) { ... }
+/// v}
+///
+/// Every mention of the enclosing class instance is then an undeclared
+/// identifier.  Found while reducing Vellvm h:40291 --- that one keeps the
+/// `fix` inline and misspells its {e return type}; this is the neighbouring
+/// case where the same `let`-bound `fix` is lifted instead, and it is a
+/// distinct defect.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -42,13 +60,18 @@ concept Ptr = requires {
     I::zero_ptr
   }
   -> std::convertible_to<typename I::ptr>;
-}); /// Both fields are themselves instances, as Params is in Vellvm.
+});
+/// Both fields are themselves instances, as Params is in Vellvm.
 template <typename I>
 concept Params = requires {
   typename I::PTR;
   typename I::IPTR;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -105,6 +128,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -187,15 +211,17 @@ public:
 };
 
 template <typename ptr, typename iptr> using dv = std::pair<ptr, iptr>;
-/// The monad the inner fix returns into.
+/// The monad the inner `fix` returns into.
 template <typename a> using EOU = std::optional<a>;
 
 template <typename T1> EOU<T1> eou_ret(const T1 &a) {
   return std::make_optional<T1>(a);
 }
 
-/// The outer Fixpoint is what makes the inner one a let-bound fix
+/// The outer `Fixpoint` is what makes the inner one a `let`-bound `fix`
 /// rather than a top-level definition.
+///
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0>
 EOU<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>
 collect(const Nat &n, const List<std::pair<typename _tcI0::PTR::ptr,
@@ -286,6 +312,7 @@ collect(const Nat &n, const List<std::pair<typename _tcI0::PTR::ptr,
 }
 
 struct LiftedInnerFixDropsClassParam {
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static EOU<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>
   use(const dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr> &x) {

@@ -1,12 +1,5 @@
 #include "splice_partner_other_instance.h"
 
-/// f calls its partner g at another instance, g bool, than its own.
-/// Type reconstruction solved a call within a recursive group at the
-/// group's own variables, so the call's instantiation read as none; only
-/// the type it is written at said otherwise.  Splicing g's body into f
-/// there wrote it at f's variable -- T1 x = true -- and its call of f
-/// back became a turn of f's loop passing f's parameters a bool: no
-/// C++ for f at a list.  Neither is spliced into the other.
 uint64_t SplicePartnerOtherInstance::weight(bool b) {
   if (b) {
     return 10;

@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 19). `Crane Bake` under `Set Crane BoxedFields`
+/// of a constant whose constructor has a boxed field (`inl [4; 5]` of
+/// `sum (list nat) nat`: the `list` field is a `crane::field_box`).  The
+/// constant is baked and `total = 2`.
+///
+/// Fixed: the bake driver did not compile ("crane::bake: no way to write a
+/// value of this type" for `crane::field_box<List<unsigned long long>>`).
+/// The image writer and reader saw through `std::shared_ptr`,
+/// `crane::shared_box` and `crane::rc` but not `crane::field_box`; all four
+/// are now one `handle` trait in crane_bake.h.
 
 #include "crane_fn.h"
 #include "field.h"
@@ -17,6 +28,7 @@ extern const crane::bake::image crane_baked_choice_2999d3bac477;
 template <typename A, typename B> struct Sum;
 template <typename A> struct List;
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -85,6 +97,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

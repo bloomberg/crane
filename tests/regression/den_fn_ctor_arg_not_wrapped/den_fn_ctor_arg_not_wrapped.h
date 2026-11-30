@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// Crane bug: a function passed to a constructor for a field of type `den t`
+/// is stored in the field's `std::any` unwrapped.  The consumer reads every
+/// function-typed `den` value as a `crane::fn<crane::obj(crane::obj)>`, so
+/// producers erase functions through `crane_erase_fn`; a function passed
+/// to an ordinary function's `den` parameter gets that wrapper, but the
+/// factory argument `box::box0(S)` does not, and `unbox fb 4` throws
+/// `std::bad_any_cast`.
 
 #include "crane_fn.h"
 #include "fn.h"

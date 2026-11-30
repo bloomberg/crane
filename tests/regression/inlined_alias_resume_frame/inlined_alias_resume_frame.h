@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// A loopified function with two recursive calls in sequence after an alias
+/// of a polymorphic function, which translation puts in place of its uses
+/// rather than binding.  The recursion plan named the binders after it by
+/// their level in the body as written, one deeper than the level
+/// translation declares them at, so the second call's result was taken for
+/// the first's: its frame kept the first call's live variables, among them
+/// `m`, dead after the second call, and the frame check failed.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +20,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

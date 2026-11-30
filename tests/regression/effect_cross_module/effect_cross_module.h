@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// Tests effect operations used across module boundaries.
+/// Verifies that type class instance resolution and effect erasure
+/// work correctly when effects are defined in inner modules.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +19,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

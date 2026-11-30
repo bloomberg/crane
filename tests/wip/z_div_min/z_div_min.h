@@ -1,7 +1,10 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 
+/// Every definitions and early properties about binary integers
+/// are placed in a module `Z` for qualification purpose.
 struct Z {};
 
 struct ZDivMin {
@@ -23,7 +26,7 @@ struct ZDivMin {
       }(int64_min, INT64_C(-1));
   /// The result should be positive (dividing negative by negative).
   static inline const bool div_is_positive = INT64_C(0) < div_min_neg1;
-  /// INT64_MIN % -1 = 0 in Rocq.
+  /// INT64_MIN \% -1 = 0 in Rocq.
   /// In C++: also UB (same overflow issue).
   static inline const int64_t mod_min_neg1 =
       [](int64_t _a, int64_t _b) -> int64_t {

@@ -1,11 +1,14 @@
 #pragma once
+/// @file
 
 #include <stdexcept>
 #include <utility>
 
 enum class Unit;
 enum class Bool0;
+/// unit is a singleton datatype with sole inhabitant `tt`
 enum class Unit { TT };
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
 struct DependentElimStdexceptProbe {

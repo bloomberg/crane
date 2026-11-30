@@ -1,4 +1,18 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 25. A polymorphic function instantiated at a
+/// function type, `twice` at `A := nat -> nat`, whose step is a `let` of a
+/// two-argument local function followed by a lambda that partially applies
+/// it, <tt>let cf := fun y j =\> \.\.\. in fun c =\> cf (c 1)</tt>. The
+/// generated C++ was
+/// right, but the typed-fit check found the partial application, a closure
+/// `nat -> nat`, stored in a destination typed `nat`: an argument written
+/// as a `let` got no slot type, so the lambda it ends in was typed at the
+/// flat arity of `A -> A`.
+///
+/// Fixed: a `let` in argument position is the value its body is, and is
+/// written against the parameter as that body would be
+/// (<tt>Calls\.argument_position</tt>).
 
 #include "fn.h"
 #include <cstdint>

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +12,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -68,6 +73,12 @@ public:
 };
 
 struct Bag {
+  /// A polymorphic inductive at namespace scope. <tt>Bag\.v</tt> declares a
+  /// file-level
+  /// module of the same name, so the wrapper this is written under holds that
+  /// module's declarations beside it and is not written as one struct with it:
+  /// the datatype keeps its own name underneath, and is spelled `Bag::bag` from
+  /// outside.
   template <typename A> struct bag {
     // TYPES
     struct Empty {};
@@ -155,9 +166,37 @@ struct Bag {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
+    /// This file's name begins with the inductive's, so its functions are
+    /// candidates to become methods of `bag`'s struct. @p p is a function,
+    /// which
+    /// is what gives the method a template parameter of its own -- one the
+    /// struct
+    /// does not have, so the definition needs two `template` heads rather than
+    /// one
+    /// flattened list. The body names <tt>Tally\.bump</tt>, which forces the
+    /// definition
+    /// out of the struct.
     template <typename F0> Nat countIf(F0 &&p) const;
   };
 
+  /// Named after the inductive, and file-level, so its declarations are written
+  /// in the wrapper struct the inductive is written under -- the collision that
+  /// keeps the two names apart.
+  ///
+  /// Nothing here takes a `bag`, so nothing here is promoted onto the datatype
+  /// and everything stays beside it in the wrapper. <tt>Use\.v</tt> has to name
+  /// this,
+  /// though: a declaration nothing reaches is never emitted, and a wrapper
+  /// whose
+  /// only child is the datatype is written as one struct with it -- which is
+  /// the
+  /// other branch, and one that also compiles, out-lines, and takes two
+  /// template
+  /// heads.  What distinguishes them is that
+  ///
+  /// grep -o '\\bBag::`a-zA-Z_``A-Za-z_0-9`*' nested_owner_two_template_heads.h
+  ///
+  /// names something besides `Bag::bag`.
   static inline const Nat depth_limit =
       Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))));
 };
@@ -169,10 +208,14 @@ struct PeanoNat {
 };
 
 struct Tally {
+  /// The back edge: a by-value `bag nat` field, so this struct needs `bag`
+  /// complete and cannot be moved in front of it.
   struct held {
     Bag::bag<Nat> unhold;
   };
 
+  /// No `bag` argument, so it stays here rather than being promoted onto the
+  /// datatype, and a method body naming it names a struct still to come.
   static Nat bump(const Nat &n);
 };
 

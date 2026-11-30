@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// `Set Crane SharedVariant` on inductives that hold themselves other than
+/// as a direct field: a rose tree's children in a list, an optional child,
+/// and mutual inductives holding each other; and on a large one that does
+/// not hold itself at all.
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -16,6 +21,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

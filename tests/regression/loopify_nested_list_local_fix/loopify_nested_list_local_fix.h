@@ -1,4 +1,22 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 24 (under `CRANE_LOOPIFY_CENSUS`, which turns
+/// Loopify on everywhere; `Set Crane Loopify` alone is enough). Under
+/// Loopify, a non-tail recursion building a nested inductive
+/// (`mterm`, whose constructor takes a `list mterm`) whose list argument
+/// holds, next to the recursive call, a local fixpoint call (`h`) or a
+/// `fold_left` (`h2`).  Extraction failed with the anomaly "a declaration
+/// reached the printer holding a capture that runs in place" (for `h2`
+/// alone, "... a stored capture"; the generator found both, the second
+/// under BDE).  Fixed: the TMC cell allocated the boxed `list mterm` field
+/// as `std::make_shared<std::decay_t<decltype(e)>>(e)`, writing the
+/// argument `e` a second time inside `decltype`, where no finishing pass
+/// rewrites expressions: a lambda's capture was left undecided, a method
+/// call unconverted.  The cell is now allocated at the type the call
+/// building `e` records (<tt>Control_to_cpp\.Tmc\.build_cell_call</tt>), with
+/// `decltype` only where none is recorded.
+///
+/// Expected: extracts; `size (h 3) = 7`, `size (h2 3) = 10`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +32,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

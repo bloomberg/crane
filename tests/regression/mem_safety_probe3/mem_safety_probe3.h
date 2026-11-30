@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -115,6 +116,8 @@ struct MemSafetyProbe3 {
 
     /// TEST 7: Map a tree, producing a new tree. Then sum the new tree.
     /// The mapped function captures a tree value.
+    ///
+    /// @tparam F0 callable for parameter @p f
     template <typename F0>
       requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
     tree map_tree(F0 &&f) const {
@@ -629,6 +632,8 @@ struct MemSafetyProbe3 {
 
   /// TEST 11: Fixpoint that takes a function argument and uses it
   /// alongside captured tree data.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
   static uint64_t apply_n_times(F0 &&f, uint64_t n, uint64_t x) {

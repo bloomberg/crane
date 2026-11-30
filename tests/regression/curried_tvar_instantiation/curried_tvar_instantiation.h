@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -70,6 +75,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -171,8 +177,8 @@ public:
 };
 
 /// A type variable instantiated at a curried function type is spelled
-/// std::function<Nat(Nat,Nat)> (flattened) in one place and
-/// std::function<std::function<Nat(Nat)>(Nat)> (curried) in the other, so the
+/// `std::function<Nat(Nat,Nat)>` (flattened) in one place and
+/// `std::function<std::function<Nat(Nat)>(Nat)>` (curried) in the other, so the
 /// declaration and the call site disagree.
 struct CurriedTvarInstantiation {
   template <typename T1>

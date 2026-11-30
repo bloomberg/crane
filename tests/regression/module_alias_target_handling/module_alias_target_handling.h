@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// Crane bug: a reference through a module alias is printed by the alias's
+/// name without first resolving to what it aliases, so the target's own
+/// handling is lost.
+/// - Under <tt>Mapping\.NInt</tt>, <tt>NN\.max</tt> with <tt>Module NN :=
+/// BinNat\.N</tt> is
+/// printed `N::max` instead of the inline `std::max` <tt>N\.max</tt> is mapped
+/// to: "no member named 'max' in 'N'".
+/// - <tt>U\.f</tt> with `Module U := T`, where `f` became a method `T::f()
+/// const`
+/// of the eponymous inductive, is printed as a static call `U::f(x)`:
+/// "no member named 'f' in 'T_Mod'".
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -26,11 +38,13 @@ struct Uint1;
 struct Signed_int1;
 
 struct Little {
+  /// Doubling little-endian numbers
   static Uint double_(const Uint &d);
   static Uint succ_double(const Uint &d);
 };
 
 struct Coq_Little {
+  /// Doubling little-endian numbers
   static Uint0 double_(const Uint0 &d);
   static Uint0 succ_double(const Uint0 &d);
 };
@@ -41,6 +55,9 @@ struct Bool {
 
 enum class Reflect { REFLECTT, REFLECTF };
 enum class Comparison { EQ, LT, GT };
+/// For having clean interfaces after extraction, CompareSpec is declared
+/// in Prop. For some situations, it is nonetheless useful to have a
+/// version in Type. Interestingly, these two versions are equivalent.
 enum class CompareSpecT { COMPEQT, COMPLTT, COMPGTT };
 template <typename a = void> using CompSpecT = CompareSpecT;
 
@@ -51,6 +68,8 @@ struct Datatypes {
                                      Comparison x0_);
 };
 
+/// sumor is an option type equipped with the justification of why
+/// it may not be a regular value
 template <typename A> struct Sumor {
   // TYPES
   struct Inleft {
@@ -103,6 +122,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Unsigned integers are just lists of digits.
+/// For instance, ten is (D1 (D0 Nil))
 struct Uint {
   // TYPES
   struct Nil {};
@@ -304,6 +325,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// nzhead removes all head zero digits
   Uint nzhead() const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -319,6 +341,7 @@ public:
     }
   }
 
+  /// unorm : normalization of unsigned integers
   Uint unorm() const {
     auto &&_sv = this->nzhead();
     if (std::holds_alternative<typename Uint::Nil>(_sv.v())) {
@@ -356,6 +379,8 @@ public:
     }
   }
 
+  /// For conversions with binary numbers, it is easier to operate
+  /// on little-endian numbers.
   Uint revapp(Uint d_) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -412,6 +437,7 @@ public:
   Uint rev() const { return this->revapp(Uint::nil()); }
 };
 
+/// For signed integers, we use two constructors `Pos` and `Neg`.
 struct Signed_int {
   // TYPES
   struct Pos {
@@ -446,6 +472,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// norm : normalization of signed integers
   Signed_int norm() const {
     if (std::holds_alternative<typename Signed_int::Pos>(this->v())) {
       const auto &[d1] = std::get<typename Signed_int::Pos>(this->v());
@@ -490,6 +517,8 @@ public:
   }
 };
 
+/// Unsigned integers are just lists of digits.
+/// For instance, sixteen is (D1 (D0 Nil))
 struct Uint0 {
   // TYPES
   struct Nil0 {};
@@ -788,6 +817,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// nzhead removes all head zero digits
   Uint0 nzhead0() const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -803,6 +833,7 @@ public:
     }
   }
 
+  /// unorm : normalization of unsigned integers
   Uint0 unorm0() const {
     auto &&_sv = this->nzhead0();
     if (std::holds_alternative<typename Uint0::Nil0>(_sv.v())) {
@@ -858,6 +889,8 @@ public:
     }
   }
 
+  /// For conversions with binary numbers, it is easier to operate
+  /// on little-endian numbers.
   Uint0 revapp0(Uint0 d_) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -938,6 +971,7 @@ public:
   Uint0 rev0() const { return this->revapp0(Uint0::nil0()); }
 };
 
+/// For signed integers, we use two constructors `Pos` and `Neg`.
 struct Signed_int0 {
   // TYPES
   struct Pos0 {
@@ -972,6 +1006,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// norm : normalization of signed integers
   Signed_int0 norm0() const {
     if (std::holds_alternative<typename Signed_int0::Pos0>(this->v())) {
       const auto &[d1] = std::get<typename Signed_int0::Pos0>(this->v());
@@ -1172,6 +1207,14 @@ struct Pos {
     }
   }
 
+  /// We proceed by blocks of two digits : if p is written qbb'
+  /// then sqrt(p) will be sqrt(q)~0 or sqrt(q)~1.
+  /// For deciding easily in which case we are, we store the remainder
+  /// (as a mask, since it can be null).
+  /// Instead of copy-pasting the following code four times, we
+  /// factorize as an auxiliary function, with f and g being either
+  /// xO or xI depending of the initial digits.
+  /// NB: (sub_mask (g (f 1)) 4) is a hack, morally it's g (f 0).
   template <typename F0, typename F1>
   static std::pair<unsigned int, mask>
   sqrtrem_step(F0 &&f0, F1 &&g, std::pair<unsigned int, mask> p) {
@@ -1193,12 +1236,18 @@ struct Pos {
   static unsigned int sqrt(unsigned int p);
   static unsigned int Nsucc_double(unsigned int x);
   static unsigned int Ndouble(unsigned int n);
+  /// Logical `or`
   static unsigned int lor(unsigned int p, unsigned int q);
+  /// Logical `and`
   static unsigned int land(unsigned int p, unsigned int q);
+  /// Logical `diff`
   static unsigned int ldiff(unsigned int p, unsigned int q);
+  /// `xor`
   static unsigned int lxor(unsigned int p, unsigned int q);
 };
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `Pos` for qualification purpose.
 struct Coq_Pos {
   static unsigned int add_carry(unsigned int x, unsigned int y);
   static unsigned int pred_double(unsigned int x);
@@ -1221,15 +1270,23 @@ struct Coq_Pos {
   static unsigned int pow(unsigned int x, unsigned int x0_);
   static unsigned int square(unsigned int p);
   static uint64_t size_nat(unsigned int p);
+  /// Same, with positive output
   static unsigned int size(unsigned int p);
+  /// Instead of the Euclid algorithm, we use here the Stein binary
+  /// algorithm, which is faster for this representation. This algorithm
+  /// is almost structural, but in the last cases we do some recursive
+  /// calls on subtraction, hence the need for a counter.
   static unsigned int gcdn(uint64_t n, unsigned int a, unsigned int b);
+  /// We'll show later that we need at most (log2(a.b)) loops
   static unsigned int gcd(unsigned int a, unsigned int b);
   static std::pair<unsigned int, std::pair<unsigned int, unsigned int>>
   ggcdn(uint64_t n, unsigned int a, unsigned int b);
   static std::pair<unsigned int, std::pair<unsigned int, unsigned int>>
   ggcd(unsigned int a, unsigned int b);
   static unsigned int shiftl(unsigned int p, unsigned int n);
+  /// Checking whether a particular bit is set or not
   static bool testbit_nat(unsigned int p, uint64_t n);
+  /// Same, but with index in N
   static bool testbit(unsigned int p, unsigned int n);
   static unsigned int of_uint_acc(const Uint &d, unsigned int acc);
   static unsigned int of_uint(const Uint &d);
@@ -1240,6 +1297,7 @@ struct Coq_Pos {
   static Uint0 to_little_hex_uint(unsigned int p);
   static Uint0 to_hex_uint(unsigned int p);
 
+  /// The Peano-like recursor function for `positive` (due to Daniel Schepler)
   template <typename T1>
   static T1 peano_rect(T1 a,
                        std::type_identity_t<crane::fn<T1(unsigned int, T1)>> f0,
@@ -1267,40 +1325,63 @@ struct Coq_Pos {
   }
 };
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `N` for qualification purpose.
 struct N {
   static unsigned int succ_pos(unsigned int n);
+  /// Euclidean division
   static std::pair<unsigned int, unsigned int> pos_div_eucl(unsigned int a,
                                                             unsigned int b);
+  /// Logical `or`
   static unsigned int lor(unsigned int n, unsigned int m);
+  /// Logical `and`
   static unsigned int land(unsigned int n, unsigned int m);
+  /// Logical `diff`
   static unsigned int ldiff(unsigned int n, unsigned int m);
+  /// `xor`
   static unsigned int lxor(unsigned int n, unsigned int m);
   using t = unsigned int;
   static constexpr unsigned int zero = 0;
   static constexpr unsigned int one = 1;
   static constexpr unsigned int two = 2;
+  /// Dividing by 2
   static unsigned int div2(unsigned int n);
+  /// Parity
   static bool even(unsigned int n);
   static bool odd(unsigned int n);
+  /// Power
   static unsigned int pow(unsigned int n, unsigned int p);
+  /// Square
   static unsigned int square(unsigned int n);
+  /// Base-2 logarithm
   static unsigned int log2(unsigned int n);
+  /// How many digits in a number ?
+  /// Number 0 is said to have no digits at all.
   static unsigned int size(unsigned int n);
   static uint64_t size_nat(unsigned int n);
+  /// Euclidean division
   static std::pair<unsigned int, unsigned int> div_eucl(unsigned int a,
                                                         unsigned int b);
+  /// Greatest common divisor
   static unsigned int gcd(unsigned int a, unsigned int b);
+  /// Generalized Gcd, also computing rests of @p a and @p b after
+  /// division by gcd.
   static std::pair<unsigned int, std::pair<unsigned int, unsigned int>>
   ggcd(unsigned int a, unsigned int b);
+  /// Square root
   static std::pair<unsigned int, unsigned int> sqrtrem(unsigned int n);
   static unsigned int sqrt(unsigned int n);
+  /// Shifts
   static unsigned int shiftl_nat(unsigned int a, uint64_t n);
   static unsigned int shiftr_nat(unsigned int a, uint64_t n);
   static unsigned int shiftl(unsigned int a, unsigned int n);
   static unsigned int shiftr(unsigned int a, unsigned int n);
+  /// Checking whether a particular bit is set or not
   static bool testbit_nat(unsigned int a, uint64_t x0_);
+  /// Same, but with index in N
   static bool testbit(unsigned int a, unsigned int n);
 
+  /// Iteration of a function
   template <typename T1, typename F1>
   static T1 iter(unsigned int n, F1 &&f0, T1 x) {
     if (n == 0u) {
@@ -1310,6 +1391,7 @@ struct N {
     return Pos::template iter<T1>(f0, std::move(x), p);
   }
 
+  /// Conversion with a decimal representation for printing/parsing
   static unsigned int of_uint(const Uint &x0_);
   static unsigned int of_hex_uint(const Uint0 &x0_);
   static unsigned int of_num_uint(const Uint1 &d);
@@ -1324,8 +1406,10 @@ struct N {
   static Signed_int0 to_hex_int(unsigned int n);
   static Signed_int1 to_num_int(unsigned int n);
   static Signed_int1 to_num_hex_int(unsigned int n);
+  /// Discrimination principle
   static Sumor<unsigned int> discr(unsigned int n);
 
+  /// Convenient induction principles
   template <typename T1>
   static T1
   binary_rect(T1 f0, std::type_identity_t<crane::fn<T1(unsigned int, T1)>> f2,
@@ -1361,6 +1445,7 @@ struct N {
     return binary_rect<T1>(std::move(x0_), x1_, x2_, x3_);
   }
 
+  /// Peano induction on binary natural numbers
   template <typename T1>
   static T1 peano_rect(T1 f0,
                        std::type_identity_t<crane::fn<T1(unsigned int, T1)>> f1,

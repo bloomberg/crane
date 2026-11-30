@@ -1,4 +1,26 @@
 #pragma once
+/// @file
+/// A fixpoint that binds a partial application of itself.
+///
+/// Stdlib's <tt>Pos\.peano_rect</tt> is
+///
+/// let f2 := peano_rect (fun p =\> P p~0) (f _ a) (fun p x =\> f _ (f _ x)) in
+/// match p with ... f2 q ... end
+///
+/// -- two of its three value arguments, bound as a function of the third.
+/// The recursive call is emitted as a call with two arguments,
+///
+/// std::function\<T1(Positive)\> f2 = peano_rect\<T1\>(f(Positive::xh(), a),
+/// ...);
+///
+/// and a function of three parameters has no two-argument overload:
+///
+/// error: no matching function for call to 'peano_rect'
+///
+/// Seen in Vellvm at install \#18, where <tt>BinNat\.peano_rect</tt> (through
+/// <tt>N\.recursion</tt> and <tt>ListUtil\.repeatN</tt>) instantiates it; one
+/// of the last 15
+/// errors.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -10,6 +32,10 @@
 struct Nat;
 struct Positive;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -66,6 +92,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -140,9 +171,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `Pos` for qualification purpose.
 struct Pos {
   static Positive succ(const Positive &x);
 
+  /// The Peano-like recursor function for `positive` (due to Daniel Schepler)
   template <typename T1>
   static T1 peano_rect(T1 a,
                        std::type_identity_t<crane::fn<T1(Positive, T1)>> f,

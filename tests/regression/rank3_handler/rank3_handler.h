@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,8 +13,13 @@ enum class Bool0;
 struct Nat;
 template <typename A> struct Option;
 template <typename X> struct ReqA;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -70,6 +76,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `option A` is the extension of `A` with an extra element `None`
 template <typename A> struct Option {
   // TYPES
   struct Some {
@@ -127,9 +134,9 @@ public:
 /// and a function that hands a handler to such a consumer.
 ///
 /// Each rank-2 argument is extracted as a polymorphic function object -- a
-/// lambda with its own template <typename> -- because no single
-/// instantiation would do: useTwice applies the same handler at nat and
-/// at bool.
+/// lambda with its own `template <typename>` -- because no single
+/// instantiation would do: useTwice applies the same handler at `nat` and
+/// at `bool`.
 template <typename X> struct ReqA {
   // DATA
   X a0;

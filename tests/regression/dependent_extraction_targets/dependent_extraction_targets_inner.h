@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: two `Crane Extraction` targets in one file, the later depending
+/// on the earlier, give a later header that does not compile even on its
+/// own: it includes the earlier header and then defines the enclosing
+/// struct, which that header already did -- "redefinition of
+/// 'DependentExtractionTargets'".  The same for a submodule and its parent,
+/// for sibling modules `A` and `B` with `B` using `A`, and for a section's
+/// definition and then its module.  `regression/cross_unit_duplicate_symbol`
+/// covers two files.
 
 #include <cstdint>
 #include <type_traits>

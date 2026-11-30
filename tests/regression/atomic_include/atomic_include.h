@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// `Set Crane NonAtomicRc` with `Set Crane SharedVariant` and
+/// `Set Crane Format Style "None"`: <tt>shared_variant\.h</tt> is emitted ahead of
+/// <tt>rc\.h</tt> (which clang-format would otherwise sort first) and must include
+/// `<atomic>` itself for `std::memory_order_acquire`.
 
 #include <utility>
 #include <cstdint>

@@ -1,6 +1,5 @@
 #include "monadic_closure.h"
 
-/// 1. Lambda capturing a bind result
 int64_t MonadicClosure::capture_bind() {
   std::string line;
   std::getline(std::cin, line);
@@ -26,7 +25,6 @@ int64_t MonadicClosure::test_apply_after() {
       }());
 }
 
-/// 3. Function returning a closure from monadic context
 crane::fn<std::string(std::string)> MonadicClosure::make_greeter() {
   std::string prefix;
   std::getline(std::cin, prefix);
@@ -42,7 +40,6 @@ int64_t MonadicClosure::test_with_length() {
   });
 }
 
-/// 5. Nested closures over bindings
 int64_t MonadicClosure::nested_capture() {
   std::string a;
   std::getline(std::cin, a);
@@ -66,7 +63,6 @@ uint64_t MonadicClosure::test_count() {
                    List<std::string>::cons("bc", List<std::string>::nil()))));
 }
 
-/// 7. Effect inside a let, result used later
 int64_t MonadicClosure::let_effect_capture() {
   std::string line;
   std::getline(std::cin, line);
@@ -75,7 +71,6 @@ int64_t MonadicClosure::let_effect_capture() {
   return len;
 }
 
-/// 8. Two closures with different captured variables
 std::pair<int64_t, int64_t> MonadicClosure::two_closures() {
   std::string a;
   std::getline(std::cin, a);

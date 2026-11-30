@@ -1,9 +1,11 @@
 #pragma once
+/// @file
 
 #include <type_traits>
 #include <variant>
 
 enum class Bool0;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
 struct ModuleTypeNameClashProbe {

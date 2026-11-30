@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// `Set Crane SharedVariant`: a type alias of a shared variant
+/// (`Definition parts := list string`) is held as the variant is.
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -17,6 +20,7 @@ template <typename A> struct List;
 struct Ascii;
 struct String;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -115,6 +119,7 @@ public:
   }
 };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   bool a0;
@@ -136,6 +141,7 @@ struct Ascii {
   }
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};
@@ -279,7 +285,7 @@ struct AliasSlot {
   }
 
   static parts expr_parts(const expr &e, const List<String> &k);
-  /// Each of xs with a comma after it, then k: a loop that fills the
+  /// Each of @p xs with a comma after it, then @p k: a loop that fills the
   /// tail of the cell before, a cell whose type is the alias.
   static parts comma_parts(const List<String> &xs, List<String> k);
 

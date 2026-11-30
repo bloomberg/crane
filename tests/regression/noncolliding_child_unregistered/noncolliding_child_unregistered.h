@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include <atomic>
@@ -10,6 +11,10 @@ struct Nat;
 struct Collider;
 struct Raw_id;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -66,6 +71,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// The inductive whose name collides with `AstLib`'s first child, which is
+/// what forces `AstLib` to be emitted as a wrapper struct at all.
 struct Collider {
   // TYPES
   struct Tag0 {};
@@ -144,17 +151,24 @@ public:
 struct AstLib {
   static Nat pick(Nat a, Nat b);
 
+  /// Not colliding: the printer nests it inside the same wrapper struct, and
+  /// the
+  /// registration loop never sees it.
   struct RawIDOrd {
     using t = Raw_id;
     static bool eq_dec(const t &x0_, const t &x1_);
   };
 
+  /// The file's own top-level declaration: the half that is registered.
   static bool eq_dec_raw_id(const Raw_id &a, const Raw_id &b);
 };
 
+/// The bystander, seen from outside: the one reference of the four that comes
+/// out unqualified.
 bool via_non_colliding(const Raw_id &a, const Raw_id &b);
 Nat via_colliding(Nat x0_, Nat x1_);
 bool via_file(const Raw_id &x0_, const Raw_id &x1_);
+/// Keeps <tt>Coll\.Collider</tt> alive, so the collision it causes is real.
 Nat keep_coll(const Collider &r);
 
 inline bool Raw_id::raw_id_dec(const Raw_id &y) const {

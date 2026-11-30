@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,8 +15,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -96,6 +99,10 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// find whether a boolean function is satisfied by
+  /// all the elements of a list.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<bool, F0 &, A &>
   bool forallb(F0 &&f) const {
@@ -141,6 +148,8 @@ public:
 };
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
   template <typename T1>
   static T1 nth(uint64_t n, const List<T1> &l, T1 default0);

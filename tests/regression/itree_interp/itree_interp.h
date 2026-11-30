@@ -1,4 +1,32 @@
 #pragma once
+/// @file
+/// Crane bug(s): ITree's `interp` with a handler into another itree does
+/// not compile.  An acceptance test for the feature (Vellvm's whole
+/// interpretation stack is `interp` of handlers): two `Get`s answered with 2
+/// each must give 4.
+///
+/// Layers seen on 0b2cfbbd5:
+/// 1. ITree's definitional instance
+/// Instance MonadIter_itree {E} : MonadIter (itree E) := fun _ _ =\>
+/// ITree.iter.
+/// is emitted with `E` higher-kinded,
+/// template \<template \<typename\> class T1, typename F0\>
+/// Itree\<T1\<std::any\>, std::any\> MonadIter_itree(F0 \&\&x0_, std::any x1_)
+/// and called as <tt>MonadIter_itree\<noE\>(\.\.\.)</tt>:
+/// error: no matching function for call to 'MonadIter_itree'
+/// note: candidate template ignored: invalid explicitly-specified
+/// argument for template parameter 'T1'
+/// (0b2cfbbd5 fixed record-style instances over a family; this one is a
+/// function-valued instance.  A self-contained definitional instance over
+/// a local `box E` did *not* reproduce the higher-kinded `T1`, so the
+/// library's own shape is used here.)
+/// 2. `trigger` in `prog` goes through `subevent`, whose `ReSum` dictionary
+/// is built at `std::any` ("no known conversion from 'ReSum\<<tt>\.\.\.</tt>,
+/// std::any\>' to 'ReSum\<<tt>\.\.\.</tt>, IFun\<std::any, std::any\>\>'"); see
+/// itree_trigger_subevent.
+///
+/// Reduced from Vellvm's interpretation stack
+/// (<tt>Semantics/InterpretationStack\.v</tt>, `interp_mcfg*`).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -44,9 +72,14 @@ concept Monad = requires {
 };
 
 struct Function {
+  /// The identity function.
   static crane::obj Id_IFun(crane::obj e);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -156,6 +189,7 @@ public:
   }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -221,16 +255,19 @@ public:
 };
 
 struct Functor0 {
+  /// @tparam _tcI0 instance of class Functor
   template <Functor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template F<T3> fmap(F0 &&x,
                                              typename _tcI0::template F<T2> x0);
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
 };
 
+/// The identity morphism for the object `a : obj` is written `id_ a`.
 template <typename obj, typename c> using Id_ = crane::fn<c(obj)>;
 template <typename obj, typename c> using ReSum = c;
 
@@ -239,12 +276,20 @@ struct CategoryOps {
   static T2 id_(const std::type_identity_t<Id_<T1, T2>> &id_0, const T1 &x0_);
   template <typename T1, typename T2>
   static T2 resum(const T1 &_x, const T1 &_x0, T2 reSum);
+  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that,
+  /// if you have a list `E +' E +' F` (associated to the right:
+  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
+  /// `E -< E +' E +' F`.
   template <typename T1, typename T2>
   static ReSum<T1, T2> ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
                                 const T1 &x1_);
 };
 
+/// The name of the category.
 template <typename e, typename f> using IFun = crane::fn<f(e)>;
+/// iter: A primitive for general recursion.
+/// Iterate a function updating an accumulator `I`, until it produces
+/// an output `R`.
 template <typename I>
 concept MonadIter = requires {
   typename I::template M<crane::obj>;
@@ -256,6 +301,7 @@ concept MonadIter = requires {
 };
 
 struct Basics {
+  /// @tparam _tcI0 instance of class MonadIter
   template <MonadIter _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template M<T2> iter(F0 &&x, const T3 &x0);
 };
@@ -267,6 +313,8 @@ struct Subevent {
            crane::rebind_t<T1, T3> x);
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -365,6 +413,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -414,18 +466,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
@@ -487,6 +549,7 @@ struct ITree {
         });
   }
 
+  /// Functorial map (`fmap` in Haskell)
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3> map(const std::type_identity_t<crane::fn<T3(T2)>> &f,
                            const Itree<T1, T2> &t) {
@@ -495,6 +558,7 @@ struct ITree {
     });
   }
 
+  /// Atomic itrees triggering a single event.
   template <typename T1, typename T2>
   static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
     return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
@@ -544,6 +608,12 @@ template <typename T1> struct MonadIter_itree {
 };
 
 struct Interp {
+  /// An event handler `E ~> M` defines a monad morphism
+  /// `itree E ~> M` for any monad `M` with a loop operator.
+  ///
+  /// @tparam _tcI0 instance of class MonadIter
+  /// @tparam _tcI1 instance of class Monad
+  /// @tparam _tcI2 instance of class Functor
   template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
             typename T3, typename F0>
   static typename _tcI0::template M<T3> interp(F0 &&h0,

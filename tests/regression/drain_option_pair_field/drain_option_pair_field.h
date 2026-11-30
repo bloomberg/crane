@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "small_vector.h"
 #include <atomic>
@@ -9,9 +10,9 @@
 #include <variant>
 
 /// The iterative destructor walks a recursive field to avoid deep recursion.
-/// For a field of type option (t * nat) the walk reads the pair component as
-/// a0->first, applying operator-> to the std::optional rather than
-/// opening it first.  A bare option t and a bare t * t both work, so it is
+/// For a field of type `option (t * nat)` the walk reads the pair component as
+/// `a0->first`, applying `operator->` to the `std::optional` rather than
+/// opening it first.  A bare `option t` and a bare `t * t` both work, so it is
 /// the nesting the drain path does not handle.
 struct DrainOptionPairField {
   struct t {

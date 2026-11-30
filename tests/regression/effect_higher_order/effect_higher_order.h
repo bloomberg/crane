@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// Tests higher-order functions with effectful callbacks and effect
+/// operations used in complex type-level interactions.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -17,6 +20,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -100,6 +104,8 @@ public:
 
 struct EffectHigherOrder {
   /// 1. Higher-order function with effectful callback
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<void, F0 &, const std::string &>
   static void apply_effect(F0 &&f, const std::string &x0_) {
@@ -107,6 +113,8 @@ struct EffectHigherOrder {
   }
 
   /// 2. Map-like function over a list with effects
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<void, F0 &, const std::string &>
   static void for_each_str(F0 &&f, const List<std::string> &xs) {
@@ -130,6 +138,8 @@ struct EffectHigherOrder {
   }
 
   /// 4. Nested bind in callback
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<std::string, F0 &, std::string &&>
   static std::string transform_input(F0 &&f) {

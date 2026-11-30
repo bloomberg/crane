@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// Regression for the DequeList `map`/`flat_map`/`concat` mappings: their
+/// result element type is inferred from the deque's `value_type`, never from
+/// <tt>\%aN\.front()</tt>, so the operations are total on the empty deque
+/// (calling
+/// `front()` on an empty deque would be undefined behaviour). Each operation is
+/// wrapped in a function so it is exercised at runtime on both empty and
+/// non-empty inputs supplied by the test driver (CWE-476 / CWE-125).
 
 #include <cstdint>
 #include <deque>

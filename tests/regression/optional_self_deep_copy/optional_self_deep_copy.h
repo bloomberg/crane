@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "small_vector.h"
 #include <atomic>
@@ -8,10 +9,12 @@
 #include <variant>
 
 struct OptionalSelfDeepCopy {
-  /// Self-recursion hidden under option is not the direct field shape handled
+  /// Self-recursion hidden under `option` is not the direct field shape handled
   /// by the iterative clone/destructor generator.  Crane currently lowers the
-  /// field to an owned std::optional containing an owned chain, then emits
-  /// invalid clone code that tries to call .clone() on the std::optional
+  /// field to an owned `std::optional` containing an owned
+  /// OptionalSelfDeepCopy::chain, then emits
+  /// invalid clone code that tries to call <tt>\.clone()</tt> on the
+  /// `std::optional`
   /// object itself.  The generated C++ does not compile.
   struct chain {
     // TYPES

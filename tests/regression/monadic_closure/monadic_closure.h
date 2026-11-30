@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// Tests for closures and higher-order functions in monadic context.
+/// Targets lambda capture, partial application, and HOF patterns.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,6 +19,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -102,6 +106,8 @@ struct MonadicClosure {
   static int64_t capture_bind();
 
   /// 2. Higher-order function taking a pure callback
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename F0>
     requires std::is_invocable_r_v<T2, F0 &, T1 &&>
   static T2 apply_after_effect(F0 &&f, const T1 &m) {
@@ -114,6 +120,8 @@ struct MonadicClosure {
   static crane::fn<std::string(std::string)> make_greeter();
 
   /// 4. Passing effectful result to a HOF
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<int64_t, F0 &, int64_t>
   static int64_t with_length(F0 &&f) {

@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// `Set Crane FastVariant`: every inductive's alternatives in `crane::variant`.
+/// Covers a value-type inductive and its matches, a loopified function (whose
+/// frames are a variant too), a coinductive (whose lazy cell holds one), and
+/// the driver's own matches through the `crane::` accessors.
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -16,6 +21,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

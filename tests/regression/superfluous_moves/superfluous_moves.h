@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -99,7 +101,7 @@ struct SuperfluousMoves {
     uint64_t px;
   };
 
-  /// Small mode enum to force a switch in the extracted C++.
+  /// Small mode enum to force a `switch` in the extracted C++.
   enum class Mode { CHASE, FRIGHTENED };
 
   template <typename T1> static T1 mode_rect(T1 f, T1 f0, Mode m) {
@@ -136,11 +138,12 @@ struct SuperfluousMoves {
   /// Identity tick so the reproducer stays minimal while keeping the same
   /// shape.
   static game_state tick(game_state gs);
-  /// Life loss used to create the branch-local gs3 value.
+  /// Life loss used to create the branch-local `gs3` value.
   static game_state lose_one_life(const game_state &gs);
   /// Forces the same control-flow path as the original bug.
   static constexpr Mode forced_mode = Mode::CHASE;
-  /// Concrete state that makes the game-over branch fire after lose_one_life.
+  /// Concrete state that makes the game-over branch fire after
+  /// SuperfluousMoves::lose_one_life.
   static inline const game_state sample_state = game_state{
       position{UINT64_C(7)},
       List<position>::cons(
@@ -150,6 +153,6 @@ struct SuperfluousMoves {
   /// Concrete loop state used by the standalone entrypoint.
   static inline const loop_state sample_loop =
       loop_state{sample_state, sample_state.pacpos, sample_state.ghosts};
-  /// Reduced branch reproducer without the outer option * nat wrapper.
+  /// Reduced branch reproducer without the outer `option * nat` wrapper.
   static std::pair<bool, loop_state> bad_branch(const loop_state &ls);
 };

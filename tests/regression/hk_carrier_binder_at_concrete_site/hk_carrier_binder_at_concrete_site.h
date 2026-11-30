@@ -1,4 +1,44 @@
 #pragma once
+/// @file
+/// A holder struct is emitted with its *binder* rather than the concrete
+/// carrier, at a use site that has no binder in scope.
+///
+/// Crane 486862356 mints \`_crane_carrier_tchN\` for a carrier of arity above
+/// one and writes \`NAME\<T1\>::template c\`. Inside the traversal instances
+/// that
+/// is right -- \`TFunctor_mcfg\` is a template and \`T1\` is its parameter, and
+/// those three sites now compile.  But Vellvm also instantiates the same
+/// traversal from a *non-generic* definition:
+///
+/// Class ConvertTyp (F: Set -\> Set) := convert_typ : list (ident*typ) -\> F
+/// typ -\> F dtyp.
+/// Instance ConvertTyp_mcfg : ConvertTyp mcfg := fun env =\> tfmap (typ_to_dtyp
+/// env).
+///
+/// with \`mcfg = fun T =\> modul T (cfg T)\`.  That emits
+///
+/// static inline const ConvertTyp\<mcfg\> ConvertTyp_mcfg = []() {
+/// ...
+/// return Traversal::template tfmap\<_crane_carrier_tch1\<T1\>::template
+/// c\>([]() {
+///
+/// and there is no \`T1\` here -- this is a \`static inline const\`
+/// initialiser, not
+/// a template. The concrete carrier is known (\`cfg\`), and the working sites
+/// in
+/// the same header show the spelling that wants emitting:
+/// \`_crane_carrier_tch1\<cfg\>::template c\`.
+///
+/// Two diagnostics, one defect.  The second is knock-on: with \`T1\` undeclared
+/// clang cannot see \`_crane_carrier_tch1\<T1\>\` as a template, so it also
+/// rejects
+/// the \`template\` keyword.
+///
+/// error: use of undeclared identifier 'T1'
+/// error: 'template' keyword not permitted here
+///
+/// Expected: \`convert_holder\` names \`cfg\`, or whatever the concrete
+/// argument is.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,6 +56,10 @@ struct TFunctor_box;
 template <typename T, typename Body> struct holder;
 struct Convert_holder;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -108,6 +152,7 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
+/// @tparam _tcI0 instance of class TFunctor
 template <TFunctor _tcI0, typename T2, typename T3, typename F0>
 typename _tcI0::template T<T3> tfmap(F0 &&f, typename _tcI0::template T<T2> x) {
   return _tcI0::template tfmap<T2, T3>(f, std::move(x));
@@ -187,6 +232,7 @@ concept Convert = requires {
   } -> std::convertible_to<typename I::template F<bool>>;
 };
 
+/// @tparam _tcI0 instance of class Convert
 template <Convert _tcI0>
 typename _tcI0::template F<bool> convert(const Nat &x0_,
                                          typename _tcI0::template F<Nat> x1_) {

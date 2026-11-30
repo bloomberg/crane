@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// A recursive call that ends a branch of a match standing as an operand.
+///
+/// Normalize binds such a match to a temporary, and translation runs a
+/// bound match that is neither custom nor a record's in a lambda invoked
+/// in place, or as a conditional expression: the calls its branches end in
+/// are ordinary calls there, which no loop takes as turns.  ControlIR took
+/// them for points the machine resumes at, so `depthish` was entered by no
+/// call and `mirror` left calls its ControlIR said it took; both were
+/// declined, which `CRANE_CHECK_IR` reports of a loop the plan commits to.
+/// Normalize now copies what follows such a match into its branches, so
+/// the calls are turns and both functions are machines, on trees of any
+/// depth.
 
 #include "crane_fn.h"
 #include "small_vector.h"

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +12,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -101,8 +103,8 @@ public:
 /// scope and q to the binders typed in scope".  Without the check the C++
 /// is right.
 ///
-/// - f: nested record updates through lets.
-/// - g: a local fixpoint call as the accumulator of another.
+/// - `f`: nested record updates through lets.
+/// - `g`: a local fixpoint call as the accumulator of another.
 struct NestedBinderScopeCheck {
   struct pt {
     uint64_t px;

@@ -1,12 +1,13 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
 #include <cstdint>
 #include <utility>
 
-/// A record field whose type is a `Type`-valued `Fixpoint` applied to a
-/// literal (`ty 2`, i.e. a nested pair) is erased, so projecting it must not
+/// A record field whose type is a \`Type\`-valued \`Fixpoint\` applied to a
+/// literal (\`ty 2\`, i.e. a nested pair) is erased, so projecting it must not
 /// inherit the enclosing definition's return type as a cast target.
 struct TypeLevelFixpointRecordField {
   using ty = crane::obj;

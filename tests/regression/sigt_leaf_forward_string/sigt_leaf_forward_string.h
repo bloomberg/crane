@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@
 template <typename A> struct List;
 template <typename A, typename P> struct SigT;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,6 +97,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -134,26 +138,28 @@ concept SEM = requires {
 };
 
 /// Same erased-pair-of-functions shape as sigt_prod_fn_any_lit_pair, but the
-/// leaf value pulled out of the nested-pair destructure (`v`) is *forwarded
+/// leaf value pulled out of the nested-pair destructure (\`v\`) is *forwarded
 /// directly* into another function that expects a concrete mapped type
-/// (`std::string`, via `String.eqb`) rather than just being consumed
-/// opaquely. This mirrors XML.h's `xmlnode(nm, ...)` call, where `nm` is
-/// pulled out of a nested `std::any_cast<std::pair<std::any,std::any>>>`
-/// chain but then handed to `xmlnode` (which expects `std::string`) with no
-/// final `std::any_cast<std::string>`.
+/// (\`std::string\`, via \`String.eqb\`) rather than just being consumed
+/// opaquely. This mirrors XML.h's \`xmlnode(nm, ...)\` call, where \`nm\` is
+/// pulled out of a nested \`std::any_cast\<std::pair\<std::any,std::any\>\>\>\`
+/// chain but then handed to \`xmlnode\` (which expects \`std::string\`) with no
+/// final \`std::any_cast\<std::string\>\`.
 ///
-/// This used to fail to *compile*: `eq` is itself a functor parameter whose
-/// domain (`S.sem a`) is abstract, so its C++ type is only concrete once the
-/// generated template is instantiated with the caller-supplied `String.eqb`
-/// lambda. Crane's `any_cast` insertion for call arguments only fires when
+/// This used to fail to *compile*: \`eq\` is itself a functor parameter whose
+/// domain (\`S.sem a\`) is abstract, so its C++ type is only concrete once the
+/// generated template is instantiated with the caller-supplied \`String.eqb\`
+/// lambda. Crane's \`any_cast\` insertion for call arguments only fires when
 /// the callee's parameter type can be resolved to something concrete at
-/// translation time (MLmagic + expected_ty threading); here it can't be
-/// (the domain type resolves to `std::any`/`Tany` generically), so `v` was
-/// passed to `eq` raw, and `eq`'s concrete (non-generic) instantiation
-/// rejected `std::any`. Fixed by routing such calls through the
-/// `crane_call_erased` runtime helper (`crane_fn.h`), which uses
-/// `std::function` CTAD — same trick as `crane_erase_fn` — to recover `eq`'s
-/// concrete parameter types at C++ instantiation time and `any_cast` each
+/// translation time (`MLmagic` + `expected_ty` threading); here it can't be
+/// (the domain type resolves to \`std::any\`/\`Tany\` generically), so \`v\`
+/// was
+/// passed to \`eq\` raw, and \`eq\`'s concrete (non-generic) instantiation
+/// rejected \`std::any\`. Fixed by routing such calls through the
+/// \`crane_call_erased\` runtime helper (\`crane_fn.h\`), which uses
+/// \`std::function\` CTAD — same trick as \`crane_erase_fn\` — to recover
+/// \`eq\`'s
+/// concrete parameter types at C++ instantiation time and \`any_cast\` each
 /// boxed argument accordingly.
 template <SEM S> struct Make {
   using dom = std::pair<crane::obj, std::monostate>;

@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Test extraction of sum types
 
 #include "crane_fn.h"
 #include "obj.h"

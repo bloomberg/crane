@@ -1,8 +1,5 @@
 #include "enum_after_use.h"
 
-/// comparison is emitted as a namespace-scope enum class *after* the struct
-/// whose member functions mention it, so the member declarations refer to an
-/// undeclared type.
 Comparison EnumAfterUse::c(const Nat::nat &x0_, const Nat::nat &x1_) {
   return Nat::compare(x0_, x1_);
 }

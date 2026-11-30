@@ -39,8 +39,6 @@ LazyDirectLayer::tree LazyDirectLayer::ask(uint64_t n, uint64_t acc) {
   return Vis(m, [=](uint64_t a) { return ask(m, acc + a); });
 }
 
-/// The tree t runs to, answering every event with e + 1, within fuel
-/// steps.
 std::optional<uint64_t> LazyDirectLayer::run(uint64_t fuel,
                                              const LazyDirectLayer::tree &t) {
   if (fuel <= 0) {

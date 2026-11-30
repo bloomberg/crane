@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Perceus reuse where the rebuilt node uses one of the old node's fields
+/// twice.  The reuse arm generated its body under the pattern's binders but
+/// kept the function's move sets as they were outside them, so the de Bruijn
+/// index that had named the scrutinee -- owned, and dead after the match --
+/// named the innermost field instead: `Cons x (app2 xs xs)` moved `xs` into
+/// both arguments, and the second read a moved-from list.
 
 #include <cstdint>
 #include <memory>

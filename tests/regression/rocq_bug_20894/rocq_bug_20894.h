@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -12,8 +13,10 @@
 
 enum class Unit;
 template <typename A> struct List;
+/// unit is a singleton datatype with sole inhabitant `tt`
 enum class Unit { TT };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

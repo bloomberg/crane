@@ -1,6 +1,5 @@
 #include "ping_pong.h"
 
-/// Check if two strings are equal using PrimString.compare.
 bool PingPong::string_eq(std::string_view s1, std::string_view s2) {
   switch (static_cast<Comparison>((s1 < s2) + 2 * (s1 > s2))) {
   case Comparison::EQ: {
@@ -38,5 +37,4 @@ void PingPong::run_game(uint64_t round) {
   }
 }
 
-/// Entry point.
 void PingPong::play() { run_game(UINT64_C(1)); }

@@ -41,8 +41,6 @@ uint64_t MemSafetyProbe9::sum_fns(
   return _result;
 }
 
-/// TEST 1: Collect closures that each capture a subtree.
-/// Both l and r are captured AND used in recursive calls.
 MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe9::collect_subtree_sums(
     const MemSafetyProbe9::tree &t,
@@ -98,8 +96,6 @@ MemSafetyProbe9::collect_subtree_sums(
   return _result;
 }
 
-/// TEST 2: Similar but each closure captures ONLY the left subtree.
-/// The left subtree is shared between closure and recursive call.
 MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe9::collect_left_sums(
     const MemSafetyProbe9::tree &t,
@@ -152,8 +148,6 @@ MemSafetyProbe9::collect_left_sums(
   return _result;
 }
 
-/// TEST 3: Build closures from list where each closure
-/// captures the tail and a computed value.
 MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe9::list_accum_closures(
     const MemSafetyProbe9::mylist<uint64_t> &l,
@@ -181,7 +175,6 @@ MemSafetyProbe9::list_accum_closures(
   }
 }
 
-/// TEST 6: Stress test — large tree, many closures.
 MemSafetyProbe9::tree MemSafetyProbe9::make_balanced(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of make_balanced: _call
   // frames are pending calls, _after frames resume a caller.

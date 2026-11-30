@@ -1,4 +1,19 @@
 #pragma once
+/// @file
+/// Crane bug: a rank-2 callback whose type mentions a type family, passed to
+/// a callee that keeps it as a `crane::fn` -- here because a local fixpoint
+/// captures it -- gets an adapter of the wrong signature, and the callee's
+/// body casts the callback's result to the wrong type.
+/// - `both` declares `g` as `crane::fn<T1(crane::obj, List<crane::obj>, T1)>`,
+/// erased only where the family is; the caller builds the fully erased
+/// `crane_erase_fn<crane::obj>` adapter, a
+/// `crane::fn<crane::obj(crane::obj, crane::obj, crane::obj)>`, which does
+/// not convert: "no matching function for call to 'both'".
+/// - Inside `both`, the local fixpoint casts `g`'s result to the enclosing
+/// function's return type `std::pair<T1, T1>` rather than to the
+/// fixpoint's own `T1`.
+/// A callee that deduces the callback works
+/// (`regression/rank2_family_argument_adapter`).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +28,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

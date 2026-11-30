@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// The child module `List` collides with the `List` struct the standard
+/// library's `list` is written as, so everything this file declares is
+/// written inside the struct `MovedStructMethodAfterCollision`, and
+/// Shaped's concept at the top of the file.  The concept names shape,
+/// which moves out of the struct ahead of the concept.  Its method size
+/// calls Helpers::inc, a member of the struct, which is not declared
+/// where shape now is: size is declared in shape and defined after
+/// the struct, as a method of a struct at namespace scope naming a
+/// module's struct is.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +24,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -165,6 +179,7 @@ concept Shaped = requires {
   { I::shape_of(std::declval<A>()) } -> std::convertible_to<Shape>;
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

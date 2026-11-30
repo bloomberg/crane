@@ -1,8 +1,5 @@
 #include "reuse_mixed_fields.h"
 
-/// Forces d to be owned through the else branch.
-/// The match branch has reuse candidates: both AsNat and AsPair
-/// have arity 2.
 ReuseMixedFields::payload
 ReuseMixedFields::swap_tag_or_id(const ReuseMixedFields::payload &p,
                                  bool do_swap) {

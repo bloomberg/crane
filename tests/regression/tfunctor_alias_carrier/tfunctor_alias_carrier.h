@@ -1,4 +1,24 @@
 #pragma once
+/// @file
+/// Crane bug: `tfmap` at a carrier that is a type *alias*
+/// (`texp T := T * exp T`) passes the alias template bare as the carrier.
+///
+/// Observed (e888c04f0), in `TFunctor_cmpxchg`:
+/// tfmap\<TfunctorAliasCarrier::texp, std::any, std::any\>(..., c.c_ptr)
+/// `tfmap`'s first template parameter is a plain `typename T1` (the
+/// carrier at the current instantiation), so it should be
+/// `texp<std::any>`.  (The `exp` field just above gets
+/// `tfmap<exp<std::any>, std::any, std::any>`, correctly.)  Diagnostic:
+/// error: no matching function for call to 'tfmap'
+/// note: candidate template ignored: invalid explicitly-specified
+/// argument for template parameter 'T1'
+///
+/// Reduced from Vellvm, <tt>Syntax/LLVMAst\.v:516</tt>
+/// (`Definition texp : Set := T * exp`) and <tt>Syntax/Traversal\.v:591</tt>
+/// `TFunctor_texp`, used by `TFunctor_cmpxchg` etc.:
+/// <tt>Traversal::template tfmap\<texp, std::any, std::any\>(h4, f,
+/// c\.c_ptr)</tt>
+/// (28 errors on e888c04f0, most of what is left).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +34,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -134,6 +158,7 @@ concept TFunctor = requires {
 };
 
 struct TfunctorAliasCarrier {
+  /// @tparam _tcI0 instance of class TFunctor
   template <TFunctor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template T<T3>
   tfmap(F0 &&f, typename _tcI0::template T<T2> x) {

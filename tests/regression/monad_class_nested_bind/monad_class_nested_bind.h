@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,6 +17,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -96,6 +98,9 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// flat_map
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<List<T1>, F0 &, A &>
   List<T1> flat_map(F0 &&f) const {
@@ -177,6 +182,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -205,7 +211,8 @@ public:
   }
 };
 
-/// A monad class whose bind is polymorphic in both type arguments boxes
+/// A monad class whose MonadClassNestedBind::bind is polymorphic in both type
+/// arguments boxes
 /// and unboxes inconsistently across nested binds.
 template <typename I>
 concept Monad = requires {
@@ -221,11 +228,13 @@ concept Monad = requires {
 };
 
 struct MonadClassNestedBind {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template M<T2> ret(const T2 &x) {
     return _tcI0::template ret<T2>(x);
   }
 
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template M<T3> bind(typename _tcI0::template M<T2> x,
                                              F1 &&x0) {
@@ -270,6 +279,7 @@ struct MonadClassNestedBind {
 
   static_assert(Monad<MList>);
 
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0>
   static typename _tcI0::template M<List<uint64_t>> chain(uint64_t x) {
     return _tcI0::template bind<uint64_t, List<uint64_t>>(

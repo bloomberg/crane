@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// `Set Crane SharedVariant` and `Set Crane BoxedFields`, with a field
+/// typed by a parameter: the alternative already lives in a shared block,
+/// so the field is held in it directly, not in a `crane::field` box of its
+/// own.  Values are built at a
+/// pair and at a list, copied into a list, and read back.
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -13,8 +19,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -124,6 +132,7 @@ public:
     return std::move(*_root);
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

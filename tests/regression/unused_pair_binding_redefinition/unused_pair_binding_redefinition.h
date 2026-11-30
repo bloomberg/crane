@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -9,14 +10,15 @@
 #include <utility>
 #include <variant>
 
-template <typename A>
-struct List; /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
+template <typename A> struct List;
 
+/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// Two sequential matches on pairs whose fields are unused, each scrutinee a
-/// local fixpoint call, lower to two auto [_x, _x0] = ...; structured
-/// bindings in one scope: "redefinition of '_x'".  g is the same with the
+/// local fixpoint call, lower to two <tt>auto [_x, _x0] = \.\.\.;</tt>
+/// structured
+/// bindings in one scope: "redefinition of '_x'".  `g` is the same with the
 /// fields read: "redefinition of 'p'".  The let's body now avoids the names
 /// its value's statements declare in the shared scope.
 struct UnusedPairBindingRedefinition {
@@ -24,6 +26,7 @@ struct UnusedPairBindingRedefinition {
   static uint64_t g(uint64_t a);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

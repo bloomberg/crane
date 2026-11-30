@@ -1,4 +1,31 @@
 #pragma once
+/// @file
+/// Crane bug: importing <tt>Monads\.ITreeReified</tt> makes *every* `Monad`
+/// instance
+/// extract to the ITree one.
+///
+/// Err is an ordinary user-defined monad with its own instance.  With
+/// <tt>Monads\.ITreeReified</tt> in scope, its `bind` and `ret` are emitted as
+/// `itree_bind` and `itree_ret`:
+///
+/// Err\<Nat\> twice(const Err\<Nat\> \&x) {
+/// return itree_bind(x, `=`(const Nat \&a) mutable {
+/// return itree_bind(
+/// x, `=`(const Nat \&b) mutable { return itree_ret(a.add(b)); });
+/// });
+/// }
+///
+/// Removing the <tt>Monads\.ITreeReified</tt> import makes this extract
+/// correctly, so
+/// the mapping is being applied by monad-ness rather than by carrier.
+///
+/// Expected: `Monad_Err::bind` / `Monad_Err::ret`, as without the import.
+/// Actual:   error: no matching function for call to 'itree_bind'
+///
+/// Seen in Vellvm 67 times as "no viable conversion from returned value of
+/// type 'std::shared_ptr\<ITree\<X\>\>' to function return type 'EOU\<X\>'":
+/// `EOU` is Vellvm's own error monad, and every `ret` in it becomes
+/// `itree_ret`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -31,6 +58,10 @@ struct ItreeMappingHijacksMonad {
   static Err<Nat> use(const Nat &n);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

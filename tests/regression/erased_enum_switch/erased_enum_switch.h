@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// An existential whose witness type is erased to `std::any`, instantiated at
+/// an enum-like inductive.  The callback body switches directly on the erased
+/// scrutinee instead of casting it first:
+///
+/// {v
+/// statement requires expression of integer type ('const std::any' invalid)
+/// value of type 'Bool0' is not implicitly convertible to 'int'
+/// v}
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -11,8 +20,13 @@
 
 enum class Bool0;
 struct Nat;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

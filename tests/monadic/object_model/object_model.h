@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// An object model using ST references for mutable state: objects are
+/// records of methods closing over their references (after OOHaskell,
+/// https://github.com/nkaretnikov/OOHaskell/blob/master/samples/SimpleST.hs).
+/// The account invariant -- the balance is never negative -- holds after
+/// construction and is preserved by every method (`spec` lemmas).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -19,8 +25,11 @@ struct Point;
 struct Account;
 struct BankAccountCollection;
 
+/// Every definitions and early properties about binary integers
+/// are placed in a module `Z` for qualification purpose.
 struct Z {};
 
+/// Throw exceptions of type `Err`.
 template <typename Err> struct ExceptE {
   // DATA
   Err a0;
@@ -43,6 +52,7 @@ template <typename Err> struct ExceptE {
   static ExceptE<Err> Throw_(Err a0) { return {std::move(a0)}; }
 };
 
+/// The payload of a runtime failure: its message.
 struct Err {
   // DATA
   std::string x;

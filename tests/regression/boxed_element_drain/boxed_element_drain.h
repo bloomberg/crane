@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "small_vector.h"
 #include <atomic>
@@ -9,8 +10,8 @@
 #include <utility>
 #include <variant>
 
-/// A rose tree over a container with a BoxedComponent box and a
-/// Drain clause, as ParseALot's ConsList.v maps lists: the destructor
+/// A rose tree over a container with a `BoxedComponent` box and a
+/// `Drain` clause, as ParseALot's ConsList.v maps lists: the destructor
 /// takes a deep tree apart through the drain rather than by recursion.
 struct BoxedElementDrain {
   struct rose {

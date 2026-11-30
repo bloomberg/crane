@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -94,6 +96,9 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// flat_map
+  ///
+  /// @tparam F0 callable for parameter @p f0
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<List<T1>, F0 &, A &>
   List<T1> flat_map(F0 &&f0) const {
@@ -175,6 +180,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -208,10 +214,10 @@ public:
 ///
 /// A local fixpoint called once with a literal list of pairs, inside a
 /// polymorphic definition, is inlined; its list parameter is declared
-/// List<T1> although the literal is List<std::pair<uint64_t, T1>>.  The
+/// `List<T1>` although the literal is `List<std::pair<uint64_t, T1>>`.  The
 /// converting constructor compiles, and at run time throws
-/// std::logic_error: unreachable: inactive constructor field at this
-/// instantiation (wrong type, caught only by that guard).
+/// `std::logic_error: unreachable: inactive constructor field at this
+/// instantiation` (wrong type, caught only by that guard).
 struct InlinedLocalFixParamType {
   struct tree {
     // TYPES
@@ -336,8 +342,8 @@ struct InlinedLocalFixParamType {
 
   static inline const uint64_t t = f<uint64_t>(UINT64_C(0)).length();
 
-  /// The same defect with the list literal's elements themselves lists: go's
-  /// parameter was declared List<T1> for a List<List<T1>>.
+  /// The same defect with the list literal's elements themselves lists: `go`'s
+  /// parameter was declared `List<T1>` for a `List<List<T1>>`.
   template <typename T1> static uint64_t g(const T1 &) {
     auto go_impl = [](auto &_self_go, const List<List<T1>> &l) -> uint64_t {
       if (std::holds_alternative<typename List<List<T1>>::Nil>(l.v())) {

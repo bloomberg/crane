@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -132,7 +134,8 @@ public:
 };
 
 struct RecordFieldNamedList {
-  /// A record field named list shadows the List runtime type in the
+  /// A record field named RecordFieldNamedList::list shadows the `List` runtime
+  /// type in the
   /// generated namespace, and constructor calls are emitted against the field
   /// name.
   struct point {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include <atomic>
@@ -84,31 +85,32 @@ struct ReuseSelfCycle {
   }
 
   static uint64_t length(const mylist &l);
-  /// BUG: The reuse optimization fires and sets d_a1 = l, where l
+  /// BUG: The reuse optimization fires and sets `d_a1 = l`, where @p l
   /// is the scrutinee (the very node being mutated).
   /// This creates a CYCLE: the node's tail points to itself.
   ///
-  /// In Rocq, mycons x l creates a FRESH cons cell whose tail is l.
-  /// With reuse, the SAME cell is mutated: d_a1 <- l makes the cell
+  /// In Rocq, `mycons x l` creates a FRESH cons cell whose tail is @p l.
+  /// With reuse, the SAME cell is mutated: `d_a1 <- l` makes the cell
   /// point to itself.
   ///
-  /// Calling length on the result causes infinite recursion -> stack overflow.
+  /// Calling ReuseSelfCycle::length on the result causes infinite recursion -\>
+  /// stack overflow.
   ///
   /// Reuse fires because:
-  /// 1. l escapes in else l -> owned
+  /// 1. @p l escapes in `else l` -\> owned
   /// 2. mycons branch tail is mycons with arity 2 = 2
-  /// 3. mycons is index 0 -> List.hd picks it
-  /// 4. use_count() == 1 for fresh values
+  /// 3. mycons is index 0 -\> <tt>List\.hd</tt> picks it
+  /// 4. `use_count() == 1` for fresh values
   static mylist prepend_self(const mylist &l, bool b);
-  /// test1: prepend_self(1, 2, true) should produce 1, 1, 2.
+  /// test1: prepend_self(`1, 2`, true) should produce `1, 1, 2`.
   /// In Rocq: mycons 1 (mycons 1 (mycons 2 mynil)), length = 3.
-  /// With reuse bug: mycons 1 -> itself (cycle), length = infinite loop.
+  /// With reuse bug: mycons 1 -\> itself (cycle), length = infinite loop.
   static inline const uint64_t test1 = length(prepend_self(
       mylist::mycons(UINT64_C(1), mylist::mycons(UINT64_C(2), mylist::mynil())),
       true));
   /// test2: Even simpler - single element list.
-  /// prepend_self(42, true) should produce 42, 42, length = 2.
-  /// With bug: 42 -> itself, length = infinite.
+  /// prepend_self(`42`, true) should produce `42, 42`, length = 2.
+  /// With bug: `42` -\> itself, length = infinite.
   static inline const uint64_t test2 =
       length(prepend_self(mylist::mycons(UINT64_C(42), mylist::mynil()), true));
 };

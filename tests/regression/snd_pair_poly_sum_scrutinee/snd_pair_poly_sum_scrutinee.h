@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 23 (in the BDE flavour; std fails the same way).
+/// In a function polymorphic in `A`, `let pp := (0, @inr A pt p) in let sb :=
+/// snd pp in match sb with inl _ => 1 | inr _ => 2 end`.
+/// Expected: compiles, `result = 2`.
+/// Fixed: "static assertion failed ...: type not found in type list"
+/// (BDE: "Variant_HasUniqueType"): the match tested `sb`, a `Sum<T1, pt>`,
+/// with `std::holds_alternative<typename Sum<crane::obj, pt>::Inl>`. The
+/// value `(0, inr p)` does not mention `A`, and extraction generalised
+/// `pp`'s inferred type, so `snd pp` read `A`'s position open. Once a
+/// let's value is extracted, what inference left open in its binder type
+/// is now filled from the Rocq annotation, where that names only the
+/// definition's own type variables. Same cause as `poly_sum_payload_obj`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -9,6 +22,7 @@
 
 template <typename A, typename B> struct Sum;
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {

@@ -1,10 +1,5 @@
 #include "fix_escape_match.h"
 
-/// A local fixpoint inside a match branch capturing a pattern variable.
-/// The pattern variable h is a structured binding reference into the
-/// shared_ptr's data. The fixpoint captures it by &, then escapes
-/// through an option constructor. After the match IIFE returns,
-/// h is destroyed — invoking the closure is use-after-free.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 FixEscapeMatch::make_fn_from_head(const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
@@ -25,7 +20,6 @@ FixEscapeMatch::make_fn_from_head(const List<uint64_t> &l) {
   }
 }
 
-/// Variant: fixpoint captures TWO pattern variables from the match.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 FixEscapeMatch::make_fn_from_pair(const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {

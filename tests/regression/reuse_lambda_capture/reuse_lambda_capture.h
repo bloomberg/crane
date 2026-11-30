@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include <atomic>
@@ -9,10 +10,10 @@
 #include <variant>
 
 struct ReuseLambdaCapture {
-  /// Define mycons FIRST so it gets variant index 0.
-  /// The reuse optimization picks List.hd reuse_candidates, i.e. the
+  /// Define `mycons` FIRST so it gets variant index 0.
+  /// The reuse optimization picks <tt>List\.hd reuse_candidates</tt>, i.e. the
   /// first constructor branch with a matching tail constructor.
-  /// By putting mycons at index 0, reuse fires on the mycons branch.
+  /// By putting `mycons` at index 0, reuse fires on the `mycons` branch.
   struct mylist {
     // TYPES
     struct Mycons {
@@ -100,8 +101,8 @@ struct ReuseLambdaCapture {
     }
   }
 
-  /// BUG: reuse fires, then length l inside the lambda accesses
-  /// moved-from fields of l.
+  /// BUG: reuse fires, then `length l` inside the lambda accesses
+  /// moved-from fields of @p l.
   ///
   /// The reuse path does:
   /// auto x  = std::move(_rf.d_a0);
@@ -109,7 +110,7 @@ struct ReuseLambdaCapture {
   /// _rf.d_a0 = x + 1;
   /// _rf.d_a1 = map(lambda, xs);      // lambda calls length(l)
   /// // l is the same object as _rf
-  /// // l.d_a1 is null -> crash
+  /// // l.d_a1 is null -\> crash
   /// return _rf;
   static mylist add_length_to_each(const mylist &l, bool b);
   static inline const uint64_t test1 = length(add_length_to_each(mylist::mycons(
@@ -118,8 +119,8 @@ struct ReuseLambdaCapture {
                      mylist::mycons(UINT64_C(30), mylist::mynil()))),
                                                                  true));
   /// Expected: map adds length(original list)=3 to each tail element.
-  /// Original: 10, 20, 30
-  /// Result:   11, 23, 33  (h+1=11, 20+3=23, 30+3=33)
+  /// Original: `10, 20, 30`
+  /// Result:   `11, 23, 33`  (h+1=11, 20+3=23, 30+3=33)
   /// Length = 3
   static inline const uint64_t test2 = []() {
     auto &&_sv = add_length_to_each(mylist::mycons(

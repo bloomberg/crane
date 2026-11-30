@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// Tests for let-binding match expressions.
+/// Targets the type inference of variables that hold match results.
 
 #include <cstdint>
 #include <iostream>

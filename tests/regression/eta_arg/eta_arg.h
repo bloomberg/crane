@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// A partial application passed as a function (`fold_left (step (cost xs)) xs
+/// 0`) is eta-expanded into a lambda. Its already-applied arguments
+/// are evaluated once, where the lambda is made, not at each call.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -20,6 +24,7 @@ struct EtaArg {
   static uint64_t total(const List<uint64_t> &xs);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

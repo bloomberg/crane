@@ -1,6 +1,5 @@
 #include "loopify_algorithms.h"
 
-/// Consolidated UNIQUE list/sequence algorithms.
 uint64_t LoopifyAlgorithms::len_impl(const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of len_impl: _call frames
   // are pending calls, _after frames resume a caller.
@@ -36,7 +35,6 @@ uint64_t LoopifyAlgorithms::len_impl(const List<uint64_t> &l) {
   return _result;
 }
 
-/// sieve l Sieve of Eratosthenes - filters out multiples.
 List<uint64_t> LoopifyAlgorithms::sieve_fuel(uint64_t fuel,
                                              const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -125,8 +123,6 @@ List<uint64_t> LoopifyAlgorithms::sieve(const List<uint64_t> &l) {
   return sieve_fuel(len_impl(l), l);
 }
 
-/// run_length_encode l encodes consecutive runs: 1,1,2,3,3,3 ->
-/// (1,2),(2,1),(3,3).
 List<std::pair<uint64_t, uint64_t>>
 LoopifyAlgorithms::run_length_encode(const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of run_length_encode: _call
@@ -186,7 +182,6 @@ LoopifyAlgorithms::run_length_encode(const List<uint64_t> &l) {
   return _result;
 }
 
-/// prefix_sums acc l cumulative sums: 1,2,3 with acc=0 -> 0,1,3,6.
 List<uint64_t> LoopifyAlgorithms::prefix_sums(uint64_t acc,
                                               const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -217,7 +212,6 @@ List<uint64_t> LoopifyAlgorithms::prefix_sums(uint64_t acc,
   return std::move(*_root);
 }
 
-/// differences l consecutive differences: 5,3,8,2 -> -2,5,-6.
 List<uint64_t> LoopifyAlgorithms::differences(const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -258,7 +252,6 @@ List<uint64_t> LoopifyAlgorithms::differences(const List<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// rotate_left n l rotates list left by n positions.
 List<uint64_t> LoopifyAlgorithms::rotate_left_fuel(uint64_t fuel, uint64_t n,
                                                    const List<uint64_t> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -289,7 +282,6 @@ List<uint64_t> LoopifyAlgorithms::rotate_left(uint64_t n,
   return rotate_left_fuel(n, n, l);
 }
 
-/// nub l removes ALL duplicates (not just consecutive): 1,2,1,3,2 -> 1,2,3.
 List<uint64_t> LoopifyAlgorithms::nub_aux(const List<uint64_t> &l,
                                           uint64_t fuel) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -373,7 +365,6 @@ List<uint64_t> LoopifyAlgorithms::nub(const List<uint64_t> &l) {
   return nub_aux(l, len_impl(l));
 }
 
-/// Internal helpers for palindrome check.
 List<uint64_t> LoopifyAlgorithms::rev_impl(List<uint64_t> acc,
                                            const List<uint64_t> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -424,13 +415,10 @@ bool LoopifyAlgorithms::list_eq_impl(const List<uint64_t> &l1,
   }
 }
 
-/// is_palindrome l checks if list reads same forwards and backwards.
 bool LoopifyAlgorithms::is_palindrome(const List<uint64_t> &l) {
   return list_eq_impl(l, rev_impl(List<uint64_t>::nil(), l));
 }
 
-/// windows n l sliding windows of size n: windows 2 1,2,3,4 ->
-/// [1,2],[2,3],[3,4].
 List<uint64_t> LoopifyAlgorithms::take_impl(uint64_t k,
                                             const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -521,7 +509,6 @@ List<List<uint64_t>> LoopifyAlgorithms::windows(uint64_t n,
   return windows_aux(n, l, (len_impl(l) + 1));
 }
 
-/// sliding_pairs l returns consecutive pairs: 1,2,3,4 -> (1,2),(2,3),(3,4).
 List<std::pair<uint64_t, uint64_t>>
 LoopifyAlgorithms::sliding_pairs(const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -570,7 +557,6 @@ LoopifyAlgorithms::sliding_pairs(const List<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// max_prefix_sum l maximum sum of prefix (Kadane-like pattern).
 uint64_t LoopifyAlgorithms::max_prefix_sum(const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of max_prefix_sum: _call
   // frames are pending calls, _after frames resume a caller.
@@ -617,7 +603,6 @@ uint64_t LoopifyAlgorithms::max_prefix_sum(const List<uint64_t> &l) {
   return _result;
 }
 
-/// weighted_sum i l computes weighted sum with increasing index.
 uint64_t LoopifyAlgorithms::weighted_sum(uint64_t i, const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of weighted_sum: _call
   // frames are pending calls, _after frames resume a caller.
@@ -660,7 +645,6 @@ uint64_t LoopifyAlgorithms::weighted_sum(uint64_t i, const List<uint64_t> &l) {
   return _result;
 }
 
-/// step_sum l sums with conditional doubling for odd numbers.
 uint64_t LoopifyAlgorithms::step_sum(const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of step_sum: _call frames
   // are pending calls, _after frames resume a caller.
@@ -705,7 +689,6 @@ uint64_t LoopifyAlgorithms::step_sum(const List<uint64_t> &l) {
   return _result;
 }
 
-/// Helper: get head with default value.
 uint64_t LoopifyAlgorithms::head_nat(uint64_t d, const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
     return d;
@@ -715,7 +698,6 @@ uint64_t LoopifyAlgorithms::head_nat(uint64_t d, const List<uint64_t> &l) {
   }
 }
 
-/// suffix_sums l computes suffix sums (reverse of prefix sums).
 List<uint64_t> LoopifyAlgorithms::suffix_sums(const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of suffix_sums: _call frames
   // are pending calls, _after frames resume a caller.

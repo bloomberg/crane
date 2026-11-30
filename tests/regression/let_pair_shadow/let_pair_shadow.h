@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,22 +12,23 @@
 #include <variant>
 
 struct LetPairShadow {
-  /// BUG: Two sequential let '(a, b) := f x destructurings of COMPUTED
+  /// BUG: Two sequential `let '(a, b) := f x` destructurings of COMPUTED
   /// pair results in the same scope both generate the C++ temporary name
-  /// _cs. The second declaration shadows the first, producing invalid
+  /// `_cs`. The second declaration shadows the first, producing invalid
   /// C++ (redefinition error).
   ///
-  /// Root cause: the pair-destructuring temporary _cs is not uniquified
-  /// per destructuring site. Each let '(x, y) := expr where expr is
+  /// Root cause: the pair-destructuring temporary `_cs` is not uniquified
+  /// per destructuring site. Each `let '(x, y) := expr` where `expr` is
   /// a function call emits:
   /// auto _cs = expr;
-  /// const T& x = _cs.first;
-  /// const T& y = _cs.second;
+  /// const T\& x = _cs.first;
+  /// const T\& y = _cs.second;
   /// When two such destructurings appear in sequence, the second
-  /// auto _cs = ... collides with the first.
+  /// <tt>auto _cs = \.\.\.</tt> collides with the first.
   ///
-  /// Note: simple variable RHS (let '(x,y) := p) does NOT create a
-  /// temporary — it accesses p.first/p.second directly. The bug
+  /// Note: simple variable RHS (`let '(x,y) := p`) does NOT create a
+  /// temporary — it accesses <tt>p\.first</tt>/<tt>p\.second</tt> directly. The
+  /// bug
   /// only fires when the RHS is a computed expression (function call,
   /// constructor application, etc.).
   ///
@@ -132,7 +134,8 @@ struct LetPairShadow {
 
   static uint64_t mylist_sum(const mylist<uint64_t> &l);
 
-  /// Pattern 1: map_accum — two sequential pair destructurings of
+  /// Pattern 1: LetPairShadow::map_accum — two sequential pair destructurings
+  /// of
   /// function-call results in the same match branch.
   template <typename T1, typename T2, typename T3, typename F0>
   static std::pair<mylist<T2>, T3> map_accum(F0 &&f, const T3 &acc,
@@ -151,7 +154,7 @@ struct LetPairShadow {
 
   /// test1: map_accum with running sum.
   /// f(acc, x) = (acc+x, acc).
-  /// map_accum f 0 10,20,30 = (0,10,30, 60)
+  /// map_accum f 0 `10,20,30` = (`0,10,30`, 60)
   /// sum(list) + acc = 40 + 60 = 100
   static inline const uint64_t test1 = []() -> uint64_t {
     auto [l, acc] = map_accum<uint64_t, uint64_t, uint64_t>(

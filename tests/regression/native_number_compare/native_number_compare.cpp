@@ -1,9 +1,5 @@
 #include "native_number_compare.h"
 
-/// compare and eq_dec on numbers mapped to machine integers become
-/// native comparisons.  The structural versions count both arguments down
-/// to zero, so the large values in the test would take hours (compare)
-/// or overflow the stack (eq_dec).
 uint64_t NativeNumberCompare::code(Comparison c) {
   switch (c) {
   case Comparison::EQ: {

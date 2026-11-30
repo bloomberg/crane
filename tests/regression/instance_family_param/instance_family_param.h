@@ -1,4 +1,28 @@
 #pragma once
+/// @file
+/// Crane bug: a type-class instance parametric over an event family
+/// (`Instance Functor_box {E : Type -> Type} : Functor (box E)`) is emitted
+/// as a non-template struct, and the family leaks as a bare placeholder `_`.
+///
+/// Observed:
+/// struct Functor_box {
+/// template \<typename *A0\> using F = box\<*\<std::any\>, _A0\>;
+/// template \<typename _A0, typename _A1\>
+/// static box\<_\<_A1\>, _A1\> fmap(std::function\<_A1(_A0)\> f, ...
+/// static_assert(Functor\<Functor_box\>);
+/// Diagnostics:
+/// error: use of undeclared identifier '_'
+/// error: static assertion failed
+/// Expected: something like `template <typename E> struct Functor_box` with
+/// `F = box<E, _A0>`, instantiated at the use (`box noE nat`).
+///
+/// This is ITree's `Functor (itree E)` / `Monad (itree E)` /
+/// `MonadIter (itree E)` instances (ExtLib classes), which `interp`,
+/// <tt>ITree\.map</tt> and every `x <- t ;; k` under the Monad notation go
+/// through.
+/// Reduced from Vellvm's vanilla-ITree extraction (the `Functor_itree` /
+/// `Monad_itree` structs, e.g. `template <typename _A0> using F =
+/// Itree<_<std::any>, _A0>;`) and from a small ITree `interp` probe.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +37,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -106,6 +134,7 @@ concept Functor = requires {
 };
 
 struct InstanceFamilyParam {
+  /// @tparam _tcI0 instance of class Functor
   template <Functor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template F<T3>
   fmap(F0 &&x, typename _tcI0::template F<T2> x0) {

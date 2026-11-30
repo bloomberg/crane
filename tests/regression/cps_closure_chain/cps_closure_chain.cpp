@@ -1,19 +1,5 @@
 #include "cps_closure_chain.h"
 
-/// CPS-style tree traversal that builds a deep chain of continuations.
-///
-/// BUG HYPOTHESIS: Each recursive call creates a closure that captures
-/// n (from the pattern match on the current node) and k (the
-/// continuation from the caller). The chain of closures forms a
-/// linked-list-like structure on the heap via std::function copies.
-/// When the chain is finally invoked, each closure needs its captured
-/// n to still be valid.
-///
-/// Unlike the fixpoint-escape tests in wip/, these are SIMPLE lambdas
-/// (not local fixpoints), so they should use = capture. The question
-/// is whether the = capture correctly copies all pattern variables,
-/// especially when the pattern match is on a shared_ptr type and the
-/// structured bindings are references.
 uint64_t CpsClosureChain::tree_sum_cps(const CpsClosureChain::tree &t,
                                        const crane::fn<uint64_t(uint64_t)> &k) {
   if (std::holds_alternative<typename CpsClosureChain::tree::Leaf>(t.v())) {
@@ -36,7 +22,6 @@ uint64_t CpsClosureChain::tree_sum(const CpsClosureChain::tree &t) {
   return tree_sum_cps(t, [](uint64_t x) { return x; });
 }
 
-/// Build a deep tree to stress the closure chain.
 CpsClosureChain::tree CpsClosureChain::build_left(uint64_t n) {
   if (n <= 0) {
     return tree::leaf();
@@ -61,9 +46,6 @@ CpsClosureChain::tree CpsClosureChain::build_balanced(uint64_t n) {
   return tree::node(build_balanced(n_), n, build_balanced(n_));
 }
 
-/// CPS fold: accumulates results through continuation chain.
-/// This creates closures that capture BOTH a pattern variable
-/// AND the accumulator function.
 uint64_t CpsClosureChain::tree_fold_cps(
     const CpsClosureChain::tree &t, uint64_t base,
     const crane::fn<uint64_t(uint64_t, uint64_t, uint64_t)> &combine,

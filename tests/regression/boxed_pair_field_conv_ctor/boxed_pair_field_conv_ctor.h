@@ -1,4 +1,25 @@
 #pragma once
+/// @file
+/// A converting constructor rebuilds a `shared_ptr`-boxed `std::pair` field.
+///
+/// A constructor field that mentions the inductive being defined is held
+/// behind a `shared_ptr`, and the converting constructor rebuilds it by
+/// handing the pointee straight to `make_shared` at the destination type:
+///
+/// this-\>v_ = ENEG{v_0 ? std::make_shared\<std::pair\<T, Exp0\<T\>\>\>(
+/// deref v_0)
+/// : nullptr};
+///
+/// For a boxed field whose type is another Crane inductive that works, because
+/// the pointee type has a converting constructor of its own.  For a boxed
+/// `std::pair` it does not -- `std::pair`'s own converting constructor asks
+/// each component to be constructible from the other's, and an erased
+/// component is not.
+///
+/// This is the same hole the direct-field case closed, on the path that does
+/// not ask the conversion helper: the boxed path allocates first and converts
+/// never.  `ESELF` is the control -- a boxed field whose pointee type converts
+/// on its own -- and it sits in the same converting constructor.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +34,10 @@ struct Nat;
 struct Dt;
 template <typename T> struct Exp0;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

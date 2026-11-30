@@ -1,6 +1,5 @@
 #include "mem_safety_probe2.h"
 
-/// TEST 7: Closure escaping through a list, then applied.
 MemSafetyProbe2::mylist<uint64_t> MemSafetyProbe2::map_apply(
     const MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>> &fs,
     uint64_t x) {
@@ -78,7 +77,6 @@ uint64_t MemSafetyProbe2::mysum(const MemSafetyProbe2::mylist<uint64_t> &l) {
   return _result;
 }
 
-/// TEST 13: Fold building tree from closures' results.
 MemSafetyProbe2::tree MemSafetyProbe2::fold_tree_build(
     const MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>> &fs,
     uint64_t acc) {

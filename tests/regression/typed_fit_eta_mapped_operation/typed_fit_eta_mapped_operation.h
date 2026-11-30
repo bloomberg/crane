@@ -1,4 +1,24 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 24 (whose generator writes its own typed
+/// mappings), fixed. `mb_get : maybe A -> A -> A` has an
+/// `OperationMapping`, and maybe a `TypeMapping` to `std::optional`. At
+/// `A := nat -> nat`, a `let` binds the partial application `mb_get m id`
+/// where `m` is not a variable; Crane hoists `m` and eta-expands the binder
+/// to `cf = [=](uint64_t _x0) { return <mb_get template>(_lc1_pa0, id)(_x0);
+/// }`.
+/// The eta-expansion's value was typed as the callee's call
+/// (<tt>Calls\.record_call_sig</tt> stamped the callee's codomain, `nat`, on
+/// the
+/// immediately invoked lambda binding the hoisted arguments, and
+/// <tt>Application\.eta_fun</tt> typed a call-headed result at the codomain),
+/// so
+/// the typed-fit check under `CRANE_CHECK_IR` put `nat` in the slot of
+/// `cf`'s type, `nat -> nat`.  The C++ was right; extraction failed.  The
+/// eta-expansion is now typed as the closure it is.
+///
+/// Expected: extracts under `CRANE_CHECK_IR`; `use [] true = 0`,
+/// `use [1; 2] false = 0`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -19,6 +39,7 @@ struct TypedFitEtaMappedOperation {
   static uint64_t use(const List<uint64_t> &l, bool x0_);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

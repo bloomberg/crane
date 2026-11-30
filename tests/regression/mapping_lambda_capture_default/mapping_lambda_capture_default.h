@@ -1,14 +1,20 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 
-struct Z {
-}; /// ZInt expands Z.div and Z.modulo into an immediately-invoked lambda
+/// Every definitions and early properties about binary integers
+/// are placed in a module `Z` for qualification purpose.
+struct Z {};
 
+/// `ZInt` expands <tt>Z\.div</tt> and <tt>Z\.modulo</tt> into an
+/// immediately-invoked lambda
 /// that adjusts C++ truncation to Rocq's flooring.  That lambda is written
-/// [&], which C++ forbids for a lambda at class or namespace scope -- and a
-/// top-level Definition is initialised exactly there.  Mapping.DequeList's
-/// List.rev has the same shape and the same failure.  The dividend is a
+/// `&`, which C++ forbids for a lambda at class or namespace scope -- and a
+/// top-level `Definition` is initialised exactly there.
+/// <tt>Mapping\.DequeList</tt>'s
+/// <tt>List\.rev</tt> has the same shape and the same failure. The dividend is
+/// a
 /// definition rather than a literal, which Core would fold.
 struct MappingLambdaCaptureDefault {
   static constexpr int64_t a = -7;

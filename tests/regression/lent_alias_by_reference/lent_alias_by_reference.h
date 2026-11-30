@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -133,7 +135,8 @@ public:
 
 /// A lent parameter of a value inductive is passed by const reference
 /// whether its type names the inductive or an abbreviation of it
-/// (Translation_support.names_value_inductive); a frame machine holds one
+/// (<tt>Translation_support\.names_value_inductive</tt>); a frame machine holds
+/// one
 /// so by pointer.
 struct LentAliasByReference {
   using bag = List<uint64_t>;

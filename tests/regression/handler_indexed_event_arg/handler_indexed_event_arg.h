@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -19,6 +20,10 @@ concept Params = requires {
   { I::width() } -> std::convertible_to<Nat>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -134,6 +139,7 @@ template <typename T> struct MemM {
 template <typename CraneTcArg>
 using crane_carrier_tc_609e8855cd7ad294 = std::shared_ptr<ITree<CraneTcArg>>;
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1, typename T2>
 Monads::template stateT<st, crane_carrier_tc_609e8855cd7ad294, T2>
 base(MemM<T2> m) {
@@ -149,6 +155,7 @@ run(F0 &&h, const MemM<T2> &m) {
   return h(m);
 }
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1>
 Monads::template stateT<st, crane_carrier_tc_609e8855cd7ad294, T1>
 fused(const MemM<T1> &m) {
@@ -160,6 +167,7 @@ fused(const MemM<T1> &m) {
 }
 
 struct HandlerIndexedEventArg {
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static std::shared_ptr<ITree<std::pair<st, Nat>>> go(const Nat &n) {
     return fused<_tcI0, Nat>(MemM<Nat>::memret(n))(n);

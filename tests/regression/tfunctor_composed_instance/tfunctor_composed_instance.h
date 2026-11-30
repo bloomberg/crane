@@ -1,4 +1,40 @@
 #pragma once
+/// @file
+/// Crane bug: an instance of a type-constructor class at a type-level
+/// lambda (`TFunctor (fun T => list (F T))`, parametric over `F`) does not
+/// compile.
+///
+/// Observed:
+/// template \<typename _CraneTcArg\>
+/// using _crane_carrier_tc_659c8e94e4cfa3a6 = List\<box\<_CraneTcArg\>\>; //
+/// before `box` exists
+/// struct TfunctorComposedInstance {
+/// ...
+/// template \<typename T1, typename F1\>
+/// static List\<T1\> TFunctor_list_(std::type_identity_t\<TFunctor\<T1\>\> h,
+/// F1 \&\&f, List\<T1\> x0_);
+/// ...
+/// return TFunctor_list_\<box\>(...) // a class template for a typename
+/// Diagnostics:
+/// error: use of undeclared identifier 'box'
+/// error: use of undeclared identifier '_crane_carrier_tc_659c8e94e4cfa3a6'
+/// error: no matching function for call to 'TFunctor_list_'
+/// (Vellvm: "invalid explicitly-specified argument for template
+/// parameter 'T1'")
+/// - the carrier alias for the lambda `fun T => list (box T)` is emitted at
+/// file scope ahead of the struct that declares `box` (same placement
+/// problem as partial_app_carrier);
+/// - `TFunctor_list'` is declared with `F` as a plain `typename T1` and the
+/// result `List<T1>`, i.e. `F` applied at the lambda's variable was
+/// flattened to `F`, but the call site passes the type constructor `box`
+/// itself.  Unlike an event family, `F` here is a genuine type function:
+/// `list (F T)` at `T := nat` must be `List<box<Nat>>`.
+///
+/// Reduced from Vellvm, <tt>Syntax/Traversal\.v:494-510</tt> (`TFunctor`,
+/// `TFunctor_list`, `TFunctor_list'`), used by
+/// <tt>TypToDtyp\.convert_types</tt>:
+/// `Traversal::template TFunctor_list_<global>(h2, _x0, _x1)` and
+/// `TFunctor_list_<declaration>` (18 errors).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +51,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -124,6 +164,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -264,6 +305,7 @@ concept TFunctor = requires {
 };
 
 struct TfunctorComposedInstance {
+  /// @tparam _tcI0 instance of class TFunctor
   template <TFunctor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template T<T3>
   tfmap(F0 &&f, typename _tcI0::template T<T2> x) {

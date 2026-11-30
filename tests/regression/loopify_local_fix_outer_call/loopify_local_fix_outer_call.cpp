@@ -1,14 +1,5 @@
 #include "loopify_local_fix_outer_call.h"
 
-/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
-///
-/// Under Loopify, a structurally recursive function whose recursive call sits
-/// inside a local let fix accumulator: the explicit-stack frame for the
-/// local fix is built from a1, a name only declared as a frame member, so
-/// the generated code does not compile.  Under CRANE_CHECK_IR=1 (the test
-/// suite) extraction stops first: "moved value read: in ...g, a1 is read
-/// after it is moved".
 List<uint64_t> LoopifyLocalFixOuterCall::g(const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of g: _call frames are
   // pending calls, _after frames resume a caller.

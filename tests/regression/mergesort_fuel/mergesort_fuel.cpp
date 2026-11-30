@@ -1,6 +1,5 @@
 #include "mergesort_fuel.h"
 
-/// * Split
 std::pair<List<uint64_t>, List<uint64_t>>
 MergesortFuel::split(const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
@@ -21,7 +20,6 @@ MergesortFuel::split(const List<uint64_t> &l) {
   }
 }
 
-/// * Merge
 List<uint64_t> MergesortFuel::merge(List<uint64_t> l1,
                                     const List<uint64_t> &l2) {
   auto merge_aux_impl =
@@ -47,7 +45,6 @@ List<uint64_t> MergesortFuel::merge(List<uint64_t> l1,
   return merge_aux_impl(merge_aux_impl, l2);
 }
 
-/// * Fuel-based merge sort
 List<uint64_t> MergesortFuel::msort_go(uint64_t fuel, const List<uint64_t> &l) {
   if (fuel <= 0) {
     return l;
@@ -68,7 +65,6 @@ List<uint64_t> MergesortFuel::msort_go(uint64_t fuel, const List<uint64_t> &l) {
   }
 }
 
-/// * Top-level sort and correctness
 List<uint64_t> MergesortFuel::msort(const List<uint64_t> &l) {
   return msort_go(l.length(), l);
 }

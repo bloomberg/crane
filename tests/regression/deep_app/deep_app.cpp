@@ -1,6 +1,5 @@
 #include "deep_app.h"
 
-/// Tail-recursive builder — loopified.
 DeepApp::mylist<uint64_t> DeepApp::build(uint64_t n,
                                          DeepApp::mylist<uint64_t> acc) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -16,12 +15,10 @@ DeepApp::mylist<uint64_t> DeepApp::build(uint64_t n,
   }
 }
 
-/// Identity map to force traversal.
 DeepApp::mylist<uint64_t> DeepApp::map_id(const DeepApp::mylist<uint64_t> &l) {
   return map<uint64_t, uint64_t>([](uint64_t x) { return x; }, l);
 }
 
-/// Append two lists.
 DeepApp::mylist<uint64_t>
 DeepApp::append_lists(const DeepApp::mylist<uint64_t> &x0_,
                       DeepApp::mylist<uint64_t> x1_) {

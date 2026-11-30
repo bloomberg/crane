@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// A typeclass over a type constructor (`M : Type -> Type`).  The instance
+/// method's body erases the carrier's argument to `std::any` while the value
+/// it is applied to keeps its concrete type, so the two disagree:
+///
+/// {v
+/// std::holds_alternative\<Option\<std::any\>::Some, Option\<Nat\>::Some,
+/// Option\<Nat\>::None\>
+/// static assertion failed ... type not found in type list
+/// v}
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +23,10 @@
 struct Nat;
 template <typename A> struct Option;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -69,6 +83,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `option A` is the extension of `A` with an extra element `None`
 template <typename A> struct Option {
   // TYPES
   struct Some {
@@ -135,11 +150,13 @@ concept Mon = requires {
 };
 
 struct HktInstanceAnyMismatch {
+  /// @tparam _tcI0 instance of class Mon
   template <Mon _tcI0, typename T2>
   static typename _tcI0::template M<T2> ret(const T2 &x) {
     return _tcI0::template ret<T2>(x);
   }
 
+  /// @tparam _tcI0 instance of class Mon
   template <Mon _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template M<T3> bind(typename _tcI0::template M<T2> x,
                                              F1 &&x0) {

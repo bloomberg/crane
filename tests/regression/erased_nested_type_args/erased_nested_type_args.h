@@ -1,4 +1,22 @@
 #pragma once
+/// @file
+/// Crane bug: when a polymorphic class method is monomorphised to `std::any`,
+/// references to the nested alternative types of its own argument lose their
+/// template argument.
+///
+/// `EOU_monad::bind` is emitted at `std::any`, and its body reads
+///
+/// std::holds_alternative\<typename EOU::Raise_error\>(c.v())
+///
+/// where `c` has type `EOU<std::any>`.  The bare EOU needs the argument the
+/// rest of the signature already has.
+///
+/// Expected: `typename EOU<std::any>::Raise_error`.
+/// Actual:   error: use of class template 'EOU' requires template arguments
+/// note: template is declared here
+///
+/// Three occurrences here; one per `std::get`/`std::holds_alternative` on a
+/// constructor of the erased type.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -39,6 +57,10 @@ struct ErasedNestedTypeArgs {
   static EOU<Nat> use(const Nat &n);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -123,6 +145,7 @@ public:
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
 };

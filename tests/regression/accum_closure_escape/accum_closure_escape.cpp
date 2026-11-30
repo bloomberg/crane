@@ -1,10 +1,5 @@
 #include "accum_closure_escape.h"
 
-/// Fold-left that builds a closure from each element.
-///
-/// SIMPLE LAMBDA VERSION: Each closure fun x => h + x captures
-/// h from the pattern match. These are simple lambdas, so they
-/// should capture by =.
 AccumClosureEscape::mylist<crane::fn<uint64_t(uint64_t)>>
 AccumClosureEscape::build_adders(
     const AccumClosureEscape::mylist<uint64_t> &l,
@@ -22,7 +17,6 @@ AccumClosureEscape::build_adders(
   }
 }
 
-/// Apply first closure from the list.
 uint64_t AccumClosureEscape::apply_first(
     const AccumClosureEscape::mylist<crane::fn<uint64_t(uint64_t)>> &fns,
     uint64_t x) {
@@ -36,7 +30,6 @@ uint64_t AccumClosureEscape::apply_first(
   }
 }
 
-/// Apply all closures and sum.
 uint64_t AccumClosureEscape::apply_all_sum(
     const AccumClosureEscape::mylist<crane::fn<uint64_t(uint64_t)>> &fns,
     uint64_t x) {
@@ -50,8 +43,6 @@ uint64_t AccumClosureEscape::apply_all_sum(
   }
 }
 
-/// COMPOSE CLOSURES: Each step builds a composed function.
-/// This creates closures that capture OTHER closures.
 uint64_t AccumClosureEscape::compose_from_list(
     const AccumClosureEscape::mylist<uint64_t> &l,
     const crane::fn<uint64_t(uint64_t)> &acc, uint64_t x0_) {

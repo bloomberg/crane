@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -9,6 +10,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -68,10 +73,14 @@ public:
 struct MutualTmcLoopify {
   /// Mutual recursion whose recursive calls are under a constructor (TMC).
   ///
-  /// Loopification inlines the sibling odds into evens as an
-  /// immediately-invoked lambda, which still calls evens.  That body is
-  /// adopted as a second entry point of evens's frame machine, so both halves
-  /// of the mutual recursion push onto one stack and the extracted evens has
+  /// Loopification inlines the sibling MutualTmcLoopify::odds into
+  /// MutualTmcLoopify::evens as an
+  /// immediately-invoked lambda, which still calls MutualTmcLoopify::evens.
+  /// That body is
+  /// adopted as a second entry point of MutualTmcLoopify::evens's frame
+  /// machine, so both halves
+  /// of the mutual recursion push onto one stack and the extracted
+  /// MutualTmcLoopify::evens has
   /// no C++ self-call -- it survives the depth this test exercises.
   struct mylist {
     // TYPES

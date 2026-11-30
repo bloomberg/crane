@@ -1,8 +1,5 @@
 #include "mem_safety_probe20.h"
 
-/// TEST 1: Return wrapped closure from if-branch.
-/// The if becomes top-level Sif. return_captures_by_value sees
-/// Sif, matches s -> s, leaves lambda as &.
 MemSafetyProbe20::wrapped MemSafetyProbe20::wrap_if(MemSafetyProbe20::tree t,
                                                     bool b) {
   if (b) {
@@ -28,8 +25,6 @@ MemSafetyProbe20::wrap_match(MemSafetyProbe20::tree t,
   }
 }
 
-/// TEST 3: Pair of closure and value, returned from if.
-/// Uses prod to wrap the closure.
 std::pair<MemSafetyProbe20::wrapped, uint64_t>
 MemSafetyProbe20::pair_from_if(MemSafetyProbe20::tree t, bool b) {
   if (b) {
@@ -42,8 +37,6 @@ MemSafetyProbe20::pair_from_if(MemSafetyProbe20::tree t, bool b) {
       UINT64_C(0));
 }
 
-/// TEST 4: Wrapped closure captured in a locally-constructed tree.
-/// The let-bound tree is stack-allocated.
 MemSafetyProbe20::wrapped MemSafetyProbe20::wrap_local(uint64_t n, bool b) {
   MemSafetyProbe20::tree t = tree::node(tree::leaf(), n, tree::leaf());
   if (b) {
@@ -53,7 +46,6 @@ MemSafetyProbe20::wrapped MemSafetyProbe20::wrap_local(uint64_t n, bool b) {
   return wrapped::wrap([](uint64_t m) { return m; });
 }
 
-/// TEST 6: Nested wrapped closure: wrapped inside a pair inside if.
 MemSafetyProbe20::wrapped
 MemSafetyProbe20::nested_wrap(MemSafetyProbe20::tree t, bool b1, bool b2) {
   if (b1) {

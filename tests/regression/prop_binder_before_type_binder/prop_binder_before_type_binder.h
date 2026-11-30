@@ -1,4 +1,20 @@
 #pragma once
+/// @file
+/// Crane bug: a `Prop`-sorted binder ahead of a `Type` binder shifts which of
+/// a function's parameters Crane thinks are erased, so the call boxes the
+/// arguments of the type the `Type` binder stands for.
+/// - `pick {P : Prop} {A : Type} (d : A) (l : list A)` is called
+/// <tt>pick\<uint64_t\>(crane::obj(0), \.\.\.)</tt> against <tt>T1 pick(T1 d,
+/// \.\.\.)</tt>:
+/// "no matching function for call to 'pick'".
+/// - `pick2 {P : Prop} {A : Type} (H : P) (d e : A)`, called as
+/// `pick2 t 4 5`, becomes `pick2<uint64_t>(crane::obj(5), crane::obj(4))`:
+/// boxed, and in the wrong order.
+/// - An inductive `guarded (P : Prop) (A : Type)` used through
+/// `gget {P A}` fails the same way.
+/// - So does a section's `Variable P : nat -> Prop` declared before its
+/// `Variable A : Type`.
+/// `{A : Type} {P : Prop}`, in that order, works.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,8 +28,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

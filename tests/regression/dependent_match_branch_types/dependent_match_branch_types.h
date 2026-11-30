@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include <atomic>
@@ -9,6 +10,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -65,9 +70,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// A match with a return clause computing a *different* type per branch is
+/// A match with a `return` clause computing a *different* type per branch is
 /// given one C++ return type for all branches — the one the use site wants.
-/// The vnil branch returns tt, whose type is unit, and clang rejects "no
+/// The `vnil` branch returns `tt`, whose type is `unit`, and clang rejects "no
 /// viable conversion from returned value of type 'Unit' to function return
 /// type 'Nat'".  Dependent matches whose branches agree on a type extract
 /// fine.

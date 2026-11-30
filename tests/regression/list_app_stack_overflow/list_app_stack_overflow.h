@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,12 +16,13 @@ template <typename A> struct List;
 
 struct ListAppStackOverflow {
   /// A tail-recursive builder, loopified below, so that constructing the
-  /// list itself is stack-safe: only the generated List method under test
+  /// list itself is stack-safe: only the generated `List` method under test
   /// can overflow.
   static List<uint64_t> bld(uint64_t n, List<uint64_t> acc);
   static uint64_t run(uint64_t k);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -120,6 +122,7 @@ public:
     }
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

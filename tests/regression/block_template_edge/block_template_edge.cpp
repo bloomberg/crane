@@ -1,6 +1,5 @@
 #include "block_template_edge.h"
 
-/// 1. Block template result used immediately in if-then-else
 std::string BlockTemplateEdge::block_in_if() {
   bool b;
   b = true;
@@ -12,7 +11,6 @@ std::string BlockTemplateEdge::block_in_if() {
   }();
 }
 
-/// 2. Block template result used in arithmetic
 int64_t BlockTemplateEdge::block_in_arith() {
   std::string n;
   std::getline(std::cin, n);
@@ -22,7 +20,6 @@ int64_t BlockTemplateEdge::block_in_arith() {
       UINT64_C(9223372036854775807));
 }
 
-/// 3. Two block templates of same type back-to-back
 std::string BlockTemplateEdge::two_strings() {
   std::string a;
   std::getline(std::cin, a);
@@ -31,14 +28,12 @@ std::string BlockTemplateEdge::two_strings() {
   return (a + b).substr(0, 16777211);
 }
 
-/// 4. Block template result bound but unused
 uint64_t BlockTemplateEdge::block_unused() {
   std::string _x;
   std::getline(std::cin, _x);
   return 42;
 }
 
-/// 5. Block template followed by non-block operation
 int64_t BlockTemplateEdge::block_then_pure() {
   std::string s;
   std::getline(std::cin, s);

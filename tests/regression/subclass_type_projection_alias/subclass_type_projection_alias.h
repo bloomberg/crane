@@ -1,4 +1,22 @@
 #pragma once
+/// @file
+/// A type projection of a class reached through a subclass field is reduced
+/// at its first occurrence as at every later one.
+///
+/// Reduced from Vellvm's <tt>Run\.run_program</tt>. `state` is a field of `MS`,
+/// a class parameterised by `Params`; the instance found for it is the
+/// `mm` field of `mpV`.  Extraction reduces such a projection only once
+/// `state` is known to be a class field, which it learns by extracting the
+/// class -- the one the projection's own type takes as its record argument.
+/// That class was read off the projection's first argument, here `Params`,
+/// so `MS` was not extracted yet at `run_program`'s signature: `state`
+/// stayed abstract there and spelled `crane::obj`, while `Res`, extracted
+/// after, reduced it to `State`.  The match on `r` then named its
+/// constructors at <tt>Sum\<Err, pair\<pair\<obj, \.\.\.\>, \.\.\.\>\></tt>,
+/// another
+/// instantiation than `r`'s, which libc++ rejects ("a parameter pack may
+/// not be accessed at an out of bounds index").  The record is the last
+/// argument of a projection, after the class's parameters.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -18,6 +36,10 @@ template <typename A> struct List;
 template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -74,6 +96,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -138,6 +161,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -219,6 +243,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -317,6 +343,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -366,18 +396,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
@@ -418,6 +458,7 @@ struct ITree {
     return subst<T1, T2, T3>(std::move(k), u);
   }
 
+  /// Functorial map (`fmap` in Haskell)
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3> map(const std::type_identity_t<crane::fn<T3(T2)>> &f,
                            const Itree<T1, T2> &t) {
@@ -532,6 +573,7 @@ struct SubclassTypeProjectionAlias {
     const variant_t &v() const { return v_; }
   };
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1, typename F0, typename F1>
     requires std::is_invocable_r_v<T1, F0 &, const typename _tcI0::ptr &> &&
              std::is_invocable_r_v<T1, F1 &, const Nat &>
@@ -545,6 +587,7 @@ struct SubclassTypeProjectionAlias {
     }
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1, typename F0, typename F1>
   static T1 dv_rec(F0 &&f, F1 &&f0, const dv<typename _tcI0::ptr> &d) {
     return dv_rect<_tcI0, T1>(f, f0, d);
@@ -553,6 +596,7 @@ struct SubclassTypeProjectionAlias {
   template <typename ptr> using FusedS = std::pair<State<ptr>, List<Nat>>;
   template <typename ptr, typename x> using Res = std::pair<FusedS<ptr>, x>;
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static Itree<crane::obj, Res<typename _tcI0::ptr, dv<typename _tcI0::ptr>>>
   interp() {
@@ -567,6 +611,7 @@ struct SubclassTypeProjectionAlias {
         dv<typename _tcI0::ptr>::dn(Nat::s(Nat::s(Nat::s(Nat::o())))))));
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static Itree<crane::obj, Sum<Err, dv<typename _tcI0::ptr>>>
   run_program(const Itree<

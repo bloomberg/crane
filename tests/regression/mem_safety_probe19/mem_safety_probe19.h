@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -18,8 +19,8 @@ struct MemSafetyProbe19 {
   /// Attack vector: return_captures_by_value (translation.ml:1220-1227)
   /// only processes top-level Sreturn statements. When a function's body
   /// is an Sif or Smatch (from if/match in Rocq), the outer List.map
-  /// matches s -> s and passes through unchanged, leaving & lambdas
-  /// inside branches unconverted to =. This means closures returned
+  /// matches `s -> s` and passes through unchanged, leaving `&` lambdas
+  /// inside branches unconverted to `=`. This means closures returned
   /// from inside if/match branches capture local variables by reference,
   /// creating dangling references after the function returns.
   struct tree {
@@ -355,7 +356,7 @@ struct MemSafetyProbe19 {
                 Choice::CBOTH, UINT64_C(1));
   /// TEST 4: Closure returned from if, capturing a locally-built tree.
   /// The let-bound tree is on the stack. If the returned lambda
-  /// captures by &, it holds a reference to the dead stack frame.
+  /// captures by `&`, it holds a reference to the dead stack frame.
   static uint64_t make_adder(uint64_t n, bool b, uint64_t x0_);
   static inline const uint64_t test_make_adder =
       make_adder(UINT64_C(20), true, UINT64_C(5));
@@ -374,6 +375,8 @@ struct MemSafetyProbe19 {
   }();
 
   /// TEST 6: Pass returned closure to a higher-order function.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
   static uint64_t apply_to(F0 &&f, uint64_t x0_) {

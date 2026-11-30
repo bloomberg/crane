@@ -1,4 +1,19 @@
 #pragma once
+/// @file
+/// A `let`-bound inner `fix` that calls the {e enclosing} `Fixpoint` cannot be
+/// lifted to a top-level helper --- the call would have nothing to name --- so
+/// it stays inline as a lambda.  Its type is therefore written by a different
+/// path from the lifted one's, and this pins that path down: every occurrence
+/// of the enclosing class instance must still be spelled through to its field,
+/// `typename _tcI0::IPTR::iptr` and not the instance `typename _tcI0::IPTR`.
+///
+/// Written as a candidate reduction of Vellvm h:40291 and {e it does not
+/// reproduce it} --- the inline path is correct here.  Kept as the guard that
+/// says so, because it is the immediate neighbour of
+/// `tests/regression/lifted_inner_fix_drops_class_param`: the two differ only
+/// in whether the inner `fix` mentions the enclosing `Fixpoint`, that one
+/// choice decides lifted against inline, and only the lifted side was ever
+/// broken.  Whatever h:40291 turns out to be, it is not this.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -42,13 +57,18 @@ concept Ptr = requires {
     I::zero_ptr
   }
   -> std::convertible_to<typename I::ptr>;
-}); /// Both fields are themselves instances, as Params is in Vellvm.
+});
+/// Both fields are themselves instances, as Params is in Vellvm.
 template <typename I>
 concept Params = requires {
   typename I::PTR;
   typename I::IPTR;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -105,6 +125,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -187,7 +208,7 @@ public:
 };
 
 template <typename ptr, typename iptr> using dv = std::pair<ptr, iptr>;
-/// The monad the inner fix returns into, a plain inductive as Vellvm's
+/// The monad the inner `fix` returns into, a plain inductive as Vellvm's
 /// EOU is --- the class-typed part of the return type is dv, not the
 /// carrier.
 template <typename a> using EOU = std::optional<a>;
@@ -196,6 +217,7 @@ template <typename T1> EOU<T1> eou_ret(const T1 &a) {
   return std::make_optional<T1>(a);
 }
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0>
 EOU<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>
 collect(const Nat &n, const List<std::pair<typename _tcI0::PTR::ptr,
@@ -293,6 +315,7 @@ collect(const Nat &n, const List<std::pair<typename _tcI0::PTR::ptr,
 }
 
 struct InlineInnerFixWritesInstance {
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static EOU<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>
   use(const dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr> &x) {

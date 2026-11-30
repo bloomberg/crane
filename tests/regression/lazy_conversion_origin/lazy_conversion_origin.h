@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// A coinductive value converted to another instantiation of its type and
+/// back.  Converting back to the type the source was converted from is the
+/// source itself, so a value that goes out and back each round (an erased
+/// loop state) does not pile up a layer per round trip.  Only a conversion's
+/// lazy node remembers its source; a plain suspension's node does not carry
+/// those words.  The test checks both kinds of node, through the generated
+/// stream and through `crane::lazy` directly: run-once, a rethrown
+/// exception, the round trip, and the source being released with the
+/// conversion.
 
 #include "crane_fn.h"
 #include "fn.h"

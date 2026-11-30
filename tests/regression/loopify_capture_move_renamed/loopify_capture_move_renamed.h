@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,15 +16,16 @@ template <typename A> struct List;
 
 struct Nat {
   static bool even(uint64_t n);
-}; /// A continuation captured by move, in a function loopified.
+};
 
+/// A continuation captured by move, in a function loopified.
 ///
-/// partition_cps hands the recursive call a new continuation that closes
-/// over the old one, k, for the last time: the closure takes k by move.
-/// Loopified, k becomes the loop variable _loop_k, and the closure is
+/// `partition_cps` hands the recursive call a new continuation that closes
+/// over the old one, `k`, for the last time: the closure takes `k` by move.
+/// Loopified, `k` becomes the loop variable `_loop_k`, and the closure is
 /// written over it at every turn.  The closure's reads were renamed but its
-/// capture move was not, so it went on moving from k, which the loop had
-/// already moved into _loop_k on entry: a read of a moved-from value, and
+/// capture move was not, so it went on moving from `k`, which the loop had
+/// already moved into `_loop_k` on entry: a read of a moved-from value, and
 /// the continuation it did read copied.
 struct LoopifyCaptureMoveRenamed {
   static uint64_t
@@ -33,6 +35,7 @@ struct LoopifyCaptureMoveRenamed {
   static uint64_t count_odds(const List<uint64_t> &l);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

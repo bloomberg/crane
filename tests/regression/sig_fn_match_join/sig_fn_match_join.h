@@ -1,4 +1,24 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 28. A `match` whose branches are `sig`s of a
+/// function (`{f : nat -> nat | True}`, the witness under
+/// <tt>Mapping\.Shared</tt>): one branch `exist _ (fun _ => 1) I`, the other
+/// the
+/// result of a call (`pick h k1 k2 0`). The match became an immediately
+/// invoked C++ lambda with no declared return type, returning a bare lambda
+/// in one branch and a `crane::fn<uint64_t(uint64_t)>` in the other
+/// ("return type 'crane::fn\<...\>' must match previous return type
+/// '(lambda ...)'"). Over plain `nat -> nat` the branches were joined at
+/// `crane::fn`.
+///
+/// Fixed: the join asked whether the branches' type is a function type of
+/// its C++ spelling as written, `sig<fn(nat) -> nat>`, which is not one; it
+/// now asks it of the type with aliases and component mappings unfolded
+/// (<tt>Match_types\.declared_at</tt>, <tt>Coerce\.aliases_in</tt>), so the
+/// lambda is
+/// declared at the witness's `crane::fn`.
+///
+/// Expected: compiles, `result = 1`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -12,6 +32,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

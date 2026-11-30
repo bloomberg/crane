@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,6 +97,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -161,22 +164,22 @@ struct LoopifySearch {
     return _result;
   }
 
-  /// knapsack capacity items solves 0/1 knapsack problem.
+  /// `knapsack capacity items` solves 0/1 knapsack problem.
   /// Items are (weight, value) pairs.
   static uint64_t
   knapsack_fuel(uint64_t fuel, uint64_t capacity,
                 const List<std::pair<uint64_t, uint64_t>> &items);
   static uint64_t knapsack(uint64_t capacity,
                            const List<std::pair<uint64_t, uint64_t>> &items);
-  /// majority l finds majority element using Boyer-Moore algorithm.
+  /// `majority l` finds majority element using Boyer-Moore algorithm.
   /// Returns (candidate, count).
   static std::pair<uint64_t, uint64_t> majority(const List<uint64_t> &l);
-  /// longest_increasing_subseq l finds a longest increasing subsequence
+  /// `longest_increasing_subseq l` finds a longest increasing subsequence
   /// (greedy).
   static List<uint64_t> longest_increasing_subseq(const List<uint64_t> &l);
 
-  /// maximum_by cmp l finds maximum element by custom comparator.
-  /// cmp x y returns: 0 if x=y, 1 if x>y, 2 if x<y
+  /// `maximum_by cmp l` finds maximum element by custom comparator.
+  /// cmp x y returns: 0 if x=y, 1 if x\>y, 2 if x\<y
   template <typename F0>
   static uint64_t maximum_by(F0 &&cmp, const List<uint64_t> &l) {
     // Explicit stack replaces the non-tail recursion of maximum_by: _call
@@ -232,22 +235,23 @@ struct LoopifySearch {
   static List<uint64_t> take_impl(uint64_t k, const List<uint64_t> &l);
   /// Helper for binary search: drop first k elements.
   static List<uint64_t> drop_impl(uint64_t k, const List<uint64_t> &l);
-  /// binary_search_fuel target sorted_list searches for target in sorted list.
+  /// `binary_search_fuel target sorted_list` searches for target in sorted
+  /// list.
   /// Returns true if found.
   static bool binary_search_fuel(uint64_t fuel, uint64_t target,
                                  const List<uint64_t> &l);
   static bool binary_search(uint64_t target, const List<uint64_t> &l);
-  /// longest_run l finds the longest run of consecutive equal elements.
+  /// `longest_run l` finds the longest run of consecutive equal elements.
   static List<uint64_t> longest_run_aux(List<uint64_t> current_run,
                                         List<uint64_t> best_run,
                                         const List<uint64_t> &l);
   static List<uint64_t> longest_run(const List<uint64_t> &l);
-  /// collatz n computes Collatz sequence length (not the list).
+  /// `collatz n` computes Collatz sequence length (not the list).
   static uint64_t collatz_fuel(uint64_t fuel, uint64_t n);
   static uint64_t collatz(uint64_t n);
-  /// lis l simple longest increasing subsequence (greedy approach).
+  /// `lis l` simple longest increasing subsequence (greedy approach).
   static List<uint64_t> lis(const List<uint64_t> &l);
-  /// subset_sum target l checks if any subset sums to target.
+  /// `subset_sum target l` checks if any subset sums to target.
   static bool subset_sum_fuel(uint64_t fuel, uint64_t target,
                               const List<uint64_t> &l);
   static bool subset_sum(uint64_t target, const List<uint64_t> &l);
@@ -287,19 +291,19 @@ struct LoopifySearch {
     return std::move(*_root);
   }
 
-  /// sieve l removes multiples (simplified sieve of Eratosthenes).
+  /// `sieve l` removes multiples (simplified sieve of Eratosthenes).
   static List<uint64_t> sieve_fuel(uint64_t fuel, const List<uint64_t> &l);
   static List<uint64_t> sieve(const List<uint64_t> &l);
   /// Helper: check if element is in list.
   static bool elem_impl(uint64_t x, const List<uint64_t> &l);
-  /// nub l removes duplicates from list.
+  /// `nub l` removes duplicates from list.
   static List<uint64_t> nub_fuel(uint64_t fuel, const List<uint64_t> &l);
   static List<uint64_t> nub(const List<uint64_t> &l);
-  /// remove_duplicates l removes all duplicate elements.
+  /// `remove_duplicates l` removes all duplicate elements.
   static List<uint64_t> remove_duplicates_fuel(uint64_t fuel,
                                                const List<uint64_t> &l);
   static List<uint64_t> remove_duplicates(const List<uint64_t> &l);
-  /// quicksort l sorts list using quicksort with filter-based partitioning.
+  /// `quicksort l` sorts list using quicksort with filter-based partitioning.
   static List<uint64_t> quicksort_fuel(uint64_t fuel, const List<uint64_t> &l);
   static List<uint64_t> quicksort(const List<uint64_t> &l);
   /// Helper: split list into two roughly equal parts.
@@ -310,13 +314,15 @@ struct LoopifySearch {
   merge_sorted_fuel(uint64_t fuel, const List<uint64_t> &l1, List<uint64_t> l2);
   static List<uint64_t> merge_sorted(const List<uint64_t> &l1,
                                      List<uint64_t> l2);
-  /// merge_sort l sorts list using merge sort.
+  /// `merge_sort l` sorts list using merge sort.
   static List<uint64_t> merge_sort_fuel(uint64_t fuel, const List<uint64_t> &l);
   static List<uint64_t> merge_sort(const List<uint64_t> &l);
   /// Helper: remove first occurrence of x from list.
   static List<uint64_t> remove_first(uint64_t x, const List<uint64_t> &l);
 
   /// Helper: map function over list and concatenate results.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<List<List<uint64_t>>, F0 &, uint64_t &>
   static List<List<uint64_t>> concat_map(F0 &&f, const List<uint64_t> &l) {
@@ -360,26 +366,26 @@ struct LoopifySearch {
   /// Helper: map function that prepends element to each list.
   static List<List<uint64_t>> map_cons(uint64_t x,
                                        const List<List<uint64_t>> &lsts);
-  /// perms_choices_fuel fuel choices orig generates permutations by iterating
+  /// `perms_choices_fuel fuel choices orig` generates permutations by iterating
   /// over choices.  Single self-recursive function for full loopification.
-  /// Match on remaining is hoisted out of let-binding.
+  /// Match on `remaining` is hoisted out of let-binding.
   static List<List<uint64_t>>
   perms_choices_fuel(uint64_t fuel, const List<uint64_t> &choices,
                      const List<uint64_t> &orig);
-  /// permutations_fuel fuel l generates all permutations of list.
+  /// `permutations_fuel fuel l` generates all permutations of list.
   static List<List<uint64_t>> permutations_fuel(uint64_t fuel,
                                                 const List<uint64_t> &l);
   static List<List<uint64_t>> permutations(const List<uint64_t> &l);
-  /// linear_search x l finds index of first occurrence of x.
+  /// `linear_search x l` finds index of first occurrence of x.
   static std::optional<uint64_t>
   linear_search_aux(uint64_t x, const List<uint64_t> &l, uint64_t idx);
   static std::optional<uint64_t> linear_search(uint64_t x,
                                                const List<uint64_t> &l);
-  /// all_indices x l finds all indices where x occurs.
+  /// `all_indices x l` finds all indices where x occurs.
   static List<uint64_t> all_indices_aux(uint64_t x, const List<uint64_t> &l,
                                         uint64_t idx);
   static List<uint64_t> all_indices(uint64_t x, const List<uint64_t> &l);
-  /// min_element l finds minimum element in list.
+  /// `min_element l` finds minimum element in list.
   static uint64_t min_element(const List<uint64_t> &l);
 
   /// Binary tree for search operations.
@@ -524,7 +530,9 @@ struct LoopifySearch {
     return btree_rect<T1>(f, f0, b);
   }
 
-  /// or_search p t searches tree with || recursion.
+  /// `or_search p t` searches tree with || recursion.
+  ///
+  /// @tparam F0 callable for parameter @p p
   template <typename F0>
     requires std::is_invocable_r_v<bool, F0 &, const uint64_t &>
   static bool or_search(F0 &&p, const btree &t) {
@@ -576,7 +584,7 @@ struct LoopifySearch {
     return _result;
   }
 
-  /// find_indices p l finds all indices where predicate holds.
+  /// `find_indices p l` finds all indices where predicate holds.
   template <typename F0>
   static List<uint64_t> find_indices_aux(F0 &&p, const List<uint64_t> &l,
                                          uint64_t idx) {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -154,7 +156,7 @@ public:
 
 struct ExistentialCtorErasedFn {
   /// The same erased-function-parameter failure reached through a user
-  /// inductive with an existential constructor rather than through sigT.
+  /// inductive with an existential constructor rather than through `sigT`.
   struct dynamic {
     // DATA
     crane::obj a;

@@ -1,7 +1,5 @@
 #include "mem_safety_probe5.h"
 
-/// TEST 1: Partial app of get_left_val, applied to recursive result.
-/// The closure body accesses nested tree structure.
 uint64_t MemSafetyProbe5::sum_left_vals(
     const MemSafetyProbe5::mylist<MemSafetyProbe5::tree> &l) {
   // Explicit stack replaces the non-tail recursion of sum_left_vals: _call
@@ -45,8 +43,6 @@ uint64_t MemSafetyProbe5::sum_left_vals(
   return _result;
 }
 
-/// TEST 2: Build a list of partial apps from trees, then apply all.
-/// Each partial app captures a tree with nested structure.
 MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe5::build_getters(
     const MemSafetyProbe5::mylist<MemSafetyProbe5::tree> &l) {
@@ -186,7 +182,6 @@ MemSafetyProbe5::collect_left_vals(
   return _result;
 }
 
-/// TEST 6: Stress test with very large list of trees.
 MemSafetyProbe5::mylist<MemSafetyProbe5::tree>
 MemSafetyProbe5::make_tree_list(uint64_t n) {
   // Builds the result front to back: _write points at the empty tail the next

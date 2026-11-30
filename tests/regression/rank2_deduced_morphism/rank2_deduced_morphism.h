@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Rank-2 parameters whose quantified variable C++ deduces.  `h` takes a
+/// `box X`, so a use `h nat b` is the call `h(b)`, with no type tag, and
+/// `unbox` passed for it is a generic lambda over `X` deduced from its
+/// argument.  The same holds for a monad morphism between two generated
+/// types, `option ~> list`: its first parameter, `option X`, names `X` as
+/// a template argument.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,8 +21,13 @@ struct Nat;
 template <typename A> struct Option;
 template <typename A, typename B> struct Prod;
 template <typename A> struct List;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -72,6 +84,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `option A` is the extension of `A` with an extra element `None`
 template <typename A> struct Option {
   // TYPES
   struct Some {
@@ -124,6 +137,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `prod A B`, written `A * B`, is the product of `A` and `B`;
+/// the pair `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -156,6 +171,7 @@ template <typename A, typename B> struct Prod {
   static Prod<A, B> pair(A a0, B a1) { return {std::move(a0), std::move(a1)}; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,9 +1,19 @@
 #pragma once
+/// @file
+/// Crane bug: an instance binder that occurs only in the instance's
+/// constraints, not in its class arguments, is dropped from the template
+/// header.  ``via {A B C} `{Conv A B} `{Conv B C} : Sz (A * C)`` mentions `B`
+/// only in its two constraints.  The template header is built from the
+/// variables of the class arguments, renumbered densely, so it declares
+/// `T1, T2` for `A` and `C`; the constraints and the body still use the
+/// original numbering, and name `T3`: "use of undeclared identifier
+/// 'T3'".
 
 #include <concepts>
 #include <cstdint>
 #include <utility>
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 template <typename I, typename A>

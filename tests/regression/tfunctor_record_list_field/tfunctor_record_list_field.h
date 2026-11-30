@@ -1,4 +1,30 @@
 #pragma once
+/// @file
+/// Crane bug: inside an instance `TFunctor bundle`, the inner `tfmap` over a
+/// `list operand` field is instantiated at the *enclosing* instance's
+/// carrier.
+///
+/// Observed (e0242d8ea), in `TFunctor_bundle`:
+/// return bundle\<std::any\>{b.tag,
+/// tfmap\<bundle\<std::any\>, std::any, std::any\>(
+/// []() { return [](..., List\<operand\<std::any\>\> _x1) -\>
+/// List\<operand\<std::any\>\> {...}; }(),
+/// std::move(f), b.ops)};
+/// The carrier of this `tfmap` is `fun T => list (operand T)`
+/// (`TFunctor_list'` at `F := operand`), i.e. `List<operand<std::any>>`,
+/// not `bundle<std::any>`.  Diagnostic:
+/// error: no matching function for call to 'tfmap'
+/// note: no known conversion from 'const List\<operand\<std::any\>\>' to
+/// 'bundle\<std::any\>' for 3rd argument
+///
+/// Reduced from Vellvm, <tt>Syntax/Traversal\.v:655</tt>
+/// `TFunctor_operand_bundle`
+/// (`mk_operand_bundle (ob_tag ob) (tfmap f (ob_ops ob))`); in Vellvm the
+/// same call is `tfmap<operand_bundle<std::any>, std::any, std::any>`, and
+/// the inner lambda's list type is spelled
+/// `List::list<Operand<std::any><std::any>>`,
+/// which is also where Vellvm's 85 parse errors on e0242d8ea start
+/// (<tt>vellvm_bench\.cpp:8018</tt>).  48 `tfmap` errors in Vellvm.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +41,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -124,6 +154,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -264,6 +295,7 @@ concept TFunctor = requires {
 };
 
 struct TfunctorRecordListField {
+  /// @tparam _tcI0 instance of class TFunctor
   template <TFunctor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template T<T3>
   tfmap(F0 &&f, typename _tcI0::template T<T2> x) {

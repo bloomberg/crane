@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <type_traits>
 #include <variant>
@@ -6,6 +7,12 @@
 #include "Ty.h"
 
 namespace Tr {
+/// A mutual group of free functions: the types live in another file, so they
+/// are not methods.  Each calls the other with explicit template arguments,
+/// which C++ looks up where the call is written -- so the header declares the
+/// group before defining it.
+///
+/// @tparam F0 callable for parameter @p f
 template <typename T1, typename T2, typename F0>
   requires std::is_invocable_r_v<T2, F0 &, const T1 &>
 Ty::Tree<T2> tmap(F0 &&f, const Ty::Tree<T1> &t);

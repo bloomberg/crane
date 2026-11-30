@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <crane_real.h>
 #include <cstdint>

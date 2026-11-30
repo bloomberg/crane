@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Crane bug: a constructor whose type argument is a section-local
+/// instance's `Type` field, built inside a lambda, spells the instance at
+/// `std::any` instead of the declaration's own `_tcI0`:
+/// MemS\<typename MemoryModelStateV\<std::any\>::state, ...\>::mub(msg)
+/// (<tt>constraints not satisfied \.\.\. with _tcI0 = std::any</tt>).
+///
+/// Reduced from Vellvm, <tt>Semantics/Implementations/Memory\.v</tt>
+/// `read_byte_raw`: <tt>s \<- get ;; match \.\.\. with Some b =\> ret b | None
+/// =\> Mub msg end</tt>, where `memM := memS state ptr provenance`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -26,6 +36,10 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -108,6 +122,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -217,8 +232,10 @@ public:
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);
@@ -415,6 +432,7 @@ struct PromotedFieldCtorTargInLambda {
     }
   };
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static memM<typename StateV<_tcI0>::state, Nat> read_size(const Nat &msg) {
     return memS_mon<St<typename _tcI0::ptr>>::template bind<
@@ -432,6 +450,7 @@ struct PromotedFieldCtorTargInLambda {
         });
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static std::optional<Nat> run(const memS<St<typename _tcI0::ptr>, Nat> &m,
                                 const St<typename _tcI0::ptr> &s) {

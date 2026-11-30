@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include <cstdint>
@@ -8,9 +9,9 @@ struct ClosureNestedEscape {
   /// A function takes a nat and returns a PAIR of fixpoints, both
   /// capturing the same parameter.
   ///
-  /// BUG: Both fixpoints use & capture. They capture n by reference.
-  /// Both are stored in a pair (constructor), so return_captures_by_value
-  /// does NOT apply. After the function returns, n dangles.
+  /// BUG: Both fixpoints use `&` capture. They capture @p n by reference.
+  /// Both are stored in a pair (constructor), so `return_captures_by_value`
+  /// does NOT apply. After the function returns, @p n dangles.
   ///
   /// Difference from fix_escape_capture: returns TWO fixpoints that both
   /// capture the SAME variable. This tests whether both closures

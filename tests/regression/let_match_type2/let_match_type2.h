@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// More let-match type tests.
+/// Tests match returning different types to isolate the std::any bug.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -31,6 +34,7 @@ struct LetMatchType2 {
   static uint64_t let_match_bindings(uint64_t n);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

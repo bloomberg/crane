@@ -41,9 +41,6 @@ uint64_t MemSafetyProbe14::sum_fns(
   return _result;
 }
 
-/// TEST 5: Closure captures tree, tree is pattern-matched
-/// AFTER closure creation. The match destructures the tree.
-/// The closure must still hold the original tree.
 uint64_t MemSafetyProbe14::capture_then_match(MemSafetyProbe14::tree t) {
   crane::fn<uint64_t(uint64_t)> f =
       [=](uint64_t n) { return t.tree_sum() + n; };
@@ -137,7 +134,6 @@ MemSafetyProbe14::tree_level_fns(const MemSafetyProbe14::tree &t,
   return _result;
 }
 
-/// TEST 8: Large tree stress test. Many closures, deep recursion.
 MemSafetyProbe14::tree MemSafetyProbe14::make_balanced(uint64_t n) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.

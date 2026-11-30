@@ -1,4 +1,19 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 19). <tt>Mapping\.AsciiChar</tt> imported without
+/// <tt>Mapping\.Std</tt>.
+///
+/// Expected: the program compiles and `code_is_66` is `true`: the character
+/// with bits 0100 0010 is 66.
+///
+/// Fixed: the mapping's constructor template packs the eight fields with
+/// <tt>\%a0 \? 1 : 0</tt> and its match view produces C++ `bool`s, both
+/// assuming
+/// `bool` is C++ `bool`; imported alone, `bool` was the generated enum
+/// `Bool0` ("value of type 'Bool0' is not contextually convertible to
+/// 'bool'"). <tt>Mapping\.AsciiChar</tt> now exports <tt>Mapping\.Shared</tt>,
+/// whose `bool`
+/// and `sumbool` mappings it is written against.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +30,8 @@ template <typename A> struct List;
 struct Positive;
 struct N;
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `Pos` for qualification purpose.
 struct Coq_Pos {
   static Positive succ(const Positive &x);
   static Positive add(const Positive &x, const Positive &y);
@@ -28,6 +45,10 @@ struct Ascii0 {
   static Nat nat_of_ascii(char a);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -137,6 +158,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -218,6 +240,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -292,6 +319,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// N is a datatype representing natural numbers in a binary way,
+/// by extending the positive datatype with a zero.
+/// Numbers in N will also be denoted using a decimal notation;
+/// e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
 struct N {
   // TYPES
   struct N0 {};
@@ -346,7 +377,9 @@ struct Pos {
 
 struct BinNat {
   static N add(const N &n, const N &m);
+  /// Multiplication
   static N mul(const N &n, const N &m);
+  /// Translation from `N` to `nat` and back.
   static Nat to_nat(const N &a);
 };
 

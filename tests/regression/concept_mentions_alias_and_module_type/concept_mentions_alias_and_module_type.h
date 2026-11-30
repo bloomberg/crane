@@ -1,4 +1,31 @@
 #pragma once
+/// @file
+/// Crane bug: a concept hoisted to the top of the file names types that are
+/// declared further down, and two kinds of name cannot be rescued by the
+/// forward declarations that precede it.
+///
+/// Hoisting a file-scope concept to the top is correct for most of what a
+/// concept mentions: the body of a `requires` expression is unevaluated, so
+/// a plain mention is satisfied by a forward declaration, and those are
+/// already emitted first.  Two kinds are not.
+///
+/// - A `using` alias has no forward declaration in C++ at all.  Name is
+/// one, and the concept spells it in the result of show.
+/// - A name used {e qualified} -- `Coll::bag` -- needs the definition and
+/// not a declaration, because a member is being looked up in it.  A module
+/// is emitted as a struct and is not forward-declared at all, so this one
+/// has neither.
+///
+/// Expected: the concept follows every name it cannot merely have declared.
+/// Actual:   error: use of undeclared identifier 'Name'
+/// error: use of undeclared identifier 'Coll'
+/// plus the four wrecked diagnostics behind those two.
+///
+/// Seen in Vellvm as three referents across 21 concepts -- the aliases
+/// `DString` and `memM`, and `List` used as <tt>List::list\<\.\.\.\></tt> --
+/// accounting
+/// for 10 direct diagnostics and 7 wrecked `expected` diagnostics behind
+/// them.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,8 +38,9 @@
 
 enum class Bool0;
 struct Nat;
-struct showNat; /// Named qualified by the concept, so a forward declaration will not do.
+struct showNat;
 
+/// Named qualified by the concept, so a forward declaration will not do.
 struct Coll {
   template <typename A> struct bag {
     // TYPES
@@ -95,16 +123,22 @@ struct Coll {
     // ACCESSORS
     const variant_t &v() const { return v_; }
   };
-}; /// An alias, which is the kind of declaration C++ cannot forward-declare.
+};
 
+/// An alias, which is the kind of declaration C++ cannot forward-declare.
 using Name = Coll::bag<Nat>;
 template <typename I, typename A>
 concept Show = requires {
   { I::show(std::declval<A>()) } -> std::convertible_to<Name>;
   { I::tag(std::declval<A>()) } -> std::convertible_to<Coll::bag<Bool0>>;
 };
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

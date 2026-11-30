@@ -1,4 +1,28 @@
 #pragma once
+/// @file
+/// Crane bug(s): combining two handlers with ITree's `case_` (the
+/// `Case Handler sum1` instance of ITree's handler category) does not
+/// compile.  An acceptance test: interpreting `A` then `B` with
+/// `case_ ha hb` must give 1 + 2 = 3.
+///
+/// Layer seen on 0b2cfbbd5, in the emitted instance function:
+/// return Handler_Mod::template case_\<std::any, std::any, std::any,
+/// std::any\>(
+/// x, x0,
+/// std::any_cast\<Sum1\<std::any\<std::any\>, std::any\<std::any\>,
+/// std::any\>\>(x1));
+/// The category's objects are families; erased, each is `std::any`, and an
+/// erased family applied at the index comes out as `std::any<std::any>`:
+/// error: expected '\>'
+/// error: type name requires a specifier or qualifier
+/// (An erased family applied at anything should just be `std::any`.)
+/// Behind it: `interp` needs `MonadIter_itree` (see itree_interp).
+///
+/// Reduced from Vellvm, whose interpretation stack builds its handlers with
+/// `case_` / `bimap` / `id_` (<tt>Semantics/InterpretationStack\.v</tt>); the
+/// same
+/// `std::any<std::any>` is Vellvm's first parse failure
+/// (<tt>vellvm_bench\.cpp:2259</tt>).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -44,6 +68,10 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -153,6 +181,7 @@ public:
   }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -218,16 +247,19 @@ public:
 };
 
 struct Functor0 {
+  /// @tparam _tcI0 instance of class Functor
   template <Functor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template F<T3> fmap(F0 &&x,
                                              typename _tcI0::template F<T2> x0);
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
 };
 
+/// Case analysis on a sum.
 template <typename obj, typename c>
 using Case = crane::fn<c(obj, obj, obj, c, c)>;
 
@@ -238,6 +270,9 @@ struct CategoryOps {
                   const T2 &x4_);
 };
 
+/// Sum of type constructors `Type -> Type`.
+///
+/// `sum1 : (Type -> Type) -> (Type -> Type) -> (Type -> Type)`.
 template <typename E1, typename E2, typename X> struct Sum1 {
   // TYPES
   struct Inl1 {
@@ -309,6 +344,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// iter: A primitive for general recursion.
+/// Iterate a function updating an accumulator `I`, until it produces
+/// an output `R`.
 template <typename I>
 concept MonadIter = requires {
   typename I::template M<crane::obj>;
@@ -320,10 +358,13 @@ concept MonadIter = requires {
 };
 
 struct Basics {
+  /// @tparam _tcI0 instance of class MonadIter
   template <MonadIter _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template M<T2> iter(F0 &&x, const T3 &x0);
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -422,6 +463,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -471,18 +516,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
@@ -544,6 +599,7 @@ struct ITree {
         });
   }
 
+  /// Functorial map (`fmap` in Haskell)
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3> map(const std::type_identity_t<crane::fn<T3(T2)>> &f,
                            const Itree<T1, T2> &t) {
@@ -590,6 +646,7 @@ template <typename T1> struct MonadIter_itree {
 };
 
 struct Handler_Mod {
+  /// Case analysis on sums of events.
   template <typename T1, typename T2, typename T3, typename T4, typename F0,
             typename F1>
   static Itree<T3, T4> case_(F0 &&f, F1 &&g, const Sum1<T1, T2, T4> &ab) {
@@ -610,6 +667,12 @@ Case_sum1_Handler(Handler<crane::obj, crane::obj> x,
                   Handler<crane::obj, crane::obj> x0, crane::obj x1);
 
 struct Interp {
+  /// An event handler `E ~> M` defines a monad morphism
+  /// `itree E ~> M` for any monad `M` with a loop operator.
+  ///
+  /// @tparam _tcI0 instance of class MonadIter
+  /// @tparam _tcI1 instance of class Monad
+  /// @tparam _tcI2 instance of class Functor
   template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
             typename T3, typename F0>
   static typename _tcI0::template M<T3> interp(F0 &&h0,

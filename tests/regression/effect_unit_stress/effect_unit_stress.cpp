@@ -1,6 +1,5 @@
 #include "effect_unit_stress.h"
 
-/// 1. Ret tt at different nesting depths
 void EffectUnitStress::ret_tt_simple() {}
 
 void EffectUnitStress::ret_tt_after_bind() {}
@@ -9,7 +8,6 @@ void EffectUnitStress::ret_tt_after_effect() {
   std::cout << std::string("x") << '\n';
 }
 
-/// 2. Bind where RHS is Ret of the LHS binding
 std::string EffectUnitStress::bind_identity() {
   return []() -> std::string {
     std::string _r;
@@ -18,24 +16,20 @@ std::string EffectUnitStress::bind_identity() {
   }();
 }
 
-/// 3. Bind where RHS ignores the binding
 uint64_t EffectUnitStress::bind_ignore() {
   std::string _x;
   std::getline(std::cin, _x);
   return 0;
 }
 
-/// 4. Multiple Ret tt in if-then-else
 void EffectUnitStress::conditional_tt(bool) {}
 
-/// 5. Ret in one branch, effect in other
 void EffectUnitStress::conditional_mixed(bool b) {
   if (b) {
     std::cout << std::string("yes") << '\n';
   }
 }
 
-/// 6. Tuple of monadic results
 std::pair<std::string, std::string> EffectUnitStress::pair_of_effects() {
   std::string a;
   std::getline(std::cin, a);
@@ -44,7 +38,6 @@ std::pair<std::string, std::string> EffectUnitStress::pair_of_effects() {
   return std::make_pair(std::move(a), std::move(b));
 }
 
-/// 7. match on nat with monadic body
 std::string EffectUnitStress::nat_dispatch(uint64_t n) {
   if (n <= 0) {
     return "zero";
@@ -56,7 +49,6 @@ std::string EffectUnitStress::nat_dispatch(uint64_t n) {
   return "many";
 }
 
-/// 8. let in monadic context with pure computation
 int64_t EffectUnitStress::let_pure_in_monadic() {
   std::string s;
   std::getline(std::cin, s);
@@ -66,7 +58,6 @@ int64_t EffectUnitStress::let_pure_in_monadic() {
   return m;
 }
 
-/// 9. Nested if in monadic context
 std::string EffectUnitStress::nested_if_monadic(bool b1, bool b2) {
   if (b1) {
     if (b2) {
@@ -80,7 +71,6 @@ std::string EffectUnitStress::nested_if_monadic(bool b1, bool b2) {
   return "neither";
 }
 
-/// 10. Monadic function returning option
 std::optional<uint64_t> EffectUnitStress::safe_head(const List<uint64_t> &xs) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
     std::cout << std::string("empty!") << '\n';

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include <concepts>
@@ -9,8 +10,8 @@
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// In a polymorphic definition with a class constraint, composing two
-/// let-bound lambdas (cf (cg c) where cg : nat -> A) prints a type that
-/// names T1 outside any template: "use of undeclared identifier 'T1'".
+/// let-bound lambdas (`cf (cg c)` where `cg : nat -> A`) prints a type that
+/// names `T1` outside any template: "use of undeclared identifier 'T1'".
 
 template <typename I, typename A>
 concept Sz = requires {
@@ -29,6 +30,7 @@ struct PolyComposedLambdaTparam {
 
   static_assert(Sz<sz_bool, bool>);
 
+  /// @tparam _tcI0 instance of class Sz
   template <typename _tcI0, typename T1>
     requires Sz<_tcI0, T1>
   static std::pair<bool, uint64_t> f(T1 a, uint64_t x0_) {

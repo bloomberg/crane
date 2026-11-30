@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,17 +12,17 @@
 #include <utility>
 #include <variant>
 
-template <typename A>
-struct List; /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
+template <typename A> struct List;
 
+/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// Under Loopify, a non-tail recursive function that re-matches its own
-/// argument inside the recursive branch (match n with O => [] | S _ => h m
-/// end ++ h m) builds a continuation frame from _x, a name only declared as
+/// argument inside the recursive branch (`match n with O => [] | S _ => h m end
+/// ++ h m`) builds a continuation frame from `_x`, a name only declared as
 /// a member of that frame: "use of undeclared identifier '_x'".  The
-/// continuation after the inner match runs in its S _x branch, where
-/// _x has the level of the let binding the match's value, _tmp2; the
+/// continuation after the inner match runs in its `S _x` branch, where
+/// `_x` has the level of the let binding the match's value, `_tmp2`; the
 /// frame picked the innermost local of that level.  The recursion plan now
 /// names a live binder with its site, and the frame keeps the local bound
 /// there.
@@ -29,6 +30,7 @@ struct LoopifyRematchFrameBinder {
   static List<bool> h(uint64_t n);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -109,6 +111,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

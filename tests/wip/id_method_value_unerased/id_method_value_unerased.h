@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// Crane bug, found by Ephyra round 31: `id` (declared at `crane::obj`)
+/// applied to a function that eta-reduces to a method, `fun l => length l`.
+/// The method is passed as its value lambda, <tt>[](const List\<uint64_t\>
+/// \&_x) { return _x\.length(); }</tt>, boxed as it is rather than through
+/// `crane_erase_fn`, so the box holds no `crane::fn<crane::obj(crane::obj)>`
+/// and recovering the callable throws `bad_any_cast`.  Expected: `g = 2`.
+/// Present at 081553f85.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +21,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

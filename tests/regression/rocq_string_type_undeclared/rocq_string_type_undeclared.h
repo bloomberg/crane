@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@ template <typename A> struct List;
 struct Ascii;
 struct String;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,6 +97,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   bool a0;
@@ -116,6 +119,7 @@ struct Ascii {
   }
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};
@@ -178,8 +182,8 @@ public:
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// Without the Std mapping, Rocq's string used only inside a function type
-/// (list string -> pt, the domain of a beta-redex) is spelled String in
+/// Without the Std mapping, Rocq's `string` used only inside a function type
+/// (`list string -> pt`, the domain of a beta-redex) is spelled `String` in
 /// C++ but never declared: "unknown type name 'String'".
 struct RocqStringTypeUndeclared {
   struct pt {

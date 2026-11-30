@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// Tests for pattern matching in monadic context.
+/// Targets match on custom inductives, nested matches, and
+/// match arms with effects.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,7 +19,8 @@
 #include <variant>
 
 enum class Color;
-template <typename A> struct Tree; /// A simple custom inductive for testing
+template <typename A> struct Tree;
+/// A simple custom inductive for testing
 enum class Color { RED, GREEN, BLUE };
 
 /// A parameterized inductive

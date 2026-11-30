@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -10,6 +11,9 @@
 namespace CFG {
 template <typename T> struct cfg;
 
+/// A record named, up to case, like the file that declares it.  Under
+/// separate extraction the file is a namespace, so the record is not merged
+/// into it: first_twice calls first as the free function it is.
 template <typename T> struct cfg {
   T init;
   typename Datatypes::template List<T> rest;

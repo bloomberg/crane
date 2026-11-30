@@ -1,4 +1,22 @@
 #pragma once
+/// @file
+/// Crane bug: a match on a family sum several `inr1`s deep still switches
+/// to `std::any_cast<Sum1<std::any, std::any, std::any>>` partway down
+/// (8655b62ec fixed the three-deep case, nested_sum1_match_loses_type).
+///
+/// Observed (bac0be39f), matching `inr1 (inr1 (inr1 (inr1 (inl1 (E5 n)))))`
+/// over `e1 +' e2 +' e3 +' e4 +' e5 +' e6`:
+/// auto \&\&_sv1 = std::any_cast\<Sum1\<std::any, std::any, std::any\>\>(a00);
+/// ... std::get\<typename Sum1\<std::any, std::any,
+/// std::any\>::Inr1\>(_sv1.v()) ...
+/// ... a01.v() ...       // a01 : std::any
+/// Diagnostic:
+/// error: no member named 'v' in 'std::any'
+///
+/// Reduced from Vellvm, <tt>Semantics/Denotation\.v:834</tt> `exc_of_event`
+/// (nine levels: <tt>inr1 (inr1 \.\.\. (inl1 (LLVMExc x))))</tt>) over the
+/// twelve-family `CFGEtop`: one of Vellvm's twelve remaining errors on
+/// bac0be39f.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +30,10 @@
 struct Nat;
 template <typename E1, typename E2, typename X> struct Sum1;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -94,6 +116,9 @@ public:
   }
 };
 
+/// Sum of type constructors `Type -> Type`.
+///
+/// `sum1 : (Type -> Type) -> (Type -> Type) -> (Type -> Type)`.
 template <typename E1, typename E2, typename X> struct Sum1 {
   // TYPES
   struct Inl1 {

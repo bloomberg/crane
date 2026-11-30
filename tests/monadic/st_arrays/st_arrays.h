@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// ST arrays: allocate an array (filled with a default or from a list),
+/// read, swap and read back its elements. Proofs are in `STArraysProofs`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -23,13 +26,18 @@ template <typename A> struct List;
 enum class Refs;
 
 struct STArrays {
+  /// array_simp_fixed_init at the C++ references.
   static uint64_t array_simp_fixed_init();
+  /// array_simp_list at the C++ references.
   static std::pair<std::pair<uint64_t, uint64_t>, List<uint64_t>>
   array_simp_list();
+  /// swap_first_and_last_list at the C++ references.
   static List<uint64_t> swap_first_and_last_list(const List<uint64_t> &x0_);
+  /// <tt>List\.nth</tt> on `nat`, extracted for the C++ test driver.
   static uint64_t nth(uint64_t n, const List<uint64_t> &l, uint64_t default0);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -149,7 +157,12 @@ public:
   }
 };
 
+/// The types a program sees: references and arrays holding values of a
+/// type.
 enum class Refs { BUILD_REFS };
+/// Reads cell `1` of six fives.
 uint64_t array_simp_fixed_init();
+/// The first element, the length and the elements of an array from a list.
 std::pair<std::pair<uint64_t, uint64_t>, List<uint64_t>> array_simp_list();
+/// @p xs with its first and last elements exchanged in place.
 List<uint64_t> swap_first_and_last_list(const List<uint64_t> &xs);

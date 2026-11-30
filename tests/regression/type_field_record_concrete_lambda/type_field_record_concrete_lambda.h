@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Crane bug: in a record with a `Type` field that is used as data, a field
+/// holding a lambda that uses its argument concretely -- `toN := fun b => if b
+/// then 1 else 0` -- is emitted as a generic lambda, and the
+/// `crane_erase_fn` adapter instantiates it at `crane::obj`: "value of type
+/// 'const crane::obj' is not contextually convertible to 'bool'".  A
+/// lambda binder is spelled at its concrete type only where the body
+/// decomposes it (a structured binding or a member access); a condition,
+/// arithmetic or a call is a concrete use just the same.  It shows once the
+/// record is demoted to a struct, here by `algs : list alg`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +23,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

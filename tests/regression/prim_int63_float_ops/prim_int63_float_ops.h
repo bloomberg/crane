@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// The PrimInt63 and PrimFloat primitives <tt>Mapping\.Std</tt> mapped last
+/// (crane_int63.h, and \<cmath\> in the mapping): signed readings, carrying
+/// arithmetic,
+/// exact products and divisions, leading and trailing zeros, the float
+/// comparison and the exponent primitives.  Each check compares a
+/// primitive's result at an edge case with the value Rocq computes; `Eval`
+/// below shows they all hold in Rocq, and the C++ checks them again.
+/// Found missing in the audit after Ephyra round 20 (`prim_array_default`):
+/// they extracted as unrealized axioms.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -19,6 +29,7 @@ enum class Comparison;
 template <typename A> struct Carry;
 enum class Float_comparison;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

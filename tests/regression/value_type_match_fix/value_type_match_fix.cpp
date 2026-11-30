@@ -1,15 +1,5 @@
 #include "value_type_match_fix.h"
 
-/// A fixpoint that captures a field from a value-type match.
-///
-/// BUG HYPOTHESIS: triple is a value type (stack-allocated, non-recursive).
-/// When pattern matching on a value type, the fields are bound as
-/// references into the stack-allocated object. If a fixpoint captures
-/// these references by & and then escapes, the references dangle
-/// when the function returns and the value type is destroyed.
-///
-/// This is different from pointer-based (shared_ptr) types where the
-/// field data lives on the heap and persists as long as the shared_ptr.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 ValueTypeMatchFix::make_adder_from_triple(const ValueTypeMatchFix::triple &t) {
   const auto &[a0, a1, a2] = t;
@@ -27,7 +17,6 @@ ValueTypeMatchFix::make_adder_from_triple(const ValueTypeMatchFix::triple &t) {
   return std::make_optional<crane::fn<uint64_t(uint64_t)>>(std::move(go));
 }
 
-/// Direct capture of pattern fields (no intermediate let binding).
 std::optional<crane::fn<uint64_t(uint64_t)>>
 ValueTypeMatchFix::make_field_adder(const ValueTypeMatchFix::triple &t) {
   const auto &[a0, _, _] = t;

@@ -10,16 +10,6 @@ uint64_t ClosureChain::tree_sum(const ClosureChain::tree &t) {
   }
 }
 
-/// Build a chain of closures via recursion.
-/// Each level wraps the previous closure in a new one.
-///
-/// make_chain 0 t = fun x => tree_sum t + x
-/// make_chain 1 t = fun x => (fun x => tree_sum t + x) (x + 1)
-/// make_chain n t = fun x => (make_chain (n-1) t) (x + 1)
-///
-/// BUG HYPOTHESIS: make_chain (S n') t creates a local binding
-/// f := make_chain n' t, then returns fun x => f (x + 1).
-/// If f is captured by &, it dies when make_chain returns.
 uint64_t ClosureChain::make_chain(uint64_t n, const ClosureChain::tree &t,
                                   uint64_t x0_) {
   if (n <= 0) {

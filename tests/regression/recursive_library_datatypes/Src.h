@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// The library <tt>Lib\.v</tt> extracts with `Crane Recursive Extraction
+/// Library`:
+/// a file-level definition over `nat` and `list`, so that the extraction
+/// also writes the standard library files it depends on.
 
 #include <cstdint>
 #include <memory>

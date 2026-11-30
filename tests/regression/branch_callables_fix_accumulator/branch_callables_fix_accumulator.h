@@ -1,4 +1,19 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 19). A variant left by the callable-join fixes of
+/// `branch_callables_distinct_types` and `branch_callables_curried_join`:
+/// a match whose branches return a composed let-lambda (`fun c => cf (cg c)`)
+/// and a plain lambda, passed as the accumulator argument of a local
+/// fixpoint, inside an argument of a beta-redex.
+///
+/// Fixed: the match takes a record apart before its `if`, and that
+/// destructuring was an immediately invoked lambda built with no return
+/// type, the one such lambda the callable join (a lambda returning from
+/// several places, one a callable, is declared at a `crane::fn`) did not
+/// reach: its branches returned two distinct closure types ("return type
+/// '(lambda at ...)' must match previous return type"). Every immediately
+/// invoked lambda computing a value now goes through one join
+/// (<tt>Match_types\.value_iife</tt>). Expected `t_1 = 0`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +29,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

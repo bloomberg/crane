@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <atomic>
 #include <concepts>
@@ -48,7 +49,11 @@ using ptr = crane::obj;template <typename I>concept IPtr = requires {
                                                                                                                       { I::zero_addr() } -> std::convertible_to<typename I::ADDR>;
                                                                                                                     } || requires {
                                                                                                                       { I::zero_addr } -> std::convertible_to<typename I::ADDR>;
-                                                                                                                    });struct Nat {
+                                                                                                                    });/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
+struct Nat {
   // TYPES
 struct O {
 
@@ -116,7 +121,9 @@ continue;
 }
 }
 return std::move(*_root);}
-};template <typename A>struct List {
+};
+/// Polymorphic lists and some operations
+template <typename A>struct List {
   // TYPES
 struct Nil {
 
@@ -228,11 +235,16 @@ return v_;}
   // ACCESSORS
 const variant_t& v() const {
 return v_;}
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0>
 std::optional<List<Dval<ptr, iptr>>> wrap() const {
 return std::make_optional<List<Dval<ptr, iptr>>>(List<Dval<ptr, iptr>>::cons(*this, List<Dval<ptr, iptr>>::nil()));}
-};template <Params _tcI0>List<Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>> dlist(){
-return List<Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>::cons(Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>::diptr(_tcI0::IPTR::zero_iptr()), List<Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>::nil());}template <Params _tcI0>Nat sum_list(const List<Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>& l){
+};
+/// @tparam _tcI0 instance of class Params
+template <Params _tcI0>List<Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>> dlist(){
+return List<Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>::cons(Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>::diptr(_tcI0::IPTR::zero_iptr()), List<Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>::nil());}
+/// @tparam _tcI0 instance of class Params
+template <Params _tcI0>Nat sum_list(const List<Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>& l){
 if (std::holds_alternative<typename List<Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>::Nil>(l.v())) {
 return Nat::o();
 } else {

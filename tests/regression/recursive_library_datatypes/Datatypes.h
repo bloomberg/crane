@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -22,6 +23,7 @@ template <typename A> struct List;
 enum class Comparison;
 enum class CompareSpecT;
 
+/// Empty_set is a datatype with no inhabitant
 struct Empty_set {
   Empty_set() = delete;
 
@@ -120,6 +122,7 @@ std::optional<T2> option_map(F0 &&f, const std::optional<T1> &o) {
   }
 }
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -306,6 +309,7 @@ T3 uncurry(F0 &&f, const std::pair<T1, T2> &p) {
   return prod_rect<T1, T2, T3>(f, p);
 }
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -471,6 +475,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -522,6 +527,9 @@ template <typename T1> T1 comparison_rec(T1 f, T1 f0, T1 f1, Comparison c) {
 }
 
 Comparison CompOpp(Comparison r);
+/// For having clean interfaces after extraction, CompareSpec is declared
+/// in Prop. For some situations, it is nonetheless useful to have a
+/// version in Type. Interestingly, these two versions are equivalent.
 enum class CompareSpecT { COMPEQT, COMPLTT, COMPGTT };
 
 template <typename T1>
@@ -556,6 +564,7 @@ CompSpecT<T1> CompSpec2Type(const T1 &, const T1 &, Comparison x0_) {
   return CompareSpec2Type(x0_);
 }
 
+/// Identity type
 using ID = crane::fn<crane::obj(crane::obj)>;
 
 template <typename T1> T1 id(T1 x) { return x; }

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -94,6 +96,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -204,7 +207,7 @@ struct LoopifyStructures {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// nested_flatten n flattens to a regular list.
+    /// `nested_flatten n` flattens to a regular list.
     List<uint64_t> nested_flatten() const {
       if (std::holds_alternative<typename nested::Elem>(this->v())) {
         const auto &[a0] = std::get<typename nested::Elem>(this->v());
@@ -215,7 +218,7 @@ struct LoopifyStructures {
       }
     }
 
-    /// nested_depth n computes maximum nesting depth.
+    /// `nested_depth n` computes maximum nesting depth.
     uint64_t nested_depth() const {
       if (std::holds_alternative<typename nested::Elem>(this->v())) {
         return 0;
@@ -225,7 +228,7 @@ struct LoopifyStructures {
       }
     }
 
-    /// nested_sum n sums all elements in a nested structure.
+    /// `nested_sum n` sums all elements in a nested structure.
     uint64_t nested_sum() const {
       if (std::holds_alternative<typename nested::Elem>(this->v())) {
         const auto &[a0] = std::get<typename nested::Elem>(this->v());
@@ -353,7 +356,9 @@ struct LoopifyStructures {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// quad_map f t applies function to all leaves.
+    /// `quad_map f t` applies function to all leaves.
+    ///
+    /// @tparam F0 callable for parameter @p f
     template <typename F0>
       requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
     quadtree quad_map(F0 &&f) const {
@@ -446,7 +451,7 @@ struct LoopifyStructures {
       return _result;
     }
 
-    /// quad_depth t computes quadtree depth.
+    /// `quad_depth t` computes quadtree depth.
     uint64_t quad_depth() const {
       const quadtree *_self = this;
 
@@ -552,7 +557,7 @@ struct LoopifyStructures {
       return _result;
     }
 
-    /// quad_sum t sums all values in quadtree.
+    /// `quad_sum t` sums all values in quadtree.
     uint64_t quad_sum() const {
       const quadtree *_self = this;
 
@@ -767,7 +772,7 @@ struct LoopifyStructures {
     }
   };
 
-  /// find_opt p l finds first element satisfying predicate, returns option.
+  /// `find_opt p l` finds first element satisfying predicate, returns option.
   template <typename F0>
   static std::optional<uint64_t> find_opt(F0 &&p, const List<uint64_t> &l) {
     // Loop replaces the tail recursion: each recursive call updates the loop
@@ -787,7 +792,9 @@ struct LoopifyStructures {
     }
   }
 
-  /// map_opt f l maps option-returning function and filters out Nones.
+  /// `map_opt f l` maps option-returning function and filters out Nones.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<std::optional<uint64_t>, F0 &,
                                    const uint64_t &>
@@ -827,7 +834,7 @@ struct LoopifyStructures {
     return std::move(*_root);
   }
 
-  /// filter_map p f l filters and maps in one pass.
+  /// `filter_map p f l` filters and maps in one pass.
   template <typename F0, typename F1>
   static List<uint64_t> filter_map(F0 &&p, F1 &&f, const List<uint64_t> &l) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -862,7 +869,7 @@ struct LoopifyStructures {
     return std::move(*_root);
   }
 
-  /// find_first_some l finds first Some value in list of options.
+  /// `find_first_some l` finds first Some value in list of options.
   static std::optional<uint64_t>
   find_first_some(const List<std::optional<uint64_t>> &l);
 
@@ -945,7 +952,7 @@ struct LoopifyStructures {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// ltree_max t1 t2 element-wise max of two leaf-trees.
+    /// `ltree_max t1 t2` element-wise max of two leaf-trees.
     ltree ltree_max(const ltree &t2) const {
       const ltree *_self = this;
 

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -94,21 +96,24 @@ public:
 };
 
 struct RecursiveRecordIncompleteType {
-  /// A record-shaped inductive whose recursion runs through a list. Written
-  /// as Inductive with named fields rather than Record, since Rocq rejects
-  /// recursive Records outright.
+  /// A record-shaped inductive whose recursion runs through a `list`. Written
+  /// as `Inductive` with named fields rather than `Record`, since Rocq rejects
+  /// recursive `Record`s outright.
   ///
   /// Crane translates record-shaped inductives to a plain struct with the
   /// fields inlined as members, which is right for non-recursive records but
-  /// wrong here: the kids member came out as List<cell> kids; inside
-  /// struct cell, i.e. the struct used by value in its own definition,
+  /// wrong here: the RecursiveRecordIncompleteType::kids member came out as
+  /// `List<cell> kids;` inside
+  /// `struct cell`, i.e. the struct used by value in its own definition,
   /// before its closing brace -- an incomplete type, which does not compile.
   ///
-  /// Record classification now declines self-referential types, so cell gets
+  /// Record classification now declines self-referential types, so
+  /// RecursiveRecordIncompleteType::cell gets
   /// the standard inductive representation, which puts the recursive
   /// occurrence behind a smart pointer. The occurrence is looked for anywhere
-  /// in a field's type: reaching cell through list leaves the struct just
-  /// as incomplete as a bare cell field would.
+  /// in a field's type: reaching RecursiveRecordIncompleteType::cell through
+  /// `list` leaves the struct just
+  /// as incomplete as a bare RecursiveRecordIncompleteType::cell field would.
   struct cell {
     // TYPES
     struct MkCell {

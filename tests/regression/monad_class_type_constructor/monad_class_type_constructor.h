@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include "obj.h"
@@ -8,9 +9,10 @@
 #include <optional>
 #include <utility>
 
-/// A monad typeclass over a type constructor (`Mon (M : Type -> Type)`), with a
-/// carrier (`Opt`) that is itself a definition.  Exercises the higher-kinded
-/// class parameter together with an erased callback passed to `mbind`.
+/// A monad typeclass over a type constructor (\`Mon (M : Type -\> Type)\`),
+/// with a
+/// carrier (\`Opt\`) that is itself a definition.  Exercises the higher-kinded
+/// class parameter together with an erased callback passed to \`mbind\`.
 
 template <typename I>
 concept Mon = requires {
@@ -28,11 +30,13 @@ concept Mon = requires {
 };
 
 struct MonadClassTypeConstructor {
+  /// @tparam _tcI0 instance of class Mon
   template <Mon _tcI0, typename T2>
   static typename _tcI0::template M<T2> mret(const T2 &x) {
     return _tcI0::template mret<T2>(x);
   }
 
+  /// @tparam _tcI0 instance of class Mon
   template <Mon _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template M<T3> mbind(typename _tcI0::template M<T2> x,
                                               F1 &&x0) {

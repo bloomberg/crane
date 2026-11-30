@@ -1,9 +1,5 @@
 #include "match_ctor_closure.h"
 
-/// BUG HYPOTHESIS: Match arm stores a partial application (closure)
-/// in a constructor. The lambda captures a PATTERN VARIABLE (_args.d_a0)
-/// by & reference. When the visit lambda returns, _args is destroyed
-/// but the fn_box retains the closure with a dangling reference.
 MatchCtorClosure::fn_box
 MatchCtorClosure::match_and_box(const MatchCtorClosure::tree &t) {
   if (std::holds_alternative<typename MatchCtorClosure::tree::Leaf>(t.v())) {

@@ -1,4 +1,27 @@
 #pragma once
+/// @file
+/// Crane bug: a module instantiation is emitted as a `using` alias before the
+/// definition of the module it is applied to.
+///
+/// <tt>Lib3\.M := F Lib\.Ord</tt> becomes `using M = F<Ord>;` at line 115,
+/// while
+/// `struct Ord` -- from `Lib` -- is emitted at line 121.  Crane
+/// forward-declares structs but not aliases, so nothing breaks the cycle.
+///
+/// Three files are needed: `Lib2` exists only to declare a `bump` clashing
+/// with `Lib`'s, which forces both files to become structs rather than being
+/// flattened into the top level, and that is what interleaves them with
+/// `Lib3`.
+///
+/// Expected: `struct Ord` precedes `using M = F<Ord>`.
+/// Actual:   error: use of undeclared identifier 'Ord'
+/// error: use of undeclared identifier 'M'
+///
+/// Seen in Vellvm on `RM` (<tt>Module RM := FMapAVL\.Make(RawIDOrd)</tt>), 27
+/// times,
+/// plus the cascade behind it -- `FusedS` (23), `Res` (13), `global_env` (9),
+/// `local_env` (6), `rmap` (3) all fail immediately after their own `using`
+/// line because `RM` failed first.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -14,6 +37,10 @@ struct Lib2 {
   static Nat bump0(const Nat &n);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

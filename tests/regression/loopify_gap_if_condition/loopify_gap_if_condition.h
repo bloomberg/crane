@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "small_vector.h"
 #include <atomic>
@@ -6,6 +7,7 @@
 #include <utility>
 #include <variant>
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 struct LoopifyGapIfCondition {

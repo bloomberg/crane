@@ -1,4 +1,30 @@
 #pragma once
+/// @file
+/// Crane bug: a *file* whose name matches a type declared in it, compared
+/// case-insensitively, collides with that type in the generated C++, and the
+/// module wins.
+///
+/// ExtLib's <tt>Structures/Monad\.v</tt> declares the class `Monad`. Crane
+/// emits a
+/// struct (namespace-like) `Monad` for the file and a concept `Monad` for the
+/// class, in the same scope.
+///
+/// Expected: one of the two is renamed.
+/// Actual:   error: redefinition of 'Monad' as different kind of symbol
+/// error: 'Monad' is not a class, namespace, or enumeration
+///
+/// `Crane Extraction Blacklist Monad` works around it by renaming the module.
+/// This test also shows the instance-qualification bug of
+/// `monad_instance_missing` ("no member named 'opt_monad'"), which is why that
+/// one blacklists `Monad` to isolate it.
+///
+/// Seen in Vellvm on five names at once -- `CFG`, `Compare`, `Functor`, `EOU`,
+/// `Monad`.  Two of the symptoms are worse than a redefinition error: the
+/// record `cfg` in <tt>Syntax/CFG\.v</tt> came out with no name at all, and
+/// everything
+/// in <tt>Semantics/Operations/Compare\.v</tt> was emitted *inside* the stdlib
+/// `Compare` inductive's struct, which dragged it thousands of lines ahead of
+/// every definition it refers to.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -31,6 +57,10 @@ struct ModuleTypeNameCollision {
   static Opt<Nat> use(Nat n);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -115,8 +145,10 @@ public:
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);

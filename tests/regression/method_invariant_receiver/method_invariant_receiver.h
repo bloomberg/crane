@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// A loopified method whose recursive calls pass its receiver back
+/// unchanged.  `wlast` becomes a method of `wrap` taking only `n`: its loop
+/// varies `n` alone, so no copy of the receiver is made, and the body reads
+/// the receiver as it was on entry.  It used to read it through a `_self`
+/// pointer nothing declared.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -11,7 +17,8 @@
 #include <variant>
 
 struct MethodInvariantReceiver {
-  /// A second inductive in the module is what makes wlast methodifiable.
+  /// A second inductive in the module is what makes
+  /// MethodInvariantReceiver::wlast methodifiable.
   struct lst {
     // TYPES
     struct Nil {};

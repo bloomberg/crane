@@ -10,21 +10,6 @@ uint64_t ReuseSelfCycle::length(const ReuseSelfCycle::mylist &l) {
   }
 }
 
-/// BUG: The reuse optimization fires and sets d_a1 = l, where l
-/// is the scrutinee (the very node being mutated).
-/// This creates a CYCLE: the node's tail points to itself.
-///
-/// In Rocq, mycons x l creates a FRESH cons cell whose tail is l.
-/// With reuse, the SAME cell is mutated: d_a1 <- l makes the cell
-/// point to itself.
-///
-/// Calling length on the result causes infinite recursion -> stack overflow.
-///
-/// Reuse fires because:
-/// 1. l escapes in else l -> owned
-/// 2. mycons branch tail is mycons with arity 2 = 2
-/// 3. mycons is index 0 -> List.hd picks it
-/// 4. use_count() == 1 for fresh values
 ReuseSelfCycle::mylist
 ReuseSelfCycle::prepend_self(const ReuseSelfCycle::mylist &l, bool b) {
   if (b) {

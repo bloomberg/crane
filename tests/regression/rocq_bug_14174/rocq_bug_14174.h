@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -23,8 +24,13 @@ template <typename A> struct Sumor;
 
 struct SigTNotations {};
 
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -81,6 +87,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `option A` is the extension of `A` with an extra element `None`
 template <typename A> struct Option {
   // TYPES
   struct Some {
@@ -133,6 +140,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `prod A B`, written `A * B`, is the product of `A` and `B`;
+/// the pair `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -175,6 +184,10 @@ template <typename A, typename B> struct Prod {
   }
 };
 
+/// `(sig A P)`, or more suggestively `{x:A | P x}`, denotes the subset
+/// of elements of the type `A` which satisfy the predicate `P`.
+/// Similarly `(sig2 A P Q)`, or `{x:A | P x & Q x}`, denotes the subset
+/// of elements of the type `A` which satisfy both `P` and `Q`.
 template <typename A> struct Sig {
   // DATA
   A x;
@@ -219,6 +232,8 @@ template <typename A> struct Sig2 {
   static Sig2<A> exist2(A x) { return {std::move(x)}; }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -294,8 +309,12 @@ template <typename A, typename P, typename Q> struct SigT2 {
   }
 };
 
+/// sumbool is a boolean type equipped with the justification of
+/// their value
 enum class Sumbool { LEFT, RIGHT };
 
+/// sumor is an option type equipped with the justification of why
+/// it may not be a regular value
 template <typename A> struct Sumor {
   // TYPES
   struct Inleft {
@@ -350,6 +369,10 @@ public:
 
 struct RocqBug14174 {
   struct A {
+    /// `(sig A P)`, or more suggestively `{x:A | P x}`, denotes the subset
+    /// of elements of the type `A` which satisfy the predicate `P`.
+    /// Similarly `(sig2 A P Q)`, or `{x:A | P x & Q x}`, denotes the subset
+    /// of elements of the type `A` which satisfy both `P` and `Q`.
     template <typename A> struct sig {
       // DATA
       A x;
@@ -376,6 +399,10 @@ struct RocqBug14174 {
         return this->template eq_sig_rect_uncurried<T1>(x1_, std::move(x2_));
       }
 
+      /// We want uncurried versions so `inversion_sigma` can accept
+      /// intropatterns, but we use `ex` types for the induction
+      /// hypothesis to avoid extraction errors about informative
+      /// inductive types having Prop instances
       template <typename T1>
       T1 eq_sig_rect_uncurried(const sig<A> &v, T1 f) const {
         return this->template eq_sig_rect<T1>(
@@ -387,6 +414,9 @@ struct RocqBug14174 {
         return this->template eq_sig_rect<T1>(sig<A>::exist(v1), f);
       }
 
+      /// In order to have a performant `inversion_sigma`, we define
+      /// specialized versions for when we have constructors on one or
+      /// both sides of the equality
       template <typename T1>
       T1 eq_sig_rect_exist_l(const A &u1, const T1 &f) const {
         return sig<A>::exist(u1).template eq_sig_rect<T1>(*this, f);
@@ -397,6 +427,7 @@ struct RocqBug14174 {
         return this->template eq_sig_rect<T1>(x1_, x2_);
       }
 
+      /// Induction principle for `@eq (sig _)`
       template <typename T1> T1 eq_sig_rect(const sig<A> &, const T1 &f) const {
         return f;
       }
@@ -444,6 +475,10 @@ struct RocqBug14174 {
         return this->template eq_sig2_rect_uncurried<T1>(x1_, std::move(x2_));
       }
 
+      /// We want uncurried versions so `inversion_sigma` can accept
+      /// intropatterns, but we use `ex2` types for the induction
+      /// hypothesis to avoid extraction errors about informative
+      /// inductive types having Prop instances
       template <typename T1>
       T1 eq_sig2_rect_uncurried(const sig2<A> &v, T1 f) const {
         return this->template eq_sig2_rect<T1>(
@@ -455,6 +490,9 @@ struct RocqBug14174 {
         return this->template eq_sig2_rect<T1>(sig2<A>::exist2(v1), f);
       }
 
+      /// In order to have a performant `inversion_sigma`, we define
+      /// specialized versions for when we have constructors on one or
+      /// both sides of the equality
       template <typename T1>
       T1 eq_sig2_rect_exist2_l(const A &u1, const T1 &f) const {
         return sig2<A>::exist2(u1).template eq_sig2_rect<T1>(*this, f);
@@ -465,11 +503,21 @@ struct RocqBug14174 {
         return this->template eq_sig2_rect<T1>(x1_, x2_);
       }
 
+      /// Induction principle for `@eq (sig2 _ _)`
       template <typename T1>
       T1 eq_sig2_rect(const sig2<A> &, const T1 &f) const {
         return f;
       }
 
+      /// RocqBug14174::A::sig2 of a predicate can be projected to a
+      /// RocqBug14174::A::sig.
+      ///
+      /// This allows RocqBug14174::A::proj1_sig and RocqBug14174::A::proj2_sig
+      /// to be usable with RocqBug14174::A::sig2.
+      ///
+      /// The `let` statements occur in the body of the `exist` so that
+      /// RocqBug14174::A::proj1_sig of a coerced `X : sig2 P Q` will unify with
+      /// `let (a, _, _) := X in a`
       sig<A> sig_of_sig2() const {
         return sig<A>::exist([&]() {
           const auto &[x0] = *this;
@@ -489,6 +537,8 @@ struct RocqBug14174 {
       }
     };
 
+    /// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+    /// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
     template <typename A, typename P> struct sigT {
       // DATA
       A x;
@@ -527,6 +577,10 @@ struct RocqBug14174 {
         return this->template eq_sigT_rect_uncurried<T1>(x1_, std::move(x2_));
       }
 
+      /// We want uncurried versions so `inversion_sigma` can accept
+      /// intropatterns, but we use `ex` types for the induction
+      /// hypothesis to avoid extraction errors about informative
+      /// inductive types having Prop instances
       template <typename T1>
       T1 eq_sigT_rect_uncurried(const sigT<A, P> &v, T1 f) const {
         return this->template eq_sigT_rect<T1>(
@@ -538,6 +592,9 @@ struct RocqBug14174 {
         return this->template eq_sigT_rect<T1>(sigT<A, P>::existt(v1, v2), f);
       }
 
+      /// In order to have a performant `inversion_sigma`, we define
+      /// specialized versions for when we have constructors on one or
+      /// both sides of the equality
       template <typename T1>
       T1 eq_sigT_rect_existT_l(const A &u1, const P &u2, const T1 &f) const {
         return sigT<A, P>::existt(u1, u2).template eq_sigT_rect<T1>(*this, f);
@@ -548,6 +605,7 @@ struct RocqBug14174 {
         return this->template eq_sigT_rect<T1>(x1_, x2_);
       }
 
+      /// Induction principle for `@eq (sigT _)`
       template <typename T1>
       T1 eq_sigT_rect(const sigT<A, P> &, const T1 &f) const {
         return f;
@@ -626,6 +684,10 @@ struct RocqBug14174 {
         return this->template eq_sigT2_rect_uncurried<T1>(x1_, std::move(x2_));
       }
 
+      /// We want uncurried versions so `inversion_sigma` can accept
+      /// intropatterns, but we use `ex2` types for the induction
+      /// hypothesis to avoid extraction errors about informative
+      /// inductive types having Prop instances
       template <typename T1>
       T1 eq_sigT2_rect_uncurried(const sigT2<A, P, Q> &v, T1 f) const {
         return this->template eq_sigT2_rect<T1>(
@@ -639,6 +701,9 @@ struct RocqBug14174 {
             sigT2<A, P, Q>::existt2(v1, v2, v3), f);
       }
 
+      /// In order to have a performant `inversion_sigma`, we define
+      /// specialized versions for when we have constructors on one or
+      /// both sides of the equality
       template <typename T1>
       T1 eq_sigT2_rect_existT2_l(const A &u1, const P &u2, const Q &u3,
                                  const T1 &f) const {
@@ -651,6 +716,7 @@ struct RocqBug14174 {
         return this->template eq_sigT2_rect<T1>(x1_, x2_);
       }
 
+      /// Induction principle for `@eq (sigT2 _ _)`
       template <typename T1>
       T1 eq_sigT2_rect(const sigT2<A, P, Q> &, const T1 &f) const {
         return f;
@@ -661,6 +727,15 @@ struct RocqBug14174 {
         return a2;
       }
 
+      /// RocqBug14174::A::sigT2 of a predicate can be projected to a
+      /// RocqBug14174::A::sigT.
+      ///
+      /// This allows RocqBug14174::A::projT1 and RocqBug14174::A::projT2 to be
+      /// usable with RocqBug14174::A::sigT2.
+      ///
+      /// The `let` statements occur in the body of the `existT` so that
+      /// RocqBug14174::A::projT1 of a coerced `X : sigT2 P Q` will unify with
+      /// `let (a, _, _) := X in a`
       sigT<A, P> sigT_of_sigT2() const {
         return sigT<A, P>::existt(
             [&]() {
@@ -688,6 +763,8 @@ struct RocqBug14174 {
 
     using SigTNotations = SigTNotations;
 
+    /// RocqBug14174::A::sigT of a predicate is equivalent to
+    /// RocqBug14174::A::sig
     template <typename T1>
     static sig<T1> sig_of_sigT(const sigT<T1, crane::obj> &x) {
       return sig<T1>::exist(x.projT1());
@@ -699,6 +776,8 @@ struct RocqBug14174 {
       return sigT<T1, crane::obj>::existt(x.proj1_sig(), crane::obj());
     }
 
+    /// RocqBug14174::A::sigT2 of a predicate is equivalent to
+    /// RocqBug14174::A::sig2
     template <typename T1>
     static sig2<T1> sig2_of_sigT2(const sigT2<T1, crane::obj, crane::obj> &x) {
       return sig2<T1>::exist2(x.sigT_of_sigT2().projT1());
@@ -741,6 +820,9 @@ struct RocqBug14174 {
           sig2<T1>::exist2(v1), f);
     }
 
+    /// RocqBug14174::A::sumbool is a boolean type equipped with the
+    /// justification of
+    /// their value
     enum class Sumbool { LEFT, RIGHT };
 
     template <typename T1>
@@ -762,6 +844,9 @@ struct RocqBug14174 {
       return sumbool_rect<T1>(f, f0, s);
     }
 
+    /// RocqBug14174::A::sumor is an option type equipped with the justification
+    /// of why
+    /// it may not be a regular value
     template <typename A> struct sumor {
       // TYPES
       struct Inleft {

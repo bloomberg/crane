@@ -1,4 +1,53 @@
 #pragma once
+/// @file
+/// A generic lambda reaches `crane_erase_fn`'s callability probe, and the
+/// probe instantiates it at `std::any`, where its structured binding tries to
+/// decompose `std::any` itself.
+///
+/// Vellvm's `TFunctor_modul` (rocq/Syntax/Traversal.v:859) maps over its type
+/// definitions with a pattern lambda:
+///
+/// tfmap (fun '(id,t) =\> (id, f t)) (m_type_defs m)
+///
+/// Crane emits the pattern as a structured binding inside a *generic* lambda,
+/// and `Traversal::tfmap` passes it to `crane_erase_fn`:
+///
+/// `=`(const auto\& pat) mutable {
+/// const auto\& `id, t` = pat;
+/// return std::make_pair(std::any(std::any_cast\<Ident\>(id)),
+/// std::any(crane_call_erased(f, t)));
+/// }
+///
+/// In `crane_erase_fn` (theories/cpp/crane_fn.h:94) the first branch,
+/// `requires { std::function{f}; }`, cannot fire -- CTAD does not apply to a
+/// generic lambda -- so control reaches the second:
+///
+/// } else if constexpr (!requires { f(std::declval\<std::any\>()); }) {
+///
+/// which substitutes `std::any` for `pat`.  The structured binding is in the
+/// lambda's *body*, not its signature, so this is not a substitution failure
+/// that the probe can absorb.  It is a hard error, twice, one per private
+/// member:
+///
+/// error: cannot bind private member '__h_' of 'std::any'
+/// error: cannot bind private member '__s_' of 'std::any'
+///
+/// The instantiation chain in Vellvm, shortest first:
+///
+/// Traversal::tfmap\<List::list, std::pair\<Ident, std::any\>, LAMBDA,
+/// std::pair\<std::any, std::any\>\>       vellvm_bench.h:13003
+/// -\> crane_erase_fn\<std::any, LAMBDA\&\>                vellvm_bench.h:12791
+/// -\> requires { f(std::declval\<std::any\>()) }       crane_fn.h:95
+///
+/// This surfaced at 486862356 only because the carrier fix let instantiation
+/// reach it; the lambda itself is unchanged.
+///
+/// NOTE ON MEASURING IT: compile the .cpp, not the .h.  run is only declared
+/// in the header, so nothing instantiates the template and the header alone
+/// reports zero errors.
+///
+/// Expected: the probe is well-formed and selects a branch, rather than being
+/// a hard error.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -20,6 +69,10 @@ template <typename T> struct box;
 struct TFunctor_box;
 template <typename T, typename Body> struct pairs;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -102,6 +155,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -222,6 +276,7 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
+/// @tparam _tcI0 instance of class TFunctor
 template <TFunctor _tcI0, typename T2, typename T3, typename F0>
 typename _tcI0::template T<T3> tfmap(F0 &&f, typename _tcI0::template T<T2> x) {
   return _tcI0::template tfmap<T2, T3>(f, std::move(x));

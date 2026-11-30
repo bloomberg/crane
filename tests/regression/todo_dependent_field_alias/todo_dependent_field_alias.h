@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "obj.h"
 #include <concepts>
@@ -25,6 +26,7 @@ struct TodoDependentFieldAlias {
 
   static_assert(Magma<nat_magma>);
 
+  /// @tparam _tcI0 instance of class Magma
   template <Magma _tcI0>
   static typename _tcI0::carrier pick_op(const typename _tcI0::carrier &x0_,
                                          const typename _tcI0::carrier &x1_) {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <cstdint>
@@ -8,8 +9,9 @@ template <typename I, typename A>
 concept Show = requires {
   { I::sz(std::declval<A>()) } -> std::convertible_to<uint64_t>;
   { I::tag() } -> std::convertible_to<uint64_t>;
-}; /// A typeclass becomes a C++ concept, and a module becomes a struct.  A class
+};
 
+/// A typeclass becomes a C++ concept, and a module becomes a struct.  A class
 /// declared inside a module therefore emits a concept inside a struct, which
 /// C++ allows only at namespace scope; every later reference to the class then
 /// fails to resolve as well.
@@ -24,6 +26,7 @@ struct ClassInNestedModule {
     static_assert(Show<SN, uint64_t>);
   };
 
+  /// @tparam _tcI0 instance of class Show
   template <typename _tcI0, typename T1>
     requires Show<_tcI0, T1>
   static uint64_t use(const T1 &x) {

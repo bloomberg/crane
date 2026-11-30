@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Test singleton records (records with single field - special case)
 
 #include "crane_fn.h"
 #include "fn.h"

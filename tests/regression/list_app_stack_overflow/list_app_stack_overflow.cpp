@@ -1,8 +1,5 @@
 #include "list_app_stack_overflow.h"
 
-/// A tail-recursive builder, loopified below, so that constructing the
-/// list itself is stack-safe: only the generated List method under test
-/// can overflow.
 List<uint64_t> ListAppStackOverflow::bld(uint64_t n, List<uint64_t> acc) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.

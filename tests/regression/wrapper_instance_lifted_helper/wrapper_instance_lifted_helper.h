@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// An instance declared in a wrapper module (`Sizes`) lifts a helper out of
+/// its method.  The helper used to travel through a queue the next element
+/// emptied, so it was called and never declared; it now comes back from the
+/// instance's generation and is emitted ahead of the instance struct.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -23,6 +28,7 @@ struct Sizes {
 
 template <typename T1> uint64_t sized_pair_crane_len(const List<T1> xs);
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

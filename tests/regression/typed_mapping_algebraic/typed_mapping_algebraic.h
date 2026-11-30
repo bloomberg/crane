@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Typed mappings with an algebraic interface drive extraction: the mapped
+/// type is the structured canonical type, a constructor is its build
+/// template, and a match is the constructor views' case tests and
+/// projections.
+///
+/// - Suit: a three-constructor enumeration mapped to `std::uint8_t`.
+/// - `Maybe A`: an option-like type mapped to
+/// `std::optional<%stored(element)>`, whose component `element` is the
+/// field of `Just`, so its stored type is the one Crane chooses for `A`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +23,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

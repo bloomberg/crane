@@ -1,4 +1,18 @@
 #pragma once
+/// @file
+/// `Crane Bake` of values whose types are typed-mapped C++ types, and of a
+/// deep value whose recursive field comes first.
+///
+/// <tt>Mapping\.Std</tt> maps <tt>PrimArray\.array</tt> to `persistent_array`,
+/// `option` to
+/// `std::optional`, `prod` to `std::pair`, <tt>PrimString\.string</tt> to
+/// `std::string`, <tt>PrimInt63\.int</tt> to `int64_t` and
+/// <tt>PrimFloat\.float</tt> to
+/// `double`; <tt>Mapping\.DequeList</tt> maps `list` to `std::deque`.  Each is
+/// written and read back by the image's generic hooks (a sequence container,
+/// an optional, a pair, a string).  `deep` is a left spine of 30000 nodes:
+/// writing and reading it walks the spine with an explicit stack, whichever
+/// field holds it.
 
 #include "crane_fn.h"
 #include "small_vector.h"

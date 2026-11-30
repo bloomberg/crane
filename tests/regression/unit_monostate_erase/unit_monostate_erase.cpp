@@ -1,9 +1,5 @@
 #include "unit_monostate_erase.h"
 
-/// --- Example 1: sequenced if returning unit ---
-///
-/// The if result has type itree ioE unit, but its value is discarded
-/// by ;;.  Crane should lower this to plain if control flow.
 void UnitMonostateErase::seq_if(bool b) {
   [&]() -> void {
     if (b) {
@@ -15,9 +11,6 @@ void UnitMonostateErase::seq_if(bool b) {
   std::cout << std::string("done") << '\n';
 }
 
-/// --- Example 2: sequenced if where both branches are effects ---
-///
-/// Both branches produce itree ioE unit.  Should be a plain if.
 void UnitMonostateErase::seq_if_both(bool b) {
   [&]() -> void {
     if (b) {
@@ -52,7 +45,6 @@ void UnitMonostateErase::match_unit_tail(UnitMonostateErase::Color c) {
   }
 }
 
-/// --- Example 4: match inside bind ---
 void UnitMonostateErase::match_then_next(UnitMonostateErase::Color c) {
   [&]() -> void {
     switch (c) {
@@ -74,7 +66,6 @@ void UnitMonostateErase::match_then_next(UnitMonostateErase::Color c) {
   std::cout << std::string("after match") << '\n';
 }
 
-/// --- Example 5: chained sequenced ifs ---
 void UnitMonostateErase::chained_ifs(bool b1, bool b2) {
   [&]() -> void {
     if (b1) {
@@ -93,7 +84,6 @@ void UnitMonostateErase::chained_ifs(bool b1, bool b2) {
   std::cout << std::string("end") << '\n';
 }
 
-/// --- Example 6: nested match-in-match ---
 void UnitMonostateErase::nested_matches(UnitMonostateErase::Color c1,
                                         UnitMonostateErase::Color c2) {
   [&]() -> void {

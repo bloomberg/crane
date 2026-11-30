@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// A call of a functor parameter's member is written against the member's
+/// signature, and a cast of an argument to a parameter's type names the
+/// type the signature spells: here <tt>D\.Defs\.TA\.t</tt>, an alias declared
+/// in a
+/// module of the parameter's signature that nothing in the unit declares or
+/// otherwise names.  Its name was never planned, and printing the cast was
+/// an anomaly ("names the unmapped global ... which resolving it did not
+/// ask for"), as extracting ParseALot's LLPrediction was.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -9,6 +18,8 @@
 
 template <typename A, typename P> struct SigT;
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;

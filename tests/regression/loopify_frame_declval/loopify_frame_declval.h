@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Loopify infers a saved-frame field type with `decltype` over a
+/// reconstructed call expression, and that expression contains `std::declval`
+/// in an evaluated position:
+///
+/// {v
+/// static assertion failed ... std::declval can only be used in an
+/// unevaluated context
+/// v}
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -18,6 +27,7 @@ struct LoopifyFrameDeclval {
   static List<std::pair<uint64_t, uint64_t>> g(const List<uint64_t> &l);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -98,6 +108,9 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// list_prod has the same signature as combine, but unlike
+  /// combine, it adds every possible pairs, not only those at the
+  /// same position.
   template <typename T1>
   List<std::pair<A, T1>> list_prod(const List<T1> &l_) const {
     const List<A> *_self = this;
@@ -173,6 +186,7 @@ public:
     return std::move(*_root);
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

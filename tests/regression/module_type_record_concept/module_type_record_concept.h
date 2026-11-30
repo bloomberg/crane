@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Crane bug: a module type declaring a record becomes a concept that its
+/// implementations cannot satisfy.  The concept models each field
+/// projection as a static function, requiring
+/// `M::px(std::declval<typename M::pt>())`, but the implementing module
+/// emits the record as a struct whose field `px` is a data member, with no
+/// static projection: "no member named 'px' in 'Impl'".
 
 #include <cstdint>
 

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <cstdint>
@@ -29,6 +30,7 @@ struct ClassSuperclassExplicit {
 
   static_assert(Ext<en, uint64_t>);
 
+  /// @tparam _tcI0 instance of class Ext
   template <typename _tcI0, typename T1>
     requires Ext<_tcI0, T1>
   static uint64_t use(const T1 &x) {

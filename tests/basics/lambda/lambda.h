@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Test lambda expressions (anonymous functions)
 
 #include <cstdint>
 #include <type_traits>

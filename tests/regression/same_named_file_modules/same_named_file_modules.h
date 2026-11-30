@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// Crane bug: two modules of the same name, declared in different library
+/// files, are emitted under the one name when one of them is an alias.
+/// <tt>OrderedTypeEx\.Positive_as_OT</tt> is a module of its own and
+/// <tt>OrdersEx\.Positive_as_OT</tt> an alias of <tt>BinPos\.Pos</tt>. Using
+/// both, the
+/// clash is noticed only halfway: some references are renamed to
+/// `Coq_Positive_as_OT`, which is never declared, while the alias is still
+/// emitted under the struct's name -- "typedef redefinition with different
+/// types ('Coq_Pos' vs 'Positive_as_OT')", "unknown type name
+/// 'Coq_Positive_as_OT'".  With `Nat_as_OT` the same pair is "definition of
+/// type 'Nat_as_OT' conflicts with type alias of the same name".
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -29,11 +41,13 @@ struct Signed_int1;
 template <typename X> struct Compare;
 
 struct Little {
+  /// Doubling little-endian numbers
   static Uint double_(const Uint &d);
   static Uint succ_double(const Uint &d);
 };
 
 struct Coq_Little {
+  /// Doubling little-endian numbers
   static Uint0 double_(const Uint0 &d);
   static Uint0 succ_double(const Uint0 &d);
 };
@@ -44,6 +58,7 @@ struct Bool {
 
 enum class Reflect { REFLECTT, REFLECTF };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -207,6 +222,9 @@ public:
 };
 
 enum class Comparison { EQ, LT, GT };
+/// For having clean interfaces after extraction, CompareSpec is declared
+/// in Prop. For some situations, it is nonetheless useful to have a
+/// version in Type. Interestingly, these two versions are equivalent.
 enum class CompareSpecT { COMPEQT, COMPLTT, COMPGTT };
 template <typename a = void> using CompSpecT = CompareSpecT;
 
@@ -217,6 +235,8 @@ struct Datatypes {
                                      Comparison x0_);
 };
 
+/// Unsigned integers are just lists of digits.
+/// For instance, ten is (D1 (D0 Nil))
 struct Uint {
   // TYPES
   struct Nil {};
@@ -418,6 +438,8 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// For conversions with binary numbers, it is easier to operate
+  /// on little-endian numbers.
   Uint revapp(Uint d_) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -474,6 +496,7 @@ public:
   Uint rev() const { return this->revapp(Uint::nil()); }
 };
 
+/// For signed integers, we use two constructors `Pos` and `Neg`.
 struct Signed_int {
   // TYPES
   struct Pos {
@@ -509,6 +532,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Unsigned integers are just lists of digits.
+/// For instance, sixteen is (D1 (D0 Nil))
 struct Uint0 {
   // TYPES
   struct Nil0 {};
@@ -807,6 +832,8 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// For conversions with binary numbers, it is easier to operate
+  /// on little-endian numbers.
   Uint0 revapp0(Uint0 d_) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -887,6 +914,7 @@ public:
   Uint0 rev0() const { return this->revapp0(Uint0::nil0()); }
 };
 
+/// For signed integers, we use two constructors `Pos` and `Neg`.
 struct Signed_int0 {
   // TYPES
   struct Pos0 {
@@ -927,6 +955,11 @@ concept EqLtLe = requires {
   typename M::t;
 };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -1001,6 +1034,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// N is a datatype representing natural numbers in a binary way,
+/// by extending the positive datatype with a zero.
+/// Numbers in N will also be denoted using a decimal notation;
+/// e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
 struct N {
   // TYPES
   struct N0 {};
@@ -1201,6 +1238,8 @@ concept OrderedType = requires {
   } -> std::same_as<bool>;
 };
 
+/// Additional properties that can be derived from signature
+/// `OrderedType`.
 template <OrderedType O> struct OrderedTypeFacts {
   struct TO {
     using t = typename O::t;
@@ -1210,6 +1249,7 @@ template <OrderedType O> struct OrderedTypeFacts {
 
   using OrderTac = MakeOrderTac<TO, IsTO>;
 
+  /// For compatibility reasons
   static bool eq_dec(typename O::t x0_, typename O::t x1_) {
     return O::eq_dec(std::move(x0_), std::move(x1_));
   }
@@ -1235,6 +1275,8 @@ template <OrderedType O> struct KeyOrderedType {
   using MO = OrderedTypeFacts<O>;
 };
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `Pos` for qualification purpose.
 struct Coq_Pos {
   static Positive succ(const Positive &x);
   static Positive add(const Positive &x, const Positive &y);
@@ -1280,6 +1322,7 @@ struct Coq_Pos {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
+    /// Relation between Pos::compare and Pos::sub_mask
     Comparison mask2cmp() const {
       if (std::holds_alternative<typename mask::IsNul>(this->v())) {
         return Comparison::EQ;
@@ -1366,6 +1409,7 @@ struct Coq_Pos {
   }
 
   static Positive div2(const Positive &p);
+  /// Division by 2 rounded up
   static Positive div2_up(const Positive &p);
   static Comparison compare_cont(Comparison r, const Positive &x,
                                  const Positive &y);
@@ -1373,6 +1417,14 @@ struct Coq_Pos {
   static bool eqb(const Positive &p, const Positive &q);
   static bool leb(const Positive &x, const Positive &y);
 
+  /// We proceed by blocks of two digits : if p is written qbb'
+  /// then sqrt(p) will be sqrt(q)~0 or sqrt(q)~1.
+  /// For deciding easily in which case we are, we store the remainder
+  /// (as a mask, since it can be null).
+  /// Instead of copy-pasting the following code four times, we
+  /// factorize as an auxiliary function, with f and g being either
+  /// xO or xI depending of the initial digits.
+  /// NB: (sub_mask (g (f 1)) 4) is a hack, morally it's g (f 0).
   template <typename F0, typename F1>
   static std::pair<Positive, mask> sqrtrem_step(F0 &&f, F1 &&g,
                                                 std::pair<Positive, mask> p) {
@@ -1399,9 +1451,13 @@ struct Coq_Pos {
   static Positive sqrt(const Positive &p);
   static N Nsucc_double(const N &x);
   static N Ndouble(const N &n);
+  /// Logical `or`
   static Positive lor(const Positive &p, const Positive &q);
+  /// Logical `and`
   static N land(const Positive &p, const Positive &q);
+  /// Logical `diff`
   static N ldiff(const Positive &p, const Positive &q);
+  /// `xor`
   static N lxor(const Positive &p, const Positive &q);
 
   template <typename T1, typename F0>
@@ -1426,22 +1482,32 @@ struct Coq_Pos {
   static Positive pow(const Positive &x, const Positive &x0_);
   static Positive square(const Positive &p);
   static uint64_t size_nat(const Positive &p);
+  /// Same, with positive output
   static Positive size(const Positive &p);
   static Positive min(Positive p, Positive p_);
   static Positive max(Positive p, Positive p_);
   static bool ltb(const Positive &x, const Positive &y);
+  /// Instead of the Euclid algorithm, we use here the Stein binary
+  /// algorithm, which is faster for this representation. This algorithm
+  /// is almost structural, but in the last cases we do some recursive
+  /// calls on subtraction, hence the need for a counter.
   static Positive gcdn(uint64_t n, const Positive &a, const Positive &b);
+  /// We'll show later that we need at most (log2(a.b)) loops
   static Positive gcd(const Positive &a, const Positive &b);
   static std::pair<Positive, std::pair<Positive, Positive>>
   ggcdn(uint64_t n, const Positive &a, const Positive &b);
   static std::pair<Positive, std::pair<Positive, Positive>>
   ggcd(const Positive &a, const Positive &b);
+  /// Shifts. NB: right shift of 1 stays at 1.
   static Positive shiftl_nat(Positive p, uint64_t n);
   static Positive shiftr_nat(Positive p, uint64_t n);
   static Positive shiftl(Positive p, const N &n);
   static Positive shiftr(Positive p, const N &n);
+  /// Checking whether a particular bit is set or not
   static bool testbit_nat(const Positive &p, uint64_t n);
+  /// Same, but with index in N
   static bool testbit(const Positive &p, const N &n);
+  /// A version preserving positive numbers, and sending 0 to 1.
   static Positive of_nat(uint64_t n);
   static Positive of_uint_acc(const Uint &d, Positive acc);
   static N of_uint(const Uint &d);
@@ -1463,6 +1529,7 @@ struct Coq_Pos {
   static Signed_int1 to_num_hex_int(const Positive &n);
   static bool eq_dec(const Positive &p, const Positive &x0);
 
+  /// The Peano-like recursor function for `positive` (due to Daniel Schepler)
   template <typename T1>
   static T1 peano_rect(T1 a,
                        std::type_identity_t<crane::fn<T1(Positive, T1)>> f,
@@ -1493,6 +1560,8 @@ struct Coq_Pos {
     return peano_rect<T1>(std::move(x0_), x1_, x2_);
   }
 
+  /// Earlier, the Peano-like recursor was built and proved in a way due to
+  /// Conor McBride, see "The view from the left"
   struct PeanoView {
     // TYPES
     struct PeanoOne {};
@@ -1726,6 +1795,7 @@ struct Coq_Pos {
 
   static PeanoView peanoView(const Positive &p);
   static Reflect eqb_spec(const Positive &x, const Positive &y);
+  /// First, we express Pos::compare_cont in term of Pos::compare
   static Comparison switch_Eq(Comparison c, Comparison c_);
   static Reflect leb_spec0(const Positive &x, const Positive &y);
   static Reflect ltb_spec0(const Positive &x, const Positive &y);

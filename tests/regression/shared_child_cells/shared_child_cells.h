@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Under the default pointer, `std::shared_ptr`, a node rebuilt around a
+/// child read out of a matched value shares that child's cell, as OCaml
+/// shares the pointer, instead of copying the child into a new cell: an
+/// insertion allocates only the nodes on its path.  A child that is a
+/// constructor without fields shares one cell with every other such child,
+/// as OCaml's immediates do.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -8,6 +15,7 @@
 #include <utility>
 #include <variant>
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 struct SharedChildCells {

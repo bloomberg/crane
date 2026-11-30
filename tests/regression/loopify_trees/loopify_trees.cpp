@@ -1,6 +1,5 @@
 #include "loopify_trees.h"
 
-/// Consolidated UNIQUE tree algorithms - domain-specific tree operations.
 uint64_t LoopifyTrees::tree_sum(const LoopifyTrees::tree<uint64_t> &t) {
   // Explicit stack replaces the non-tail recursion of tree_sum: _call frames
   // are pending calls, _after frames resume a caller.
@@ -55,7 +54,6 @@ uint64_t LoopifyTrees::tree_sum(const LoopifyTrees::tree<uint64_t> &t) {
   return _result;
 }
 
-/// leaf_sum sums only leaf values.
 uint64_t LoopifyTrees::leaf_sum(const LoopifyTrees::tree<uint64_t> &t) {
   // Explicit stack replaces the non-tail recursion of leaf_sum: _call frames
   // are pending calls, _after frames resume a caller.
@@ -138,7 +136,6 @@ uint64_t LoopifyTrees::leaf_sum(const LoopifyTrees::tree<uint64_t> &t) {
   return _result;
 }
 
-/// insert_bst BST insertion.
 LoopifyTrees::tree<uint64_t>
 LoopifyTrees::insert_bst(uint64_t x, const LoopifyTrees::tree<uint64_t> &t) {
   // Explicit stack replaces the non-tail recursion of insert_bst: _call frames
@@ -202,7 +199,6 @@ LoopifyTrees::insert_bst(uint64_t x, const LoopifyTrees::tree<uint64_t> &t) {
   return _result;
 }
 
-/// count_paths t n counts root-to-leaf paths that sum to n.
 uint64_t LoopifyTrees::count_paths(const LoopifyTrees::tree<uint64_t> &t,
                                    uint64_t n) {
   // Explicit stack replaces the non-tail recursion of count_paths: _call frames
@@ -292,7 +288,6 @@ uint64_t LoopifyTrees::count_paths(const LoopifyTrees::tree<uint64_t> &t,
   return _result;
 }
 
-/// sum_of_max_branches sums maximum values along each path.
 uint64_t
 LoopifyTrees::sum_of_max_branches(const LoopifyTrees::tree<uint64_t> &t) {
   // Explicit stack replaces the non-tail recursion of sum_of_max_branches:
@@ -354,8 +349,6 @@ LoopifyTrees::sum_of_max_branches(const LoopifyTrees::tree<uint64_t> &t) {
   return _result;
 }
 
-/// Helper: sum all values in a list of rose trees (processes both tree and
-/// list levels in one recursive function to enable full loopification).
 uint64_t LoopifyTrees::sum_rose_list_fuel(uint64_t fuel,
                                           const List<LoopifyTrees::rose> &cs) {
   // Explicit stack replaces the non-tail recursion of sum_rose_list_fuel: _call
@@ -426,7 +419,6 @@ uint64_t LoopifyTrees::sum_rose_list_fuel(uint64_t fuel,
   return _result;
 }
 
-/// Helper: flatten a list of rose trees to a flat list of nats.
 List<uint64_t>
 LoopifyTrees::flatten_rose_list_fuel(uint64_t fuel,
                                      const List<LoopifyTrees::rose> &cs) {
@@ -499,7 +491,6 @@ LoopifyTrees::flatten_rose_list_fuel(uint64_t fuel,
   return _result;
 }
 
-/// Helper: compute maximum depth among a list of rose trees.
 uint64_t
 LoopifyTrees::depth_rose_list_fuel(uint64_t fuel,
                                    const List<LoopifyTrees::rose> &cs) {
@@ -574,7 +565,6 @@ LoopifyTrees::depth_rose_list_fuel(uint64_t fuel,
   return _result;
 }
 
-/// tree_max t1 t2 element-wise maximum of two trees.
 LoopifyTrees::tree<uint64_t>
 LoopifyTrees::tree_max(const LoopifyTrees::tree<uint64_t> &t1,
                        const LoopifyTrees::tree<uint64_t> &t2) {
@@ -656,7 +646,6 @@ LoopifyTrees::tree_max(const LoopifyTrees::tree<uint64_t> &t1,
   return _result;
 }
 
-/// Helper: extract values from trees.
 List<uint64_t> LoopifyTrees::extract_tree_values(
     const List<LoopifyTrees::tree<uint64_t>> &ts) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -696,7 +685,6 @@ List<uint64_t> LoopifyTrees::extract_tree_values(
   return std::move(*_root);
 }
 
-/// Helper: extract children from trees.
 List<LoopifyTrees::tree<uint64_t>> LoopifyTrees::extract_tree_children(
     const List<LoopifyTrees::tree<uint64_t>> &ts) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -749,7 +737,6 @@ List<LoopifyTrees::tree<uint64_t>> LoopifyTrees::extract_tree_children(
   return std::move(*_root);
 }
 
-/// tree_levels t returns list of lists, one per level (breadth-first).
 List<List<uint64_t>> LoopifyTrees::tree_levels_fuel(
     uint64_t fuel, const List<LoopifyTrees::tree<uint64_t>> &trees) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -797,7 +784,6 @@ LoopifyTrees::tree_levels(const LoopifyTrees::tree<uint64_t> &t) {
                               t, List<LoopifyTrees::tree<uint64_t>>::nil()));
 }
 
-/// count_nodes t returns tuple (node_count, sum_of_values).
 std::pair<uint64_t, uint64_t>
 LoopifyTrees::count_nodes(const LoopifyTrees::tree<uint64_t> &t) {
   // Explicit stack replaces the non-tail recursion of count_nodes: _call frames
@@ -858,7 +844,6 @@ LoopifyTrees::count_nodes(const LoopifyTrees::tree<uint64_t> &t) {
   return _result;
 }
 
-/// Helper: append two lists of lists.
 List<List<uint64_t>>
 LoopifyTrees::append_list_lists(const List<List<uint64_t>> &l1,
                                 List<List<uint64_t>> l2) {
@@ -891,7 +876,6 @@ LoopifyTrees::append_list_lists(const List<List<uint64_t>> &l1,
   return std::move(*_root);
 }
 
-/// Helper: prepend value to all lists in a list of lists.
 List<List<uint64_t>>
 LoopifyTrees::map_cons_to_all(uint64_t x, const List<List<uint64_t>> &lsts) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -924,7 +908,6 @@ LoopifyTrees::map_cons_to_all(uint64_t x, const List<List<uint64_t>> &lsts) {
   return std::move(*_root);
 }
 
-/// paths t returns all root-to-leaf paths in tree.
 List<List<uint64_t>>
 LoopifyTrees::paths(const LoopifyTrees::tree<uint64_t> &t) {
   // Explicit stack replaces the non-tail recursion of paths: _call frames are
@@ -982,7 +965,6 @@ LoopifyTrees::paths(const LoopifyTrees::tree<uint64_t> &t) {
   return _result;
 }
 
-/// collect_sorted t collects and sorts all tree values.
 List<uint64_t>
 LoopifyTrees::collect_unsorted(const LoopifyTrees::tree<uint64_t> &t) {
   // Explicit stack replaces the non-tail recursion of collect_unsorted: _call
@@ -1039,7 +1021,6 @@ LoopifyTrees::collect_unsorted(const LoopifyTrees::tree<uint64_t> &t) {
   return _result;
 }
 
-/// Simple insertion sort for collect_sorted.
 List<uint64_t> LoopifyTrees::insert_sorted(uint64_t x,
                                            const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -1120,7 +1101,6 @@ LoopifyTrees::collect_sorted(const LoopifyTrees::tree<uint64_t> &t) {
   return sort_list(collect_unsorted(t));
 }
 
-/// Helper: max of 4 values using nested max.
 uint64_t LoopifyTrees::max4_impl(uint64_t a, uint64_t b, uint64_t c,
                                  uint64_t d) {
   if ((a <= b ? b : a) <= (c <= d ? d : c)) {
@@ -1135,7 +1115,6 @@ uint64_t LoopifyTrees::max4_impl(uint64_t a, uint64_t b, uint64_t c,
   return a;
 }
 
-/// Helper: compute minimum of three values.
 uint64_t LoopifyTrees::min3(uint64_t a, uint64_t b, uint64_t c) {
   if (a <= b) {
     if (a <= c) {
@@ -1149,7 +1128,6 @@ uint64_t LoopifyTrees::min3(uint64_t a, uint64_t b, uint64_t c) {
   return c;
 }
 
-/// Helper: compute maximum of three values.
 uint64_t LoopifyTrees::max3(uint64_t a, uint64_t b, uint64_t c) {
   if (b <= a) {
     if (c <= a) {
@@ -1163,7 +1141,6 @@ uint64_t LoopifyTrees::max3(uint64_t a, uint64_t b, uint64_t c) {
   return c;
 }
 
-/// tree_min_max t finds minimum and maximum values in tree.
 std::pair<uint64_t, uint64_t>
 LoopifyTrees::tree_min_max(const LoopifyTrees::tree<uint64_t> &t) {
   // Explicit stack replaces the non-tail recursion of tree_min_max: _call
@@ -1226,7 +1203,6 @@ LoopifyTrees::tree_min_max(const LoopifyTrees::tree<uint64_t> &t) {
   return _result;
 }
 
-/// all_paths_sum t sums all root-to-leaf path sums.
 uint64_t LoopifyTrees::all_paths_sum(const LoopifyTrees::tree<uint64_t> &t) {
   uint64_t _lc1_acc = 0;
 
@@ -1285,7 +1261,6 @@ uint64_t LoopifyTrees::all_paths_sum(const LoopifyTrees::tree<uint64_t> &t) {
   return _lc1_result;
 }
 
-/// tree_contains x t checks if value exists in tree.
 bool LoopifyTrees::tree_contains(uint64_t x,
                                  const LoopifyTrees::tree<uint64_t> &t) {
   // Explicit stack replaces the non-tail recursion of tree_contains: _call

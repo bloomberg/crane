@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,7 +14,7 @@
 struct ThisCaptureRecord {
   /// A methodified function stores this-capturing closures in a
   /// Rocq record (not option/pair/fn_list). The record fields hold
-  /// closures that reference tree_sum, which becomes this->tree_sum()
+  /// closures that reference tree_sum, which becomes this-\>tree_sum()
   /// in C++. After the temporary tree is destroyed, the closures'
   /// raw this pointer dangles.
   ///
@@ -246,10 +247,10 @@ struct ThisCaptureRecord {
     crane::fn<uint64_t(uint64_t)> cr_mul;
   };
 
-  /// Methodified on tree. The extra flag argument forces Crane to
+  /// Methodified on tree. The extra @p flag argument forces Crane to
   /// treat this as a multi-argument function (preventing eta-collapse).
-  /// Returns a record whose fields are closures that capture this
-  /// via =, this.
+  /// Returns a record whose fields are closures that capture `this`
+  /// via `=, this`.
   static callback_rec tree_callbacks(tree t, uint64_t flag);
   /// test1: flag=0, tree_sum=5.
   /// cr_add(10) = 10 + 5 = 15, cr_mul(3) = 3 * 5 = 15.

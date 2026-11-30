@@ -1,4 +1,20 @@
 #pragma once
+/// @file
+/// A match three `inr1`s deep into a sum of event families loses the
+/// scrutinee's type.
+///
+/// The first two levels are taken apart at the sum's own type; from the
+/// third on, the payload is treated as a box --
+/// `std::any_cast<Sum1<std::any, std::any, std::any>>(a00)` -- and the
+/// binder it yields is a `std::any` the next level calls <tt>\.v()</tt> on:
+///
+/// error: no member named 'v' in 'std::any'
+///
+/// The runtime `Sum1` types both its payloads, so nothing is boxed; the
+/// match lost the type after two levels.
+///
+/// Reported by the Vellvm-side session at install \#22, in exc_of_event
+/// (Denotation.v:834), nine `inr1`s deep into CFGEtop.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -34,6 +50,10 @@ concept Params = requires {
   -> std::convertible_to<typename I::ptr>;
 });
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -163,6 +183,7 @@ template <typename ptr, typename x>
 using CFGEtop =
     Sum1<AE, Sum1<BE, Sum1<CE, FailE<ptr>, crane::obj>, crane::obj>, x>;
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1>
 std::optional<Dvalue<typename _tcI0::ptr>>
 exc_of_event(const CFGEtop<typename _tcI0::ptr, T1> &e) {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include <atomic>
@@ -12,6 +13,8 @@ enum class Comparison;
 struct Positive;
 struct N;
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `Pos` for qualification purpose.
 struct Coq_Pos {
   static Positive succ(const Positive &x);
   static Positive add(const Positive &x, const Positive &y);
@@ -21,6 +24,11 @@ struct Coq_Pos {
 
 enum class Comparison { EQ, LT, GT };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -95,6 +103,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// N is a datatype representing natural numbers in a binary way,
+/// by extending the positive datatype with a zero.
+/// Numbers in N will also be denoted using a decimal notation;
+/// e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
 struct N {
   // TYPES
   struct N0 {};
@@ -184,25 +196,32 @@ struct Pos {
 struct BinNat {
   static N succ_double(const N &x);
   static N double_(const N &n);
+  /// Subtraction
   static N sub(const N &n, const N &m);
+  /// Order
   static Comparison compare(const N &n, const N &m);
+  /// Boolean equality and comparison
   static bool leb(const N &x, const N &y);
+  /// Euclidean division
   static std::pair<N, N> pos_div_eucl(const Positive &a, const N &b);
+  /// Multiplication
   static N mul(const N &n, const N &m);
+  /// Boolean equality and comparison
   static bool eqb(const N &n, const N &m);
+  /// Euclidean division
   static std::pair<N, N> div_eucl(const N &a, const N &b);
   static N div(const N &a, const N &b);
 };
 
 /// A class and a function generic over it, in one module.  Crane emits the
-/// class as a C++ concept Size, and walk as a member template
-/// template <Size _tcI0> of the module's struct -- but the concept is
+/// class as a C++ concept `Size`, and `walk` as a member template
+/// `template <Size _tcI0>` of the module's struct -- but the concept is
 /// printed after that struct, so the template names a concept that is not
-/// declared yet: "unknown type name 'Size'", and every call to walk fails
-/// with it.  Moving Size into a module of its own, as Vellvm's classes are,
+/// declared yet: "unknown type name 'Size'", and every call to `walk` fails
+/// with it.  Moving `Size` into a module of its own, as Vellvm's classes are,
 /// orders the output correctly.
 ///
-/// Found while reducing borrowed_field_moved_into_method.
+/// Found while reducing `borrowed_field_moved_into_method`.
 struct ConceptAfterUse {
   struct ty {
     // TYPES
@@ -282,6 +301,7 @@ struct ConceptAfterUse {
     return ty_rect<T1>(f, f0, t);
   }
 
+  /// @tparam _tcI0 instance of class Size
   template <typename _tcI0> static N walk(const ty &t) {
     if (std::holds_alternative<typename ty::TB>(t.v())) {
       return N::n0();

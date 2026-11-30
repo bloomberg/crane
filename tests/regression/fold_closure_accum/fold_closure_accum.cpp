@@ -1,6 +1,5 @@
 #include "fold_closure_accum.h"
 
-/// Sum all values in a tree.
 uint64_t FoldClosureAccum::tree_sum(const FoldClosureAccum::tree &t) {
   if (std::holds_alternative<typename FoldClosureAccum::tree::Leaf>(t.v())) {
     return 0;
@@ -11,15 +10,6 @@ uint64_t FoldClosureAccum::tree_sum(const FoldClosureAccum::tree &t) {
   }
 }
 
-/// Build a composed function by folding over a list of trees.
-/// Each step takes the accumulated function and the current tree,
-/// producing a new function that adds tree_sum of the current tree
-/// to the accumulated function's result.
-///
-/// BUG HYPOTHESIS: Each fold step creates a closure &acc, &t that
-/// captures the previous closure (acc) and the current tree (t).
-/// If captures are by reference, the previous closure is stack-local
-/// and dies when the fold step returns, creating a dangling chain.
 uint64_t
 FoldClosureAccum::compose_adders(const List<FoldClosureAccum::tree> &trees,
                                  uint64_t x0_) {

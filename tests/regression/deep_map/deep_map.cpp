@@ -1,7 +1,5 @@
 #include "deep_map.h"
 
-/// Build a maximally-unbalanced tree (right spine = linked list).
-/// Tail-recursive via accumulator, should be loopified.
 DeepMap::tree<uint64_t> DeepMap::build_right(uint64_t n,
                                              DeepMap::tree<uint64_t> acc) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -22,7 +20,6 @@ DeepMap::tree<uint64_t> DeepMap::map_inc(const DeepMap::tree<uint64_t> &t) {
   return tmap<uint64_t, uint64_t>([](uint64_t x) { return x + 1; }, t);
 }
 
-/// Get root value.
 uint64_t DeepMap::root_or_zero(const DeepMap::tree<uint64_t> &t) {
   if (std::holds_alternative<typename DeepMap::tree<uint64_t>::Leaf>(t.v())) {
     return 0;

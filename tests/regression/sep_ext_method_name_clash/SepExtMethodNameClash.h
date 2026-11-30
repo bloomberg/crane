@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// A function emitted as a method of its inductive's struct keeps clear of
+/// the members that struct generates: clone, and the factory leaf of
+/// constructor `Leaf`.  Under separate extraction the method registry is
+/// built once for the whole program, before the units, and each unit must
+/// still be told which constants are methods.
 
 #include "crane_fn.h"
 #include "small_vector.h"

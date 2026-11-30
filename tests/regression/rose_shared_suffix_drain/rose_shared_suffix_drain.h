@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -93,11 +95,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// A rose tree whose recursive occurrence sits inside list rose.
+/// A rose tree whose recursive occurrence sits inside `list rose`.
 ///
-/// The generated iterative destructor for rose drains the list rose child
-/// by walking the cons spine and moving each element out.  The use_count
-/// ownership check only covers the head cell, so destroying one rose guts a
+/// The generated iterative destructor for `rose` drains the `list rose` child
+/// by walking the cons spine and moving each element out.  The `use_count`
+/// ownership check only covers the head cell, so destroying one `rose` guts a
 /// list suffix that is still shared with another live value.
 struct RoseSharedSuffixDrain {
   struct rose {
@@ -181,7 +183,7 @@ struct RoseSharedSuffixDrain {
   }
 
   static uint64_t rsum(const rose &t);
-  /// t is shared between two roses.  The first one is a temporary whose
-  /// destructor runs before b is computed.
+  /// `t` is shared between two roses.  The first one is a temporary whose
+  /// destructor runs before `b` is computed.
   static uint64_t run(uint64_t n);
 };

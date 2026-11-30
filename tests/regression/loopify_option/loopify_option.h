@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -142,7 +143,7 @@ struct LoopifyOption {
     return list_rect<T1, T2>(std::move(f), f0, l);
   }
 
-  /// find_opt p l returns the first element satisfying p, or None.
+  /// `find_opt p l` returns the first element satisfying @p p, or None.
   template <typename T1, typename F0>
   static std::optional<T1> find_opt(F0 &&p, const list<T1> &l) {
     // Loop replaces the tail recursion: each recursive call updates the loop
@@ -161,7 +162,7 @@ struct LoopifyOption {
     }
   }
 
-  /// last_opt l returns the last element, or None for empty.
+  /// `last_opt l` returns the last element, or None for empty.
   template <typename T1> static std::optional<T1> last_opt(const list<T1> &l) {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -181,7 +182,7 @@ struct LoopifyOption {
     }
   }
 
-  /// nth_opt n l returns the nth element, or None for out of bounds.
+  /// `nth_opt n l` returns the nth element, or None for out of bounds.
   template <typename T1>
   static std::optional<T1> nth_opt(uint64_t n, const list<T1> &l) {
     // Loop replaces the tail recursion: each recursive call updates the loop
@@ -201,11 +202,13 @@ struct LoopifyOption {
     }
   }
 
-  /// lookup_opt key l looks up key in an association list.
+  /// `lookup_opt key l` looks up key in an association list.
   static std::optional<uint64_t>
   lookup_opt(uint64_t key, const list<std::pair<uint64_t, uint64_t>> &l);
 
-  /// map_opt f l applies f and keeps only Some results.
+  /// `map_opt f l` applies f and keeps only Some results.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename F0>
     requires std::is_invocable_r_v<std::optional<T2>, F0 &, const T1 &>
   static list<T2> map_opt(F0 &&f, const list<T1> &l) {
@@ -241,7 +244,7 @@ struct LoopifyOption {
     return std::move(*_root);
   }
 
-  /// find_index p l returns the index of the first match, or None.
+  /// `find_index p l` returns the index of the first match, or None.
   template <typename T1, typename F0>
   static std::optional<uint64_t> find_index_aux(F0 &&p, const list<T1> &l,
                                                 uint64_t i) {

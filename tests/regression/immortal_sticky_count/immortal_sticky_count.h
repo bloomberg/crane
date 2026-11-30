@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// `Set Crane NonAtomicRc` with `Set Crane SingleThreaded`: an immortal
+/// block's count is sticky rather than tested -- it starts at half the
+/// range, and copies and drops update it like any other count without ever
+/// bringing it to zero.  A global's blocks survive any number of copies and
+/// drops; a value built at run time is counted and freed as before.
 
 #include <cstdint>
 #include <utility>
@@ -70,6 +76,6 @@ struct ImmortalStickyCount {
       crane::immortal(full(UINT64_C(4)));
   /// Built at run time: counted.
   static tree fresh(uint64_t x0_);
-  /// n uses of the global, each a copy.
+  /// @p n uses of the global, each a copy.
   static uint64_t sizes(uint64_t n, uint64_t acc);
 };

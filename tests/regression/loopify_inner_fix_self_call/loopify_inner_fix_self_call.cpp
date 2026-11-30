@@ -1,7 +1,5 @@
 #include "loopify_inner_fix_self_call.h"
 
-/// An inner fixpoint, loopified, calling itself and its enclosing fixpoint
-/// in non-tail positions -- the shape of FMapAVL.join's join_aux.
 LoopifyInnerFixSelfCall::tree
 LoopifyInnerFixSelfCall::node(const LoopifyInnerFixSelfCall::tree &l,
                               uint64_t x,
@@ -65,8 +63,6 @@ LoopifyInnerFixSelfCall::add(uint64_t x,
   return node(tree::leaf(), x, r);
 }
 
-/// As FMapAVL.join: each branch is a function of the remaining
-/// arguments, and the Node branch is the inner fixpoint itself.
 LoopifyInnerFixSelfCall::tree
 LoopifyInnerFixSelfCall::join(LoopifyInnerFixSelfCall::tree l, uint64_t x0_,
                               const LoopifyInnerFixSelfCall::tree &x1_) {

@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// References and arrays passed to a local loop helper that is called more
+/// than once, so that it cannot be inlined into its caller:
+/// - bump_twice passes the same reference to every call: the helper
+/// captures it by reference instead of taking it, and the reference is a
+/// local of bump_twice;
+/// - bump_each passes two references: the helper takes each by its view,
+/// `uint64_t*`, and both are locals of bump_each;
+/// - fill_each does the same with arrays, taken by `std::span`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -20,6 +29,7 @@
 template <typename A> struct List;
 enum class Refs;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -101,6 +111,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// The types a program sees: references and arrays holding values of a
+/// type.
 enum class Refs { BUILD_REFS };
 uint64_t bump_twice();
 std::pair<uint64_t, uint64_t> bump_each();

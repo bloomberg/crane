@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// `Set Crane BoxedFields`: a constructor field whose type is an inductive is
+/// stored behind the recursive-field smart pointer, and one typed by a
+/// parameter as `crane::field<T>`, boxed where copying `T` is not cheap.
+/// Covers an inductive held by another, a list of them (built by tail modulo
+/// cons), custom-mapped option and pair fields, a recursive type holding a
+/// non-recursive one, loopified traversals that read the boxed fields, and a
+/// parameter field instantiated both ways.
 
 #include "crane_fn.h"
 #include "field.h"
@@ -15,6 +23,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -161,7 +170,6 @@ struct BoxedFields {
       std::shared_ptr<List<point>> a0;
     };
 
-    /// Fields typed by a parameter: boxed or not per instantiation.
     struct Tagged {
       std::shared_ptr<std::optional<point>> a0;
       std::shared_ptr<std::pair<uint64_t, point>> a1;

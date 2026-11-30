@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +16,7 @@ enum class Cop;
 template <typename target> struct Instr;
 struct prog;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -210,6 +212,14 @@ struct prog {
   uint64_t nregs;
 };
 
+/// A record holding a list of an alias of a parameterised inductive, where the
+/// inductive depends on an enum declared before it.
+///
+/// The header must declare `struct Instr` and `using final_instr` before
+/// `struct prog`. Crane used to emit `struct prog` first ("use of undeclared
+/// identifier 'final_instr'"): it placed a whole Kahn layer of inductives per
+/// round, which moved `instr` behind `prog`, and it did not follow `prog`'s
+/// dependency on `instr` through the alias.
 const prog sample = prog{List<Instr<uint64_t>>::cons(
     Instr<uint64_t>::igo(UINT64_C(3)),
     List<Instr<uint64_t>>::cons(

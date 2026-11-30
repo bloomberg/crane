@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 namespace Datatypes {
 enum class Comparison;

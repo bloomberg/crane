@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -21,8 +22,19 @@ struct LoopifyItreeSeq {
   static uint64_t sum_to(uint64_t n);
   /// Non-tail recursive: build a list counting down from n.
   static List<uint64_t> countdown_list(uint64_t n);
+  /// Cofixpoint returning an erased ITree. In sequential mode, Tau is erased,
+  /// so this becomes a plain tail-recursive C++ function:
+  /// `delay_ret(n, v) { if (n==0) return v; else return delay_ret(n-1, v); }`.
+  /// Since itree is custom-extracted, `cofix_wrap` does not fire and there is
+  /// no
+  /// `lazy_` wrapper — the function is loopified normally as tail recursion.
   static uint64_t delay_ret(uint64_t n, uint64_t v);
+  /// Infinite loop — a program that runs forever, like a game or server.
+  /// Since Tau is erased in sequential mode, this should become
+  /// `void spin() { while (true) {} }`.
   static void spin();
+  /// Infinite loop with evolving state. Should become
+  /// `void forever(n) { while (true) { n = n + 1; } }`.
   static void forever(uint64_t n);
   static uint64_t test_count_5();
   static uint64_t test_sum_10();
@@ -30,6 +42,7 @@ struct LoopifyItreeSeq {
   static uint64_t test_delay();
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

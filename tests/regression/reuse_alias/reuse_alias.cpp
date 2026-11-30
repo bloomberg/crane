@@ -1,6 +1,5 @@
 #include "reuse_alias.h"
 
-/// Increment the head — candidate for reuse optimization when use_count = 1.
 ReuseAlias::mylist<uint64_t>
 ReuseAlias::inc_head(const ReuseAlias::mylist<uint64_t> &l) {
   if (std::holds_alternative<typename ReuseAlias::mylist<uint64_t>::Mynil>(
@@ -13,22 +12,16 @@ ReuseAlias::inc_head(const ReuseAlias::mylist<uint64_t> &l) {
   }
 }
 
-/// Use the same list twice: once through inc_head, once directly.
-/// If reuse fires on the first call (because evaluation order is
-/// unspecified), the second use of l sees the already-mutated list.
 std::pair<ReuseAlias::mylist<uint64_t>, ReuseAlias::mylist<uint64_t>>
 ReuseAlias::double_use(const ReuseAlias::mylist<uint64_t> &l) {
   return std::make_pair(inc_head(l), l);
 }
 
-/// Pass the same list to two different functions.
 std::pair<uint64_t, uint64_t>
 ReuseAlias::double_call(const ReuseAlias::mylist<uint64_t> &l) {
   return std::make_pair(length<uint64_t>(l), length<uint64_t>(inc_head(l)));
 }
 
-/// Alias through let-binding, then use both the alias and the original
-/// in a match.
 std::pair<ReuseAlias::mylist<uint64_t>, uint64_t>
 ReuseAlias::alias_and_match(const ReuseAlias::mylist<uint64_t> &l) {
   if (std::holds_alternative<typename ReuseAlias::mylist<uint64_t>::Mynil>(
@@ -41,8 +34,6 @@ ReuseAlias::alias_and_match(const ReuseAlias::mylist<uint64_t> &l) {
   }
 }
 
-/// Build a result that refers to the scrutinee AND a pattern variable
-/// from the same match.
 std::pair<ReuseAlias::mylist<uint64_t>, ReuseAlias::mylist<uint64_t>>
 ReuseAlias::scrutinee_in_branch(const ReuseAlias::mylist<uint64_t> &l) {
   if (std::holds_alternative<typename ReuseAlias::mylist<uint64_t>::Mynil>(
@@ -55,7 +46,6 @@ ReuseAlias::scrutinee_in_branch(const ReuseAlias::mylist<uint64_t> &l) {
   }
 }
 
-/// Chain inc_head: each call might try to reuse.
 ReuseAlias::mylist<uint64_t>
 ReuseAlias::triple_inc(const ReuseAlias::mylist<uint64_t> &l) {
   return inc_head(inc_head(inc_head(l)));

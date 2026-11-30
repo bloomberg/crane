@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -100,6 +101,8 @@ struct MemSafetyProbe {
     /// ---- TEST 9: Map tree with closure ----
     /// Recursive function that passes a closure through recursive calls.
     /// The closure must remain valid across all recursive invocations.
+    ///
+    /// @tparam F0 callable for parameter @p f
     template <typename F0>
       requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
     tree map_tree(F0 &&f) const {
@@ -425,8 +428,10 @@ struct MemSafetyProbe {
   };
 
   /// ---- TEST 1: Higher-order function calling closure multiple times ----
-  /// If f is a partial application with & capture and apply_twice calls
+  /// If f is a partial application with `&` capture and apply_twice calls
   /// it twice, the second call would use a moved-from value.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t> &&
              std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
@@ -503,7 +508,7 @@ struct MemSafetyProbe {
     return add3(v, UINT64_C(20), UINT64_C(30));
   }();
   /// ---- TEST 7: Store partial application in Box, then apply twice ----
-  /// The Box stores a closure. If the closure uses & capture,
+  /// The Box stores a closure. If the closure uses `&` capture,
   /// the Box holds dangling references after make_box returns.
   static fn_box make_box(tree t);
   static inline const uint64_t test_box_apply_twice = []() {

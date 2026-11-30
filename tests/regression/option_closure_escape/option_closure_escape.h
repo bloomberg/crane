@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -104,7 +105,7 @@ struct OptionClosureEscape {
   }
 
   static uint64_t sum_values(const tree &t, uint64_t x);
-  /// BUG: pair_escape stores a & lambda in a pair.
+  /// BUG: pair_escape stores a `&` lambda in a pair.
   /// The lambda captures parameter t by reference.
   /// When pair_escape returns, t is destroyed → dangling.
   static std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> pair_escape(tree t);
@@ -118,7 +119,7 @@ struct OptionClosureEscape {
         pair_escape(std::move(t1));
     return p1.first(UINT64_C(0));
   }();
-  /// BUG: match_pair — & captures _args from visit scope.
+  /// BUG: match_pair — `&` captures _args from visit scope.
   static std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t>
   match_pair(const tree &t);
   static inline const uint64_t bug_match_pair_clobber = []() {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <utility>
@@ -11,7 +12,7 @@ concept Eq = requires {
 
 struct TypeclassEnumEq {
   /// A three-valued enumeration. Every constructor is nullary, so this
-  /// extracts to a C++ enum class.
+  /// extracts to a C++ `enum class`.
   enum class Color { RED, GREEN, BLUE };
 
   template <typename T1> static T1 color_rect(T1 f, T1 f0, T1 f1, Color c) {
@@ -34,7 +35,7 @@ struct TypeclassEnumEq {
     return color_rect<T1>(std::move(f), std::move(f0), std::move(f1), c);
   }
 
-  /// Returns true when x and y are the same colour.
+  /// Returns `true` when @p x and @p y are the same colour.
   static bool color_eqb(Color x, Color y);
 
   struct ColorEq {
@@ -43,7 +44,9 @@ struct TypeclassEnumEq {
 
   static_assert(Eq<ColorEq, Color>);
 
-  /// Equality at any type with an Eq instance.
+  /// Equality at any type with an TypeclassEnumEq::Eq instance.
+  ///
+  /// @tparam _tcI0 instance of class Eq
   template <typename _tcI0, typename T1>
     requires Eq<_tcI0, T1>
   static bool is_equal(const T1 &x, const T1 &y) {

@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// The child module `List` collides with the `List` struct the standard
+/// library's `list` is written as, so everything this file declares is
+/// written inside the struct `CollisionStructConceptNamesStruct`, and
+/// Shaped's concept at the top of the file.  The concept names shape,
+/// an inductive written as a struct, which has to be declared where the
+/// concept is: it moves out of the struct ahead of the concept, with the
+/// `nat` it holds, leaves a member alias behind, and is planned at
+/// namespace scope, so every reference spells it `Shape`, its own body's
+/// and the concept's included.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +24,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -205,6 +219,7 @@ concept Shaped = requires {
   { I::shape_of(std::declval<A>()) } -> std::convertible_to<Shape>;
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

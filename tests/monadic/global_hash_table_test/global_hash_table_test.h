@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// `GlobalHashTable`: every operation on tables from `nat` to `nat`,
+/// including growth past the initial size, delete then reinsert, and
+/// `alter`. The programs are checked in the model (<tt>Global\.run</tt>) and in
+/// C++.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -30,11 +35,14 @@ template <typename A> struct List;
 struct NatRef;
 template <typename K, typename A> struct state;
 template <typename K, typename A> struct t;
+/// Keys: a hash, and an equality that equal keys hash alike under.
 template <typename I, typename A>
 concept Hashable = requires {
   { I::hash(std::declval<A>()) } -> std::convertible_to<uint64_t>;
   { I::eqb(std::declval<A>(), std::declval<A>()) } -> std::convertible_to<bool>;
 };
+/// How references are represented over a location type `T`: the model
+/// builds a reference from a location and reads the location back.
 template <typename I, typename T>
 concept RefClass = requires {
   { I::make_ref(std::declval<T>()) } -> std::convertible_to<crane::obj>;
@@ -42,11 +50,15 @@ concept RefClass = requires {
 };
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -169,6 +181,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -197,28 +210,45 @@ public:
   }
 };
 
+/// One bucket: the entries whose keys share a bucket, at most one per key.
 template <typename k, typename a> using bucket = List<std::pair<k, a>>;
 
 struct HashTableDefs {
+  /// The bucket of @p k among @p n buckets; @p n is never `0`.
+  ///
+  /// @tparam _tcI0 instance of class Hashable
   template <typename _tcI0, typename T1>
     requires Hashable<_tcI0, T1>
   static uint64_t index(const T1 &k, uint64_t n);
+  /// The value bound to @p k in @p b, if any.
+  ///
+  /// @tparam _tcI0 instance of class Hashable
   template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static std::optional<T2> bucket_find(const T1 &k,
                                        const List<std::pair<T1, T2>> &b);
+  /// @p b without the entry for @p k.
+  ///
+  /// @tparam _tcI0 instance of class Hashable
   template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static bucket<T1, T2> bucket_remove(const T1 &k,
                                       const List<std::pair<T1, T2>> &b);
+  /// @p b with @p k bound to what @p o says: `Some v` binds it to `v`, `None`
+  /// unbinds it.
+  ///
+  /// @tparam _tcI0 instance of class Hashable
   template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static bucket<T1, T2> bucket_put(const T1 &k, const std::optional<T2> &o,
                                    const List<std::pair<T1, T2>> &b);
+  /// Whether @p o holds a value.
   template <typename T1> static bool present(const std::optional<T1> &o);
+  /// The number of buckets of a table that `new` makes.
   static constexpr uint64_t default_capacity = 8;
 };
 
+/// A natural number is its own hash.
 struct hashable_nat {
   constexpr static uint64_t hash(uint64_t n) { return n; }
 
@@ -228,10 +258,14 @@ struct hashable_nat {
 static_assert(Hashable<hashable_nat, uint64_t>);
 
 struct ST {
+  /// Left fold of a monadic step over a list, threading an accumulator: the
+  /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
+  /// equivalent `foldM` does not extract well.
   template <typename T2, typename T3, typename F2>
   static T3 for_each_with(const List<T2> &xs, const T3 &v, F2 &&f);
 };
 
+/// A reference located at a natural number; `A` is a phantom type.
 struct NatRef {
   // DATA
   uint64_t a;
@@ -242,9 +276,11 @@ struct NatRef {
   // CREATORS
   static NatRef mknatref(uint64_t a) { return {a}; }
 
+  /// The location of a NatRef.
   uint64_t nat_ref_index() const;
 };
 
+/// References located at natural numbers.
 struct nat_ref_class {
   static crane::obj make_ref(uint64_t x) { return NatRef::mknatref(x); }
 
@@ -256,6 +292,8 @@ struct nat_ref_class {
 
 static_assert(RefClass<nat_ref_class, uint64_t>);
 
+/// A table's mutable part: its bucket array, the array's size, and the
+/// number of entries.
 template <typename K, typename A> struct state {
   std::shared_ptr<std::vector<bucket<K, A>>> buckets;
   uint64_t capacity;
@@ -269,6 +307,8 @@ template <typename K, typename A> struct state {
   }
 };
 
+/// A table from `K` to `A`: a reference to its state, whose state is
+/// replaced when the table grows.
 template <typename K, typename A> struct t {
   std::shared_ptr<state<K, A>> cell;
 
@@ -280,64 +320,102 @@ template <typename K, typename A> struct t {
 };
 
 struct GlobalHashTable {
+  /// An empty table of @p n buckets (at least one).
   template <typename T1, typename T2> static t<T1, T2> new_sized(uint64_t n);
+  /// An empty table of `default_capacity` buckets.
   template <typename T1, typename T2> static t<T1, T2> new0();
+  /// The number of entries.
   template <typename T1, typename T2>
   static uint64_t size(const t<T1, T2> &tbl);
+  /// The value bound to @p k, if any.
+  ///
+  /// @tparam _tcI0 instance of class Hashable
   template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static std::optional<T2> lookup(const t<T1, T2> &tbl, const T1 &k);
+  /// Prepend `(k, v)` to its bucket in @p arr, of @p cap buckets.
+  ///
+  /// @tparam _tcI0 instance of class Hashable
   template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static void place(std::span<List<std::pair<T1, T2>>> arr, uint64_t cap,
                     const T1 &k, const T2 &v);
+  /// Move every entry of @p s into an array of twice as many buckets, and
+  /// make that the table's state.
+  ///
+  /// @tparam _tcI0 instance of class Hashable
   template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static void grow(const t<T1, T2> &tbl, const state<T1, T2> &s);
+  /// Record @p n entries in @p s, growing once they outnumber the buckets.
+  ///
+  /// @tparam _tcI0 instance of class Hashable
   template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static void set_count(const t<T1, T2> &tbl, const state<T1, T2> &s,
                         uint64_t n);
+  /// Rebind @p k by @p f: @p f sees the current value, if any, and returns
+  /// the new one, `None` to unbind.  One read and one write of @p k's
+  /// bucket, then the count is fixed.
+  ///
+  /// @tparam _tcI0 instance of class Hashable
+  /// @tparam F2 callable for parameter @p f
   template <typename _tcI0, typename T1, typename T2, typename F2>
     requires Hashable<_tcI0, T1> &&
              std::is_invocable_r_v<std::optional<T2>, F2 &, std::optional<T2> &>
   static void alter(const t<T1, T2> &tbl, const T1 &k, F2 &&f);
+  /// Bind @p k to @p v, replacing any earlier binding.
+  ///
+  /// @tparam _tcI0 instance of class Hashable
   template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static void insert(const t<T1, T2> &tbl, const T1 &k, const T2 &v);
+  /// Unbind @p k; nothing happens if it is unbound.
+  ///
+  /// @tparam _tcI0 instance of class Hashable
   template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static void delete0(const t<T1, T2> &tbl, const T1 &k);
+  /// Fold a monadic step over the entries, in an unspecified order.
   template <typename T1, typename T2, typename T4>
   static T4 fold(std::type_identity_t<crane::fn<T4(T4, T1, T2)>> f, const T4 &z,
                  const t<T1, T2> &tbl);
+  /// Run @p f on every entry, in an unspecified order.
   template <typename T1, typename T2>
   static void iter(const std::type_identity_t<crane::fn<void(T1, T2)>> &f,
                    const t<T1, T2> &tbl);
+  /// The entries, in an unspecified order.
   template <typename T1, typename T2>
   static List<std::pair<T1, T2>> to_list(const t<T1, T2> &tbl);
+  /// A new table holding @p kvs; a later binding of a key wins.
+  ///
+  /// @tparam _tcI0 instance of class Hashable
   template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static t<T1, T2> of_list(const List<std::pair<T1, T2>> &kvs);
 };
 
-/// Binds k to k * k for every k of ks.
+/// Binds `k` to `k * k` for every `k` of @p ks.
 void insert_squares(t<uint64_t, uint64_t> tbl, const List<uint64_t> &ks);
-/// growth, in C++.
+/// @p n squares in a table of two buckets, which grows past them: the
+/// size, two lookups and the entries.
 std::pair<std::pair<std::pair<uint64_t, std::optional<uint64_t>>,
                     std::optional<uint64_t>>,
           List<std::pair<uint64_t, uint64_t>>> growth(uint64_t n);
-/// delete_reinsert, in C++.
+/// Delete `2`, delete it again, then reinsert it: the lookups and sizes
+/// after each step.
 std::pair<
     std::pair<std::pair<std::pair<std::optional<uint64_t>, uint64_t>, uint64_t>,
               std::optional<uint64_t>>,
     uint64_t> delete_reinsert();
-/// Counts one more occurrence of k.
+/// Counts one more occurrence of @p k.
 void bump(const t<uint64_t, uint64_t> &tbl, uint64_t k);
-/// counts, in C++.
+/// The occurrences of each element of @p xs, counted by `alter`; then
+/// `alter` unbinds `0`.
 std::pair<uint64_t, List<std::pair<uint64_t, uint64_t>>>
 counts(const List<uint64_t> &xs);
-/// fold_iter, in C++.
+/// `of_list` (a later binding wins), the sum of the values by `fold`,
+/// and a copy with every value doubled by `iter`.
 std::pair<std::pair<uint64_t, uint64_t>, List<std::pair<uint64_t, uint64_t>>>
 fold_iter(const List<std::pair<uint64_t, uint64_t>> &kvs);
 

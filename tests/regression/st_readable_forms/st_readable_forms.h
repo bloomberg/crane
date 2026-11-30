@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// The forms ST code is written in, each as it should read in C++:
+/// - pair_parts: a pair read from a reference and from an array, taken
+/// apart where it is read (`auto [a, _] = r;`), one part unused;
+/// - fib_step: a parallel update through reads, `a, b := b, a + b`: one
+/// temporary, the reads of the other used as they are;
+/// - sum_with: a function over an array passed partially applied to
+/// <tt>ST\.for_each_with</tt>, which takes the array by its view;
+/// - count_back: a recursion that is no tail call, whose result the
+/// explicit stack hands back without a move;
+/// - unused_param: a function that ignores its reference, called with
+/// the view its caller holds: the parameter is the read view.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -23,11 +35,15 @@ template <typename A> struct List;
 enum class Refs;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -109,30 +125,36 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// The types a program sees: references and arrays holding values of a
+/// type.
 enum class Refs { BUILD_REFS };
 
 struct ST {
+  /// Left fold of a monadic step over a list, threading an accumulator: the
+  /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
+  /// equivalent `foldM` does not extract well.
   template <typename T2, typename T3, typename F2>
   static T3 for_each_with(const List<T2> &xs, const T3 &v, F2 &&f);
 };
 
-/// pair_parts, run in C++.
+/// One part of a pair from a reference plus one from an array.
 uint64_t pair_parts();
-/// fib_step, run in C++.
+/// The @p nth Fibonacci number by @p n parallel updates of two references.
 uint64_t fib_step(uint64_t n);
-/// One step of sum_with: add element i to acc.
+/// One step of sum_with: add element @p i to @p acc.
 uint64_t add_at(std::span<const uint64_t> arr, uint64_t acc, uint64_t i);
-/// sum_with, run in C++.
+/// Sums an array by <tt>ST\.for_each_with</tt> over its indices: `3 + 3 + 10 +
+/// 3`.
 uint64_t sum_with();
-/// run_count_back, run in C++.
+/// Recurses first, then stores the result at `k' mod 4` and adds @p k.
 uint64_t count_back(std::span<uint64_t> arr, uint64_t k);
 /// count_back over a fresh four-element array.
 uint64_t run_count_back();
 /// Ignores its reference.
 uint64_t ignore_ref(const uint64_t *_x0, uint64_t n);
-/// Writes r, then hands it to ignore_ref.
+/// Writes `r`, then hands it to ignore_ref.
 uint64_t pass_view(uint64_t *r0);
-/// unused_param, run in C++.
+/// pass_view on a fresh reference.
 uint64_t unused_param();
 
 struct STReadableForms {

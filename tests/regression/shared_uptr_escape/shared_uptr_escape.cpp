@@ -1,9 +1,5 @@
 #include "shared_uptr_escape.h"
 
-/// BUG: Build a tree, then conditionally either return it once
-/// (unique_ptr sufficient) or duplicate it (needs shared_ptr).
-/// If escape analysis optimistically picks unique_ptr based on
-/// one branch, the other branch's sharing crashes.
 uint64_t SharedUptrEscape::conditional_share(uint64_t flag) {
   SharedUptrEscape::tree t = tree::node(
       tree::node(tree::leaf(), UINT64_C(10), tree::leaf()), UINT64_C(20),

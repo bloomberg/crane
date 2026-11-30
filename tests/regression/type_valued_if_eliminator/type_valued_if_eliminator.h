@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -68,6 +73,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -177,8 +183,9 @@ public:
 };
 
 struct TypeValuedIfEliminator {
-  /// sel computes a Type by a bool test.  Crane erases sel b to
-  /// std::any but keeps the branch bodies typed against the concrete types,
+  /// TypeValuedIfEliminator::sel computes a `Type` by a `bool` test. Crane
+  /// erases `sel b` to
+  /// `std::any` but keeps the branch bodies typed against the concrete types,
   /// so both branches of the dependent eliminator are ill-typed:
   ///
   /// error: no viable conversion from returned value of type 'sel'

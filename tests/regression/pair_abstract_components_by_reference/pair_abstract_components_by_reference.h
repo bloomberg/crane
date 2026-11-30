@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// A pair or option of functor-abstract components, matched and its
+/// components handed to the components' own functions, is a borrowed
+/// parameter. The components' copy cost is unknown (<tt>A\.t</tt> may be a
+/// list),
+/// so the pair is lent by const reference, as an <tt>A\.t</tt> alone is, and is
+/// not
+/// copied whole into the call.  A pair of components known to copy
+/// for free stays by value.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +23,7 @@
 template <typename A> struct List;
 enum class Comparison;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,4 +1,31 @@
 #pragma once
+/// @file
+/// Crane bug: a pattern lambda over <tt>FusedS := state * \.\.\.</tt> (with
+/// `state` a
+/// section-local instance's type field) rebuilds the tuple with the
+/// `state` component boxed into `std::any`.
+///
+/// Observed (after binder_type_names_section_field):
+/// return `=`(FusedS\<typename _tcI0::ptr\> pat) mutable { // binder spelled
+/// right now
+/// const auto \&`m, p` = pat; ...
+/// std::make_pair(std::make_pair(std::any(m), std::make_pair(ls, g_)), r) ...
+/// `m` is a <tt>St\<\.\.\.\></tt>; wrapping it in `std::any` makes the result
+/// <tt>pair\<pair\<std::any, \.\.\.\>, \.\.\.\></tt>, which does not convert to
+/// the declared
+/// <tt>pair\<FusedS\<\.\.\.\>, T\></tt>.  Diagnostics:
+/// error: no viable conversion from
+/// 'pair\<__unwrap_ref_decay_t\<std::pair\<std::any, ...\>\>,
+/// <tt>\.\.\.</tt>\>'
+/// to 'pair\<std::pair\<St\<Nat\>, ...\>, <tt>\.\.\.</tt>\>'
+/// error: no viable conversion from 'std::any' to 'List\<Nat\>'
+///
+/// Reduced from Vellvm, <tt>Semantics/InterpretationStack\.v:65-71</tt>
+/// (`on_ls` / `on_genv := fun '(m, (ls, g)) => '(g', r) <- f g;; ret ((m, (ls,
+/// g')), r)`):
+/// `std::make_pair(std::make_pair(std::any(m), std::make_pair(ls, g_)), r)`,
+/// giving the `ret` errors in on_genv/on_ls and the `make_pair` errors in
+/// update_globals_ref / update_locals_ref.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -17,6 +44,10 @@ template <typename A> struct List;
 template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -73,6 +104,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -154,6 +186,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -252,6 +286,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -301,18 +339,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
@@ -427,6 +475,7 @@ struct PatternBinderStateBoxed {
   template <typename CraneTcArg>
   using crane_carrier_tc_73ef07e9f18b86f9 = Itree<noE, CraneTcArg>;
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1>
   static Monads::template stateT<FusedS<typename _tcI0::ptr>,
                                  crane_carrier_tc_73ef07e9f18b86f9, T1>
@@ -466,6 +515,7 @@ struct PatternBinderStateBoxed {
             std::make_pair(Nat::s(g), g)));
   };
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static Itree<noE, std::pair<FusedS<typename _tcI0::ptr>, Nat>> go() {
     // Built on the first call and immortal: every thread reads it without

@@ -1,4 +1,33 @@
 #pragma once
+/// @file
+/// Union-find (disjoint sets over <tt>0 \.\. n - 1</tt>), twice.
+///
+/// Both versions keep a forest in which every element points to a parent and
+/// roots point to themselves; each node also carries a rank. `find` follows
+/// parent links to the root and then points every visited node straight at
+/// it (path compression); `union` links the root of smaller rank under the
+/// root of larger rank, bumping the rank on a tie (union by rank).
+///
+/// - find_ST, union_ST, same_ST work in place on an ST array of
+/// `(parent, rank)` nodes, extracted to a `std::vector`; each is a C++
+/// function of its own taking the array. A read or write is
+/// O(1), so a sequence of `m` operations on `n` elements costs
+/// O(m α(n)), α the inverse Ackermann function, plus O(n) for make_ST.
+/// - find_fun, union_fun, same_fun are the same algorithm on a
+/// persistent AVL map (`FMapAVL`) from elements to nodes, where a missing
+/// element is a root of rank 0, so empty_uf is the initial partition.
+/// A lookup or update costs O(log n), so operations cost O(α(n) log n)
+/// amortized when the structure is used linearly, and O(log² n) each in
+/// the worst case (union by rank alone bounds paths by log n).
+///
+/// `find` recurses on a fuel argument, which is always the element count `n`.
+/// Fuel never runs out: parent links are acyclic and stay within <tt>0 \.\. n -
+/// 1</tt>,
+/// so a path to a root visits fewer than `n` nodes (`find_fun_root` in
+/// `UnionFindProofs`). The fuel is decremented once per step, so it does not
+/// change the complexity.
+///
+/// `UnionFindProofs` shows that union_find_ST computes union_find_fun.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -34,8 +63,11 @@ struct Datatypes {
   static Comparison CompOpp(Comparison r);
 };
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `Pos` for qualification purpose.
 struct Coq_Pos {
   static bool eq_dec(const Positive &p, const Positive &x0);
 };
@@ -52,6 +84,7 @@ struct Pos {
   static bool eqb(const Positive &p, const Positive &q);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -175,6 +208,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -209,6 +243,11 @@ concept EqLtLe = requires {
   typename M::t;
 };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -283,6 +322,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Z is a datatype representing the integers in a binary way.
+/// An integer is either zero or a strictly positive number
+/// (coded as a positive) or a strictly negative number
+/// (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation;
+/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -374,6 +419,8 @@ concept OrderedType = requires {
   } -> std::same_as<bool>;
 };
 
+/// Additional properties that can be derived from signature
+/// `OrderedType`.
 template <OrderedType O> struct OrderedTypeFacts {
   struct TO {
     using t = typename O::t;
@@ -383,6 +430,7 @@ template <OrderedType O> struct OrderedTypeFacts {
 
   using OrderTac = MakeOrderTac<TO, IsTO>;
 
+  /// For compatibility reasons
   static bool eq_dec(typename O::t x0_, typename O::t x1_) {
     return O::eq_dec(std::move(x0_), std::move(x1_));
   }
@@ -418,6 +466,7 @@ struct BinInt {
   static Z sub(const Z &m, const Z &n);
   static Z mul(const Z &x, const Z &y);
   static Comparison compare(const Z &x, const Z &y);
+  /// Boolean equality and comparisons
   static bool leb(const Z &x, const Z &y);
   static bool ltb(const Z &x, const Z &y);
   static bool eqb(const Z &x, const Z &y);
@@ -425,6 +474,8 @@ struct BinInt {
   static bool eq_dec(const Z &x, const Z &y);
 };
 
+/// The types a program sees: references and arrays holding values of a
+/// type.
 enum class Refs { BUILD_REFS };
 
 template <OrderedType X> struct Coq_Raw {
@@ -1220,6 +1271,7 @@ template <OrderedType X> struct Coq_Raw {
   }
 };
 
+/// `nat` is an ordered type with respect to the usual order on natural numbers.
 struct Nat_as_OT {
   using t = uint64_t;
   static Compare<uint64_t> compare(uint64_t x, uint64_t y);
@@ -1307,6 +1359,7 @@ concept Int = requires {
   } -> std::same_as<bool>;
 };
 
+/// It's always nice to know that our `Int` interface is realizable :-)
 struct Z_as_Int {
   using t = Z;
   static inline const Z _0 = Z::z0();
@@ -1588,6 +1641,8 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// The `mem` function is deciding membership. It exploits the `bst` property
+  /// to achieve logarithmic complexity.
   template <typename T1> static bool mem(typename X::t x, const tree<T1> &m) {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -1635,6 +1690,8 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// `create l x r` creates a node, assuming @p l and @p r
+  /// to be balanced and `|height l - height r| <= 2`.
   template <typename T1>
   static tree<T1> create(const tree<T1> &l, typename X::t x, const T1 &e,
                          const tree<T1> &r) {
@@ -1642,6 +1699,8 @@ template <Int I, OrderedType X> struct Raw {
                           I::add(I::max(height<T1>(l), height<T1>(r)), I::_1));
   }
 
+  /// `bal l x e r` acts as `create`, but performs one step of
+  /// rebalancing if necessary, i.e. assumes `|height l - height r| <= 3`.
   template <typename T1>
   static tree<T1> assert_false(const tree<T1> &x0_, key x1_, const T1 &x2_,
                                const tree<T1> &x3_) {
@@ -2124,6 +2183,8 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// `elements_tree_aux acc t` catenates the elements of `t` in infix
+  /// order to the list @p acc
   template <typename T1>
   static List<std::pair<key, T1>>
   elements_aux(List<std::pair<typename X::t, T1>> acc, const tree<T1> &m) {
@@ -2174,6 +2235,7 @@ template <Int I, OrderedType X> struct Raw {
     return _result;
   }
 
+  /// then `elements` is an instantiation with an empty `acc`
   template <typename T1>
   static List<std::pair<key, T1>> elements(const tree<T1> &m) {
     return elements_aux<T1>(List<std::pair<key, T1>>::nil(), m);
@@ -2368,6 +2430,8 @@ template <Int I, OrderedType X> struct Raw {
     return enumeration_rect<T1, T2>(std::move(f), f0, e);
   }
 
+  /// `cons m e` adds the elements of tree @p m on the head of
+  /// enumeration @p e.
   template <typename T1>
   static enumeration<T1> cons(const tree<T1> &m, enumeration<T1> e) {
     // Loop replaces the tail recursion: each recursive call updates the loop
@@ -2386,6 +2450,7 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// One step of comparison of elements
   template <typename T1, typename F0, typename F3>
   static bool equal_more(F0 &&cmp, typename X::t x1, const T1 &d1, F3 &&cont,
                          const enumeration<T1> &e2) {
@@ -2406,6 +2471,7 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// Comparison of left tree, middle element, then right tree
   template <typename T1, typename F0>
   static bool
   equal_cont(F0 &&cmp, const tree<T1> &m1,
@@ -2440,6 +2506,7 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// Initial continuation
   template <typename T1> static bool equal_end(const enumeration<T1> &e2) {
     if (std::holds_alternative<typename enumeration<T1>::End>(e2.v())) {
       return true;
@@ -2448,6 +2515,7 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// The complete comparison
   template <typename T1, typename F0>
   static bool equal(F0 &&cmp, const tree<T1> &m1, const tree<T1> &m2) {
     return equal_cont<T1>(cmp, m1, equal_end<T1>,
@@ -2818,6 +2886,8 @@ template <Int I, OrderedType X> struct Raw {
       return L::template fold<T1, T2>(f, elements<T1>(s), x0_);
     }
 
+    /// `flatten_e e` returns the list of elements of the enumeration @p e
+    /// i.e. the list of elements actually compared
     template <typename T1>
     static List<std::pair<key, T1>> flatten_e(const enumeration<T1> &e) {
       // Explicit stack replaces the non-tail recursion of flatten_e: _call
@@ -2947,8 +3017,11 @@ template <Int I, OrderedType X> struct IntMake {
 
 template <OrderedType X> struct Make : IntMake<Z_as_Int, X> {};
 
+/// A node of the forest: its parent and its rank.
 using node = std::pair<uint64_t, uint64_t>;
 
+/// A batch of operations: `Union x y` merges the sets of `x` and `y`,
+/// `Same x y` asks whether they are in the same set.
 struct Op {
   // TYPES
   struct Union {
@@ -2986,8 +3059,13 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Makes each element from @p i up to `n - 1` a root of rank 0.  It
+/// recurses on the accessibility of `n - i`, which is erased, and is a
+/// tail call: it extracts to a loop writing the cells in place.
 void init_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t n,
              uint64_t i);
+/// `Acc_intro_generator` puts `2^10` layers of `Acc_intro` in front of
+/// `lt_wf`, so that make_ST also computes in Rocq.
 std::shared_ptr<std::vector<node>> make_ST(uint64_t n);
 uint64_t find_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t fuel,
                  uint64_t x);
@@ -2997,6 +3075,7 @@ bool same_ST(uint64_t n, std::span<std::pair<uint64_t, uint64_t>> a, uint64_t x,
              uint64_t y);
 List<bool> run_ST(uint64_t n, std::span<std::pair<uint64_t, uint64_t>> a,
                   const List<Op> &ops);
+/// Answers to the `Same` queries of @p ops, on @p n elements.
 List<bool> union_find_ST(uint64_t n, const List<Op> &ops);
 using NatMap = Make<Nat_as_OT>;
 using uf = NatMap::template t<node>;
@@ -3019,6 +3098,10 @@ List<bool> run_fun(uint64_t n,
                    const List<Op> &ops);
 
 struct UnionFind {
+  /// The ST side is extracted one function per operation: find_ST,
+  /// union_ST, same_ST and run_ST take the array, a
+  /// `std::shared_ptr<std::vector<node>>`, by const reference, and write
+  /// its elements through it.
   static List<bool> union_find_ST(uint64_t x0_, const List<Op> &x1_);
   static List<bool> union_find_fun(uint64_t n, const List<Op> &ops);
 };

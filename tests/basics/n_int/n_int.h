@@ -1,9 +1,14 @@
 #pragma once
+/// @file
 
 #include <numeric>
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `N` for qualification purpose.
 struct N {};
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `Pos` for qualification purpose.
 struct Pos {
   static unsigned int add_carry(unsigned int x, unsigned int y);
 };

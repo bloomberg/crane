@@ -1,4 +1,22 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 25. A list of functions whose result type is a
+/// function-type alias (`st A := nat -> A * nat`), passed to a polymorphic
+/// function at `A := nat -> st nat`. The template argument kept the alias,
+/// `hd_or<crane::fn<st<uint64_t>(uint64_t)>>`, but the list literal was
+/// built at its own annotation, which Rocq wrote with the alias unfolded
+/// (`list (nat -> nat -> nat * nat)`), as `List<crane::fn<std::pair<uint64_t,
+/// uint64_t>(uint64_t, uint64_t)>>`; the one-argument lambda did not convert
+/// to the two-argument `crane::fn` ("no viable conversion"), and the
+/// typed-fit check refused the list (argument, convert).
+///
+/// Fixed: a constructed argument whose annotation is the parameter's type
+/// grouped otherwise once function aliases are unfolded is built at the
+/// parameter's type (<tt>Calls\.argument_position</tt>,
+/// <tt>Types\.regrouped_through_aliases</tt>).  An over-applied call no longer
+/// reads its callee's variables off its position's type either, which
+/// states its result applied to the excess arguments
+/// (<tt>Calls\.plan_call</tt>'s `result_tvar_map`).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +31,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

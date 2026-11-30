@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include <cstdint>
@@ -8,12 +9,15 @@
 struct FixComposeEscape {
   /// A local fixpoint is composed with another function.
   ///
-  /// The composition fun x => g (add x) creates a lambda with =
-  /// capture, but the captured add is a std::function whose internal
-  /// lambda uses & capture — it holds a reference to base, a stack
-  /// variable that is destroyed when compose_add returns.  The =
-  /// capture copies the std::function VALUE, including its dangling
-  /// & references.
+  /// The composition `fun x => g (add x)` creates a lambda with `=`
+  /// capture, but the captured `add` is a `std::function` whose internal
+  /// lambda uses `&` capture — it holds a reference to @p base, a stack
+  /// variable that is destroyed when FixComposeEscape::compose_add returns. The
+  /// `=`
+  /// capture copies the `std::function` VALUE, including its dangling
+  /// `&` references.
+  ///
+  /// @tparam F1 callable for parameter @p g
   template <typename F1>
     requires std::is_invocable_r_v<uint64_t, F1 &, uint64_t>
   static uint64_t compose_add(uint64_t base, F1 &&g, uint64_t x0_) {
@@ -36,9 +40,9 @@ struct FixComposeEscape {
       compose_add(UINT64_C(10), [](uint64_t x) { return x * 2; }, UINT64_C(5));
   /// test3: Compose two different compositions.
   /// compose_add 100 (compose_add 50 id)
-  /// = fun x => (compose_add 50 id) (100 + x)
-  /// = fun x => id (50 + (100 + x))
-  /// = fun x => 150 + x
+  /// = fun x =\> (compose_add 50 id) (100 + x)
+  /// = fun x =\> id (50 + (100 + x))
+  /// = fun x =\> 150 + x
   /// test3 = 150 + 7 = 157
   static inline const uint64_t test3 = []() {
     crane::fn<uint64_t(uint64_t)> inner = [](uint64_t _x0) -> uint64_t {

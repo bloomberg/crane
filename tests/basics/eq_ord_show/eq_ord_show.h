@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <cstdint>
@@ -55,24 +56,30 @@ struct NatShow {
 
 static_assert(Show<NatShow, uint64_t>);
 
+/// @tparam _tcI0 instance of class Eq
 template <typename _tcI0, typename T1>
   requires Eq<_tcI0, T1>
 bool is_equal(const T1 &x, const T1 &y) {
   return _tcI0::eqb(x, y);
 }
 
+/// @tparam _tcI0 instance of class Eq
 template <typename _tcI0, typename T1>
   requires Eq<_tcI0, T1>
 bool is_different(const T1 &x, const T1 &y) {
   return _tcI0::neqb(x, y);
 }
 
+/// @tparam _tcI0 instance of class Ord
+/// @tparam _tcI1 instance of class Eq
 template <typename _tcI0, typename _tcI1, typename T1>
   requires Ord<_tcI0, T1> && Eq<_tcI1, T1>
 bool is_less_than(const T1 &x, const T1 &y) {
   return _tcI0::lt(x, y);
 }
 
+/// @tparam _tcI0 instance of class Ord
+/// @tparam _tcI1 instance of class Eq
 template <typename _tcI0, typename _tcI1, typename T1>
   requires Ord<_tcI0, T1> && Eq<_tcI1, T1>
 bool is_less_or_equal(const T1 &x, const T1 &y) {
@@ -81,6 +88,8 @@ bool is_less_or_equal(const T1 &x, const T1 &y) {
 
 enum class Ordering { LT, EQ, GT };
 
+/// @tparam _tcI0 instance of class Ord
+/// @tparam _tcI1 instance of class Eq
 template <typename _tcI0, typename _tcI1, typename T1>
   requires Ord<_tcI0, T1> && Eq<_tcI1, T1>
 Ordering compare(const T1 &x, const T1 &y) {
@@ -93,12 +102,15 @@ Ordering compare(const T1 &x, const T1 &y) {
   return Ordering::GT;
 }
 
+/// @tparam _tcI0 instance of class Show
 template <typename _tcI0, typename T1>
   requires Show<_tcI0, T1>
 std::string to_string(const T1 &x) {
   return _tcI0::show(x);
 }
 
+/// @tparam _tcI0 instance of class Show
+/// @tparam _tcI1 instance of class Eq
 template <typename _tcI0, typename _tcI1, typename T1>
   requires Show<_tcI0, T1> && Eq<_tcI1, T1>
 std::string show_if_equal(const T1 &x, const T1 &y) {
@@ -108,6 +120,9 @@ std::string show_if_equal(const T1 &x, const T1 &y) {
   return "not equal";
 }
 
+/// @tparam _tcI0 instance of class Show
+/// @tparam _tcI1 instance of class Ord
+/// @tparam _tcI2 instance of class Eq
 template <typename _tcI0, typename _tcI1, typename _tcI2, typename T1>
   requires Show<_tcI0, T1> && Ord<_tcI1, T1> && Eq<_tcI2, T1>
 std::string show_comparison(const T1 &x, const T1 &y) {

@@ -1,4 +1,27 @@
 #pragma once
+/// @file
+/// Parameter access planning (src/core_plan/access.mli): a generated
+/// function's parameter of a typed-mapped type takes the physical form its
+/// uses require, the requirements joined across direct calls to a fixed
+/// point.
+///
+/// - Handle, a mutable handle passed by const reference
+/// (`MutableHandle HandleByConstReference`, `std::shared_ptr`): reading
+/// and writing through it take `const T&`, reseating it (`Replace`)
+/// takes `T&`, keeping it (`Take`) takes `T`.
+/// - Buf, a mutable value read by const reference (`MutableValue`):
+/// reading takes `const T&`, writing it in place takes `T&`, at every
+/// level of a chain of calls ending in the write.
+/// - A recursive group reaches the requirement through the partner that
+/// has it.
+/// - A function passed as a value keeps the canonical ABI: it takes a copy
+/// by value, which it may replace.
+/// - An argument that is not a variable the caller may write is
+/// materialised for a call that writes or replaces it in place.
+/// - Self recursion lowered to a loop rebinds the caller's object through
+/// the reference; a stack of frames holds a copy per frame.
+/// - Under a closure a parameter is a copy the closure holds, so the
+/// closure's replacement makes the parameter only read.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +38,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -145,12 +169,16 @@ struct TypedMappingAccess {
   static access_support::buf push(access_support::buf &x0_, uint64_t x1_);
   static access_support::buf push_middle(access_support::buf &b);
   static uint64_t push_outer(access_support::buf &b);
-  /// A recursive group: ping reseats, pong only passes its handle to
-  /// ping, and is first in the group.
+  /// A recursive group: TypedMappingAccess::ping reseats,
+  /// TypedMappingAccess::pong only passes its handle to
+  /// TypedMappingAccess::ping, and is first in the group.
   static uint64_t pong(access_support::handle &h, uint64_t n);
   static uint64_t ping(access_support::handle &h, uint64_t n);
 
-  /// reseat_value is passed as a value: it keeps the canonical ABI.
+  /// TypedMappingAccess::reseat_value is passed as a value: it keeps the
+  /// canonical ABI.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &,
                                    const access_support::handle &>
@@ -166,7 +194,7 @@ struct TypedMappingAccess {
   static uint64_t reseat_fresh_op(uint64_t n);
   static uint64_t push_fresh(uint64_t n);
   /// Self recursion: in a loop, and through a stack of frames
-  /// (Crane Loopify is set).
+  /// (`Crane Loopify` is set).
   static uint64_t reseat_loop(access_support::handle &h, uint64_t n);
   static uint64_t push_loop(access_support::buf &b, uint64_t n);
   static uint64_t reseat_sum(access_support::handle &h, uint64_t n);

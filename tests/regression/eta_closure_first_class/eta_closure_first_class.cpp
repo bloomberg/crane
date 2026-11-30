@@ -1,9 +1,5 @@
 #include "eta_closure_first_class.h"
 
-/// A definition whose body is a let followed by a lambda is eta-expanded
-/// into a two-argument C++ function.  Passing it first-class to map then
-/// fails, because a uint64_t(uint64_t, uint64_t) is not convertible to
-/// std::function<uint64_t(uint64_t)>.
 uint64_t EtaClosureFirstClass::mkclosure(uint64_t n, uint64_t x0_) {
   List<uint64_t> big = ListDef::template repeat<uint64_t>(n, UINT64_C(100));
   return x0_ +

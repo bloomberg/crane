@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -11,23 +12,28 @@
 #include <variant>
 
 struct Nat;
-template <typename A>
-struct List; /// A match in argument position becomes an immediately invoked lambda,
+template <typename A> struct List;
 
-/// std::make_optional<Nat>([...]() { ... n.v_mut() ... }()).  The
-/// scrutinee n is an owned local, so the match destructures it through
-/// v_mut().  return_captures_by_value made that lambda a Closure
+/// A `match` in argument position becomes an immediately invoked lambda,
+/// <tt>std::make_optional\<Nat\>([\.\.\.]() { \.\.\. n\.v_mut() \.\.\.
+/// }())</tt>. The
+/// scrutinee `n` is an owned local, so the match destructures it through
+/// `v_mut()`.  `return_captures_by_value` made that lambda a `Closure`
 /// because it sits in a returned expression, and a closure's captures are
-/// const since a0357147d, so v_mut() on the captured Nat did not
+/// `const` since a0357147d, so `v_mut()` on the captured `Nat` did not
 /// compile.  A lambda invoked where it is written is never stored: it stays
-/// Immediate and captures by reference.  Found in Vellvm's
-/// FMapFacts.cardinal_inv_2b.
+/// `Immediate` and captures by reference.  Found in Vellvm's
+/// <tt>FMapFacts\.cardinal_inv_2b</tt>.
 struct ImmediateMatchOwnedScrutinee {
   static Nat count(const List<Nat> &l);
   static std::optional<Nat> pred_count(List<Nat> l);
   static bool check();
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -84,6 +90,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

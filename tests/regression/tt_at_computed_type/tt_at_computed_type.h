@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +12,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -92,12 +94,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// tt returned where the result type is computed by a type-level function.
+/// `tt` returned where the result type is computed by a type-level function.
 ///
-/// tuple (nats n) is unit at 0 and a pair otherwise; erased, it
-/// is the box, which holds tt as well as it holds a pair.  The 0 branch
-/// of ones is reachable -- every call ends there -- so it must return its
-/// tt, not be taken for a branch a dependent match rules out.
+/// `tuple (nats n)` is `unit` at `0` and a pair otherwise; erased, it
+/// is the box, which holds `tt` as well as it holds a pair.  The `0` branch
+/// of `ones` is reachable -- every call ends there -- so it must return its
+/// `tt`, not be taken for a branch a dependent match rules out.
 struct TtAtComputedType {
   using tuple = crane::obj;
   static List<crane::obj> nats(uint64_t n);

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -87,7 +88,7 @@ struct CpsEscape {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// CPS-style: take a tree, produce a continuation (nat -> nat)
+    /// CPS-style: take a tree, produce a continuation (nat -\> nat)
     /// that adds tree_sum to its argument. The continuation captures t.
     uint64_t make_adder(uint64_t x) const { return this->tree_sum() + x; }
 
@@ -246,7 +247,7 @@ struct CpsEscape {
     return box::box0(f);
   }
 
-  /// BUG HYPOTHESIS: make_adder creates &t lambda.
+  /// BUG HYPOTHESIS: make_adder creates `&t` lambda.
   /// store_in_box receives it and puts it in Box.
   /// When cps_escape returns, t is destroyed but Box holds the lambda.
   ///

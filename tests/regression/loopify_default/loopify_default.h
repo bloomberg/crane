@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// `Set Crane Loopify`: an enum `switch` with a `default` branch (<tt>| _ =\>
+/// \.\.\.</tt>)
+/// inside a tail-modulo-cons loop rewrites that branch as well, rather than
+/// leaving a raw `return` that exits the loop and drops the prefix built so
+/// far.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +20,7 @@
 template <typename A> struct List;
 enum class Comparison;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -94,6 +101,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Head and tail
   A hd(A default0) const {
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return default0;

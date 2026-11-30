@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// ## Hexadecimal numbers
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -17,11 +19,15 @@ struct Signed_int;
 struct Hexadecimal;
 
 struct Little {
+  /// Successor of little-endian numbers
   static Uint succ(const Uint &d);
+  /// Doubling little-endian numbers
   static Uint double_(const Uint &d);
   static Uint succ_double(const Uint &d);
 };
 
+/// Unsigned integers are just lists of digits.
+/// For instance, sixteen is (D1 (D0 Nil))
 struct Uint {
   // TYPES
   struct Nil {};
@@ -953,6 +959,7 @@ public:
     return _result;
   }
 
+  /// nzhead removes all head zero digits
   Uint nzhead() const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -968,6 +975,7 @@ public:
     }
   }
 
+  /// unorm : normalization of unsigned integers
   Uint unorm() const {
     auto &&_sv = this->nzhead();
     if (std::holds_alternative<typename Uint::Nil>(_sv.v())) {
@@ -1023,6 +1031,8 @@ public:
     }
   }
 
+  /// For conversions with binary numbers, it is easier to operate
+  /// on little-endian numbers.
   Uint revapp(Uint d_) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -1104,6 +1114,8 @@ public:
 
   Uint app(Uint d_) const { return this->rev().revapp(std::move(d_)); }
 
+  /// nztail removes all trailing zero digits and return both the
+  /// result and the number of removed digits.
   std::pair<Uint, uint64_t> nztail() const {
     auto aux_impl =
         [](auto &_self_aux, const Uint &d_rev) -> std::pair<Uint, uint64_t> {
@@ -1122,6 +1134,8 @@ public:
     return std::make_pair(r.rev(), n);
   }
 
+  /// `del_head n d` removes @p n digits at beginning of `d`
+  /// or returns `zero` if `d` has less than @p n digits.
   Uint del_head(uint64_t n) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -1202,9 +1216,12 @@ public:
     }
   }
 
+  /// `del_tail n d` removes @p n digits at end of `d`
+  /// or returns `zero` if `d` has less than @p n digits.
   Uint del_tail(uint64_t n) const { return this->rev().del_head(n).rev(); }
 };
 
+/// For signed integers, we use two constructors `Pos` and `Neg`.
 struct Signed_int {
   // TYPES
   struct Pos {
@@ -1273,6 +1290,7 @@ public:
     return false;
   }
 
+  /// norm : normalization of signed integers
   Signed_int norm() const {
     if (std::holds_alternative<typename Signed_int::Pos>(this->v())) {
       const auto &[d1] = std::get<typename Signed_int::Pos>(this->v());
@@ -1334,6 +1352,8 @@ public:
     }
   }
 
+  /// A few easy operations. For more advanced computations, use the conversions
+  /// with other Rocq numeral datatypes (e.g. Z) and the operations on them.
   Signed_int opp() const {
     if (std::holds_alternative<typename Signed_int::Pos>(this->v())) {
       const auto &[d1] = std::get<typename Signed_int::Pos>(this->v());
@@ -1397,6 +1417,10 @@ public:
   }
 };
 
+/// For decimal numbers, we use two constructors `Hexadecimal` and
+/// `HexadecimalExp`, depending on whether or not they are given with an
+/// exponent (e.g., 0x1.a2p+01). `i` is the integral part while `f` is
+/// the fractional part (beware that leading zeroes do matter).
 struct Hexadecimal {
   // TYPES
   struct Hexadecimal0 {

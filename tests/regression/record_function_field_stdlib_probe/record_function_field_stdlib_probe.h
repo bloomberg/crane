@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include <utility>
@@ -9,6 +10,7 @@ struct Datatypes {
   static Bool0 negb(Bool0 b);
 };
 
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
 struct RecordFunctionFieldStdlibProbe {

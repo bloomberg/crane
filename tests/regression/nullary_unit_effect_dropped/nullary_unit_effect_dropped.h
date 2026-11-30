@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 enum class GiveupE;
 

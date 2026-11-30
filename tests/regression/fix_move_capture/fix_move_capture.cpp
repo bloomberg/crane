@@ -20,8 +20,6 @@ uint64_t FixMoveCapture::sum(const FixMoveCapture::mylist &l) {
   }
 }
 
-/// dup_head stores l in the constructor → l escapes → owned.
-/// This means the caller passes l by value (move semantics).
 FixMoveCapture::mylist
 FixMoveCapture::dup_head(const FixMoveCapture::mylist &l) {
   if (std::holds_alternative<typename FixMoveCapture::mylist::Mynil>(l.v())) {
@@ -33,13 +31,6 @@ FixMoveCapture::dup_head(const FixMoveCapture::mylist &l) {
   }
 }
 
-/// f l: defines a local fixpoint go that captures l by &.
-/// Then let t := dup_head l in ...:
-/// - dup_head takes l by value (owned, because l escapes in its body)
-/// - Crane sees that l (dead_in_a) is not free in continuation g 3 + length t
-/// - Generates dup_head(std::move(l))
-/// - l is now null in caller scope
-/// - g(3) calls fixpoint, which accesses l via & → null → CRASH
 uint64_t FixMoveCapture::f(FixMoveCapture::mylist l) {
   auto go_impl = [&](auto &_self_go, uint64_t n) -> uint64_t {
     if (n <= 0) {
@@ -52,9 +43,6 @@ uint64_t FixMoveCapture::f(FixMoveCapture::mylist l) {
   return go(UINT64_C(3)) + length(dup_head(l));
 }
 
-/// Even simpler: use the fixpoint, then pass l to a consuming
-/// function. The addition's evaluation order is unspecified in C++,
-/// so we use a let-binding to force the order.
 uint64_t FixMoveCapture::f2(FixMoveCapture::mylist l) {
   auto go_impl = [&](auto &_self_go, uint64_t n) -> uint64_t {
     if (n <= 0) {

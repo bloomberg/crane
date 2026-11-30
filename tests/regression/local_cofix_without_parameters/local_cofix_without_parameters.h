@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// Crane bug: a local `cofix` that takes no parameters -- `cofix o := Cons 1 o`
+/// inside an expression -- does not compile. The local-cofix path
+/// assumes at least one parameter: it emits
+/// `auto o_impl = [=](auto &) { return stream::cons(1, o); }; auto o = [=]() {
+/// o_impl(o_impl); }; return o;`
+/// -- the body names `o` rather than its self argument ("use of undeclared
+/// identifier 'o'"), nothing suspends the corecursive occurrence, the outer
+/// lambda returns nothing, and the lambda itself is returned where a
+/// `stream` is expected.  A local cofix with parameters, and a top-level
+/// parameterless `CoFixpoint`, both work.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,8 +26,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

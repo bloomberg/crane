@@ -41,7 +41,6 @@ MemSafetyProbe18::sum_list(const MemSafetyProbe18::mylist<uint64_t> &l) {
   return _result;
 }
 
-/// TEST 5: Complex fold that builds a tree from a list.
 MemSafetyProbe18::tree
 MemSafetyProbe18::fold_left_tree(const MemSafetyProbe18::mylist<uint64_t> &l,
                                  MemSafetyProbe18::tree acc) {
@@ -63,8 +62,6 @@ MemSafetyProbe18::fold_left_tree(const MemSafetyProbe18::mylist<uint64_t> &l,
   }
 }
 
-/// TEST 8: Nested constructor building: build a list of trees
-/// using the same tree in different positions.
 MemSafetyProbe18::mylist<MemSafetyProbe18::tree>
 MemSafetyProbe18::build_tree_list(const MemSafetyProbe18::tree &t, uint64_t n) {
   // Builds the result front to back: _write points at the empty tail the next

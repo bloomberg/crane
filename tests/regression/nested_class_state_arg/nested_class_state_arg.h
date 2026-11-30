@@ -1,4 +1,37 @@
 #pragma once
+/// @file
+/// Crane bug: a type field reached through a class *substructure*
+/// (`mm_state :: MemState`, `state` a field of `MemState`) under
+/// `Existing Instance` is left unresolved, and the call site boxes the
+/// whole argument pair.
+///
+/// Observed (86aac86af):
+/// static Nat interp_it(const std::pair\<state, std::pair\<List\<Nat\>, Nat\>\>
+/// \&s) // `state`: file-scope std::any
+/// ...
+/// return interp_it\<_tcI0\>(std::make_pair(
+/// std::any(MemStateV\<_tcI0\>::initial_state()),
+/// std::any(std::make_pair(List\<Nat\>::cons(...), ...))));
+/// The second component is boxed although the parameter's second
+/// component is the concrete `std::pair<List<Nat>, Nat>`.  Diagnostic:
+/// error: no matching function for call to 'interp_it'
+/// With the type field on a flat class (<tt>Class MM := { mstate : Type ;
+/// \.\.\. }</tt>,
+/// no substructure, no Existing Instance) the same shape compiles.
+///
+/// Reduced from Vellvm: <tt>Interfaces/Memory\.v</tt>
+/// (<tt>MemoryModelState\.state</tt>,
+/// <tt>MemoryModelPrimitives\.mm_state :: MemoryModelState</tt>),
+/// <tt>Semantics/InterpretationStack\.v</tt> (`Existing Instance
+/// MemoryModelPrimitivesV`, <tt>FusedS := state * \.\.\.</tt>,
+/// <tt>interp_mcfg {R} (t : MCFGtop R) s := \.\.\.</tt>) and
+/// <tt>TopLevel\.v:304</tt>
+/// (<tt>interp_mcfg t (initial_state, ((Build_stack_frame \.\.\.,[]),
+/// Maps\.empty))</tt>):
+/// Vellvm's remaining `no matching function for call to 'interp_mcfg'`,
+/// whose argument is
+/// std::make_pair(std::any(MemoryModelPrimitivesV\<_tcI0\>::mm_state::initial_state()),
+/// std::any(std::make_pair(...stack...)))
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +46,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -95,6 +132,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -244,6 +282,7 @@ struct NestedClassStateArg {
   template <typename ptr>
   using FusedS = std::pair<St<ptr>, std::pair<List<Nat>, Nat>>;
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static Nat interp_it(const FusedS<typename _tcI0::ptr> &s) {
     return run_st<FusedS<typename _tcI0::ptr>>(
@@ -253,6 +292,7 @@ struct NestedClassStateArg {
         s);
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0> static Nat start() {
     return interp_it<_tcI0>(
         std::make_pair(

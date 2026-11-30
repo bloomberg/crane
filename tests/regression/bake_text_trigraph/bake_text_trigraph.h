@@ -1,4 +1,20 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 23. `Crane Bake` of a list of primitive strings
+/// holding trigraph sequences (<tt>\?\?=</tt>, <tt>\?\?/</tt>, <tt>\?\?)</tt>,
+/// <tt>\?\?\?</tt>). A variant of
+/// `string_literal_trigraph` (round 19, fixed for string literals in
+/// generated code).
+/// Expected: compiles, `total = 24`.
+/// Fixed: the readable bake image (one node per row) wrote the baked
+/// strings' bytes into its text array of string literals unescaped,
+/// <tt>\.\.\._text[] = "\?\?" "a" "\?\?=";</tt>, and clang's `-Wtrigraphs`
+/// ("trigraph
+/// ignored") is an error under the suite's `-Werror`. The image writer
+/// (`crane::bake::detail::quoted`) now writes a <tt>\?</tt> after a <tt>\?</tt>
+/// as <tt>\\\?</tt>,
+/// as Crane's printer does (`escape_cpp_string`), in the text and in the
+/// rows' comments.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -19,6 +35,7 @@ template <typename A> struct List;
 struct Positive;
 struct Z;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -119,6 +136,11 @@ public:
   }
 };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -193,6 +215,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Z is a datatype representing the integers in a binary way.
+/// An integer is either zero or a strictly positive number
+/// (coded as a positive) or a strictly negative number
+/// (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation;
+/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -261,11 +289,13 @@ struct IntDef {
 };
 
 struct BinInt {
+  /// From `Z` to `nat` by rounding negative numbers to 0
   static uint64_t to_nat(const Z &z);
 };
 
 struct Uint63Axioms {
   static constexpr uint64_t size = 63;
+  /// Translation to Z
   static bool is_zero(int64_t i);
   static bool is_even(int64_t i);
   static Z to_Z_rec(uint64_t n, int64_t i);

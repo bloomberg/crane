@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Test unit type extraction
 
 #include "crane_fn.h"
 #include "obj.h"

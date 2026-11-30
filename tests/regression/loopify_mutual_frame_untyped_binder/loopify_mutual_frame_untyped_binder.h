@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -20,8 +21,10 @@ template <typename A> struct List;
 struct Ascii;
 struct String;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -86,6 +89,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -166,6 +170,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -194,6 +199,7 @@ public:
   }
 };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   bool a0;
@@ -215,6 +221,7 @@ struct Ascii {
   }
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};
@@ -279,15 +286,15 @@ public:
 /// (unrelated-looking declarations kept are needed for the trigger).
 ///
 /// Under Loopify, a mutual fixpoint whose recursive branch nests a non-tail
-/// local fixpoint (its base read by an inner local fixpoint) under mod fails
+/// local fixpoint (its base read by an inner local fixpoint) under `mod` fails
 /// the frame-plan check under CRANE_CHECK_IR=1: "a frame keeps a binder whose
 /// local was declared at no type".
 ///
-/// go16's machine kept n12, a capture of the enclosing function, which
-/// the rest reads through go22's call: the inner loop dropped the
+/// `go16`'s machine kept `n12`, a capture of the enclosing function, which
+/// the rest reads through `go22`'s call: the inner loop dropped the
 /// argument that named it, so the machine's body no longer did, and only
 /// what the body names counted as bound outside the machine.  Its handler
-/// even assigned the frame's copy back to the captured n12.  A local
+/// even assigned the frame's copy back to the captured `n12`.  A local
 /// fixpoint's captures now count as invariant whether or not the body
 /// names them.
 

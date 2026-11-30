@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -116,12 +118,12 @@ public:
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane, alongside branch_callables_curried_join.
 ///
-/// A global step passed to fold_left whose accumulator is a function of
-/// two arguments: fold_left's type variable spells the accumulator
-/// curried, fold_left<fn<fn<uint64_t(bool)>(int64_t)>>, while the
-/// adapter naming step as a value took it, and returned it, flat ("no
+/// A global step passed to `fold_left` whose accumulator is a function of
+/// two arguments: `fold_left`'s type variable spells the accumulator
+/// curried, `fold_left<fn<fn<uint64_t(bool)>(int64_t)>>`, while the
+/// adapter naming `step` as a value took it, and returned it, flat ("no
 /// matching member function for call to 'fold_left'").  The adapter now
-/// takes such a parameter curried, hands step a flat closure applying it
+/// takes such a parameter curried, hands `step` a flat closure applying it
 /// one argument at a time, and returns the rest curried.
 struct FoldGlobalStepCurriedAcc {
   template <typename F0>

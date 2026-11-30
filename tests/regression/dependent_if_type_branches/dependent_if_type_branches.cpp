@@ -1,9 +1,5 @@
 #include "dependent_if_type_branches.h"
 
-/// A definition whose return type is a dependent if computing nat in one
-/// branch and nat -> nat in the other erases to std::any: the returned
-/// closure is stored through the canonical adapter and the application site
-/// casts it back.
 crane::obj DependentIfTypeBranches::choose(uint64_t n) {
   // Built on the first call and immortal: every thread reads it without
   // touching its counts.

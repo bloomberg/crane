@@ -1,6 +1,5 @@
 #include "typeclass_enum_eq.h"
 
-/// Returns true when x and y are the same colour.
 bool TypeclassEnumEq::color_eqb(TypeclassEnumEq::Color x,
                                 TypeclassEnumEq::Color y) {
   switch (x) {

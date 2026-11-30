@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include <cstdint>
@@ -7,19 +8,20 @@
 #include <utility>
 
 struct FixViaSimpleLambda {
-  /// Two local fixpoints both capture a let-binding base via &.
-  /// They are combined in a simple lambda fun x => ... which captures
-  /// them by = (since simple lambdas use value capture).
+  /// Two local fixpoints both capture a let-binding `base` via `&`.
+  /// They are combined in a simple lambda <tt>fun x =\> \.\.\.</tt> which
+  /// captures
+  /// them by `=` (since simple lambdas use value capture).
   ///
-  /// BUG HYPOTHESIS: Copying a std::function that wraps a & lambda
-  /// does NOT fix the dangling references. The = capture on the outer
-  /// lambda copies the std::function objects, but the internal &
-  /// closures still reference the destroyed stack variable base.
+  /// BUG HYPOTHESIS: Copying a `std::function` that wraps a `&` lambda
+  /// does NOT fix the dangling references. The `=` capture on the outer
+  /// lambda copies the `std::function` objects, but the internal `&`
+  /// closures still reference the destroyed stack variable `base`.
   ///
   /// This is a different escape mechanism from existing tests:
   /// the fixpoints don't escape directly through a constructor —
   /// they escape INDIRECTLY by being captured in a simple lambda
-  /// that is then stored in Some.
+  /// that is then stored in `Some`.
   static std::optional<crane::fn<uint64_t(uint64_t)>> make_combined(uint64_t n);
   /// test1: base=42, double_add(5) = 42+10 = 52,
   /// triple_add(5) = 42+15 = 57. Total = 109.

@@ -1,4 +1,43 @@
 #pragma once
+/// @file
+/// One variable against `bind_continuation_binder_field_order`: the enclosing
+/// `Fixpoint` gains a parameter whose type is the class's {e second} `Type`
+/// field (`a : addr`, where Params declares tag first).  Nothing else
+/// moves --- the field order, dv, `DAddr`, the two nested `bind`s and the
+/// inline `fix` are the file next door.
+///
+/// {b The question it was built to answer.}  The Vellvm session's rule was
+/// "the filler is the class's first-declared `Type` field", derived from two
+/// reorder experiments.  That rule is about the expected type `mlt` at the
+/// lambda, not about the fill, and its positional character is inherited from
+/// whoever builds `mlt`.  Putting the second field in the enclosing
+/// signature's domain separates the two candidate sources: a filler that
+/// stayed tag would mean `mlt` never reads the enclosing signature, and one
+/// that flipped to addr would mean the reorder experiments measured a
+/// coincidence of two files in which the first field was also the only field
+/// in scope.
+///
+/// {b The question is void, and the file is kept for a different one.}  Both
+/// branches were about where a guess reads its answer, and the guess
+/// (<tt>Gen_decls\.rewrite_ml_ast_types</tt>) is deleted in crane `a290bbbab`;
+/// there
+/// is no filler left to be positional.  What survives is the input, and it is
+/// a good one on its own terms: an enclosing recursive function whose {e own
+/// domain} mentions a class field, threaded through the inline `fix`'s
+/// self-calls.  That is a position `ml_app_result_type` has to instantiate
+/// correctly --- the recursive call `bytes_to_dv a k bs0` now carries a
+/// class-dependent argument --- and nothing else in the corpus exercises it.
+///
+/// So: not a reduction, and not the discriminator it was built as.  A
+/// widening, labelled as one.
+///
+/// The control is unchanged and still internal: the `bind` outside the inline
+/// `fix`, eleven lines from the sites of interest in the same emitted
+/// function.
+///
+/// Ported from the Vellvm session's
+/// `src/crane/reductions/bind_continuation_binder_mlt_domain` (`65656e00`),
+/// unchanged in substance.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -31,7 +70,8 @@ concept Monad = requires {
         std::declval<typename I::template m<crane::obj>>(),
         std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
-}; /// Field order identical to bind_continuation_binder_field_order.
+};
+/// Field order identical to `bind_continuation_binder_field_order`.
 template <typename I>
 concept Params = requires {
   typename I::tag;
@@ -59,6 +99,10 @@ concept Params = requires {
     -> std::convertible_to<typename I::addr>;
   });
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -115,6 +159,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -224,8 +269,10 @@ public:
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);
@@ -388,9 +435,11 @@ struct Byte {
   static Byte b(Nat a0) { return {std::move(a0)}; }
 };
 
-/// The variable: a : addr in the enclosing Fixpoint's domain.  In the file
+/// The variable: `a : addr` in the enclosing `Fixpoint`'s domain.  In the file
 /// next door this parameter does not exist and the domain mentions no field of
 /// Params at all.
+///
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0>
 EOU<Dv<typename _tcI0::tag, typename _tcI0::addr>>
 bytes_to_dv(typename _tcI0::addr a, const Nat &n, const List<Byte> &bs) {

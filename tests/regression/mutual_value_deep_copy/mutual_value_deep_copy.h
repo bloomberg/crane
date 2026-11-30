@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -9,15 +10,18 @@
 #include <variant>
 
 struct MutualValueDeepCopy {
-  /// Direct self-recursive value ADTs now get iterative clone/destruct paths.
-  /// This test uses mutual recursion instead: a owns b, and b owns a.
-  /// Crane currently generates recursive a::clone and b::clone methods that
-  /// call each other through unique_ptr children.  Copying a deep alternating
-  /// value with dup_a therefore overflows the C++ stack before the copied value
-  /// can be used.
   struct a;
   struct b;
 
+  /// Direct self-recursive value ADTs now get iterative clone/destruct paths.
+  /// This test uses mutual recursion instead: MutualValueDeepCopy::a owns
+  /// MutualValueDeepCopy::b, and MutualValueDeepCopy::b owns
+  /// MutualValueDeepCopy::a.
+  /// Crane currently generates recursive `a::clone` and `b::clone` methods that
+  /// call each other through `unique_ptr` children.  Copying a deep alternating
+  /// value with MutualValueDeepCopy::dup_a therefore overflows the C++ stack
+  /// before the copied value
+  /// can be used.
   struct a {
     // TYPES
     struct AEnd {};

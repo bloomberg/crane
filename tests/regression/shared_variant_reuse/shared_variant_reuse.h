@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// `Set Crane Reuse` over `Set Crane SharedVariant`: a match on a value no
+/// one else holds rebuilds its constructor in the matched block.  A search
+/// tree updated along a path, and a list mapped, keep their blocks when
+/// unique; a tree still held elsewhere is copied, and the other holder sees
+/// it unchanged.
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -10,6 +16,7 @@
 #include <optional>
 #include <utility>
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 struct SharedVariantReuse {

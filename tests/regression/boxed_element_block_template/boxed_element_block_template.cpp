@@ -1,12 +1,5 @@
 #include "boxed_element_block_template.h"
 
-/// A container boxing its element (BoxedComponent) whose constructors are
-/// %result blocks.
-///
-/// A block's text is spliced as statements, and its %elem hole is decided
-/// like a constructor template's: boxed where the element recurses through
-/// the container, so list rose builds crane::list<crane::box<rose>>
-/// while list nat builds crane::list<uint64_t>.
 uint64_t
 BoxedElementBlockTemplate::total(const BoxedElementBlockTemplate::rose &r) {
   const auto &[n0, kids] =

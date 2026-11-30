@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// A natural transformation passed as a higher-order argument is
+/// eta-expanded at the call site (`run base`).  Vellvm has the same
+/// construct via src/rocq/Semantics/InterpretationStack.v:79
+/// (fused_intrinsic).
+///
+/// `run`'s `h` keeps its quantifier: it is a deduced `F0 &&` called with
+/// the tag of the index it is applied at, `h(std::type_identity<T2>{}, e)(s)`,
+/// and `base` passed for it is the generic lambda
+/// `[]<typename T>(std::type_identity<T>, AE x0_) { return base<T1, T>(x0_);
+/// }`, which forwards the index `base`'s result alone names.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +25,10 @@ struct Nat;
 enum class AE;
 struct FailE;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

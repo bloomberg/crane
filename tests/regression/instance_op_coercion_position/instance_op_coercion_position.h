@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -99,10 +101,10 @@ public:
 /// testing of Crane: generated program, shrunk by ephyra and delta-reduced
 /// (unrelated-looking declarations kept are needed for the trigger).
 ///
-/// In a module instantiating a module type with t := bool, op applies the class
-/// method mop to two lets (one binding an unused inr): under CRANE_CHECK_IR=1
-/// "coercion position: a coercion in M3_2.op is lowered against none, the
-/// plan's position is M3_2.t".
+/// In a module instantiating a module type with `t := bool`, `op` applies the
+/// class method `mop` to two lets (one binding an unused `inr`): under
+/// CRANE_CHECK_IR=1 "coercion position: a coercion in M3_2.op is lowered
+/// against none, the plan's position is M3_2.t".
 
 template <typename I, typename A>
 concept Mon = requires {

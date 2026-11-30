@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include <atomic>
@@ -9,8 +10,13 @@
 
 enum class Bool0;
 struct Nat;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -67,12 +73,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// phantom A does not store an A, so nothing in the program's *values*
-/// ever mentions bool.  The call site still spells the instantiation
-/// phantom<Bool0>, but dependency collection only walks value positions, so
-/// the Bool0 enum is never emitted: "use of undeclared identifier
-/// 'Bool0'".  Anything else in the module that mentions bool in a value
-/// position hides the bug, which is why this test computes with nat only.
+/// `phantom A` does not store an `A`, so nothing in the program's *values*
+/// ever mentions `bool`.  The call site still spells the instantiation
+/// `phantom<Bool0>`, but dependency collection only walks value positions, so
+/// the `Bool0` enum is never emitted: "use of undeclared identifier
+/// 'Bool0'".  Anything else in the module that mentions `bool` in a value
+/// position hides the bug, which is why this test computes with `nat` only.
 struct PhantomTypeArgNeverEmitted {
   template <typename A> struct phantom {
     // DATA

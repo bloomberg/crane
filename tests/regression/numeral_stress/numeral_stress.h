@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Stress test for numeral folding.
+///
+/// Targets:
+/// - numerals inside constructors (not standalone)
+/// - numerals in records
+/// - numerals inside fixpoints
+/// - numerals inside pattern matching
+/// - negative Z in complex expressions
+/// - numeral used as match scrutinee
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,8 +22,11 @@
 
 template <typename A> struct List;
 
+/// Every definitions and early properties about binary integers
+/// are placed in a module `Z` for qualification purpose.
 struct Z {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

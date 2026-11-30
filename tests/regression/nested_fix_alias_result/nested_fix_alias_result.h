@@ -1,4 +1,21 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 22). A variant left by the fix of round 15's
+/// `local_fix_alias_function_result`: a local fixpoint whose result is the
+/// state monad `st nat` (a function type behind a definition), defined and
+/// called inside the base case of another such fixpoint.
+///
+/// Expected: compiles; `result = 4`.
+///
+/// Fixed: compile error "no matching function for call to object of type
+/// '(lambda ...)'": the outer fixpoint, inlined and eta-expanded with the
+/// state argument `eta0_`, passed it on as
+/// `inner(nil, std::move(acc), eta0_)`, but `inner` is generated with two
+/// parameters returning `st<uint64_t>`.  An applied local fixpoint was
+/// called with every argument at once; arguments past its lambda's
+/// parameters now apply to what it returns
+/// (`inner(nil, std::move(acc))(eta0_)`), as at any call of a known
+/// arity.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +30,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

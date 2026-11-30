@@ -1,4 +1,19 @@
 #pragma once
+/// @file
+/// A `bind` continuation's binder, in a body generic in its monad, is typed
+/// at the element the monadic argument carries, not at the monad.
+///
+/// `map_monad_acc` is Vellvm's <tt>ListUtil\.map_monad_acc</tt>, in a section
+/// over
+/// a monad `m`.  Nothing names the type of `b` or of the accumulator but
+/// `bind`'s instantiation: `bind : m A -> (A -> m B) -> m B` applied to
+/// `f a : m T`.  Extraction instantiates `bind`'s `m` with a metavariable,
+/// and `m A` stands for an unknown of its own while the head is unsolved;
+/// the dictionary never names the carrier, so the unknown was unified with
+/// `m T` and `A` was left open.  The local fixpoint's variables are then
+/// minted from 1 ({!Core_passes.Local_types}), where the declaration's own
+/// variable 1 is `m`: the accumulator was a `List<typename _tcI0::m>`.
+/// Reading `m A` unified with `m T` as `A = T` gives it `List<T3>`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -28,6 +43,10 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -105,6 +124,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -185,6 +205,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// An alternative tail-recursive definition for reverse
   List<A> rev_append(List<A> l_) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -204,8 +225,10 @@ public:
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);
@@ -287,6 +310,7 @@ struct EOU_monad {
 static_assert(Monad<EOU_monad>);
 
 struct BindContinuationMonadElement {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F0>
     requires std::is_invocable_r_v<typename _tcI0::template m<T3>, const F0 &,
                                    T2 &&>

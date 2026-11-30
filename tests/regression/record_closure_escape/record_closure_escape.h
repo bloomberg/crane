@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -113,7 +114,7 @@ struct RecordClosureEscape {
   };
 
   /// BUG: Partial application stored in a record field.
-  /// The record constructor mk_fn_record stores the & lambda.
+  /// The record constructor mk_fn_record stores the `&` lambda.
   /// return_captures_by_value doesn't handle lambdas inside
   /// record constructor arguments.
   static fn_record record_escape(tree t);

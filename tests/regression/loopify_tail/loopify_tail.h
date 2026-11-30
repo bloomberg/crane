@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -185,6 +186,8 @@ struct LoopifyTail {
   static uint64_t nth(uint64_t n, const list<uint64_t> &l, uint64_t default0);
 
   /// Tail-recursive: fold_left
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename F0>
     requires std::is_invocable_r_v<T2, F0 &, T2 &&, const T1 &>
   static T2 fold_left(F0 &&f, T2 acc, const list<T1> &l) {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -29,9 +30,12 @@ concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 template <typename t_A> struct List;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<unsigned int> seq(unsigned int start, unsigned int len);
 };
 
+/// Polymorphic lists and some operations
 template <typename t_A> struct List {
   // TYPES
   struct Nil {};
@@ -114,6 +118,9 @@ public:
   // ACCESSORS
   const variant_t &v() const { return d_v_; }
 
+  /// combine is the opposite of split.
+  /// Lists given to combine are meant to be of same length.
+  /// If not, combine stops on the shorter list
   template <typename T1>
   List<bsl::pair<t_A, T1>> combine(const List<T1> &l_) const {
     // Builds the result front to back: _write points at the empty tail the next
@@ -158,6 +165,7 @@ public:
     return bsl::move(*_root);
   }
 
+  /// find
   template <typename F0> bsl::optional<t_A> find(F0 &&f) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -176,6 +184,7 @@ public:
     }
   }
 
+  /// filter
   template <typename F0> List<t_A> filter(F0 &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -361,6 +370,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<t_A> app(List<t_A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

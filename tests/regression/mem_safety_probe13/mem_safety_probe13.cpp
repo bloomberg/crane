@@ -41,10 +41,6 @@ MemSafetyProbe13::sum_list(const MemSafetyProbe13::mylist<uint64_t> &l) {
   return _result;
 }
 
-/// TEST 1: Double-recursion on tree where both subtrees
-/// are used in closures AND in recursive calls.
-/// Tests if the flatten optimization moves unique_ptr fields
-/// that are also captured by closures.
 std::pair<MemSafetyProbe13::mylist<uint64_t>,
           MemSafetyProbe13::mylist<crane::fn<uint64_t(uint64_t)>>>
 MemSafetyProbe13::tree_vals_and_fns(const MemSafetyProbe13::tree &t) {
@@ -131,9 +127,6 @@ MemSafetyProbe13::tree_vals_and_fns(const MemSafetyProbe13::tree &t) {
   return _result;
 }
 
-/// TEST 4: Deeply nested tree with closures at EVERY level.
-/// Each closure captures values from its level AND from the parent.
-/// Tests stack depth and closure lifetime with deep nesting.
 MemSafetyProbe13::tree MemSafetyProbe13::make_deep(uint64_t n) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -263,8 +256,6 @@ MemSafetyProbe13::tree_to_ftree(const MemSafetyProbe13::tree &t) {
   return _result;
 }
 
-/// TEST 6: Flatten a tree of lists into a single list,
-/// where each list element is a closure.
 MemSafetyProbe13::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe13::flatten_tree_fns(const MemSafetyProbe13::tree &t) {
   // Explicit stack replaces the non-tail recursion of flatten_tree_fns: _call

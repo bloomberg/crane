@@ -1,14 +1,5 @@
 #include "interp_state_dict.h"
 
-/// A counter interpreted through coq-itree's interp_state.
-///
-/// Fixed: the call wrote State::interp_state<MonadIter_itree,
-/// Monad_itree, ...>, and clang rejected the bare MonadIter_itree for
-/// the MonadIter-concept parameter: the instance's struct takes the
-/// event family as a template parameter, and the use's argument for it
-/// (void1) is erased, which dropped the whole argument list.  An
-/// instance's struct is never named without its arguments, so an erased
-/// one is written as the box (MonadIter_itree<crane::obj>).
 Itree<InterpStateDict::Cnt, std::monostate> InterpStateDict::ticks(uint64_t n) {
   // Built on the first call and immortal: every thread reads it without
   // touching its counts.

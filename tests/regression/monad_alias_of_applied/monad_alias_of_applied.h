@@ -1,4 +1,27 @@
 #pragma once
+/// @file
+/// Crane bug (runtime): a Monad instance at an alias of an applied type
+/// (`EOUP Z := EOU (MaybePoison Z)`) declares its carrier as the outer
+/// type constructor alone.
+///
+/// Observed (9506ee474):
+/// struct EOUP_Monad {
+/// template \<typename _A0\> using m = EOU\<_A0\>; // should be
+/// EOU\<MaybePoison\<_A0\>\>
+/// template \<typename _A0\> static EOU\<MaybePoison\<_A0\>\> ret(_A0 a) { ...
+/// }
+/// so `Monad0::ret<EOUP_Monad, nat>` returns `m<nat> = EOU<Nat>` built by
+/// converting an `EOU<MaybePoison<Nat>>`, and at run time the converting
+/// constructor hits the inactive field:
+/// libc++abi: terminating due to uncaught exception of type
+/// std::logic_error: unreachable: inactive constructor field at this
+/// instantiation
+///
+/// Reduced from Vellvm, <tt>Semantics/MemoryBytes\.v:76-90</tt> (`MaybePoison`,
+/// `EOUP`, `EOUP_Monad`, `dvalue_base_extract_byte`): the alloca-churn
+/// benchmark aborts with exactly this, thrown from
+/// `EOU<Z>::EOU<MaybePoison<Z>>` under `Monad0::ret<EOUP_Monad, Z>` in
+/// `MemoryBytes::dvalue_base_extract_byte`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -24,6 +47,10 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -107,8 +134,10 @@ public:
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);

@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// Crane bug: a polymorphic global used as a value at a function type is
+/// eta-expanded to the arity of its instantiated type rather than its own.
+/// `idf {A} : A -> A` passed to <tt>List\.map</tt> over `S; pred` is
+/// `A := nat -> nat`, whose type `(nat -> nat) -> nat -> nat` has two
+/// arrows, and is wrapped as `[](_ec0, _ec1) { return
+/// idf<crane::fn<uint64_t(uint64_t)>>(_ec0, _ec1); }`: `idf` takes one
+/// argument ("requires single argument 'x', but 2 arguments were
+/// provided"). It has to be <tt>idf\<\.\.\.\>(_ec0)(_ec1)</tt>, or not expanded
+/// past
+/// its declared parameters.  `constf {A B} : A -> B -> A` at `B := bool`
+/// is the same.  Calling `idf S 3` directly works.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +27,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,4 +1,23 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 23 (a probe extending the generator to modules
+/// and `Crane Bake`). `Crane Bake` of <tt>FN\.vals</tt>, a constant of a
+/// functor
+/// application `Module FN := F N`, and of <tt>GN\.vals</tt> through an alias of
+/// one.
+/// Expected: either `vals` is baked or `Crane Bake` refuses it with a
+/// <tt>Crane Bake: \.\.\.</tt> diagnostic, as the Reference Manual says it does
+/// for a
+/// constant inside a functor; `total = 18` either way.
+/// Fixed: the check accepted it (it is not syntactically inside a
+/// functor), but the extraction prints `FN` as `using FN = F<N>;` and
+/// `vals` as a member of the template `F` that the bake driver never
+/// instantiates, so no root was registered: "Crane Bake: the bake driver
+/// failed (exit code 2): crane::bake: usage: \<out\> \<symbol\> \<prefix\>,
+/// with
+/// a root". An image cannot initialise one instantiation's member, so the
+/// check now refuses a constant declared in a functor application
+/// (following aliases), and `total` is computed at startup.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +33,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -107,9 +108,9 @@ struct FixPartialApp {
   /// count_nodes: counts nodes in a tree. Will be partially applied.
   static uint64_t count_nodes(const tree &t, uint64_t base);
   /// BUG HYPOTHESIS: Partially applying a fixpoint.
-  /// f := count_nodes big_tree creates a closure (nat -> nat).
+  /// f := count_nodes big_tree creates a closure (nat -\> nat).
   /// The closure captures the fixpoint AND the tree.
-  /// If either is captured by &, it's a dangling reference.
+  /// If either is captured by `&`, it's a dangling reference.
   ///
   /// big_tree = Node(Node(Leaf,0,Leaf), 0, Node(Leaf,0,Leaf))
   /// count_nodes big_tree 0 = count_nodes left (count_nodes right (0+1))
@@ -166,6 +167,8 @@ struct FixPartialApp {
   }();
 
   /// More complex: partial app of tree_map, a structure-preserving function.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
   static tree tree_map(F0 &&f, const tree &t) {
@@ -178,9 +181,9 @@ struct FixPartialApp {
   }
 
   static uint64_t tree_sum(const tree &t);
-  /// Partial app of tree_map: g := tree_map (fun x => x + 1)
+  /// Partial app of tree_map: g := tree_map (fun x =\> x + 1)
   /// Then apply g to two different trees.
-  /// If the closure for g captures the function arg by &, it could dangle.
+  /// If the closure for g captures the function arg by `&`, it could dangle.
   static inline const uint64_t map_partial_bug = []() {
     crane::fn<tree(tree)> g = [](tree _x0) -> tree {
       return tree_map([](uint64_t x) { return x + 1; }, _x0);

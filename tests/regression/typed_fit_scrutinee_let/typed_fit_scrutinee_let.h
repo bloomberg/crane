@@ -1,4 +1,21 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 24, fixed. A `match` on a case expression one of
+/// whose branches binds a `let`: the scrutinee is lowered to an immediately
+/// invoked lambda (<tt>auto \&\&_sv = [\&]() -\> t3 { \.\.\. }();</tt>), and
+/// the
+/// typed-fit check under `CRANE_CHECK_IR` put the values that lambda
+/// returns in the slot of the enclosing function's result.  The C++ was
+/// right; extraction failed.  The lambda's returns now go to its own result
+/// (<tt>Match\.iife_return</tt>).
+///
+/// - `on_t3`: a two-constructor inductive; was "a value of type t3 put in a
+/// slot of type nat".
+/// - `on_z`: `Z` without a mapping, the shape the generator found (under
+/// BDE and std alike).
+///
+/// Expected: extracts under `CRANE_CHECK_IR`; `on_t3 true 4 = 0`,
+/// `on_t3 false 4 = 1`, `on_z true 4 = 0`, `on_z false 4 = 1`.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -11,6 +28,7 @@
 struct Positive;
 struct Z;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 struct Pos {
@@ -18,6 +36,11 @@ struct Pos {
   static Positive of_succ_nat(uint64_t n);
 };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -92,6 +115,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Z is a datatype representing the integers in a binary way.
+/// An integer is either zero or a strictly positive number
+/// (coded as a positive) or a strictly negative number
+/// (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation;
+/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -134,6 +163,7 @@ public:
 };
 
 struct BinInt {
+  /// From `nat` to `Z`
   static Z of_nat(uint64_t n);
 };
 

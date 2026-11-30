@@ -10,9 +10,6 @@ uint64_t NestedMatchClosure::tree_sum(const NestedMatchClosure::tree &t) {
   }
 }
 
-/// Pattern 1: Nested match creating a closure that captures from both levels.
-/// The fixpoint go captures outer_val from outer match and
-/// inner_val from inner match. Both are structured binding refs.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 NestedMatchClosure::make_combiner(const NestedMatchClosure::tree &t) {
   if (std::holds_alternative<typename NestedMatchClosure::tree::Leaf>(t.v())) {
@@ -44,7 +41,6 @@ NestedMatchClosure::make_combiner(const NestedMatchClosure::tree &t) {
   }
 }
 
-/// Pattern 2: Triple nesting
 std::optional<crane::fn<uint64_t(uint64_t)>>
 NestedMatchClosure::make_deep_combiner(const NestedMatchClosure::tree &t) {
   if (std::holds_alternative<typename NestedMatchClosure::tree::Leaf>(t.v())) {
@@ -83,10 +79,6 @@ NestedMatchClosure::make_deep_combiner(const NestedMatchClosure::tree &t) {
   }
 }
 
-/// Pattern 3: Closure capturing variables from match AND function param.
-/// The fixpoint captures BOTH pattern variables AND the function parameter.
-/// After the function returns, BOTH the pattern variables AND the
-/// function parameter are dead.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 NestedMatchClosure::make_param_combiner(const NestedMatchClosure::tree &t,
                                         uint64_t base) {

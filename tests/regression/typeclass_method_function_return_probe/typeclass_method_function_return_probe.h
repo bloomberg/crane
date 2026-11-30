@@ -1,9 +1,11 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <utility>
 
 enum class Bool0;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 template <typename I, typename A>
 concept Factory = requires {

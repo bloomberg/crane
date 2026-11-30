@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -18,8 +19,8 @@ struct MemSafetyProbe20 {
   /// Attack vector: return_captures_by_value (translation.ml:1220-1227)
   /// only processes top-level Sreturn statements. If we wrap closures
   /// inside a data structure (preventing uncurrying) and return them
-  /// from inside an if/match, the outer List.map matches s -> s
-  /// and the lambdas remain &, creating dangling references.
+  /// from inside an if/match, the outer List.map matches `s -> s`
+  /// and the lambdas remain `&`, creating dangling references.
   struct tree {
     // TYPES
     struct Leaf {};
@@ -253,7 +254,7 @@ struct MemSafetyProbe20 {
 
   /// TEST 1: Return wrapped closure from if-branch.
   /// The if becomes top-level Sif. return_captures_by_value sees
-  /// Sif, matches s -> s, leaves lambda as &.
+  /// Sif, matches `s -> s`, leaves lambda as `&`.
   static wrapped wrap_if(tree t, bool b);
   static inline const uint64_t test_wrap_if = []() {
     wrapped w =

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "obj.h"
 #include <cstdint>
@@ -8,6 +9,50 @@
 #include <variant>
 
 enum class Concrete_symbol;
+/// Reproduces (now fixed) a compile-time failure in the extracted C++ parser
+/// core that appeared after the grammar_pairlist_nil_cons_mismatch fix landed:
+///
+/// Parser.h: no viable conversion from
+/// 'pair\<Parser_frame, deque\<any\>\>' to
+/// 'pair\<Parser_frame, deque\<Parser_frame\>\>'
+///
+/// The real code (theories/Parser) is layered across TWO functors joined by an
+/// ABSTRACT MODULE TYPE:
+///
+/// * <tt>theories/Parser/Defs\.v</tt> defines `parser_frame`/`parser_stack`
+/// inside
+/// `Module DefsFn (Export Ty : SymbolTypes)`, then re-exposes DefsFn's
+/// contents through a *module type*:
+/// Module Type DefsT (SymTy : SymbolTypes). Include DefsFn SymTy. End DefsT.
+/// Module Type T. Declare Module SymTy : SymbolTypes.
+/// Declare Module Defs : DefsT SymTy. ... End T.
+///
+/// * <tt>theories/Parser/Parser\.v</tt> defines the nil use-site inside a
+/// DIFFERENT
+/// functor over that module type:
+/// Module ParserFn (Import D : Defs.T).
+/// Definition parse ... := let sk0 := (Fr [] tt `NT x`, []) in ...
+///
+/// So at the literal outer [] (a `list parser_frame` nil), `parser_frame` is
+/// seen *abstractly*, through the module type <tt>Defs\.T</tt> -- NOT through
+/// the
+/// concrete `DefsFn` output. That abstraction boundary is the essential
+/// trigger: standalone / same-functor variants of this exact frame/stack shape
+/// do NOT reproduce it (Crane emits `std::deque<Frame>{}` correctly). Only when
+/// the nil use is behind the `Include DefsFn`-inside-a-`Module Type` boundary
+/// does Crane's erasure collapse `list frame`'s nil to the fully-erased shape
+/// `std::deque<std::any>{}`, while `frame`'s cons sites (in `push_frame` /
+/// `tail_lengths`, reached from the concrete side) build/expect the concrete
+/// `std::deque<frame>` shape -- a compile-time "no viable conversion" error.
+///
+/// Fix: the grammar_pairlist_nil_cons_mismatch `hollow_container` collapse (in
+/// `gen_expr_custom_cons`) fired whenever the list's ML element annotation was
+/// all-`Tdummy`, forcing the element to bare `std::any`.  It now additionally
+/// requires the concrete C++ element type (`temps`) to be erased too.  Here the
+/// abstract `frame` resolves to a fully-concrete `typename D::Defs::frame`
+/// despite the hollow ML annotation, so the concrete `std::deque<frame>` shape
+/// is preserved, while genuinely-erased lists (like the pairlist case) still
+/// collapse to `std::deque<std::any>`.
 using tuple = crane::obj;
 using concrete_symbol_semty = crane::obj;
 template <typename M>

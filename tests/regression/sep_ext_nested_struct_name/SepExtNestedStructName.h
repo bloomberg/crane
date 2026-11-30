@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// A file-scope inductive tree, spelled `Tree`, in a separate extraction
+/// whose other file `NestedLib` nests a struct `Tree` inside `Sub`.  That
+/// nested struct shadows nothing in this file, so this file's `Tree` is
+/// written as it is, not qualified for global scope.
 
 #include "crane_fn.h"
 #include "small_vector.h"

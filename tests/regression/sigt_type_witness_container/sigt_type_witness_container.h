@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +14,10 @@ struct Nat;
 template <typename A> struct List;
 template <typename A, typename P> struct SigT;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -69,6 +74,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -177,6 +183,8 @@ public:
   }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -215,13 +223,13 @@ template <typename A, typename P> struct SigT {
 };
 
 struct SigtTypeWitnessContainer {
-  /// projT2 of a { T : Type & list T } is a list T, but Crane erases the
-  /// whole payload to std::any, so the container operation on it fails:
+  /// `projT2` of a `{ T : Type & list T }` is a `list T`, but Crane erases the
+  /// whole payload to `std::any`, so the container operation on it fails:
   ///
   /// error: no member named 'length' in 'std::any'
   ///
-  /// The payload's *outer* constructor is known (list); only the element type
-  /// is existential, so List<std::any> would be the right erasure.
+  /// The payload's *outer* constructor is known (`list`); only the element type
+  /// is existential, so `List<std::any>` would be the right erasure.
   template <typename T1>
   static SigT<crane::obj, List<crane::obj>> pack(const List<T1> &l) {
     return SigT<crane::obj, List<crane::obj>>::existt(crane::obj(), l);

@@ -1,6 +1,5 @@
 #include "name_clash_scope_leak.h"
 
-/// Match on list, return list. Both branches produce the same type.
 List<uint64_t> NameClashScopeLeak::rotate(const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
     return List<uint64_t>::nil();
@@ -10,7 +9,6 @@ List<uint64_t> NameClashScopeLeak::rotate(const List<uint64_t> &l) {
   }
 }
 
-/// Two consecutive matches on different lists in the same function.
 uint64_t NameClashScopeLeak::heads_sum(const List<uint64_t> &l1,
                                        const List<uint64_t> &l2) {
   uint64_t h1 = [&]() {
@@ -32,7 +30,6 @@ uint64_t NameClashScopeLeak::heads_sum(const List<uint64_t> &l1,
   return h1 + h2;
 }
 
-/// Match on list, and in the Cons branch, match on the tail.
 uint64_t NameClashScopeLeak::first_two_sum(const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
     return 0;
@@ -48,7 +45,6 @@ uint64_t NameClashScopeLeak::first_two_sum(const List<uint64_t> &l) {
   }
 }
 
-/// Match where both branches contain let bindings with same name.
 uint64_t NameClashScopeLeak::branch_let_clash(const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
     return 0;
@@ -58,7 +54,6 @@ uint64_t NameClashScopeLeak::branch_let_clash(const List<uint64_t> &l) {
   }
 }
 
-/// Three consecutive matches, each with same binding variable name pattern.
 uint64_t NameClashScopeLeak::triple_head(const List<uint64_t> &l1,
                                          const List<uint64_t> &l2,
                                          const List<uint64_t> &l3) {
@@ -89,7 +84,6 @@ uint64_t NameClashScopeLeak::triple_head(const List<uint64_t> &l1,
   return a + b + c;
 }
 
-/// Matching on a pair where both components are lists.
 uint64_t NameClashScopeLeak::pair_match(
     const std::pair<List<uint64_t>, List<uint64_t>> &p) {
   const auto &[l1, l2] = p;

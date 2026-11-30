@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -10,6 +11,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -72,7 +77,7 @@ struct PeanoNat {
 
 /// A class whose method returns a record type.  The concept is emitted at
 /// namespace scope *before* the struct that defines the record, but its body
-/// names ConceptBeforeStruct::mo.
+/// names `ConceptBeforeStruct::mo`.
 struct ConceptBeforeStruct {
   struct mo {
     Nat mz;

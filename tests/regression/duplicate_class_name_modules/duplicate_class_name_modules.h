@@ -1,10 +1,11 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <cstdint>
 #include <utility>
 
-/// Two modules each declare a class called C.  A class is emitted as a
+/// Two modules each declare a class called `C`.  A class is emitted as a
 /// concept at file scope rather than inside its module's struct, so the second
 /// one is a redefinition of the first.
 

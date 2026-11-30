@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// An interpreter for a small imperative language whose variables live in
+/// an ST array.  exec runs a statement and returns the number of steps
+/// it took.
+///
+/// It needs general recursion, written with ITree's `rec` and `call`
+/// (`callE`): a `While` may run forever, so exec has no termination
+/// argument (it is neither structural nor on a measure), and it is not
+/// tail recursive -- `Seq` runs its first statement and then its second,
+/// `While` its body and then the loop again, adding up their steps -- so a
+/// `CoFixpoint` would not do either: the guard condition rejects a
+/// recursive call on the left of a bind.
 
 #include "obj.h"
 #include "small_vector.h"
@@ -26,6 +38,7 @@ enum class Refs;
 struct Expr;
 struct Stmt;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 struct ImpWhile {
@@ -35,6 +48,7 @@ struct ImpWhile {
   static uint64_t nth(uint64_t n, const List<uint64_t> &l, uint64_t default0);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -116,6 +130,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Throw exceptions of type `Err`.
 template <typename Err> struct ExceptE {
   // DATA
   Err a0;
@@ -138,6 +153,7 @@ template <typename Err> struct ExceptE {
   static ExceptE<Err> Throw_(Err a0) { return {std::move(a0)}; }
 };
 
+/// The payload of a runtime failure: its message.
 struct Err {
   // DATA
   std::string x;
@@ -149,6 +165,8 @@ struct Err {
   static Err error(std::string x) { return {std::move(x)}; }
 };
 
+/// The types a program sees: references and arrays holding values of a
+/// type.
 enum class Refs { BUILD_REFS };
 
 struct Expr {
@@ -456,18 +474,19 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The value of e, the variables read from vars.
+/// The value of @p e, the variables read from @p vars.
 uint64_t eval(std::span<const uint64_t> vars, const Expr &e);
-/// One statement: its substatements are run by call.
+/// One statement: its substatements are run by `call`.
 uint64_t exec_body(std::span<uint64_t> vars, const Stmt &s);
 uint64_t exec(const std::shared_ptr<std::vector<uint64_t>> &vars,
               const Stmt &s);
-/// Runs s on n variables, all 0: the steps it took and the final
+/// Runs @p s on @p n variables, all `0`: the steps it took and the final
 /// variables.
 std::pair<uint64_t, List<uint64_t>> run(uint64_t n, const Stmt &s);
-/// x1 := k!, counting x0 down from k.
+/// <tt>x1 := k\!</tt>, counting `x0` down from @p k.
 Stmt factorial(uint64_t k);
-/// x1 := fib k, counting x0 down from k with (x1, x2) := (x2, x1 + x2).
+/// `x1 := fib k`, counting `x0` down from @p k with `(x1, x2) := (x2, x1 +
+/// x2)`.
 Stmt fibonacci(uint64_t k);
-/// A nested loop: x2 := k * k, one increment at a time.
+/// A nested loop: `x2 := k * k`, one increment at a time.
 Stmt square(uint64_t k);

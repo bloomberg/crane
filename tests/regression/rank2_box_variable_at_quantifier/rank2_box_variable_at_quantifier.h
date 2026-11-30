@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// A variable passed where a quantifier is expected, whose type is not
+/// known to be one: the binder of a lambda given to a polymorphic function
+/// (<tt>fun (h : forall X, \.\.\.) =\> use h</tt> passed to `app1`,
+/// `fold_left`,
+/// `map`), its type solved by the function's other argument or left open.
+/// The variable is eta-expanded into a type abstraction, `fun X => h X`.
+/// Fixed: the expansion applied `h` to `X` as to an erased argument, and
+/// unifying the result with the quantifier's body solved a variable bound
+/// outside the abstraction to the abstraction's own: the instantiation of
+/// `app1` read `__type -> list ^1 -> list ^1`, a quantified variable bound
+/// by nothing (CRANE_CHECK_IR: quantifier scope).  The variable is now at
+/// the box: its type is unified with the quantifier's boxed view first.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +28,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -202,6 +216,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

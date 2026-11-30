@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -14,6 +15,11 @@
 struct Positive;
 struct N;
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -75,6 +81,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// N is a datatype representing natural numbers in a binary way,
+/// by extending the positive datatype with a zero.
+/// Numbers in N will also be denoted using a decimal notation;
+/// e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
 struct N {
   // TYPES
   struct N0 {};
@@ -116,6 +126,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `Pos` for qualification purpose.
 struct Coq_Pos {
   static Positive succ(const Positive &x);
   static Positive add(const Positive &x, const Positive &y);
@@ -224,6 +236,7 @@ struct Pos {
 
 struct BinNat {
   static N add(N n, N m);
+  /// Translation from `N` to `nat` and back.
   static uint64_t to_nat(const N &a0);
   static N of_nat(uint64_t n);
 };
@@ -232,15 +245,17 @@ struct BinNat {
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// Was a wrong value, no diagnostic.  With Loopify, Reuse and SharedVariant
-/// all on (any two were fine), Stdlib's Pos.add 9 19 was 20 in C++
-/// instead of 28 (so N.add 9 19 too, without any N mapping);
-/// Pos.add 1 1, Pos.add 3 1, Pos.succ 7 were right.  No sanitizer
+/// all on (any two were fine), Stdlib's <tt>Pos\.add 9 19</tt> was `20` in C++
+/// instead of `28` (so <tt>N\.add 9 19</tt> too, without any N mapping);
+/// <tt>Pos\.add 1 1</tt>, <tt>Pos\.add 3 1</tt>, <tt>Pos\.succ 7</tt> were
+/// right. No sanitizer
 /// report.
 ///
-/// The mutually recursive Pos.add/Pos.add_carry run as one machine,
-/// add_carry adopted as an entry taking its arguments by value.  Its
-/// handler matched them through v_mut(), which copies a shared block, and
-/// pushed a _call of add pointing into the copy's fields; the copy died
+/// The mutually recursive <tt>Pos\.add</tt>/<tt>Pos\.add_carry</tt> run as one
+/// machine,
+/// `add_carry` adopted as an entry taking its arguments by value.  Its
+/// handler matched them through `v_mut()`, which copies a shared block, and
+/// pushed a `_call` of `add` pointing into the copy's fields; the copy died
 /// with the handler and the pool gave its memory to the next block.
 struct PosAddLoopifyReuseShared {
   static inline const uint64_t a = Coq_Pos::to_nat(Coq_Pos::add(

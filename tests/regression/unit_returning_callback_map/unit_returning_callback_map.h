@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -164,9 +166,9 @@ public:
 };
 
 struct UnitReturningCallbackMap {
-  /// A unit-returning function becomes void in a higher-order position,
-  /// which does not match the std::monostate element type the surrounding
-  /// map was instantiated with.
+  /// A `unit`-returning function becomes `void` in a higher-order position,
+  /// which does not match the `std::monostate` element type the surrounding
+  /// `map` was instantiated with.
   static void noop(uint64_t _x);
   static inline const List<std::monostate> units =
       List<uint64_t>::cons(

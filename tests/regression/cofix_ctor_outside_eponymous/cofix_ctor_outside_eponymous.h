@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// A `CoFixpoint` declared outside a nested module eponymous with its
+/// coinductive spells the constructor's struct as a member of the type,
+/// `Stream::stream::Scons`.  A nested module is not promoted to its
+/// inductive; the implementation once counted it promoted, having no struct
+/// around it, and every reference spelled
+/// `CoindProjectionBorrow::Stream::Scons`,
+/// which names nothing.
 
 #include "fn.h"
 #include "lazy.h"

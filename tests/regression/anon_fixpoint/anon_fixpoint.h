@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Test anonymous/local fixpoints
 
 #include <cstdint>
 

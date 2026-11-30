@@ -102,11 +102,6 @@ uint64_t MemSafetyProbe28::tree_depth(const MemSafetyProbe28::tree &t) {
   return _result;
 }
 
-/// TEST 1: zip_trees - Two tree params, t1 structural, t2 non-structural.
-/// t2 is NOT pointer-safe because some calls pass Leaf (not CPPderef).
-/// In the Node/Node branch, t2's children are used for recursion AND
-/// tree_sum t2 uses the whole tree. If the optimization moves *(l2),
-/// tree_sum t2 might see corrupted data.
 uint64_t MemSafetyProbe28::zip_trees(const MemSafetyProbe28::tree &t1,
                                      const MemSafetyProbe28::tree &t2) {
   // Explicit stack replaces the non-tail recursion of zip_trees: _call frames
@@ -206,8 +201,6 @@ uint64_t MemSafetyProbe28::zip_trees(const MemSafetyProbe28::tree &t1,
   return _result;
 }
 
-/// TEST 2: zip_depth - Similar but uses tree_depth on t2.
-/// Tests a different tree traversal on the non-pointer-safe param.
 uint64_t MemSafetyProbe28::zip_depth(const MemSafetyProbe28::tree &t1,
                                      const MemSafetyProbe28::tree &t2) {
   // Explicit stack replaces the non-tail recursion of zip_depth: _call frames
@@ -297,8 +290,6 @@ uint64_t MemSafetyProbe28::zip_depth(const MemSafetyProbe28::tree &t1,
   return _result;
 }
 
-/// TEST 3: zip_and_build - Recurse and also construct using t2's children.
-/// t2's left child is used for recursion AND returned as part of result.
 uint64_t MemSafetyProbe28::zip_and_sum(const MemSafetyProbe28::tree &t1,
                                        const MemSafetyProbe28::tree &t2) {
   // Explicit stack replaces the non-tail recursion of zip_and_sum: _call frames
@@ -396,8 +387,6 @@ uint64_t MemSafetyProbe28::zip_and_sum(const MemSafetyProbe28::tree &t1,
   return _result;
 }
 
-/// TEST 4: double_zip - Both t1 and t2 are trees, but t2 is used
-/// in a different way for each call. Makes t2 non-pointer-safe.
 uint64_t MemSafetyProbe28::double_zip(const MemSafetyProbe28::tree &t1,
                                       const MemSafetyProbe28::tree &t2) {
   // Explicit stack replaces the non-tail recursion of double_zip: _call frames
@@ -496,8 +485,6 @@ uint64_t MemSafetyProbe28::double_zip(const MemSafetyProbe28::tree &t1,
   return _result;
 }
 
-/// TEST 5: zip with list accumulator. t2 is tree, acc is list.
-/// t2 non-pointer-safe due to Leaf in some calls.
 List<uint64_t> MemSafetyProbe28::zip_collect(const MemSafetyProbe28::tree &t1,
                                              const MemSafetyProbe28::tree &t2,
                                              List<uint64_t> acc) {
@@ -612,7 +599,6 @@ uint64_t MemSafetyProbe28::list_sum(const List<uint64_t> &l) {
   return _result;
 }
 
-/// TEST 6: Three-way recursion with non-pointer-safe second tree.
 MemSafetyProbe28::tree
 MemSafetyProbe28::merge_trees(const MemSafetyProbe28::tree &t1,
                               const MemSafetyProbe28::tree &t2) {
@@ -709,7 +695,6 @@ MemSafetyProbe28::merge_trees(const MemSafetyProbe28::tree &t1,
   return _result;
 }
 
-/// TEST 7: Deep trees to stress the optimization.
 MemSafetyProbe28::tree MemSafetyProbe28::build_balanced(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of build_balanced: _call
   // frames are pending calls, _after frames resume a caller.

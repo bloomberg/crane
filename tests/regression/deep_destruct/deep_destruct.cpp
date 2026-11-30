@@ -1,6 +1,5 @@
 #include "deep_destruct.h"
 
-/// Tail-recursive list builder — should compile to a loop.
 DeepDestruct::mylist<uint64_t>
 DeepDestruct::build_aux(uint64_t n, DeepDestruct::mylist<uint64_t> acc) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -20,7 +19,6 @@ DeepDestruct::mylist<uint64_t> DeepDestruct::build(uint64_t n) {
   return build_aux(n, mylist<uint64_t>::mynil());
 }
 
-/// Simple accessor to observe the result.
 uint64_t DeepDestruct::head_or_zero(const DeepDestruct::mylist<uint64_t> &l) {
   if (std::holds_alternative<typename DeepDestruct::mylist<uint64_t>::Mynil>(
           l.v())) {

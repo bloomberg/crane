@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// A function of a nested module whose type names one of the module's type
+/// aliases stays a function: the eponymous type's struct, where a method is
+/// written, is ahead of the alias.  The module's frame kept it one, but the
+/// registry's scan still made it a method.  For the eponymous record that
+/// meant calls written as calls of a method the record never got, and the
+/// function written nowhere (<tt>Bag{\.\.\.}\.get()</tt>); for the eponymous
+/// inductive,
+/// a method naming the alias inside the struct declared ahead of it
+/// (`size count() const` before `using size = Nat`).
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -10,6 +20,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// A polymorphic constant with an implicit type argument stored in a
+/// record field of quantified type, `mkNt (@nt6)`, read back and applied
+/// at `nat` and `list nat`.  Expected: 6.  The projection `run_nt` inside
+/// the generic lambda took its carrier `G` from the expected result,
+/// `std::optional<X>`, instead of at the erased element,
+/// `std::optional<crane::obj>`: converting the stored
+/// `crane::fn<crane::obj(crane::obj)>` to that record then cast the boxed
+/// `std::optional<crane::obj>` to `std::optional<X>` and threw
+/// std::bad_any_cast.  Found by Ephyra round 32 (FZ_RANK2).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +23,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

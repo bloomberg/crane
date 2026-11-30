@@ -1,4 +1,23 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 21). A variant of round 20's
+/// `fix_acc_empty_erased` that its fix does not cover: the local
+/// fixpoint's initial accumulator is a `match` whose branches build
+/// `(None, k)`, and the result is used (not discarded).
+///
+/// Expected: compiles; `result = 2`: over the one-string list both calls
+/// return `(None, 1)`.
+///
+/// Fixed: compile error "no matching function for call to object of type
+/// 'crane::fn\<std::pair\<std::optional\<std::string\>, uint64_t\>
+/// (List\<std::string\>, std::pair\<std::optional\<std::string\>,
+/// uint64_t\>)\>'":
+/// the match became a conditional expression whose `None`s were built as
+/// `std::optional<crane::obj>()`, so the pair did not convert.  Only an
+/// argument that was itself a constructor took the callee parameter's Core
+/// type as its slot; now every argument does, and the forms that hand
+/// their slot on (match branches, let bodies, constructor fields) carry it
+/// to the value built inside.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +34,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

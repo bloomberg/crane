@@ -1,6 +1,5 @@
 #include "effect_workflow.h"
 
-/// 1. Use 5 different effect types in one function
 std::string EffectWorkflow::full_workflow(const std::string &prefix) {
   int64_t _x = static_cast<int64_t>(
       std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -42,7 +41,6 @@ std::string EffectWorkflow::full_workflow(const std::string &prefix) {
   return tmp;
 }
 
-/// 2. Match on bool from create_directory inside a chain
 std::string EffectWorkflow::conditional_create(const std::string &path) {
   bool ok = [&]() -> bool {
     std::error_code _ec;
@@ -56,14 +54,12 @@ std::string EffectWorkflow::conditional_create(const std::string &path) {
   return "exists";
 }
 
-/// 3. get_line (block template) followed by env set using the result
 void EffectWorkflow::read_and_set() {
   std::string line;
   std::getline(std::cin, line);
   setenv(std::string("USER_INPUT").c_str(), line.c_str(), 1);
 }
 
-/// 4. Recursive function using effects
 uint64_t EffectWorkflow::repeat_log(uint64_t n, const std::string &msg) {
   if (n <= 0) {
     return 0;
@@ -78,7 +74,6 @@ uint64_t EffectWorkflow::repeat_log(uint64_t n, const std::string &msg) {
   return (r + 1);
 }
 
-/// 5. Effect returning option, matched, then another effect
 std::string EffectWorkflow::env_or_create(const std::string &name,
                                           const std::string &path) {
   std::optional<std::string> r = [&]() -> std::optional<std::string> {
@@ -99,7 +94,6 @@ std::string EffectWorkflow::env_or_create(const std::string &name,
   }
 }
 
-/// 6. Pure let after block template
 int64_t EffectWorkflow::read_length() {
   std::string line;
   std::getline(std::cin, line);
@@ -107,7 +101,6 @@ int64_t EffectWorkflow::read_length() {
   return len;
 }
 
-/// 7. Multiple block templates of different types
 std::pair<std::string, std::string> EffectWorkflow::double_read() {
   std::string a;
   std::getline(std::cin, a);
@@ -116,5 +109,4 @@ std::pair<std::string, std::string> EffectWorkflow::double_read() {
   return std::make_pair(std::move(a), std::move(b));
 }
 
-/// 8. Return int literal in monadic context
 int64_t EffectWorkflow::return_literal() { return INT64_C(42); }

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -220,7 +221,7 @@ struct MemSafetyProbe7 {
     return sum_fns(std::move(fns));
   }();
 
-  /// Sums: sum20,30=50, sum30=30, sum=0. Total = 80.
+  /// Sums: sum`20,30`=50, sum`30`=30, sum[]=0. Total = 80.
   struct tree {
     // TYPES
     struct Leaf {};

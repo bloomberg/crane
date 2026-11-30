@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <utility>
@@ -9,6 +10,7 @@ struct Datatypes {
   static Bool0 negb(Bool0 b);
 };
 
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 template <typename I, typename A>
 concept HasEndo = requires {
@@ -22,6 +24,7 @@ struct TypeclassFunctionFieldProbe {
 
   static_assert(HasEndo<boolEndo, Bool0>);
 
+  /// @tparam _tcI0 instance of class HasEndo
   template <typename _tcI0, typename T1>
     requires HasEndo<_tcI0, T1>
   static T1 use(const T1 &x) {

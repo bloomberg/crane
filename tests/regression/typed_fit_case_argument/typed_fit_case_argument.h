@@ -1,4 +1,29 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 24, fixed. A case expression (an `if` or a
+/// `match`) passed as an argument, or applied as a callee, is lowered to an
+/// immediately invoked lambda (printed as a conditional expression), and
+/// the typed-fit check under `CRANE_CHECK_IR` put each branch's value in
+/// the slot of the return type of the enclosing function -- the method's,
+/// the local fixpoint's, the constructor's caller -- rather than in the
+/// lambda's own.  The C++ was right; extraction failed.  The branches now
+/// return to the lambda's own result (<tt>Match\.iife_return</tt>), and the
+/// lambda
+/// as a whole is checked at the argument.
+///
+/// - `via_method`: `sz (if b then Leaf else Node Leaf 0 Leaf)`, a type
+/// class method; was "a value of type tree put in a slot of type nat".
+/// - `via_local_fix`: a local `fix` applied to a `match`; was "list bool put
+/// in a slot of type list (nat -\> nat)".
+/// - `via_record`: a record constructor with a `match` field; was "list nat
+/// put in a slot of type r3".
+/// - `via_eta_fix`: a local `fix` returning `nat -> nat` whose body is a
+/// `match` of closures, eta-extended so the `match` is applied to the
+/// extra argument; was "closure put in a slot of type nat".
+///
+/// Expected: extracts under `CRANE_CHECK_IR`; `via_method true = 1`,
+/// `via_method false = 2`, `via_local_fix 0 = 0`, `rb (via_record []) = []`,
+/// `rb (via_record [true]) = [1]`, `via_eta = 3`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,6 +41,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

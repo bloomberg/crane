@@ -1,4 +1,18 @@
 #pragma once
+/// @file
+/// Crane bug: a function type that is an arrow only after a definition
+/// unfolds -- an alias `cont R A := (A -> R) -> R`, or a type computed by
+/// recursion such as `nfun n` -- is spelled with the wrong arity where a
+/// lambda meets it.
+/// - `callcc`'s argument is a function taking `esc : A -> cont R B`.  The
+/// lambda passed to it declares `esc` flat, as
+/// `crane::fn<R(A, crane::fn<R(B)>)>`, while `callcc`'s parameter
+/// expects it curried, as `crane::fn<cont<R, B>(A)>`: no matching call.
+/// - A two-argument lambda passed at `nfun 2` is erased flat,
+/// <tt>crane_erase_fn([](uint64_t, uint64_t) \.\.\.)</tt>, and read back
+/// curried,
+/// as a one-argument `crane::fn` returning another: `std::bad_any_cast`
+/// at run time.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +27,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

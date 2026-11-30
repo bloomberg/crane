@@ -1,6 +1,5 @@
 #include "loopify_sequences.h"
 
-/// alternate_sum sign acc l alternating sum with sign flip.
 uint64_t LoopifySequences::alternate_sum(uint64_t sign, uint64_t acc,
                                          const List<uint64_t> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -31,7 +30,6 @@ uint64_t LoopifySequences::alternate_sum(uint64_t sign, uint64_t acc,
   }
 }
 
-/// collatz_list n generates collatz sequence.
 List<uint64_t> LoopifySequences::collatz_list_fuel(uint64_t fuel, uint64_t n) {
   // Explicit stack replaces the non-tail recursion of collatz_list_fuel: _call
   // frames are pending calls, _after frames resume a caller.
@@ -94,7 +92,6 @@ List<uint64_t> LoopifySequences::collatz_list(uint64_t n) {
   return collatz_list_fuel(UINT64_C(1000), n);
 }
 
-/// run_sum l running sum (scanl for addition).
 List<uint64_t> LoopifySequences::run_sum_aux(uint64_t acc,
                                              const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -130,7 +127,6 @@ List<uint64_t> LoopifySequences::run_sum(const List<uint64_t> &l) {
   return List<uint64_t>::cons(UINT64_C(0), run_sum_aux(UINT64_C(0), l));
 }
 
-/// rotate_left n l rotates list left by n positions.
 List<uint64_t> LoopifySequences::rotate_left_fuel(uint64_t fuel, uint64_t n,
                                                   const List<uint64_t> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -161,7 +157,6 @@ List<uint64_t> LoopifySequences::rotate_left(uint64_t n,
   return rotate_left_fuel(UINT64_C(100), n, l);
 }
 
-/// sum_acc acc l sum with accumulator.
 uint64_t LoopifySequences::sum_acc(uint64_t acc, const List<uint64_t> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -178,7 +173,6 @@ uint64_t LoopifySequences::sum_acc(uint64_t acc, const List<uint64_t> &l) {
   }
 }
 
-/// repeat_string s n repeats string n times (using list as string).
 List<uint64_t> LoopifySequences::repeat_string(const List<uint64_t> &s,
                                                uint64_t n) {
   // Explicit stack replaces the non-tail recursion of repeat_string: _call
@@ -215,7 +209,6 @@ List<uint64_t> LoopifySequences::repeat_string(const List<uint64_t> &s,
   return _result;
 }
 
-/// repeat_with_sep s sep n repeats with separator.
 List<uint64_t>
 LoopifySequences::repeat_with_sep(List<uint64_t> s, const List<uint64_t> &sep,
                                   uint64_t n) {
@@ -257,7 +250,6 @@ LoopifySequences::repeat_with_sep(List<uint64_t> s, const List<uint64_t> &sep,
   return _result;
 }
 
-/// string_chain s n recursive string chain: s-chain(s, n-1)-end.
 List<uint64_t>
 LoopifySequences::string_chain_fuel(uint64_t fuel, const List<uint64_t> &s,
                                     uint64_t n, const List<uint64_t> &sep,
@@ -309,7 +301,6 @@ LoopifySequences::string_chain(const List<uint64_t> &s, uint64_t n,
   return string_chain_fuel(UINT64_C(1000), s, n, sep, std::move(end_marker));
 }
 
-/// split_by_sign l base pos neg splits list based on base threshold.
 std::pair<List<uint64_t>, List<uint64_t>>
 LoopifySequences::split_by_sign(const List<uint64_t> &l, uint64_t base,
                                 const List<uint64_t> &pos,
@@ -335,7 +326,6 @@ LoopifySequences::split_by_sign(const List<uint64_t> &l, uint64_t base,
   }
 }
 
-/// differences l computes differences between consecutive elements.
 List<uint64_t> LoopifySequences::differences(const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -376,7 +366,6 @@ List<uint64_t> LoopifySequences::differences(const List<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// replace_at idx value l replaces element at index with value.
 List<uint64_t> LoopifySequences::replace_at(uint64_t idx, uint64_t value,
                                             const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -414,7 +403,6 @@ List<uint64_t> LoopifySequences::replace_at(uint64_t idx, uint64_t value,
   return std::move(*_root);
 }
 
-/// cycle n l repeats list n times.
 List<uint64_t> LoopifySequences::cycle(uint64_t n, const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of cycle: _call frames are
   // pending calls, _after frames resume a caller.
@@ -454,7 +442,6 @@ List<uint64_t> LoopifySequences::cycle(uint64_t n, const List<uint64_t> &l) {
   return _result;
 }
 
-/// Helper: get first element.
 uint64_t LoopifySequences::first_elem(const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
     return 0;
@@ -464,7 +451,6 @@ uint64_t LoopifySequences::first_elem(const List<uint64_t> &l) {
   }
 }
 
-/// Helper: get last element.
 uint64_t LoopifySequences::last_elem(const List<uint64_t> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -485,7 +471,6 @@ uint64_t LoopifySequences::last_elem(const List<uint64_t> &l) {
   }
 }
 
-/// Helper: remove first element.
 List<uint64_t> LoopifySequences::tail_list(const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
     return List<uint64_t>::nil();
@@ -495,7 +480,6 @@ List<uint64_t> LoopifySequences::tail_list(const List<uint64_t> &l) {
   }
 }
 
-/// Helper: remove last element.
 List<uint64_t> LoopifySequences::init_list(const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -533,7 +517,6 @@ List<uint64_t> LoopifySequences::init_list(const List<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// is_palindrome s checks if list is a palindrome.
 bool LoopifySequences::is_palindrome_fuel(uint64_t fuel,
                                           const List<uint64_t> &s) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -565,7 +548,6 @@ bool LoopifySequences::is_palindrome(const List<uint64_t> &s) {
   return is_palindrome_fuel(UINT64_C(1000), s);
 }
 
-/// string_subsequences s generates all subsequences treating list as string.
 List<List<uint64_t>>
 LoopifySequences::string_subsequences(const List<uint64_t> &s) {
   // Explicit stack replaces the non-tail recursion of string_subsequences:
@@ -651,7 +633,6 @@ LoopifySequences::string_subsequences(const List<uint64_t> &s) {
   return _result;
 }
 
-/// run_length_groups l groups consecutive runs into sublist lengths.
 List<uint64_t>
 LoopifySequences::run_length_groups_aux(uint64_t prev, uint64_t count,
                                         const List<uint64_t> &l) {
@@ -714,7 +695,6 @@ List<uint64_t> LoopifySequences::run_length_groups(const List<uint64_t> &l) {
   }
 }
 
-/// is_prefix_of l1 l2 checks if l1 is a prefix of l2.
 bool LoopifySequences::is_prefix_of(const List<uint64_t> &l1,
                                     const List<uint64_t> &l2) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -743,7 +723,6 @@ bool LoopifySequences::is_prefix_of(const List<uint64_t> &l1,
   }
 }
 
-/// lis l longest increasing subsequence (greedy, not optimal).
 List<uint64_t> LoopifySequences::lis(const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -787,7 +766,6 @@ List<uint64_t> LoopifySequences::lis(const List<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// Helper: check if element is in list.
 bool LoopifySequences::elem(uint64_t x, const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of elem: _call frames are
   // pending calls, _after frames resume a caller.
@@ -826,7 +804,6 @@ bool LoopifySequences::elem(uint64_t x, const List<uint64_t> &l) {
   return _result;
 }
 
-/// Helper: filter list.
 List<uint64_t> LoopifySequences::filter_ne(uint64_t x,
                                            const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -860,7 +837,6 @@ List<uint64_t> LoopifySequences::filter_ne(uint64_t x,
   return std::move(*_root);
 }
 
-/// nub l removes duplicates from list.
 List<uint64_t> LoopifySequences::nub_fuel(uint64_t fuel,
                                           const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -902,7 +878,6 @@ List<uint64_t> LoopifySequences::nub(const List<uint64_t> &l) {
   return nub_fuel(l.length(), l);
 }
 
-/// group l groups consecutive equal elements.
 List<List<uint64_t>> LoopifySequences::group_fuel(uint64_t fuel,
                                                   const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of group_fuel: _call frames
@@ -988,7 +963,6 @@ List<List<uint64_t>> LoopifySequences::group(const List<uint64_t> &l) {
   return group_fuel(l.length(), l);
 }
 
-/// Helper: get head with default.
 uint64_t LoopifySequences::head_or(uint64_t default0, const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
     return default0;
@@ -998,7 +972,6 @@ uint64_t LoopifySequences::head_or(uint64_t default0, const List<uint64_t> &l) {
   }
 }
 
-/// remove_if_sum_even l removes elements where sum with next is even.
 List<uint64_t> LoopifySequences::remove_if_sum_even(const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -1032,7 +1005,6 @@ List<uint64_t> LoopifySequences::remove_if_sum_even(const List<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// run_length_encode l encodes consecutive runs: 1,1,2,2,2 -> (1,2),(2,3).
 List<std::pair<uint64_t, uint64_t>>
 LoopifySequences::run_length_encode_fuel(uint64_t fuel,
                                          const List<uint64_t> &l) {
@@ -1113,7 +1085,6 @@ LoopifySequences::run_length_encode(const List<uint64_t> &l) {
   return run_length_encode_fuel(l.length(), l);
 }
 
-/// between lo hi l filters elements in range lo, hi.
 List<uint64_t> LoopifySequences::between(uint64_t lo, uint64_t hi,
                                          const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 #include <iostream>
@@ -24,9 +25,14 @@ struct CountDown {
   static void run_fixpoint();
   /// Helper: compare two strings
   static bool string_eq(std::string_view s1, std::string_view s2);
+  /// Coinductive: single effect then Tau-recurse, stop on "stop"
   static void co_count_down();
+  /// Coinductive: two effects then Tau-recurse
   static void co_two_prints();
+  /// Coinductive: read from user, echo back, then recurse
   static void co_echo_loop();
+  /// Coinductive: effect in termination branch too
   static void co_announce(uint64_t round);
+  /// Coinductive: multiple arguments, accumulator pattern
   static void co_repeat(const std::string &msg);
 };

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include <atomic>
@@ -8,38 +9,42 @@
 
 struct Nat;
 enum class Comparison;
-template <typename X>
-struct Compare; /// Regression test for the `Crane Guard Compare` Label-keying bug (see
+template <typename X> struct Compare;
 
+/// Regression test for the \`Crane Guard Compare\` Label-keying bug (see
 /// docs/scan/117-guard-compare-directives-are-keyed-by-final-label-and-can-affect-unrelated-functions.md).
 ///
-/// `guard_compare_table` in src/table.ml used to be keyed by `Label.t`
-/// (`KerName.label`, i.e. just the trailing identifier, dropping the module
-/// path), so two constants named compare in unrelated modules would
+/// \`guard_compare_table\` in src/table.ml used to be keyed by \`Label.t\`
+/// (\`KerName.label\`, i.e. just the trailing identifier, dropping the module
+/// path), so two constants named `compare` in unrelated modules would
 /// collide in the table: registering a guard for one would silently guard
-/// the other too, even though it was never named in any Crane Guard
-/// Compare directive. It is now keyed by full GlobRef.t (via Refmap',
-/// matching the customs table's convention), so only the exact constant
+/// the other too, even though it was never named in any `Crane Guard Compare`
+/// directive. It is now keyed by full <tt>GlobRef\.t</tt> (via `Refmap'`,
+/// matching the `customs` table's convention), so only the exact constant
 /// named in a directive is affected.
 ///
-/// OK.compare is an ordinary Fixpoint-recursive comparator returning the
-/// plain extraction-primitive comparison type -- the shape Crane Guard
-/// Compare's codegen supports. Ordered.compare mimics a
-/// UsualOrderedType-module-style comparator (used throughout FSet/FMap-
-/// backed structures, e.g. `SllSubparserAsUOT`/`CacheKeyAsUOT` in
-/// parse-a-lot's `SLLPrediction.v`), returning the dependent
-/// OrderedType.Compare lt eq x y sig -- a different C++ type. Only
-/// OK.compare is guarded below; Ordered.compare must extract and compile
+/// OK::compare is an ordinary `Fixpoint`-recursive comparator returning the
+/// plain extraction-primitive `comparison` type -- the shape `Crane Guard
+/// Compare`'s codegen supports. Ordered::compare mimics a
+/// `UsualOrderedType`-module-style comparator (used throughout FSet/FMap-
+/// backed structures, e.g. \`SllSubparserAsUOT\`/\`CacheKeyAsUOT\` in
+/// parse-a-lot's \`SLLPrediction.v\`), returning the dependent
+/// <tt>OrderedType\.Compare lt eq x y</tt> sig -- a different C++ type. Only
+/// OK::compare is guarded below; Ordered::compare must extract and compile
 /// unaffected.
 struct OK {
   /// An ordinary structural comparator returning the plain extraction
-  /// primitive comparison -- the only shape `Crane Guard Compare`'s
+  /// primitive `comparison` -- the only shape \`Crane Guard Compare\`'s
   /// codegen actually supports. Guarding this one is fine: physical
   /// identity of the two arguments trivially implies structural equality
   /// for pure/immutable values.
   static Comparison compare(const Nat &x, const Nat &y);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -136,10 +141,10 @@ public:
 };
 
 struct Ordered {
-  /// Unrelated type and module -- never mentioned in the Crane Guard
-  /// Compare directive below. Its compare happens to share the trailing
-  /// label "compare" with OK.compare, which is all the Label-keyed table
-  /// looks at. Mimics the real UsualOrderedType-module shape used by
+  /// Unrelated type and module -- never mentioned in the `Crane Guard Compare`
+  /// directive below. Its Ordered::compare happens to share the trailing
+  /// label "compare" with OK::compare, which is all the Label-keyed table
+  /// looks at. Mimics the real `UsualOrderedType`-module shape used by
   /// parse-a-lot's SLL prediction cache/set comparators.
   enum class T { A, B };
 
@@ -160,10 +165,5 @@ struct Ordered {
     return t_rect<T1>(std::move(f), std::move(f0), t0);
   }
 
-  /// An ordinary structural comparator returning the plain extraction
-  /// primitive comparison -- the only shape `Crane Guard Compare`'s
-  /// codegen actually supports. Guarding this one is fine: physical
-  /// identity of the two arguments trivially implies structural equality
-  /// for pure/immutable values.
   static Compare<T> compare(T x, T y);
 };

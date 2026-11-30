@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Test for: Erase statement-only unit to void instead of std::monostate.
+///
+/// These definitions exercise patterns where Rocq `unit` appears inside
+/// ITree programs as a discarded intermediate value.  Crane currently wraps
+/// some of them in `std::monostate`-returning IIFEs instead of lowering to
+/// plain `void` control flow.
 
 #include <iostream>
 #include <string>
@@ -7,18 +14,18 @@
 #include <variant>
 
 struct UnitMonostateErase {
-  /// --- Example 1: sequenced if returning unit ---
+  /// --- Example 1: sequenced `if` returning unit ---
   ///
-  /// The if result has type itree ioE unit, but its value is discarded
-  /// by ;;.  Crane should lower this to plain if control flow.
+  /// The `if` result has type `itree ioE unit`, but its value is discarded
+  /// by `;;`.  Crane should lower this to plain `if` control flow.
   static void seq_if(bool b);
-  /// --- Example 2: sequenced if where both branches are effects ---
+  /// --- Example 2: sequenced `if` where both branches are effects ---
   ///
-  /// Both branches produce itree ioE unit.  Should be a plain if.
+  /// Both branches produce `itree ioE unit`.  Should be a plain `if`.
   static void seq_if_both(bool b);
   /// --- Example 3: tail-position match returning unit ---
   ///
-  /// A match on a custom type, all branches unit-typed, in tail
+  /// A match on a custom type, all branches `unit`-typed, in tail
   /// position of a void function.
   enum class Color { RED, GREEN, BLUE };
 

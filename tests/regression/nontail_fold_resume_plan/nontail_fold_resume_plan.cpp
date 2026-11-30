@@ -1,13 +1,5 @@
 #include "nontail_fold_resume_plan.h"
 
-/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: generated program, shrunk by ephyra and delta-reduced
-/// (unrelated-looking declarations kept are needed for the trigger).
-///
-/// g4 returns Z -> list pt through a non-tail local fixpoint whose step folds
-/// over the recursive result: CRANE_CHECK_IR=1 reports "resume plan: the
-/// recursion plan and the finished body disagree on whether a statement resumes
-/// after a recursive call".
 List<NontailFoldResumePlan::pt> NontailFoldResumePlan::g4(uint64_t n80,
                                                           int64_t x0_) {
   if (n80 <= 0) {

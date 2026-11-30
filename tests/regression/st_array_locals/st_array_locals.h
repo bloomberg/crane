@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Where an ST array lives.  One used only through its views where it is
+/// created is a local `std::vector` (`LocalStorage`), passed to a callee
+/// taking a span as it is; one that escapes -- returned, aliased, captured
+/// by a closure that may outlive the statement, stored in another array --
+/// stays a `std::shared_ptr<std::vector>`, every owner seeing the same
+/// elements.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -21,6 +28,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -141,14 +149,17 @@ public:
 };
 
 struct ST {
+  /// Left fold of a monadic step over a list, threading an accumulator: the
+  /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
+  /// equivalent `foldM` does not extract well.
   template <typename T2, typename T3, typename F2>
   static T3 for_each_with(const List<T2> &xs, const T3 &v, F2 &&f);
 };
 
 struct STArrayLocals {
-  /// Writes i * i into n cells from i.
+  /// Writes `i * i` into @p n cells from @p i.
   static void squares_from(std::span<uint64_t> arr, uint64_t i, uint64_t n);
-  /// Sums n cells from i.
+  /// Sums @p n cells from @p i.
   static uint64_t sum_from(std::span<const uint64_t> arr, uint64_t i,
                            uint64_t n);
   /// A local: created, written and read through views only.
@@ -159,14 +170,15 @@ struct STArrayLocals {
   /// Returns the array it creates: it escapes, so it is shared.
   static std::shared_ptr<std::vector<uint64_t>> make_filled(uint64_t n,
                                                             uint64_t v);
-  /// Writes through the array make_filled returned, and swaps two of
+  /// Writes through the array STArrayLocals::make_filled returned, and swaps
+  /// two of
   /// its cells: an operation indexing the vector the handle owns.
   static List<uint64_t> escaped(uint64_t n);
   /// Writes through an alias, then reads the original: one array.
   static uint64_t aliased(uint64_t n);
-  /// Marks the cells xs names through a closure, then sums.
+  /// Marks the cells @p xs names through a closure, then sums.
   static uint64_t captured(uint64_t n, const List<uint64_t> &xs);
-  /// A store holding nats at code 0 and arrays of nats elsewhere.
+  /// A store holding `nat`s at code `0` and arrays of `nat`s elsewhere.
   using NestV = crane::obj;
   /// An array of two arrays: the inner ones are stored, so shared; the
   /// outer one is a local.  A write through the inner array read back

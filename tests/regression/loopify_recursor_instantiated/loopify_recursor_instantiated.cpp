@@ -1,15 +1,5 @@
 #include "loopify_recursor_instantiated.h"
 
-/// A recursor of a type-indexed family, loopified and instantiated.
-///
-/// expr_rect reads its recursive calls through a coercion, at the motive
-/// of the index each constructor fixes.  Normalize left them in place,
-/// ordinary C++ calls inside the machine, and a call left there names no
-/// instantiation: the recursor's C++ spells its motive T1 only in its
-/// result type, nothing deduces it (wip/recursor_self_call_no_motive), and
-/// size did not compile.  Each is now bound at the motive, which the
-/// recursor's C++ spells, and the machine resumes after it: a succE chain
-/// a hundred thousand deep runs in one machine.
 uint64_t
 LoopifyRecursorInstantiated::size(const LoopifyRecursorInstantiated::expr &e) {
   // Explicit stack replaces the non-tail recursion of size: _call frames are

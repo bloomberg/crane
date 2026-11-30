@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -18,6 +19,8 @@ struct Positive;
 struct N;
 struct Z;
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `Pos` for qualification purpose.
 struct Coq_Pos {
   static Positive succ(const Positive &x);
   static Positive add(const Positive &x, const Positive &y);
@@ -25,6 +28,10 @@ struct Coq_Pos {
   static Positive mul(const Positive &x, Positive y);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -81,6 +88,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -164,6 +172,11 @@ public:
 
 enum class Comparison { EQ, LT, GT };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -238,6 +251,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// N is a datatype representing natural numbers in a binary way,
+/// by extending the positive datatype with a zero.
+/// Numbers in N will also be denoted using a decimal notation;
+/// e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
 struct N {
   // TYPES
   struct N0 {};
@@ -271,6 +288,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Z is a datatype representing the integers in a binary way.
+/// An integer is either zero or a strictly positive number
+/// (coded as a positive) or a strictly negative number
+/// (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation;
+/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -373,11 +396,17 @@ struct Pos {
 struct BinNat {
   static N succ_double(const N &x);
   static N double_(const N &n);
+  /// Subtraction
   static N sub(const N &n, const N &m);
+  /// Order
   static Comparison compare(const N &n, const N &m);
+  /// Boolean equality and comparison
   static bool leb(const N &x, const N &y);
+  /// Euclidean division
   static std::pair<N, N> pos_div_eucl(const Positive &a, const N &b);
+  /// Multiplication
   static N mul(const N &n, const N &m);
+  /// Euclidean division
   static std::pair<N, N> div_eucl(const N &a, const N &b);
   static N div(const N &a, const N &b);
 };
@@ -390,31 +419,33 @@ struct BinInt {
   static Z add(const Z &x, const Z &y);
   static Z mul(const Z &x, const Z &y);
   static bool eqb(const Z &x, const Z &y);
+  /// From `nat` to `Z`
   static Z of_nat(const Nat &n);
+  /// From `N` to `Z`
   static Z of_N(const N &n);
 };
 
-/// walk recurses into the element type ta of an array type, and adds
-/// size_of ta into the offset on the way.  ta is a field of the borrowed
-/// parameter t (const ty &); ty's recursive field is a shared_ptr, so
-/// the element node is shared with whoever built t -- here the global
-/// arr.
+/// `walk` recurses into the element type `ta` of an array type, and adds
+/// `size_of ta` into the offset on the way.  `ta` is a field of the borrowed
+/// parameter `t` (`const ty &`); `ty`'s recursive field is a `shared_ptr`, so
+/// the element node is shared with whoever built `t` -- here the global
+/// `arr`.
 ///
-/// The call is emitted as _tcI0::size_of(std::move( *t0)): the last read of
-/// ta is moved into the by-value class method.  That hollows out the element
-/// node of arr itself, so the second walk over arr reads a moved-from
-/// positive (an XO whose child is null) and segfaults.
+/// The call is emitted as `_tcI0::size_of(std::move( *t0))`: the last read of
+/// `ta` is moved into the by-value class method.  That hollows out the element
+/// node of `arr` itself, so the second `walk` over `arr` reads a moved-from
+/// `positive` (an `XO` whose child is null) and segfaults.
 ///
-/// It takes a class with three methods.  With Size cut to one or two
-/// methods the same call is emitted as size_of( *t0), no move.  It also
-/// takes the let k := ...: without it, no move.
+/// It takes a class with three methods.  With `Size` cut to one or two
+/// methods the same call is emitted as `size_of( *t0)`, no move.  It also
+/// takes the <tt>let k := \.\.\.</tt>: without it, no move.
 ///
-/// Found in Vellvm's Gep.handle_gep_h (its Sizeof class has three
+/// Found in Vellvm's <tt>Gep\.handle_gep_h</tt> (its `Sizeof` class has three
 /// methods): a loop executing one getelementptr twice segfaulted on the
-/// second, in N.div under Sizeof_dtyp.
+/// second, in <tt>N\.div</tt> under `Sizeof_dtyp`.
 ///
-/// Size lives in its own module only because in one module Crane emits the
-/// Size concept after the struct whose template uses it (a separate,
+/// `Size` lives in its own module only because in one module Crane emits the
+/// `Size` concept after the struct whose template uses it (a separate,
 /// smaller problem).
 struct BfmTypes {
   struct ty {
@@ -528,6 +559,7 @@ concept Size = requires {
 };
 
 struct BorrowedFieldMovedIntoMethod {
+  /// @tparam _tcI0 instance of class Size
   template <Size _tcI0>
   static std::optional<Z> walk(const BfmTypes::ty &t, const Z &off,
                                const List<Nat> &vs) {

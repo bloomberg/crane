@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// Loops under Crane Reuse that read what they walk through borrowed
+/// views, and that failed to compile.
+///
+/// `carry` walks its list with the Perceus reuse cursor, which borrows the
+/// cell it stands on: a match on a field of that cell -- the tree `u` --
+/// took it apart destructively, through `v_mut()`, which a `const` view
+/// does not offer.  `combine`'s machine enters a local fixpoint that reads
+/// the tail `l` of the cell its enclosing turn took apart, kept in the
+/// frame by reference: the push passing `l` on named the pointer the
+/// enclosing turn had bound, which the fixpoint's own turn does not
+/// have.
 
 #include <cstdint>
 #include <memory>
@@ -15,6 +27,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

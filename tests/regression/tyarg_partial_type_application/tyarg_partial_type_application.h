@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// A call that writes only some of its callee's type arguments, and a
+/// polymorphic global used as a value with none written.  The supplied
+/// arguments keep their variables; the rest are open, to be found from the
+/// values or left to deduction -- never a neighbour's argument.
+/// - `bindo {A B}` applied to one type argument, then its values.
+/// - `liftO`, a monadic map through a class over a type constructor, named
+/// with its carrier only.
+/// - <tt>List\.map</tt> handed the bare polymorphic `twice`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +24,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -158,11 +168,13 @@ struct TyargPartialTypeApplication {
       std::make_optional<uint64_t>(UINT64_C(3)),
       [](uint64_t n) { return std::make_optional<bool>(n == 3); });
 
+  /// @tparam _tcI0 instance of class Mon
   template <Mon _tcI0, typename T2>
   static typename _tcI0::template M<T2> ret(const T2 &x) {
     return _tcI0::template ret<T2>(x);
   }
 
+  /// @tparam _tcI0 instance of class Mon
   template <Mon _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template M<T3> bnd(typename _tcI0::template M<T2> x,
                                             F1 &&x0) {
@@ -191,6 +203,7 @@ struct TyargPartialTypeApplication {
 
   static_assert(Mon<Mon_option>);
 
+  /// @tparam _tcI0 instance of class Mon
   template <Mon _tcI0, typename T2, typename T3>
   static typename _tcI0::template M<T3>
   liftO(const std::type_identity_t<crane::fn<T3(T2)>> &f,

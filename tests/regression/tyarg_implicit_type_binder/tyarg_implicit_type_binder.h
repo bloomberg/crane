@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// `Crane Extraction Implicit` erases an argument a call still passes: it
+/// decides the binder's role, not which scheme variable comes from which
+/// binder.  A declared-implicit binder ahead of a type binder must not take
+/// that binder's variable, and one declared on a type binder leaves the
+/// variable where type extraction put it.
+/// - `sel {A} (tag : bool) {B}` with `tag` implicit: `A` and `B` keep their
+/// variables, and `B` is still the result's.
+/// - `nil_of {A} (tag : nat) {B}` mentions `B` only in its result, so the
+/// call must name it, at `B`'s own variable.
+/// - `both {A} (tag : nat) {B}` has `A` declared implicit too.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +23,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

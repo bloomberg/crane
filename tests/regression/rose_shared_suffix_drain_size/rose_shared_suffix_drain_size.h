@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -93,10 +95,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Same underlying defect as rose_shared_suffix_drain, reached with a
+/// Same underlying defect as `rose_shared_suffix_drain`, reached with a
 /// different consumer and three successive sharers of the same spine: the
-/// generated ~rose() drains the list rose child cell by cell, checking
-/// ownership only on the head shared_ptr, so the shared tail cells are
+/// generated `~rose()` drains the `list rose` child cell by cell, checking
+/// ownership only on the head `shared_ptr`, so the shared tail cells are
 /// left moved-from for the next reader.
 struct RoseSharedSuffixDrainSize {
   struct rose {

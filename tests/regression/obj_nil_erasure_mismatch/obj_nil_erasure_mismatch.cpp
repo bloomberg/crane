@@ -1,8 +1,5 @@
 #include "obj_nil_erasure_mismatch.h"
 
-/// Directly-callable copies of the two TOPSYM-shaped actions, so the C++
-/// test driver can invoke the "cons" and "nil" cases individually and
-/// observe the mismatched erased shapes.
 std::deque<Prod<Nat, Nat>> top_cons_action() {
   return [](auto _a0, auto _a1) {
     _a1.push_front(_a0);

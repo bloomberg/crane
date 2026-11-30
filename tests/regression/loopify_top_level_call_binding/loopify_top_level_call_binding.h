@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -96,9 +98,9 @@ public:
 /// A recursive call bound at the top of a function's body, the rest of
 /// the body after it.
 ///
-/// csum's body matches nothing: it adds key c to a local fixpoint
-/// applied to kids c, which Normalize binds first.  The machine adopts
-/// the fixpoint, which calls back into csum, and reroutes the bound call
+/// `csum`'s body matches nothing: it adds `key c` to a local fixpoint
+/// applied to `kids c`, which Normalize binds first.  The machine adopts
+/// the fixpoint, which calls back into `csum`, and reroutes the bound call
 /// to it.  The machine rewrote its body one top-level statement at a time,
 /// so the binding never resumed into the addition after it, and the
 /// rerouted call was left naming the entry, which is no function.
@@ -186,7 +188,7 @@ struct LoopifyTopLevelCallBinding {
   static uint64_t key(const cell &c);
   static List<cell> kids(const cell &c);
   static uint64_t csum(const cell &c);
-  /// A chain n cells deep, each holding k.
+  /// A chain @p n cells deep, each holding @p k.
   static cell chain(uint64_t n, uint64_t k);
   static inline const cell wide = cell::mkcell(
       UINT64_C(1),

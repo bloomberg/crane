@@ -96,8 +96,6 @@ MemSafetyProbe24::tree_to_list(const MemSafetyProbe24::tree &t) {
   return _result;
 }
 
-/// TEST 7: Build a tree from a list, using accumulated state.
-/// Tests interaction between list recursion and tree construction.
 MemSafetyProbe24::tree
 MemSafetyProbe24::list_to_tree(const MemSafetyProbe24::mylist<uint64_t> &l,
                                MemSafetyProbe24::tree acc) {
@@ -119,8 +117,6 @@ MemSafetyProbe24::list_to_tree(const MemSafetyProbe24::mylist<uint64_t> &l,
   }
 }
 
-/// TEST 8: Zip two trees, producing a list of pairs.
-/// Both trees are destructured simultaneously.
 MemSafetyProbe24::mylist<std::pair<uint64_t, uint64_t>>
 MemSafetyProbe24::zip_trees(const MemSafetyProbe24::tree &t1,
                             const MemSafetyProbe24::tree &t2) {

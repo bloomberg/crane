@@ -1,9 +1,15 @@
 #pragma once
+/// @file
+/// A mapped operation taking a dictionary of a class the unit demotes to a
+/// struct.  `tag_of` computes a `Tag` from data, so `Tag` is a struct here
+/// and a generic caller holds its dictionary as a value.  The operation's
+/// text names no dictionary, so a call passes none: passed, it would be
+/// what `%arg(x)` binds, and every later argument would shift by one.
 
 #include <cstdint>
 
 struct DemotedDictionaryOperation {
-  /// A class of the shape of ST.Code: a number for a type.
+  /// A class of the shape of <tt>ST\.Code</tt>: a number for a type.
   template <typename A> struct Tag {
     uint64_t tag;
 
@@ -11,6 +17,8 @@ struct DemotedDictionaryOperation {
     template <typename CraneU> operator Tag<CraneU>() const { return {tag}; }
   };
 
+  /// A tag computed from data: DemotedDictionaryOperation::Tag is data in this
+  /// unit.
   static Tag<uint64_t> tag_of(uint64_t n);
 
   /// Generic over the dictionary, which it holds as a value.

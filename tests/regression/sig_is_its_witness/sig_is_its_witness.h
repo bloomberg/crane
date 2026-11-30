@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// A `sig` is its witness (<tt>Mapping\.Shared</tt>'s `sig_mapping`), in each
+/// position its value can take.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -125,7 +129,7 @@ struct SigIsItsWitness {
   [[gnu::used]] static inline const crane::fn<uint64_t(uint64_t)> fixes_zero =
       [](uint64_t x) { return x * 2; };
   static uint64_t apply_fixes_zero(uint64_t n);
-  /// unit as the witness.
+  /// `unit` as the witness.
   static constexpr std::monostate unit_sig = std::monostate{};
   static uint64_t unit_sig_used(uint64_t n);
 
@@ -193,7 +197,7 @@ struct SigIsItsWitness {
   static inline const rt rt_example =
       rt::node(rt::node(rt::leaf(), UINT64_C(3)), UINT64_C(4));
   static inline const uint64_t rt_example_sum = rt_sum(rt_example);
-  /// sig2.
+  /// `sig2`.
   static uint64_t between(uint64_t n);
   static uint64_t between_val(uint64_t n);
 };

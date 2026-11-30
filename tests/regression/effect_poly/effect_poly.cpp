@@ -16,7 +16,6 @@ std::string EffectPoly::test_lift_string() {
 
 bool EffectPoly::test_lift_bool() { return lift_pure<bool>(true); }
 
-/// 3. Monadic when / guard
 void EffectPoly::when_(bool b, std::monostate action) {
   if (b) {
     {
@@ -32,7 +31,6 @@ void EffectPoly::test_when() {
   }());
 }
 
-/// 4. Monadic unless
 void EffectPoly::unless(bool b, std::monostate action) {
   if (b) {
     return;
@@ -49,7 +47,6 @@ void EffectPoly::test_unless() {
   }());
 }
 
-/// 5. Monadic sequence of list of actions
 void EffectPoly::sequence_void(const List<std::monostate> &actions) {
   if (std::holds_alternative<typename List<std::monostate>::Nil>(actions.v())) {
     return;
@@ -90,7 +87,6 @@ uint64_t EffectPoly::test_fold() {
               List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))));
 }
 
-/// 7. Returning a pair from a monadic computation
 std::pair<std::string, std::string> EffectPoly::read_two_lines() {
   std::string a;
   std::getline(std::cin, a);
@@ -99,7 +95,6 @@ std::pair<std::string, std::string> EffectPoly::read_two_lines() {
   return std::make_pair(std::move(a), std::move(b));
 }
 
-/// 8. Chaining monadic functions with different return types
 int64_t EffectPoly::chain_types() {
   std::cout << std::string("enter a number:") << '\n';
   std::string line;

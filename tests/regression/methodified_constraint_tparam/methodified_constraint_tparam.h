@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -17,10 +18,10 @@
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// A polymorphic definition with a class constraint and a ptree A
-/// parameter is turned into a method of ptree<A>, but its constraint is
+/// A polymorphic definition with a class constraint and a `ptree A`
+/// parameter is turned into a method of `ptree<A>`, but its constraint is
 /// still written over the free function's template parameter:
-/// requires Sz<_tcI0, T1> inside the class, "use of undeclared identifier
+/// `requires Sz<_tcI0, T1>` inside the class, "use of undeclared identifier
 /// 'T1'".  Fragile: the unrelated declarations (tree, tree_obs, stream) kept
 /// from the generated prelude are needed to trigger it.
 
@@ -338,6 +339,7 @@ struct MethodifiedConstraintTparam {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
+    /// @tparam _tcI0 instance of class Sz
     template <typename _tcI0>
       requires Sz<_tcI0, A>
     std::optional<A> f2(const A &a9, const A &) const {

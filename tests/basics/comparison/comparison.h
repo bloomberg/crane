@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Test comparison type and operations
 
 #include <cstdint>
 #include <utility>

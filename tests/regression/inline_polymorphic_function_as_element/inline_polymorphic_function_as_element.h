@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// Crane bug: `Crane Extraction Inline` of a polymorphic higher-order
+/// function, used partially applied as a list element (`twice S`), does
+/// not compile.  The inlined body's `let f := S` is lifted to
+/// `template <typename T1> T1 fs_crane_f(uint64_t)`, whose result type no
+/// call can deduce, and called at `crane::obj`: "no matching function for
+/// call to 'fs_crane_f'".  The same code written out by hand compiles, and
+/// inlining `twice` where it is called works.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +21,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

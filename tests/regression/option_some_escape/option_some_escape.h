@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -106,7 +107,7 @@ struct OptionSomeEscape {
 
   static uint64_t sum_values(const tree &t, uint64_t x);
   /// BUG: Partial application stored in Some (std::make_optional).
-  /// The & lambda captures parameter t by reference.
+  /// The `&` lambda captures parameter t by reference.
   /// return_captures_by_value doesn't handle lambdas inside
   /// std::make_optional. When the function returns, t is destroyed.
   static std::optional<crane::fn<uint64_t(uint64_t)>> option_escape(tree t);

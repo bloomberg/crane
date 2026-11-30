@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// A class used as an ordinary *value* argument type.
+///
+/// Shw's method takes a Params as its first explicit argument -- the shape
+/// Vellvm gets from `Context {Pa : Params}` inside a section.  A class is a
+/// concept in C++, so the instance meeting it is a type, not a value: the
+/// argument becomes one of the method's own template parameters, and every
+/// caller -- the concept's own probe included -- passes it as a template
+/// argument.
+///
+/// Seen in Vellvm on the methods of the `Show` and `RelDec` instances under
+/// `Context {Pa : Params}`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -23,6 +35,10 @@ concept Shw = requires {
   } -> std::convertible_to<Nat>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -119,6 +135,7 @@ struct Shw_memory_bit {
 static_assert(Shw<Shw_memory_bit, memory_bit>);
 
 struct ClassAsValueArg {
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0> static Nat use(const memory_bit &b) {
     return Shw_memory_bit::template shw<_tcI0>(b);
   }

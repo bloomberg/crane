@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// Crane bug: a unit that runs <tt>Monads\.Par</tt> tasks is not recognised as
+/// concurrent, so `Set Crane SingleThreaded`'s one global block heap stays
+/// in force while `std::async` threads allocate and free from it at once.
+/// <tt>Table\.unit_is_concurrent</tt> asks whether the unit's mappings include
+/// `<thread>`; <tt>Monads\.Par</tt> includes `<future>` and spawns its threads
+/// through `std::async`.  Four tasks building and walking trees corrupt
+/// the heap: UndefinedBehaviorSanitizer reports a misaligned load in
+/// <tt>pool\.h</tt>, and AddressSanitizer reports the corruption.
+/// <tt>Monads\.Thread</tt>
+/// is recognised (see `regression/nonatomic_rc_thread_race`).
 
 #include "crane_fn.h"
 #include "crane_variant.h"

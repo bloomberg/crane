@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// A polymorphic definition that only throws and takes no value
+/// arguments.  It is emitted as a zero-parameter function template, so a
+/// use must call it: `out_of_fuel<uint64_t>()`.  It printed the template
+/// without the call, `return out_of_fuel<uint64_t>;`, which does not
+/// compile.
 
 #include <cstdint>
 #include <numeric>
@@ -6,6 +12,7 @@
 #include <string>
 #include <string_view>
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 struct PolyThrowingCall {

@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// Tests effects that return list and other compound types.
+/// Exercises the interaction between effect erasure and complex
+/// type construction.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -18,6 +22,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

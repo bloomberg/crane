@@ -1,14 +1,5 @@
 #include "fix_chain_build.h"
 
-/// Recursive construction of a closure chain. Each level creates a
-/// local fixpoint that captures the current n AND the previous
-/// level's closure prev, then stores the fixpoint in a pair with
-/// its base value (preventing uncurrying).
-///
-/// BUG: Each step fixpoint uses & capture, binding n (the
-/// current stack frame's parameter), prev (a local variable),
-/// and step itself. When build_chain returns, the stack frame
-/// is destroyed, and the returned closure holds dangling references.
 std::pair<uint64_t, crane::fn<uint64_t(uint64_t)>>
 FixChainBuild::build_chain(uint64_t n) {
   if (n <= 0) {

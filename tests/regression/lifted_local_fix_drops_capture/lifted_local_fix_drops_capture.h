@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +12,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -96,8 +98,8 @@ public:
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// A local fixpoint inside a polymorphic definition is lifted to a static
-/// template helper (f_crane_go), but the helper still reads the enclosing
-/// parameter n, which it neither captures nor takes: "use of undeclared
+/// template helper (`f_crane_go`), but the helper still reads the enclosing
+/// parameter `n`, which it neither captures nor takes: "use of undeclared
 /// identifier 'n'".
 struct LiftedLocalFixDropsCapture {
   template <typename T1> static uint64_t f(const T1 &x, uint64_t n) {

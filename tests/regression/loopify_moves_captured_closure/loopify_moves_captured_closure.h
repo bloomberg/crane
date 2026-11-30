@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: a loopified local fixpoint moves a closure bound outside it into
+/// every continuation frame.  `weigh` does not change between iterations,
+/// but the loop treats it as one of the fixpoint's varying parameters and
+/// saves it with `std::move`: `CraneCont_Node{a1, crane_raw(a2),
+/// std::move(weigh)}`. The second frame moves from the `crane::fn` the
+/// first left empty, and calling it throws `std::bad_function_call` -- a
+/// use after move.  The same over a list, in a non-tail and in a tail
+/// position.  A free variable of list type is not moved.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +22,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

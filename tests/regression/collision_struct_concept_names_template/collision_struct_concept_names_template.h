@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// The child module `List` collides with the `List` struct the standard
+/// library's `list` is written as, so everything this file declares is
+/// written inside the struct `CollisionStructConceptNamesTemplate`, and
+/// Shaped's concept at the top of the file.  The concept names shape
+/// and the template box, which move out of the struct ahead of the
+/// concept, and color, which shape holds by value, moves with them.
+/// Each leaves a member alias behind, box's a template over its
+/// parameter.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +23,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -269,6 +282,7 @@ concept Shaped = requires {
   { I::boxed(std::declval<A>()) } -> std::convertible_to<Box<A>>;
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

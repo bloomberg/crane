@@ -1,13 +1,5 @@
 #include "fix_higher_order.h"
 
-/// Creates a fixpoint and passes it through wrap_fn.
-/// The fixpoint escapes through the function call, not through
-/// direct constructor application.
-///
-/// BUG HYPOTHESIS: When the fixpoint is passed as an argument to
-/// wrap_fn, the translation may use & capture. wrap_fn stores
-/// it in Some and returns. After make_wrapped returns, the
-/// captured base is destroyed.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 FixHigherOrder::make_wrapped(uint64_t base) {
   auto go_impl = [=](auto &_self_go, uint64_t x) -> uint64_t {

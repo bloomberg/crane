@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// A method of an eponymous record merged into its module's struct lifts a
+/// helper out of its body.  The helper used to travel through a queue the
+/// next element emptied, so it was called and never declared; it now comes
+/// back from the methods' generation and is a member beside them.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

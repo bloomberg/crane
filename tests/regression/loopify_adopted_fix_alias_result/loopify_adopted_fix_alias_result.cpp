@@ -1,14 +1,5 @@
 #include "loopify_adopted_fix_alias_result.h"
 
-/// A machine adopting a local fixpoint that calls back into its function,
-/// the function's result written through a type abbreviation -- the shape
-/// of FMapList.map2 and combine.
-///
-/// The function returns t C; extraction gives the fixpoint the unfolded
-/// list (nat * C), and the C++ spells the two t<T3> and
-/// List<std::pair<uint64_t, T3>>.  The frame transform once told
-/// them apart by that spelling, dropped the adoption the plan had made,
-/// and left map2 the recursion it is.
 std::optional<uint64_t>
 LoopifyAdoptedFixAliasResult::add_opt(std::optional<uint64_t> a,
                                       std::optional<uint64_t> b) {
@@ -38,8 +29,6 @@ uint64_t LoopifyAdoptedFixAliasResult::sum(
       UINT64_C(0));
 }
 
-/// The keys i * step, ..., (i + n - 1) * step, each bound to its
-/// multiple.
 LoopifyAdoptedFixAliasResult::t<uint64_t>
 LoopifyAdoptedFixAliasResult::keys(uint64_t n, uint64_t i, uint64_t step) {
   // Builds the result front to back: _write points at the empty tail the next

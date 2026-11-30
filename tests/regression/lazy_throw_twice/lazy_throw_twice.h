@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// A suspension whose computation throws is forced twice.  Its thunk runs
+/// once and may move out of what it captured before it throws, so a second
+/// force must not run it again: the exception is kept and rethrown.  `boom`
+/// is an axiom, which throws when called.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +19,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

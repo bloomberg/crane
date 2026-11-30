@@ -1,8 +1,5 @@
 #include "recursive_under_pair.h"
 
-/// A constructor field holding the inductive under a pair
-/// (N : (nat * c) -> c) is stored as shared_ptr<pair<uint64_t, c>>.  The
-/// pattern match must dereference the pointer before projecting .second.
 RecursiveUnderPair::c RecursiveUnderPair::build(uint64_t n) {
   if (n <= 0) {
     return c::stop();

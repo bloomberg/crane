@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: a local fixpoint whose binders begin with a `let` that refers to
+/// the fixpoint itself, <tt>fix F (h := H F) (l : list nat) := \.\.\.</tt>, is
+/// emitted as a fixpoint of no parameters returning a lambda, and names
+/// itself instead of its self parameter: "use of undeclared identifier
+/// 'f'".  The pair it is packed into then does not convert either.  A
+/// top-level fixpoint with the same binder, and a `let` binder that does
+/// not mention the fixpoint, both work.  Equations generates this shape
+/// for the correctness lemma of mutual `where` clauses.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -12,6 +21,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

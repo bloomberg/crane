@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,8 +15,13 @@
 enum class Bool0;
 struct Nat;
 template <typename A> struct List;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -136,6 +142,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -216,6 +223,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -245,8 +253,6 @@ public:
 };
 
 template <typename A> struct Tree {
-  /// A polymorphic binary tree. A tree is either a leaf or a
-  /// node with a left subtree, a value, and a right subtree.
   // TYPES
   struct Leaf {};
 
@@ -360,7 +366,7 @@ public:
     return this->template tree_rect<T1>(std::move(f), f0);
   }
 
-  /// Returns true if t is a leaf, false otherwise.
+  /// Returns `true` if `t` is a `leaf`, `false` otherwise.
   Bool0 is_leaf() const {
     if (std::holds_alternative<typename Tree<A>::Leaf>(this->v())) {
       return Bool0::TRUE_;
@@ -369,7 +375,7 @@ public:
     }
   }
 
-  /// Number of nodes in tree t. A leaf counts as 1.
+  /// Number of nodes in tree `t`. A `leaf` counts as 1.
   Nat size() const {
     if (std::holds_alternative<typename Tree<A>::Leaf>(this->v())) {
       return Nat::s(Nat::o());
@@ -379,7 +385,7 @@ public:
     }
   }
 
-  /// Height of tree t. A leaf has height 1.
+  /// Height of tree `t`. A `leaf` has height 1.
   Nat height() const {
     if (std::holds_alternative<typename Tree<A>::Leaf>(this->v())) {
       return Nat::s(Nat::o());
@@ -389,7 +395,7 @@ public:
     }
   }
 
-  /// Collect all values in t into a list via in-order traversal.
+  /// Collect all values in `t` into a list via in-order traversal.
   List<A> flatten() const {
     if (std::holds_alternative<typename Tree<A>::Leaf>(this->v())) {
       return List<A>::nil();
@@ -399,7 +405,7 @@ public:
     }
   }
 
-  /// Mirror image of t: swap the left and right subtree at every node.
+  /// Mirror image of `t`: swap the left and right subtree at every node.
   Tree<A> mirror() const {
     if (std::holds_alternative<typename Tree<A>::Leaf>(this->v())) {
       return Tree<A>::leaf();
@@ -409,8 +415,10 @@ public:
     }
   }
 
-  /// Merge two trees t1 and t2 element-wise using combine.
+  /// Merge two trees `t1` and @p t2 element-wise using @p combine.
   /// Subtrees beyond the shape of the other tree are truncated.
+  ///
+  /// @tparam F0 callable for parameter @p combine
   template <typename F0>
     requires std::is_invocable_r_v<A, F0 &, const A &, const A &>
   Tree<A> merge(F0 &&combine, const Tree<A> &t2) const {

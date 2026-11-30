@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "small_vector.h"
 #include <atomic>
@@ -12,10 +13,12 @@
 
 struct Nat {
   static bool even(uint64_t n);
-}; /// A memoised longest-prefix scan shaped like ParseALot's max_pref_fn_M,
+};
 
+/// A memoised longest-prefix scan shaped like ParseALot's `max_pref_fn_M`,
 /// over a list mapped to a cons list whose match template binds the tail as
-/// a variable of its own (auto %b1a1 = %scrut.tail()) and the head by
+/// a variable of its own (<tt>auto \%b1a1 = \%scrut\.tail()</tt>) and the head
+/// by
 /// reference.  The tail is a copy, not a part of the scrutinee: the call
 /// entering the machine takes it by move.  The frame saved across the call
 /// copies the head, a part of the list, before moving the list in after it,

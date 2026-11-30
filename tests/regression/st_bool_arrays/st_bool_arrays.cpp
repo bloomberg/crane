@@ -1,7 +1,5 @@
 #include "st_bool_arrays.h"
 
-/// Counts the true cells among n from i: reads through
-/// std::span<const bool>.
 uint64_t STBoolArrays::count_true(std::span<const bool> arr, uint64_t i,
                                   uint64_t n) {
   // Explicit stack replaces the non-tail recursion of count_true: _call frames
@@ -44,8 +42,6 @@ uint64_t STBoolArrays::count_true(std::span<const bool> arr, uint64_t i,
   return _result;
 }
 
-/// Sets n cells from i: a tail-recursive write loop through
-/// std::span<bool>.
 void STBoolArrays::set_from(std::span<bool> arr, uint64_t i, uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -60,9 +56,6 @@ void STBoolArrays::set_from(std::span<bool> arr, uint64_t i, uint64_t n) {
   }
 }
 
-/// Marks cell n of a, then cell n - 1 of b, then of a ...
-/// down to 0: a loop swapping its two arrays at every turn, so a loop
-/// variable holding a view would be rebound.
 void STBoolArrays::ping_pong(std::span<bool> a, std::span<bool> b, uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -83,7 +76,6 @@ void STBoolArrays::ping_pong(std::span<bool> a, std::span<bool> b, uint64_t n) {
   }
 }
 
-/// ping_pong over arrays of nats, viewed by std::span.
 void STBoolArrays::ping_pong_nat(std::span<uint64_t> a, std::span<uint64_t> b,
                                  uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -105,7 +97,6 @@ void STBoolArrays::ping_pong_nat(std::span<uint64_t> a, std::span<uint64_t> b,
   }
 }
 
-/// Marks each cell xs names, through a closure.
 void STBoolArrays::mark_all(std::shared_ptr<std::valarray<bool>> arr,
                             const List<uint64_t> &xs) {
   {
@@ -118,13 +109,10 @@ void STBoolArrays::mark_all(std::shared_ptr<std::valarray<bool>> arr,
   }
 }
 
-/// Writes through an alias of its array.
 void STBoolArrays::through_alias(std::span<bool> arr) {
   arr[UINT64_C(1)] = true;
 }
 
-/// Flips cell i and returns the array, which escapes: it stays
-/// shared.
 std::shared_ptr<std::valarray<bool>>
 STBoolArrays::flip_keep(const std::shared_ptr<std::valarray<bool>> &arr,
                         uint64_t i) {
@@ -133,7 +121,6 @@ STBoolArrays::flip_keep(const std::shared_ptr<std::valarray<bool>> &arr,
   return arr;
 }
 
-/// Drives every shape over two arrays of n cells.
 std::pair<std::pair<List<bool>, List<bool>>, uint64_t>
 STBoolArrays::bools(uint64_t n) {
   std::valarray<bool> a(false, static_cast<std::size_t>(n));
@@ -153,7 +140,6 @@ STBoolArrays::bools(uint64_t n) {
   return std::make_pair(std::make_pair(std::move(la), std::move(lb)), k);
 }
 
-/// first at nat, and ping_pong_nat.
 std::pair<std::pair<uint64_t, List<uint64_t>>, List<uint64_t>>
 STBoolArrays::nats(uint64_t n) {
   std::vector<uint64_t> a(4uz, UINT64_C(0));

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <cerrno>
 #include <fcntl.h>

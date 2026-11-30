@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// WIP test: Crane emits unqualified type name for an inductive defined
+/// inside a Module, when that type is referenced from outside the Module
+/// and separate extraction is used.
+///
+/// In parse-a-lot, \`Module Export Labels\` defines \`Inductive Label'\` and
+/// \`Definition Label := Label'\`. A functor application produces a type
+/// alias \`Rule := Label * regex\`. Definitions outside the module (e.g.
+/// \`ru_float : Rule\`) reference \`Label\` which resolves to
+/// \`Labels.Label'\`.
+/// Under separate extraction, Crane generates \`Label_\` in the type
+/// annotation instead of \`Labels::Label_\`, causing a C++ compilation error.
 
 #include <concepts>
 #include <utility>

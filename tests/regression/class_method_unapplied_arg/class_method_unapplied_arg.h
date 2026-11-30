@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: a two-argument class method passed unapplied to
+/// <tt>List\.map</tt>, so
+/// that each element is applied to it once, does not compile.  The method
+/// reaches `map` as the instance's static two-parameter member `opN::op`,
+/// where `map` needs a one-argument function returning another: "no
+/// matching member function for call to 'map'".  An ordinary two-argument
+/// definition in the same position is curried at the call
+/// (`regression/map_over_partial_app`); a dictionary's method is not.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,8 +24,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,14 +1,5 @@
 #include "immediate_match_owned_scrutinee.h"
 
-/// A match in argument position becomes an immediately invoked lambda,
-/// std::make_optional<Nat>([...]() { ... n.v_mut() ... }()).  The
-/// scrutinee n is an owned local, so the match destructures it through
-/// v_mut().  return_captures_by_value made that lambda a Closure
-/// because it sits in a returned expression, and a closure's captures are
-/// const since a0357147d, so v_mut() on the captured Nat did not
-/// compile.  A lambda invoked where it is written is never stored: it stays
-/// Immediate and captures by reference.  Found in Vellvm's
-/// FMapFacts.cardinal_inv_2b.
 Nat ImmediateMatchOwnedScrutinee::count(const List<Nat> &l) {
   if (std::holds_alternative<typename List<Nat>::Nil>(l.v())) {
     return Nat::o();

@@ -1,23 +1,5 @@
 #include "loopify_reuse_bool_qualified.h"
 
-/// Codegen bug: the generated C++ does not compile.
-///
-/// With Loopify + Reuse + NonAtomicRc all on, the TMC loop emits a
-/// reuse-uniqueness latch
-///
-/// LoopifyReuseBoolQualified::bool _uniq = true;   <-- qualified bool
-///
-/// inside the extracted module's namespace, so clang rejects it with
-/// "expected unqualified-id" and every later use of _uniq is an
-/// undeclared identifier.
-///
-/// Root cause: src/loopify.ml:3406 declares the latch with
-/// Tid (Id.of_string "bool", []). Tid is the *user-defined* type
-/// constructor, so the printer prefixes it with the current module
-/// namespace; a builtin needs a raw type instead.
-///
-/// Any TMC-shaped fixpoint triggers it. All three options are required:
-/// dropping Set Crane Reuse. removes the latch and the file compiles.
 LoopifyReuseBoolQualified::lst
 LoopifyReuseBoolQualified::build(uint64_t n,
                                  LoopifyReuseBoolQualified::lst acc) {

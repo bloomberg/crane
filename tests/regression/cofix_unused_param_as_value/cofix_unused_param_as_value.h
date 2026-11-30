@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,6 +17,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -186,8 +188,8 @@ public:
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// A cofixpoint whose parameter is unused (CoFixpoint c1 (n : nat) :=
-/// sconst 0), passed unapplied to map, prints as the call c1(): "too
+/// A cofixpoint whose parameter is unused (`CoFixpoint c1 (n : nat) := sconst
+/// 0`), passed unapplied to `map`, prints as the call `c1()`: "too
 /// few arguments to function call, single argument '_x' was not
 /// specified".  Naming a cofixpoint calls it only where it takes no
 /// parameters.
@@ -241,6 +243,7 @@ struct CofixUnusedParamAsValue {
           List<uint64_t>::cons(UINT64_C(2),
                                List<uint64_t>::nil()))
           .template map<stream>(c1).length();
+  /// The same inside a `fold_left` step, at an empty list.
   static stream c4(uint64_t _x);
   static inline const uint64_t t2 =
       List<uint64_t>::cons(

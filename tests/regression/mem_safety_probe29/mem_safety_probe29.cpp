@@ -1,13 +1,11 @@
 #include "mem_safety_probe29.h"
 
-/// TEST 2: Dup pattern — use inner tree twice in outer construction.
 MemSafetyProbe29::outer
 MemSafetyProbe29::dup_inner(const MemSafetyProbe29::inner &i) {
   return outer::onode(outer::onode(outer::oleaf(), i, outer::oleaf()), i,
                       outer::onode(outer::oleaf(), i, outer::oleaf()));
 }
 
-/// TEST 5: Deep 3-child tree to stress clone/destructor.
 MemSafetyProbe29::tree3 MemSafetyProbe29::build_tree3(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of build_tree3: _call frames
   // are pending calls, _after frames resume a caller.

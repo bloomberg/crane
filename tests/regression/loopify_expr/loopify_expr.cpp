@@ -1,7 +1,5 @@
 #include "loopify_expr.h"
 
-/// sum_shapes l sums values from shapes using unified pattern.
-/// Tests or-pattern style matching in Coq.
 uint64_t LoopifyExpr::sum_shapes(const List<LoopifyExpr::shape> &l) {
   // Explicit stack replaces the non-tail recursion of sum_shapes: _call frames
   // are pending calls, _after frames resume a caller.
@@ -59,7 +57,6 @@ uint64_t LoopifyExpr::sum_shapes(const List<LoopifyExpr::shape> &l) {
   return _result;
 }
 
-/// count_by_shape l counts shapes: (circles, squares, triangles).
 std::pair<std::pair<uint64_t, uint64_t>, uint64_t>
 LoopifyExpr::count_by_shape(const List<LoopifyExpr::shape> &l) {
   // Explicit stack replaces the non-tail recursion of count_by_shape: _call

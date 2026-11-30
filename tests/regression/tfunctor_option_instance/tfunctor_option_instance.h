@@ -1,4 +1,33 @@
 #pragma once
+/// @file
+/// Crane bug: the composed instance `TFunctor (fun T => option (F T))`
+/// builds its `Some` at `std::any`.
+///
+/// Observed (bac0be39f):
+/// template \<typename T1, typename F1\>
+/// std::optional\<T1\> TFunctor_option(std::type_identity_t\<TFunctor\<T1\>\>
+/// h, F1 \&\&f,
+/// const std::optional\<T1\> \&ot) {
+/// if (ot.has_value()) { const auto \&t0 = *ot;
+/// return std::make_optional\<std::any\>(
+/// std::any(tfmap\<T1, std::any, std::any\>(h, f, std::any_cast\<T1\>(t0))));
+/// ...
+/// `Some (tfmap f t)` should be <tt>std::make_optional\<T1\>(tfmap\<T1,
+/// \.\.\.\>(h, f, t0))</tt>.
+/// Diagnostics:
+/// error: no viable conversion from returned value of type
+/// 'optional\<decay_t\<std::any\>\>' to function return type
+/// 'optional\<box\<std::any\>\>'
+/// error: no matching function for call to 'tfmap'   (at the use)
+/// The list version of the same composed instance
+/// (`TFunctor_list'`, tfunctor_composed_instance) passes.
+///
+/// Reduced from Vellvm, <tt>Syntax/Traversal\.v:508</tt> `TFunctor_option`: two
+/// of
+/// Vellvm's twelve remaining errors on bac0be39f
+/// (<tt>Traversal::TFunctor_option\<Exp\<std::any\>, \.\.\.\></tt> and the
+/// `tfmap` call
+/// that instantiates it).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +42,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -106,6 +139,7 @@ concept TFunctor = requires {
 };
 
 struct TfunctorOptionInstance {
+  /// @tparam _tcI0 instance of class TFunctor
   template <TFunctor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template T<T3>
   tfmap(F0 &&f, typename _tcI0::template T<T2> x) {

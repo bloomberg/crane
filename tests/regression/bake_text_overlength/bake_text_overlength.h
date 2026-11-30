@@ -1,4 +1,19 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 23 (there: a baked <tt>PrimString\.make</tt> of
+/// `max_length + 7` bytes). Here 70 strings of 1000 bytes, one of which
+/// falls across a 65535-byte cut.
+/// Expected: compiles, `total = 70000`.
+/// Fixed: the readable bake image (one node per row) wrote every baked
+/// string's bytes into one text array initialised by adjacent string
+/// literals, so once they totalled more than 65536 bytes the concatenated
+/// literal was over clang's limit ("string literal of length 70000
+/// exceeds maximum length 65536 that C++ compilers are required to
+/// support", `-Woverlength-strings`, an error under `-Werror`). The text
+/// is now a table of character arrays of at most 65535 bytes each
+/// (`crane::bake::image::text`, `std::string_view` chunks), a string split
+/// across two where it falls on a cut, and the reader reads a string
+/// across chunks.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -21,9 +36,12 @@ struct Positive;
 struct Z;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -153,6 +171,11 @@ public:
   }
 };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -227,6 +250,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Z is a datatype representing the integers in a binary way.
+/// An integer is either zero or a strictly positive number
+/// (coded as a positive) or a strictly negative number
+/// (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation;
+/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -292,7 +321,9 @@ struct Pos {
 };
 
 struct BinInt {
+  /// From `Z` to `nat` by rounding negative numbers to 0
   static uint64_t to_nat(const Z &z);
+  /// From `nat` to `Z`
   static Z of_nat(uint64_t n);
 };
 
@@ -303,6 +334,7 @@ struct IntDef {
 
 struct Uint63Axioms {
   static constexpr uint64_t size = 63;
+  /// Translation to Z
   static bool is_zero(int64_t i);
   static bool is_even(int64_t i);
   static Z to_Z_rec(uint64_t n, int64_t i);

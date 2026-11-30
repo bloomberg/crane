@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -148,7 +150,7 @@ public:
 /// argument keeps it copied.
 struct LoopifyContinueMovesLocal {
   static List<uint64_t> count_down(uint64_t n, List<uint64_t> acc);
-  /// next is read by the count as well, which is updated first.
+  /// `next` is read by the count as well, which is updated first.
   static std::pair<List<uint64_t>, uint64_t>
   count_both(uint64_t n, const List<uint64_t> &acc, uint64_t k);
   /// The local is passed to one parameter, its tail, computed by a call

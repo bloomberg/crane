@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -10,6 +11,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -137,7 +142,7 @@ struct PeanoNat {
 
 Nat f_even(const Nat &x0_, Nat x1_);
 Nat f_odd(const Nat &x0_, const Nat &x1_);
-/// Point-free: the body is an if whose branches are functions, and no
+/// Point-free: the body is an `if` whose branches are functions, and no
 /// argument is written.
 Nat pick(const Nat &n, Nat x0_);
 Nat go(const Nat &x0_, Nat x1_);

@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// The library half of a two-unit extraction: `Lib` is extracted on its own
+/// into <tt>cross_unit_duplicate_symbol_lib\.{h,cpp}</tt>.
 
 #include "crane_fn.h"
 #include <atomic>

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -11,6 +12,8 @@
 
 template <typename A, typename P> struct SigT;
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -43,8 +46,8 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 };
 
-/// A sigT over a boolean-indexed type family whose branches are nat and
-/// nat -> nat: the payload is erased to std::any, so the function branch
+/// A `sigT` over a boolean-indexed type family whose branches are `nat` and
+/// `nat -> nat`: the payload is erased to `std::any`, so the function branch
 /// must be called through the canonical erased-callable adapter and its
 /// result unboxed.
 struct SigtBranchTypeMismatch {

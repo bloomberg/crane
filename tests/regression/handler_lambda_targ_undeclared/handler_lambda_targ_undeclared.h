@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// An eta-expanded handler, inside a definition parameterised by a
+/// typeclass, passed to a combinator that applies it as a rank-2
+/// natural transformation.  Reduced from Vellvm's
+/// Semantics/InterpretationStack.v:60-90 (fused_local and siblings).
+///
+/// `h : LocalE ~> stateT lenv (itree E)` keeps its quantifier: `h` is a
+/// deduced callable, `h T e` the call `h(std::type_identity<T2>{}, e)` (the
+/// index of LocalE is erased, so the variable is passed as a tag), and
+/// the handler passed for it is a generic lambda forwarding its type
+/// parameter, `[]<typename T>(std::type_identity<T>, LocalE x0_) { return
+/// handle_local_debug<_tcI0, LocalE, T>(x0_); }`, so `h(e)`'s result is at
+/// `T2` with no conversion.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -19,6 +32,10 @@ concept Params = requires {
   { I::width() } -> std::convertible_to<Nat>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -113,6 +130,7 @@ using Big = std::pair<Nat, Nat>;
 template <typename CraneTcArg>
 using crane_carrier_tc_609e8855cd7ad294 = std::shared_ptr<ITree<CraneTcArg>>;
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1, typename T2>
 Monads::template stateT<lenv, crane_carrier_tc_609e8855cd7ad294, T2>
 handle_local_debug(LocalE) {
@@ -143,6 +161,7 @@ on_ls(std::type_identity_t<
   };
 }
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1>
 Monads::template stateT<Big, crane_carrier_tc_609e8855cd7ad294, T1>
 fused_local(LocalE e) {
@@ -154,6 +173,7 @@ fused_local(LocalE e) {
       e));
 }
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0>
 std::shared_ptr<ITree<std::pair<Big, Nat>>> use(const Nat &n) {
   // Built on the first call and immortal: every thread reads it without
@@ -164,6 +184,7 @@ std::shared_ptr<ITree<std::pair<Big, Nat>>> use(const Nat &n) {
 }
 
 struct HandlerLambdaTargUndeclared {
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static std::shared_ptr<ITree<std::pair<Big, Nat>>> go(const Nat &x1_) {
     return use<_tcI0>(x1_);

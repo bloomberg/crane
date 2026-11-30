@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// A variable whose type reconstruction has not settled yet, applied and
+/// then passed where a quantifier is expected: `h 0` is eta-expanded into
+/// the type abstraction `fun X => h 0 X`, and unifying `h`'s type there
+/// must not solve it, made outside the abstraction, to a type reading the
+/// abstraction's `X`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +20,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

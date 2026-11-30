@@ -8,7 +8,6 @@ uint64_t CallableCrossingMatrix::add3(uint64_t a, uint64_t b, uint64_t c) {
   return a + b + c;
 }
 
-/// Sources.
 uint64_t CallableCrossingMatrix::curried2(uint64_t x0_, uint64_t x1_) {
   return x0_ + x1_;
 }

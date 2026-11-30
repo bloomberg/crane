@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,12 +15,13 @@ template <typename A> struct List;
 
 struct ListRevStackOverflow {
   /// A tail-recursive builder, loopified below, so that constructing the
-  /// list itself is stack-safe: only the generated List method under test
+  /// list itself is stack-safe: only the generated `List` method under test
   /// can overflow.
   static List<uint64_t> bld(uint64_t n, List<uint64_t> acc);
   static uint64_t run(uint64_t k);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -119,6 +121,7 @@ public:
     }
   }
 
+  /// An alternative tail-recursive definition for reverse
   List<A> rev_append(List<A> l_) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.

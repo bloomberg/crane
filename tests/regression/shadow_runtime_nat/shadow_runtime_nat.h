@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// A user inductive named `Nat` shadows Crane's runtime `Nat`, so every
+/// reference to the built-in one resolves to the user's type:
+///
+/// {v
+/// return type of out-of-line definition ... differs from that in the
+/// declaration
+/// no member named 'o' in 'ShadowRuntimeNat::Nat'; did you mean '::Nat::o'?
+/// v}
 
 #include "crane_fn.h"
 #include <atomic>
@@ -8,6 +17,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

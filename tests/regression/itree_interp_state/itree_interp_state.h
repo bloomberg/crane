@@ -1,4 +1,35 @@
 #pragma once
+/// @file
+/// Crane bug (runtime): ITree's `interp_state` is extracted as a stub that
+/// throws.
+///
+/// ITree/Events/State.v:
+/// Definition interp_state {E M S} {FM : Functor M} {MM : Monad M}
+/// {IM : MonadIter M} (h : E ~\> stateT S M) :
+/// itree E ~\> stateT S M := interp h.
+/// Observed (post-a5d6c442b HEAD):
+/// template \<Monad _tcI0, Functor _tcI1, typename T1, typename T3, typename
+/// T4, typename F1\>
+/// Monads::template stateT\<T3, _tcI0::template m, T4\>
+/// State::interp_state(std::type_identity_t\<MonadIter\<_tcI0::template m\>\>,
+/// F1 \&\&, Itree\<T1, T4\>) {
+/// return [](const T3 \&) -\> typename _tcI0::template m\<std::pair\<T3, T4\>\>
+/// {
+/// throw std::logic_error("untranslatable curried proof term");
+/// };
+/// }
+/// It compiles, and throws when run:
+/// libc++abi: terminating due to uncaught exception of type
+/// std::logic_error: untranslatable curried proof term
+/// `interp h` here is `interp` at the monad `stateT S M`, whose
+/// Monad/MonadIter dictionaries are built from `M`'s (ExtLib-style
+/// `Monad_stateT`); the body is a partial application returning a
+/// function of the state.
+///
+/// Reduced from Vellvm: the compiled interpreter (the first time the
+/// vanilla artifact compiled with zero errors) gets past startup and dies
+/// here, in <tt>InterpretationStack\.interp_mcfg</tt> = `interp_state
+/// interp_vellvm_h (interp_intrinsics t) s`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -44,9 +75,14 @@ concept Monad = requires {
 };
 
 struct Function {
+  /// The identity function.
   static crane::obj Id_IFun(crane::obj e);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -156,6 +192,7 @@ public:
   }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -221,19 +258,23 @@ public:
 };
 
 struct Functor0 {
+  /// @tparam _tcI0 instance of class Functor
   template <Functor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template F<T3> fmap(F0 &&x,
                                              typename _tcI0::template F<T2> x0);
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);
 };
 
+/// The identity morphism for the object `a : obj` is written `id_ a`.
 template <typename obj, typename c> using Id_ = crane::fn<c(obj)>;
 template <typename obj, typename c> using ReSum = c;
 
@@ -242,11 +283,16 @@ struct CategoryOps {
   static T2 id_(const std::type_identity_t<Id_<T1, T2>> &id_0, const T1 &x0_);
   template <typename T1, typename T2>
   static T2 resum(const T1 &_x, const T1 &_x0, T2 reSum);
+  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that,
+  /// if you have a list `E +' E +' F` (associated to the right:
+  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
+  /// `E -< E +' E +' F`.
   template <typename T1, typename T2>
   static ReSum<T1, T2> ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
                                 const T1 &x1_);
 };
 
+/// The name of the category.
 template <typename e, typename f> using IFun = crane::fn<f(e)>;
 
 struct Monads {
@@ -304,6 +350,9 @@ struct Monads {
   };
 };
 
+/// iter: A primitive for general recursion.
+/// Iterate a function updating an accumulator `I`, until it produces
+/// an output `R`.
 template <typename I>
 concept MonadIter = requires {
   typename I::template M<crane::obj>;
@@ -314,6 +363,7 @@ concept MonadIter = requires {
   } -> std::convertible_to<typename I::template M<crane::obj>>;
 };
 
+/// @tparam _tcI0 instance of class MonadIter
 template <MonadIter _tcI0, typename T2, typename T3, typename F0>
 typename _tcI0::template M<T2> iter(F0 &&x, const T3 &x0) {
   return _tcI0::template iter<T2, T3>(x, x0);
@@ -376,6 +426,8 @@ struct Subevent {
            crane::rebind_t<T1, T3> x);
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -474,6 +526,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -523,18 +579,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
@@ -596,6 +662,7 @@ struct ITree {
         });
   }
 
+  /// Functorial map (`fmap` in Haskell)
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3> map(const std::type_identity_t<crane::fn<T3(T2)>> &f,
                            const Itree<T1, T2> &t) {
@@ -604,6 +671,7 @@ struct ITree {
     });
   }
 
+  /// Atomic itrees triggering a single event.
   template <typename T1, typename T2>
   static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
     return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
@@ -653,6 +721,12 @@ template <typename T1> struct MonadIter_itree {
 };
 
 struct Interp {
+  /// An event handler `E ~> M` defines a monad morphism
+  /// `itree E ~> M` for any monad `M` with a loop operator.
+  ///
+  /// @tparam _tcI0 instance of class MonadIter
+  /// @tparam _tcI1 instance of class Monad
+  /// @tparam _tcI2 instance of class Functor
   template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
             typename T3, typename F0>
   static typename _tcI0::template M<T3> interp(F0 &&h0,
@@ -660,6 +734,9 @@ struct Interp {
 };
 
 struct State {
+  /// @tparam _tcI0 instance of class MonadIter
+  /// @tparam _tcI1 instance of class Monad
+  /// @tparam _tcI2 instance of class Functor
   template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
             typename T3, typename T4, typename F0>
   static Monads::template stateT<T3, _tcI0::template M, T4>

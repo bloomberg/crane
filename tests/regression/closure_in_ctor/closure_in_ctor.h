@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include <cstdint>
@@ -59,13 +60,14 @@ struct ClosureInCtor {
     return box_rect<T1>(f, std::move(f0), b);
   }
 
-  /// A local fixpoint captures the function parameter n and is stored
-  /// in Box — a user-defined inductive (not option, not pair).
+  /// A local fixpoint captures the function parameter @p n and is stored
+  /// in `Box` — a user-defined inductive (not option, not pair).
   ///
-  /// BUG: Local fixpoints generate std::function with & capture
-  /// (needed for self-reference). This & also captures n by reference.
-  /// The fixpoint escapes through Box, so return_captures_by_value
-  /// does NOT apply. After make_box_fix returns, n is destroyed,
+  /// BUG: Local fixpoints generate `std::function` with `&` capture
+  /// (needed for self-reference). This `&` also captures @p n by reference.
+  /// The fixpoint escapes through `Box`, so `return_captures_by_value`
+  /// does NOT apply. After ClosureInCtor::make_box_fix returns, @p n is
+  /// destroyed,
   /// and the captured reference dangles.
   ///
   /// Difference from fix_escape_capture: escapes through a CUSTOM
@@ -73,7 +75,7 @@ struct ClosureInCtor {
   static box make_box_fix(uint64_t n);
   /// test1: make_box_fix(5) returns Box(add) where add(x) = x + 5.
   /// Expected: add(3) = 5 + 3 = 8.
-  /// Bug: & captures dangling reference to n.
+  /// Bug: `&` captures dangling reference to `n`.
   static inline const uint64_t test1 = []() {
     auto &&_sv = make_box_fix(UINT64_C(5));
     if (std::holds_alternative<typename box::Box0>(_sv.v())) {

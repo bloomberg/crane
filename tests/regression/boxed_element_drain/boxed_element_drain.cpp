@@ -1,8 +1,5 @@
 #include "boxed_element_drain.h"
 
-/// A rose tree over a container with a BoxedComponent box and a
-/// Drain clause, as ParseALot's ConsList.v maps lists: the destructor
-/// takes a deep tree apart through the drain rather than by recursion.
 uint64_t BoxedElementDrain::total(const BoxedElementDrain::rose &r) {
   const auto &[n0, kids] =
       std::get<typename BoxedElementDrain::rose::Node>(r.v());

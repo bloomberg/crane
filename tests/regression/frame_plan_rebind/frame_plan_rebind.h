@@ -1,4 +1,18 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 22, first in the BDE flavour; the std flavour
+/// failed the same way). A tree recursion whose `Node` case runs a local
+/// fixpoint over a list of two primitive strings, passing the recursive
+/// call `g2 l` both as the initial accumulator and in its step, with a
+/// second (unused) inductive `ptree` in the module. Expected: extracts;
+/// `result = true`.
+///
+/// Fixed: under `CRANE_CHECK_IR` the frame plan check reported "a
+/// continuation binds again a local the recursion plan neither keeps nor
+/// finds recomputable" for the closure `go`. The recursion plan lists `go`
+/// as recomputable from `l`, which the frame keeps, and the continuation
+/// rebinds it after restoring `l`; the check only accepted recomputation
+/// from parameters no turn changes. It now accepts what the frame keeps.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +28,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

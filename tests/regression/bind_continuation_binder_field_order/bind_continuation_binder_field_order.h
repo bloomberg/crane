@@ -1,4 +1,34 @@
 #pragma once
+/// @file
+/// The other half of the pair with `bind_continuation_binder_ctor_order`:
+/// byte-for-byte that file with Params's two `Type` fields swapped, so tag
+/// is declared first and addr second.  The element type, the constructor
+/// argument order, the monad, the nesting and the inline `fix` are all held
+/// fixed; only the class's declaration order moves.
+///
+/// {b Why only the pair says anything.}  Either file alone shows an emitted
+/// spelling and no reason to call it positional.  Together they vary exactly
+/// one input, and the carrier guess the Vellvm session was characterising
+/// followed it: the filler was addr in one and tag in the other, moving
+/// with declaration order and not with the lost type.  That is what made the
+/// pair the unit rather than the file.
+///
+/// {b The reason is restated, not inherited.}  That guess
+/// (<tt>Gen_decls\.rewrite_ml_ast_types</tt>) is deleted in crane `a290bbbab`,
+/// so the
+/// pair no longer characterises a live mechanism.  It is kept as a pair
+/// because declaration order was the only input the guess ever read, so these
+/// two files are the corpus's most direct check that no later pass starts
+/// filling holes positionally again.  A regression test for the absence of a
+/// mechanism, which is a weaker thing than a reduction and is labelled as one.
+///
+/// See `bind_continuation_binder_ctor_order` for the shared account and for
+/// the one respect in which these are also a genuine widening of
+/// `tests/regression/bind_continuation_binder_from_class_field`.
+///
+/// Ported from the Vellvm session's
+/// `src/crane/reductions/bind_continuation_binder_field_order` (`1341e658`),
+/// unchanged in substance.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -31,7 +61,8 @@ concept Monad = requires {
         std::declval<typename I::template m<crane::obj>>(),
         std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
-}; /// The only difference from the file next door: tag is declared first.
+};
+/// The only difference from the file next door: tag is declared first.
 template <typename I>
 concept Params = requires {
   typename I::tag;
@@ -59,6 +90,10 @@ concept Params = requires {
     -> std::convertible_to<typename I::addr>;
   });
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -115,6 +150,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -224,8 +260,10 @@ public:
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);
@@ -388,6 +426,7 @@ struct Byte {
   static Byte b(Nat a0) { return {std::move(a0)}; }
 };
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0>
 EOU<Dv<typename _tcI0::tag, typename _tcI0::addr>>
 bytes_to_dv(const Nat &n, const List<Byte> &bs) {

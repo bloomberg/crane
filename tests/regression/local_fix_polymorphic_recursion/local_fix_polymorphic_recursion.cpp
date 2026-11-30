@@ -1,13 +1,5 @@
 #include "local_fix_polymorphic_recursion.h"
 
-/// A local fixpoint that calls itself at bool, not at the list nat it
-/// is entered at: polymorphic recursion.  Extraction types a local
-/// fixpoint's body at one instance, which the call at bool would pin, so
-/// the entry's list would reach a bool loop variable.  Instead the
-/// fixpoint's type binder is erased (Extraction.erased_fix_types): y is
-/// a crane::obj, h a crane::fn<uint64_t(crane::obj)>, and each closure
-/// stored into h goes through crane_erase_fn.  The top-level Fixpoint
-/// is self_call_other_instance.
 uint64_t LocalFixPolymorphicRecursion::run(uint64_t k, uint64_t n) {
   const crane::fn<uint64_t(crane::obj)> &_lc1_h = crane_erase_fn<uint64_t>(
       [](const List<uint64_t> &_x) { return _x.length(); });

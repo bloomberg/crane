@@ -1,16 +1,5 @@
 #include "fix_curried_escape.h"
 
-/// A local fixpoint that escapes through an option wrapper,
-/// preventing Crane from uncurrying it away.
-///
-/// make_fn defines a local fixpoint go with & capture of
-/// base (a stack variable).  Wrapping in Some forces
-/// the fixpoint to be stored as a std::function, because the
-/// return type option (nat -> nat) cannot be uncurried.
-///
-/// BUG: The std::function holds & references to base.
-/// After make_fn returns, base is destroyed, and calling
-/// the extracted function accesses freed memory.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 FixCurriedEscape::make_fn(uint64_t base) {
   auto go_impl = [=](auto &_self_go, uint64_t x) -> uint64_t {

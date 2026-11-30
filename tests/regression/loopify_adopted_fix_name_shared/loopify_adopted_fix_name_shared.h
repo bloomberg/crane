@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +16,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -96,6 +101,7 @@ public:
     }
   }
 
+  /// Truncated subtraction: `n-m` is `0` if `n<=m`
   Nat sub(const Nat &m) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -146,6 +152,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -227,17 +234,17 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Crane bug (compile error): under Set Crane Loopify, a function whose
-/// body let-binds two local fixpoints of the same name -- both loop, the
+/// Crane bug (compile error): under `Set Crane Loopify`, a function whose
+/// body let-binds two local fixpoints of the same name -- both `loop`, the
 /// first inside a lambda -- adopts one as a second machine entry, and
 /// installing the adoption reroutes calls by name.  The names are shared
-/// (loop_impl, loop, _self_loop), so the other fixpoint's calls were
+/// (`loop_impl`, `loop`, `_self_loop`), so the other fixpoint's calls were
 /// rerouted too, to an entry that never handles them:
 /// error: use of undeclared identifier '_adopted_loop'
 ///
-/// Reduced from Vellvm, Semantics/MemoryBytes.v:112
-/// (dvalue_extract_byte: dvalue_extract_struct_bytes under its pad
-/// lambda, and dvalue_extract_array_bytes).
+/// Reduced from Vellvm, <tt>Semantics/MemoryBytes\.v:112</tt>
+/// (`dvalue_extract_byte`: `dvalue_extract_struct_bytes` under its `pad`
+/// lambda, and `dvalue_extract_array_bytes`).
 struct LoopifyAdoptedFixNameShared {
   struct tree {
     // TYPES
@@ -366,8 +373,8 @@ struct LoopifyAdoptedFixNameShared {
   }
 
   static std::optional<Nat> f(const tree &t, Nat i);
-  /// The struct loop skips Leaf 1 (4 >= 3), enters the array at 1, and
-  /// the array loop reaches Leaf 7 at 1.
+  /// The struct loop skips `Leaf 1` (4 \>= 3), enters the array at 1, and
+  /// the array loop reaches `Leaf 7` at 1.
   static inline const std::optional<Nat> r1 =
       f(tree::node(List<tree>::cons(
           tree::leaf(Nat::s(Nat::o())),

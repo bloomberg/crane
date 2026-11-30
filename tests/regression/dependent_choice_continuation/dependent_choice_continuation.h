@@ -1,4 +1,28 @@
 #pragma once
+/// @file
+/// Crane bug: a constructor whose continuation field's domain is computed
+/// from another field (`Mchoose (c : MemC) (k : memCType c -> MemS A)`,
+/// `memCType` a type-level function, erased to `std::any`) is built from a
+/// generic function taking the continuation at the *concrete* domain.
+///
+/// Observed (post-pattern_binder_state_boxed install):
+/// template \<typename T1, typename F0\> static MemS\<T1\> Mfresh_prov(F0
+/// \&\&k) {
+/// return MemS\<T1\>::mchoose(MemC::CFRESH_PROV, k); // k : bool -\> MemS\<T1\>
+/// }
+/// static MemS\<T1\> mchoose(MemC c, std::function\<MemS\<T1\>(memCType)\> k);
+/// // memCType = std::any
+/// Diagnostic:
+/// error: no viable conversion from '(lambda ...)' to
+/// 'std::function\<MemS\<bool\> (memCType)\>' (aka 'std::function\<MemS\<bool\>
+/// (std::any)\>')
+/// The continuation needs adapting at the erased domain (take `std::any`,
+/// `any_cast` to the concrete type the choice fixes) when it is stored.
+///
+/// Reduced from Vellvm's memory model (`MemS` / `Mchoose` / `memCType` in
+/// <tt>Semantics/Interfaces/Memory\.v</tt>; `Memory0::Mfresh_prov` and
+/// `Memory0::Mnext_key`): 2 of Vellvm's 8 remaining errors, plus the
+/// crane_fn.h functional cast.
 
 #include "crane_fn.h"
 #include "fn.h"

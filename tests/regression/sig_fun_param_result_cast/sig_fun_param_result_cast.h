@@ -1,10 +1,11 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include <cstdint>
 
-/// A sig whose payload is a function, passed as a parameter (so its C++ type
-/// is the concrete Sig<std::function<uint64_t(uint64_t)>>), must be applied
+/// A `sig` whose payload is a function, passed as a parameter (so its C++ type
+/// is the concrete `Sig<std::function<uint64_t(uint64_t)>>`), must be applied
 /// directly rather than through an erased-function cast.
 struct SigFunParamResultCast {
   static uint64_t apply_sig(const crane::fn<uint64_t(uint64_t)> &x0_,

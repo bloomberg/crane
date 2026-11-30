@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -113,9 +115,9 @@ public:
   }
 };
 
-/// An associated Type used as a list element type.  The instance body's
+/// An associated `Type` used as a list element type.  The instance body's
 /// embedded types must be resolved to the instance's concrete choice, or
-/// they would render as the class's template parameter T1, which is not
+/// they would render as the class's template parameter `T1`, which is not
 /// in scope inside the instance struct.
 template <typename I>
 concept Elt = requires {
@@ -161,6 +163,7 @@ struct AssocTypeTvarLeak {
 
   static_assert(Elt<EN>);
 
+  /// @tparam _tcI0 instance of class Elt
   template <Elt _tcI0> constexpr static uint64_t go() {
     return _tcI0::ecount(
         List<typename _tcI0::E>::cons(_tcI0::e0(), _tcI0::elist()));

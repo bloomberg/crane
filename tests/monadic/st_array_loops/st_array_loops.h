@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// Loopified helpers taking ST array views: with `Crane Loopify`, a
+/// tail-recursive write loop becomes a `while` loop over its writable view
+/// `std::span<T>`, and a non-tail-recursive read an explicit stack whose
+/// frames hold the read view `std::span<const T>`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -20,6 +25,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -102,11 +108,13 @@ public:
 };
 
 struct STArrayLoops {
-  /// Zeroes n cells from i: becomes a while loop over the writable view.
+  /// Zeroes @p n cells from @p i: becomes a `while` loop over the writable
+  /// view.
   static void zero_from(std::span<uint64_t> arr, uint64_t i, uint64_t n);
-  /// Sums n cells from i: becomes an explicit stack holding the read view.
+  /// Sums @p n cells from @p i: becomes an explicit stack holding the read
+  /// view.
   static uint64_t sum_from(std::span<const uint64_t> arr, uint64_t i,
                            uint64_t n);
-  /// Zeroes cells 1 and 2 of n twos, then sums and reads them back.
+  /// Zeroes cells `1` and `2` of @p n twos, then sums and reads them back.
   static std::pair<uint64_t, List<uint64_t>> loops_list(uint64_t n);
 };

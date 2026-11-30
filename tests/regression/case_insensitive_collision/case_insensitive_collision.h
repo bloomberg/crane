@@ -1,11 +1,12 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 #include <utility>
 
 /// Crane capitalises an inductive's name to form its C++ type, so the
-/// inductive bar and the definition Bar both want to be Bar.  The
-/// generated code then has to say enum Bar to name the type at all, and the
+/// inductive `bar` and the definition `Bar` both want to be `Bar`.  The
+/// generated code then has to say `enum Bar` to name the type at all, and the
 /// two are indistinguishable at the use site.
 struct CaseInsensitiveCollision {
   static constexpr uint64_t foo = 1;

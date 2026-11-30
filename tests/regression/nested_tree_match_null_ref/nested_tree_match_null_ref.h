@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -16,8 +17,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -92,9 +95,9 @@ public:
 /// (unrelated-looking declarations kept are needed for the trigger).
 ///
 /// Memory safety: at run time UBSan reports "reference binding to null pointer
-/// of type 'const tree'" (abort). t_5 applies the class method sz to a match on
-/// a tree built from a match on a record update, whose Node branch re-matches
-/// its right subtree and stores it again.
+/// of type 'const tree'" (abort). `t_5` applies the class method `sz` to a
+/// match on a tree built from a match on a record update, whose `Node` branch
+/// re-matches its right subtree and stores it again.
 
 template <typename I, typename A>
 concept Sz = requires {

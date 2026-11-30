@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -94,7 +95,7 @@ struct MemSafetyProbe10 {
 
     /// TEST 8: Closure returned from function, capturing a TREE value.
     /// The tree is a value type with unique_ptr self-references.
-    /// Tests whether = capture correctly deep-copies the tree.
+    /// Tests whether `=` capture correctly deep-copies the tree.
     uint64_t make_tree_summer(uint64_t n) const { return this->tree_sum() + n; }
 
     /// TEST 5: Closure capturing value from OUTER match,

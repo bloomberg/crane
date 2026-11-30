@@ -1,14 +1,5 @@
 #include "local_fix_returns_function.h"
 
-/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
-///
-/// A local let fix go ... : nat -> nat applied to one more argument than it
-/// binds.  The C++ lambda for go is eta-expanded to return uint64_t, but its
-/// branches still return lambdas, and the recursive call names go inside its
-/// own auto initializer.  Under CRANE_CHECK_IR=1 (the test suite) extraction
-/// stops first: "closure escape: the local fixpoint go escapes in its
-/// generated code but nowhere in Core".
 uint64_t LocalFixReturnsFunction::t(const List<uint64_t> &l) {
   const crane::fn<uint64_t(uint64_t)> &_lc1_acc = [](uint64_t x) { return x; };
   uint64_t _lc1_x0_ = 1;
@@ -26,11 +17,6 @@ uint64_t LocalFixReturnsFunction::t(const List<uint64_t> &l) {
   }
 }
 
-/// The same fixpoint at top level, applied to fewer arguments than it
-/// binds once eta-expansion gives it the definition's last parameter: the
-/// closure for the partial application passed the written arguments last
-/// first, go(acc, l, _pa0), which does not compile for g and swaps
-/// l and acc for h.
 std::optional<uint64_t>
 LocalFixReturnsFunction::g(uint64_t, std::optional<uint64_t> x0_) {
   return []() {

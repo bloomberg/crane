@@ -1,4 +1,20 @@
 #pragma once
+/// @file
+/// A lifted helper declares its parameters `const T` by value, and a match
+/// on one of them treats it as owned.
+///
+/// `body` is polymorphic in a type of its own (`B`), so it is lifted to a
+/// top-level template, `_den_body`.  Its parameters come out as
+/// <tt>const Dvalue\<\.\.\.\> u</tt> -- a const value -- while the match on `u`
+/// is
+/// marked owned, so it is taken apart through <tt>u\.v_mut()</tt>:
+///
+/// error: 'this' argument to member function 'v_mut' has type
+/// 'const Dvalue\<...\>', but function is not marked const
+///
+/// Reduced from Vellvm's `putchar_denotation` (Semantics/Libraries.v:60),
+/// whose `putchar_body` is lifted to `_putchar_denotation_putchar_body`;
+/// the same error appears twice in the install \#16 residue.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -44,6 +60,10 @@ concept Params = requires {
     -> std::convertible_to<typename I::iptr>;
   });
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -126,6 +146,7 @@ public:
   }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -190,6 +211,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -393,6 +415,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0> Nat show_dvalue() const;
 };
 
@@ -433,6 +456,7 @@ den_crane_body(const T1 tag, const Dvalue<typename _tcI0::ptr> u) {
   }
 }
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0>
 std::optional<Sum<Nat, Dvalue<typename _tcI0::ptr>>>
 den(const List<Dvalue<typename _tcI0::ptr>> &x0_) {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -12,6 +13,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -69,11 +74,11 @@ public:
 };
 
 /// A single-constructor inductive is generated as a plain struct with no
-/// variant_t and no v().  An instance method whose body pattern-matches on
+/// `variant_t` and no `v()`.  An instance method whose body pattern-matches on
 /// it is still emitted in variant style, against the erased carrier:
 ///
 /// error: use of undeclared identifier 'Mkbox'
-/// error: no member named 'v' in 'box<std::any>'
+/// error: no member named 'v' in 'box\<std::any\>'
 template <typename I>
 concept Ftor = requires {
   typename I::template F<crane::obj>;
@@ -91,6 +96,8 @@ concept Pointed = requires {
 };
 
 struct HktSingleCtorInstanceBody {
+  /// @tparam _tcI0 instance of class Pointed
+  /// @tparam _tcI1 instance of class Ftor
   template <Pointed _tcI0, Ftor _tcI1, typename T2>
   static typename _tcI0::template F<T2> pnt(const T2 &x) {
     return _tcI0::template pnt<T2>(x);
@@ -140,6 +147,8 @@ struct HktSingleCtorInstanceBody {
 
   static_assert(Pointed<PB>);
 
+  /// @tparam _tcI0 instance of class Pointed
+  /// @tparam _tcI1 instance of class Ftor
   template <Pointed _tcI0, Ftor _tcI1>
   static typename _tcI0::template F<Nat> liftme(const Nat &x2_) {
     return pnt<_tcI0, _tcI1, Nat>(x2_);

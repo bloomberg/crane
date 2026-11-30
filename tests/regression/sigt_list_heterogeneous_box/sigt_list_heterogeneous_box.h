@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +14,10 @@ struct Nat;
 template <typename A> struct List;
 template <typename A, typename P> struct SigT;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -69,6 +74,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -177,6 +183,8 @@ public:
   }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -210,15 +218,16 @@ template <typename A, typename P> struct SigT {
 };
 
 struct SigtListHeterogeneousBox {
-  /// A list literal of { T : Type & T } values built at different concrete
-  /// types.  The list element type erases to SigT<..., std::any>, but each
+  /// A list literal of `{ T : Type & T }` values built at different concrete
+  /// types. The list element type erases to <tt>SigT\<\.\.\., std::any\></tt>,
+  /// but each
   /// element is emitted at its concrete type with no boxing at the producer:
   ///
-  /// error: no viable conversion from 'SigT<..., bool>'
-  /// to 'SigT<..., std::any>'
+  /// error: no viable conversion from 'SigT\<<tt>\.\.\.</tt>, bool\>'
+  /// to 'SigT\<<tt>\.\.\.</tt>, std::any\>'
   ///
   /// This is a producer-side boxing gap: no accessor is involved, unlike
-  /// sigt_type_witness_container and sigt_erased_structured_binding.
+  /// `sigt_type_witness_container` and `sigt_erased_structured_binding`.
   using anyv = SigT<crane::obj, crane::obj>;
   static inline const List<anyv> items = List<anyv>::cons(
       SigT<crane::obj, crane::obj>::existt(crane::obj(), Nat::s(Nat::o())),

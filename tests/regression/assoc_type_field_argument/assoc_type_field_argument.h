@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -132,8 +134,8 @@ public:
   }
 };
 
-/// A class's associated Type field used as an argument type: the call
-/// site builds the argument at the erased shape (pair<any, any>) while the
+/// A class's associated `Type` field used as an argument type: the call
+/// site builds the argument at the erased shape (`pair<any, any>`) while the
 /// callee expects the instance's concrete element type.
 template <typename I, typename C>
 concept Coll = requires {
@@ -182,6 +184,7 @@ struct AssocTypeFieldArgument {
 
   static_assert(Coll<CPair, List<std::pair<uint64_t, uint64_t>>>);
 
+  /// @tparam _tcI0 instance of class Coll
   template <typename _tcI0, typename T1>
     requires Coll<_tcI0, T1>
   static T1 build3(const typename _tcI0::elt &a, const typename _tcI0::elt &b,

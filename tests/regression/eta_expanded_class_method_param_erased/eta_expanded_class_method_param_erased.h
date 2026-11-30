@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,9 @@
 struct map_alist;
 struct Nat;
 template <typename A> struct List;
+/// A class with an abstract carrier `M`, as Vellvm's Map has an abstract
+/// `map`.  add takes the carrier as its last argument; that is the parameter
+/// whose type goes missing.
 template <typename I, typename K, typename V, typename M>
 concept Map = requires {
   { I::empty() } -> std::convertible_to<M>;
@@ -22,6 +26,10 @@ concept Map = requires {
   } -> std::convertible_to<M>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -78,6 +86,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -202,6 +211,8 @@ public:
   }
 };
 
+/// A concrete carrier.  The instance's `add` takes `list (nat * nat)`, not the
+/// class's abstract `M`.
 struct map_alist {
   static List<std::pair<Nat, Nat>> empty() {
     return List<std::pair<Nat, Nat>>::nil();
@@ -215,7 +226,35 @@ struct map_alist {
 };
 
 static_assert(Map<map_alist, Nat, Nat, List<std::pair<Nat, Nat>>>);
+/// A class method applied to fewer arguments than it declares, where the class
+/// parameter the missing one is typed at is the abstract carrier.
+///
+/// `fun '(x, d) => add x d` gives `add` two of its three arguments.  The call
+/// resolves to the instance, whose `add` takes `List<std::pair<Nat, Nat>>`;
+/// the missing parameter used to be typed from the {i class}, whose `M` is
+/// abstract and erases to `std::any`:
+///
+/// return `=`(std::any _sat0) mutable { return map_alist::add(x, d, _sat0); };
+/// error: no viable conversion from 'std::any' to 'List\<std::pair\<Nat,
+/// Nat\>\>'
+///
+/// Nothing distinguished the two sources while the call was saturated,
+/// because then both sides erase and agree by accident.
+///
+/// The second half is where the missing parameter is written.  `fold_right`
+/// takes `(pair, list) -> list`, and a parameter synthesised after the
+/// lambda has been built lands {i inside} it, giving `pair -> (list -> list)`:
+///
+/// error: no matching member function for call to 'fold_right'
+///
+/// Seen in Vellvm at <tt>vellvm_bench\.h:15411</tt>, from
+/// <tt>Semantics/Handlers/Stack\.v:55</tt>:
+///
+/// let init := List.fold_right (fun '(x,dv) =\> Maps.add x dv) Maps.empty args
 List<std::pair<Nat, Nat>> build(const List<std::pair<Nat, Nat>> &l);
+/// The control: the same `add`, saturated.  Its third argument has a type at
+/// the call site, so nothing has to be synthesised, and this compiled all
+/// along.
 List<std::pair<Nat, Nat>> build_saturated(const List<std::pair<Nat, Nat>> &l);
 
 template <typename F0>
@@ -226,5 +265,12 @@ List<std::pair<Nat, Nat>> apply_it(F0 &&f,
   return f(x0_);
 }
 
+/// The partial application in an argument position, with no lambda anywhere.
+/// build is no longer a witness for the parameter's {i type}: writing the
+/// missing binder into the term is what fixed the currying, and a term that
+/// writes its binders has nothing left to synthesise.  Here there is no
+/// lambda to write a binder into, so the parameter is still synthesised at
+/// the C++ level, and still has to be typed from the instance rather than
+/// from the class.
 List<std::pair<Nat, Nat>> partial(const Nat &k, const Nat &v,
                                   const List<std::pair<Nat, Nat>> &l);

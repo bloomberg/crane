@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,11 +97,11 @@ public:
 
 /// A tail loop whose new arguments read a field of the list it walks.
 ///
-/// One call passes a fresh list, so fs is kept by value in _loop_fs,
-/// and the match binds f and rest by reference into that value.  The
+/// One call passes a fresh list, so `fs` is kept by value in `_loop_fs`,
+/// and the match binds `f` and `rest` by reference into that value.  The
 /// updates were staged in a temporary only where one names another's
-/// variable, and f v names f, not _loop_fs: _loop_fs was assigned
-/// rest first, and f then read the same storage, now the next cell's
+/// variable, and `f v` names `f`, not `_loop_fs`: `_loop_fs` was assigned
+/// `rest` first, and `f` then read the same storage, now the next cell's
 /// function.
 struct LoopifyShadowUpdateReadsBinding {
   static uint64_t apply_n(uint64_t n, uint64_t v,

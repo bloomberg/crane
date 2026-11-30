@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -469,6 +470,8 @@ struct MemSafetyProbe18 {
 
   /// TEST 3: Apply a higher-order function multiple times
   /// to a closure that captures a tree.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t> &&
              std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>

@@ -1,8 +1,5 @@
 #include "recursive_under_option.h"
 
-/// A constructor field holding the inductive under an option
-/// (N : option c -> c) is stored as shared_ptr<optional<c>>.  The pattern
-/// match must dereference the pointer before testing has_value().
 RecursiveUnderOption::c RecursiveUnderOption::build(uint64_t n) {
   if (n <= 0) {
     return c::n(std::optional<RecursiveUnderOption::c>());

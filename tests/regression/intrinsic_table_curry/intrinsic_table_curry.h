@@ -1,4 +1,39 @@
 #pragma once
+/// @file
+/// Crane bug: in a list literal of pairs whose second component is a
+/// two-argument function alias (`semantic_function := list nat -> option ptr ->
+/// itree E (nat + nat)`), the inner cons cells spell the element
+/// type *curried* while the outer cells and the alias are uncurried.
+///
+/// Observed (f049d191d):
+/// List\<std::pair\<Nat, std::function\<Itree\<T1, Sum\<Nat,
+/// Nat\>\>(List\<Nat\>, std::optional\<ptr\>)\>\>\>::cons( // outer: uncurried
+/// ...,
+/// List\<std::pair\<Nat, std::function\<std::function\<Itree\<T1, Sum\<Nat,
+/// Nat\>\>(std::optional\<ptr\>)\>(List\<Nat\>)\>\>\>::cons( // inner: curried
+/// Diagnostics:
+/// error: no viable conversion from 'pair\<<tt>\.\.\.</tt>,
+/// function\<Itree\<FailE, Sum\<Nat, Nat\>\> (List\<Nat\>,
+/// std::optional\<Nat\>)\>\>'
+/// to 'pair\<<tt>\.\.\.</tt>, std::function\<std::function\<Itree\<FailE,
+/// Sum\<Nat, Nat\>\> (std::optional\<Nat\>)\> (List\<Nat\>)\>\>'
+/// error: no matching constructor for initialization of
+/// 'std::function\<std::function\<Itree\<...\>\> (std::optional\<Nat\>)\>
+/// (List\<Nat\>)\>'
+/// Needs the ingredients below (a Params section, a subevent-constrained
+/// family, elements from a function returning the alias mixed with a
+/// constant of the alias); a plain two-argument alias in a five-element
+/// list does not reproduce it.
+///
+/// Reduced from Vellvm, <tt>Semantics/IntrinsicsDefinitions\.v:380, 629</tt>
+/// (`semantic_function`, <tt>defined_intrinsics := [ (fabs_32_decl,
+/// pure_base_to_semantic llvm_fabs_f32) ; \.\.\. ; (va_start_decl,
+/// llvm_va_start) ; \.\.\. ]</tt>): found behind Vellvm's last errors on
+/// f049d191d after hand-fixing them.
+///
+/// (Aside, not this test: a definition named `va_start` collides with the
+/// \<cstdarg\> macro -- "too many arguments provided to function-like macro
+/// invocation" -- so the constant here is called `my_vastart`.)
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -20,13 +55,19 @@ template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 
 struct Function {
+  /// The identity function.
   static crane::obj Id_IFun(crane::obj e);
 };
 
+/// Empty_set is a datatype with no inhabitant
 struct Empty_set {
   Empty_set() = delete;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -136,6 +177,7 @@ public:
   }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -200,6 +242,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -308,6 +351,7 @@ public:
   }
 };
 
+/// The identity morphism for the object `a : obj` is written `id_ a`.
 template <typename obj, typename c> using Id_ = crane::fn<c(obj)>;
 template <typename obj, typename c> using ReSum = c;
 
@@ -316,11 +360,17 @@ struct CategoryOps {
   static T2 id_(const std::type_identity_t<Id_<T1, T2>> &id_0, const T1 &x0_);
   template <typename T1, typename T2>
   static T2 resum(const T1 &_x, const T1 &_x0, T2 reSum);
+  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that,
+  /// if you have a list `E +' E +' F` (associated to the right:
+  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
+  /// `E -< E +' E +' F`.
   template <typename T1, typename T2>
   static ReSum<T1, T2> ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
                                 const T1 &x1_);
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -419,6 +469,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -468,18 +522,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
@@ -520,6 +584,7 @@ struct ITree {
     return subst<T1, T2, T3>(std::move(k), u);
   }
 
+  /// Atomic itrees triggering a single event.
   template <typename T1, typename T2>
   static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
     return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
@@ -532,6 +597,7 @@ struct ITree {
   }
 };
 
+/// The name of the category.
 template <typename e, typename f> using IFun = crane::fn<f(e)>;
 
 struct Subevent {
@@ -585,6 +651,7 @@ struct IntrinsicTableCurry {
     }
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1>
   static semantic_function<typename _tcI0::ptr, T1>
   pure_to_semantic(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h,
@@ -627,6 +694,7 @@ struct IntrinsicTableCurry {
         }
       };
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1>
   static semantic_function<typename _tcI0::ptr, T1>
   my_vastart(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h) {
@@ -655,6 +723,7 @@ struct IntrinsicTableCurry {
     };
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1>
   static intrinsic_definitions<typename _tcI0::ptr, T1>
   defined(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h) {

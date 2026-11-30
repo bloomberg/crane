@@ -1,4 +1,20 @@
 #pragma once
+/// @file
+/// The carrier holder for `itree AllE` with `AllE := memE +' failE` over
+/// a promoted class field.  In Vellvm the holder was printed before the
+/// alias it names (<tt>vellvm_bench\.h:1383: use of undeclared identifier
+/// 'MCFGEbot'</tt>, e888c04f0).
+///
+/// That ordering defect no longer reproduces here: `get_st` compiles.
+///
+/// Fixed (2026-11-26): the same defect as carrier_alias_promoted.
+/// `is_three` matched `observe r` at the struct's `using ptr = crane::obj`
+/// (<tt>ItreeF\<Sum1\<memE\<crane::obj\>, FailE, crane::obj\>, \.\.\.\></tt>)
+/// while `r` is an <tt>Itree\<Sum1\<memE\<Nat\>, \.\.\.\>\></tt>; `std::get`
+/// failed its
+/// `static_assert`.  Here `r`'s recorded shape is `itree` applied to
+/// `@AllE natParams`, an alias, not an instance; a class argument that is
+/// no instance now supplies what its own arguments do.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -17,6 +33,10 @@ template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 template <typename E1, typename E2, typename X> struct Sum1;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -126,6 +146,8 @@ public:
   }
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -224,6 +246,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -273,17 +299,24 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// Sum of type constructors `Type -> Type`.
+///
+/// `sum1 : (Type -> Type) -> (Type -> Type) -> (Type -> Type)`.
 template <typename E1, typename E2, typename X> struct Sum1 {
   // TYPES
   struct Inl1 {
@@ -396,6 +429,7 @@ struct CarrierHolderBeforeAlias {
     using c = Itree<AllE<typename CraneP0::ptr, crane::obj>, CraneTcArg>;
   };
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static stateT<Nat, crane_carrier_tch_39cd911840c5c5a4<_tcI0>::template c, Nat>
   get_st(Nat n) {

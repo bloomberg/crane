@@ -1,12 +1,5 @@
 #include "closure_recursive_build.h"
 
-/// Recursively build a list of fixpoint closures. Each recursive call
-/// creates a local fixpoint adder that captures the current n.
-///
-/// BUG HYPOTHESIS: Each adder captures n from its stack frame
-/// by &. The closures are stored in FCons constructors. After
-/// build_adders returns, all intermediate stack frames are gone,
-/// and every closure holds a dangling reference.
 ClosureRecursiveBuild::fn_list ClosureRecursiveBuild::build_adders(uint64_t n) {
   if (n <= 0) {
     return fn_list::fnil();

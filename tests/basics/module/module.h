@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -12,13 +13,13 @@
 
 enum class Comparison;
 enum class Comparison { EQ, LT, GT };
-/// A type with a single carrier type t.
+/// A type with a single carrier type `t`.
 template <typename M>
 concept BaseType = requires {
   typename M::t;
 };
-/// An ordered type with a carrier type t and a compare function
-/// returning Lt, Eq, or Gt.
+/// An ordered type with a carrier type `t` and a `compare` function
+/// returning `Lt`, `Eq`, or `Gt`.
 template <typename M>
 concept OrderedType = requires {
   typename M::t;
@@ -26,8 +27,8 @@ concept OrderedType = requires {
     M::compare(std::declval<typename M::t>(), std::declval<typename M::t>())
   } -> std::same_as<Comparison>;
 };
-/// Signature for finite maps from key to value. Provides
-/// empty, add, and find operations.
+/// Signature for finite maps from `key` to `value`. Provides
+/// `empty`, `add`, and `find` operations.
 template <typename M>
 concept Map = requires {
   typename M::key;
@@ -53,8 +54,8 @@ concept Map = requires {
   } -> std::same_as<std::optional<typename M::value>>;
 };
 
-/// Functor that creates a Map from an OrderedType for keys and
-/// a BaseType for values, using a binary search tree internally.
+/// Functor that creates a `Map` from an `OrderedType` for keys and
+/// a `BaseType` for values, using a binary search tree internally.
 template <OrderedType K, BaseType V> struct MakeMap {
   using key = typename K::t;
   using value = typename V::t;

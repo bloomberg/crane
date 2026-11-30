@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -93,23 +95,23 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Shape 1: a let-bound compound expression computed after the recursive
+/// Shape 1: a `let`-bound compound expression computed after the recursive
 /// call.  The generated continuation frame is pushed with a variable
-/// (here) that is only declared and computed later, inside the
+/// (`here`) that is only declared and computed later, inside the
 /// continuation branch: C++ compile error.
 uint64_t sum_signum(uint64_t n);
-/// Shape 2: a recursive call under a conditional inside a let.  The
-/// generated continuation branch assigns to a variable (rest) declared in
-/// a different scope, and the consumer of rest runs before the recursive
+/// Shape 2: a recursive call under a conditional inside a `let`.  The
+/// generated continuation branch assigns to a variable (`rest`) declared in
+/// a different scope, and the consumer of `rest` runs before the recursive
 /// frame is processed: C++ compile error, and wrong scheduling besides.
 ///
-/// down_let n computes n-1; n-2; ...; 0: for example,
-/// down_let 3 = [2; 1; 0].
+/// `down_let n` computes <tt>n-1; n-2; \.\.\.; 0</tt>: for example,
+/// `down_let 3 = [2; 1; 0]`.
 List<uint64_t> down_let(uint64_t n);
-/// Shape 3: the same function as shape 2 with the let inlined, so the
+/// Shape 3: the same function as shape 2 with the `let` inlined, so the
 /// recursive call sits under a conditional inside a constructor argument.
-/// This one compiles, but the generated loop drops the cons entirely:
-/// down_inline 3 equals [2; 1; 0] in Rocq, yet extracts to code that
-/// returns .  Plain cons n' (down_inline n') with the recursive call
+/// This one compiles, but the generated loop drops the `cons` entirely:
+/// `down_inline 3` equals `2; 1; 0` in Rocq, yet extracts to code that
+/// returns [].  Plain `cons n' (down_inline n')` with the recursive call
 /// directly in argument position is handled correctly.
 List<uint64_t> down_inline(uint64_t n);

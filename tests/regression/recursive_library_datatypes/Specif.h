@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Basic specifications : sets that may contain logical information
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -42,6 +44,8 @@ T2 sig2_rec(F0 &&f, const T1 &s) {
   return sig2_rect<T1, T2>(f, s);
 }
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -94,12 +98,14 @@ template <typename A, typename P> struct SigT {
     return a1;
   }
 
+  /// sigT of a predicate is equivalent to sig
   A sig_of_sigT() const { return this->projT1(); }
 
   std::pair<A, P> prod_of_sigT() const {
     return std::make_pair(this->projT1(), this->projT2());
   }
 
+  /// Induction principle for `@eq (sigT _)`
   template <typename T1>
   T1 eq_sigT_rect(const SigT<A, P> &, const T1 &f) const {
     return f;
@@ -110,6 +116,9 @@ template <typename A, typename P> struct SigT {
     return this->template eq_sigT_rect<T1>(x1_, x2_);
   }
 
+  /// In order to have a performant `inversion_sigma`, we define
+  /// specialized versions for when we have constructors on one or
+  /// both sides of the equality
   template <typename T1>
   T1 eq_sigT_rect_existT_l(const A &u1, const P &u2, const T1 &f) const {
     return SigT<A, P>::existt(u1, u2).template eq_sigT_rect<T1>(*this, f);
@@ -120,6 +129,10 @@ template <typename A, typename P> struct SigT {
     return this->template eq_sigT_rect<T1>(SigT<A, P>::existt(v1, v2), f);
   }
 
+  /// We want uncurried versions so `inversion_sigma` can accept
+  /// intropatterns, but we use `ex` types for the induction
+  /// hypothesis to avoid extraction errors about informative
+  /// inductive types having Prop instances
   template <typename T1>
   T1 eq_sigT_rect_uncurried(const SigT<A, P> &v, T1 f) const {
     return this->template eq_sigT_rect<T1>(
@@ -185,6 +198,13 @@ template <typename A, typename P, typename Q> struct SigT2 {
     return this->template sigT2_rect<T1>(f);
   }
 
+  /// sigT2 of a predicate can be projected to a sigT.
+  ///
+  /// This allows projT1 and projT2 to be usable with sigT2.
+  ///
+  /// The `let` statements occur in the body of the `existT` so that
+  /// projT1 of a coerced `X : sigT2 P Q` will unify with `let (a, _, _) := X in
+  /// a`
   SigT<A, P> sigT_of_sigT2() const {
     return SigT<A, P>::existt(
         [&]() {
@@ -202,8 +222,10 @@ template <typename A, typename P, typename Q> struct SigT2 {
     return a2;
   }
 
+  /// sigT2 of a predicate is equivalent to sig2
   A sig2_of_sigT2() const { return this->sigT_of_sigT2().projT1(); }
 
+  /// Induction principle for `@eq (sigT2 _ _)`
   template <typename T1>
   T1 eq_sigT2_rect(const SigT2<A, P, Q> &, const T1 &f) const {
     return f;
@@ -214,6 +236,9 @@ template <typename A, typename P, typename Q> struct SigT2 {
     return this->template eq_sigT2_rect<T1>(x1_, x2_);
   }
 
+  /// In order to have a performant `inversion_sigma`, we define
+  /// specialized versions for when we have constructors on one or
+  /// both sides of the equality
   template <typename T1>
   T1 eq_sigT2_rect_existT2_l(const A &u1, const P &u2, const Q &u3,
                              const T1 &f) const {
@@ -228,6 +253,10 @@ template <typename A, typename P, typename Q> struct SigT2 {
                                             f);
   }
 
+  /// We want uncurried versions so `inversion_sigma` can accept
+  /// intropatterns, but we use `ex2` types for the induction
+  /// hypothesis to avoid extraction errors about informative
+  /// inductive types having Prop instances
   template <typename T1>
   T1 eq_sigT2_rect_uncurried(const SigT2<A, P, Q> &v, T1 f) const {
     return this->template eq_sigT2_rect<T1>(
@@ -240,6 +269,13 @@ template <typename A, typename P, typename Q> struct SigT2 {
   }
 };
 
+/// sig2 of a predicate can be projected to a sig.
+///
+/// This allows proj1_sig and proj2_sig to be usable with sig2.
+///
+/// The `let` statements occur in the body of the `exist` so that
+/// proj1_sig of a coerced `X : sig2 P Q` will unify with `let (a, _, _) := X in
+/// a`
 template <typename T1> T1 sig_of_sig2(const T1 &x) {
   const T1 &a = x;
   return crane_any_cast<T1>(a);
@@ -268,6 +304,7 @@ T3 eq_sigT_rect_existT(const T1 &u1, const T2 &u2, const T1 &v1, const T2 &v2,
       SigT<T1, T2>::existt(v1, v2), f);
 }
 
+/// Induction principle for `@eq (sig _)`
 template <typename T1, typename T2>
 T2 eq_sig_rect(const T1 &u, const T1 &, const T2 &f) {
   // Precondition: (P a)
@@ -284,6 +321,9 @@ T2 eq_sig_rec(const T1 &x0_, const T1 &x1_, const T2 &x2_) {
   return eq_sig_rect<T1, T2>(x0_, x1_, x2_);
 }
 
+/// In order to have a performant `inversion_sigma`, we define
+/// specialized versions for when we have constructors on one or
+/// both sides of the equality
 template <typename T1, typename T2>
 T2 eq_sig_rect_exist_l(const T1 &u1, const T1 &v, const T2 &f) {
   // Precondition: (P a)
@@ -301,6 +341,10 @@ T2 eq_sig_rect_exist(const T1 &u1, const T1 &v1, const T2 &f) {
   return eq_sig_rect<T1, T2>(u1, v1, f);
 }
 
+/// We want uncurried versions so `inversion_sigma` can accept
+/// intropatterns, but we use `ex` types for the induction
+/// hypothesis to avoid extraction errors about informative
+/// inductive types having Prop instances
 template <typename T1, typename T2>
 T2 eq_sig_rect_uncurried(const T1 &u, const T1 &v, T2 f) {
   // Precondition: (P a)
@@ -322,6 +366,7 @@ T4 eq_sigT2_rect_existT2(const T1 &u1, const T2 &u2, const T3 &u3, const T1 &v1,
       SigT2<T1, T2, T3>::existt2(v1, v2, v3), f);
 }
 
+/// Induction principle for `@eq (sig2 _ _)`
 template <typename T1, typename T2>
 T2 eq_sig2_rect(const T1 &u, const T1 &, const T2 &f) {
   T2 f0 = f;
@@ -334,6 +379,9 @@ T2 eq_sig2_rec(const T1 &x0_, const T1 &x1_, const T2 &x2_) {
   return eq_sig2_rect<T1, T2>(x0_, x1_, x2_);
 }
 
+/// In order to have a performant `inversion_sigma`, we define
+/// specialized versions for when we have constructors on one or
+/// both sides of the equality
 template <typename T1, typename T2>
 T2 eq_sig2_rect_exist2_l(const T1 &u1, const T1 &v, const T2 &f) {
   return eq_sig2_rect<T1, T2>(u1, v, f);
@@ -349,6 +397,10 @@ T2 eq_sig2_rect_exist2(const T1 &u1, const T1 &v1, const T2 &f) {
   return eq_sig2_rect<T1, T2>(u1, v1, f);
 }
 
+/// We want uncurried versions so `inversion_sigma` can accept
+/// intropatterns, but we use `ex2` types for the induction
+/// hypothesis to avoid extraction errors about informative
+/// inductive types having Prop instances
 template <typename T1, typename T2>
 T2 eq_sig2_rect_uncurried(const T1 &u, const T1 &v, T2 f) {
   return eq_sig2_rect<T1, T2>(u, v, [=, f = std::move(f)]() { return f; }());
@@ -370,6 +422,8 @@ template <typename T1> T1 sumbool_rec(const T1 &f, const T1 &f0, bool s) {
   return sumbool_rect<T1>(f, f0, s);
 }
 
+/// sumor is an option type equipped with the justification of why
+/// it may not be a regular value
 template <typename A> struct Sumor {
   // TYPES
   struct Inleft {

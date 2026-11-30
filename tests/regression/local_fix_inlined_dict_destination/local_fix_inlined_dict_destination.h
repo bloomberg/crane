@@ -1,4 +1,18 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 25. A local fixpoint applied to a literal list is
+/// unrolled in place; its non-empty branch calls a class-polymorphic
+/// function (`mconcat` over the `Mon (list A)` instance), and the result,
+/// appended to, is the argument of another local fixpoint whose result type
+/// differs (`list bool`). The generated C++ was right, but the typed-fit
+/// check found the unrolled body's `list nat` value stored in a destination
+/// typed `list bool`: the argument of the applied local fixpoint was
+/// generated with the enclosing result `list bool` as its return type, which
+/// `app`'s result bindings read as `A := bool`.
+///
+/// Fixed: an argument of an applied local fixpoint is generated with its
+/// parameter's type as the return type in force
+/// (<tt>Local_functions\.gen_applied_fix</tt>).
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -19,6 +33,7 @@ struct Nat {
   static bool even(uint64_t n);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -180,6 +195,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -223,6 +239,7 @@ struct LocalFixInlinedDictDestination {
     }
   };
 
+  /// @tparam _tcI0 instance of class Mon
   template <typename _tcI0, typename T1>
     requires Mon<_tcI0, T1>
   static T1 mconcat(const List<T1> &l) {

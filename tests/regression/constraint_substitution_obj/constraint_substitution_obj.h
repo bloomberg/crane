@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "field.h"
@@ -19,8 +20,10 @@
 template <typename A, typename B> struct Sum;
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -89,6 +92,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -188,6 +192,9 @@ public:
     }
   }
 
+  /// flat_map
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<List<T1>, F0 &, A>
   List<T1> flat_map(F0 &&f) const {
@@ -231,6 +238,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -263,9 +271,9 @@ public:
 /// testing of Crane: generated program, shrunk by ephyra and delta-reduced
 /// (unrelated-looking declarations kept are needed for the trigger).
 ///
-/// A mutual fixpoint returning sum (st nat) (option tree) (with st A := nat ->
-/// A * nat) through a local fixpoint over list (st pt): instantiating a
-/// requires clause in theories/cpp/obj.h fails, "substitution into constraint
+/// A mutual fixpoint returning `sum (st nat) (option tree)` (with `st A := nat
+/// -> A * nat`) through a local fixpoint over `list (st pt)`: instantiating a
+/// `requires` clause in theories/cpp/obj.h fails, "substitution into constraint
 /// expression resulted in a non-constant expression".
 
 template <typename I, typename A>

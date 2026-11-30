@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,8 +12,13 @@
 enum class Bool0;
 struct Nat;
 template <typename A, typename P> struct SigT;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -69,6 +75,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -104,9 +112,9 @@ template <typename A, typename P> struct SigT {
 struct SigTProbe {
   /// A dependent pair whose first component is a type and whose second
   /// component has that concrete type.  Regression test for the bug where
-  /// Crane would generate SigT<std::any, Bool0> for the constructor call
-  /// but declare the type as SigT<std::any, std::any>, producing
-  /// incompatible shared_ptr template instantiations.
+  /// Crane would generate `SigT<std::any, Bool0>` for the constructor call
+  /// but declare the type as `SigT<std::any, std::any>`, producing
+  /// incompatible `shared_ptr` template instantiations.
   static inline const SigT<crane::obj, crane::obj> packed =
       SigT<crane::obj, crane::obj>::existt(crane::obj(), Bool0::TRUE_);
   static inline const Nat sample = Nat::o();

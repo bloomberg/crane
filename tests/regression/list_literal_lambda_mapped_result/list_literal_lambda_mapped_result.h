@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// Crane bug: a lambda written as an element of a list literal, building a
+/// value of a mapped inductive, gets that value's type arguments erased.
+/// `[fun x => Some x] : list (nat -> option nat)` emits the body
+/// `std::make_optional<crane::obj>(crane::obj(x))`, and the lambda then
+/// does not convert to the element type
+/// `crane::fn<std::optional<uint64_t>(uint64_t)>`; `fun x => (x, x)` does
+/// the same with `std::make_pair`.  The element's function type never
+/// reaches the lambda's body.  The same lambda on its own, as a function
+/// argument, or inside a pair or an option works, as does a user-defined
+/// option type in the list.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +25,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -94,6 +106,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Head and tail
   A hd(A default0) const {
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return default0;

@@ -1,4 +1,25 @@
 #pragma once
+/// @file
+/// The carrier for `itree E` with `E` mentioning a promoted class
+/// instance's type field, in a function's result type (`stateT nat (itree memE)
+/// nat`). Reduced from Vellvm on 0b9b536f0 (the handlers of
+/// <tt>InterpretationStack\.on_mem</tt> etc.).
+///
+/// The defect it was filed for (a file-scope alias with `_tcI0` free) is
+/// gone: `get_st` is now written against the holder
+/// `crane_carrier_tch<_tcI0>::template c`.
+///
+/// Fixed (2026-11-26): `is_three`'s match over `observe r` spelled the
+/// scrutinee's constructors at the struct's `using ptr = crane::obj`
+/// (<tt>ItreeF\<memE\<crane::obj\>, \.\.\.\></tt>) while `r` is an
+/// <tt>Itree\<memE\<Nat\>, \.\.\.\></tt>, resolved through `natParams` in `r`'s
+/// own body;
+/// `std::get` failed its `static_assert`.  A reader resolves a referenced
+/// global's promoted variables off the class shape recorded from its Rocq
+/// type, and `r : itree (@memE natParams) _` recorded `itree`'s, whose
+/// arguments name no class; the search through the type now keeps such a
+/// shape only where no applied type names a class, so `r` records
+/// `@memE natParams`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,6 +37,10 @@ struct Nat;
 template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -125,6 +150,8 @@ public:
   }
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -223,6 +250,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -272,11 +303,15 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
@@ -321,6 +356,7 @@ struct CarrierAliasPromoted {
     using c = Itree<memE<typename CraneP0::ptr>, CraneTcArg>;
   };
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static stateT<Nat, crane_carrier_tch_cb95536bb9bb9fb3<_tcI0>::template c, Nat>
   get_st(Nat n) {

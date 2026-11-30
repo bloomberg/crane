@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -184,6 +185,8 @@ struct DeepMap {
   static tree<uint64_t> build_right(uint64_t n, tree<uint64_t> acc);
 
   /// Recursive tree map — visits every node.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename F0>
     requires std::is_invocable_r_v<T2, F0 &, T1 &>
   static tree<T2> tmap(F0 &&f, const tree<T1> &t) {

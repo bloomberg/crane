@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -19,7 +20,7 @@ struct MemSafetyProbe25 {
   /// a closure from inside the match branch, the closure captures
   /// structured-binding references (d_a0, d_a1, d_a2). After IIFE
   /// inlining, return_captures_by_value may miss the lambda inside
-  /// the Smatch branches, leaving & capture. The closure then holds
+  /// the Smatch branches, leaving `&` capture. The closure then holds
   /// dangling references to the function's local structured bindings.
   struct tree {
     // TYPES
@@ -205,7 +206,7 @@ struct MemSafetyProbe25 {
 
     /// TEST 1: Return closure that captures the whole tree parameter.
     /// The closure body calls tree_sum on t. If t is passed by const ref
-    /// and the closure uses &, t's binding dangles when function returns.
+    /// and the closure uses `&`, t's binding dangles when function returns.
     /// The test calls the closure AFTER the tree temporary is destroyed.
     uint64_t make_sum_fn(uint64_t x) const { return x + this->tree_sum(); }
 

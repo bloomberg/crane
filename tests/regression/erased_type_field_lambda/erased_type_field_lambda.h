@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -152,11 +154,12 @@ public:
   }
 };
 
-/// A record with a Type field erases its dependent fields to std::any, so
-/// pairs is declared List<pair<std::any, std::function<uint64_t(std::any)>>>.
+/// A record with a `Type` field erases its dependent fields to `std::any`, so
+/// `pairs` is declared `List<pair<std::any,
+/// std::function<uint64_t(std::any)>>>`.
 /// The producers are not erased to match: each element is built as a
-/// pair<uint64_t, <concrete lambda>>, which does not convert, and the lambda
-/// body adds to a std::any besides.
+/// `pair<uint64_t, <concrete lambda>>`, which does not convert, and the lambda
+/// body adds to a `std::any` besides.
 struct ErasedTypeFieldLambda {
   struct slot {
     List<std::pair<crane::obj, crane::fn<uint64_t(crane::obj)>>> pairs;

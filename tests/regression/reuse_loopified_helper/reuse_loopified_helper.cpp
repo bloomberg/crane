@@ -1,6 +1,5 @@
 #include "reuse_loopified_helper.h"
 
-/// Rebuilds the root's constructor: a candidate for reuse.
 ReuseLoopifiedHelper::tree
 ReuseLoopifiedHelper::bump_root(ReuseLoopifiedHelper::tree t) {
   // Reuse the matched cell in place when this is its only owner; otherwise

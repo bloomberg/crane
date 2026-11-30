@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// A rank-3 parameter given a function whose argument's results are
+/// observed by a method of the inductive they are (`ob_two`, a method of
+/// `two`). Expected: the value vm_compute gives. Actual: "no matching member
+/// function for call
+/// to 'ob_two'".  Fails on main 365a475ea too.  Found by Ephyra round 32
+/// (FZ_RANK2).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,8 +22,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -119,8 +120,8 @@ struct NestedMatchClosure {
 
   static uint64_t tree_sum(const tree &t);
   /// Pattern 1: Nested match creating a closure that captures from both levels.
-  /// The fixpoint go captures outer_val from outer match and
-  /// inner_val from inner match. Both are structured binding refs.
+  /// The fixpoint `go` captures `outer_val` from outer match and
+  /// `inner_val` from inner match. Both are structured binding refs.
   static std::optional<crane::fn<uint64_t(uint64_t)>>
   make_combiner(const tree &t);
   /// test1: Node (Node Leaf 10 Leaf) 20 Leaf

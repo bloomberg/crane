@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -12,10 +13,10 @@
 /// A type-indexed family's recursor, made a method, next to an unrelated
 /// inductive.
 ///
-/// With chain declared beside expr, expr_rect becomes a method of
-/// expr (alone, it stays a function), and the method's head drops the
-/// index variable T2.  The check that the body names no variable the
-/// head dropped reported that it names T2, though the printed C++ names
+/// With `chain` declared beside `expr`, `expr_rect` becomes a method of
+/// `expr` (alone, it stays a function), and the method's head drops the
+/// index variable `T2`.  The check that the body names no variable the
+/// head dropped reported that it names `T2`, though the printed C++ names
 /// it nowhere: the method's own self-call carries every type argument,
 /// and is printed on its receiver without the ones the head dropped.  The
 /// check now reads a method callee's type arguments as they are printed.

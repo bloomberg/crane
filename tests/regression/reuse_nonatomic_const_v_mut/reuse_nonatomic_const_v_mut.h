@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 #include <memory>
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -122,8 +124,9 @@ public:
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// Under Reuse and NonAtomicRc, a local fixpoint whose list parameter is taken
-/// by value matches on a field of a const auto & structured binding with
-/// a0.v_mut(): "'this' argument to member function 'v_mut' has type 'const
+/// by value matches on a field of a `const auto &` structured binding with
+/// <tt>a0\.v_mut()</tt>: "'this' argument to member function 'v_mut' has type
+/// 'const
 /// tree', but function is not marked const".  Either flag alone is fine.
 struct ReuseNonatomicConstVMut {
   struct tree {

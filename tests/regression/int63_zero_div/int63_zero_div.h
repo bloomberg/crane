@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// The `PrimInt63` division, modulo and shift mappings in `Mapping/Std` guard
+/// their arguments with the wrong fallback: Rocq specifies `x mod 0 = x` and
+/// `x / 0 = 0`, and a shift count of at least 63 gives 0.  The generated
+/// templates return 0 for the modulo case, so the extracted program silently
+/// disagrees with Rocq.
 
 #include <cstdint>
 

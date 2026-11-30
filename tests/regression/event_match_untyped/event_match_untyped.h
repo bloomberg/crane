@@ -1,4 +1,26 @@
 #pragma once
+/// @file
+/// Crane bug: a reified `Vis` event matched where it is bound has no type.
+///
+/// The `itreeF` custom match binds the event as a `crane_event` -- a thunk
+/// plus a `template <typename E> operator E()` that recovers the real event
+/// type lazily.  That works wherever the event is {e used} at a type: handed
+/// to a function whose parameter says what it is, the conversion fires and
+/// the right thing arrives.
+///
+/// Matching on the event in the branch that binds it is the case with no such
+/// site.  The match is compiled against the event inductive, so it reaches for
+/// the variant accessor, and a `crane_event` has none:
+///
+/// error: no member named 'v' in 'crane_event'
+///
+/// Seen 3 times in Vellvm, all on one binder in
+/// <tt>Recursion\.interp_mrec</tt>.
+/// The sibling reduction `event_param_dropped` stays green precisely because
+/// it passes the event to `exc_of_event`, whose parameter supplies the type.
+///
+/// Expected: extracted C++ compiles.
+/// Actual:   error: no member named 'v' in 'crane_event'
 
 #include "crane_fn.h"
 #include <atomic>
@@ -9,6 +31,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

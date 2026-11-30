@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -17,9 +18,11 @@ template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 
 struct Function {
+  /// The identity function.
   static crane::obj Id_IFun(crane::obj e);
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -84,6 +87,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// The identity morphism for the object `a : obj` is written `id_ a`.
 template <typename obj, typename c> using Id_ = crane::fn<c(obj)>;
 template <typename obj, typename c> using ReSum = c;
 
@@ -92,11 +96,18 @@ struct CategoryOps {
   static T2 id_(const std::type_identity_t<Id_<T1, T2>> &id_0, const T1 &x0_);
   template <typename T1, typename T2>
   static T2 resum(const T1 &_x, const T1 &_x0, T2 reSum);
+  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that,
+  /// if you have a list `E +' E +' F` (associated to the right:
+  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
+  /// `E -< E +' E +' F`.
   template <typename T1, typename T2>
   static ReSum<T1, T2> ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
                                 const T1 &x1_);
 };
 
+/// Sum of type constructors `Type -> Type`.
+///
+/// `sum1 : (Type -> Type) -> (Type -> Type) -> (Type -> Type)`.
 template <typename E1, typename E2, typename X> struct Sum1 {
   // TYPES
   struct Inl1 {
@@ -168,8 +179,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// The name of the category.
 template <typename e, typename f> using IFun = crane::fn<f(e)>;
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -268,6 +282,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -317,18 +335,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
@@ -390,6 +418,7 @@ struct ITree {
         });
   }
 
+  /// Atomic itrees triggering a single event.
   template <typename T1, typename T2>
   static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
     return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
@@ -410,16 +439,20 @@ struct Subevent {
 };
 
 struct Recursion {
+  /// Interpret an itree in the context of a mutually recursive
+  /// definition (@p ctx).
   template <typename T1, typename T2, typename T3, typename F0>
   static Itree<T2, T3>
   interp_mrec(F0 &&ctx, const Itree<Sum1<T1, T2, crane::obj>, T3> &i);
+  /// Unfold a mutually recursive definition into separate trees,
+  /// resolving the mutual references.
   template <typename T1, typename T2, typename T3, typename F0>
   static Itree<T2, T3> mrec(F0 &&ctx, crane::rebind_t<T1, T3> d);
 };
 
-/// Factorial through coq-itree's mrec: each recursive call is an event
-/// interp_mrec answers by running the body again.  interp_mrec passes
-/// iter its step as a lambda, so it is the specialized interpreter that
+/// Factorial through coq-itree's `mrec`: each recursive call is an event
+/// `interp_mrec` answers by running the body again.  `interp_mrec` passes
+/// `iter` its step as a lambda, so it is the specialized interpreter that
 /// runs here.
 struct MrecFact {
   struct call {

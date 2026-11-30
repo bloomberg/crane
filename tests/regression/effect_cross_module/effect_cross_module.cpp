@@ -1,6 +1,5 @@
 #include "effect_cross_module.h"
 
-/// Inner module defines a helper that returns a value
 void EffectCrossModule::Inner::greet(const std::string &name) {
   std::cout << (std::string("Hello, ") + name).substr(0, 16777211) << '\n';
 }
@@ -14,7 +13,6 @@ std::string EffectCrossModule::Inner::ask_name() {
   }();
 }
 
-/// Outer code uses Inner's definitions
 void EffectCrossModule::test_greet() { Inner::greet("world"); }
 
 std::string EffectCrossModule::test_ask_name() { return Inner::ask_name(); }
@@ -25,7 +23,6 @@ int64_t EffectCrossModule::test_with_greeting() {
   });
 }
 
-/// Use Inner's helper in a recursive function
 void EffectCrossModule::greet_all(const List<std::string> &names) {
   if (std::holds_alternative<typename List<std::string>::Nil>(names.v())) {
     return;
@@ -37,7 +34,6 @@ void EffectCrossModule::greet_all(const List<std::string> &names) {
   }
 }
 
-/// Use two effects from different modules
 std::string EffectCrossModule::combined_io_op() {
   std::string name = Inner::ask_name();
   [&]() {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,10 @@ template <typename A, typename P> struct SigT;
 struct Ascii;
 struct String;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -70,6 +75,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -107,6 +114,7 @@ template <typename A, typename P> struct SigT {
   }
 };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   bool a0;
@@ -128,6 +136,7 @@ struct Ascii {
   }
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};
@@ -186,6 +195,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Length
   Nat length() const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -214,8 +224,9 @@ public:
   }
 };
 
-/// An erased value used as the *receiver* of a mapped type's method.  projT2 s
-/// has C++ type std::any and is handed straight to .length() with no cast.
+/// An erased value used as the *receiver* of a mapped type's method. `projT2 s`
+/// has C++ type `std::any` and is handed straight to <tt>\.length()</tt> with
+/// no cast.
 struct ErasedMethodReceiver {
   static inline const SigT<crane::obj, crane::obj> s =
       SigT<crane::obj, crane::obj>::existt(

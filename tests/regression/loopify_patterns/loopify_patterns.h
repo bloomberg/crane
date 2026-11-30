@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -144,41 +145,44 @@ struct LoopifyPatterns {
     return list_rect<T1, T2>(std::move(f), f0, l);
   }
 
-  /// multi_let n multiple sequential let bindings before recursion.
+  /// `multi_let n` multiple sequential let bindings before recursion.
   static uint64_t multi_let(uint64_t n);
-  /// nested_if n deeply nested if-then-else with recursion at different depths.
+  /// `nested_if n` deeply nested if-then-else with recursion at different
+  /// depths.
   static uint64_t nested_if_fuel(uint64_t fuel, uint64_t n);
   static uint64_t nested_if(uint64_t n);
-  /// deep_nest n deeply nested function application.
+  /// `deep_nest n` deeply nested function application.
   static uint64_t deep_nest(uint64_t n);
-  /// bool_chain n target multiple recursive calls in || chain.
+  /// `bool_chain n target` multiple recursive calls in || chain.
   static bool bool_chain_fuel(uint64_t fuel, uint64_t n, uint64_t target);
   static bool bool_chain(uint64_t n, uint64_t target);
-  /// chained_comp n boolean result with double recursion.
+  /// `chained_comp n` boolean result with double recursion.
   static bool chained_comp(uint64_t n);
-  /// tuple_constr n recursive calls in multiple tuple positions.
+  /// `tuple_constr n` recursive calls in multiple tuple positions.
   static std::pair<std::pair<uint64_t, uint64_t>, uint64_t>
   tuple_constr(uint64_t n);
-  /// sum_prod_count l a_sum a_prod a_count multiple accumulator updates.
+  /// `sum_prod_count l a_sum a_prod a_count` multiple accumulator updates.
   static std::pair<std::pair<uint64_t, uint64_t>, uint64_t>
   sum_prod_count(const list<uint64_t> &l, uint64_t a_sum, uint64_t a_prod,
                  uint64_t a_count);
-  /// split_by_sign l pos neg partition with dual accumulators.
+  /// `split_by_sign l pos neg` partition with dual accumulators.
   static std::pair<list<uint64_t>, list<uint64_t>>
   split_by_sign_aux(const list<uint64_t> &l, uint64_t base,
                     const list<uint64_t> &pos, const list<uint64_t> &neg);
   static std::pair<list<uint64_t>, list<uint64_t>>
   split_by_sign(const list<uint64_t> &l, uint64_t base);
-  /// guard_accum acc l multiple when-style guards with different logic.
+  /// `guard_accum acc l` multiple when-style guards with different logic.
   static uint64_t guard_accum(uint64_t acc, const list<uint64_t> &l);
-  /// cons_computed n l cons with conditional parameter change.
+  /// `cons_computed n l` cons with conditional parameter change.
   static list<uint64_t> cons_computed(uint64_t n, const list<uint64_t> &l);
-  /// mod_pattern n recursive call in mod expression.
+  /// `mod_pattern n` recursive call in mod expression.
   static uint64_t mod_pattern(uint64_t n);
-  /// alternating_ops n alternating operations based on modulo.
+  /// `alternating_ops n` alternating operations based on modulo.
   static uint64_t alternating_ops(uint64_t n);
 
-  /// max_by f l recursive max with function application.
+  /// `max_by f l` recursive max with function application.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &> &&
              std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
@@ -231,16 +235,16 @@ struct LoopifyPatterns {
     return _result;
   }
 
-  /// replace_at idx value l replace element at index.
+  /// `replace_at idx value l` replace element at index.
   static list<uint64_t> replace_at(uint64_t idx, uint64_t value,
                                    const list<uint64_t> &l);
-  /// nested_pattern l three-element tuple pattern.
+  /// `nested_pattern l` three-element tuple pattern.
   static uint64_t nested_pattern(
       const list<std::pair<std::pair<uint64_t, uint64_t>, uint64_t>> &l);
-  /// let_nested n let with nested let in binding.
+  /// `let_nested n` let with nested let in binding.
   static uint64_t let_nested(uint64_t n);
 
-  /// insert_everywhere x l insert element at all possible positions.
+  /// `insert_everywhere x l` insert element at all possible positions.
   template <typename T1>
   static list<list<T1>> insert_everywhere(const T1 &x, const list<T1> &l) {
     // Explicit stack replaces the non-tail recursion of insert_everywhere:
@@ -339,7 +343,7 @@ struct LoopifyPatterns {
   /// Helper: list length.
   static uint64_t list_len(const list<uint64_t> &l);
 
-  /// merge_by cmp l1 l2 merge with custom comparator.
+  /// `merge_by cmp l1 l2` merge with custom comparator.
   template <typename F1>
   static list<uint64_t> merge_by_fuel(uint64_t fuel, F1 &&cmp,
                                       const list<uint64_t> &l1,
@@ -412,31 +416,31 @@ struct LoopifyPatterns {
     return merge_by_fuel(list_len(l1) + list_len(l2), cmp, l1, l2);
   }
 
-  /// process_twice l applies recursion twice: process(process(xs)).
+  /// `process_twice l` applies recursion twice: process(process(xs)).
   static list<uint64_t> process_twice_fuel(uint64_t fuel,
                                            const list<uint64_t> &l);
   static list<uint64_t> process_twice(const list<uint64_t> &l);
-  /// as_guard l uses as-pattern with guard (length check).
+  /// `as_guard l` uses as-pattern with guard (length check).
   static list<uint64_t> as_guard_fuel(uint64_t fuel, const list<uint64_t> &l);
   static list<uint64_t> as_guard(const list<uint64_t> &l);
-  /// quad_sum_pattern l pattern with 4-way split.
+  /// `quad_sum_pattern l` pattern with 4-way split.
   static uint64_t quad_sum_pattern(const list<uint64_t> &l);
-  /// multi_guard l demonstrates pattern with multiple conditional branches.
+  /// `multi_guard l` demonstrates pattern with multiple conditional branches.
   static uint64_t multi_guard(const list<uint64_t> &l);
   /// Internal helper for double_append.
   static list<uint64_t> append_lists(const list<uint64_t> &l1,
                                      list<uint64_t> l2);
-  /// double_append l1 l2 uses recursive result twice: h :: (rest @ rest).
+  /// `double_append l1 l2` uses recursive result twice: h :: (rest \@ rest).
   static list<uint64_t> double_append(const list<uint64_t> &l1,
                                       list<uint64_t> l2);
-  /// process_twice_alt l applies transformation twice on recursive result.
+  /// `process_twice_alt l` applies transformation twice on recursive result.
   static list<uint64_t> process_twice_alt_fuel(uint64_t fuel,
                                                const list<uint64_t> &l);
   static list<uint64_t> process_twice_alt(const list<uint64_t> &l);
-  /// sum_if_positive_else_double l conditional logic on each element.
+  /// `sum_if_positive_else_double l` conditional logic on each element.
   static uint64_t sum_if_positive_else_double(const list<uint64_t> &l);
 
-  /// take_until p l takes elements until predicate is true.
+  /// `take_until p l` takes elements until predicate is true.
   template <typename F0>
   static list<uint64_t> take_until(F0 &&p, const list<uint64_t> &l) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -474,7 +478,7 @@ struct LoopifyPatterns {
     return std::move(*_root);
   }
 
-  /// partition_by p q l partitions into 3 categories based on two predicates.
+  /// `partition_by p q l` partitions into 3 categories based on two predicates.
   template <typename F0, typename F1>
   static std::pair<std::pair<list<uint64_t>, list<uint64_t>>, list<uint64_t>>
   partition_by(F0 &&p, F1 &&q, const list<uint64_t> &l) {
@@ -532,11 +536,11 @@ struct LoopifyPatterns {
     return _result;
   }
 
-  /// merge_alternating l1 l2 merges two lists by alternating elements.
+  /// `merge_alternating l1 l2` merges two lists by alternating elements.
   static list<uint64_t> merge_alternating(const list<uint64_t> &l1,
                                           const list<uint64_t> &l2);
 
-  /// filter_map_indexed p f l filters and maps with index.
+  /// `filter_map_indexed p f l` filters and maps with index.
   template <typename F0, typename F1>
   static list<uint64_t>
   filter_map_indexed_aux(F0 &&p, F1 &&f, const list<uint64_t> &l,
@@ -581,6 +585,6 @@ struct LoopifyPatterns {
     return filter_map_indexed_aux(p, f, l, UINT64_C(0));
   }
 
-  /// four_elem l four-element destructuring pattern with fallback cases.
+  /// `four_elem l` four-element destructuring pattern with fallback cases.
   static uint64_t four_elem(const list<uint64_t> &l);
 };

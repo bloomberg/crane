@@ -26,10 +26,6 @@ uint64_t HofClosureEscape::sum_values(const HofClosureEscape::tree &t,
   }
 }
 
-/// BUG: The partial application sum_values t creates a & lambda.
-/// Even though wrap_some just passes f through to Some,
-/// the & lambda was created in hof_escape's stack frame.
-/// When hof_escape returns, captured t is destroyed.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 HofClosureEscape::hof_escape(const HofClosureEscape::tree &t) {
   return wrap_some(

@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// <tt>Decimal\.uint</tt> is emitted as `struct Uint {};` -- an inductive with
+/// all of
+/// its constructors dropped -- and every use of it then fails:
+///
+/// {v
+/// struct Uint {};
+/// unknown type name 'Uint'
+/// no viable conversion from 'std::string' to 'String'
+/// v}
 
 #include "crane_fn.h"
 #include <atomic>
@@ -13,20 +23,28 @@ struct Ascii;
 struct String;
 
 struct Little {
+  /// Successor of little-endian numbers
   static Uint succ(const Uint &d);
 };
 
+/// Decimal/String conversion where `Nil` is `""`
 struct NilEmpty {
   static String string_of_uint(const Uint &d);
 };
 
+/// Decimal/String conversions where `Nil` is `"0"`
 struct NilZero {
   static String string_of_uint(const Uint &d);
 };
 
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
 struct Nat {
+  /// nat is the datatype of natural numbers built from `O` and successor `S`;
+  /// note that the constructor name is the letter O.
+  /// Numbers in nat can be denoted using a decimal notation;
+  /// e.g. `3%nat` abbreviates `S (S (S O))`
   struct nat {
     // TYPES
     struct O {};
@@ -89,6 +107,8 @@ struct Nat {
   static Uint to_uint(const Nat::nat &n);
 };
 
+/// Unsigned integers are just lists of digits.
+/// For instance, ten is (D1 (D0 Nil))
 struct Uint {
   // TYPES
   struct Nil {};
@@ -290,6 +310,8 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// For conversions with binary numbers, it is easier to operate
+  /// on little-endian numbers.
   Uint revapp(Uint d_) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -346,6 +368,7 @@ public:
   Uint rev() const { return this->revapp(Uint::nil()); }
 };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   Bool0 a0;
@@ -367,6 +390,7 @@ struct Ascii {
   }
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};
@@ -425,6 +449,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Length
   Nat::nat length() const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

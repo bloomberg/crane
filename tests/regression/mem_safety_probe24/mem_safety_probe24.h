@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -113,6 +114,8 @@ struct MemSafetyProbe24 {
 
     /// TEST 5: Nested value type — list of trees stored in a tree-like
     /// structure. Tests clone correctness and ownership for nested types.
+    ///
+    /// @tparam F0 callable for parameter @p f
     template <typename F0>
       requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
     tree map_tree(F0 &&f) const {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <cstdint>
@@ -7,11 +8,12 @@
 template <typename I, typename A>
 concept C = requires {
   { I::m(std::declval<A>()) } -> std::convertible_to<uint64_t>;
-}; /// A class declared inside a submodule has its concept hoisted to file scope,
+};
 
-/// because a C++ concept cannot be a class member.  The static_assert
+/// A class declared inside a submodule has its concept hoisted to file scope,
+/// because a C++ concept cannot be a class member.  The `static_assert`
 /// checking the instance is not told about the hoist and still spells the
-/// concept with the submodule path, Outer::Inner::C.
+/// concept with the submodule path, `Outer::Inner::C`.
 struct NestedClassConceptScope {
   struct Outer {
     struct Inner {};

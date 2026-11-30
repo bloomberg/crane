@@ -1,6 +1,5 @@
 #include "global_indexed_value_type.h"
 
-/// At a concrete element type.
 List<List<uint64_t>> GlobalIndexedValueType::lists_concrete(uint64_t n) {
   std::vector<List<uint64_t>> arr(static_cast<std::size_t>(n),
                                   List<uint64_t>::nil());

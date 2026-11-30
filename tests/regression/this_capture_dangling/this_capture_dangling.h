@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -88,19 +89,20 @@ struct ThisCaptureDangling {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// BUG HYPOTHESIS: When get_fn is methodified (tree is the only inductive),
-    /// the first argument t becomes the raw this pointer.
+    /// BUG HYPOTHESIS: When ThisCaptureDangling::get_fn is methodified (tree is
+    /// the only inductive),
+    /// the first argument `t` becomes the raw `this` pointer.
     ///
-    /// The return type is option (nat -> nat) — one branch returns None,
-    /// the other returns Some (fun x => x + tree_sum t). The option wrapper
+    /// The return type is `option (nat -> nat)` — one branch returns `None`,
+    /// the other returns `Some (fun x => x + tree_sum t)`. The `option` wrapper
     /// prevents lambda flattening, so the inner lambda IS a genuine C++ lambda.
     ///
-    /// The lambda captures this via =, this. Since the return type
-    /// does NOT contain shared_ptr<tree>, replace_return_this_stmt is NOT
-    /// applied — this stays as a raw pointer. If the closure outlives the
-    /// tree's shared_ptr, we have use-after-free.
+    /// The lambda captures `this` via `=, this`. Since the return type
+    /// does NOT contain `shared_ptr<tree>`, `replace_return_this_stmt` is NOT
+    /// applied — `this` stays as a raw pointer. If the closure outlives the
+    /// tree's `shared_ptr`, we have use-after-free.
     ///
-    /// Note: option is custom-extracted to std::optional.
+    /// Note: `option` is custom-extracted to `std::optional`.
     std::optional<crane::fn<uint64_t(uint64_t)>> get_fn() const {
       tree _self_val = *this;
       auto _cs = this->tree_sum();
@@ -258,10 +260,10 @@ struct ThisCaptureDangling {
     return wrapper_rect<T1>(f, w);
   }
 
-  /// test1: Call get_fn on a temporary tree with sum=42.
-  /// The tree shared_ptr is released after get_fn returns.
+  /// test1: Call ThisCaptureDangling::get_fn on a temporary tree with sum=42.
+  /// The tree shared_ptr is released after ThisCaptureDangling::get_fn returns.
   /// Unwrapping the option and calling the closure dereferences
-  /// the dangling this.
+  /// the dangling `this`.
   /// Expected: match result is Some f, then f 10 = 10 + 42 = 52.
   static inline const uint64_t test1 = []() -> uint64_t {
     auto _cs = tree::node(tree::leaf(), UINT64_C(42), tree::leaf()).get_fn();

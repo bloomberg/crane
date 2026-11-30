@@ -1,9 +1,5 @@
 #include "function_return_branch_probe.h"
 
-/// A recursive function whose match branches return different lambda
-/// expressions.  Crane generates an inner lambda with no explicit return type,
-/// causing C++ to fail to deduce a common return type across the two distinct
-/// closure types.
 Nat FunctionReturnBranchProbe::make_adder(const Nat &n, Nat x0_) {
   if (std::holds_alternative<typename Nat::O>(n.v())) {
     return x0_;

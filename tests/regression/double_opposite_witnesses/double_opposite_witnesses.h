@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -12,6 +13,8 @@
 
 template <typename A, typename P> struct SigT;
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -121,6 +124,9 @@ struct DoubleOppositeWitnessesCase {
     crane::fn<Hom(Obj, Obj, Hom)> morphism_of;
   };
 
+  /// @tparam _tcI0 instance of class PreCategory
+  /// @tparam _tcI1 instance of class PreCategory
+  /// @tparam _tcI2 instance of class PreCategory
   template <PreCategory _tcI0, PreCategory _tcI1, PreCategory _tcI2>
   static Functor<typename _tcI0::Obj>
   compose_functor(Functor<typename _tcI0::Obj> f,
@@ -177,6 +183,7 @@ struct DoubleOppositeWitnessesCase {
 
   static_assert(PreStableCategory<toy_prestable, Obj>);
 
+  /// @tparam _tcI0 instance of class PreCategory
   template <PreCategory _tcI0>
   static Functor<typename _tcI0::Obj> into_double_opposite_functor() {
     // Built on the first call and immortal: every thread reads it without
@@ -189,11 +196,13 @@ struct DoubleOppositeWitnessesCase {
         erased_fn};
   }
 
+  /// @tparam _tcI0 instance of class PreCategory
   template <PreCategory _tcI0>
   static Functor<typename _tcI0::Obj> out_of_double_opposite_functor() {
     return into_double_opposite_functor<_tcI0>();
   }
 
+  /// @tparam _tcI0 instance of class PreStableCategory
   template <typename _tcI0>
     requires PreStableCategory<_tcI0, typename _tcI0::base_category::Obj>
   static SigT<Functor<typename _tcI0::base_category::Obj>,

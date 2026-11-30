@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// Crane bug: a match whose return type is computed from an index,
+/// `match t with TNat => nat | _ => unit`, emits `return std::monostate{}`
+/// from a `uint64_t` function in the arm the index rules out.  The arm is
+/// unreachable -- `e : exp TNat` -- but its body is still generated and has
+/// to type-check.  With two constructors of `ty` the wildcard covers one and
+/// the result is right; with a third constructor carrying arguments the
+/// wildcard covers two and the `unit` arm is no longer erased.
 
 #include "crane_fn.h"
 #include "small_vector.h"

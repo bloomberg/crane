@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -93,6 +95,10 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// find whether a boolean function is satisfied by
+  /// all the elements of a list.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<bool, F0 &, A &>
   bool forallb(F0 &&f) const {

@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// WIP test: demonstrate stack overflow in destructor for rose trees
+/// when list is mapped to std::deque via DequeList.
+///
+/// The issue: with DequeList, the iterative destructor does NOT drain
+/// the deque field (since it's an inline-custom list type). When a rose
+/// tree is deeply nested (each node has exactly one child in its deque),
+/// destruction follows:
+/// ~RoseTree() -\> member destruction -\> ~shared_ptr\<deque\<RoseTree\>\>()
+/// -\> ~deque\<RoseTree\>() -\> ~RoseTree() for each element -\> ...
+///
+/// The recursion depth equals the tree depth. For a tree of depth 100K+,
+/// this overflows the C++ call stack.
 
 #include "small_vector.h"
 #include <atomic>

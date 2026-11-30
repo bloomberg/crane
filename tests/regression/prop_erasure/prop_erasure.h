@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Test that Prop terms are erased during extraction
 
 #include <cstdint>
 

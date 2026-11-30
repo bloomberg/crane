@@ -1,4 +1,34 @@
 #pragma once
+/// @file
+/// Crane bug: at `E := void1` (a logical family, erased since 0db93f5fe),
+/// a constructor inside an anonymous function passed to a polymorphic
+/// function has its *result* type's components erased too.
+///
+/// Observed (`step` below):
+/// return apply_step\<std::any, std::pair\<Nat, Nat\>, Nat\>(
+/// [](std::pair\<Nat, Nat\> pat) { ...
+/// return tree\<std::any, Sum\<std::pair\<std::any, std::any\>, std::any\>\>::
+/// go(treeF\<std::any, Sum\<std::pair\<Nat, Nat\>, Nat\>, ...\>::retf(...));
+/// The outer <tt>tree\<\.\.\.\></tt> should be `tree<std::any,
+/// Sum<std::pair<Nat, Nat>, Nat>>`;
+/// only the family is logical, `(nat * nat) + nat` is not.  Diagnostics:
+/// error: no matching conversion for functional-style cast from
+/// 'const std::function\<tree\<std::any, Sum\<std::pair\<Nat, Nat\>, Nat\>\>
+/// (std::any)\>'
+/// to 'std::function\<tree\<std::any, Sum\<std::pair\<std::any, std::any\>,
+/// std::any\>\> (std::any)\>'
+/// error: no viable conversion from returned value of type
+/// 'tree\<<tt>\.\.\.</tt>, Sum\<pair\<std::any, std::any\>, std::any\>\>' to
+/// function
+/// return type 'tree\<<tt>\.\.\.</tt>, Sum\<pair\<Nat, Nat\>, Nat\>\>'
+///
+/// Control: the identical file at a local empty family
+/// (<tt>Variant noE : Type -\> Type := \.</tt>) instead of `void1` compiles.
+///
+/// Reduced from the extracted ITree library: an <tt>ITree\.iter</tt> countdown
+/// over
+/// `void1` (Vellvm's top level is `itree void1 bool`) gives exactly this for
+/// the step lambda <tt>fun '(k, acc) =\> \.\.\. Ret (inr acc) \.\.\.</tt>.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +44,10 @@
 struct Nat;
 template <typename A, typename B> struct Sum;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -96,6 +130,7 @@ public:
   }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {

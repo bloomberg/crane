@@ -1,4 +1,28 @@
 #pragma once
+/// @file
+/// Crane bug: ExtLib's `ret` at the itree monad, inside the step lambda
+/// given to <tt>ITree\.iter</tt>, names the family-parametric instance bare.
+///
+/// Observed (edb2edd97):
+/// template \<typename T1\> static top\<T1, Nat\> count(const Nat \&n) {
+/// return ITree::template iter\<AllE\<T1, std::any\>, Nat, Nat\>(
+/// `=`(Nat k) mutable { ...
+/// return Monad0::template ret\<Monad_itree, Sum\<Nat, Nat\>\>(Sum\<Nat,
+/// Nat\>::inr(k)); ...
+/// It should be `Monad_itree<AllE<T1, std::any>>`.  Diagnostic:
+/// error: no matching function for call to 'ret'
+/// note: candidate template ignored: invalid explicitly-specified
+/// argument for template parameter '_tcI0'
+/// edb2edd97 fixed this when the call's expected result is the enclosing
+/// definition's type (instance_use_drops_family_arg); here the expected
+/// type comes from <tt>ITree\.iter</tt>'s argument, `I -> itree E (I + R)`,
+/// inside
+/// a lambda.  Compile-only (the runtime check would also hit
+/// match_observe_alias_family).
+///
+/// Reduced from Vellvm, <tt>Semantics/Libraries\.v</tt> `puts_denotation` /
+/// `i8_str_index`'s <tt>ITree\.iter</tt> body: <tt>Monad0::template
+/// ret\<Monad_itree, \.\.\.\></tt> (35 errors in Vellvm on edb2edd97).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -30,6 +54,10 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -112,6 +140,7 @@ public:
   }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -177,10 +206,14 @@ public:
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
 };
 
+/// Sum of type constructors `Type -> Type`.
+///
+/// `sum1 : (Type -> Type) -> (Type -> Type) -> (Type -> Type)`.
 template <typename E1, typename E2, typename X> struct Sum1 {
   // TYPES
   struct Inl1 {
@@ -252,6 +285,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -350,6 +385,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -399,18 +438,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,

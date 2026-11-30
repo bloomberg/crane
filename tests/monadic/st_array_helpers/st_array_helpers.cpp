@@ -1,33 +1,27 @@
 #include "st_array_helpers.h"
 
-/// Only reads a cell.
 uint64_t STArrayHelpers::peek(std::span<const uint64_t> arr, uint64_t i) {
   return arr[i];
 }
 
-/// Reads one cell and writes it back.
 void STArrayHelpers::bump(std::span<uint64_t> arr, uint64_t i) {
   uint64_t v = arr[i];
   arr[i] = (v + 1);
 }
 
-/// A write two calls deep.
 void STArrayHelpers::middle(std::span<uint64_t> arr, uint64_t i) {
   arr[i] = UINT64_C(42);
 }
 
-/// Writes only through middle, so still takes the writable view.
 void STArrayHelpers::outer(std::span<uint64_t> arr) {
   middle(arr, UINT64_C(0));
   middle(arr, UINT64_C(2));
 }
 
-/// Swaps the first and last cells: ST.swap_array is called, not unfolded.
 void STArrayHelpers::swap_ends(std::span<uint64_t> arr, uint64_t last) {
   std::swap(arr[0], arr[last]);
 }
 
-/// Returns one of its arrays: it keeps them, so takes them by value.
 std::shared_ptr<std::vector<uint64_t>>
 STArrayHelpers::pick(bool b, std::shared_ptr<std::vector<uint64_t>> arr1,
                      std::shared_ptr<std::vector<uint64_t>> arr2) {
@@ -37,8 +31,6 @@ STArrayHelpers::pick(bool b, std::shared_ptr<std::vector<uint64_t>> arr1,
   return arr2;
 }
 
-/// Writes its first array and passes both to pick, which keeps them:
-/// by value too.
 std::shared_ptr<std::vector<uint64_t>>
 STArrayHelpers::write_then_pick(std::shared_ptr<std::vector<uint64_t>> arr1,
                                 std::shared_ptr<std::vector<uint64_t>> arr2) {
@@ -46,17 +38,12 @@ STArrayHelpers::write_then_pick(std::shared_ptr<std::vector<uint64_t>> arr1,
   return pick(true, std::move(arr1), std::move(arr2));
 }
 
-/// Returns its array through the monad's Ret, a legacy mapping whose
-/// argument Crane takes to be only read: borrowed, and copied where it is
-/// returned.
 std::shared_ptr<std::vector<uint64_t>>
 STArrayHelpers::keep(const std::shared_ptr<std::vector<uint64_t>> &arr) {
   (*arr)[UINT64_C(1)] = UINT64_C(7);
   return arr;
 }
 
-/// Zeroes n cells from i: a tail-recursive write loop keeps the
-/// writable view.
 void STArrayHelpers::zero_from(std::span<uint64_t> arr, uint64_t i,
                                uint64_t n) {
   if (n <= 0) {
@@ -67,7 +54,6 @@ void STArrayHelpers::zero_from(std::span<uint64_t> arr, uint64_t i,
   zero_from(arr, (i + 1), m);
 }
 
-/// Sums n cells from i: a non-tail-recursive read keeps the read view.
 uint64_t STArrayHelpers::sum_from(std::span<const uint64_t> arr, uint64_t i,
                                   uint64_t n) {
   if (n <= 0) {
@@ -79,14 +65,12 @@ uint64_t STArrayHelpers::sum_from(std::span<const uint64_t> arr, uint64_t i,
   return x + r;
 }
 
-/// Writes a cell, then refills the array canonically.
 void STArrayHelpers::write_and_refill(
     const std::shared_ptr<std::vector<uint64_t>> &arr, uint64_t v) {
   (*arr)[UINT64_C(0)] = v;
   std::ranges::fill(*arr, v);
 }
 
-/// Replaces its array, then writes the new one.
 void
 STArrayHelpers::regrow_then_write(std::shared_ptr<std::vector<uint64_t>> &arr,
                                   uint64_t n) {
@@ -94,13 +78,11 @@ STArrayHelpers::regrow_then_write(std::shared_ptr<std::vector<uint64_t>> &arr,
   (*arr)[UINT64_C(0)] = n;
 }
 
-/// A bool array: reads one cell and writes its negation back.
 void STArrayHelpers::flip(std::span<bool> arr, uint64_t i) {
   bool b = arr[i];
   arr[i] = !(b);
 }
 
-/// Drives bump, outer and swap_ends over an array made from xs.
 List<uint64_t> STArrayHelpers::helpers_list(const List<uint64_t> &xs) {
   std::vector<uint64_t> arr = crane::st::of_list<std::vector<uint64_t>>(xs);
   bump(arr, UINT64_C(1));
@@ -109,8 +91,6 @@ List<uint64_t> STArrayHelpers::helpers_list(const List<uint64_t> &xs) {
   return crane::st::elems<List<uint64_t>>(arr);
 }
 
-/// Writes through the array keep and write_then_pick return, then reads the
-/// originals.
 std::pair<List<uint64_t>, List<uint64_t>>
 STArrayHelpers::keep_list(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> arr =
@@ -128,7 +108,6 @@ STArrayHelpers::keep_list(uint64_t n) {
   return std::make_pair(std::move(elems), std::move(others));
 }
 
-/// Drives write_and_refill, then reads the array back.
 std::pair<uint64_t, List<uint64_t>> STArrayHelpers::refill_list(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> arr =
       crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
@@ -139,7 +118,6 @@ std::pair<uint64_t, List<uint64_t>> STArrayHelpers::refill_list(uint64_t n) {
   return std::make_pair(first, std::move(elems));
 }
 
-/// Drives the recursive helpers zero_from and sum_from.
 std::pair<uint64_t, List<uint64_t>> STArrayHelpers::loops_list(uint64_t n) {
   std::vector<uint64_t> arr(static_cast<std::size_t>(n), UINT64_C(2));
   zero_from(arr, UINT64_C(1), UINT64_C(2));
@@ -148,7 +126,6 @@ std::pair<uint64_t, List<uint64_t>> STArrayHelpers::loops_list(uint64_t n) {
   return std::make_pair(s, std::move(elems));
 }
 
-/// Checks that the caller sees the array regrow_then_write reseated.
 List<uint64_t> STArrayHelpers::regrow_list(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> arr =
       crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
@@ -157,7 +134,6 @@ List<uint64_t> STArrayHelpers::regrow_list(uint64_t n) {
   return crane::st::elems<List<uint64_t>>(std::as_const(*arr));
 }
 
-/// Flips cells 0 and 2 of a bool array made from bs.
 List<bool> STArrayHelpers::flip_list(const List<bool> &bs) {
   std::valarray<bool> arr = crane::st::of_list<std::valarray<bool>>(bs);
   flip(arr, UINT64_C(0));
@@ -165,7 +141,6 @@ List<bool> STArrayHelpers::flip_list(const List<bool> &bs) {
   return crane::st::elems<List<bool>>(arr);
 }
 
-/// Flips cell 1 of a bool array filled with false.
 std::pair<bool, List<bool>> STArrayHelpers::bools_filled(uint64_t n) {
   std::valarray<bool> arr(false, static_cast<std::size_t>(n));
   flip(arr, UINT64_C(1));

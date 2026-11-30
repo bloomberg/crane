@@ -69,8 +69,6 @@ AliasSlot::parts AliasSlot::expr_parts(const AliasSlot::expr &e,
   return _result;
 }
 
-/// Each of xs with a comma after it, then k: a loop that fills the
-/// tail of the cell before, a cell whose type is the alias.
 AliasSlot::parts AliasSlot::comma_parts(const List<String> &xs,
                                         List<String> k) {
   // Built on the first call and immortal: every thread reads it without

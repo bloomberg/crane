@@ -24,9 +24,6 @@ std::vector<uint64_t> StructuralSpans::window(std::span<const uint64_t> b) {
   return std::vector<uint64_t>(_view1.begin(), _view1.end());
 }
 
-/// A subspan of a temporary buffer, bound ahead of buf_total (which
-/// places its argument twice): the temporary is bound ahead too, so
-/// that it outlives the view.
 uint64_t StructuralSpans::fresh_window_total(uint64_t n) {
   auto _view1 = std::vector<uint64_t>(n, UINT64_C(3));
   auto _once1 =

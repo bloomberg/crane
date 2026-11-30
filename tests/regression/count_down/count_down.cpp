@@ -1,6 +1,5 @@
 #include "count_down.h"
 
-/// Single effect then recurse: effect ;; recursive_call
 void CountDown::count_down(uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -14,7 +13,6 @@ void CountDown::count_down(uint64_t n) {
   }
 }
 
-/// Two effects then recurse: effect ;; effect ;; recursive_call
 void CountDown::two_prints(uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -30,7 +28,6 @@ void CountDown::two_prints(uint64_t n) {
   }
 }
 
-/// Read from user, echo back, then recurse
 void CountDown::echo_loop(uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -46,7 +43,6 @@ void CountDown::echo_loop(uint64_t n) {
   }
 }
 
-/// Effect in base case too: both branches do IO
 void CountDown::announce(uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -62,7 +58,6 @@ void CountDown::announce(uint64_t n) {
   }
 }
 
-/// Multiple arguments: two nat params, recurse on first
 void CountDown::repeat_msg(uint64_t n, const std::string &msg) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -84,7 +79,6 @@ void CountDown::run_fixpoint() {
   repeat_msg(UINT64_C(2), "hello");
 }
 
-/// Helper: compare two strings
 bool CountDown::string_eq(std::string_view s1, std::string_view s2) {
   switch (static_cast<Comparison>((s1 < s2) + 2 * (s1 > s2))) {
   case Comparison::EQ: {

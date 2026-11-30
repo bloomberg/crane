@@ -27,10 +27,6 @@ uint64_t RecordClosureEscape::sum_values(const RecordClosureEscape::tree &t,
   }
 }
 
-/// BUG: Partial application stored in a record field.
-/// The record constructor mk_fn_record stores the & lambda.
-/// return_captures_by_value doesn't handle lambdas inside
-/// record constructor arguments.
 RecordClosureEscape::fn_record
 RecordClosureEscape::record_escape(RecordClosureEscape::tree t) {
   return fn_record{

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -20,6 +21,10 @@ struct TFunctor_tagged;
 template <typename t> struct blk;
 struct TFunctor_blk;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -76,6 +81,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -188,24 +194,25 @@ public:
 
 /// A higher-kinded carrier whose traversed type sits inside a {e pair}.
 ///
-/// dict_carrier_type_args recovers the carrier by abstracting the
+/// `dict_carrier_type_args` recovers the carrier by abstracting the
 /// dictionary's codomain over the type the traversal varies in, and found
 /// that type by descending the {e leading} argument of each application.
 /// That conflates two questions -- how far to descend, and which argument the
 /// composition is applied in -- which coincide only while every constructor
 /// in the chain takes one argument. A pair separates them: the descent takes
-/// the first component and abstracts over option nat, giving a carrier of
+/// the first component and abstracts over `option nat`, giving a carrier of
 /// the right shape varying in the wrong place.
 ///
 /// Deliberately none of the three contexts that produced the neighbouring
-/// carrier defects: no mixed-class dictionary list, no List.map lambda over
+/// carrier defects: no mixed-class dictionary list, no <tt>List\.map</tt>
+/// lambda over
 /// an erased binder, no dictionary reached through a class constraint. What
 /// is left is the pair.
 ///
-/// The first component is an option rather than a bare nat so the defect
+/// The first component is an `option` rather than a bare `nat` so the defect
 /// is observable. A wrong carrier is usually latent: every Crane-owned type
 /// has an element-wise converting constructor that absorbs the difference
-/// through std::any. std::optional has none, so the mismatch is an
+/// through `std::any`. `std::optional` has none, so the mismatch is an
 /// error rather than a silently wrong instantiation.
 template <typename t> struct Exp {
   // TYPES
@@ -374,12 +381,14 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
+/// @tparam _tcI0 instance of class TFunctor
 template <TFunctor _tcI0, typename T2, typename T3, typename F0>
 typename _tcI0::template T<T3> tfmap(F0 &&x,
                                      typename _tcI0::template T<T2> x0) {
   return _tcI0::template tfmap<T2, T3>(x, std::move(x0));
 }
 
+/// The traversed type under a pair.
 struct TFunctor_tagged {
   template <typename CraneA0>
   using T = List<std::pair<std::optional<Nat>, Exp<CraneA0>>>;

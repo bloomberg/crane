@@ -1,6 +1,5 @@
 #include "effect_list_return.h"
 
-/// 1. list_directory returns a list
 List<std::string> EffectListReturn::list_files(const std::string &path) {
   return [&]() -> List<std::string> {
     auto result = List<std::string>::nil();
@@ -17,7 +16,6 @@ List<std::string> EffectListReturn::list_files(const std::string &path) {
   }();
 }
 
-/// 2. create dir and verify
 bool EffectListReturn::make_and_check(const std::string &path) {
   return [&]() -> bool {
     std::error_code _ec;
@@ -26,7 +24,6 @@ bool EffectListReturn::make_and_check(const std::string &path) {
   }();
 }
 
-/// 3. get_time result used in pair
 std::pair<int64_t, std::string> EffectListReturn::timestamped_line() {
   int64_t t = static_cast<int64_t>(
       std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -37,7 +34,6 @@ std::pair<int64_t, std::string> EffectListReturn::timestamped_line() {
   return std::make_pair(t, std::move(line));
 }
 
-/// 4. current_path as a no-arg effect
 std::string EffectListReturn::get_cwd() {
   return [&]() -> std::string {
     std::error_code _ec;
@@ -46,7 +42,6 @@ std::string EffectListReturn::get_cwd() {
   }();
 }
 
-/// 5. Chain effects with different return types
 std::pair<bool, List<std::string>>
 EffectListReturn::create_and_list(const std::string &dir) {
   bool ok = [&]() -> bool {

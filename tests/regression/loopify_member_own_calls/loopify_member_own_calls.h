@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,20 +12,20 @@
 #include <utility>
 #include <variant>
 
-template <typename A>
-struct List; /// A member of a mutual group recurses by the calls of itself it makes once
+template <typename A> struct List;
 
+/// A member of a mutual group recurses by the calls of itself it makes once
 /// Loopify has inlined its partners into it, not by every call between the
 /// group's members.
 ///
-/// ja calls its partner jb only through a partial application, a
+/// `ja` calls its partner `jb` only through a partial application, a
 /// closure, so nothing is inlined into it and its body calls nothing it
-/// could loop on.  In the three-way cycle f1 -> f2 -> f3 -> f1 each call is
-/// an operand of +, so a partner's body runs in a lambda invoked in place
-/// of its call, where the next partner is not inlined: f1's body never
-/// calls f1.  The recursion plan used to give every member its group's
+/// could loop on.  In the three-way cycle `f1 -> f2 -> f3 -> f1` each call is
+/// an operand of `+`, so a partner's body runs in a lambda invoked in place
+/// of its call, where the next partner is not inlined: `f1`'s body never
+/// calls `f1`.  The recursion plan used to give every member its group's
 /// kind, here "not only tail calls", which the finished bodies contradicted
-/// under CRANE_CHECK_IR.
+/// under `CRANE_CHECK_IR`.
 struct LoopifyMemberOwnCalls {
   static uint64_t ja(uint64_t n);
   static uint64_t jb(uint64_t n, uint64_t x);
@@ -33,6 +34,7 @@ struct LoopifyMemberOwnCalls {
   static uint64_t f3(uint64_t n);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

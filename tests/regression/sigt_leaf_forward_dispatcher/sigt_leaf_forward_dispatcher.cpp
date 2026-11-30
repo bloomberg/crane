@@ -1,24 +1,5 @@
 #include "sigt_leaf_forward_dispatcher.h"
 
-/// Unlike sigt_leaf_forward_topfn, which writes the action closure directly
-/// at the entry's definition site, this test routes the action through a
-/// SINGLE shared dispatcher function (mk_action) with one match over the
-/// production id -- the shape of the REAL grammar table (Parser.v/Defs.v),
-/// which builds every production's predicate/action via
-/// production_action (p : production) : predicate_semty p * action_semty p :=
-/// match p with ... end and only then stores existT psem p
-/// (production_action p) per entry.
-///
-/// The consumer of the dispatched closure (run, via mk_action) is generic
-/// over the runtime-varying index n, so it must read the closure's domain
-/// (domty n, a value-dependent alias) through the fully-erased
-/// representation any_cast<pair<any,any>>.  This forced two fixes: the
-/// producer (garg) must DEEP-erase the pair components it returns into the
-/// value-dependent std::any slot (so the stored value is pair<any,any>,
-/// not pair<string,unit>), and the pair_wrap/fst/snd accessors must
-/// not synthesize out-of-scope template parameters when casting an erased
-/// field.  Both producer and consumer now agree on the deep-erased
-/// representation.
 bool wrap_string(const std::string &s) { return String0::eqb1(s, s); }
 
 bool mk_action(uint64_t n, domty tup) {

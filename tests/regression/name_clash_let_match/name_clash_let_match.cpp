@@ -1,6 +1,5 @@
 #include "name_clash_let_match.h"
 
-/// Variable name 'a' used in both let and match binding.
 uint64_t
 NameClashLetMatch::let_shadows_match(const NameClashLetMatch::either &e) {
   uint64_t a = 100;
@@ -15,7 +14,6 @@ NameClashLetMatch::let_shadows_match(const NameClashLetMatch::either &e) {
   }
 }
 
-/// Match where the same variable name is used in multiple branches
 uint64_t
 NameClashLetMatch::same_name_branches(const NameClashLetMatch::either &e,
                                       const NameClashLetMatch::triple &t) {

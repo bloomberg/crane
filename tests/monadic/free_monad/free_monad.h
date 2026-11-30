@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -10,6 +11,7 @@
 #include <variant>
 
 enum class Unit;
+/// unit is a singleton datatype with sole inhabitant `tt`
 enum class Unit { TT };
 
 struct FreeMonad {

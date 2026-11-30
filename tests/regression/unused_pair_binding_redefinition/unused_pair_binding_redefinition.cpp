@@ -1,13 +1,5 @@
 #include "unused_pair_binding_redefinition.h"
 
-/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
-///
-/// Two sequential matches on pairs whose fields are unused, each scrutinee a
-/// local fixpoint call, lower to two auto [_x, _x0] = ...; structured
-/// bindings in one scope: "redefinition of '_x'".  g is the same with the
-/// fields read: "redefinition of 'p'".  The let's body now avoids the names
-/// its value's statements declare in the shared scope.
 uint64_t UnusedPairBindingRedefinition::f(uint64_t a) {
   uint64_t x;
   auto [_, _] = [&]() {

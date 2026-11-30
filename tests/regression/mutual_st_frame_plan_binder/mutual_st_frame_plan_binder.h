@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -17,8 +18,10 @@
 template <typename A, typename B> struct Sum;
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -83,6 +86,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -230,7 +234,7 @@ public:
 /// testing of Crane: generated program, shrunk by ephyra and delta-reduced
 /// (unrelated-looking declarations kept are needed for the trigger).
 ///
-/// A mutual fixpoint returning st (ptree nat) through a local fixpoint seeded
+/// A mutual fixpoint returning `st (ptree nat)` through a local fixpoint seeded
 /// with the recursive call, next to a fold with nested non-tail local
 /// fixpoints: CRANE_CHECK_IR=1 reports "frame plan: a binder the recursion plan
 /// finds live across a call has no local in scope standing for it".
@@ -615,6 +619,7 @@ struct MutualStFramePlanBinder {
 
   static_assert(Mon<mon_nat, uint64_t>);
 
+  /// @tparam _tcI0 instance of class Mon
   template <typename _tcI0, typename T1>
     requires Mon<_tcI0, T1>
   static T1 mconcat(const List<T1> &l) {

@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// A parameterised typeclass instance reached through a generic function.
+/// The instance is passed as a dictionary, but is emitted as a template
+/// instantiation in expression position, which is not an expression.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +19,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -176,6 +181,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -241,6 +247,7 @@ struct MonoidClassArg {
     }
   };
 
+  /// @tparam _tcI0 instance of class Monoid
   template <typename _tcI0, typename T1>
     requires Monoid<_tcI0, T1>
   static T1 mconcat(const List<T1> &l) {

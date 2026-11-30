@@ -1,4 +1,32 @@
 #pragma once
+/// @file
+/// Crane bug (runtime): inside a definitional-class instance over an alias
+/// `mcfg T := @modul T (cfg T)` (<tt>ConvertTyp_mcfg : ConvertTyp mcfg := fun k
+/// =\> tfmap \.\.\.</tt>), the `tfmap` carrier is written with the inner
+/// `cfg T` erased: `modul<std::any, std::any>` instead of
+/// `modul<std::any, cfg<std::any>>` (= `mcfg<std::any>`).
+///
+/// Observed (post-interp_state_after_interp HEAD):
+/// static inline const ConvertTyp\<mcfg\> ConvertTyp_mcfg = []() {
+/// return [](Nat k, mcfg\<Nat\> eta0_) {
+/// return tfmap\<modul\<std::any, std::any\>, Nat, Nat\>(
+/// []() { return [](..., const auto \&_x1) -\> modul\<std::any,
+/// cfg\<std::any\>\> {...}; }(), ...
+/// It compiles; at run time the conversion between the two modul
+/// instantiations any_casts a `cfg` out of a `std::any` that does not hold
+/// one:
+/// libc++abi: terminating due to uncaught exception of type
+/// std::bad_any_cast: bad any cast
+/// Calling `tfmap` at `mcfg nat` directly (not through the class instance)
+/// runs correctly.
+///
+/// Reduced from Vellvm, <tt>Syntax/TypToDtyp\.v:341</tt> (`ConvertTyp_mcfg`),
+/// <tt>Syntax/CFG\.v:57-73</tt> (`modul`, `mcfg := @modul cfg`) and
+/// <tt>Syntax/Traversal\.v:883</tt> (`TFunctor_mcfg`): with the let-bound
+/// family
+/// hand-fixed, the Vellvm binary throws this from
+/// `TypToDtyp::convert_types` (`Traversal::tfmap<modul<std::any, std::any>,
+/// Typ, Dtyp>`).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +43,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -124,6 +156,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -253,6 +286,7 @@ concept ConvertTyp = requires {
 };
 
 struct TfunctorAliasOfApplied {
+  /// @tparam _tcI0 instance of class TFunctor
   template <TFunctor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template T<T3>
   tfmap(F0 &&f, typename _tcI0::template T<T2> x) {
@@ -378,6 +412,7 @@ struct TfunctorAliasOfApplied {
     }
   };
 
+  /// @tparam _tcI0 instance of class ConvertTyp
   template <ConvertTyp _tcI0>
   static typename _tcI0::template F<Nat>
   convert_typ(const Nat &x0_, typename _tcI0::template F<Nat> x1_) {

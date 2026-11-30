@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -8,7 +9,7 @@
 #include <utility>
 
 struct TypeLevelFixpointArity {
-  /// A type computed by a fixpoint over a nat loses its arity, so values
+  /// A type computed by a fixpoint over a `nat` loses its arity, so values
   /// built at one arity are read back at another.
   using nfun = crane::obj;
   static nfun constN(uint64_t n, uint64_t v);

@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// A function of a module whose eponymous record is merged into its struct,
+/// not made a method -- its type names an inductive declared after the
+/// record -- takes the record, and is defined out of line.  There the
+/// record is spelled as the struct it is merged into is, by the struct's
+/// own qualifier: qualified by the struct as well, `Rq::Bag::Bag`, it
+/// named the struct's constructor.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -8,6 +15,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

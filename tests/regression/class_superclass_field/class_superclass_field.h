@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <cstdint>
@@ -29,6 +30,7 @@ struct ClassSuperclassField {
 
   static_assert(Ord<ordnat, uint64_t>);
 
+  /// @tparam _tcI0 instance of class Ord
   template <typename _tcI0, typename T1>
     requires Ord<_tcI0, T1>
   static uint64_t cmp(const T1 &x, const T1 &y) {

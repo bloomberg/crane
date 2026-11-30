@@ -1,4 +1,28 @@
 #pragma once
+/// @file
+/// Crane bug: a family-sum alias (`AllE := aE +' bE +' cE`) applied at an
+/// index expands with the *inner* sums indexed `std::any`, while matches
+/// and constructors on the same value index them at the real index.
+///
+/// Observed (0b9b536f0):
+/// c_of(const Sum1\<AE, Sum1\<BE, cE, std::any\>, T1\> \&e) // parameter: inner
+/// index std::any
+/// ... std::holds_alternative\<typename Sum1\<BE, cE, T1\>::Inl1\>(a0.v()) //
+/// match: inner index T1
+/// c_of\<std::monostate\>(
+/// Sum1\<AE, Sum1\<BE, cE, std::any\>, std::monostate\>::inr1(
+/// Sum1\<BE, cE, std::monostate\>::inr1(...))) // ctor: inner index monostate
+/// In ITree, `(E1 +' (E2 +' E3)) X = sum1 E1 (E2 +' E3) X`, and `inr1`'s
+/// payload is `sum1 E2 E3 X`: the same X at every level.  Diagnostic
+/// (libc++):
+/// error: static assertion failed due to requirement 'value != __not_found':
+/// type not found in type list
+/// (One consistent spelling is needed; the alias's `std::any` inside is the
+/// odd one out.)
+///
+/// Reduced from Vellvm, <tt>Semantics/Denotation\.v:832</tt>
+/// `exc_of_event {X} (e : CFGEtop X) : option exc` (match eight `inr1`s
+/// deep): the two remaining find_index static_asserts on 0b9b536f0.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +36,10 @@
 struct Nat;
 template <typename E1, typename E2, typename X> struct Sum1;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -94,6 +122,9 @@ public:
   }
 };
 
+/// Sum of type constructors `Type -> Type`.
+///
+/// `sum1 : (Type -> Type) -> (Type -> Type) -> (Type -> Type)`.
 template <typename E1, typename E2, typename X> struct Sum1 {
   // TYPES
   struct Inl1 {

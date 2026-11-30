@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// A `CoFixpoint` inside a nested module eponymous with its coinductive is
+/// declared in the header, `static stream from(uint64_t n);` inside
+/// `struct Stream`, and defined in the implementation.  The implementation
+/// once counted the nested module promoted to its inductive and skipped it,
+/// so every use failed to link.
 
 #include "fn.h"
 #include "lazy.h"

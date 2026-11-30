@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Edge cases for void-returning callbacks in monadic and pure contexts.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -16,6 +18,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -119,6 +122,8 @@ struct VoidCallback {
   }();
 
   /// 2. Monadic for-each: callback returns itree ioE unit
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<void, F0 &, const uint64_t &>
   static void for_each_m(F0 &&f, const List<uint64_t> &xs) {
@@ -156,6 +161,8 @@ struct VoidCallback {
                                           List<uint64_t>::nil()))));
 
   /// 5. Nested void callbacks
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<void, F0 &, uint64_t &>
   static void apply_twice(F0 &&f, uint64_t x0_) {
@@ -168,6 +175,8 @@ struct VoidCallback {
   }();
 
   /// 6. Void function as argument to polymorphic function
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename F0>
     requires std::is_invocable_r_v<T2, F0 &, const T1 &>
   static T2 apply_to(F0 &&f, const T1 &x0_) {

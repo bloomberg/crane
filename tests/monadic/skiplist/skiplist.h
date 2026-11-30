@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "shared_block.h"
 #include <cstdint>
@@ -13,6 +14,7 @@ static_assert(crane::rc_is_atomic,
               "this unit runs on several threads, but a header included before "
               "it chose CRANE_NON_ATOMIC_RC");
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 template <typename K, typename V> struct SkipList {

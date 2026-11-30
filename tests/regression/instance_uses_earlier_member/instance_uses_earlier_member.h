@@ -1,4 +1,18 @@
 #pragma once
+/// @file
+/// Crane bug: a section-local instance whose methods use a definition made
+/// before it, and definitions after it whose types name its `Type` field.
+///
+/// The instance is emitted as a struct after the file module's struct,
+/// because its methods call the earlier member (`IuMemImpl::empty_st`);
+/// the later members are declared inside that struct and spell the field
+/// as `typename StateV<_tcI0>::state`, a template not yet declared there:
+/// error: no template named 'StateV'
+///
+/// Reduced from Vellvm, <tt>Semantics/Implementations/Memory\.v</tt>: `Memory1`
+/// declares `get_frame_stack : memM Framestack` and friends with
+/// `typename MemoryModelStateV<_tcI0>::state`, while `MemoryModelStateV`'s
+/// methods call `Memory1::empty_memory_stack`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -47,6 +61,10 @@ concept MemState = requires {
   -> std::convertible_to<typename I::state>;
 });
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -129,6 +147,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -247,9 +266,12 @@ template <typename ptr> struct St {
 template <Params _tcI0> struct StateV;
 
 struct IuMemImpl {
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0> static St<typename _tcI0::ptr> empty_st();
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static memM<typename StateV<_tcI0>::state, Nat> get_size();
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static memM<typename StateV<_tcI0>::state, Nat> get_size2();
 };

@@ -1,8 +1,10 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 
 enum class Unit;
+/// unit is a singleton datatype with sole inhabitant `tt`
 enum class Unit { TT };
 
 struct RocqBug14843 {

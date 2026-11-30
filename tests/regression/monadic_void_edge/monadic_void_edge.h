@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// Edge cases for unit→void in monadic/itree context.
+/// Tests interactions between bind, effects, and unit return types.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -16,6 +19,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -114,6 +118,8 @@ struct MonadicVoidEdge {
   static void deeply_nested_void();
 
   /// 8. Higher-order: pass a monadic void function as callback
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<void, F0 &, uint64_t &>
   static void apply_effect(F0 &&f, uint64_t x0_) {

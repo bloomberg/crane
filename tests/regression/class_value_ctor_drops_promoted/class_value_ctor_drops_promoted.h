@@ -1,4 +1,24 @@
 #pragma once
+/// @file
+/// A class demoted to a struct, {e constructed} rather than only mentioned.
+///
+/// `tests/regression/class_field_type_via_section_inductive` established that
+/// a class is parameterised by the promoted variables it mentions but does
+/// not declare, and threaded those arguments onto every use the {e type}
+/// printer writes: the concept constraint, the instance's `static_assert`,
+/// the alias, the declaration's return type.
+///
+/// A class used as data is demoted from a concept to a struct
+/// (see the `record-value-typeclass-demotion` note), and a struct is also
+/// {e built}.  A constructor call is a type mention that does not go through
+/// the type printer, so the threading cannot have seen it: the declaration
+/// says `ToDvalueBase<ptr, iptr, I>` and the <tt>return
+/// ToDvalueBase\<Nat\>{\.\.\.}</tt>
+/// beside it says one argument.
+///
+/// Reduced from the Vellvm-side session's install \#14, which reported exactly
+/// this split within one function --- return type arity 3, return statement
+/// arity 1.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -43,6 +63,10 @@ concept Params = requires {
     -> std::convertible_to<typename I::iptr>;
   });
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -192,11 +216,14 @@ static_assert(Params<natParams>);
 
 /// Built and returned, so the class is data here and the struct is
 /// constructed in an expression position.
+///
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1, typename F0>
 ToDvalueBase<typename _tcI0::ptr, typename _tcI0::iptr, T1> mk_to_base(F0 &&f) {
   return ToDvalueBase<typename _tcI0::ptr, typename _tcI0::iptr, T1>{f};
 }
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1>
 Dvalue_base<typename _tcI0::ptr, typename _tcI0::iptr> apply_to_base(
     const ToDvalueBase<typename _tcI0::ptr, typename _tcI0::iptr, T1> &d,

@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// A typeclass dictionary bound to a name, built by a function, and a class
+/// method partially applied to one.  Each treats the instance as a value; the
+/// plugin raises an anomaly instead of extracting it.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +18,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,4 +1,25 @@
 #pragma once
+/// @file
+/// Crane bug: ITree's `void1` written as an explicit type argument is
+/// spelled `Void1`, which is never declared, while the same type in a
+/// signature is spelled `std::any`.
+///
+/// Observed:
+/// static inline const Itree\<std::any, Nat\> u = ...
+/// wrap\<Void1\>(Nat::s(...));
+/// Diagnostics:
+/// error: use of undeclared identifier 'Void1'
+/// error: no matching constructor for initialization of 'const Itree\<std::any,
+/// Nat\>'
+///
+/// Control: `t : itree void1 nat := Ret 3` with no polymorphic call in
+/// between compiles; the failure needs `void1` passed as a type argument.
+///
+/// Reduced from Vellvm's vanilla-ITree extraction: the top-level
+/// <tt>Vellvm\.check : unit -\> itree void1 bool</tt> calls
+/// <tt>ITree\.iter</tt> and
+/// <tt>ITree\.bind</tt> at `void1` (seen as <tt>ITree::template iter\<Void1,
+/// \.\.\.\></tt>).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +35,10 @@ struct Nat;
 template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -96,6 +121,8 @@ public:
   }
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -194,6 +221,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {

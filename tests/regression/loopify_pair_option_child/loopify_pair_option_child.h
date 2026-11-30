@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Crane bug: a loopified function over a tree with a field
+/// `(nat * option tree)` -- <tt>Mapping\.Std</tt>'s `std::pair` of a
+/// `std::optional` -- does not compile.  The continuation frame saves the
+/// `option tree` bound out of the pair, an `std::optional<tree>`, but
+/// types the frame field at the storage type of a recursive field,
+/// `std::optional<std::shared_ptr<tree>>`: "no viable conversion", and then
+/// a `std::shared_ptr<tree>` read where a `tree` is wanted. An `option tree`
+/// field alone, or a pair alone, is fine, as is either without
+/// loopification.
 
 #include "crane_fn.h"
 #include "small_vector.h"

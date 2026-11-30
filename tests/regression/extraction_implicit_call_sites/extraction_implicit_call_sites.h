@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: `Crane Extraction Implicit f [ k ]` drops the `k`th parameter
+/// from `f`'s definition but not from its calls.  `count`'s recursive call
+/// and its caller still pass the dropped argument, and wrap the call in an
+/// eta lambda (<tt>[=](List\<\.\.\> _x0) { return count(a1_value, _x0); } +
+/// 1</tt>):
+/// "too many arguments to function call, expected single argument 'l',
+/// have 2 arguments".  The same for a polymorphic `walk` with its implicit
+/// named.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +20,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

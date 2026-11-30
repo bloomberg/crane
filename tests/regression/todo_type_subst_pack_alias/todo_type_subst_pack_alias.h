@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include "obj.h"
@@ -27,11 +28,13 @@ concept Pack = requires {
 struct TodoTypeSubstPackAlias {
   using carrier = crane::obj;
 
+  /// @tparam _tcI0 instance of class Pack
   template <Pack _tcI0>
   static typename _tcI0::carrier step_of(const typename _tcI0::carrier &x0_) {
     return _tcI0::step(x0_);
   }
 
+  /// @tparam _tcI0 instance of class Pack
   template <Pack _tcI0> static typename _tcI0::carrier run_twice() {
     crane::fn<typename _tcI0::carrier(typename _tcI0::carrier)> alias =
         [](typename _tcI0::carrier _x0) -> typename _tcI0::carrier {

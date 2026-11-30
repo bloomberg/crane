@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 #include <utility>
@@ -13,8 +14,8 @@ struct RecordUseAfterMove {
   static box keep_box(box b);
   static uint64_t use_box(const box &b);
   static inline const box initial_box = box{UINT64_C(41), true};
-  /// BUG: The same shared_ptr local b is moved into multiple call sites.
-  /// After the first std::move(b), subsequent uses dereference a
+  /// BUG: The same shared_ptr local `b` is moved into multiple call sites.
+  /// After the first `std::move(b)`, subsequent uses dereference a
   /// moved-from shared_ptr, causing a segfault.
   static inline const box problematic = []() {
     box b = keep_box(initial_box);

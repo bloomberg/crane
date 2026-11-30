@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include <atomic>
@@ -15,6 +16,10 @@ concept F_S = requires {
   { M::f(std::declval<typename M::u>()) } -> std::same_as<typename X::t>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -125,8 +130,9 @@ public:
 };
 
 /// A module type declared in a functor's body, reached through an
-/// application of the functor: G.S is the functor's concept F_S over
-/// the application's argument, not a member of G.
+/// application of the functor: <tt>G\.S</tt> is the functor's concept `F_S`
+/// over
+/// the application's argument, not a member of `G`.
 template <typename M>
 concept Base = requires {
   typename M::t;

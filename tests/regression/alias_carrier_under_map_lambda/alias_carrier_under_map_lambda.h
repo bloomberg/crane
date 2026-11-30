@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -21,6 +22,10 @@ struct TFunctor_texp;
 template <typename t> struct Instr;
 struct TFunctor_instr;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -77,6 +82,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -187,21 +193,23 @@ public:
   }
 };
 
-/// A tfmap whose carrier is an {e alias} -- texp t := (t * Exp t) -- is
+/// A tfmap whose carrier is an {e alias} -- `texp t := (t * Exp t)` -- is
 /// given a synthesised carrier alias and spelled when it appears as an
 /// ordinary subterm, but {e not} when it appears inside an inline lambda
-/// passed to List.map. There the emitter writes no carrier at all and hands
+/// passed to <tt>List\.map</tt>. There the emitter writes no carrier at all and
+/// hands
 /// the site to deduction:
 ///
-/// Tv::tfmap((auto&& _ec0, texp<std::any> _ec1) { ... }, f, te)
+/// Tv::tfmap([](auto\&\& _ec0, texp\<std::any\> _ec1) { ... }, f, te)
 ///
-/// Deduction sees through texp to std::pair and deduces T1 = std::pair,
+/// Deduction sees through texp to `std::pair` and deduces `T1 = std::pair`,
 /// so the call does not match:
 ///
 /// error: no matching function for call to 'tfmap'
 ///
 /// Hoisting the mapped function to a named top-level definition -- changing
-/// nothing else, keeping List.map, the pair, the alias carrier and the
+/// nothing else, keeping <tt>List\.map</tt>, the pair, the alias carrier and
+/// the
 /// destructuring binder -- makes the same body mint a carrier and compile.
 /// That control is what rules out those four as the cause: the inline lambda
 /// is necessary, not merely sufficient. So the defect is not "an alias carrier
@@ -210,7 +218,7 @@ public:
 ///
 /// TFunctor must stay a single-method class: a braces-and-fields class is
 /// emitted as a concept with a member carrier alias, which spells every
-/// carrier and reproduces nothing. Nothing is inside a Module, because the
+/// carrier and reproduces nothing. Nothing is inside a `Module`, because the
 /// synthesised alias is emitted at namespace scope while its body would name a
 /// type inside the module -- a second, unrelated defect.
 template <typename t> struct Exp {
@@ -382,6 +390,7 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
+/// @tparam _tcI0 instance of class TFunctor
 template <TFunctor _tcI0, typename T2, typename T3, typename F0>
 typename _tcI0::template T<T3> tfmap(F0 &&x,
                                      typename _tcI0::template T<T2> x0) {

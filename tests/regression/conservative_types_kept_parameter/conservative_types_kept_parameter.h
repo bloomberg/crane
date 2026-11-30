@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Crane bug: under `Set Crane Extraction Conservative Types`, a polymorphic
+/// function keeps its type binder as a parameter -- `len(crane::obj, const
+/// List<T1>&)` -- but neither its recursive call nor its callers pass it:
+/// "no matching function for call to 'len'".  The standard library's own
+/// `List::length` fails the same way, as "no member named 'length' in
+/// 'crane::obj'".
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +19,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

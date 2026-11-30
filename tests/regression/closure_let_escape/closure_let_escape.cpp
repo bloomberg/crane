@@ -1,16 +1,5 @@
 #include "closure_let_escape.h"
 
-/// A local fixpoint captures a LET-BINDING (not a function parameter)
-/// and escapes through Some (std::optional).
-///
-/// BUG: Local fixpoints use & capture. The let-binding base is a
-/// stack variable. The fixpoint escapes through Some, so
-/// return_captures_by_value does NOT apply. After the function
-/// returns, base is destroyed, and the captured reference dangles.
-///
-/// Difference from fix_escape_capture: captures a LET-BINDING
-/// (not a function parameter). The let-binding involves a computation
-/// (n * 2), so it can't be optimized away.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 ClosureLetEscape::make_fn_fix(uint64_t n) {
   uint64_t base = n * 2;
@@ -27,8 +16,6 @@ ClosureLetEscape::make_fn_fix(uint64_t n) {
   return std::make_optional<crane::fn<uint64_t(uint64_t)>>(std::move(add));
 }
 
-/// test3: Captures from multiple let bindings.
-/// BUG: Both a and b are captured by &, both dangle.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 ClosureLetEscape::make_fn_multi(uint64_t n) {
   uint64_t a = n + 1;

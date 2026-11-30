@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -146,10 +147,10 @@ struct TailrecReorderProbe {
   /// Tail-recursive reverse via accumulator.
   ///
   /// BUG HYPOTHESIS: When loopified, the assignments to loop variables
-  /// l := t and acc := mycons h acc must happen in the right order.
-  /// If l := t fires first, the old list node may be freed (when
-  /// use_count drops to 0), making h a dangling reference in the
-  /// subsequent mycons h acc construction.
+  /// `l := t` and `acc := mycons h acc` must happen in the right order.
+  /// If `l := t` fires first, the old list node may be freed (when
+  /// use_count drops to 0), making `h` a dangling reference in the
+  /// subsequent `mycons h acc` construction.
   ///
   /// This is a potential evaluation-order / use-after-free bug in the
   /// loopify pass.
@@ -176,8 +177,8 @@ struct TailrecReorderProbe {
   }
 
   /// Variant: TWO arguments depend on pattern-matched fields.
-  /// l := t, acc1 := mycons h acc1, acc2 := mycons (h+1) acc2
-  /// Both acc1 and acc2 need h from the OLD l.
+  /// `l := t, acc1 := mycons h acc1, acc2 := mycons (h+1) acc2`
+  /// Both acc1 and acc2 need `h` from the OLD @p l.
   static std::pair<mylist<uint64_t>, mylist<uint64_t>>
   dual_accum(const mylist<uint64_t> &l, const mylist<uint64_t> &acc1,
              const mylist<uint64_t> &acc2);

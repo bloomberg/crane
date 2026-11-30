@@ -1,31 +1,5 @@
 #include "loopify_frame_ptr_escape.h"
 
-/// KNOWN BUG: use-after-free in a loopified *non-tail* recursive function.
-///
-/// walk is not tail recursive, so loopification builds an explicit frame
-/// stack. Within one _Enter frame, the two list parameters again get
-/// different representations:
-///
-/// struct _Enter { const lst *acc; lst l; uint64_t n; };
-///
-/// acc is a raw pointer (it is always passed a sub-field), l is owned by
-/// value (it is sometimes given a freshly built value). The recursive call
-/// pushes
-///
-/// _stack.emplace_back(_Enter{
-/// crane_raw(a1), // points INTO this frame's l
-/// lst::cons(m + 1, lst::cons(m, lst::nil())),      // fresh l for the callee
-/// m});
-///
-/// The acc pointer aliases a cell owned by the *current* iteration's
-/// _f.l. _f is a loop-body local, so it is destroyed at the end of the
-/// iteration, dropping the last reference to that cell. The frame just pushed
-/// keeps the now-dangling pointer and dereferences it later via hd acc.
-///
-/// Expected: go 4 = 15 (checked with Compute in Rocq).
-/// Actual:   14, plus an ASan heap-use-after-free.
-///
-/// Without Set Crane Loopify the same file extracts to correct code.
 uint64_t LoopifyFramePtrEscape::hd(const LoopifyFramePtrEscape::lst &l) {
   if (std::holds_alternative<typename LoopifyFramePtrEscape::lst::Nil>(l.v())) {
     return 0;

@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// A list returned in a box -- `make`'s result type is a value-indexed
+/// family, `sel b`, an alias of the box -- matched on at the type its index
+/// reduces to.  The box holds the list with its elements boxed one at a
+/// time, `List<crane::obj>`; the match read it as `List<uint64_t>` and threw
+/// `bad_any_cast`, where a call passing it on read the right shape.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +18,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

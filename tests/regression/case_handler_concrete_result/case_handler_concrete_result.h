@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// `interp (case_ hl hr)` over a reified tree whose handlers return a
+/// concrete result: `handled_left` is 1, `handled_right` is 2.
+///
+/// Fixed: the handlers are declared returning `ITree<T1>` at their erased
+/// index, and their bodies built `itree_ret(UINT64_C(1))`, an
+/// `ITree<uint64_t>`: the branch value is at the index its match refined
+/// (`T1 = nat`), and C++ does not know the two are one type.  The value is
+/// now carried across with `crane_convert<T1>` where the position deduces
+/// its type (`itree_ret(%a0)` keeps the instantiation it is given).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -35,6 +45,7 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -100,11 +111,15 @@ public:
 };
 
 struct Functor0 {
+  /// @tparam _tcI0 instance of class Functor
   template <Functor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template F<T3> fmap(F0 &&x,
                                              typename _tcI0::template F<T2> x0);
 };
 
+/// iter: A primitive for general recursion.
+/// Iterate a function updating an accumulator `I`, until it produces
+/// an output `R`.
 template <typename I>
 concept MonadIter = requires {
   typename I::template M<crane::obj>;
@@ -116,11 +131,18 @@ concept MonadIter = requires {
 };
 
 struct Basics {
+  /// @tparam _tcI0 instance of class MonadIter
   template <MonadIter _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template M<T2> iter(F0 &&x, const T3 &x0);
 };
 
 struct Interp {
+  /// An event handler `E ~> M` defines a monad morphism
+  /// `itree E ~> M` for any monad `M` with a loop operator.
+  ///
+  /// @tparam _tcI0 instance of class MonadIter
+  /// @tparam _tcI1 instance of class Monad
+  /// @tparam _tcI2 instance of class Functor
   template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
             typename T3, typename F0>
   static typename _tcI0::template M<T3>

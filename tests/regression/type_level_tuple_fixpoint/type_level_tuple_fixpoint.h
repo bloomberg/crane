@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -9,6 +10,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -66,14 +71,15 @@ public:
 };
 
 struct TypeLevelTupleFixpoint {
-  /// A Fixpoint returning a Type built from tuples.  tup 3 is a concrete
-  /// nested std::pair at every use site, but Crane erases it to std::any and
+  /// A `Fixpoint` returning a `Type` built from tuples.  `tup 3` is a concrete
+  /// nested `std::pair` at every use site, but Crane erases it to `std::any`
+  /// and
   /// then reads through it:
   ///
   /// error: no viable conversion from returned value of type 'std::any'
   /// to function return type 'Nat'
   ///
-  /// Unlike type_level_fixpoint_call, the computed type is a *tuple*, not a
+  /// Unlike `type_level_fixpoint_call`, the computed type is a *tuple*, not a
   /// function type.
   using tup = crane::obj;
   static inline const tup mk3 = std::make_pair(

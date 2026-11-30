@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// A recursive call whose result decides a branch: the condition of an
+/// `if` in `parity`, the scrutinee of a match in `graft`.  Normalize binds
+/// the call before the dispatch, and the machine resumes after it there.
 
 #include "crane_fn.h"
 #include "small_vector.h"

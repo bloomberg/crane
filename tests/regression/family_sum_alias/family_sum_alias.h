@@ -1,4 +1,30 @@
 #pragma once
+/// @file
+/// Crane bug: a named nested sum of event families (Vellvm's `CFGEtop` /
+/// `MCFGEtop` shape, `aE P +' bE +' cE`) is emitted as a broken alias.
+///
+/// Observed:
+/// template \<typename p = void, typename x\> using AllE = Sum1\<aE, Sum1, x\>;
+/// - the inner sum `bE +' cE` has lost its arguments (`Sum1` bare), and
+/// `aE` its parameter `P`;
+/// - `p = void` has a default while the following `x` does not, so the alias
+/// is ill-formed and every use says
+/// error: use of undeclared identifier 'AllE'
+/// Also present (same family-kind theme as itree_trigger_subevent):
+/// template \<template \<typename\> class E1, template \<typename\> class E2,
+/// typename X\> struct Sum1
+/// error: template argument for template template parameter must be a
+/// class template or type alias template
+/// `sum1`'s fields are `E1 X` / `E2 X` at the struct's own index, so it is
+/// declared higher-kinded, while every use passes families as plain types.
+///
+/// Reduced from Vellvm's vanilla-ITree extraction,
+/// <tt>Semantics/LLVMEvents\.v:212</tt>:
+/// Definition CFGEtop := CallE +' ExternalCallE +' IntrinsicE +' ... +'
+/// FailureE.
+/// emitted as `using CFGEtop = Sum1<CallE, Sum1, x>;` and then
+/// `use of undeclared identifier 'CFGEtop'` (17x) and, through
+/// `CFGtop := itree CFGEtop`, `function_denotation` (34x).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +41,10 @@ template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 template <typename E1, typename E2, typename X> struct Sum1;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -97,6 +127,8 @@ public:
   }
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -195,6 +227,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -245,6 +281,9 @@ public:
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 };
 
+/// Sum of type constructors `Type -> Type`.
+///
+/// `sum1 : (Type -> Type) -> (Type -> Type) -> (Type -> Type)`.
 template <typename E1, typename E2, typename X> struct Sum1 {
   // TYPES
   struct Inl1 {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -10,6 +11,9 @@
 namespace PairIndexedInductiveAnyCast {
 struct Pair_wrap;
 
+/// Type-indexed inductive where the constructor field is a pair.
+/// The type index A is erased to `std::any`; accessing `fst`/`snd` of
+/// the pair field must emit `std::any_cast<A>` in generated C++.
 struct Pair_wrap {
   // DATA
   crane::obj a;

@@ -1,4 +1,19 @@
 #pragma once
+/// @file
+/// A promoted variable resolved in a signature but left bare in the body.
+///
+/// Inside a function whose only template parameter is the Params instance,
+/// the signature spells `typename _tcI0::iptr` -- resolved against the
+/// instance -- while the body spells the same variable as the bare iptr,
+/// which at namespace scope is the file-scope `using iptr = std::any;`.
+/// So the lambda's binder and the value it builds are at `std::any`, and
+/// neither converts to the type the signature promised.
+///
+/// Reported by the Vellvm-side session at install \#16, in
+/// `DynamicValues::ToDvalue_Int` / `ToDvalue_iptr`: the return type is
+/// <tt>ToDvalueBase\<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr,
+/// \.\.\.\></tt>
+/// and the body returns `Dvalue_base<ptr, iptr>::dvalue_i(sz, x)`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -43,6 +58,10 @@ concept Params = requires {
     -> std::convertible_to<typename I::iptr>;
   });
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -182,6 +201,8 @@ template <typename ptr, typename iptr, typename I> struct ToDvalueBase {
 /// Takes an argument, so it is a function returning the class as a value
 /// rather than an instance; its body builds a dvalue_base and binds an
 /// iptr.
+///
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0>
 ToDvalueBase<typename _tcI0::ptr, typename _tcI0::iptr, typename _tcI0::iptr>
 to_iptr(const typename _tcI0::iptr &) {

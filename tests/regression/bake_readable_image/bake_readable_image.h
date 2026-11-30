@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// `Crane Bake`'s image as a reader of the generated file sees it: one row
+/// per node with a comment naming its constructor and fields, strings as
+/// C++ string literals, scoped enumerators by name.  The values cover what
+/// the comments and the text must spell: a rose tree whose children are a
+/// `crane::list` of boxed elements (the list's cells are nodes, and one
+/// list is the suffix of another: shared), strings with a quote, a
+/// backslash, control bytes and a hex digit after an escape, a negative
+/// `Z` and a negative float.  The program checks the values and that the
+/// shared suffix is one list again.
 
 #include <conslist.h>
 #include <cstdint>
@@ -92,7 +102,8 @@ struct BakeReadableImage {
   }
 
   static rose leaf(const std::string &s, Color c);
-  /// shared is all of "a"'s children and the tail of "d"'s.
+  /// BakeReadableImage::shared is all of `"a"`'s children and the tail of
+  /// `"d"`'s.
   static inline const crane::list<crane::box<rose>> shared = crane::cons(
       leaf("b", Color::GREEN),
       crane::cons(leaf("c", Color::BLUE), crane::list<crane::box<rose>>{}));

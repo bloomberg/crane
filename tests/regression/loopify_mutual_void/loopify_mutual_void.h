@@ -1,13 +1,14 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 #include <variant>
 
 /// Mutual recursion between functions returning nothing.
 ///
-/// A tail call of odd_void is generated as its statement and a return,
-/// odd_void(m); return;, which Loopify did not continue in: it ran the
-/// partner's body in a lambda, declared a machine with a void _result
+/// A tail call of `odd_void` is generated as its statement and a return,
+/// `odd_void(m); return;`, which Loopify did not continue in: it ran the
+/// partner's body in a lambda, declared a machine with a `void _result`
 /// and called an adopted entry it never defined, and the C++ did not
 /// compile.  The call now continues in the partner's body, every path of
 /// which ends in a return, and the group is a tail loop.

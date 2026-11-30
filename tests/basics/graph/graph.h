@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -19,6 +20,10 @@ template <typename A> struct Undirected;
 struct NatEq;
 template <typename g = void, typename a = void> using edge = crane::obj;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -75,6 +80,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -155,6 +161,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// filter
   template <typename F0> List<A> filter(F0 &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -187,17 +194,13 @@ public:
   }
 };
 
-/// A graph abstraction parameterized by a container type G and
-/// node type A. Provides operations for building and querying
-/// the graph.
-
-/// Decidable equality via a boolean function eqb.
+/// Decidable equality via a boolean function Graph::eqb.
 template <typename I, typename A>
 concept Eq = requires {
   { I::eqb(std::declval<A>(), std::declval<A>()) } -> std::convertible_to<bool>;
 };
-/// A graph abstraction parameterized by a container type G and
-/// node type A. Provides operations for building and querying
+/// A graph abstraction parameterized by a container type `G` and
+/// node type `A`. Provides operations for building and querying
 /// the graph.
 template <typename I, typename A>
 concept Graph = requires {
@@ -219,7 +222,7 @@ concept Graph = requires {
   } -> std::convertible_to<List<typename I::edge>>;
 };
 
-/// An edge in a directed graph, from edge_from to edge_to.
+/// An edge in a directed graph, from Graph::edge_from to Graph::edge_to.
 template <typename A> struct DirectedEdge {
   A edge_from;
   A edge_to;
@@ -245,13 +248,15 @@ template <typename A> struct DirectedEdge {
   }
 };
 
+/// @tparam _tcI0 instance of class Eq
 template <typename _tcI0, typename T1>
   requires Eq<_tcI0, T1>
 bool directed_originates(const T1 &a, const DirectedEdge<T1> &e) {
   return _tcI0::eqb(e.edge_from, a);
 }
 
-/// A directed graph storing its directed_nodes and directed_edges.
+/// A directed graph storing its Graph::directed_nodes and
+/// Graph::directed_edges.
 template <typename A> struct Directed {
   List<A> directed_nodes;
   List<DirectedEdge<A>> directed_edges;
@@ -293,7 +298,8 @@ struct DirectedGraph {
   }
 };
 
-/// An edge in an undirected graph connecting edge_first and edge_second.
+/// An edge in an undirected graph connecting Graph::edge_first and
+/// Graph::edge_second.
 template <typename A> struct UndirectedEdge {
   A edge_first;
   A edge_second;
@@ -319,6 +325,7 @@ template <typename A> struct UndirectedEdge {
   }
 };
 
+/// @tparam _tcI0 instance of class Eq
 template <typename _tcI0, typename T1>
   requires Eq<_tcI0, T1>
 bool undirected_originates(const T1 &a, const UndirectedEdge<T1> &e) {
@@ -379,6 +386,7 @@ struct NatEq {
 
 static_assert(Eq<NatEq, Nat>);
 
+/// @tparam _tcI0 instance of class Eq
 template <typename _tcI0, typename T1>
   requires Eq<_tcI0, T1>
 bool test_eq(const T1 &x, const T1 &y) {

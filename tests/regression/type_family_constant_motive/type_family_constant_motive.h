@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// Crane bug: a function taking a type family `P : nat -> Type` does not
+/// compile when it is called at a constant family such as `fun _ => bool`.
+/// The arguments of type `P n` are boxed as `crane::obj` at the call, so the
+/// callee's template parameter deduces to `crane::obj`, and its result is
+/// returned unconverted from a function declared to return `bool`; the
+/// callback, a lambda over `bool`, is not invocable on `crane::obj` either.
+/// The standard library's <tt>Nat\.max_dec</tt> and <tt>Nat\.min_dec</tt> are
+/// written
+/// through <tt>Nat\.max_case</tt> this way, so a plain <tt>if Nat\.max_dec a
+/// b</tt> fails.
 
 #include <algorithm>
 #include <cstdint>
@@ -8,6 +19,9 @@
 enum class Comparison;
 enum class CompareSpecT;
 enum class Comparison { EQ, LT, GT };
+/// For having clean interfaces after extraction, CompareSpec is declared
+/// in Prop. For some situations, it is nonetheless useful to have a
+/// version in Type. Interestingly, these two versions are equivalent.
 enum class CompareSpecT { COMPEQT, COMPLTT, COMPGTT };
 template <typename a = void> using CompSpecT = CompareSpecT;
 
@@ -18,6 +32,7 @@ struct Datatypes {
                                      Comparison x0_);
 };
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {
   struct Private_Dec {
     template <typename T1, typename F2>

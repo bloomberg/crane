@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include "obj.h"
@@ -7,8 +8,8 @@
 #include <utility>
 
 /// A typeclass method polymorphic in its own type argument
-/// (`forall A, (A -> A) -> A -> A`): the instance takes the erased
-/// `std::function<std::any(std::any)>`, so the projection must adapt the
+/// (\`forall A, (A -\> A) -\> A -\> A\`): the instance takes the erased
+/// \`std::function\<std::any(std::any)\>\`, so the projection must adapt the
 /// caller's concrete closure to it.
 
 template <typename I>
@@ -21,6 +22,7 @@ concept Mapper = requires {
 };
 
 struct ClassPolyMethodErasedFn {
+  /// @tparam _tcI0 instance of class Mapper
   template <Mapper _tcI0, typename T1, typename F0>
   static T1 mapf(F0 &&x, const T1 &x0) {
     return _tcI0::template mapf<T1>(x, x0);

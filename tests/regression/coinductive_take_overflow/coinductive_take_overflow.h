@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -116,8 +118,9 @@ public:
 };
 
 struct CoinductiveTakeOverflow {
-  /// Taking a long prefix of a lazily forced stream.  Two Cons constructors
-  /// are in play -- this stream's and list's -- and the loopified take
+  /// Taking a long prefix of a lazily forced stream.  Two `Cons` constructors
+  /// are in play -- this stream's and `list`'s -- and the loopified
+  /// CoinductiveTakeOverflow::take
   /// writes into the tail field of the latter, so the constructor field names
   /// have to stay told apart by their owning inductive.
   template <typename A> struct stream {

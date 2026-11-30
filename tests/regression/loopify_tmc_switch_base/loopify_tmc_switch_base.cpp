@@ -1,13 +1,5 @@
 #include "loopify_tmc_switch_base.h"
 
-/// A base case of a tail-modulo-cons loop inside an enum's match.
-///
-/// Tail modulo cons builds the result in a while (true) loop and leaves it
-/// from a base case by break, once the base value is in place.  A match on
-/// an enum is a switch, where break leaves only the switch: the loop went
-/// round again on the same input and never returned.  f Blue reaches a base
-/// case at once, inside the switch; f Red and f Green reach one through
-/// the recursion, the second nested in a match inside the switch.
 LoopifyTmcSwitchBase::num
 LoopifyTmcSwitchBase::f(LoopifyTmcSwitchBase::Color c,
                         const LoopifyTmcSwitchBase::num &n) {

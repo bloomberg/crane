@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -10,29 +11,26 @@
 #include <utility>
 #include <variant>
 
-/// Recursive variant of ctor_arg_move_alias: the same use-after-move, but
-/// reached through a tail-modulo-cons Fixpoint rather than a one-shot
-/// Definition, so every level of the recursion re-triggers it.
+/// Recursive variant of `ctor_arg_move_alias`: the same use-after-move, but
+/// reached through a tail-modulo-cons `Fixpoint` rather than a one-shot
+/// `Definition`, so every level of the recursion re-triggers it.
 ///
-/// annotate rebuilds the list, interleaving a running total.  Because h
-/// occurs exactly once and o is owned (it escapes through the mynil
+/// `annotate` rebuilds the list, interleaving a running total.  Because `h`
+/// occurs exactly once and `o` is owned (it escapes through the `mynil`
 /// branch), Crane used to emit
 ///
-/// {
-/// auto& [a0, a1] = std::get<Mycons>(o.v_mut());
-/// return mylist<inner>::mycons(
-/// std::move(a0),
-/// mylist<inner>::mycons(inner::icons(osum(o), inner::inil()),
-/// annotate( *a1 )));
-/// }
+/// {<tt>auto\& [a0, a1] = std::get\<Mycons\>(o\.v_mut()); return
+/// mylist\<inner\>::mycons( std::move(a0),
+/// mylist\<inner\>::mycons(inner::icons(osum(o), inner::inil()), annotate( *a1
+/// )));</tt>}
 ///
-/// std::move(a0) hollowed out o's head element while the sibling argument
-/// computed osum(o) over that same o.  The two are unsequenced; clang
-/// performed the move first, so osum walked a moved-from inner whose tail
-/// shared_ptr was null.
+/// `std::move(a0)` hollowed out `o`'s head element while the sibling argument
+/// computed `osum(o)` over that same `o`.  The two are unsequenced; clang
+/// performed the move first, so `osum` walked a moved-from `inner` whose tail
+/// `shared_ptr` was null.
 ///
-/// The field move is now suppressed because the branch body still reads o,
-/// so run 1 = 8.
+/// The field move is now suppressed because the branch body still reads `o`,
+/// so `run 1 = 8`.
 struct CtorArgMoveAliasRec {
   struct inner {
     // TYPES
@@ -314,10 +312,11 @@ struct CtorArgMoveAliasRec {
   };
 
   static uint64_t osum(const mylist<inner> &o);
-  /// The head element h is consumed into the freshly built cell while the
-  /// sibling argument still reads o.
+  /// The head element `h` is consumed into the freshly built cell while the
+  /// sibling argument still reads @p o.
   static mylist<inner> annotate(const mylist<inner> &o);
-  /// For n = 1 the input is [ICons 1 INil; ICons 2 INil], so
-  /// annotate yields [I 1; I 3; I 2; I 2] and run 1 = 1+3+2+2 = 8.
+  /// For `n = 1` the input is `ICons 1 INil; ICons 2 INil`, so
+  /// CtorArgMoveAliasRec::annotate yields `I 1; I 3; I 2; I 2` and `run 1 =
+  /// 1+3+2+2 = 8`.
   static uint64_t run(uint64_t n);
 };

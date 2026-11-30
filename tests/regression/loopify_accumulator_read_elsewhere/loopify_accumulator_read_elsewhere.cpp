@@ -1,8 +1,5 @@
 #include "loopify_accumulator_read_elsewhere.h"
 
-/// A tail loop moves a parameter into its own next value only where that
-/// value reads it for the last time in the turn
-/// (Ownership_ir.continue_moves).
 uint64_t LoopifyAccumulatorReadElsewhere::size(
     const LoopifyAccumulatorReadElsewhere::tree &t) {
   // Explicit stack replaces the non-tail recursion of size: _call frames are
@@ -111,8 +108,6 @@ uint64_t LoopifyAccumulatorReadElsewhere::keys(
   return _result;
 }
 
-/// Rebuilt around itself in a turn under a match on a nat, which is spelled
-/// as an if: the one read is the turn's last, and is moved.
 LoopifyAccumulatorReadElsewhere::tree LoopifyAccumulatorReadElsewhere::grow(
     uint64_t n, LoopifyAccumulatorReadElsewhere::tree acc) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -128,8 +123,6 @@ LoopifyAccumulatorReadElsewhere::tree LoopifyAccumulatorReadElsewhere::grow(
   }
 }
 
-/// Read twice by its own next value and once more by the count's: no read
-/// is the turn's last, and none is moved.
 std::pair<uint64_t, LoopifyAccumulatorReadElsewhere::tree>
 LoopifyAccumulatorReadElsewhere::grow_counted(
     uint64_t n, const LoopifyAccumulatorReadElsewhere::tree &acc,
@@ -150,8 +143,6 @@ LoopifyAccumulatorReadElsewhere::grow_counted(
   }
 }
 
-/// Rebuilt around itself in a turn under a match on another parameter,
-/// whose parts the same next value reads.
 LoopifyAccumulatorReadElsewhere::tree LoopifyAccumulatorReadElsewhere::graft(
     const LoopifyAccumulatorReadElsewhere::tree &t,
     LoopifyAccumulatorReadElsewhere::tree acc) {

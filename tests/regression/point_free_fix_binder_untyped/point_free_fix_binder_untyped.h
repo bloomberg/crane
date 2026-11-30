@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -21,6 +22,8 @@ struct c2n;
 struct c3n;
 struct c4n;
 using base = crane::obj;
+/// A monad the recursion below is generic in, so that the recursive function
+/// is passed as a {i value} rather than applied.
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -33,6 +36,9 @@ concept Monad = requires {
         std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
+/// The class the section is parameterised by.  Rocq prepends the section's
+/// `Context` to every definition in it, so a use of freeze inside the
+/// section is already applied to one argument.
 template <typename I>
 concept Params = requires {
   typename I::base;
@@ -47,6 +53,9 @@ concept Params = requires {
   }
   -> std::convertible_to<typename I::base>;
 });
+/// Four more parameters that extraction erases.  They are what make the
+/// fixpoint's ML signature longer than the arguments it is applied to, which
+/// is the condition `general_optimize_fix` fires on.
 template <typename I, typename X>
 concept C1 = requires {
   { I::c1(std::declval<X>()) } -> std::convertible_to<X>;
@@ -64,6 +73,10 @@ concept C4 = requires {
   { I::c4(std::declval<X>()) } -> std::convertible_to<X>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -120,6 +133,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -261,16 +275,30 @@ public:
 };
 
 struct Denote {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3>
   static typename _tcI0::template m<List<T3>>
   map_monad(const std::type_identity_t<
       crane::fn<typename _tcI0::template m<T3>(T2)>> &f,
             const List<T2> &l);
+  /// freeze refers to itself {i point-free}: `map_monad freeze kids` passes
+  /// it as a value, so there is no redex for `normalize` to reduce.  The
+  /// lambdas `general_optimize_fix` wraps around the recursive occurrence
+  /// therefore survive into the C++ backend, and need real types -- they used
+  /// to be written `Taxiom`, which prints as the undeclared type `axiom`.
+  ///
+  /// @tparam _tcI0 instance of class C4
+  /// @tparam _tcI1 instance of class C3
+  /// @tparam _tcI2 instance of class C2
+  /// @tparam _tcI3 instance of class C1
+  /// @tparam _tcI4 instance of class Params
   template <typename _tcI0, typename _tcI1, typename _tcI2, typename _tcI3,
             Params _tcI4, typename T1>
     requires C4<_tcI0, T1> && C3<_tcI1, T1> && C2<_tcI2, T1> && C1<_tcI3, T1>

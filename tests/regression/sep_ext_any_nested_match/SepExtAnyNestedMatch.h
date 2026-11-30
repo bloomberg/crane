@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// WIP: Pattern-matching on a nested tuple whose component types are
+/// erased generates a double-cast: the inner any_cast uses the
+/// concrete Rocq type (pair\<A, pair\<B, unit\>\>) but the runtime value
+/// is pair\<std::any, std::any\>.  Extends sep_ext_tuple_any to cover
+/// nested destructuring (fst (snd vs)) rather than just fst.
 
 #include "obj.h"
 #include <utility>

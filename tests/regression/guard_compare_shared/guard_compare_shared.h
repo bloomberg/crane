@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// `Crane Guard Compare` on a loop-transformed structural comparison over a
+/// shared variant: the guard answers `Eq` at once where both arguments are
+/// the same value -- the same block -- and the comparison stops there rather
+/// than going on through the rest of its body.
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -11,6 +16,7 @@
 
 enum class Comparison;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 enum class Comparison { EQ, LT, GT };

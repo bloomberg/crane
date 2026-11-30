@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,10 +16,14 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Every definitions and early properties about binary integers
+/// are placed in a module `Z` for qualification purpose.
 struct Z {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -166,12 +171,13 @@ public:
 /// testing of Crane: generated program, shrunk by ephyra and delta-reduced
 /// (unrelated-looking declarations kept are needed for the trigger).
 ///
-/// A fold_right step lambda over list pt passes match e5 with [] | [_] | _ :: _
-/// :: _ => .. as a local fixpoint's argument while the fixpoint's step folds
-/// over e5: the nested match calls v_mut() on a const List<pt> ("function is
-/// not marked const"). The eta closure around the partial
-/// application captures e5 by copy, so e5 is const in its body, while
-/// the ownership plan, made over Core, saw the match where e5 is owned.
+/// A `fold_right` step lambda over `list pt` passes <tt>match e5 with [] | [_]
+/// | _ :: _ :: _ =\> \.\.</tt> as a local fixpoint's argument while the
+/// fixpoint's step folds over `e5`: the nested match calls `v_mut()` on a
+/// `const List<pt>` ("function is not marked const"). The eta closure around
+/// the partial
+/// application captures `e5` by copy, so `e5` is `const` in its body, while
+/// the ownership plan, made over Core, saw the match where `e5` is owned.
 /// Same family as the fixed sum_match_const_v_mut.
 struct FoldStepListMatchConstVMut {
   struct pt {

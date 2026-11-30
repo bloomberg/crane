@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// Test: recursive monadic functions building data structures from effects.
+/// Exercises: fixpoint + bind interaction, block template in recursive context,
+/// constructor calls after effects, higher-order effect callbacks.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -17,6 +21,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -103,6 +108,8 @@ struct EffectRecursiveList {
   static List<std::string> read_n_lines(uint64_t n);
 
   /// 2. Map a function over a list with effects
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<void, F0 &, const std::string &>
   static void map_effect(F0 &&f, const List<std::string> &xs) {

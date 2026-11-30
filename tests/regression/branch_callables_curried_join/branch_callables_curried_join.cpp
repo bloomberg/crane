@@ -1,17 +1,5 @@
 #include "branch_callables_curried_join.h"
 
-/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
-///
-/// Match branches producing two-argument function values, one a curried
-/// lambda, the other a composed let-lambda (let cf .. in let cg .. in fun c
-/// => cf (cg c)), bound by a beta-redex: the C++ declares the variable at
-/// one branch's type and assigns the other ("no viable overloaded '='").
-/// Remaining after d7cf5aaae (common crane::fn type for joined callables).
-/// A match's branches now carry the slot into their tails, so the lambda
-/// knows the Core type backing the two-parameter function it is written
-/// against, and takes the parameter its body leaves to a partial
-/// application.
 uint64_t BranchCallablesCurriedJoin::t(const List<uint64_t> &l) {
   crane::fn<bool(uint64_t, BranchCallablesCurriedJoin::pt)> w;
   auto _cs = l.length();
@@ -33,9 +21,6 @@ uint64_t BranchCallablesCurriedJoin::t(const List<uint64_t> &l) {
   return 2;
 }
 
-/// The same join as a fold_left step's result: the accumulator passes
-/// through fold_left's type variable, so the step returns its curried
-/// spelling, and so do both branches.
 uint64_t BranchCallablesCurriedJoin::t2(const List<uint64_t> &l) {
   return l.template fold_left<crane::fn<uint64_t(int64_t, bool)>>(
       [](crane::fn<uint64_t(int64_t, bool)> acc,

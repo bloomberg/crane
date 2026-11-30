@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -276,6 +278,8 @@ struct MemSafetyProbe22 {
       tree::node(tree::leaf(), UINT64_C(10), tree::leaf()), UINT64_C(1));
 
   /// TEST 5: Tree map with two recursive calls on children.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
   static tree tree_map(F0 &&f, const tree &t) {

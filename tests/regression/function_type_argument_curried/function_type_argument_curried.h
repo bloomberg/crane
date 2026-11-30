@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// Crane bug: an explicit template argument standing for a function type of
+/// two or more arguments is printed curried, while values of that type are
+/// flat. A `nat -> nat -> nat` is a `crane::fn<uint64_t(uint64_t, uint64_t)>`
+/// as a field, a list element or a declaration, but a call's
+/// type argument goes through a conversion that curries it:
+/// - <tt>wrap Nat\.add</tt> calls
+/// `wrap<crane::fn<crane::fn<uint64_t(uint64_t)>(uint64_t)>>`
+/// to initialise a `List<crane::fn<uint64_t(uint64_t, uint64_t)>>`;
+/// - <tt>List\.map A [1;2]</tt>, `A` a three-field constructor, instantiates
+/// `map` at the curried type with a flat-returning lambda;
+/// - `myfst pf` instantiates `myfst` curried where `pf`'s component is
+/// flat.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,8 +28,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,6 +1,5 @@
 #include "recursive_monadic.h"
 
-/// 1. Simple recursive countdown with effect
 uint64_t RecursiveMonadic::countdown(uint64_t n) {
   if (n <= 0) {
     return 0;
@@ -10,7 +9,6 @@ uint64_t RecursiveMonadic::countdown(uint64_t n) {
   return countdown(n_);
 }
 
-/// 2. Recursive sum over list with logging
 uint64_t RecursiveMonadic::sum_list(const List<uint64_t> &xs) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
     return 0;
@@ -22,7 +20,6 @@ uint64_t RecursiveMonadic::sum_list(const List<uint64_t> &xs) {
   }
 }
 
-/// 3. Recursive collect: transforms each element with effect
 List<int64_t> RecursiveMonadic::collect_lengths(const List<std::string> &xs) {
   if (std::holds_alternative<typename List<std::string>::Nil>(xs.v())) {
     return List<int64_t>::nil();
@@ -35,7 +32,6 @@ List<int64_t> RecursiveMonadic::collect_lengths(const List<std::string> &xs) {
   }
 }
 
-/// 4. Recursive with two recursive calls (tree-like)
 uint64_t RecursiveMonadic::repeat_action(uint64_t n, const std::string &msg) {
   if (n <= 0) {
     return 0;
@@ -46,7 +42,6 @@ uint64_t RecursiveMonadic::repeat_action(uint64_t n, const std::string &msg) {
   return (r + 1);
 }
 
-/// 6. Recursive with block template in each step
 List<std::string> RecursiveMonadic::read_n_lines(uint64_t n) {
   if (n <= 0) {
     return List<std::string>::nil();
@@ -57,7 +52,6 @@ List<std::string> RecursiveMonadic::read_n_lines(uint64_t n) {
   return List<std::string>::cons(std::move(line), read_n_lines(n_));
 }
 
-/// 7. Mutual-like: two functions calling each other via wrapper
 std::string RecursiveMonadic::even_action(uint64_t n) {
   if (n <= 0) {
     return "even";

@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: a higher-kinded parameter `B : Type -> Type` instantiated at a
+/// constant type function, `fun T => list nat`, does not compile.  `appT`
+/// becomes `template <template <typename> class T1> T1<uint64_t>
+/// appT(T1<crane::obj> f)`,
+/// and nothing at the call says what `T1` is -- a lambda over types is not
+/// a C++ template, and no carrier is synthesised for it: "could not match
+/// 'crane::obj' against 'unsigned long long'".  The same shape over a proof
+/// binder (`B : 1 = 1 -> Type`) works.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +22,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

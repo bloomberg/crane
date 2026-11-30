@@ -1,4 +1,43 @@
 #pragma once
+/// @file
+/// `bind_continuation_binder_from_class_field` widened so the element type has
+/// {e two} class-dependent fields, with the class's second-declared one last in
+/// the constructor: Params declares addr then tag, and `DAddr` takes
+/// `tag -> addr -> dv P`.
+///
+/// {b What this file was built for, and what it is now.}  The Vellvm-side
+/// session built this and its neighbour
+/// `bind_continuation_binder_field_order` as a {e pair} to characterise the
+/// carrier guess in <tt>Gen_decls\.rewrite_ml_ast_types</tt>: only the pair
+/// holds the
+/// element type fixed while moving which associated type heads the class, so
+/// only the pair can show that the emitted filler follows declaration order
+/// rather than the lost type.  That guess is deleted (crane `a290bbbab`), so
+/// the pair no longer characterises anything.
+///
+/// It is kept, and kept as a pair, for a different and weaker reason that is
+/// stated here rather than inherited: {b a deleted mechanism needs a test that
+/// it stays deleted}, and declaration order is the only input the guess ever
+/// read.  If a future pass starts filling holes positionally again, these two
+/// files disagree with each other before anything else in the corpus does.
+/// They are regression tests for the {e absence} of a mechanism, not
+/// reductions of a defect.
+///
+/// There is one thing here that is not merely a re-run.  Two class-dependent
+/// constructor fields in an order that does not match the class's is a
+/// genuinely wider input than the single-field original, and it is the
+/// recovery (`recover_fix_codomain` through `ml_app_result_type`) that has to
+/// answer it now.  A recovery that read a position rather than a type would
+/// pass the original and fail this.
+///
+/// The control remains internal and eleven lines away: the `bind` {e outside}
+/// the inline `fix`, over the same element type in the same emitted function,
+/// holding the class, the monad instance, the plugin revision and the flags by
+/// identity rather than by assertion.
+///
+/// Ported from the Vellvm session's
+/// `src/crane/reductions/bind_continuation_binder_ctor_order` (`1341e658`),
+/// unchanged in substance.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -59,6 +98,10 @@ concept Params = requires {
     -> std::convertible_to<typename I::tag>;
   });
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -115,6 +158,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -224,8 +268,10 @@ public:
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);
@@ -306,7 +352,7 @@ struct EOU_monad {
 
 static_assert(Monad<EOU_monad>);
 
-/// Two class-dependent fields, the second-declared one first in DAddr.
+/// Two class-dependent fields, the second-declared one first in `DAddr`.
 template <typename tag, typename addr> struct Dv {
   // TYPES
   struct DAddr {
@@ -389,6 +435,7 @@ struct Byte {
   static Byte b(Nat a0) { return {std::move(a0)}; }
 };
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0>
 EOU<Dv<typename _tcI0::tag, typename _tcI0::addr>>
 bytes_to_dv(const Nat &n, const List<Byte> &bs) {

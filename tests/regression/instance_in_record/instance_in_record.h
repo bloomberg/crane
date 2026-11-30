@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// A typeclass dictionary stored in a record field.  The class was emitted
+/// as a C++ concept, and a concept cannot be the type of a struct member.
 
 #include "crane_fn.h"
 #include "fn.h"

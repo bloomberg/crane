@@ -1,13 +1,11 @@
 #include "effect_nested_io.h"
 
-/// 1. Block template result used inside constructor (Some)
 std::optional<std::string> EffectNestedIo::read_optional() {
   std::string line;
   std::getline(std::cin, line);
   return std::make_optional<std::string>(std::move(line));
 }
 
-/// 2. Block template result used in a pair
 std::pair<std::string, int64_t> EffectNestedIo::read_pair() {
   std::string line;
   std::getline(std::cin, line);
@@ -15,7 +13,6 @@ std::pair<std::string, int64_t> EffectNestedIo::read_pair() {
   return std::make_pair(std::move(line), len);
 }
 
-/// 3. Block template result concatenated with another string
 std::string EffectNestedIo::read_and_greet() {
   std::string name;
   std::getline(std::cin, name);
@@ -23,7 +20,6 @@ std::string EffectNestedIo::read_and_greet() {
   return greeting;
 }
 
-/// 4. Two block templates, results used in pair
 std::pair<std::string, std::string> EffectNestedIo::read_two_lines() {
   std::string a;
   std::getline(std::cin, a);
@@ -32,7 +28,6 @@ std::pair<std::string, std::string> EffectNestedIo::read_two_lines() {
   return std::make_pair(std::move(a), std::move(b));
 }
 
-/// 5. Block template in function that also uses clock effect
 std::pair<std::string, int64_t> EffectNestedIo::timed_read() {
   int64_t _x = static_cast<int64_t>(
       std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -47,7 +42,6 @@ std::pair<std::string, int64_t> EffectNestedIo::timed_read() {
   return std::make_pair(std::move(line), t2);
 }
 
-/// 6. Block template result stored in env
 std::string EffectNestedIo::read_and_store(const std::string &key) {
   std::string line;
   std::getline(std::cin, line);
@@ -55,7 +49,6 @@ std::string EffectNestedIo::read_and_store(const std::string &key) {
   return line;
 }
 
-/// 7. Multiple block templates interleaved with env effects
 std::pair<std::string, std::string> EffectNestedIo::multi_read_store() {
   std::string k;
   std::getline(std::cin, k);
@@ -66,7 +59,6 @@ std::pair<std::string, std::string> EffectNestedIo::multi_read_store() {
   return std::make_pair(std::move(k), std::move(v));
 }
 
-/// 8. Block template result length checked
 int64_t EffectNestedIo::read_length() {
   std::string line;
   std::getline(std::cin, line);

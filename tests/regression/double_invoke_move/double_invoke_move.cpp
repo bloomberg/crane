@@ -1,7 +1,5 @@
 #include "double_invoke_move.h"
 
-/// wrap_with takes TWO args. Partial application creates a closure.
-/// Since t is stored in a constructor, wrap_with takes t as owned (by value).
 DoubleInvokeMove::tree
 DoubleInvokeMove::wrap_with(const DoubleInvokeMove::tree &t, uint64_t v) {
   return tree::node(t, v, tree::leaf());

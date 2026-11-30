@@ -136,7 +136,6 @@ MemSafetyProbe17::qtree_flatten(const MemSafetyProbe17::qtree &t) {
   return _result;
 }
 
-/// TEST 7: Build a 4-ary tree programmatically and check.
 MemSafetyProbe17::qtree MemSafetyProbe17::make_qtree(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of make_qtree: _call frames
   // are pending calls, _after frames resume a caller.

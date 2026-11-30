@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,8 +17,8 @@
 struct MemSafetyProbe6 {
   /// These tests probe closures that capture RECURSIVE self-reference
   /// fields from match bindings. In C++, these fields are unique_ptr.
-  /// A lambda capturing a unique_ptr by = fails (non-copyable).
-  /// A lambda capturing by & would dangle if returned.
+  /// A lambda capturing a unique_ptr by `=` fails (non-copyable).
+  /// A lambda capturing by `&` would dangle if returned.
   /// Crane must pre-copy or clone the field.
   ///
   /// NOTE: All functions use nat as FIRST argument to avoid
@@ -107,6 +108,8 @@ struct MemSafetyProbe6 {
 
     /// TEST 3: Closure returned from match that applies a function
     /// to the tail — forces unique_ptr access and HOF.
+    ///
+    /// @tparam F0 callable for parameter @p f
     template <typename T1, typename F0>
       requires std::is_invocable_r_v<T1, F0 &, const A &>
     mylist<T1> mymap(F0 &&f) const {
@@ -149,7 +152,7 @@ struct MemSafetyProbe6 {
     }
 
     /// TEST 1: Return a closure that uses the TAIL of the list.
-    /// xs is a unique_ptr<mylist> field — the closure must clone it.
+    /// xs is a unique_ptr\<mylist\> field — the closure must clone it.
     uint64_t tail_adder(uint64_t, uint64_t n) const {
       if (std::holds_alternative<typename mylist<A>::Mynil>(this->v())) {
         return n;
@@ -268,7 +271,7 @@ struct MemSafetyProbe6 {
     }();
   }();
 
-  /// f reconstructs the list 10, 20. length 10,20 = 2
+  /// f reconstructs the list `10, 20`. length `10,20` = 2
   struct tree {
     // TYPES
     struct Leaf {};

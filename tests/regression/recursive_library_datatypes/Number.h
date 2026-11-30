@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// ## Decimal or Hexadecimal numbers
 
 #include <cstdint>
 #include <memory>
@@ -86,6 +88,8 @@ public:
     return false;
   }
 
+  /// Pseudo-conversion functions used when declaring
+  /// Number Notations on uint and `int`.
   Uint uint_of_uint() const { return *this; }
 };
 

@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// Perceus reuse over the Stdlib's own lists, under the options Vellvm
+/// extracts with: `combine` walks a second list beside the one it consumes
+/// and builds pairs, so neither input's cells fit its output; `firstn`
+/// counts down a `nat` beside its list; `list`'s tail field is named `l`;
+/// `take`'s arm may rebuild either `nil`, with no cell to recycle into, or
+/// `cons`; and a match on a local copied out of a record field -- by a
+/// `let` or by the record's own pattern -- rebuilds through that local; and
+/// `N`'s division, whose divisor reuse passes owned and whose recursion
+/// reads it again after a call it was passed to; and an ordered insert
+/// whose first branch returns the scrutinee itself under a new head, so
+/// the arm that would recycle its tail's cell must not.
 
 #include <cstdint>
 #include <memory>
@@ -18,6 +30,7 @@ enum class Comparison;
 struct Positive;
 struct N;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -103,6 +116,9 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// combine is the opposite of split.
+  /// Lists given to combine are meant to be of same length.
+  /// If not, combine stops on the shorter list
   template <typename T1> List<std::pair<A, T1>> combine(List<T1> l_) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -203,6 +219,11 @@ public:
 
 enum class Comparison { EQ, LT, GT };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -285,6 +306,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// N is a datatype representing natural numbers in a binary way,
+/// by extending the positive datatype with a zero.
+/// Numbers in N will also be denoted using a decimal notation;
+/// e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
 struct N {
   // TYPES
   struct N0 {};
@@ -394,12 +419,18 @@ struct Pos {
 struct BinNat {
   static N succ_double(N x);
   static N double_(N n);
+  /// Subtraction
   static N sub(N n, N m);
+  /// Order
   static Comparison compare(const N &n, const N &m);
+  /// Boolean equality and comparison
   static bool leb(const N &x, const N &y);
+  /// Euclidean division
   static std::pair<N, N> pos_div_eucl(const Positive &a, N b);
+  /// Euclidean division
   static std::pair<N, N> div_eucl(const N &a, N b);
   static N div(const N &a, N b);
+  /// Translation from `N` to `nat` and back.
   static uint64_t to_nat(const N &a);
 };
 

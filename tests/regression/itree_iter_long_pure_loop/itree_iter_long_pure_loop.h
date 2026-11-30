@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -16,6 +17,7 @@ struct ItreeIterLongPureLoop {
   static std::shared_ptr<ITree<uint64_t>> after_taus(uint64_t n);
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {

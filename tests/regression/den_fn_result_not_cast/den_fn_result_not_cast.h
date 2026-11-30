@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// Crane bug: calling a function-typed `den t` value after a match has
+/// refined `t` does not cast the call's result back.  In `app`, the match
+/// on `V (TFun TNat TNat) f` makes `f : nat -> nat`; the generated code
+/// casts `f` out of its `std::any` box to a
+/// `crane::fn<crane::obj(crane::obj)>` and calls it, and returns the
+/// `crane::obj` it yields from a function declared to return `uint64_t`:
+/// "no viable conversion from returned value of type 'crane::obj'".
 
 #include "crane_fn.h"
 #include "fn.h"

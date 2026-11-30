@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,11 +14,40 @@ struct elt;
 struct rec;
 enum class Nonterminal;
 struct Symbol;
+/// Reproduced the compile error the extracted C++ PPM parser hits after the
+/// grammar_action_pairlist_crash fix:
+///
+/// PPM.h: no viable conversion from 'deque\<std::any\>' to
+/// 'deque\<rgb_triple\>'
+///
+/// A semantic ACTION that constructs a RECORD (aggregate) whose field type is a
+/// concrete-element list (e.g. ppm_value's `triples : list rgb_triple`)
+/// forwards
+/// an erased list leaf (`nt_semty Triples`, boxed at runtime as
+/// std::deque\<std::any\>) straight into that field. Crane used to emit a plain
+/// std::any_cast\<std::deque\<std::any\>\>(std::any_cast\<std::deque\<std::any\>\>(ts))
+/// with NO crane_container_cast, so the erased std::deque\<std::any\> could not
+/// convert to the record field's concrete std::deque\<elt\>.
+///
+/// The earlier fix added crane_container_cast only for the
+/// inductive-constructor
+/// FACTORY path (e.g. json_value's JList/JAssoc factories, `gen_and_wrap` in
+/// translation.ml); the RECORD / aggregate-construction path (<tt>mkRec \.\.\.
+/// ts</tt>,
+/// `record_arg_exprs`) was not covered. Fixed by extracting the factory path's
+/// container-cast logic into a shared helper, `container_cast_erased_field` in
+/// translation.ml, and calling it from both the constructor/factory path and
+/// the
+/// record/aggregate path. This mirrors PPM's <tt>Document -\> \.\.\. NT
+/// Triples</tt>
+/// production whose action is `mkPPMValue w h m ts`.
 using tuple = crane::obj;
 using symbols_semty = tuple;
 using predicate_semty = crane::obj;
 using action_semty = crane::obj;
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -56,7 +86,7 @@ struct elt {
   uint64_t b;
 };
 
-/// Record with a concrete-element list field, like ppm_value's triples.
+/// Record with a concrete-element list field, like ppm_value's `triples`.
 struct rec {
   std::deque<elt> items;
 };

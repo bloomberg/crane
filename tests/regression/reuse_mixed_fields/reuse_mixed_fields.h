@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 #include <type_traits>
@@ -71,10 +72,10 @@ struct ReuseMixedFields {
   /// The match branch has reuse candidates: both AsNat and AsPair
   /// have arity 2.
   static payload swap_tag_or_id(const payload &p, bool do_swap);
-  /// test1: swap AsNat 10 20 -> should be AsPair 20 10.
+  /// test1: swap AsNat 10 20 -\> should be AsPair 20 10.
   /// With reuse bug: variant stays AsNat, fields are 20, 10.
-  /// Match sees AsNat -> returns first field + 1000 = 1020.
-  /// Correct: Match sees AsPair -> returns first field = 20.
+  /// Match sees AsNat -\> returns first field + 1000 = 1020.
+  /// Correct: Match sees AsPair -\> returns first field = 20.
   static inline const uint64_t test1 = []() {
     auto &&_sv =
         swap_tag_or_id(payload::asnat(UINT64_C(10), UINT64_C(20)), true);
@@ -89,7 +90,7 @@ struct ReuseMixedFields {
   /// test2: chain two swaps. Should be identity.
   /// swap(swap(AsNat 5 6)) = swap(AsPair 6 5) = AsNat 5 6.
   /// With reuse bug: first swap returns AsNat 6 5 (wrong tag),
-  /// second swap matches AsNat -> returns AsNat 5 6 (right tag but
+  /// second swap matches AsNat -\> returns AsNat 5 6 (right tag but
   /// swapped fields).
   static inline const uint64_t test2 = []() {
     auto &&_sv = swap_tag_or_id(

@@ -1,7 +1,5 @@
 #include "loopify_decltype.h"
 
-/// Minimal trigger: fold over a list with a conditional per-element
-/// contribution.
 uint64_t LoopifyDecltype::count_true(const List<bool> &xs) {
   // Explicit stack replaces the non-tail recursion of count_true: _call frames
   // are pending calls, _after frames resume a caller.

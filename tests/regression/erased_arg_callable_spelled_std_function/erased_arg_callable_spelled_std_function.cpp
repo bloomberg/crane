@@ -26,7 +26,6 @@ bool small_dec(const Nat &n) {
                         true);
 }
 
-/// The call site that fails: a lambda passed where deduction runs.
 bool allsmall(const List<Nat> &l) {
   if (forall_dec<Nat>(l, [](const Nat &a) { return small_dec(a); })) {
     return true;

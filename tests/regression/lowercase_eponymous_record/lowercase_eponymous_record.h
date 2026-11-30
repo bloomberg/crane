@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// Regression test: eponymous records with lowercase module names generate
+/// inconsistent C++ naming. The struct definition uses the original casing
+/// (e.g. `state`) but type references use <tt>String\.capitalize_ascii</tt>
+/// (e.g. `State`), causing compilation failures.
 
 #include <cstdint>
 

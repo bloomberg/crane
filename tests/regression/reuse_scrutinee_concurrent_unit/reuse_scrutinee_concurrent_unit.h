@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Under `Set Crane Reuse`, a parameter a function matches on and rebuilds
+/// from is passed owned, so the rebuilt value can take the matched cells --
+/// for an ordinary inductive only under non-atomic counts.  Which parameters
+/// are owned is settled once for the whole program, before any unit decides
+/// whether it starts a thread; this unit asks for `NonAtomicRc` and starts
+/// threads, so it is refused the request.  Its parameters are owned as
+/// requested all the same, and it recycles nothing: under `CRANE_CHECK_IR`
+/// the settled ownership of `churn` must be what its body reads, which it
+/// was not while the body was read against the unit's refusal.
 
 #include "crane_fn.h"
 #include "shared_block.h"
@@ -93,7 +103,7 @@ struct ReuseScrutineeConcurrentUnit {
   static lst build(uint64_t n);
   static uint64_t len(const lst &l);
   [[gnu::used]] static inline const lst shared = build(UINT64_C(4));
-  /// Matches on n and rebuilds O in the O branch: a reuse candidate.
+  /// Matches on @p n and rebuilds `O` in the `O` branch: a reuse candidate.
   static uint64_t churn(uint64_t n, const lst &l);
   static void worker(uint64_t n);
   static void test();

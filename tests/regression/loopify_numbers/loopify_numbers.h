@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -158,7 +160,7 @@ struct LoopifyNumbers {
   static uint64_t staircase_fuel(uint64_t fuel, uint64_t n);
   static uint64_t staircase(uint64_t n);
 
-  /// church n f x applies function f to x exactly n times.
+  /// `church n f x` applies function @p f to @p x exactly @p n times.
   /// Tests recursive higher-order function application.
   template <typename F1>
   static uint64_t church(uint64_t n, F1 &&f, uint64_t x) {
@@ -174,11 +176,11 @@ struct LoopifyNumbers {
     }
   }
 
-  /// iterate_pred n applies predecessor n times, starting from n.
+  /// `iterate_pred n` applies predecessor @p n times, starting from @p n.
   /// Tests church-style iteration with concrete function.
   static uint64_t iterate_pred(uint64_t n);
 
-  /// nest_apply n f x nests function application: f(f(...f(x))).
+  /// `nest_apply n f x` nests function application: f(f(...f(x))).
   /// Similar to church but emphasizes nested call structure.
   template <typename F1>
   static uint64_t nest_apply(uint64_t n, F1 &&f, uint64_t x) {
@@ -220,32 +222,33 @@ struct LoopifyNumbers {
     return _result;
   }
 
-  /// sum_while_positive n sums numbers from n down to 0, but only positive
+  /// `sum_while_positive n` sums numbers from @p n down to 0, but only positive
   /// ones.
   /// Tests conditional accumulation in recursion.
   static uint64_t sum_while_positive(uint64_t n);
-  /// count_down_by k n counts down from n by steps of k.
+  /// `count_down_by k n` counts down from @p n by steps of @p k.
   /// Tests recursion with non-standard step size.
   static uint64_t count_down_by_fuel(uint64_t fuel, uint64_t k, uint64_t n);
   static uint64_t count_down_by(uint64_t k, uint64_t n);
-  /// mixed_arith n combines multiplication and addition in recursion.
+  /// `mixed_arith n` combines multiplication and addition in recursion.
   static uint64_t mixed_arith_fuel(uint64_t fuel, uint64_t n);
   static uint64_t mixed_arith(uint64_t n);
-  /// is_even n checks if n is even (mutually recursive with is_odd).
+  /// `is_even n` checks if n is even (mutually recursive with is_odd).
   static bool is_even_fuel(uint64_t fuel, uint64_t n);
+  /// `is_odd n` checks if n is odd (mutually recursive with is_even).
   static bool is_odd_fuel(uint64_t fuel, uint64_t n);
   static bool is_even(uint64_t n);
   static bool is_odd(uint64_t n);
-  /// power b e computes b^e.
+  /// `power b e` computes b^e.
   static uint64_t power(uint64_t b, uint64_t e);
-  /// power_mod b e m computes (b^e) mod m efficiently.
+  /// `power_mod b e m` computes (b^e) mod m efficiently.
   static uint64_t power_mod_fuel(uint64_t fuel, uint64_t b, uint64_t e,
                                  uint64_t m);
   static uint64_t power_mod(uint64_t b, uint64_t e, uint64_t m);
-  /// sum_divisors n sums all divisors of n (excluding n itself).
+  /// `sum_divisors n` sums all divisors of n (excluding n itself).
   static uint64_t sum_divisors_aux(uint64_t n, uint64_t k);
   static uint64_t sum_divisors(uint64_t n);
-  /// sum_odd_indices l and sum_even_indices l are mutually recursive.
+  /// `sum_odd_indices l` and `sum_even_indices l` are mutually recursive.
   /// sum_odd_indices adds elements at odd positions (0, 2, 4...).
   /// sum_even_indices processes even positions (1, 3, 5...) by calling
   /// sum_odd_indices.
@@ -253,9 +256,9 @@ struct LoopifyNumbers {
   static uint64_t sum_even_indices_fuel(uint64_t fuel, const List<uint64_t> &l);
   static uint64_t sum_odd_indices(const List<uint64_t> &l);
   static uint64_t sum_even_indices(const List<uint64_t> &l);
-  /// collatz_list n generates collatz sequence as a list.
+  /// `collatz_list n` generates collatz sequence as a list.
   static List<uint64_t> collatz_list_fuel(uint64_t fuel, uint64_t n);
   static List<uint64_t> collatz_list(uint64_t n);
-  /// sum_divisible_by k n sums all numbers from 1 to n divisible by k.
+  /// `sum_divisible_by k n` sums all numbers from 1 to n divisible by k.
   static uint64_t sum_divisible_by(uint64_t k, uint64_t n);
 };

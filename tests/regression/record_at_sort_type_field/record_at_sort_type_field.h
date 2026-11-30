@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: a value of a record or inductive instantiated at a sort, whose
+/// fields hold types -- `{| unwrap := nat |} : wrap Set`, `{| pfst := nat; psnd
+/// := bool |} : pair Set Set` -- is built from thunks that throw. A
+/// type in a value position is emitted as
+/// `([]() -> crane::obj { throw std::logic_error("unreachable"); })()`
+/// rather than as a placeholder, and the constants are initialised at
+/// program start, so the program aborts before `main` even though nothing
+/// reads them.  OCaml extraction writes `__` there.
 
 #include "crane_fn.h"
 #include "obj.h"

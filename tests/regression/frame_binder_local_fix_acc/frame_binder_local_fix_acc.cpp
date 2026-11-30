@@ -1,16 +1,5 @@
 #include "frame_binder_local_fix_acc.h"
 
-/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: the generated program as shrunk by ephyra (hand
-/// reduction lost the trigger).
-///
-/// g1 recurses on a tree; its Node branch calls a local fixpoint whose
-/// base case and initial accumulator both call g1 on the left subtree.
-/// The explicit-stack frames read acc29, declared only as a member of
-/// _after_g1_in_Nil: "use of undeclared identifier 'acc29'".  The frame
-/// kept the local _x2 a pattern bound at acc29's level in the branch the
-/// continuation ran in; it now keeps the local bound at the site the
-/// recursion plan names (as loopify_rematch_frame_binder).
 FrameBinderLocalFixAcc::stream FrameBinderLocalFixAcc::sconst(uint64_t n) {
   return stream::lazy_(
       [=]() mutable -> typename FrameBinderLocalFixAcc::stream::SCons {

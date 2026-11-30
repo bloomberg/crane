@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// A definition that computes before taking all the parameters its type
+/// gives it: `mk fs` folds once and returns the closure.  Applied partially
+/// and bound or passed as a value, the fold must run where the partial
+/// application stands, once, as in Rocq, not again at every application of
+/// the closure.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,9 +22,12 @@
 template <typename A> struct List;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -214,7 +223,8 @@ struct PartialAppPrefixWork {
         [](T1 x) { return x; })(x0_);
   }
 
-  /// Its body is a partial application of mk, which computes as well.
+  /// Its body is a partial application of PartialAppPrefixWork::mk, which
+  /// computes as well.
   static uint64_t mk2(const List<crane::fn<uint64_t(uint64_t)>> &fs,
                       uint64_t x0_);
   /// A let before the closure.

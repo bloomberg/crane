@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,17 +16,17 @@ struct FixSharedPtrField {
   /// A value-type inductive with recursive self-reference (shared_ptr).
   /// Pattern matching creates structured bindings to fields including
   /// the shared_ptr tail. A local fixpoint captures these bindings
-  /// by &, then escapes through option.
+  /// by `&`, then escapes through `option`.
   ///
-  /// BUG: The structured bindings h and t from the match are
-  /// references into the variant's data. The shared_ptr t is a
+  /// BUG: The structured bindings `h` and `t` from the match are
+  /// references into the variant's data. The shared_ptr `t` is a
   /// reference to the shared_ptr field of the variant. When the
-  /// fixpoint escapes, the references dangle. The shared_ptr t
+  /// fixpoint escapes, the references dangle. The shared_ptr `t`
   /// may be destroyed, freeing the tail list. Calling the closure
   /// then dereferences freed heap memory.
   ///
   /// This differs from closure_map_escape: the captured shared_ptr
-  /// t is used to traverse heap-allocated data (mylist_sum t),
+  /// `t` is used to traverse heap-allocated data (mylist_sum t),
   /// not just read a POD value. Freeing the shared_ptr causes
   /// a use-after-free on HEAP memory (not just stack).
   struct mylist {
@@ -86,8 +87,9 @@ struct FixSharedPtrField {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// Local fixpoint captures h : nat (POD) and t : shared_ptr<mylist>
-    /// from the match on value-type mylist. Both are captured by &.
+    /// Local fixpoint captures `h : nat` (POD) and `t : shared_ptr<mylist>`
+    /// from the match on value-type FixSharedPtrField::mylist. Both are
+    /// captured by `&`.
     std::optional<crane::fn<uint64_t(uint64_t)>> make_list_fn() const {
       if (std::holds_alternative<typename mylist::Mynil>(this->v())) {
         return std::optional<crane::fn<uint64_t(uint64_t)>>();
@@ -261,9 +263,9 @@ struct FixSharedPtrField {
     return wrapper_rect<T1>(f, w);
   }
 
-  /// test1: l = 10, 20, 30, h=10, t=20,30, mylist_sum(t)=50.
+  /// test1: l = `10, 20, 30`, h=10, t=`20,30`, mylist_sum(t)=50.
   /// compute(5) = (10+50) + 5 = 65.
-  /// Bug: h and t captured by &, dangle after match scope ends.
+  /// Bug: h and t captured by `&`, dangle after match scope ends.
   static inline const uint64_t test1 = []() -> uint64_t {
     auto _cs =
         mylist::mycons(
@@ -280,7 +282,7 @@ struct FixSharedPtrField {
     }
   }();
   /// test2: With intervening allocation to increase stack pressure.
-  /// l = 100, 200, h=100, t=200, mylist_sum(t)=200.
+  /// l = `100, 200`, h=100, t=`200`, mylist_sum(t)=200.
   /// compute(0) = 100+200 = 300.
   static inline const uint64_t test2 = []() {
     std::optional<crane::fn<uint64_t(uint64_t)>> opt =
@@ -303,7 +305,7 @@ struct FixSharedPtrField {
     }
   }();
   /// test3: Longer list, use mylist_length on captured tail.
-  /// l = 5, 10, 15, 20, 25, h=5, t=10,15,20,25,
+  /// l = `5, 10, 15, 20, 25`, h=5, t=`10,15,20,25`,
   /// mylist_sum(t) = 70, compute(10) = (5+70)+10 = 85.
   static inline const uint64_t test3 = []() -> uint64_t {
     auto _cs =

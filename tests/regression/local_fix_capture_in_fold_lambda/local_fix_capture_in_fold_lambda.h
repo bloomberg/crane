@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -17,8 +18,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -161,6 +164,9 @@ public:
     }
   }
 
+  /// flat_map
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<List<T1>, F0 &, A &>
   List<T1> flat_map(F0 &&f) const {
@@ -204,6 +210,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -235,21 +242,21 @@ public:
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// A local fixpoint inside a fold_right step lambda reads the enclosing
-/// function's parameter t6; the generated C++ reads t6 where it is not
+/// A local fixpoint inside a `fold_right` step lambda reads the enclosing
+/// function's parameter `t6`; the generated C++ reads `t6` where it is not
 /// declared ("use of undeclared identifier 't6'").  With the parameter also
-/// matched on (g3), CRANE_CHECK_IR=1 reports "moved value read: in g3, t6 is
+/// matched on (`g3`), CRANE_CHECK_IR=1 reports "moved value read: in g3, t6 is
 /// read after it is moved".  Fragile: the unrelated declarations kept from the
 /// generated prelude (class, ptree, stream) are needed to trigger it.
-/// g5 is a smaller repro: flat_map, and a match on the parameter as the
-/// local fixpoint's argument; g6 the same in a fold_left lambda; g7
-/// matches on the parameter inside the local fixpoint's step; g8 passes
-/// it as the local fixpoint's argument under tree_obs. Each function is a
-/// method of tree, its
-/// parameter the receiver, read as *this.  A stored lambda reading the
+/// `g5` is a smaller repro: `flat_map`, and a match on the parameter as the
+/// local fixpoint's argument; `g6` the same in a `fold_left` lambda; `g7`
+/// matches on the parameter inside the local fixpoint's step; `g8` passes
+/// it as the local fixpoint's argument under `tree_obs`. Each function is a
+/// method of `tree`, its
+/// parameter the receiver, read as `*this`.  A stored lambda reading the
 /// receiver takes a copy of it, but the check for one did not look into the
 /// lambdas nested in it, here the local fixpoint's invoked one: the stored
-/// lambda kept this and took t6, a name no longer bound, by move.
+/// lambda kept `this` and took `t6`, a name no longer bound, by move.
 
 template <typename I, typename A>
 concept Sz = requires {

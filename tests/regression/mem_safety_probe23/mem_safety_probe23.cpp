@@ -102,9 +102,6 @@ uint64_t MemSafetyProbe23::tree_size(const MemSafetyProbe23::tree &t) {
   return _result;
 }
 
-/// TEST 1: Return the ORIGINAL tree alongside recursive child processing.
-/// t escapes because it is returned. Recursive calls on l and r (children).
-/// Loopifier must handle: owned param + pointer-safe children.
 std::pair<MemSafetyProbe23::tree, uint64_t>
 MemSafetyProbe23::sum_with_original(const MemSafetyProbe23::tree &t) {
   // Explicit stack replaces the non-tail recursion of sum_with_original: _call
@@ -169,8 +166,6 @@ MemSafetyProbe23::sum_with_original(const MemSafetyProbe23::tree &t) {
   return _result;
 }
 
-/// TEST 2: Return a PAIR of the original tree and a transformed copy.
-/// Forces tree to be owned; two recursive calls on children.
 std::pair<MemSafetyProbe23::tree, MemSafetyProbe23::tree>
 MemSafetyProbe23::dup_and_double(const MemSafetyProbe23::tree &t) {
   // Explicit stack replaces the non-tail recursion of dup_and_double: _call
@@ -237,10 +232,6 @@ MemSafetyProbe23::dup_and_double(const MemSafetyProbe23::tree &t) {
   return _result;
 }
 
-/// TEST 3: Store children in result alongside recursive processing.
-/// l and r are extracted from match, BOTH used in result AND in
-/// recursive calls. Tests whether children are correctly cloned when
-/// they appear in both continuation and recursive positions.
 std::pair<std::pair<MemSafetyProbe23::tree, MemSafetyProbe23::tree>, uint64_t>
 MemSafetyProbe23::collect_children(const MemSafetyProbe23::tree &t) {
   // Explicit stack replaces the non-tail recursion of collect_children: _call
@@ -319,9 +310,6 @@ MemSafetyProbe23::collect_children(const MemSafetyProbe23::tree &t) {
   return _result;
 }
 
-/// TEST 4: Recursive function that rebuilds tree with an
-/// ACCUMULATOR that captures the original tree. The accumulator
-/// forces the tree to be owned. Two recursive calls on children.
 std::pair<MemSafetyProbe23::tree, uint64_t>
 MemSafetyProbe23::sum_with_acc(const MemSafetyProbe23::tree &t, uint64_t acc) {
   // Explicit stack replaces the non-tail recursion of sum_with_acc: _call
@@ -383,9 +371,6 @@ MemSafetyProbe23::sum_with_acc(const MemSafetyProbe23::tree &t, uint64_t acc) {
   return _result;
 }
 
-/// TEST 5: Function using tree_sum on children INSIDE the same
-/// expression as recursive calls. Tests that child pointers remain
-/// valid when other operations happen on the same tree.
 std::pair<uint64_t, uint64_t>
 MemSafetyProbe23::interleaved_ops(const MemSafetyProbe23::tree &t) {
   // Explicit stack replaces the non-tail recursion of interleaved_ops: _call
@@ -454,8 +439,6 @@ MemSafetyProbe23::interleaved_ops(const MemSafetyProbe23::tree &t) {
   return _result;
 }
 
-/// TEST 6: Nested tree type — tree of trees. Tests clone correctness
-/// for deeply nested value types.
 uint64_t
 MemSafetyProbe23::flatten_tree_of_trees(const MemSafetyProbe23::tree &t,
                                         const MemSafetyProbe23::tree &inner) {
@@ -516,10 +499,6 @@ MemSafetyProbe23::flatten_tree_of_trees(const MemSafetyProbe23::tree &t,
   return _result;
 }
 
-/// TEST 7: Two recursive calls where one takes a CONSTRUCTED tree
-/// with t embedded AND another takes a child of t.
-/// Forces t to NOT be pointer-safe. The After frame saves
-/// state for the child-based call.
 uint64_t MemSafetyProbe23::mixed_recurse(const MemSafetyProbe23::tree &t,
                                          uint64_t n) {
   // Explicit stack replaces the non-tail recursion of mixed_recurse: _call
@@ -579,10 +558,6 @@ uint64_t MemSafetyProbe23::mixed_recurse(const MemSafetyProbe23::tree &t,
   return _result;
 }
 
-/// TEST 8: Three-way split: function returns original tree AND
-/// uses tree_size on children. Forces tree owned; exercises
-/// the interplay between clone, move, and raw pointer in
-/// continuation frames.
 std::pair<MemSafetyProbe23::tree, uint64_t>
 MemSafetyProbe23::annotate_sizes(const MemSafetyProbe23::tree &t) {
   // Explicit stack replaces the non-tail recursion of annotate_sizes: _call

@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// Arrays of `bool` beside arrays of `nat`, in one unit: two typed
+/// mappings of <tt>ST\.array</tt>. <tt>ST\.bool_array_mapping</tt>, more
+/// specific than
+/// <tt>ST\.array_mapping</tt>, makes an array of `bool`s a
+/// `std::shared_ptr<std::valarray<bool>>` (a local `std::valarray<bool>`),
+/// whose elements a `std::span<bool>` views, where a `std::vector<bool>`'s
+/// packed bits could not be; an array of `nat`s stays a `std::vector`.
+/// Every function takes spans: a loop over two arrays it swaps (of each
+/// element type), a closure writing through one, an alias, an array that
+/// escapes, and `first`, generic in the element type.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -22,6 +33,7 @@ template <typename A> struct List;
 template <typename Err> struct ExceptE;
 struct Err;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -103,6 +115,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Throw exceptions of type `Err`.
 template <typename Err> struct ExceptE {
   // DATA
   Err a0;
@@ -125,6 +138,7 @@ template <typename Err> struct ExceptE {
   static ExceptE<Err> Throw_(Err a0) { return {std::move(a0)}; }
 };
 
+/// The payload of a runtime failure: its message.
 struct Err {
   // DATA
   std::string x;
@@ -137,25 +151,28 @@ struct Err {
 };
 
 struct ST {
+  /// Left fold of a monadic step over a list, threading an accumulator: the
+  /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
+  /// equivalent `foldM` does not extract well.
   template <typename T2, typename T3, typename F2>
   static T3 for_each_with(const List<T2> &xs, const T3 &v, F2 &&f);
 };
 
 struct STBoolArrays {
-  /// Counts the true cells among n from i: reads through
-  /// std::span<const bool>.
+  /// Counts the `true` cells among @p n from @p i: reads through
+  /// `std::span<const bool>`.
   static uint64_t count_true(std::span<const bool> arr, uint64_t i, uint64_t n);
-  /// Sets n cells from i: a tail-recursive write loop through
-  /// std::span<bool>.
+  /// Sets @p n cells from @p i: a tail-recursive write loop through
+  /// `std::span<bool>`.
   static void set_from(std::span<bool> arr, uint64_t i, uint64_t n);
-  /// Marks cell n of a, then cell n - 1 of b, then of a ...
-  /// down to 0: a loop swapping its two arrays at every turn, so a loop
+  /// Marks cell @p n of @p a, then cell `n - 1` of @p b, then of @p a ...
+  /// down to `0`: a loop swapping its two arrays at every turn, so a loop
   /// variable holding a view would be rebound.
   static void ping_pong(std::span<bool> a, std::span<bool> b, uint64_t n);
-  /// ping_pong over arrays of nats, viewed by std::span.
+  /// STBoolArrays::ping_pong over arrays of `nat`s, viewed by `std::span`.
   static void ping_pong_nat(std::span<uint64_t> a, std::span<uint64_t> b,
                             uint64_t n);
-  /// Marks each cell xs names, through a closure.
+  /// Marks each cell @p xs names, through a closure.
   static void mark_all(std::shared_ptr<std::valarray<bool>> arr,
                        const List<uint64_t> &xs);
   /// Writes through an alias of its array.
@@ -166,14 +183,14 @@ struct STBoolArrays {
     return arr[0];
   }
 
-  /// Flips cell i and returns the array, which escapes: it stays
+  /// Flips cell @p i and returns the array, which escapes: it stays
   /// shared.
   static std::shared_ptr<std::valarray<bool>>
   flip_keep(const std::shared_ptr<std::valarray<bool>> &arr, uint64_t i);
-  /// Drives every shape over two arrays of n cells.
+  /// Drives every shape over two arrays of @p n cells.
   static std::pair<std::pair<List<bool>, List<bool>>, uint64_t>
   bools(uint64_t n);
-  /// first at nat, and ping_pong_nat.
+  /// STBoolArrays::first at `nat`, and STBoolArrays::ping_pong_nat.
   static std::pair<std::pair<uint64_t, List<uint64_t>>, List<uint64_t>>
   nats(uint64_t n);
 };

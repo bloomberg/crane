@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: under <tt>Mapping\.DequeList</tt>, a call's result entering a
+/// slot whose
+/// type is computed from an index (`den t`) is not converted to the erased
+/// shape at all.  `mk n : den (TList TNat) := seq 0 n` is returned as the
+/// `std::deque<uint64_t>` it was built as, and the generic consumer, which
+/// reads a `std::deque<crane::obj>`, throws `std::bad_any_cast`: the
+/// conversion (`box_list_for_family`) skips mapped containers, and nothing
+/// else converts them.  A literal of the same type works.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -10,6 +19,8 @@
 #include <variant>
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static std::deque<uint64_t> seq(uint64_t start, uint64_t len);
 };
 

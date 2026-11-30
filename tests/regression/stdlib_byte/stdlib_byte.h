@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <utility>
 
@@ -284,9 +285,9 @@ enum class Byte {
   XFF
 };
 
-/// Rocq's byte inductive extracts to a C++ enum named Byte, but the
-/// generated code also declares a struct Byte for the module wrapping it and
-/// then reaches into it with Byte::x41, so the two spellings disagree.
+/// Rocq's `byte` inductive extracts to a C++ `enum` named `Byte`, but the
+/// generated code also declares a `struct Byte` for the module wrapping it and
+/// then reaches into it with `Byte::x41`, so the two spellings disagree.
 struct StdlibByte {
   static constexpr Byte b = Byte::X41;
   static inline const bool isA = Byte1::eqb0(b, Byte::X41);

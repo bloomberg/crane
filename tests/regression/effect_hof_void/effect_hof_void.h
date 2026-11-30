@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// Test: higher-order functions with void-returning effect callbacks.
+/// Exercises: void callback detection, unit parameter erasure,
+/// template parameter void wrapping, and recursive HOF with effects.
 
 #include "fn.h"
 #include <cstdint>
@@ -11,6 +15,8 @@
 
 struct EffectHofVoid {
   /// 1. Apply a void callback
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<void, F0 &, const std::string &>
   static void apply_void(F0 &&f, const std::string &x0_) {
@@ -18,6 +24,8 @@ struct EffectHofVoid {
   }
 
   /// 2. Apply a void callback then return a value
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<void, F0 &, const std::string &>
   static std::string apply_then_return(F0 &&f, const std::string &x) {
@@ -40,6 +48,9 @@ struct EffectHofVoid {
   }
 
   /// 5. Chain two void callbacks
+  ///
+  /// @tparam F0 callable for parameter @p f
+  /// @tparam F1 callable for parameter @p g
   template <typename F0, typename F1>
     requires std::is_invocable_r_v<void, F0 &, const std::string &> &&
              std::is_invocable_r_v<void, F1 &, const std::string &>

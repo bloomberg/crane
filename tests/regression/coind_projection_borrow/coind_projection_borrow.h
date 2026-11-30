@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// A coinductive's field projections are split by `Borrow_projection`: an
+/// lvalue receiver gets a reference into the receiver, a temporary one gets
+/// a copy, so no projection of a call's result dangles.  The projections are
+/// methods because `Stream` is eponymous with `stream`.
+///
+/// Streams are only consumed here; the test driver builds them.  Producing
+/// one in this layout meets one of two unrelated bugs, recorded as
+/// `tests/wip/cofix_nested_eponymous_undefined` and
+/// `tests/wip/cofix_ctor_outside_eponymous`.
 
 #include "fn.h"
 #include "lazy.h"

@@ -1,4 +1,22 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 23, BDE flavour). A tail-recursive local
+/// fixpoint whose accumulator is an <tt>option (nat -\>
+/// PrimString\.string)</tt>
+/// and whose recursive call passes `if b then Some (fun _ => "a") else acc`,
+/// under <tt>Mapping\.BDE</tt> (<tt>PrimString\.string</tt> is `bsl::string`).
+///
+/// Expected: compiles, `result = 1`.
+///
+/// Fixed: "conditional expression is ambiguous;
+/// 'optional\<fn\<std::string (unsigned int)\>\>' can be converted to
+/// 'optional\<fn\<bsl::string (unsigned int)\>\>' and vice versa".  A string
+/// literal's Core type (<tt>Core\.Type\.String</tt>, the type extraction gives
+/// `"a"%pstring`) was spelled `std::string` whatever mapped
+/// <tt>PrimString\.string</tt>; where it reached a written type -- here the
+/// closure's result in the constructed argument -- it disagreed with the
+/// flavour's `bsl::string`.  It is now spelled as the type mapping
+/// <tt>PrimString\.string</tt> spells it.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -26,6 +44,7 @@ concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 
 template <typename t_A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename t_A> struct List {
   // TYPES
   struct Nil {};

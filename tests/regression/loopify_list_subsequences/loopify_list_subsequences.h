@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -29,6 +30,7 @@ struct LoopifyListSubsequences {
   split_at(uint64_t n, const List<uint64_t> &l);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

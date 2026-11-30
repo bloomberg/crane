@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Two polymorphic let-bound lambdas in one declaration, bound to the same
+/// name in sibling branches, are both lifted to helper templates.  A lifted
+/// helper was identified by its declaration and the source name of its
+/// binder, so the second lambda was taken for the first: one helper,
+/// `two_crane_g`, was emitted, and the `false` branch called the `true`
+/// branch's lambda, so `two false 3` was 4 rather than 2.  The two binders
+/// are not told apart by name, nor by Core binder level, which is 2 for
+/// both; a helper is now identified by the occurrence of the let that bound
+/// it.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +22,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

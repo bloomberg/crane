@@ -1,4 +1,19 @@
 #pragma once
+/// @file
+/// A method hoisted onto a datatype struct calls a module emitted later.
+///
+/// Vellvm hits this twice.  <tt>List\.list\<A\>::maximumByOpt</tt> calls
+/// `ListUtil::option_pick_large`, and `Z::Z_le_dec` calls `BinInt::compare`;
+/// both callees are emitted thousands of lines after the struct whose member
+/// calls them.  Reordering cannot fix either one: `ListUtil` mentions
+/// `List::list` and `BinInt` mentions `Z`, so the dependency is a cycle
+/// between the two emitted structs, created by hoisting the function into the
+/// type.  Crane already has the shape that solves it -- free functions are
+/// declared and then defined out of line -- so the missing piece is the same
+/// treatment for hoisted members.
+///
+/// Expected: deeper is a member of tree, and its body names `Helper`, so
+/// `Helper` must be at least declared before tree is defined.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -14,6 +29,10 @@ struct Helper {
   static Nat pick(Nat a, Nat b);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

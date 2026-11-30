@@ -1,10 +1,12 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
 #include "obj.h"
 
 enum class Bool0;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
 struct PolymorphicFunctionFieldProbe {

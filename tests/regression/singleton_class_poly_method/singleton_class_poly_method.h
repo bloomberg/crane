@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// A singleton class whose one method is polymorphic and takes no value
+/// (`Fail M := fail : forall {X}, M X`) beside one whose method takes a
+/// value.  The instance `FailOption := @None` is a construction, but of
+/// `option`, not of the class: taking it for the class's construction
+/// failed with the anomaly "gen_decls: eponymous record has 1 fields but
+/// its constructor has 0 arguments".
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +18,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -83,11 +94,13 @@ concept Fail = requires {
 };
 
 struct SingletonClassPolyMethod {
+  /// @tparam _tcI0 instance of class Ret
   template <Ret _tcI0, typename T2>
   static typename _tcI0::template M<T2> ret(const T2 &x) {
     return _tcI0::template ret<T2>(x);
   }
 
+  /// @tparam _tcI0 instance of class Fail
   template <Fail _tcI0, typename T2>
   static typename _tcI0::template M<T2> fail() {
     return _tcI0::template fail<T2>();
@@ -113,6 +126,8 @@ struct SingletonClassPolyMethod {
 
   static_assert(Fail<FailOption>);
 
+  /// @tparam _tcI0 instance of class Fail
+  /// @tparam _tcI1 instance of class Ret
   template <Fail _tcI0, Ret _tcI1>
   static typename _tcI0::template M<Nat> pick(bool b) {
     if (b) {

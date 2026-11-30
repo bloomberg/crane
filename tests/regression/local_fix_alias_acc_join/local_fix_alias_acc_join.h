@@ -1,4 +1,20 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 25. Variant of round 15's
+/// `local_fix_alias_function_result`: a local fixpoint whose result is a
+/// function type ending in a function-type alias (`nat -> st nat`, with
+/// `st A := nat -> A * nat`) and whose accumulator has that type, passed on
+/// through an `if` that joins a lambda with the accumulator. The generated
+/// C++ was right, but the typed-fit check found an `st nat` value stored in
+/// a destination typed `nat * nat`: the `if`, an argument of the local
+/// fixpoint's self-call, was built at the enclosing function's result
+/// `st nat`, so its lambda branch returned into that type's pair.
+///
+/// Fixed: an argument of a call of a local function is generated with the
+/// parameter's declared type, not the enclosing function's result, as the
+/// return type in force, and a match there is built at it
+/// (<tt>Application\.eta_fun</tt>, a non-global callee), as for a global
+/// callee.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -12,6 +28,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

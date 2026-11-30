@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Test: Reified ITree extraction.
+///
+/// Exercises:
+/// - Functions that take `itree` as a parameter (value position),
+/// extracted as `std::shared_ptr<ITree<R>>`.
+/// - CoFixpoint tree traversal with `observe` / pattern matching on
+/// `itreeF` constructors (RetF, TauF, VisF).
+/// - A `main` function with automatic wrapper generation.
 
 #include "fn.h"
 #include "obj.h"
@@ -21,8 +30,8 @@ struct ITreeReified {
   /// Direct mode (no itree params) should be unchanged.
   static std::shared_ptr<ITree<std::monostate>> test_direct();
 
-  /// Traverse an itree E T, logging at every Tau and Vis node.
-  /// The result lives in itree (ioE +' E) T: original effects on
+  /// Traverse an `itree E T`, logging at every Tau and Vis node.
+  /// The result lives in `itree (ioE +' E) T`: original effects on
   /// the right, logging effects (IO) on the left.
   template <typename T2>
   static std::shared_ptr<ITree<T2>>

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -239,15 +241,15 @@ struct FoldClosureAccum {
   /// producing a new function that adds tree_sum of the current tree
   /// to the accumulated function's result.
   ///
-  /// BUG HYPOTHESIS: Each fold step creates a closure &acc, &t that
+  /// BUG HYPOTHESIS: Each fold step creates a closure `&acc, &t` that
   /// captures the previous closure (acc) and the current tree (t).
   /// If captures are by reference, the previous closure is stack-local
   /// and dies when the fold step returns, creating a dangling chain.
   static uint64_t compose_adders(const List<tree> &trees, uint64_t x0_);
   /// Test: compose adders from 3 trees.
   /// t1 sums to 10, t2 sums to 20, t3 sums to 30.
-  /// compose_adders t1; t2; t3 x = x + 30 + 20 + 10 = x + 60
-  /// Expected: compose_adders t1; t2; t3 0 = 60
+  /// compose_adders `t1; t2; t3` x = x + 30 + 20 + 10 = x + 60
+  /// Expected: compose_adders `t1; t2; t3` 0 = 60
   static inline const uint64_t fold_bug = []() {
     tree t1 = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
     tree t2 = tree::node(tree::leaf(), UINT64_C(20), tree::leaf());
@@ -259,7 +261,7 @@ struct FoldClosureAccum {
                           UINT64_C(0));
   }();
   /// Test with non-zero starting value.
-  /// Expected: compose_adders t1; t2; t3 7 = 67
+  /// Expected: compose_adders `t1; t2; t3` 7 = 67
   static inline const uint64_t fold_bug_offset = []() {
     tree t1 = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
     tree t2 = tree::node(tree::leaf(), UINT64_C(20), tree::leaf());

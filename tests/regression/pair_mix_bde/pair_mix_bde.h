@@ -1,4 +1,19 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 21, BDE flavour). A local fixpoint returning
+/// a pair, inlined into a constant, under <tt>Mapping\.BDE</tt>.
+///
+/// Expected: compiles; `result = 4`.
+///
+/// Fixed: "return type 'bsl::pair\<unsigned int, List\<unsigned int\>\>' must
+/// match previous return type 'pair\<...\>'".  Pairs were spelled
+/// `bsl::pair` in declarations but built with `bsl::make_pair`, which under
+/// this BDE build (C++17 ABI) is `std::make_pair` and returns a
+/// `std::pair`: an immediately invoked lambda returning both a built pair
+/// and a declared one had two return types (and under `BoxedFields` a
+/// <tt>crane::field\<bsl::pair\<\.\.\.\>\></tt> could not take the built one).
+/// <tt>Mapping\.BDE</tt> now builds a pair at its declared type,
+/// `bsl::pair<A, B>(a, b)`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -24,6 +39,7 @@ concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 
 template <typename t_A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename t_A> struct List {
   // TYPES
   struct Nil {};

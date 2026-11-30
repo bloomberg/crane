@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include <atomic>
@@ -10,6 +11,10 @@ struct Nat;
 enum class Comparison;
 struct Zed;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -106,11 +111,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// This file's name begins with the inductive's, which is what makes its
+  /// top-level functions candidates to become methods of `zed`'s struct.  The
+  /// body names <tt>Zed\.norm</tt>, which lives in `Arith`'s struct -- emitted
+  /// after
+  /// every global-scope type, and unable to move in front of `zed`.
   bool le_dec(const Zed &y) const;
   Comparison raw_cmp(const Zed &y) const;
 };
 
 struct Arith {
+  /// No `zed` argument, so it stays behind in that struct.
   static Comparison norm(Comparison c);
   static Zed roundtrip(Zed x);
 };

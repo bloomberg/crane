@@ -1,6 +1,5 @@
 #include "loopify_sorting.h"
 
-/// Consolidated UNIQUE sorting algorithms and related operations.
 List<uint64_t> LoopifySorting::insert(uint64_t x, const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -355,7 +354,6 @@ bool LoopifySorting::is_sorted(const List<uint64_t> &l) {
   }
 }
 
-/// remove_duplicates removes consecutive duplicates from sorted list.
 List<uint64_t> LoopifySorting::remove_duplicates(const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -399,7 +397,6 @@ List<uint64_t> LoopifySorting::remove_duplicates(const List<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// uniq_sorted variant that preserves order.
 List<uint64_t> LoopifySorting::uniq_sorted_aux(uint64_t prev, bool seen,
                                                const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next

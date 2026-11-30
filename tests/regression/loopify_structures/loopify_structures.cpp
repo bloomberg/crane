@@ -1,8 +1,5 @@
 #include "loopify_structures.h"
 
-/// Nested and complex data structures.
-/// Helper: sum all elements in a list of nested structures.
-/// Handles both tree and list levels in one function for full loopification.
 uint64_t LoopifyStructures::sum_nested_list_fuel(
     uint64_t fuel, const List<LoopifyStructures::nested> &l) {
   // Explicit stack replaces the non-tail recursion of sum_nested_list_fuel:
@@ -89,7 +86,6 @@ uint64_t LoopifyStructures::sum_nested_list_fuel(
   return _result;
 }
 
-/// Helper: compute max depth among a list of nested structures.
 uint64_t LoopifyStructures::depth_nested_list_fuel(
     uint64_t fuel, const List<LoopifyStructures::nested> &l) {
   // Explicit stack replaces the non-tail recursion of depth_nested_list_fuel:
@@ -183,7 +179,6 @@ uint64_t LoopifyStructures::depth_nested_list_fuel(
   return _result;
 }
 
-/// Helper: flatten a list of nested structures to a flat list of nats.
 List<uint64_t> LoopifyStructures::flatten_nested_list_fuel(
     uint64_t fuel, const List<LoopifyStructures::nested> &l) {
   // Explicit stack replaces the non-tail recursion of flatten_nested_list_fuel:
@@ -271,7 +266,6 @@ List<uint64_t> LoopifyStructures::flatten_nested_list_fuel(
   return _result;
 }
 
-/// find_first_some l finds first Some value in list of options.
 std::optional<uint64_t>
 LoopifyStructures::find_first_some(const List<std::optional<uint64_t>> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop

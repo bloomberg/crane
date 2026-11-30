@@ -1,11 +1,5 @@
 #include "rose_shared_suffix_drain.h"
 
-/// A rose tree whose recursive occurrence sits inside list rose.
-///
-/// The generated iterative destructor for rose drains the list rose child
-/// by walking the cons spine and moving each element out.  The use_count
-/// ownership check only covers the head cell, so destroying one rose guts a
-/// list suffix that is still shared with another live value.
 uint64_t RoseSharedSuffixDrain::rsum(const RoseSharedSuffixDrain::rose &t) {
   const auto &[a0, a1] =
       std::get<typename RoseSharedSuffixDrain::rose::Node>(t.v());
@@ -28,8 +22,6 @@ uint64_t RoseSharedSuffixDrain::rsum(const RoseSharedSuffixDrain::rose &t) {
   }();
 }
 
-/// t is shared between two roses.  The first one is a temporary whose
-/// destructor runs before b is computed.
 uint64_t RoseSharedSuffixDrain::run(uint64_t n) {
   List<RoseSharedSuffixDrain::rose> t = List<RoseSharedSuffixDrain::rose>::cons(
       rose::node(n, List<RoseSharedSuffixDrain::rose>::nil()),

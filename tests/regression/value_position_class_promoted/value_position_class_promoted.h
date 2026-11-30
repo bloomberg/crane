@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -31,6 +32,10 @@ concept Ptr = requires {
   -> std::convertible_to<typename I::iptr>;
 });
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -114,6 +119,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -228,6 +234,7 @@ const List<VLike<Nat>> dicts = List<VLike<Nat>>::cons(
     List<VLike<Nat>>::nil());
 
 struct ValuePositionClassPromoted {
+  /// @tparam _tcI0 instance of class Ptr
   template <Ptr _tcI0> static typename _tcI0::iptr twice() {
     return _tcI0::VLike_iptr().vadd(_tcI0::one_iptr(), _tcI0::one_iptr());
   }

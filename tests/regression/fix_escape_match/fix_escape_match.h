@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -97,7 +99,7 @@ public:
 struct FixEscapeMatch {
   /// A local fixpoint inside a match branch capturing a pattern variable.
   /// The pattern variable h is a structured binding reference into the
-  /// shared_ptr's data. The fixpoint captures it by &, then escapes
+  /// shared_ptr's data. The fixpoint captures it by `&`, then escapes
   /// through an option constructor. After the match IIFE returns,
   /// h is destroyed — invoking the closure is use-after-free.
   static std::optional<crane::fn<uint64_t(uint64_t)>>

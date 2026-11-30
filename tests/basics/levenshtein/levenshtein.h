@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -22,8 +23,13 @@ struct Bool {
   static Sumbool bool_dec(Bool0 b1, Bool0 b2);
 };
 
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -102,6 +108,8 @@ public:
   }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -139,8 +147,11 @@ template <typename A, typename P> struct SigT {
   }
 };
 
+/// sumbool is a boolean type equipped with the justification of
+/// their value
 enum class Sumbool { LEFT, RIGHT };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   Bool0 a0;
@@ -161,9 +172,11 @@ struct Ascii {
     return {a0, a1, a2, a3, a4, a5, a6, a7};
   }
 
+  /// Definition of a decidable function that is effective
   Sumbool ascii_dec(const Ascii &b) const;
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};
@@ -224,6 +237,7 @@ public:
 
   String append(String s2) const;
 
+  /// Length
   Nat length() const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

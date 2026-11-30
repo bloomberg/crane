@@ -12,11 +12,6 @@ uint64_t MemSafetyProbe11::sum_fns(
   }
 }
 
-/// TEST 1: Accumulate closures that capture BOTH subtrees.
-/// Each closure uses tree_sum on both l and r.
-/// Both subtrees are also used in recursive calls.
-/// After loopification with flatten, the subtrees' unique_ptrs
-/// may be moved into continuation frames.
 MemSafetyProbe11::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe11::collect_dual_captures(
     const MemSafetyProbe11::tree &t,
@@ -39,9 +34,6 @@ MemSafetyProbe11::collect_dual_captures(
   }
 }
 
-/// TEST 2: Closure captures the TAIL of the list (unique_ptr field).
-/// Each closure computes length of the tail.
-/// After loopification, the tail pointer may be moved.
 MemSafetyProbe11::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe11::capture_tails(
     const MemSafetyProbe11::mylist<uint64_t> &l,
@@ -61,9 +53,6 @@ MemSafetyProbe11::capture_tails(
   }
 }
 
-/// TEST 3: Closure captures a SUBTREE, but the subtree is ALSO
-/// passed to a recursive call AND used in the continuation.
-/// Tests whether the clone/pre-copy mechanism handles triple use.
 MemSafetyProbe11::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe11::triple_use_tree(
     const MemSafetyProbe11::tree &t,
@@ -89,9 +78,6 @@ MemSafetyProbe11::triple_use_tree(
   }
 }
 
-/// TEST 5: Tail-recursive function with two accumulators,
-/// one of which stores closures that capture the other.
-/// Tests whether accumulator values are properly captured.
 MemSafetyProbe11::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe11::dual_accum(
     const MemSafetyProbe11::mylist<uint64_t> &l, uint64_t sum_acc,

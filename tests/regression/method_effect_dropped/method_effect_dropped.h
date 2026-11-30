@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// An effectful function of a module's eponymous inductive is a method of
+/// that inductive's struct.  Its result bound and never read must still run
+/// it: the effect test took a method call as free of effects where a plain
+/// call of the same function was not, and Dead_stores dropped the call with
+/// the variable.
 
 #include <cstdint>
 #include <iostream>

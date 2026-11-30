@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// `Crane Bake`: closed constants computed when the command runs and
+/// extracted as data, under `Set Crane SharedVariant`: a DAG whose shared
+/// subterms stay shared, a mapped random-access sequence of sequences (static
+/// blocks), a mapped string and option, and the constants that cannot be
+/// baked.
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -26,6 +32,8 @@ extern const crane::bake::image crane_baked_entries_a4d00e69f151;
 template <typename A> struct List;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
@@ -33,6 +41,7 @@ struct String0 {
   static std::string append(const std::string &s1, std::string s2);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -248,7 +257,7 @@ struct BakedConstants {
     return tree_rect<T1>(std::move(f), f0, t);
   }
 
-  /// build n has 2^n - 1 nodes, but only n distinct ones: each node's
+  /// `build n` has `2^n - 1` nodes, but only @p n distinct ones: each node's
   /// two children are one value.
   static tree build(uint64_t n);
   static uint64_t size(const tree &t);

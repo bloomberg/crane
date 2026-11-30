@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 template <typename M>
 concept MinSIG = requires {

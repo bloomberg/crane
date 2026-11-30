@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +14,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -69,8 +74,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// A type-indexed inductive whose index can be a function type.  dflt is
-/// declared as returning std::any, and the call site then applies the result
+/// A type-indexed inductive whose index can be a function type.  `dflt` is
+/// declared as returning `std::any`, and the call site then applies the result
 /// directly: "type 'std::any' does not provide a call operator".
 struct ErasedIndexFunType {
   struct ty {

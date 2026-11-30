@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// Crane bug: extracting the whole standard `Nat` module -- through an alias
+/// <tt>Module X := PeanoNat\.Nat</tt>, or as <tt>OrdersEx\.Nat_as_OT</tt>
+/// behind an
+/// `MSetAVL` instance -- erases the return types of its `EvenT`/`OddT`
+/// functions.  `even_EvenT`, `EvenT_2` and `OddT_S_EvenT` are declared to
+/// return `crane::obj` while their parameters, and the aliases `using EvenT =
+/// Sig<uint64_t>`, stay concrete: "no viable conversion from 'crane::obj'
+/// to 'const Sig\<uint64_t\>'".  <tt>Nat\.even_EvenT</tt> extracted on its own
+/// returns `EvenT`; something else in the module, likely the family
+/// eliminators, makes `EvenT : nat -> Type` count as a value-indexed
+/// family.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -27,10 +39,12 @@ struct Uint1;
 struct Signed_int1;
 
 struct Little {
+  /// Successor of little-endian numbers
   static Uint succ(const Uint &d);
 };
 
 struct Coq_Little {
+  /// Successor of little-endian numbers
   static Uint0 succ(const Uint0 &d);
 };
 
@@ -40,6 +54,7 @@ struct Bool {
 
 enum class Reflect { REFLECTT, REFLECTF };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -105,6 +120,9 @@ public:
 };
 
 enum class Comparison { EQ, LT, GT };
+/// For having clean interfaces after extraction, CompareSpec is declared
+/// in Prop. For some situations, it is nonetheless useful to have a
+/// version in Type. Interestingly, these two versions are equivalent.
 enum class CompareSpecT { COMPEQT, COMPLTT, COMPGTT };
 template <typename a = void> using CompSpecT = CompareSpecT;
 
@@ -116,6 +134,8 @@ struct Datatypes {
                                      Comparison x0_);
 };
 
+/// Unsigned integers are just lists of digits.
+/// For instance, ten is (D1 (D0 Nil))
 struct Uint {
   // TYPES
   struct Nil {};
@@ -317,6 +337,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// nzhead removes all head zero digits
   Uint nzhead() const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -332,6 +353,7 @@ public:
     }
   }
 
+  /// unorm : normalization of unsigned integers
   Uint unorm() const {
     auto &&_sv = this->nzhead();
     if (std::holds_alternative<typename Uint::Nil>(_sv.v())) {
@@ -369,6 +391,8 @@ public:
     }
   }
 
+  /// For conversions with binary numbers, it is easier to operate
+  /// on little-endian numbers.
   Uint revapp(Uint d_) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -425,6 +449,7 @@ public:
   Uint rev() const { return this->revapp(Uint::nil()); }
 };
 
+/// For signed integers, we use two constructors `Pos` and `Neg`.
 struct Signed_int {
   // TYPES
   struct Pos {
@@ -459,6 +484,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// norm : normalization of signed integers
   Signed_int norm() const {
     if (std::holds_alternative<typename Signed_int::Pos>(this->v())) {
       const auto &[d1] = std::get<typename Signed_int::Pos>(this->v());
@@ -503,6 +529,8 @@ public:
   }
 };
 
+/// Unsigned integers are just lists of digits.
+/// For instance, sixteen is (D1 (D0 Nil))
 struct Uint0 {
   // TYPES
   struct Nil0 {};
@@ -801,6 +829,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// nzhead removes all head zero digits
   Uint0 nzhead0() const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -816,6 +845,7 @@ public:
     }
   }
 
+  /// unorm : normalization of unsigned integers
   Uint0 unorm0() const {
     auto &&_sv = this->nzhead0();
     if (std::holds_alternative<typename Uint0::Nil0>(_sv.v())) {
@@ -871,6 +901,8 @@ public:
     }
   }
 
+  /// For conversions with binary numbers, it is easier to operate
+  /// on little-endian numbers.
   Uint0 revapp0(Uint0 d_) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -951,6 +983,7 @@ public:
   Uint0 rev0() const { return this->revapp0(Uint0::nil0()); }
 };
 
+/// For signed integers, we use two constructors `Pos` and `Neg`.
 struct Signed_int0 {
   // TYPES
   struct Pos0 {
@@ -985,6 +1018,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// norm : normalization of signed integers
   Signed_int0 norm0() const {
     if (std::holds_alternative<typename Signed_int0::Pos0>(this->v())) {
       const auto &[d1] = std::get<typename Signed_int0::Pos0>(this->v());
@@ -1047,6 +1081,7 @@ public:
   }
 };
 
+/// A proposition is decidable whenever it is reflected by a boolean.
 struct Decidable {
   bool Decidable_witness;
 };
@@ -1127,10 +1162,14 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Implementation of `NAxiomsSig` by `nat`
 template <typename M>
 concept PrivateBitwiseSpec = true;
 
 struct Nat {
+  /// This file is meant to be used as a whole module,
+  /// without importing it, leading to qualified definitions
+  /// (e.g. Nat.pred)
   using t = uint64_t;
   static constexpr uint64_t zero = 0;
   static constexpr uint64_t one = 1;
@@ -1140,6 +1179,7 @@ struct Nat {
   static bool odd(uint64_t n);
   static uint64_t pow(uint64_t n, uint64_t m);
   static uint64_t tail_add(uint64_t n, uint64_t m);
+  /// `tail_addmul r n m` is `r + n * m`.
   static uint64_t tail_addmul(uint64_t r, uint64_t n, uint64_t m);
   static uint64_t tail_mul(uint64_t n, uint64_t m);
   static uint64_t of_uint_acc(const Uint &d, uint64_t acc);
@@ -1159,14 +1199,65 @@ struct Nat {
   static Signed_int to_int(uint64_t n);
   static Signed_int0 to_hex_int(uint64_t n);
   static Signed_int1 to_num_int(uint64_t n);
+  /// This division is linear and tail-recursive.
+  /// In Nat::divmod, @p y is the predecessor of the actual divisor,
+  /// and @p u is @p y minus the real remainder
   static std::pair<uint64_t, uint64_t> divmod(uint64_t x, uint64_t y,
                                               uint64_t q, uint64_t u);
+  /// We use Euclid algorithm, which is normally not structural,
+  /// but Rocq is now clever enough to accept this (behind modulo
+  /// there is a subtraction, which now preserves being a subterm)
   static uint64_t gcd(uint64_t a, uint64_t b);
   static uint64_t square(uint64_t n);
+  /// The following square root function is linear (and tail-recursive).
+  /// With Peano representation, we can't do better. For faster algorithm,
+  /// see Psqrt/Zsqrt/Nsqrt...
+  ///
+  /// We search the square root of n = k + p^2 + (q - r)
+  /// with q = 2p and 0\<=r\<=q. We start with p=q=r=0, hence
+  /// looking for the square root of n = k. Then we progressively
+  /// decrease k and r. When k = S k' and r=0, it means we can use (S p)
+  /// as new sqrt candidate, since (S k')+p^2+2p = k'+(S p)^2.
+  /// When k reaches 0, we have found the biggest p^2 square contained
+  /// in n, hence the square root of n is p.
   static uint64_t sqrt_iter(uint64_t k, uint64_t p, uint64_t q, uint64_t r);
   static uint64_t sqrt(uint64_t n);
+  /// This base-2 logarithm is linear and tail-recursive.
+  ///
+  /// In Nat::log2_iter, we maintain the logarithm @p p of the counter @p q,
+  /// while @p r is the distance between @p q and the next power of 2,
+  /// more precisely `q + S r = 2^(S p)` and `r<2^p`. At each
+  /// recursive call, @p q goes up while @p r goes down. When @p r
+  /// is 0, we know that @p q has almost reached a power of 2,
+  /// and we increase @p p at the next call, while resetting @p r
+  /// to @p q.
+  ///
+  /// Graphically (numbers are @p q, stars are @p r) :
+  ///
+  /// @code
+  ///                     10
+  ///                   9
+  ///                 8
+  ///               7   *
+  ///             6       *
+  ///           5           ...
+  ///         4
+  ///       3   *
+  ///     2       *
+  ///   1   *       *
+  /// 0   *   *       *
+  /// @endcode
+  ///
+  /// We stop when @p k, the global downward counter reaches 0.
+  /// At that moment, @p q is the number we're considering (since
+  /// `k+q` is invariant), and @p p its logarithm.
   static uint64_t log2_iter(uint64_t k, uint64_t p, uint64_t q, uint64_t r);
   static uint64_t log2(uint64_t n);
+  /// We provide here some bitwise operations for unary numbers.
+  /// Some might be really naive, they are just there for fulfilling
+  /// the same interface as other for natural representations. As
+  /// soon as binary representations such as NArith are available,
+  /// it is clearly better to convert to/from them and use their ops.
   static uint64_t div2(uint64_t n);
   static bool testbit(uint64_t a, uint64_t n);
   static uint64_t shiftl(uint64_t a, uint64_t n);
@@ -1187,6 +1278,7 @@ struct Nat {
   static uint64_t ldiff(uint64_t a, uint64_t b);
   static uint64_t lxor(uint64_t a, uint64_t b);
 
+  /// Recursion function
   template <typename T1, typename F1>
   static T1 recursion(T1 x, F1 &&f0, uint64_t n) {
     if (n <= 0) {
@@ -1389,6 +1481,7 @@ struct Nat {
     static inline const crane::obj lor_spec = crane::obj();
     static inline const crane::obj lxor_spec = crane::obj();
     static inline const crane::obj div2_spec = crane::obj();
+    /// Aliases with extra dummy hypothesis, to fulfil the interface
     static inline const crane::obj testbit_odd_succ = crane::obj();
     static inline const crane::obj testbit_even_succ = crane::obj();
     static inline const crane::obj testbit_neg_r = crane::obj();
@@ -1427,7 +1520,10 @@ struct Nat {
   static uint64_t clearbit(uint64_t a, uint64_t n);
   static uint64_t ones(uint64_t n);
   static uint64_t lnot(uint64_t a, uint64_t n);
+  /// Additional results about Nat::Even and Nat::Odd
   static bool Even_Odd_dec(uint64_t n);
+  /// additional versions of parity predicates in `Type`
+  /// useful for eliminating into `Type`, but still with opaque proofs
   using EvenT = uint64_t;
   using OddT = uint64_t;
   [[gnu::used]] static inline const EvenT EvenT_0 = UINT64_C(0);

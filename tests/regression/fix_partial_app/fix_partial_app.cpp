@@ -1,6 +1,5 @@
 #include "fix_partial_app.h"
 
-/// count_nodes: counts nodes in a tree. Will be partially applied.
 uint64_t FixPartialApp::count_nodes(const FixPartialApp::tree &t,
                                     uint64_t base) {
   if (std::holds_alternative<typename FixPartialApp::tree::Leaf>(t.v())) {

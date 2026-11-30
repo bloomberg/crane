@@ -1,10 +1,5 @@
 #include "rose_shared_suffix_drain_size.h"
 
-/// Same underlying defect as rose_shared_suffix_drain, reached with a
-/// different consumer and three successive sharers of the same spine: the
-/// generated ~rose() drains the list rose child cell by cell, checking
-/// ownership only on the head shared_ptr, so the shared tail cells are
-/// left moved-from for the next reader.
 uint64_t
 RoseSharedSuffixDrainSize::rsize(const RoseSharedSuffixDrainSize::rose &t) {
   const auto &[_, a1] =

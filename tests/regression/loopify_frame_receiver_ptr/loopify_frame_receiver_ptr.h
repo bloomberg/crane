@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// A loopified function methodified onto `String`.  The resume frame declares
+/// the saved receiver as a pointer but the value pushed into it is an object:
+///
+/// {v
+/// no viable conversion from 'const String' to 'const String *'
+/// member reference type 'const String *' is a pointer; did you mean to use
+/// '-\>'?
+/// v}
+///
+/// `concat`'s calls pass its receiver back unchanged, so its frames no
+/// longer save it at all; `mem_safety_probe24` saves a receiver that
+/// varies.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -18,6 +31,7 @@ struct LoopifyFrameReceiverPtr {
   static String f(const List<String> &l);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -99,6 +113,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   bool a0;
@@ -120,6 +135,7 @@ struct Ascii {
   }
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};
@@ -205,6 +221,8 @@ public:
     return std::move(*_root);
   }
 
+  /// `concat sep sl` concatenates the list of strings `sl`, inserting
+  /// the separator string `sep` between each.
   String concat(const List<String> &ls) const {
     const String *_self = this;
 

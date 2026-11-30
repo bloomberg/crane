@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// ## Regular expression matcher based on derivatives, inspired by the paper
+/// of Owens, Reppy, and Turon.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -285,11 +289,11 @@ struct Matcher {
   }
 
   static bool regexp_eq(const regexp &r, const regexp &x);
-  /// An optimized constructor for Cat.
+  /// An optimized constructor for `Cat`.
   static regexp OptCat(const regexp &r2, const regexp &r3);
-  /// Optimized version of Alt.
+  /// Optimized version of `Alt`.
   static regexp OptAlt(const regexp &r2, const regexp &r3);
-  /// If r accepts the empty string, return Eps, else return Zero.
+  /// If @p r accepts the empty string, return Eps, else return Zero.
   static regexp null(const regexp &r);
   static bool accepts_null(const regexp &r);
   /// This is the heart of the algorithm.  It returns a regexp denoting
@@ -298,10 +302,10 @@ struct Matcher {
   /// This calculates the derivative of a regular expression with respect to a
   /// string.
   static regexp derivs(regexp r, const List<int64_t> &cs);
-  /// To see if cs matches r, calculate the derivative of r with respect
-  /// to s, and see if the resulting regexp accepts the empty string.
+  /// To see if @p cs matches @p r, calculate the derivative of @p r with
+  /// respect
+  /// to `s`, and see if the resulting regexp accepts the empty string.
   static bool deriv_parse(regexp r, const List<int64_t> &cs);
-  /// null r returns Eps or Zero
   static bool NullEpsOrZero(const regexp &r);
   /// From this, we can build a decidable regexp matcher by running
   /// the derivative-based parser.

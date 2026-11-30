@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// A tail-modulo-cons loop building cells of an inductive declared in
+/// another module, whose struct is not where that module's functions are.
+///
+/// <tt>Fin\.of_nat_lt</tt> builds <tt>Fin\.FS</tt> around its recursive call.
+/// <tt>Fin\.t</tt>'s
+/// struct is put at file scope, as `T`, beside the struct `Fin` holding
+/// `of_nat_lt`; the loop spelled a cell's constructor struct from the
+/// factory's qualifier, a value's spelling, as `typename Fin::T::FS`, which
+/// names nothing.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -13,9 +23,19 @@
 struct T;
 
 struct Fin {
+  /// `of_nat_lt p n H` answers the p{^ th} element of `fin n`
+  /// it behaves much better than `of_nat p n` on open term
   static T of_nat_lt(uint64_t p, uint64_t n);
 };
 
+/// `fin n` is a way to represent \\<tt>1 \.\. n\\</tt>
+///
+/// `fin n` can be seen as a n-uplet of unit. `F1` is the first element of
+/// the n-uplet. If `f` is the k-th element of the (n-1)-uplet, `FS f` is the
+/// (k+1)-th element of  the n-uplet.
+///
+/// Author: Pierre Boutillier
+/// Institution: PPS, INRIA 12/2010-01/2012-07/2012
 struct T {
   // TYPES
   struct F1 {
@@ -76,6 +96,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// `to_nat f` = p iff `f` is the p{^ th} element of `fin m`.
   uint64_t to_nat(uint64_t _x) const;
 };
 

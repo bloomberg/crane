@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include <cstdint>
@@ -21,7 +22,7 @@ struct MutualFixEscape {
     return (ev(UINT64_C(5)) ? UINT64_C(1) : UINT64_C(0)) +
            (od(UINT64_C(6)) ? UINT64_C(1) : UINT64_C(0));
   }();
-  /// A mutual fixpoint that captures a parameter base.
+  /// A mutual fixpoint that captures a parameter @p base.
   static std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>>
   make_count_pair(uint64_t base);
   /// test3: count_even(0) = base = 10. count_odd(0) = 20.

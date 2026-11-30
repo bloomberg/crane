@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,9 +14,12 @@ template <typename A> struct List;
 template <typename A, typename P> struct SigT;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -97,6 +101,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -129,8 +135,8 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 };
 
-/// An erased value is shared, not copied.  The payload of a sigT over
-/// Type has no C++ type and is erased to crane::obj; copying the box
+/// An erased value is shared, not copied.  The payload of a `sigT` over
+/// `Type` has no C++ type and is erased to `crane::obj`; copying the box
 /// must copy a handle, not the list it holds, and reading it back from a
 /// named box must not copy either.
 struct ErasedValueShares {

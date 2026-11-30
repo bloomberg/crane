@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// A value held at the box -- a Church numeral bound by a lambda that a
+/// rank-3 parameter erases (`k : church -> nat`), a transformation passed
+/// to one (<tt>k : (forall X, \.\.\.) -\> nat</tt>) -- passed where its
+/// quantifier is
+/// expected: eta-expanded into a generic lambda over `X` whose body applies
+/// the box.  Fixed: the coercion from the box's arrows to the quantifier's
+/// body was dropped when the application was made canonical, so the box
+/// was called with `crane::fn<X(X)>` and `X` arguments it does not take,
+/// and returned a `crane::obj` where `X` is wanted.  Now each argument
+/// enters the box (`crane_erase_fn`) and the result leaves it
+/// (`crane_any_cast<X>`, `crane_convert<std::optional<X>>`).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +27,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -145,6 +158,7 @@ public:
     }
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

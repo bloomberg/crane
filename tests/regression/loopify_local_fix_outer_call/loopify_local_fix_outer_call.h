@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -10,14 +11,14 @@
 #include <utility>
 #include <variant>
 
-template <typename A>
-struct List; /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
+template <typename A> struct List;
 
+/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// Under Loopify, a structurally recursive function whose recursive call sits
-/// inside a local let fix accumulator: the explicit-stack frame for the
-/// local fix is built from a1, a name only declared as a frame member, so
+/// inside a local `let fix` accumulator: the explicit-stack frame for the
+/// local fix is built from `a1`, a name only declared as a frame member, so
 /// the generated code does not compile.  Under CRANE_CHECK_IR=1 (the test
 /// suite) extraction stops first: "moved value read: in ...g, a1 is read
 /// after it is moved".
@@ -25,6 +26,7 @@ struct LoopifyLocalFixOuterCall {
   static List<uint64_t> g(const List<uint64_t> &l);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,4 +1,19 @@
 #pragma once
+/// @file
+/// Crane bug: a custom match whose scrutinee is computed by an invoked
+/// lambda holding custom matches of its own reached the printer with the
+/// inner matches' templates uninstantiated:
+/// Anomaly "Crane: a declaration reached the printer holding an
+/// uninstantiated custom match, which only a lowered declaration may
+/// hold in CustomMatchLambdaScrutinee.dtyp_base_eq_dec"
+///
+/// `decide equality` on a `positive` field gives
+/// `sumbool_rec _ _ _ (positive_rec _ _ _ _ p q)`: a `sumbool` match
+/// (mapped to `if`, {!Mapping.Shared}) on a local recursive function whose
+/// body matches on `sumbool` again.  The instantiation pass rewrote a
+/// custom match's branches but not its scrutinee.
+///
+/// Reduced from Vellvm's <tt>DynamicTypes\.dtyp_base_eq_dec</tt>.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -8,6 +23,11 @@
 
 struct Positive;
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {

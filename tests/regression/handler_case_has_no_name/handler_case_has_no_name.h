@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -38,6 +39,10 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -94,6 +99,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -159,11 +165,15 @@ public:
 };
 
 struct Functor0 {
+  /// @tparam _tcI0 instance of class Functor
   template <Functor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template F<T3> fmap(F0 &&x,
                                              typename _tcI0::template F<T2> x0);
 };
 
+/// iter: A primitive for general recursion.
+/// Iterate a function updating an accumulator `I`, until it produces
+/// an output `R`.
 template <typename I>
 concept MonadIter = requires {
   typename I::template M<crane::obj>;
@@ -175,11 +185,18 @@ concept MonadIter = requires {
 };
 
 struct Basics {
+  /// @tparam _tcI0 instance of class MonadIter
   template <MonadIter _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template M<T2> iter(F0 &&x, const T3 &x0);
 };
 
 struct Interp {
+  /// An event handler `E ~> M` defines a monad morphism
+  /// `itree E ~> M` for any monad `M` with a loop operator.
+  ///
+  /// @tparam _tcI0 instance of class MonadIter
+  /// @tparam _tcI1 instance of class Monad
+  /// @tparam _tcI2 instance of class Functor
   template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
             typename T3, typename F0>
   static typename _tcI0::template M<T3>

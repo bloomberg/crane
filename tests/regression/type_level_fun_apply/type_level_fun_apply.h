@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// A type-level function (`sem : ty -> Type`) erases to `std::any`.  A value of
+/// that type is applied with a direct call rather than through the tolerant
+/// `crane_call_erased` helper:
+///
+/// {v
+/// type 'TypeLevelFunApply::sem' (aka 'std::any') does not provide a call
+/// operator
+/// v}
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -12,6 +21,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

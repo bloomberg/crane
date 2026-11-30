@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +12,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -93,8 +95,8 @@ public:
 };
 
 /// Eliminators applied directly are lifted into anonymous helpers, and every
-/// one of them is named _anon_F.  Two in the same file collide — here
-/// nat_rect and list_rect become one overload set and neither call
+/// one of them is named `_anon_F`.  Two in the same file collide — here
+/// `nat_rect` and `list_rect` become one overload set and neither call
 /// matches — and one used from a sibling module is not visible there at all
 /// ("use of undeclared identifier '_anon_F'").  A single lifted helper in a
 /// single module works, so the defect is the name, not the lifting.

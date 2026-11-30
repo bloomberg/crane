@@ -1,4 +1,20 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 23. `Crane Bake` of a <tt>PrimArray\.array</tt> whose
+/// elements are, or hold, inductive nodes (<tt>Mapping\.Std</tt>: a
+/// `persistent_array` of `List`, of a user inductive, of an option of
+/// one, of an array of them).
+/// Expected: baked, `total = 2 + 3 + 9 + 0 + 4 + 3 = 21`.
+/// Fixed: the bake driver failed: `lists` and `nodes` with "crane::bake: a
+/// node named before it is written", `leaves` with "crane::bake: a null
+/// pointer in the value", `make 2 []` with exit code 118 and no message.
+/// The image writer tells nodes apart by address and keeps a pointer to
+/// each node it has still to write, but it walked a `persistent_array`
+/// through `get`, which returns a copy: the pointer dangled, and the row
+/// was written under the copy's address, not the one `put` looked up. It
+/// now walks the array in place (`persistent_array::ref`); every other
+/// container hook (optional, pair, tuple, sequence, shared array, handle)
+/// already walked by reference.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -22,6 +38,7 @@ extern const crane::bake::image crane_baked_leaves_749bec28618a;
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

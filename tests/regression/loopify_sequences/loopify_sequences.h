@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -133,6 +135,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -162,11 +165,11 @@ public:
 };
 
 struct LoopifySequences {
-  /// alternate_sum sign acc l alternating sum with sign flip.
+  /// `alternate_sum sign acc l` alternating sum with sign flip.
   static uint64_t alternate_sum(uint64_t sign, uint64_t acc,
                                 const List<uint64_t> &l);
 
-  /// intercalate sep lists inserts sep between lists and flattens.
+  /// `intercalate sep lists` inserts sep between lists and flattens.
   template <typename T1>
   static List<T1> intercalate(const List<T1> &sep,
                               const List<List<T1>> &lists) {
@@ -213,7 +216,7 @@ struct LoopifySequences {
     return _result;
   }
 
-  /// join_with sep l joins list elements with separator.
+  /// `join_with sep l` joins list elements with separator.
   template <typename T1> static List<T1> join_with(T1 sep, const List<T1> &l) {
     if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
       return List<T1>::nil();
@@ -261,7 +264,7 @@ struct LoopifySequences {
     }
   }
 
-  /// transpose l transposes a list of lists.
+  /// `transpose l` transposes a list of lists.
   template <typename T1>
   static List<List<T1>> transpose_fuel(uint64_t fuel,
                                        const List<List<T1>> &ll) {
@@ -409,18 +412,18 @@ struct LoopifySequences {
     return transpose_fuel<T1>(UINT64_C(100), ll);
   }
 
-  /// collatz_list n generates collatz sequence.
+  /// `collatz_list n` generates collatz sequence.
   static List<uint64_t> collatz_list_fuel(uint64_t fuel, uint64_t n);
   static List<uint64_t> collatz_list(uint64_t n);
-  /// run_sum l running sum (scanl for addition).
+  /// `run_sum l` running sum (scanl for addition).
   static List<uint64_t> run_sum_aux(uint64_t acc, const List<uint64_t> &l);
   static List<uint64_t> run_sum(const List<uint64_t> &l);
-  /// rotate_left n l rotates list left by n positions.
+  /// `rotate_left n l` rotates list left by n positions.
   static List<uint64_t> rotate_left_fuel(uint64_t fuel, uint64_t n,
                                          const List<uint64_t> &l);
   static List<uint64_t> rotate_left(uint64_t n, const List<uint64_t> &l);
 
-  /// iterate f n x generates x, f x, f (f x), ... of length n.
+  /// `iterate f n x` generates <tt>x, f x, f (f x), \.\.\.</tt> of length n.
   template <typename F0>
   static List<uint64_t> iterate(F0 &&f, uint64_t n, uint64_t x) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -449,30 +452,30 @@ struct LoopifySequences {
     return std::move(*_root);
   }
 
-  /// sum_acc acc l sum with accumulator.
+  /// `sum_acc acc l` sum with accumulator.
   static uint64_t sum_acc(uint64_t acc, const List<uint64_t> &l);
-  /// repeat_string s n repeats string n times (using list as string).
+  /// `repeat_string s n` repeats string n times (using list as string).
   static List<uint64_t> repeat_string(const List<uint64_t> &s, uint64_t n);
-  /// repeat_with_sep s sep n repeats with separator.
+  /// `repeat_with_sep s sep n` repeats with separator.
   static List<uint64_t> repeat_with_sep(List<uint64_t> s,
                                         const List<uint64_t> &sep, uint64_t n);
-  /// string_chain s n recursive string chain: s-chain(s, n-1)-end.
+  /// `string_chain s n` recursive string chain: s-chain(s, n-1)-end.
   static List<uint64_t>
   string_chain_fuel(uint64_t fuel, const List<uint64_t> &s, uint64_t n,
                     const List<uint64_t> &sep, List<uint64_t> end_marker);
   static List<uint64_t> string_chain(const List<uint64_t> &s, uint64_t n,
                                      const List<uint64_t> &sep,
                                      List<uint64_t> end_marker);
-  /// split_by_sign l base pos neg splits list based on base threshold.
+  /// `split_by_sign l base pos neg` splits list based on base threshold.
   static std::pair<List<uint64_t>, List<uint64_t>>
   split_by_sign(const List<uint64_t> &l, uint64_t base,
                 const List<uint64_t> &pos, const List<uint64_t> &neg);
-  /// differences l computes differences between consecutive elements.
+  /// `differences l` computes differences between consecutive elements.
   static List<uint64_t> differences(const List<uint64_t> &l);
-  /// replace_at idx value l replaces element at index with value.
+  /// `replace_at idx value l` replaces element at index with value.
   static List<uint64_t> replace_at(uint64_t idx, uint64_t value,
                                    const List<uint64_t> &l);
-  /// cycle n l repeats list n times.
+  /// `cycle n l` repeats list n times.
   static List<uint64_t> cycle(uint64_t n, const List<uint64_t> &l);
   /// Helper: get first element.
   static uint64_t first_elem(const List<uint64_t> &l);
@@ -482,21 +485,22 @@ struct LoopifySequences {
   static List<uint64_t> tail_list(const List<uint64_t> &l);
   /// Helper: remove last element.
   static List<uint64_t> init_list(const List<uint64_t> &l);
-  /// is_palindrome s checks if list is a palindrome.
+  /// `is_palindrome s` checks if list is a palindrome.
   static bool is_palindrome_fuel(uint64_t fuel, const List<uint64_t> &s);
   static bool is_palindrome(const List<uint64_t> &s);
-  /// string_subsequences s generates all subsequences treating list as string.
+  /// `string_subsequences s` generates all subsequences treating list as
+  /// string.
   static List<List<uint64_t>> string_subsequences(const List<uint64_t> &s);
-  /// run_length_groups l groups consecutive runs into sublist lengths.
+  /// `run_length_groups l` groups consecutive runs into sublist lengths.
   static List<uint64_t> run_length_groups_aux(uint64_t prev, uint64_t count,
                                               const List<uint64_t> &l);
   static List<uint64_t> run_length_groups(const List<uint64_t> &l);
-  /// is_prefix_of l1 l2 checks if l1 is a prefix of l2.
+  /// `is_prefix_of l1 l2` checks if l1 is a prefix of l2.
   static bool is_prefix_of(const List<uint64_t> &l1, const List<uint64_t> &l2);
-  /// lis l longest increasing subsequence (greedy, not optimal).
+  /// `lis l` longest increasing subsequence (greedy, not optimal).
   static List<uint64_t> lis(const List<uint64_t> &l);
 
-  /// take_while p l takes elements while predicate holds.
+  /// `take_while p l` takes elements while predicate holds.
   template <typename F0>
   static List<uint64_t> take_while(F0 &&p, const List<uint64_t> &l) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -535,7 +539,7 @@ struct LoopifySequences {
     return std::move(*_root);
   }
 
-  /// drop_while p l drops elements while predicate holds.
+  /// `drop_while p l` drops elements while predicate holds.
   template <typename F0>
   static List<uint64_t> drop_while(F0 &&p, const List<uint64_t> &l) {
     // Loop replaces the tail recursion: each recursive call updates the loop
@@ -560,19 +564,22 @@ struct LoopifySequences {
   static bool elem(uint64_t x, const List<uint64_t> &l);
   /// Helper: filter list.
   static List<uint64_t> filter_ne(uint64_t x, const List<uint64_t> &l);
-  /// nub l removes duplicates from list.
+  /// `nub l` removes duplicates from list.
   static List<uint64_t> nub_fuel(uint64_t fuel, const List<uint64_t> &l);
   static List<uint64_t> nub(const List<uint64_t> &l);
-  /// group l groups consecutive equal elements.
+  /// `group l` groups consecutive equal elements.
   static List<List<uint64_t>> group_fuel(uint64_t fuel,
                                          const List<uint64_t> &l);
   static List<List<uint64_t>> group(const List<uint64_t> &l);
   /// Helper: get head with default.
   static uint64_t head_or(uint64_t default0, const List<uint64_t> &l);
-  /// remove_if_sum_even l removes elements where sum with next is even.
+  /// `remove_if_sum_even l` removes elements where sum with next is even.
   static List<uint64_t> remove_if_sum_even(const List<uint64_t> &l);
 
-  /// bool_all p l checks if all elements satisfy predicate (forall with &&).
+  /// `bool_all p l` checks if all elements satisfy predicate (forall with
+  /// \&\&).
+  ///
+  /// @tparam F0 callable for parameter @p p
   template <typename F0>
     requires std::is_invocable_r_v<bool, F0 &, uint64_t &>
   static bool bool_all(F0 &&p, const List<uint64_t> &l) {
@@ -613,12 +620,13 @@ struct LoopifySequences {
     return _result;
   }
 
-  /// run_length_encode l encodes consecutive runs: 1,1,2,2,2 -> (1,2),(2,3).
+  /// `run_length_encode l` encodes consecutive runs: `1,1,2,2,2` -\>
+  /// `(1,2),(2,3)`.
   static List<std::pair<uint64_t, uint64_t>>
   run_length_encode_fuel(uint64_t fuel, const List<uint64_t> &l);
   static List<std::pair<uint64_t, uint64_t>>
   run_length_encode(const List<uint64_t> &l);
-  /// between lo hi l filters elements in range lo, hi.
+  /// `between lo hi l` filters elements in range `lo, hi`.
   static List<uint64_t> between(uint64_t lo, uint64_t hi,
                                 const List<uint64_t> &l);
 };

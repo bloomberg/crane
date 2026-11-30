@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// A `Global` store whose value type is chosen by the index: index `0`
+/// holds lists, every other index numbers.  At a known index the value
+/// type `V 0` reduces to `list X`, so an array made there is an array of
+/// lists, whether `V` is a notation (a `match` in the type) or a global
+/// definition (unfolded first), and whether the element type is generic
+/// or concrete.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -21,12 +28,15 @@
 struct nat_ref_class;
 template <typename A> struct List;
 struct NatRef;
+/// How references are represented over a location type `T`: the model
+/// builds a reference from a location and reads the location back.
 template <typename I, typename T>
 concept RefClass = requires {
   { I::make_ref(std::declval<T>()) } -> std::convertible_to<crane::obj>;
   { I::ref_index(std::declval<crane::obj>()) } -> std::convertible_to<T>;
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -108,6 +118,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// A reference located at a natural number; `A` is a phantom type.
 struct NatRef {
   // DATA
   uint64_t a;
@@ -118,12 +129,14 @@ struct NatRef {
   // CREATORS
   static NatRef mknatref(uint64_t a) { return {a}; }
 
+  /// The location of a NatRef.
   uint64_t nat_ref_index() const {
     const auto &[a] = *this;
     return a;
   }
 };
 
+/// References located at natural numbers.
 struct nat_ref_class {
   static crane::obj make_ref(uint64_t x) { return NatRef::mknatref(x); }
 
@@ -139,7 +152,7 @@ struct GlobalIndexedValueType {
   /// The value types as a global definition.
   template <typename x = void> using VD = crane::obj;
 
-  /// n empty lists, the second then set to [x; y], read back.
+  /// @p n empty lists, the second then set to `x; y`, read back.
   template <typename T1>
   static List<List<T1>> lists_notation(uint64_t n, const T1 &x, const T1 &y) {
     std::vector<List<T1>> arr(static_cast<std::size_t>(n), List<T1>::nil());
@@ -153,7 +166,7 @@ struct GlobalIndexedValueType {
     return lists_notation<T1>(n, x, y);
   }
 
-  /// A reference at index 1 holds an X.
+  /// A reference at index `1` holds an `X`.
   template <typename T1> static T1 number_definition(T1 x) {
     std::shared_ptr<T1> r = std::make_shared<T1>(std::move(x));
     return *r;

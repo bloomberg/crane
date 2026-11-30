@@ -1,4 +1,26 @@
 #pragma once
+/// @file
+/// Crane bug: a top-level typeclass instance is qualified with the extraction
+/// module's name at its use sites.
+///
+/// EOU_monad is defined at top level and emitted there, correctly:
+///
+/// struct EOU_monad { ... };
+/// static_assert(Monad\<EOU_monad\>);
+///
+/// but every use inside the extracted module names it as a member of that
+/// module:
+///
+/// Monad::template bind\<MonadInstanceMissing::EOU_monad, Nat, Nat\>(...)
+///
+/// Expected: <tt>Monad::template bind\<EOU_monad, Nat, Nat\>(\.\.\.)</tt>.
+/// Actual:   error: no member named 'EOU_monad' in 'MonadInstanceMissing' (x2)
+///
+/// Seen in Vellvm as "use of undeclared identifier 'EOU_monad'", 26 times.
+///
+/// The `Crane Extraction Blacklist Monad` line is needed to keep this test
+/// down to one bug; without it the module/concept name collision in
+/// `monad_name_collision` fires first.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -31,6 +53,10 @@ struct MonadInstanceMissing {
   static EOU<Nat> use(Nat n);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -115,8 +141,10 @@ public:
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);

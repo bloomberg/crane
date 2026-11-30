@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Church exponentiation, `c_exp a b := fun X => b (X -> X) (a X)`: a
+/// quantified value instantiated at a function type, `b (X -> X)`, and
+/// applied to a partial instantiation `a X`.  Expected: 8.  Actual: "call
+/// to deleted function call operator in type __bind_front_t\<...\>".  Fails
+/// on main 365a475ea too (differently).  Found by Ephyra round 32
+/// (FZ_RANK2).
 
 #include "fn.h"
 #include "obj.h"

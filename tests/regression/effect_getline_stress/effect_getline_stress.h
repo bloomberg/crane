@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// Stress test for get_line (block template with \%result) in
+/// various contexts: match arms, fixpoints, let-chains, if-then-else,
+/// and nested binds.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +18,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

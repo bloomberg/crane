@@ -1,17 +1,5 @@
 #include "boxed_element_container_cast.h"
 
-/// A container cast into a callee generic over the element, over a list
-/// mapped with a BoxedComponent box.
-///
-/// val recurses through list, so list (string * val) is
-/// crane::list<crane::box<std::pair<std::string, Val>>> wherever it is
-/// written.  The predicate below hands an erased list (string * val) to
-/// nodupKeys, a function template over list (string * A) whose own
-/// declaration never boxes its element (a bare type variable never recurses).
-/// The cast that recovers the argument must therefore name the element
-/// unboxed, as the declaration does, or template argument deduction fails;
-/// the action hands the same leaf to VAssoc's concrete factory, whose cast
-/// keeps the box.  run_entry and action_size run both.
 BoxedElementContainerCast::nt_semty
 BoxedElementContainerCast::sample_nt(BoxedElementContainerCast::Nonterminal x) {
   switch (x) {

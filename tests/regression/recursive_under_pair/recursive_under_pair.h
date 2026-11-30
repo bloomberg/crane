@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "small_vector.h"
 #include <atomic>
@@ -8,8 +9,9 @@
 #include <variant>
 
 /// A constructor field holding the inductive under a pair
-/// (N : (nat * c) -> c) is stored as shared_ptr<pair<uint64_t, c>>.  The
-/// pattern match must dereference the pointer before projecting .second.
+/// (`N : (nat * c) -> c`) is stored as `shared_ptr<pair<uint64_t, c>>`.  The
+/// pattern match must dereference the pointer before projecting
+/// <tt>\.second</tt>.
 struct RecursiveUnderPair {
   struct c {
     // TYPES

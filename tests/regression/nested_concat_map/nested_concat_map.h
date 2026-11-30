@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -222,6 +224,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -251,7 +254,7 @@ public:
 };
 
 struct NestedConcatMap {
-  /// Mapping a partially applied concat over a triply nested list leaves
+  /// Mapping a partially applied `concat` over a triply nested list leaves
   /// the member template's argument undeducible.
   using cube = List<List<List<uint64_t>>>;
   static inline const cube sample = List<List<List<uint64_t>>>::cons(

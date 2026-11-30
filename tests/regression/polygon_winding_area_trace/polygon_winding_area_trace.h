@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,12 +16,16 @@
 template <typename A> struct List;
 struct Q;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Every definitions and early properties about binary integers
+/// are placed in a module `Z` for qualification purpose.
 struct Z {
   static int64_t pow_pos(int64_t z, unsigned int x0_);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -161,12 +166,14 @@ struct Pos {
   }
 };
 
+/// Rationals are pairs of `Z` and `positive` numbers.
 struct Q {
   int64_t Qnum;
   unsigned int Qden;
 };
 
 struct Rdefinitions {
+  /// Injection of rational numbers into real numbers.
   static Real Q2R(const Q &x);
 };
 

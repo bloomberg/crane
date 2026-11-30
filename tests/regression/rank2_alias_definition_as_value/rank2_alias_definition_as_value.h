@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// Crane bug: a definition whose type is an alias for a rank-2 function type
+/// -- a Church encoding such as `clist A := forall R, (A -> R -> R) -> R -> R`
+/// -- cannot be used as a value. Its function-typed parameter is
+/// generalised to `template <typename F0> F0&&`, which makes the definition
+/// a function template, and the places that use it as a value name that
+/// template bare: `crane_erase_global<fnil, crane::obj>()`,
+/// `crane_erase_fn<crane::obj>(cnil<uint64_t>)` and
+/// <tt>crane_convert\<\.\.\.\>(bnat)</tt>
+/// all fail to deduce.  A definition of type `forall A, (A -> A) -> A -> A`
+/// (`regression/rank1_polymorphic_definition`) and an ordinary
+/// higher-order definition used as a value work.
 
 #include "fn.h"
 #include "obj.h"
@@ -6,6 +18,7 @@
 #include <type_traits>
 #include <utility>
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 struct Rank2AliasDefinitionAsValue {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -30,7 +31,8 @@ concept IPtr = requires {
     I::zero_iptr
   }
   -> std::convertible_to<typename I::iptr>;
-}); /// Stands in for EOU_monad: the callback is handed to a {e dictionary}
+});
+/// Stands in for `EOU_monad`: the callback is handed to a {e dictionary}
 /// method, not to a plain polymorphic function.  A plain one does not
 /// reproduce -- see the header.
 template <typename I>
@@ -60,6 +62,10 @@ struct AssocTypeErasedInLambdaBody {
   static Nat go(const Nat &_x);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -116,6 +122,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -205,11 +212,13 @@ struct IPZ {
 
 static_assert(IPtr<IPZ>);
 
+/// @tparam _tcI0 instance of class Mon
 template <Mon _tcI0, typename T2>
 typename _tcI0::template m<T2> ret(const T2 &x) {
   return _tcI0::template ret<T2>(x);
 }
 
+/// @tparam _tcI0 instance of class Mon
 template <Mon _tcI0, typename T2, typename T3, typename F1>
 typename _tcI0::template m<T3> bind0(typename _tcI0::template m<T2> x,
                                      F1 &&x0) {

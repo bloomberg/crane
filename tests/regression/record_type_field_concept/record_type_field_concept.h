@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -153,7 +155,7 @@ public:
 };
 
 struct RecordTypeFieldConcept {
-  /// A record with a Type-valued field is emitted as a C++ concept, yet it
+  /// A record with a `Type`-valued field is emitted as a C++ concept, yet it
   /// is also used as a value type and as a list element.
   struct dyn {
     crane::obj dval;

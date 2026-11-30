@@ -1,4 +1,18 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 21, BDE flavour). A match that reads only the
+/// middle field of a three-field constructor, under <tt>Mapping\.BDE</tt>,
+/// built
+/// the way BDE tests are (<tt>scripts/compile-bde\.sh</tt>, `-std=c++20`).
+///
+/// Expected: compiles; `result = 7`.
+///
+/// Fixed: the unread fields were both printed `_` in one structured
+/// binding (<tt>const auto \&[_, x, _] = \.\.\.</tt>), and a repeated `_` is a
+/// C++26
+/// placeholder ("placeholder variables are a C++2c extension").  A flavour
+/// whose build predates C++26 (BDE) writes an unread binding by its own
+/// name (<tt>const auto \&[d_l, d_x, d_r] = \.\.\.</tt>).
 
 #include "small_vector.h"
 #include <atomic>

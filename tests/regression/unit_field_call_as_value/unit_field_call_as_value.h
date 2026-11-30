@@ -1,4 +1,28 @@
 #pragma once
+/// @file
+/// Crane bug: calling a unit-returning record field (`globals_set : nat ->
+/// unit`, emitted `std::function<void(Nat)>`) in a *value* position puts a
+/// `void` expression into a pair.
+///
+/// Observed (post-pattern_binder_state_boxed install):
+/// std::pair\<Nat, std::monostate\> UnitFieldCallAsValue::update(const Nat
+/// \&gs) {
+/// return std::make_pair(gs, globals_object.globals_set(gs));
+/// Diagnostic:
+/// error: no matching function for call to 'make_pair'
+/// note: substitution failure <tt>with _T1 = \.\.\., _T2 = void</tt>: cannot
+/// form a
+/// reference to 'void'
+/// The call's `void` needs to be sequenced and replaced by
+/// `std::monostate{}` (or the field typed to return `std::monostate`).
+///
+/// Reduced from Vellvm, <tt>Semantics/Handlers/Global\.v:51-60</tt>
+/// (<tt>Record debug_globals := { globals_set : map -\> unit ; \.\.\. }</tt>,
+/// <tt>update_globals_ref := fun gs =\> ret (gs, globals_object\.(globals_set)
+/// gs)</tt>);
+/// <tt>Handlers/Local\.v</tt>'s `update_locals_ref` is the same. 2 of Vellvm's
+/// 8
+/// remaining errors.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -9,6 +33,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

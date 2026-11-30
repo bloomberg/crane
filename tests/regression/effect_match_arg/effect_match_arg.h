@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Test: match/conditional expressions as arguments to effect functions.
+/// When `set_env key value` is called and `value` is a match expression,
+/// the C++ ternary <tt>flag \? "yes"s : "no"s</tt> is substituted for `%a1` in
+/// <tt>setenv(\%a0\.c_str(), \%a1\.c_str(), 1)</tt>. The <tt>\.c_str()</tt>
+/// binds to
+/// `"no"s` only (member access has highest precedence), producing
+/// <tt>flag \? "yes"s : "no"s\.c_str()</tt> where the ternary resolves to
+/// `std::string` but `setenv` expects `const char*`.
 
 #include <cstdlib>
 #include <iostream>
@@ -16,7 +25,7 @@ struct EffectMatchArg {
   /// 3. Option match result as argument to set_env
   static void set_option_value(const std::string &key,
                                const std::optional<std::string> &r);
-  /// 4. Bool match as argument to print_endline — exercises << precedence
+  /// 4. Bool match as argument to print_endline — exercises \<\< precedence
   static void print_conditional(bool flag);
   /// 5. Bool match as argument to get_env
   static std::optional<std::string> get_conditional(bool flag);

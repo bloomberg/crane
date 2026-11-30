@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "small_vector.h"
 #include <atomic>
@@ -7,10 +8,11 @@
 #include <variant>
 
 struct PairSelfDeepCopy {
-  /// Like the option case, but the recursive occurrence is hidden under
-  /// prod.  The generated C++ currently represents the field as an owned
-  /// std::pair containing an owned recursive value.  Clone generation then
-  /// emits invalid C++ that calls .clone() on the std::pair object itself, so
+  /// Like the `option` case, but the recursive occurrence is hidden under
+  /// `prod`.  The generated C++ currently represents the field as an owned
+  /// `std::pair` containing an owned recursive value.  Clone generation then
+  /// emits invalid C++ that calls <tt>\.clone()</tt> on the `std::pair` object
+  /// itself, so
   /// this test fails at C++ compile time.
   struct chain {
     // TYPES

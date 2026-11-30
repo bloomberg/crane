@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// Church numerals stored in a `list church`: `c_zero : church` is
+/// declared at the alias, so it is a template over the unfolded
+/// quantifier, taking its callable as `F &&`, and as an element it is an
+/// adapter at the box.  Fixed: with no slot type stated for the element,
+/// the adapter was lowered with no type (CRANE_CHECK_IR: typed lowering, a
+/// global lowered without a type).  It is at the use's instantiation of
+/// the global.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +21,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,7 +1,5 @@
 #include "loopify_combinatorics.h"
 
-/// Consolidated combinatorial algorithms.
-/// remove x l removes first occurrence of x from list.
 List<uint64_t> LoopifyCombinatorics::remove(uint64_t x,
                                             const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -38,7 +36,6 @@ List<uint64_t> LoopifyCombinatorics::remove(uint64_t x,
   return std::move(*_root);
 }
 
-/// Helper: prepend x to each list in lsts.
 List<List<uint64_t>>
 LoopifyCombinatorics::map_cons(uint64_t x, const List<List<uint64_t>> &lsts) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -71,11 +68,6 @@ LoopifyCombinatorics::map_cons(uint64_t x, const List<List<uint64_t>> &lsts) {
   return std::move(*_root);
 }
 
-/// perms_choices_fuel fuel choices orig generates permutations by iterating
-/// over choices.  Single self-recursive function that handles both the choice
-/// iteration and the recursive subproblem, enabling full loopification.
-/// The match on remaining is hoisted out of the let-binding so that all
-/// recursive calls appear at the top level of each branch.
 List<List<uint64_t>> LoopifyCombinatorics::perms_choices_fuel(
     uint64_t fuel, const List<uint64_t> &choices, const List<uint64_t> &orig) {
   // Explicit stack replaces the non-tail recursion of perms_choices_fuel: _call
@@ -168,7 +160,6 @@ List<List<uint64_t>> LoopifyCombinatorics::perms_choices_fuel(
   return _result;
 }
 
-/// permutations_fuel fuel l generates all permutations of a list.
 List<List<uint64_t>>
 LoopifyCombinatorics::permutations_fuel(uint64_t fuel,
                                         const List<uint64_t> &l) {
@@ -258,7 +249,6 @@ LoopifyCombinatorics::permutations(const List<uint64_t> &l) {
   return permutations_fuel(factorial_impl(len_list(l)), l);
 }
 
-/// subsequences l generates all subsequences (subsets preserving order).
 List<List<uint64_t>>
 LoopifyCombinatorics::subsequences(const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of subsequences: _call
@@ -343,7 +333,6 @@ LoopifyCombinatorics::subsequences(const List<uint64_t> &l) {
   return _result;
 }
 
-/// Helper for cartesian product.
 List<std::pair<uint64_t, uint64_t>>
 LoopifyCombinatorics::map_pairs(uint64_t y, const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -380,7 +369,6 @@ LoopifyCombinatorics::map_pairs(uint64_t y, const List<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// cartesian l1 l2 Cartesian product of two lists.
 List<std::pair<uint64_t, uint64_t>>
 LoopifyCombinatorics::cartesian(const List<uint64_t> &l1,
                                 const List<uint64_t> &l2) {
@@ -421,12 +409,10 @@ LoopifyCombinatorics::cartesian(const List<uint64_t> &l1,
   return _result;
 }
 
-/// power_set l generates the power set (all subsets).
 List<List<uint64_t>> LoopifyCombinatorics::power_set(const List<uint64_t> &l) {
   return subsequences(l);
 }
 
-/// insert_everywhere x l inserts x at every position in l.
 List<List<uint64_t>>
 LoopifyCombinatorics::insert_everywhere(uint64_t x, const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of insert_everywhere: _call
@@ -515,7 +501,6 @@ LoopifyCombinatorics::insert_everywhere(uint64_t x, const List<uint64_t> &l) {
   return _result;
 }
 
-/// Helper: check if element is in list.
 bool LoopifyCombinatorics::elem(uint64_t x, const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of elem: _call frames are
   // pending calls, _after frames resume a caller.
@@ -554,12 +539,10 @@ bool LoopifyCombinatorics::elem(uint64_t x, const List<uint64_t> &l) {
   return _result;
 }
 
-/// Helper: list length.
 uint64_t LoopifyCombinatorics::len_impl(const List<uint64_t> &l) {
   return len_list(l);
 }
 
-/// dedup l removes all duplicates (keeps first occurrence).
 List<uint64_t> LoopifyCombinatorics::dedup_fuel(uint64_t fuel,
                                                 const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of dedup_fuel: _call frames

@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// WIP test: Crane emits spurious dereference in functor-generated code
+/// when destructuring a pair whose second element is a recursive type.
 
 #include "crane_fn.h"
 #include "small_vector.h"

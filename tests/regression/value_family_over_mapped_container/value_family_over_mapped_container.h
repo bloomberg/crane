@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// Crane bug: a value of a type computed from an index, built at a
+/// container that a type mapping provides, boxes its
+/// payload but keeps the mapping's concrete type argument.  Deep erasure
+/// stores `den (TOpt a)` as an `option` of boxes, and Crane's own `List`
+/// is built that way (`regression/den_value_not_deep_erased`); a mapped
+/// constructor template's `%t0` is still filled with the concrete type:
+/// <tt>std::make_optional\<std::optional\<uint64_t\>\>(crane::obj(\.\.\.))</tt>
+/// for the
+/// literal `Some (Some 5)` and for the call `mk n`: "no matching function
+/// for call to 'make_optional'".
 
 #include "crane_fn.h"
 #include "obj.h"

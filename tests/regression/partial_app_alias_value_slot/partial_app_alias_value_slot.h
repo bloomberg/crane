@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -29,6 +30,10 @@ concept IPtr = requires {
   -> std::convertible_to<typename I::iptr>;
 });
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -113,6 +118,7 @@ template <typename iptr> struct TopE {
 
 template <typename iptr, typename r> using Top = std::shared_ptr<ITree<r>>;
 
+/// @tparam _tcI0 instance of class IPtr
 template <IPtr _tcI0>
 Top<typename _tcI0::iptr, Dval<typename _tcI0::iptr>> seed() {
   return itree_ret(Dval<typename _tcI0::iptr>::diptr(_tcI0::zero_iptr()));

@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Test currying and partial application
 
 #include "crane_fn.h"
 #include "obj.h"

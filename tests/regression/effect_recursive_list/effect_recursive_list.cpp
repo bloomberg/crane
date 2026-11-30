@@ -1,6 +1,5 @@
 #include "effect_recursive_list.h"
 
-/// 1. Recursive function building a list from stdin lines
 List<std::string> EffectRecursiveList::read_n_lines(uint64_t n) {
   if (n <= 0) {
     return List<std::string>::nil();
@@ -11,7 +10,6 @@ List<std::string> EffectRecursiveList::read_n_lines(uint64_t n) {
   return List<std::string>::cons(std::move(line), read_n_lines(n_));
 }
 
-/// 3. Fold a list with effects, accumulating a result
 std::string EffectRecursiveList::fold_effect(const List<std::string> &xs,
                                              const std::string &acc) {
   if (std::holds_alternative<typename List<std::string>::Nil>(xs.v())) {
@@ -26,7 +24,6 @@ std::string EffectRecursiveList::fold_effect(const List<std::string> &xs,
   }
 }
 
-/// 4. Read lines and store each in env with index
 uint64_t EffectRecursiveList::store_lines(const std::string &prefix,
                                           uint64_t n) {
   if (n <= 0) {
@@ -40,7 +37,6 @@ uint64_t EffectRecursiveList::store_lines(const std::string &prefix,
   return (rest + 1);
 }
 
-/// 5. Collect env values into a list
 List<std::optional<std::string>>
 EffectRecursiveList::collect_envs(const List<std::string> &names) {
   if (std::holds_alternative<typename List<std::string>::Nil>(names.v())) {
@@ -57,7 +53,6 @@ EffectRecursiveList::collect_envs(const List<std::string> &names) {
   }
 }
 
-/// 6. Read a line and prepend to existing list
 List<std::string>
 EffectRecursiveList::read_and_prepend(const List<std::string> &xs) {
   std::string line;

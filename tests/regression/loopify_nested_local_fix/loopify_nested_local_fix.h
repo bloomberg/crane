@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// A tail-recursive local fixpoint inside another one.
+///
+/// Loopify turned `outer` into a loop and never looked inside the loop it
+/// made for local fixpoints: `inner` counted down through a lambda calling
+/// itself, one C++ stack frame per step.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +21,7 @@ struct LoopifyNestedLocalFix {
   static uint64_t count(const List<uint64_t> &ns);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

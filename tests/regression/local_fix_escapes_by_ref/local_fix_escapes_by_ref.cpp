@@ -1,26 +1,5 @@
 #include "local_fix_escapes_by_ref.h"
 
-/// map_monad_acc (Vellvm's ListUtil.map_monad_acc) is a local fix
-/// whose recursive call sits in a bind continuation.  Crane emitted the
-/// fix as auto loop_impl = [&](auto &_self_loop, ...) { ... f(a0) ... }
-/// and the continuation as [=](T3 b) { return _self_loop(_self_loop, ...);
-/// }, which copied loop_impl -- still holding f and the enclosing frame
-/// {e by reference} -- into a closure that escapes.  In a state monad the
-/// bind does not run the continuation; it returns a function of the state,
-/// which is called after map_monad_acc has returned, by when f is a
-/// dangling reference.  The fixpoint's escape analysis looked only at the
-/// code after the fixpoint, never inside its own bodies, and not at all
-/// when the fixpoint is applied where it is defined.  A self-call inside a
-/// closure the fixpoint's body builds now makes the fixpoint capture by
-/// value.
-///
-/// check alone can pass, because the dead frame is often still intact;
-/// the test driver also builds the state function, overwrites the stack,
-/// and only then runs it.
-///
-/// Found in Vellvm's mem-scan and alloca-churn (Memory1's state monad
-/// memS).
-/// Each step doubles the element and counts one state tick.
 LocalFixEscapesByRef::res<List<uint64_t>>
 LocalFixEscapesByRef::run(const List<uint64_t> &l) {
   return map_monad_acc<uint64_t, uint64_t>(

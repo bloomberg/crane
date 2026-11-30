@@ -1,17 +1,5 @@
 #include "loopify_mutual_partial_app.h"
 
-/// A polymorphic mutual traversal in the shape of Vellvm's
-/// Traversal.ft_exp / ft_metadata: a class parameter (Endo), a function
-/// parameter f, a local closure over the recursion (ftpair), and the
-/// mutual partner partially applied under map (map (ft_md U V f) l).
-/// With Set Crane Loopify the generated loop binds a non-const lvalue
-/// reference to a moved temporary ("non-const lvalue reference to type
-/// '(lambda ...)' cannot bind to a temporary") and calls ft_e with
-/// arguments it has no overload for.
-///
-/// loopify_mutual_result_types (fixed in a9df8ed7e) is the same pair
-/// without the parameters; this is what is left of Vellvm's global
-/// Set Crane Loopify on 19ffa36ec: all 4 of its remaining errors.
 uint64_t
 LoopifyMutualPartialApp::sum_e(const LoopifyMutualPartialApp::e<uint64_t> &x) {
   // Explicit stack replaces the non-tail recursion of sum_e: _call frames are
@@ -246,8 +234,6 @@ uint64_t LoopifyMutualPartialApp::sum_md(
   return _result;
 }
 
-/// leaves doubled: 2*(1+2+4) = 14; tags and consts +100 each: 107 + 105 + 101 =
-/// 313
 bool LoopifyMutualPartialApp::check() {
   return sum_e(ft_e<LoopifyMutualPartialApp::endo_double, uint64_t, uint64_t>(
       [](uint64_t u) { return u + 100; },

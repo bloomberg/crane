@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -9,7 +10,7 @@
 #include <variant>
 
 /// An inner fixpoint, loopified, calling itself and its enclosing fixpoint
-/// in non-tail positions -- the shape of FMapAVL.join's join_aux.
+/// in non-tail positions -- the shape of <tt>FMapAVL\.join</tt>'s `join_aux`.
 struct LoopifyInnerFixSelfCall {
   struct tree {
     // TYPES
@@ -156,7 +157,7 @@ struct LoopifyInnerFixSelfCall {
   static tree node(const tree &l, uint64_t x, const tree &r);
   static uint64_t size(const tree &t);
   static tree add(uint64_t x, const tree &r);
-  /// As FMapAVL.join: each branch is a function of the remaining
-  /// arguments, and the Node branch is the inner fixpoint itself.
+  /// As <tt>FMapAVL\.join</tt>: each branch is a function of the remaining
+  /// arguments, and the `Node` branch is the inner fixpoint itself.
   static tree join(tree l, uint64_t x0_, const tree &x1_);
 };

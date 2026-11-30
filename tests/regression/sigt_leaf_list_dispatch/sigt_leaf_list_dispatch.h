@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@ template <typename A> struct List;
 template <typename A, typename P> struct SigT;
 using domty = crane::obj;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,6 +97,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -133,14 +137,14 @@ template <typename A, typename P> struct SigT {
 };
 
 /// A LIST is built by generically dispatching to another production's
-/// result (mirroring how a grammar builds e.g. TREES ::= TREE TREES via a
-/// generic `find_predicate_and_action`-style call whose return type is
-/// production-dependent, hence erased to std::any), and consing that
+/// result (mirroring how a grammar builds e.g. `TREES ::= TREE TREES` via a
+/// generic \`find_predicate_and_action\`-style call whose return type is
+/// production-dependent, hence erased to `std::any`), and consing that
 /// generic result onto an accumulating list, then forwarding the whole list
 /// to a concretely-typed top-level function. run's return type
-/// domty (projT1 e) depends on the runtime witness e, so its call sites
-/// only see std::any; the erased list is boxed as List<std::any>, while
-/// wrap_list expects the concrete List<uint64_t>.
+/// `domty (projT1 e)` depends on the runtime witness `e`, so its call sites
+/// only see `std::any`; the erased list is boxed as `List<std::any>`, while
+/// wrap_list expects the concrete `List<uint64_t>`.
 bool wrap_list(const List<uint64_t> &_x);
 using entry = SigT<uint64_t, crane::fn<domty(std::monostate)>>;
 

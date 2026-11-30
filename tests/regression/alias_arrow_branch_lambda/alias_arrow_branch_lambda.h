@@ -1,4 +1,25 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 24. A `match` whose branches are lambdas of type
+/// `list nat -> st nat`, with `st A := nat -> A * nat` an arrow-valued
+/// alias, one branch binding a `let` first, passed as the initial value of
+/// a `fold_left`: the branches became an immediately invoked lambda whose
+/// declared return type unfolded the alias into the two-argument
+/// `crane::fn<std::pair<uint64_t, uint64_t>(List<uint64_t>, uint64_t)>`,
+/// while each branch returns a one-argument lambda returning `st<uint64_t>`
+/// ("no viable conversion from returned value"; under `CRANE_CHECK_IR`,
+/// "Crane IR check (typed fit)" first).  Related to the arrow-alias
+/// defects of rounds 15 and 22 (`local_fix_alias_function_result`,
+/// `nested_fix_alias_result`).
+///
+/// Fixed: the join declares the lambda at its slot's function type where
+/// that is the annotation's grouped otherwise, and compared the two
+/// without unfolding aliases, so `crane::fn<st<uint64_t>(List<uint64_t>)>`
+/// did not count as `list nat -> nat -> nat * nat`
+/// (<tt>Match_types\.declared_at</tt>
+/// now compares them with the unit's aliases unfolded).
+///
+/// Expected: compiles; `result = 10`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +34,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

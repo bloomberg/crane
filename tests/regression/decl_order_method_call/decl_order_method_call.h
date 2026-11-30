@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +14,7 @@
 template <typename A> struct List;
 struct Rv;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -135,6 +137,12 @@ struct Regs {
                                          const Rv &x2_);
 };
 
+/// As decl_order_method_alias, but without the type alias.
+///
+/// `write_r` calls `Regs::replace_nth`, so it stays a static function of
+/// `struct Regs`: as an inline method of `struct Rv` it would call into a
+/// struct declared after it. Crane used to make it a method; the call alone
+/// was enough to break the header.
 const uint64_t written_second = []() -> uint64_t {
   auto _cs = Regs::write_r(List<Rv>::cons(
       Rv::ru(), List<Rv>::cons(Rv::rs(UINT64_C(1)),

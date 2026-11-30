@@ -40,8 +40,6 @@ uint64_t MemSafetyProbe7::sum_list(const MemSafetyProbe7::mylist<uint64_t> &l) {
   return _result;
 }
 
-/// TEST 1: Build a list of closures where each captures the TAIL
-/// and computes its length. The tail is unique_ptr.
 MemSafetyProbe7::mylist<crane::fn<uint64_t(std::monostate)>>
 MemSafetyProbe7::build_len_closures(const MemSafetyProbe7::mylist<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -126,8 +124,6 @@ uint64_t MemSafetyProbe7::sum_fns(
   return _result;
 }
 
-/// TEST 2: Build closures that compute the SUM of the tail.
-/// Each closure captures the entire tail sublist.
 MemSafetyProbe7::mylist<crane::fn<uint64_t(std::monostate)>>
 MemSafetyProbe7::build_sum_closures(const MemSafetyProbe7::mylist<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -170,9 +166,6 @@ MemSafetyProbe7::build_sum_closures(const MemSafetyProbe7::mylist<uint64_t> &l) 
   return std::move(*_root);
 }
 
-/// TEST 4: Each closure captures the tail AND the current value.
-/// After building all closures, call them — the captured lists
-/// must be independent copies.
 MemSafetyProbe7::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe7::build_accum_closures(
     const MemSafetyProbe7::mylist<uint64_t> &l) {
@@ -258,8 +251,6 @@ uint64_t MemSafetyProbe7::apply_all(
   return _result;
 }
 
-/// TEST 6: Stress test — large list, each closure captures
-/// the entire remaining tail.
 MemSafetyProbe7::mylist<uint64_t> MemSafetyProbe7::make_nat_list(uint64_t n) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.

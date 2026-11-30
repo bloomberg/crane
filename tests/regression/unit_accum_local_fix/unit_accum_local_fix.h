@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// A local fixpoint whose result is `unit` (directly or under a sequential
+/// monad) is a lambda returning `void`: every `return` in it, including the
+/// one handing back a `unit` accumulator, returns nothing.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -26,9 +30,12 @@ template <typename Err> struct ExceptE;
 struct Err;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -188,6 +195,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -216,6 +224,7 @@ public:
   }
 };
 
+/// Throw exceptions of type `Err`.
 template <typename Err> struct ExceptE {
   // DATA
   Err a0;
@@ -238,6 +247,7 @@ template <typename Err> struct ExceptE {
   static ExceptE<Err> Throw_(Err a0) { return {std::move(a0)}; }
 };
 
+/// The payload of a runtime failure: its message.
 struct Err {
   // DATA
   std::string x;
@@ -250,10 +260,9 @@ struct Err {
 };
 
 struct UnitAccumLocalFix {
-  /// ST.for_each_with at B := unit, unfolded below into a local fixpoint.
   static uint64_t fill(uint64_t n);
 
-  /// ST.for_each_with at B := unit as a top-level Fixpoint.
+  /// <tt>ST\.for_each_with</tt> at `B := unit` as a top-level `Fixpoint`.
   template <typename F1>
   static void each_unit(const List<uint64_t> &xs, F1 &&f) {
     if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
@@ -266,15 +275,15 @@ struct UnitAccumLocalFix {
   }
 
   static uint64_t fill_top(uint64_t n);
-  /// A pure top-level Fixpoint returning its unit accumulator.
+  /// A pure top-level `Fixpoint` returning its `unit` accumulator.
   static void walk_top(const List<uint64_t> &xs);
-  /// A pure local fixpoint returning its unit accumulator.
+  /// A pure local fixpoint returning its `unit` accumulator.
   static void walk(const List<uint64_t> &l);
-  /// The unit result of a local fixpoint used as a value.
+  /// The `unit` result of a local fixpoint used as a value.
   static std::pair<std::monostate, uint64_t> walk_pair(const List<uint64_t> &l);
-  /// A unit-returning local fixpoint called twice, so held as a closure.
+  /// A `unit`-returning local fixpoint called twice, so held as a closure.
   static std::pair<std::monostate, std::monostate>
   walk_twice(const List<uint64_t> &l);
-  /// A unit accumulator threaded beside a nat one.
+  /// A `unit` accumulator threaded beside a `nat` one.
   static uint64_t sum_with_unit(const List<uint64_t> &l);
 };

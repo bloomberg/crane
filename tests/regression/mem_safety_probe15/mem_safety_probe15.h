@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -443,6 +444,8 @@ struct MemSafetyProbe15 {
     const variant_t &v() const { return v_; }
 
     /// TEST 8: Map over a list, transforming each element.
+    ///
+    /// @tparam F0 callable for parameter @p f
     template <typename T1, typename F0>
       requires std::is_invocable_r_v<T1, F0 &, const A &>
     mylist<T1> map_list(F0 &&f) const {

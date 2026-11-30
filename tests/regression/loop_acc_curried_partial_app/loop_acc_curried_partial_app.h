@@ -1,4 +1,18 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 23. A tail-recursive local fixpoint whose
+/// accumulator is a two-argument function `nat -> bool -> bool`, applied
+/// to two more arguments, with the recursive call passing
+/// `fun _ : nat => acc 0` (a one-argument closure returning a partial
+/// application of `acc`). Akin to `fold_curried_fix_step` (round 22).
+/// Expected: compiles; `result = 1` (`r [1; 2] = true`, `r [] = false`).
+/// Fixed: "no viable overloaded '='": the loop variable is the flat
+/// `crane::fn<bool(uint64_t, bool)>`, and the update assigned it the curried
+/// closure <tt>[=](uint64_t) { return [=](bool _pa0) {\.\.\.}; }</tt>. A lambda
+/// argument of a local function's call was written against the parameter's
+/// C++ type but not given its Core type as the slot, so the lambda did not
+/// take the binders the flat parameter takes; it now does, and is written
+/// `[=](uint64_t, bool eta0_) { return acc(0, eta0_); }`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -12,6 +26,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

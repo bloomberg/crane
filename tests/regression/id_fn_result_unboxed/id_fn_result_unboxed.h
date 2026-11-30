@@ -1,4 +1,29 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 31. <tt>Datatypes\.id</tt> is declared at `crane::obj`
+/// (its type is the alias `ID`), so `id f x` at a function `f` applies the
+/// box to `x` through the erased convention and gets a box back.  Two
+/// defects followed.  The call recovered that box at the type its position
+/// expects, and then again as the declaration's own boxed result, an
+/// `any_cast` of a value that was no longer a box: `bad_any_cast` at run
+/// time.  And a match on `id f x` opened no box at all: <tt>_sv\.v()</tt> on a
+/// `crane::obj` ("no member named 'v'", also seen as a Crane Bake failure),
+/// nor did a match through a mapping's case template (`std::pair`):
+/// `bad_any_cast` on the boxed `pair<obj, obj>`, nor did a record
+/// projection: <tt>\.px</tt> on a `crane::obj`.  A conditional standing for the
+/// record was recovered at the type the enclosing body returns, `nat`,
+/// rather than at the record's (under `CRANE_CHECK_IR`, "destination,
+/// unbox").  Passed on to a function value -- `hd_or d l x`, `cf x` for a
+/// local `cf` -- the box stayed shut ("no matching function for call").
+///
+/// Fixed: a call applying more arguments than its declaration takes does not
+/// hand back the declaration's box
+/// (<tt>Erasure\.glob_declared_cod_erases</tt>), and
+/// a scrutinee lowering typed a box is opened at the matched type
+/// (<tt>Match_types\.recover_erased_scrutinee</tt>,
+/// <tt>Match\.gen_custom_cpp_case</tt>,
+/// <tt>Match\.inspected_record</tt>), and an argument lowering typed a box is
+/// opened at the parameter's type (`Application`).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +40,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

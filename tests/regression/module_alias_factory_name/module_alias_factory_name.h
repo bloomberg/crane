@@ -1,13 +1,15 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 #include <type_traits>
 #include <variant>
 
 /// A module alias is transparent to Rocq but not to the factory-method namer:
-/// reached through the alias A, the constructor c of Lib.t is called as
-/// A::t::c0(...), while the type declares the factory as c.  Using Lib
-/// directly works; only the aliased path gets the 0 suffix.
+/// reached through the alias `A`, the constructor `c` of Lib::t is called as
+/// <tt>A::t::c0(\.\.\.)</tt>, while the type declares the factory as `c`. Using
+/// `Lib`
+/// directly works; only the aliased path gets the `0` suffix.
 struct Lib {
   struct t {
     // DATA

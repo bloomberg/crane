@@ -1,7 +1,5 @@
 #include "loopify_generators.h"
 
-/// Consolidated list generator functions.
-/// cycle n l repeats the list n times: cycle 2 1,2 -> 1,2,1,2.
 List<uint64_t> LoopifyGenerators::cycle(uint64_t n, const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of cycle: _call frames are
   // pending calls, _after frames resume a caller.
@@ -37,7 +35,6 @@ List<uint64_t> LoopifyGenerators::cycle(uint64_t n, const List<uint64_t> &l) {
   return _result;
 }
 
-/// zip_longest l1 l2 default zips, using default for missing elements.
 List<std::pair<uint64_t, uint64_t>>
 LoopifyGenerators::zip_longest_aux(const List<uint64_t> &l1,
                                    const List<uint64_t> &l2, uint64_t default0,
@@ -169,7 +166,6 @@ LoopifyGenerators::zip_longest(const List<uint64_t> &l1,
   return zip_longest_aux(l1, l2, default0, len_impl(l1) + len_impl(l2));
 }
 
-/// build_list n builds tree-like list structure: build_list(4) -> 2,4,2.
 List<uint64_t> LoopifyGenerators::build_list_fuel(uint64_t fuel, uint64_t n) {
   // Explicit stack replaces the non-tail recursion of build_list_fuel: _call
   // frames are pending calls, _after frames resume a caller.
@@ -225,7 +221,6 @@ List<uint64_t> LoopifyGenerators::build_list(uint64_t n) {
   return build_list_fuel(UINT64_C(100), n);
 }
 
-/// take n l returns first n elements.
 List<uint64_t> LoopifyGenerators::take(uint64_t n, const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -262,7 +257,6 @@ List<uint64_t> LoopifyGenerators::take(uint64_t n, const List<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// repeat x n creates list with n copies of x.
 List<uint64_t> LoopifyGenerators::repeat(uint64_t x, uint64_t n) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -287,13 +281,10 @@ List<uint64_t> LoopifyGenerators::repeat(uint64_t x, uint64_t n) {
   return std::move(*_root);
 }
 
-/// Helper: replicate single element n times.
 List<uint64_t> LoopifyGenerators::replicate_single(uint64_t x, uint64_t n) {
   return repeat(x, n);
 }
 
-/// replicate_each n l replicates each element n times: replicate_each 2 1,2 ->
-/// 1,1,2,2.
 List<uint64_t> LoopifyGenerators::replicate_each(uint64_t n,
                                                  const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of replicate_each: _call

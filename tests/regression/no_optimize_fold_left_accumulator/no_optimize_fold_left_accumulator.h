@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: with `Unset Crane Extraction Optimize` -- exactly, with the
+/// `opt_fix_fun` bit of `Crane Extraction Flag` cleared -- any `fold_left`
+/// whose accumulator type differs from the list's element type fails to
+/// compile.  The standard `fold_left` then stays a lambda around a local
+/// fixpoint, is turned into a method of `List`, and its accumulator is
+/// declared at the list's own element type, `const A &x1_`, instead of a
+/// type parameter of its own: "no matching member function for call to
+/// 'fold_left'".  A user-written copy is not methodified and compiles.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +21,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

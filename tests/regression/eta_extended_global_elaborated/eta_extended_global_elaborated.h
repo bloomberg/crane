@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -19,6 +20,7 @@ struct Nat {
   static bool odd(uint64_t n);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -99,6 +101,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// filter
   template <typename F0> List<A> filter(F0 &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -171,10 +174,10 @@ public:
 
 /// A global Core reaches unapplied, applied where it is translated.
 ///
-/// fun _ no => length no is simplified to fun _ => length, and Core
-/// elaboration records length as named there, applied to nothing.
+/// `fun _ no => length no` is simplified to `fun _ => length`, and Core
+/// elaboration records `length` as named there, applied to nothing.
 /// Translation, generating the lambda at the two-argument type its callee
-/// wants, gives it its no back and translates the call length no it
+/// wants, gives it its `no` back and translates the call `length no` it
 /// built: one Core elaboration did not reach with that many arguments, which
 /// CRANE_CHECK_IR reported as a call Core elaboration never saw.
 struct EtaExtendedGlobalElaborated {

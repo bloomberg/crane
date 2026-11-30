@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// A polymorphic constant used as a function value rather than applied:
+/// `map (@id nat) l`.  The call spells a template instantiation, while the
+/// definition was emitted with an erased signature over `std::any`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +18,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

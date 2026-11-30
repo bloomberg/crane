@@ -1,9 +1,11 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <cstdint>
 #include <utility>
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 template <typename M>
@@ -16,8 +18,8 @@ concept TotalLeBool_ = requires {
 
 /// A module type declared in another library is re-emitted as a concept, but
 /// its name is copied verbatim instead of being sanitised, so the apostrophe in
-/// TotalLeBool' reaches the C++ output.  The reference in the functor's
-/// template head is sanitised, to TotalLeBool_, so the two never agree.
+/// `TotalLeBool'` reaches the C++ output.  The reference in the functor's
+/// template head is sanitised, to `TotalLeBool_`, so the two never agree.
 struct ImportedModuleTypePrime {
   template <TotalLeBool_ X> struct F {
     static typename X::t pick(typename X::t a, typename X::t b) {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 #include <type_traits>
@@ -6,8 +7,8 @@
 
 /// A module becomes a C++ struct, so a definition or an inductive named after
 /// its enclosing module becomes a member with the same name as its class,
-/// which C++ forbids.  Both spellings are here: Inner inside module Inner,
-/// and NameMatchesModule inside module NameMatchesModule.
+/// which C++ forbids.  Both spellings are here: `Inner` inside module `Inner`,
+/// and `NameMatchesModule` inside module `NameMatchesModule`.
 struct NameMatchesModule {
   struct Inner_Mod {
     struct Inner {
@@ -38,10 +39,6 @@ struct NameMatchesModule {
     };
   };
 
-  /// A module becomes a C++ struct, so a definition or an inductive named after
-  /// its enclosing module becomes a member with the same name as its class,
-  /// which C++ forbids.  Both spellings are here: Inner inside module Inner,
-  /// and NameMatchesModule inside module NameMatchesModule.
   static constexpr uint64_t NameMatchesModule0 = 4;
   static inline const uint64_t run =
       NameMatchesModule0 + Inner_Mod::Inner::i(UINT64_C(6)).get();

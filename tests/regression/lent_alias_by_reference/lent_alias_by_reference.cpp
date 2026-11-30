@@ -1,10 +1,5 @@
 #include "lent_alias_by_reference.h"
 
-/// A lent parameter of a value inductive is passed by const reference
-/// whether its type names the inductive or an abbreviation of it
-/// (Translation_support.names_value_inductive); a frame machine holds one
-/// so by pointer.
-/// Read only: lent, by const reference.
 uint64_t LentAliasByReference::bag_size(const LentAliasByReference::bag &x0_) {
   return x0_.length();
 }
@@ -14,8 +9,6 @@ LentAliasByReference::big_bag_size(const LentAliasByReference::big_bag &x0_) {
   return x0_.length();
 }
 
-/// Not tail recursive: a frame machine, whose frames point at the cells of
-/// the lent bag rather than copying them.
 uint64_t LentAliasByReference::bag_sum(const List<uint64_t> &b) {
   // Explicit stack replaces the non-tail recursion of bag_sum: _call frames are
   // pending calls, _after frames resume a caller.
@@ -54,7 +47,6 @@ uint64_t LentAliasByReference::bag_sum(const List<uint64_t> &b) {
   return _result;
 }
 
-/// Two lent abbreviation-typed parameters, walked in step.
 uint64_t LentAliasByReference::dot(const List<uint64_t> &a,
                                    const List<uint64_t> &b) {
   // Explicit stack replaces the non-tail recursion of dot: _call frames are
@@ -104,7 +96,6 @@ uint64_t LentAliasByReference::dot(const List<uint64_t> &a,
   return _result;
 }
 
-/// Kept whole: owned, by value, moved in.
 LentAliasByReference::bag LentAliasByReference::push(uint64_t x,
                                                      const List<uint64_t> &b) {
   return List<uint64_t>::cons(x, b);

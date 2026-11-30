@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -10,7 +11,7 @@
 /// A type class becomes a C++ concept, so a constructor field whose Rocq type
 /// is a class applied to a concrete type has no C++ type to be given.  Crane
 /// writes the concept's name where a type belongs, producing
-/// Sz a0; as a data member and passing the instance SzNat as a value.
+/// `Sz a0;` as a data member and passing the instance `SzNat` as a value.
 struct DictCtorField {
   template <typename A> struct Sz {
     crane::fn<uint64_t(A)> sz;

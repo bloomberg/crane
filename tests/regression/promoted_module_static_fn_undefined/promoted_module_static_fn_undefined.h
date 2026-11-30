@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// A module whose only inductive is its eponymous type is promoted: the
+/// module's struct is the type itself.  A definition that is not a method of
+/// the type (`sizes`, whose first argument is a list) is declared in the
+/// struct as a static member and defined in the implementation, where the
+/// type is spelled by the struct's own qualifier.  The implementation of a
+/// promoted module was once skipped altogether, so `example`, which calls
+/// `sizes`, did not link.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +22,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -97,6 +109,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

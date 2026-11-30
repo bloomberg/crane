@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// A section's value parameter declared before a class instance: the
+/// definition takes the value first and the dictionary after it.  A regular
+/// argument's declared parameter was found by counting past the
+/// dictionaries as if they led, so the value argument was typed at the
+/// instance's parameter and the next at its neighbour's.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +21,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -133,6 +140,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -167,6 +175,7 @@ concept Size = requires {
 };
 
 struct ValueSectionParamBeforeInstance {
+  /// @tparam _tcI0 instance of class Size
   template <typename _tcI0, typename T1>
     requires Size<_tcI0, T1>
   static uint64_t size(const T1 &x0_) {
@@ -183,12 +192,14 @@ struct ValueSectionParamBeforeInstance {
     static uint64_t size(List<T1> a0) { return a0.length(); }
   };
 
+  /// @tparam _tcI0 instance of class Size
   template <typename _tcI0, typename T1, typename F0>
     requires Size<_tcI0, T1> && std::is_invocable_r_v<uint64_t, F0 &, uint64_t>
   static uint64_t measure(F0 &&step, const T1 &a) {
     return step(_tcI0::size(a));
   }
 
+  /// @tparam _tcI0 instance of class Size
   template <typename _tcI0, typename T1, typename F0, typename F1>
     requires Size<_tcI0, T1> &&
              std::is_invocable_r_v<uint64_t, F0 &, uint64_t> &&

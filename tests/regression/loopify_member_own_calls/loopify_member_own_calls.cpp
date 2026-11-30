@@ -1,17 +1,5 @@
 #include "loopify_member_own_calls.h"
 
-/// A member of a mutual group recurses by the calls of itself it makes once
-/// Loopify has inlined its partners into it, not by every call between the
-/// group's members.
-///
-/// ja calls its partner jb only through a partial application, a
-/// closure, so nothing is inlined into it and its body calls nothing it
-/// could loop on.  In the three-way cycle f1 -> f2 -> f3 -> f1 each call is
-/// an operand of +, so a partner's body runs in a lambda invoked in place
-/// of its call, where the next partner is not inlined: f1's body never
-/// calls f1.  The recursion plan used to give every member its group's
-/// kind, here "not only tail calls", which the finished bodies contradicted
-/// under CRANE_CHECK_IR.
 uint64_t LoopifyMemberOwnCalls::ja(uint64_t n) {
   if (n <= 0) {
     return 0;

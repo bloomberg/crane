@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: a local was moved at a read that is not its last.  Translation
+/// decides a move from the continuation in front of the read, and a let's
+/// right-hand side, or a match standing in an argument, does not see what
+/// reads the variable after the let or beside the argument; nor does a read
+/// see the uses of a lifted polymorphic helper, which pass what it closes
+/// over at each call.  Each definition below moved `s` (or `n`) into `grow`
+/// (or the helper), which takes it by value, and then read the moved-from
+/// value: a segfault.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +22,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -131,6 +141,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -176,12 +187,12 @@ struct MoveReadOutsideRegion {
   /// A match beside a read in the same call.
   static uint64_t match_beside(List<uint64_t> l);
 
-  /// A polymorphic local helper closing over n, used twice.
   template <typename T1>
   static uint64_t helper_twice_crane_aux(const T1 a, const uint64_t n) {
     return ListDef::template repeat<T1>(a, n).length();
   }
 
+  /// A polymorphic local helper closing over @p n, used twice.
   static uint64_t helper_twice(uint64_t n, bool b);
   static inline const uint64_t r_if_in_argument =
       if_in_argument(List<uint64_t>::cons(

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -21,6 +22,10 @@ concept Show = requires {
   { I::show(std::declval<A>()) } -> std::convertible_to<Nat>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -85,6 +90,7 @@ template <Carrier _tcI0> struct showCarr {
   }
 };
 
+/// @tparam _tcI0 instance of class Carrier
 template <Carrier _tcI0> Nat describe(const typename _tcI0::carr &x) {
   return showCarr<_tcI0>::show(x);
 }

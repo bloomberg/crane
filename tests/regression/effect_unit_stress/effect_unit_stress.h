@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// Stress tests for unit handling in monadic/effect context.
+/// Targets edge cases in void-ification, bind flattening, and
+/// mixed unit/value chains.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +19,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

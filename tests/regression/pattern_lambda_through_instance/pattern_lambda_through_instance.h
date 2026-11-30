@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// A pattern lambda handed to another instance's method inside an
+/// instance's method, as Vellvm's `TFunctor_phi` does: the lambda maps
+/// pairs of the input element type to pairs of the output one, and its
+/// binder must be typed by the input.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +20,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -159,12 +165,14 @@ concept TFunctor = requires {
 };
 
 struct PatternLambdaThroughInstance {
+  /// @tparam _tcI0 instance of class Endo
   template <typename _tcI0, typename T1>
     requires Endo<_tcI0, T1>
   static T1 endo(const T1 &x0_) {
     return _tcI0::endo(x0_);
   }
 
+  /// @tparam _tcI0 instance of class TFunctor
   template <TFunctor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template T<T3>
   tfmap(F0 &&f, typename _tcI0::template T<T2> x) {

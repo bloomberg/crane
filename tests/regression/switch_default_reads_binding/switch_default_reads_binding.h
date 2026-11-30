@@ -1,10 +1,11 @@
 #pragma once
+/// @file
 
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// A binding read only in a switch's default arm: dead-binding removal
+/// A binding read only in a switch's `default` arm: dead-binding removal
 /// must see the arm, or the declaration goes and the arm names nothing.
 struct SwitchDefaultReadsBinding {
   enum class Color { RED, GREEN, BLUE, BLACK };

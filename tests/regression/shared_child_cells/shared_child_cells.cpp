@@ -27,7 +27,6 @@ uint64_t SharedChildCells::sum(const SharedChildCells::tree &t) {
   }
 }
 
-/// Swaps the children: both are fields read out of the matched value.
 SharedChildCells::tree
 SharedChildCells::mirror_root(const SharedChildCells::tree &t) {
   if (std::holds_alternative<typename SharedChildCells::tree::Leaf>(t.v())) {

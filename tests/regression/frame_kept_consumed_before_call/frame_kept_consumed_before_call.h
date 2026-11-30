@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// A frame machine keeping a variable that a call made before the frame
+/// is saved consumes.
+///
+/// Under Crane Reuse the list `pairs` walks is owned, so a field of its
+/// cell is the region's own.  The frame saving `x` across the recursive
+/// call reads it after `snoc x` does, and the plan did not count that
+/// read: `snoc` took `x` by move, and the frame kept the moved-from list.
+/// `again` passes `x` to the recursive call too, which, evaluated after
+/// the frame is saved, may take it.
 
 #include <cstdint>
 #include <memory>
@@ -19,6 +29,7 @@ struct FrameKeptConsumedBeforeCall {
   static List<List<uint64_t>> again(uint64_t fuel, List<List<uint64_t>> l);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

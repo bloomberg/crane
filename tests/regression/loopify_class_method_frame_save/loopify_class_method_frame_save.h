@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -99,7 +101,8 @@ public:
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// Under Loopify, a non-tail recursive call passed to a type-class method
-/// (Nat.leb 1 (sz (g r))) fails the ownership check under CRANE_CHECK_IR=1
+/// (<tt>Nat\.leb 1 (sz (g r))</tt>) fails the ownership check under
+/// CRANE_CHECK_IR=1
 /// (the test suite's setting): "frame save: a frame save the plan decides
 /// keeps a local the C++ reading would move".  Without the check the C++ is
 /// right.
@@ -122,6 +125,10 @@ struct LoopifyClassMethodFrameSave {
   static_assert(Sz<sz_bool, bool>);
   static bool g(const List<uint64_t> &l);
 
+  /// Two method calls nested on the recursive result, `sz (sz (h m))`: the
+  /// frame keeps both instance fields, and the outer one, read once the let
+  /// binding the call's result is done, was planned as kept where the C++
+  /// reading moves it ("frame save", as above).
   struct sz_nat {
     constexpr static uint64_t sz(uint64_t n) { return (n + 1); }
   };

@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Crane bug, found by Ephyra round 31: a polymorphic helper at a function
+/// type handed to `id` (declared at `crane::obj`).  Type reconstruction
+/// instantiates `nth_or`'s `A` at the erased type, so the list elements
+/// are coerced into a box and lowered as erased callables
+/// (`crane_erase_fn` of a generic lambda returning `List<crane::obj>`),
+/// while the call names `nth_or<crane::fn<List<uint64_t>(uint64_t)>>`:
+/// "no viable conversion from 'fn\<crane::obj (...)\>' to 'fn\<List\<unsigned
+/// long long\> (unsigned long long)\>'".  Expected: `c = 1`.  Present at
+/// 081553f85.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +23,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

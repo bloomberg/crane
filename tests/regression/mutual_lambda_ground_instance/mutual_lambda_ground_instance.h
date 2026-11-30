@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -131,14 +133,15 @@ public:
   }
 };
 
-/// f calls its partner g at bool, not at its own A, passing a
-/// lambda over bool.  Extraction typed a call within the recursive group
+/// `f` calls its partner `g` at `bool`, not at its own `A`, passing a
+/// lambda over `bool`.  Extraction typed a call within the recursive group
 /// at the group's own variables whatever it was written at, so the
-/// lambda's binder took f's variable: [](const T1 &b) { if (b) ... },
-/// no C++ once f is called at a list.  A type argument written as a
-/// ground type instantiates the partner like any other constant.  g
+/// lambda's binder took `f`'s variable: <tt>[](const T1 \&b) { if (b) \.\.\.
+/// }</tt>,
+/// no C++ once `f` is called at a list.  A type argument written as a
+/// ground type instantiates the partner like any other constant.  `g`
 /// calls back with a named function, whose type is the same at every
-/// instance; a lambda there is mutual_lambda_other_instance.
+/// instance; a lambda there is `mutual_lambda_other_instance`.
 struct MutualLambdaGroundInstance {
   static uint64_t dbl(uint64_t k);
 

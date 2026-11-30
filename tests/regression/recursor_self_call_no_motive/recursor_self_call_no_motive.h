@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,11 +13,11 @@
 
 /// The recursive calls of a type-indexed family's recursor.
 ///
-/// expr_rect's C++ template spells its motive T1 only in its result
+/// `expr_rect`'s C++ template spells its motive `T1` only in its result
 /// type, so no argument deduces it.  Its recursive calls wrote no template
 /// arguments, leaving every one to deduction from the recursive argument,
 /// as for a nested inductive, whose self-calls are at another
-/// instantiation; but expr's C++ type takes no index, so the header
+/// instantiation; but `expr`'s C++ type takes no index, so the header
 /// compiled until the recursor was instantiated, and then no call matched.
 /// The calls now write the motive.
 struct RecursorSelfCallNoMotive {

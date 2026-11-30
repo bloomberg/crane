@@ -1,19 +1,5 @@
 #include "local_fix_nontail_function_result.h"
 
-/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
-///
-/// A local fixpoint returning a function through a non-tail recursive call
-/// (let rv := go r acc in if .. then (fun _ => Leaf) else rv), in a match
-/// branch, called on a literal []: under CRANE_CHECK_IR=1 "closure escape:
-/// the local fixpoint go escapes in its generated code but nowhere in Core".
-/// The tail-call shapes in local_fix_returns_function and
-/// local_fix_function_result_inlined are fixed.  Eta-expanded to the
-/// function's argument, go r acc is a partial application, whose closure
-/// holds go: escape analysis now counts one as an escape.
-/// Variants: the call in mutual fixpoints, through a second local fixpoint
-/// whose step returns its function accumulator, and with the outer
-/// fixpoint called inside the inner one's step.
 List<LocalFixNontailFunctionResult::pt> LocalFixNontailFunctionResult::h6a(
     uint64_t n, const LocalFixNontailFunctionResult::tree &x0_) {
   if (n <= 0) {

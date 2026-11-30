@@ -1,4 +1,22 @@
 #pragma once
+/// @file
+/// Loops built tail modulo cons whose turns the Perceus reuse cursor
+/// cannot all follow, or follows only by reading first what the turn reads
+/// of the cell it rebuilds.
+///
+/// The cursor holds the cell it stands on by an owning handle, steals the
+/// field it walks on to, and rebuilds the cell as the turn's outermost one.
+/// `keep_even` walks on by a turn building nothing, which once left the
+/// handle on the cell it had left: the next steal took a field out of a
+/// cell the loop did not own, emptying the caller's shared list.  Such a
+/// turn now steps the handle too, releasing the cell it leaves, and
+/// `skip_sums`'s reads the field it steals, whole, before the steal. `swap`
+/// walks two
+/// cells at a time: the field it stole was the second cell's, whose
+/// uniqueness nothing tested.  `stutter`, `scale` and `suffix_sums` read the
+/// cell after the steal or the rebuilding: the inner cell's argument, the
+/// next accumulator, and the walked list whole, each through the rebuilt
+/// cell or the emptied field.
 
 #include <cstdint>
 #include <memory>

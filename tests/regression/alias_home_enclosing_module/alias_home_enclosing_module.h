@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// A carrier naming a type of another module inside the same struct.
+///
+/// `mixed`, in `Inner`, is written through a synthesised alias for
+/// `itree outerE`, whose body names the enclosing module's `outerE`;
+/// `deep_outer`, in <tt>Inner\.Deeper</tt>, one for <tt>itree Inner\.noE</tt>;
+/// and `after`,
+/// back in the outer module, one for <tt>itree Inner\.noE</tt> again. None
+/// names
+/// the module it is written in, and each used to be declared at namespace
+/// scope, in front of the outer struct, where the qualified names it spells
+/// are undeclared.  Each is declared inside the struct whose member writes
+/// it, where they are.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +27,10 @@ struct Nat;
 template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -70,6 +87,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -168,6 +187,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {

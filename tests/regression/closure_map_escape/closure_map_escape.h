@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -111,13 +112,13 @@ struct ClosureMapEscape {
   }
 
   /// Build a list of closures from a list of nats using LOCAL FIXPOINTS.
-  /// Each recursive call creates a fixpoint add that captures the
-  /// pattern variable h from the match.
+  /// Each recursive call creates a fixpoint `add` that captures the
+  /// pattern variable `h` from the match.
   ///
-  /// BUG: Each local fixpoint uses & capture. The pattern variable h
+  /// BUG: Each local fixpoint uses `&` capture. The pattern variable `h`
   /// is a local binding within the match IIFE. The fixpoint is stored in
-  /// mycons (a constructor), so return_captures_by_value does NOT
-  /// apply. After the match, h goes out of scope, and the closure
+  /// `mycons` (a constructor), so `return_captures_by_value` does NOT
+  /// apply. After the match, `h` goes out of scope, and the closure
   /// references dangling memory.
   ///
   /// Difference from fix_escape_match: uses a USER-DEFINED list type
@@ -129,9 +130,9 @@ struct ClosureMapEscape {
                               uint64_t arg);
   static uint64_t sum_apply(const mylist<crane::fn<uint64_t(uint64_t)>> &fns,
                             uint64_t arg);
-  /// test1: map_to_adders 10, 20, 30, apply first to 5.
+  /// test1: map_to_adders `10, 20, 30`, apply first to 5.
   /// add(5) where add(x) = x + 10. So 10 + 5 = 15.
-  /// Bug: h=10 captured by &, dangling after match.
+  /// Bug: h=10 captured by `&`, dangling after match.
   static inline const uint64_t test1 =
       apply_first(
           map_to_adders(mylist<uint64_t>::mycons(

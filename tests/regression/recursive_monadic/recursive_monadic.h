@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// Recursive monadic functions returning non-void.
+/// Tests recursion in sequential ITree mode with value-returning functions.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +18,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

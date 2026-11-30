@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// A declaration that a pulled-in stdlib function depends on is emitted after
+/// the function that mentions it, so the forward declaration does not compile:
+///
+/// {v
+/// no template named 'Prod'
+/// v}
+///
+/// The same ordering pass also emits `Comparison` after `Nat::compare`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -10,6 +19,8 @@
 
 template <typename A, typename B> struct Prod;
 
+/// `prod A B`, written `A * B`, is the product of `A` and `B`;
+/// the pair `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -48,6 +59,10 @@ template <typename A, typename B> struct Prod {
 };
 
 struct Nat {
+  /// nat is the datatype of natural numbers built from `O` and successor `S`;
+  /// note that the constructor name is the letter O.
+  /// Numbers in nat can be denoted using a decimal notation;
+  /// e.g. `3%nat` abbreviates `S (S (S O))`
   struct nat {
     // TYPES
     struct O {};
@@ -115,6 +130,9 @@ struct Nat {
     }
   };
 
+  /// This division is linear and tail-recursive.
+  /// In divmod, @p y is the predecessor of the actual divisor,
+  /// and @p u is @p y minus the real remainder
   static Prod<Nat::nat, Nat::nat> divmod(const Nat::nat &x, const Nat::nat &y,
                                          const Nat::nat &q, const Nat::nat &u);
 };

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -186,7 +188,7 @@ struct RecordFieldPatterns {
   };
 
   static uint64_t scaled_sum(uint64_t scale, const ScaledPoint &sp);
-  /// After section closing, scaled_sum is parameterized by scale : nat.
+  /// After section closing, scaled_sum is parameterized by `scale : nat`.
   /// The record type itself is NOT parameterized (scale is only used in
   /// the function body), but the function signature changes.
   static inline const uint64_t test_labeled =

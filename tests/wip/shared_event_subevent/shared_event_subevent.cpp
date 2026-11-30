@@ -12,7 +12,6 @@ Case_sum1_Handler(Handler<crane::obj, crane::obj> x,
       crane::any_cast<Sum1<crane::obj, crane::obj, crane::obj>>(x1));
 }
 
-/// run with at most n silent steps taken.
 std::optional<Nat> SharedEventSubevent::burn(const Nat &n,
                                              const Itree<crane::obj, Nat> &t) {
   if (crane::holds_alternative<typename Nat::O>(n.v())) {

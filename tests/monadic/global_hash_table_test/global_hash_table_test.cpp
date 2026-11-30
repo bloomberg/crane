@@ -1,6 +1,5 @@
 #include "global_hash_table_test.h"
 
-/// Binds k to k * k for every k of ks.
 void insert_squares(t<uint64_t, uint64_t> tbl, const List<uint64_t> &ks) {
   {
     ST::template for_each_with<uint64_t, std::monostate>(
@@ -13,7 +12,6 @@ void insert_squares(t<uint64_t, uint64_t> tbl, const List<uint64_t> &ks) {
   }
 }
 
-/// growth, in C++.
 std::pair<std::pair<std::pair<uint64_t, std::optional<uint64_t>>,
                     std::optional<uint64_t>>,
           List<std::pair<uint64_t, uint64_t>>> growth(uint64_t n) {
@@ -32,7 +30,6 @@ std::pair<std::pair<std::pair<uint64_t, std::optional<uint64_t>>,
       GlobalHashTable::template to_list<uint64_t, uint64_t>(std::move(tbl)));
 }
 
-/// delete_reinsert, in C++.
 std::pair<
     std::pair<std::pair<std::pair<std::optional<uint64_t>, uint64_t>, uint64_t>,
               std::optional<uint64_t>>,
@@ -65,7 +62,6 @@ std::pair<
       std::make_pair(std::make_pair(std::make_pair(gone, s1), s2), back), s3);
 }
 
-/// Counts one more occurrence of k.
 void bump(const t<uint64_t, uint64_t> &tbl, uint64_t k) {
   GlobalHashTable::template alter<hashable_nat, uint64_t, uint64_t>(
       tbl, k, [](std::optional<uint64_t> o) -> std::optional<uint64_t> {
@@ -78,7 +74,6 @@ void bump(const t<uint64_t, uint64_t> &tbl, uint64_t k) {
       });
 }
 
-/// counts, in C++.
 std::pair<uint64_t, List<std::pair<uint64_t, uint64_t>>>
 counts(const List<uint64_t> &xs) {
   t<uint64_t, uint64_t> tbl =
@@ -96,7 +91,6 @@ counts(const List<uint64_t> &xs) {
       s, GlobalHashTable::template to_list<uint64_t, uint64_t>(std::move(tbl)));
 }
 
-/// fold_iter, in C++.
 std::pair<std::pair<uint64_t, uint64_t>, List<std::pair<uint64_t, uint64_t>>>
 fold_iter(const List<std::pair<uint64_t, uint64_t>> &kvs) {
   t<uint64_t, uint64_t> tbl =
@@ -120,7 +114,6 @@ fold_iter(const List<std::pair<uint64_t, uint64_t>> &kvs) {
       GlobalHashTable::template to_list<uint64_t, uint64_t>(std::move(copy)));
 }
 
-/// growth, in C++.
 std::pair<std::pair<std::pair<uint64_t, std::optional<uint64_t>>,
                     std::optional<uint64_t>>,
           List<std::pair<uint64_t, uint64_t>>>
@@ -128,7 +121,6 @@ GlobalHashTableTest::growth(uint64_t x0_) {
   return ::growth(x0_);
 }
 
-/// delete_reinsert, in C++.
 std::pair<
     std::pair<std::pair<std::pair<std::optional<uint64_t>, uint64_t>, uint64_t>,
               std::optional<uint64_t>>,
@@ -136,13 +128,11 @@ std::pair<
   return ::delete_reinsert();
 }
 
-/// counts, in C++.
 std::pair<uint64_t, List<std::pair<uint64_t, uint64_t>>>
 GlobalHashTableTest::counts(const List<uint64_t> &x0_) {
   return ::counts(x0_);
 }
 
-/// fold_iter, in C++.
 std::pair<std::pair<uint64_t, uint64_t>, List<std::pair<uint64_t, uint64_t>>>
 GlobalHashTableTest::fold_iter(const List<std::pair<uint64_t, uint64_t>> &x0_) {
   return ::fold_iter(x0_);

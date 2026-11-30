@@ -128,8 +128,6 @@ uint64_t MemSafetyProbe16::apply_fns(
   return _result;
 }
 
-/// TEST 2: Fold that accumulates a function by composing closures.
-/// Each step captures the tree from the current list element.
 uint64_t MemSafetyProbe16::compose_summers(
     const MemSafetyProbe16::mylist<MemSafetyProbe16::tree> &trees,
     const crane::fn<uint64_t(uint64_t)> &acc, uint64_t x0_) {
@@ -154,9 +152,6 @@ uint64_t MemSafetyProbe16::compose_summers(
   }
 }
 
-/// TEST 3: Build a list of closures where each closure captures
-/// the SAME tree at different levels.
-/// Tests whether the tree is properly cloned for each closure.
 MemSafetyProbe16::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe16::multi_capture_tree(MemSafetyProbe16::tree t, uint64_t n) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -192,8 +187,6 @@ MemSafetyProbe16::multi_capture_tree(MemSafetyProbe16::tree t, uint64_t n) {
   return std::move(*_root);
 }
 
-/// TEST 4: Return a closure from inside a NESTED match.
-/// The closure captures bindings from BOTH match levels.
 uint64_t MemSafetyProbe16::nested_match_closure(
     const MemSafetyProbe16::tree &t,
     const MemSafetyProbe16::mylist<uint64_t> &l, uint64_t n) {
@@ -213,8 +206,6 @@ uint64_t MemSafetyProbe16::nested_match_closure(
   }
 }
 
-/// TEST 7: Map + apply pattern: build closures from tree children,
-/// apply them to values from another list.
 MemSafetyProbe16::mylist<uint64_t> MemSafetyProbe16::zip_apply(
     const MemSafetyProbe16::mylist<crane::fn<uint64_t(uint64_t)>> &fns,
     const MemSafetyProbe16::mylist<uint64_t> &vals) {
@@ -271,8 +262,6 @@ MemSafetyProbe16::mylist<uint64_t> MemSafetyProbe16::zip_apply(
   return std::move(*_root);
 }
 
-/// TEST 9: CPS-style flattening where each step builds a continuation
-/// that captures tree structure.
 MemSafetyProbe16::mylist<uint64_t> MemSafetyProbe16::flatten_cps_aux(
     const MemSafetyProbe16::tree &t, const crane::fn<MemSafetyProbe16::mylist<
                                          uint64_t>(

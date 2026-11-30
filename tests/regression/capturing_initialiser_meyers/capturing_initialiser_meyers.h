@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// A value of a functor's body initialised by an expression holding a lambda
+/// that captures: a functor's value is a function-local static (a Meyers
+/// singleton), where a capture is legal, and the initialiser is invoked in
+/// place there as it is in a struct's static member, where it is not.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +19,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

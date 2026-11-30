@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Test higher-order functions
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -109,7 +111,9 @@ struct HigherOrder {
     return list_rect<T1, T2>(std::move(f), f0, l);
   }
 
-  /// map f l applies f to each element of l, producing a new list.
+  /// `map f l` applies @p f to each element of @p l, producing a new list.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename F0>
     requires std::is_invocable_r_v<T2, F0 &, const T1 &>
   static list<T2> map(F0 &&f, const list<T1> &l) {
@@ -121,8 +125,10 @@ struct HigherOrder {
     }
   }
 
-  /// foldr f z l folds l from the right using f with initial
-  /// accumulator z.
+  /// `foldr f z l` folds @p l from the right using @p f with initial
+  /// accumulator @p z.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename F0>
     requires std::is_invocable_r_v<T2, F0 &, const T1 &, T2>
   static T2 foldr(F0 &&f, T2 z, const list<T1> &l) {
@@ -134,8 +140,10 @@ struct HigherOrder {
     }
   }
 
-  /// foldl f z l folds l from the left using f with initial
-  /// accumulator z. This is tail-recursive.
+  /// `foldl f z l` folds @p l from the left using @p f with initial
+  /// accumulator @p z. This is tail-recursive.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename F0>
     requires std::is_invocable_r_v<T2, F0 &, T2 &&, const T1 &>
   static T2 foldl(F0 &&f, T2 z, const list<T1> &l) {
@@ -147,7 +155,10 @@ struct HigherOrder {
     }
   }
 
-  /// compose g f returns the composition of g after f.
+  /// `compose g f` returns the composition of @p g after @p f.
+  ///
+  /// @tparam F0 callable for parameter @p g
+  /// @tparam F1 callable for parameter @p f
   template <typename T1, typename T2, typename T3, typename F0, typename F1>
     requires std::is_invocable_r_v<T3, F0 &, T2> &&
              std::is_invocable_r_v<T2, F1 &, const T1 &>
@@ -155,7 +166,7 @@ struct HigherOrder {
     return g(f(x));
   }
 
-  /// iterate n f x applies f to x a total of n times.
+  /// `iterate n f x` applies @p f to @p x a total of @p n times.
   template <typename T1, typename F1>
   static T1 iterate(uint64_t n, F1 &&f, T1 x) {
     if (n <= 0) {
@@ -165,10 +176,12 @@ struct HigherOrder {
     return f(iterate<T1>(m, f, std::move(x)));
   }
 
-  /// adder n returns a function that adds n to its argument.
+  /// `adder n` returns a function that adds `n` to its argument.
   static uint64_t adder(uint64_t x0_, uint64_t x1_);
 
-  /// twice f returns a function that applies f two times.
+  /// `twice f` returns a function that applies @p f two times.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1> &&
              std::is_invocable_r_v<T1, F0 &, const T1 &>
@@ -176,7 +189,9 @@ struct HigherOrder {
     return f(f(x));
   }
 
-  /// pipe x f applies f to x, simulating a pipeline operator.
+  /// `pipe x f` applies @p f to @p x, simulating a pipeline operator.
+  ///
+  /// @tparam F1 callable for parameter @p f
   template <typename T1, typename T2, typename F1>
     requires std::is_invocable_r_v<T2, F1 &, const T1 &>
   static T2 pipe(const T1 &x, F1 &&f) {

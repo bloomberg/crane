@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// Crane bug: binding the fields of a record a call returns evaluated the
+/// call once per field, so a function taking its own recursive result apart
+/// into three fields made three recursive calls at every level --
+/// `FMapAVL`'s `split` among them.  `count 40` made 3^40 calls.
 
 #include <cstdint>
 #include <utility>

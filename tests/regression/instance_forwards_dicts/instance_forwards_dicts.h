@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// An instance of a singleton class whose body forwards every one of its
+/// own dictionaries to a mutual fixpoint taking the same ones: the static
+/// method must pass them all, as Vellvm's `TFunctor_exp` does with
+/// `ft_exp`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -28,12 +33,14 @@ concept TFunctor = requires {
 };
 
 struct InstanceForwardsDicts {
+  /// @tparam _tcI0 instance of class Endo
   template <typename _tcI0, typename T1>
     requires Endo<_tcI0, T1>
   static T1 endo(const T1 &x0_) {
     return _tcI0::endo(x0_);
   }
 
+  /// @tparam _tcI0 instance of class TFunctor
   template <TFunctor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template T<T3>
   tfmap(F0 &&f, typename _tcI0::template T<T2> x) {
@@ -396,6 +403,11 @@ struct InstanceForwardsDicts {
     return meta_rect<T1, T2>(std::move(f), f0, m);
   }
 
+  /// @tparam _tcI0 instance of class Endo
+  /// @tparam _tcI1 instance of class Endo
+  /// @tparam _tcI2 instance of class Endo
+  /// @tparam _tcI3 instance of class Endo
+  /// @tparam _tcI4 instance of class Endo
   template <typename _tcI0, typename _tcI1, typename _tcI2, typename _tcI3,
             typename _tcI4, typename T1, typename T2, typename F0>
     requires Endo<_tcI0, Flag> && Endo<_tcI1, Cmp> && Endo<_tcI2, Op> &&
@@ -420,6 +432,11 @@ struct InstanceForwardsDicts {
     }
   }
 
+  /// @tparam _tcI0 instance of class Endo
+  /// @tparam _tcI1 instance of class Endo
+  /// @tparam _tcI2 instance of class Endo
+  /// @tparam _tcI3 instance of class Endo
+  /// @tparam _tcI4 instance of class Endo
   template <typename _tcI0, typename _tcI1, typename _tcI2, typename _tcI3,
             typename _tcI4, typename T1, typename T2, typename F0>
     requires Endo<_tcI0, Flag> && Endo<_tcI1, Cmp> && Endo<_tcI2, Op> &&

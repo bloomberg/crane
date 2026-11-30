@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -143,8 +145,8 @@ public:
 /// testing of Crane: generated program, shrunk by ephyra and delta-reduced
 /// (unrelated-looking declarations kept are needed for the trigger).
 ///
-/// g4 returns Z -> list pt through a non-tail local fixpoint whose step folds
-/// over the recursive result: CRANE_CHECK_IR=1 reports "resume plan: the
+/// `g4` returns `Z -> list pt` through a non-tail local fixpoint whose step
+/// folds over the recursive result: CRANE_CHECK_IR=1 reports "resume plan: the
 /// recursion plan and the finished body disagree on whether a statement resumes
 /// after a recursive call".
 struct NontailFoldResumePlan {

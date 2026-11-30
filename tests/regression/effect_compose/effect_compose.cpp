@@ -1,6 +1,5 @@
 #include "effect_compose.h"
 
-/// Spawn a future that doubles a number, retrieve the result.
 uint64_t EffectCompose::par_double(uint64_t n) {
   crane::fn<uint64_t(uint64_t)> double0 = [](uint64_t x) { return x + x; };
   std::shared_future<uint64_t> t =
@@ -8,7 +7,6 @@ uint64_t EffectCompose::par_double(uint64_t n) {
   return t.get();
 }
 
-/// Use parE to compute two values in parallel and add them.
 uint64_t EffectCompose::par_add(uint64_t a, uint64_t b) {
   crane::fn<uint64_t(uint64_t)> double0 = [](uint64_t x) { return x + x; };
   std::shared_future<uint64_t> t1 =
@@ -20,7 +18,6 @@ uint64_t EffectCompose::par_add(uint64_t a, uint64_t b) {
   return r1 + r2;
 }
 
-/// Parallel computation with IO: compute then print.
 uint64_t EffectCompose::par_compute_and_greet(uint64_t n) {
   crane::fn<uint64_t(uint64_t)> succ = [](uint64_t x) { return x + 1; };
   std::cout << std::string("computing...") << '\n';

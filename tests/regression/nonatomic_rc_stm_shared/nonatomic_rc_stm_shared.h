@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// `Set Crane NonAtomicRc` is a promise that the program's values are used
+/// from one thread at a time.  A unit using <tt>Monads\.STM</tt> breaks it even
+/// though it starts no thread itself: transactional memory exists to be
+/// shared by the threads its caller starts.  The driver pushes onto one
+/// TVar-held list from several `std::thread`s, so every `read_tvar` copies a
+/// count another thread is updating -- with a non-atomic count, cells are
+/// freed while still reachable.
+///
+/// Crane withholds the request from such a unit (it keeps
+/// `std::shared_ptr` and warns `crane-non-atomic-rc-concurrent`), and the
+/// header checks `crane::rc_is_atomic` after its includes.
 
 #include "crane_fn.h"
 #include "shared_block.h"

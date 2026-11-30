@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -106,15 +107,15 @@ struct CpsClosureChain {
   /// CPS-style tree traversal that builds a deep chain of continuations.
   ///
   /// BUG HYPOTHESIS: Each recursive call creates a closure that captures
-  /// n (from the pattern match on the current node) and k (the
+  /// `n` (from the pattern match on the current node) and @p k (the
   /// continuation from the caller). The chain of closures forms a
   /// linked-list-like structure on the heap via std::function copies.
   /// When the chain is finally invoked, each closure needs its captured
-  /// n to still be valid.
+  /// `n` to still be valid.
   ///
   /// Unlike the fixpoint-escape tests in wip/, these are SIMPLE lambdas
-  /// (not local fixpoints), so they should use = capture. The question
-  /// is whether the = capture correctly copies all pattern variables,
+  /// (not local fixpoints), so they should use `=` capture. The question
+  /// is whether the `=` capture correctly copies all pattern variables,
   /// especially when the pattern match is on a shared_ptr type and the
   /// structured bindings are references.
   static uint64_t tree_sum_cps(const tree &t,

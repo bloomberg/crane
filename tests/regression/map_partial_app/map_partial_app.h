@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -233,12 +235,12 @@ struct MapPartialApp {
   /// Expected:
   /// t = Node Leaf 10 Leaf (sum = 10)
   /// f = wrap t
-  /// map (fun v => tree_sum (f v)) 1; 2; 3
-  /// = tree_sum(Node(t,1,Leaf)); tree_sum(Node(t,2,Leaf));
-  /// tree_sum(Node(t,3,Leaf))
-  /// = 10+1; 10+2; 10+3
-  /// = 11; 12; 13
-  /// sum_list 11; 12; 13 = 36
+  /// map (fun v =\> tree_sum (f v)) `1; 2; 3`
+  /// = `tree_sum(Node(t,1,Leaf)); tree_sum(Node(t,2,Leaf));
+  /// tree_sum(Node(t,3,Leaf))`
+  /// = `10+1; 10+2; 10+3`
+  /// = `11; 12; 13`
+  /// sum_list `11; 12; 13` = 36
   static inline const uint64_t map_partial_bug = []() {
     return []() {
       tree t = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());

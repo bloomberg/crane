@@ -1,4 +1,40 @@
 #pragma once
+/// @file
+/// Crane bug: a coinductive record parameterised by a type family
+/// (`E : Type -> Type`) is emitted with no template parameters at all.
+///
+/// This is the shape of the ITree library's own `itree`:
+/// `CoInductive itree (E : Type -> Type) (R : Type) := go { _observe : itreeF E
+/// R (itree E R) }`.
+/// Vellvm is now extracted with vanilla Crane (no <tt>Monads\.ITree*</tt>
+/// mapping), so
+/// the ITree library is extracted from source, and every ITree program hits
+/// this first. Even a one-definition <tt>ITree\.iter</tt> countdown over
+/// `void1`
+/// fails to compile.
+///
+/// Observed (`tree` below):
+/// struct tree {
+/// struct go { std::shared_ptr\<treeF\<T1, std::any, tree\>\> observe; };
+/// ...
+/// template \<typename T1, typename T2\> treeF\<T1, T2, tree\> observe() const
+/// - `struct tree` has no `template <template <typename> class E, typename R>`,
+/// so `T1` is unbound inside it;
+/// - diagnostics:
+/// error: use of undeclared identifier 'T1'
+/// error: indirection requires pointer operand ('int' invalid)
+/// error: template argument for template template parameter must be a
+/// class template or type alias template
+///
+/// Control, not in this file: the same test with `E : Type` instead of
+/// `E : Type -> Type` (and `VisF (e : E) (k : nat -> T)`) extracts to
+/// `template <typename E, typename R> struct tree` and compiles and runs.
+/// So the parameters are dropped only when one of them is higher-kinded.
+///
+/// Reduced from Vellvm, src/crane/Extract.v with Mapping.Std only; the
+/// first ITree use in the artifact is <tt>ITree\.iter</tt> via
+/// <tt>Semantics/Run\.v</tt>
+/// `run`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +49,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

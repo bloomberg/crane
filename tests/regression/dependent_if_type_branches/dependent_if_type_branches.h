@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -7,8 +8,8 @@
 #include <cstdint>
 #include <functional>
 
-/// A definition whose return type is a dependent if computing nat in one
-/// branch and nat -> nat in the other erases to std::any: the returned
+/// A definition whose return type is a dependent `if` computing `nat` in one
+/// branch and `nat -> nat` in the other erases to `std::any`: the returned
 /// closure is stored through the canonical adapter and the application site
 /// casts it back.
 struct DependentIfTypeBranches {

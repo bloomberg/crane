@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -19,6 +20,10 @@ template <typename t> struct Exp;
 struct TFunctor_exp;
 struct TFunctor_boxedlist;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -75,6 +80,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -193,19 +199,19 @@ public:
 /// {e alias template}, and C++ has no syntax for forward-declaring one, so
 /// there was nothing the prologue could have declared:
 ///
-/// template <typename _CraneTcArg>
-/// using _crane_carrier_tc_... = List<boxed<_CraneTcArg>>;   // early
+/// template \<typename _CraneTcArg\>
+/// using *crane_carrier_tc*... = List\<boxed\<_CraneTcArg\>\>;   // early
 /// ...
-/// template <typename t> using boxed = std::pair<Nat, Exp<t>>;
+/// template \<typename t\> using boxed = std::pair\<Nat, Exp\<t\>\>;
 ///
-/// boxed is deliberately not higher-kinded. A Set -> Set parameter is
-/// emitted as a plain typename against a use that wants
-/// template <typename> class, which is a separate live defect; a test that
+/// boxed is deliberately not higher-kinded. A `Set -> Set` parameter is
+/// emitted as a plain `typename` against a use that wants
+/// `template <typename> class`, which is a separate live defect; a test that
 /// fails for two unrelated reasons cannot say which one a change broke.
 ///
 /// Reduced by the Vellvm session from that development's four errors of this
 /// shape. The obstruction there is a {e nested member template} rather than an
-/// alias template -- List::list, a member of the struct a module became --
+/// alias template -- `List::list`, a member of the struct a module became --
 /// which cannot be forward-declared for a different reason. So this test
 /// exercises the argument the fix rests on, that an alias placed in front of
 /// the element that minted it is after everything that element names, and not
@@ -377,6 +383,7 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
+/// @tparam _tcI0 instance of class TFunctor
 template <TFunctor _tcI0, typename T2, typename T3, typename F0>
 typename _tcI0::template T<T3> tfmap(F0 &&x,
                                      typename _tcI0::template T<T2> x0) {

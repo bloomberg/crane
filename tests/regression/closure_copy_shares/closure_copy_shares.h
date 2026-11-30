@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -103,6 +105,9 @@ struct ClosureCopyShares {
   static uint64_t adder(const List<uint64_t> &l, uint64_t x);
 
   /// Captures two closures.
+  ///
+  /// @tparam F0 callable for parameter @p f
+  /// @tparam F1 callable for parameter @p g
   template <typename F0, typename F1>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t> &&
              std::is_invocable_r_v<uint64_t, F1 &, uint64_t &>

@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// `Set Crane SharedVariant`: a global is a constant, built once before
+/// `main`, and every block it holds is immortal -- reached through a pair,
+/// a record or a list as well -- so copying or dropping any part of it
+/// leaves its counts alone.  A value built at run time is counted as
+/// before.  `long_table` is longer than the walk that marks a constant
+/// recurses: past a bounded depth the rest is queued, so marking it takes
+/// no more stack than a short one.
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -14,6 +22,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

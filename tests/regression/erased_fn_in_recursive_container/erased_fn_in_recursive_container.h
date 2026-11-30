@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -115,11 +117,11 @@ public:
   }
 };
 
-/// The payload of a recursive polymorphic container is erased to std::any on
-/// the way in, but the read back at option (nat -> nat) is spelled as a
+/// The payload of a recursive polymorphic container is erased to `std::any` on
+/// the way in, but the read back at `option (nat -> nat)` is spelled as a
 /// plain functional cast rather than an unerasing one: "no matching conversion
-/// for functional-style cast from 'const std::function<std::any (std::any)>'
-/// to 'std::function<Nat (Nat)>'".  The same payload in a non-recursive
+/// for functional-style cast from 'const std::function\<std::any (std::any)\>'
+/// to 'std::function\<Nat (Nat)\>'".  The same payload in a non-recursive
 /// container round-trips correctly.
 struct ErasedFnInRecursiveContainer {
   template <typename A> struct rose {

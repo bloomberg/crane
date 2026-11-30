@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -99,12 +101,12 @@ public:
 /// A local fixpoint returning a function, called with literal arguments so
 /// the call is inlined (the beta-redex form in local_fix_returns_function is
 /// fixed).
-/// - t: under an applied observer, "no matching function for call to object
+/// - `t`: under an applied observer, "no matching function for call to object
 /// of type 'const (lambda ...)'": the closure for the partial application
-/// passed go's written arguments last first.
-/// - u: a branch returning a lambda next to one returning the accumulator:
+/// passed `go`'s written arguments last first.
+/// - `u`: a branch returning a lambda next to one returning the accumulator:
 /// "return type '(lambda ...)' must match previous return type
-/// 'crane::fn<bool (uint64_t)>'": the let the inlined body became, in
+/// 'crane::fn\<bool (uint64_t)\>'": the let the inlined body became, in
 /// expression position, was an IIFE with no declared return type.
 struct LocalFixFunctionResultInlined {
   static inline const uint64_t t = []() {

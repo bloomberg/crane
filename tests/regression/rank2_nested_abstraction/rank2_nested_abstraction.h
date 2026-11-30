@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// A type abstraction inside a type abstraction: the inner one reads a
+/// term variable the outer one bound, whose type is the outer
+/// abstraction's variable, not the inner one's.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,8 +15,13 @@
 enum class Bool0;
 struct Nat;
 template <typename A, typename B> struct Prod;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -69,6 +78,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `prod A B`, written `A * B`, is the product of `A` and `B`;
+/// the pair `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;

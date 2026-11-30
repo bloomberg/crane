@@ -1,8 +1,5 @@
 #include "loopify_itree_reified.h"
 
-/// Consumer fixpoint: traverses an ITree with fuel. This is a regular
-/// fixpoint with recursion on fuel that processes reified ITrees. Should
-/// be loopified normally (nontail with _Enter/_Call frames).
 uint64_t
 LoopifyItreeReified::count_taus(uint64_t fuel,
                                 const std::shared_ptr<ITree<uint64_t>> &t) {

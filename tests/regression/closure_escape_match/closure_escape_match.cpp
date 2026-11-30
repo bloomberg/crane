@@ -1,8 +1,5 @@
 #include "closure_escape_match.h"
 
-/// Return a closure wrapped in option — prevents uncurrying.
-/// The closure captures a pattern variable hd (a shared_ptr),
-/// which is an inlined _args.d_a0 inside the std::visit callback.
 std::optional<crane::fn<
     ClosureEscapeMatch::mylist<uint64_t>(ClosureEscapeMatch::mylist<uint64_t>)>>
 ClosureEscapeMatch::make_prepender_opt(
@@ -24,8 +21,6 @@ ClosureEscapeMatch::make_prepender_opt(
   }
 }
 
-/// Return a closure in a pair — prevents uncurrying.
-/// Captures pattern variables x and xs.
 std::optional<crane::fn<std::pair<uint64_t, uint64_t>(std::monostate)>>
 ClosureEscapeMatch::make_pair_fn_opt(
     const ClosureEscapeMatch::mylist<uint64_t> &l) {
@@ -46,7 +41,6 @@ ClosureEscapeMatch::make_pair_fn_opt(
   }
 }
 
-/// Nested matches with closures returned in option.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 ClosureEscapeMatch::nested_closure_opt(
     const ClosureEscapeMatch::mylist<uint64_t> &a,
@@ -79,7 +73,6 @@ ClosureEscapeMatch::nested_closure_opt(
   }
 }
 
-/// Closure stored in a product, capturing shared_ptr pattern variable.
 std::pair<uint64_t, crane::fn<ClosureEscapeMatch::mylist<uint64_t>(
                         ClosureEscapeMatch::mylist<uint64_t>)>>
 ClosureEscapeMatch::closure_in_pair(

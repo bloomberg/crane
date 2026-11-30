@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -20,8 +21,11 @@ template <typename A> struct List;
 struct Ascii;
 struct String;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `N` for qualification purpose.
 struct N {};
 
 struct Ascii0 {
@@ -30,6 +34,7 @@ struct Ascii0 {
   static uint64_t nat_of_ascii(const Ascii &a);
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -94,6 +99,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -175,6 +181,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   bool a0;
@@ -196,6 +203,7 @@ struct Ascii {
   }
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};
@@ -254,6 +262,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Length
   uint64_t length() const {
     const String *_self = this;
 
@@ -292,7 +301,11 @@ public:
     return _result;
   }
 
+  /// Nth character of a string
   std::optional<Ascii> get(uint64_t n) const;
+  /// `substring n m s` returns the substring of `s` that starts
+  /// at position @p n and of length @p m;
+  /// if this does not make sense it returns `""`
   String substring(uint64_t n, uint64_t m) const;
 };
 
@@ -301,16 +314,17 @@ public:
 /// delta-reduced (unrelated-looking declarations kept are needed for the
 /// trigger).
 ///
-/// Fixed: in a constrained polymorphic definition, pmap over a
-/// ptree (sum tree A) literal holding inr a20 built
-/// Sum<crane::obj, ...> where a uint64_t was expected ("no viable
-/// conversion from 'Sum<crane::obj, unsigned long long>'"). The lambda
-/// fun y31 : sum tree A => 0 does not use its binder, and extraction gave
+/// Fixed: in a constrained polymorphic definition, `pmap` over a
+/// `ptree (sum tree A)` literal holding `inr a20` built
+/// <tt>Sum\<crane::obj, \.\.\.\></tt> where a `uint64_t` was expected ("no
+/// viable
+/// conversion from 'Sum\<crane::obj, unsigned long long\>'"). The lambda
+/// `fun y31 : sum tree A => 0` does not use its binder, and extraction gave
 /// a lambda binder a fresh type, ignoring its annotation, so nothing said
-/// tree and the literal's annotation was left open. Once a lambda's body
+/// `tree` and the literal's annotation was left open. Once a lambda's body
 /// is extracted, what inference left open in its binder type is now filled
 /// from the Rocq annotation, as a let's is (the same cause as
-/// snd_pair_poly_sum_scrutinee, round 23).
+/// `snd_pair_poly_sum_scrutinee`, round 23).
 
 template <typename I, typename A>
 concept Sz = requires {
@@ -799,6 +813,7 @@ struct PolySumPayloadObj {
     return [=, a = std::move(a)](uint64_t s) { return std::make_pair(a, s); };
   }
 
+  /// @tparam _tcI0 instance of class Sz
   template <typename _tcI0, typename T1, typename F1>
     requires Sz<_tcI0, T1>
   static String f2(const T1 &a20, F1 &&, const ptree<bool> &) {

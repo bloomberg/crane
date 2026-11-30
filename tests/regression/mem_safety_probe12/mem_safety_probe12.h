@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -8,7 +9,7 @@
 #include <variant>
 
 struct MemSafetyProbe12 {
-  /// wrap : Set -> Type is a type-indexed inductive.
+  /// wrap : Set -\> Type is a type-indexed inductive.
   /// ind_nparams = 0, so all field types become std::any.
   struct wrap {
     // DATA
@@ -48,8 +49,8 @@ struct MemSafetyProbe12 {
   static inline const wrap pack_bool = wrap::wrap0(true);
   static inline const bool test_pack_bool = unwrap<bool>(pack_bool);
   /// TEST 3: Pack a LET-BOUND closure.
-  /// let f := fun x => x + base in Wrap (nat -> nat) f
-  /// This should work because f has type std::function<...>
+  /// let f := fun x =\> x + base in Wrap (nat -\> nat) f
+  /// This should work because f has type std::function\<...\>
   /// by the time it's passed to Wrap.
   static wrap pack_fn_let(uint64_t base);
   static inline const uint64_t test_pack_fn_let = []() {
@@ -57,9 +58,9 @@ struct MemSafetyProbe12 {
     return unwrap<crane::fn<uint64_t(uint64_t)>>(std::move(w))(UINT64_C(5));
   }();
   /// TEST 4: Pack a DIRECT lambda (no let-binding).
-  /// Wrap (nat -> nat) (fun x => x + base)
+  /// Wrap (nat -\> nat) (fun x =\> x + base)
   /// BUG: The raw lambda type is stored in std::any,
-  /// but unwrap tries any_cast<std::function<...>>.
+  /// but unwrap tries any_cast\<std::function\<...\>\>.
   static wrap pack_fn_direct(uint64_t base);
   static inline const uint64_t test_pack_fn_direct = []() {
     wrap w = pack_fn_direct(UINT64_C(10));

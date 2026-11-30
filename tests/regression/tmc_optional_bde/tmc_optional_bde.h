@@ -1,4 +1,19 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 21, BDE flavour). <tt>List\.app</tt> (`++`) under
+/// <tt>Mapping\.BDE</tt>, built as BDE tests are
+/// (<tt>scripts/compile-bde\.sh</tt>).
+///
+/// Expected: compiles; `total = 6`.
+///
+/// Fixed: `app` is lowered modulo cons (TMC) and builds the result front to
+/// back from a `bsl::optional<List<A>> _root`; the demand for `optional`
+/// was raised, but a BDE header included only a fixed list of standard
+/// headers, so <tt>\<bsl_optional\.h\></tt> was never included ("no template
+/// named
+/// 'optional' in namespace 'bsl'").  A BDE header now includes every
+/// standard header demanded, as <tt>bsl_\<h\>\.h</tt> for what Crane writes in
+/// `bsl::`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -24,6 +39,7 @@ concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 
 template <typename t_A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename t_A> struct List {
   // TYPES
   struct Nil {};
@@ -125,6 +141,7 @@ public:
     }
   }
 
+  /// Concatenation of two lists
   List<t_A> app(List<t_A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

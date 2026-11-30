@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// A parameter a loopified function passes unchanged to its recursive call
+/// is a loop invariant of the frame machine.  Its moves are dropped where
+/// the machine may read it again, and kept on the final path, the one
+/// branch that recurses no further, when nothing reads it after that:
+///
+/// - `thread_end`: one non-tail call per path; the buffer is consumed only
+/// at the end of the input, so it is moved there, and copied nowhere.
+/// - `thread_both`: the same, but the result also reads the buffer after
+/// the recursive call returns, so the final path must copy.
+/// - `thread_tree`: two recursive calls, so the final path runs once per
+/// leaf and must copy each time.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +27,7 @@
 template <typename A> struct List;
 struct Tree;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,6 +108,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

@@ -1,10 +1,5 @@
 #include "loopify_partner_tail_and_invoked.h"
 
-/// walk calls its partner step both as a tail call and as the operand
-/// of an addition, and step calls walk back where its body runs.  Its
-/// machine continues in step's body at the tail call and enters a copy of
-/// step at the other, whose calls of walk are turns of the one machine:
-/// no call between the two runs on the C++ stack, however deep.
 uint64_t LoopifyPartnerTailAndInvoked::walk(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of walk: _call frames are
   // pending calls, _after frames resume a caller.

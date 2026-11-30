@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -11,6 +12,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -67,10 +72,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The same higher-kinded signature as a Record rather than a Class.  The
-/// record's parameter is emitted as a plain typename F but its field type is
-/// spelled F<std::any>, and the accessor treats the dictionary *value* as a
-/// scope (f::template fmd<...>).
+/// The same higher-kinded signature as a `Record` rather than a `Class`.  The
+/// record's parameter is emitted as a plain `typename F` but its field type is
+/// spelled `F<std::any>`, and the accessor treats the dictionary *value* as a
+/// scope (<tt>f::template fmd\<\.\.\.\></tt>).
 struct HktRecordDict {
   template <typename F> struct FnD {
     crane::fn<F(crane::fn<crane::obj(crane::obj)>, F)> fmd;

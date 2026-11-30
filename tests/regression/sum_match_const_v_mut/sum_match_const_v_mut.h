@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -11,8 +12,10 @@
 
 template <typename A, typename B> struct Sum;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -81,10 +84,11 @@ public:
 /// testing of Crane: generated program, shrunk by ephyra and delta-reduced
 /// (unrelated-looking declarations kept are needed for the trigger).
 ///
-/// Matching a sum value taken out of a pair literal (match fst (inl true, 0)
-/// with inl u => .. | inr v => .. end, inside an applied observer) calls
-/// v_mut() on a const Sum<bool, bool>: "function is not marked const". t_2 and
-/// t_3 are the same shape at Sum<bool, uint64_t> and Sum<uint64_t, uint64_t>.
+/// Matching a sum value taken out of a pair literal (<tt>match fst (inl true,
+/// 0) with inl u =\> \.\. | inr v =\> \.\. end</tt>, inside an applied
+/// observer) calls `v_mut()` on a `const Sum<bool, bool>`: "function is not
+/// marked const". `t_2` and `t_3` are the same shape at `Sum<bool, uint64_t>`
+/// and `Sum<uint64_t, uint64_t>`.
 struct SumMatchConstVMut {
   struct stream {
     // TYPES

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -132,8 +134,8 @@ public:
   }
 };
 
-/// A let-bound function that takes a type argument becomes one monomorphic
-/// C++ lambda, _anon_f, whose parameter types are fixed by whichever use
+/// A `let`-bound function that takes a type argument becomes one monomorphic
+/// C++ lambda, `_anon_f`, whose parameter types are fixed by whichever use
 /// site was translated first.  The other two uses then have no matching
 /// overload.
 struct LetPolymorphicFun {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -97,6 +102,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -198,16 +204,17 @@ public:
 };
 
 struct TmcNestedCtorWrap {
-  /// spine is tail-modulo-cons, but the constructor that wraps the recursive
-  /// call is nested: rnode takes a list rose, so the recursive result sits
-  /// under a cons of a *different* inductive.  Loopification builds the cell
+  /// TmcNestedCtorWrap::spine is tail-modulo-cons, but the constructor that
+  /// wraps the recursive
+  /// call is nested: `rnode` takes a `list rose`, so the recursive result sits
+  /// under a `cons` of a *different* inductive.  Loopification builds the cell
   /// for the wrong type:
   ///
-  /// auto _cell = std::make_shared<rose>(typename rose::Rnode(nullptr));
-  /// auto _cell1 = std::make_shared<rose>(typename List<rose>::Cons(...));
+  /// auto _cell = std::make_shared\<rose\>(typename rose::Rnode(nullptr));
+  /// auto _cell1 = std::make_shared\<rose\>(typename List\<rose\>::Cons(...));
   ///
   /// error: no viable conversion from 'std::nullptr_t' to 'rose'
-  /// error: incompatible pointer types assigning to 'std::shared_ptr<rose> *'
+  /// error: incompatible pointer types assigning to 'std::shared_ptr\<rose\> *'
   /// from 'rose *'
   struct rose {
     // TYPES

@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// Tests effect operations that return option types, combined with
+/// pattern matching on the result.  Targets the interaction between
+/// bind desugaring, match codegen, and option type handling.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +19,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

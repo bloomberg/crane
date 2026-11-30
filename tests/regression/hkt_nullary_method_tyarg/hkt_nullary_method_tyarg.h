@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -68,6 +73,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -149,13 +155,15 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// emptyc takes no value argument, so its element type is not deducible and
+/// HktNullaryMethodTyarg::emptyc takes no value argument, so its element type
+/// is not deducible and
 /// must be passed explicitly.  The generic body omits it:
 ///
-/// return sizec<_tcI0>(addc<_tcI0>(x, addc<_tcI0>(y, emptyc<_tcI0>())));
+/// return sizec\<_tcI0\>(addc\<_tcI0\>(x, addc\<_tcI0\>(y,
+/// emptyc\<_tcI0\>())));
 ///
 /// error: no matching function for call to 'emptyc'
-/// (the wrapper is declared template <Coll _tcI0, typename T2>)
+/// (the wrapper is declared template \<Coll _tcI0, typename T2\>)
 template <typename I>
 concept Coll = requires {
   typename I::template C<crane::obj>;
@@ -174,17 +182,20 @@ concept Coll = requires {
 };
 
 struct HktNullaryMethodTyarg {
+  /// @tparam _tcI0 instance of class Coll
   template <Coll _tcI0, typename T2>
   static typename _tcI0::template C<T2> emptyc() {
     return _tcI0::template emptyc<T2>();
   }
 
+  /// @tparam _tcI0 instance of class Coll
   template <Coll _tcI0, typename T2>
   static typename _tcI0::template C<T2>
   addc(const T2 &x, typename _tcI0::template C<T2> x0) {
     return _tcI0::template addc<T2>(x, std::move(x0));
   }
 
+  /// @tparam _tcI0 instance of class Coll
   template <Coll _tcI0, typename T2>
   static Nat sizec(typename _tcI0::template C<T2> x) {
     return _tcI0::template sizec<T2>(std::move(x));
@@ -218,6 +229,7 @@ struct HktNullaryMethodTyarg {
 
   static_assert(Coll<LC>);
 
+  /// @tparam _tcI0 instance of class Coll
   template <Coll _tcI0, typename T2> static Nat two(const T2 &x, const T2 &y) {
     return _tcI0::template sizec<T2>(_tcI0::template addc<T2>(
         x, _tcI0::template addc<T2>(y, _tcI0::template emptyc<T2>())));

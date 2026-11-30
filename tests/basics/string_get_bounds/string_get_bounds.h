@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// Boundary regression for checked string / string-view indexing.
+///
+/// Rocq's <tt>PrimString\.get</tt> is total: `get_spec` gives
+/// `get s i = nth (to_nat i) s 0`, so an out-of-range index yields the null
+/// char rather than undefined behavior. The extraction must reproduce that
+/// (a bounds check), never an unchecked `operator[]`. Covers security-scan
+/// findings 21 (PrimString.get) and 23 (StringView.sv_get) for the std flavor.
 
 #include <cstddef>
 #include <cstdint>

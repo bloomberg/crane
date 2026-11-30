@@ -1,6 +1,5 @@
 #include "phantom_filler_not_written.h"
 
-/// Counts n down in E', passing the cell along.
 uint64_t PhantomFillerNotWritten::count_down(const std::shared_ptr<uint64_t> &c,
                                              uint64_t n) {
   if (n <= 0) {

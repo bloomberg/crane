@@ -1,4 +1,27 @@
 #pragma once
+/// @file
+/// Crane bug: a constructor whose lowercased name is a C library macro is
+/// emitted unguarded, so the preprocessor eats the declaration.
+///
+/// `Alloca` becomes the smart constructor
+///
+/// static Request alloca(Nat size, Nat align, bool zeroed) { ... }
+///
+/// and \<alloca.h\> -- which Crane's own prelude pulls in transitively --
+/// defines `alloca` as a one-argument function-like macro.
+///
+/// Expected: the name is mangled, or `alloca` is \#undef'd in the prologue.
+/// Actual: error: too many arguments provided to function-like macro invocation
+/// note: macro 'alloca' defined here (alloca.h:42)
+/// error: expected expression
+/// error: expected ';' at end of declaration list
+///
+/// Three arguments are needed to get the "too many arguments" diagnostic; at
+/// one argument the call expands silently into `__alloca`.
+///
+/// Seen in Vellvm on `MemoryE`'s `Alloca` event: 3 macro errors plus, further
+/// down, "too few template arguments for variable template 'alloca'" at every
+/// call site, because the declaration never survived.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -9,6 +32,10 @@
 struct Nat;
 struct Request;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

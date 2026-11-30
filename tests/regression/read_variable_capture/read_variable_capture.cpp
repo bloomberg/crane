@@ -1,6 +1,5 @@
 #include "read_variable_capture.h"
 
-/// Works: literal argument — no capture needed
 std::string ReadVariableCapture::read_literal() {
   return [&]() -> std::string {
     std::ifstream file(std::string("file.txt"));
@@ -13,7 +12,6 @@ std::string ReadVariableCapture::read_literal() {
   }();
 }
 
-/// Bug: variable argument — path not captured by []() { ... path ... }()
 std::string ReadVariableCapture::read_variable(const std::string &path) {
   return [&]() -> std::string {
     std::ifstream file(path);
@@ -26,9 +24,6 @@ std::string ReadVariableCapture::read_variable(const std::string &path) {
   }();
 }
 
-/// Bug: same issue with file_exists which is std::filesystem::exists(...),
-/// but that's a plain expression, not a lambda, so it works.
-/// This test is for read specifically.
 std::string ReadVariableCapture::read_and_check(const std::string &path) {
   bool ok = [&]() -> bool {
     std::error_code _ec;

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,21 +12,22 @@
 #include <utility>
 #include <variant>
 
-template <typename A>
-struct List; /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
+template <typename A> struct List;
 
+/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// Under Loopify, g r (g r a) in two places of the same branch (one under a
-/// pair match, one inside a filter predicate): the second continuation frame
-/// is built as _after_g_in_pair_2{a, a1} with the const List & where its
-/// field is a std::shared_ptr: "no viable conversion from 'const List<...>'
-/// to 'std::shared_ptr<List<...>>'".
+/// Under Loopify, `g r (g r a)` in two places of the same branch (one under a
+/// pair match, one inside a `filter` predicate): the second continuation frame
+/// is built as `_after_g_in_pair_2{a, a1}` with the `const List &` where its
+/// field is a `std::shared_ptr`: "no viable conversion from 'const List\<...\>'
+/// to 'std::shared_ptr\<List\<...\>\>'".
 struct LoopifyNestedCallFrameField {
   static List<uint64_t> g(const List<std::pair<uint64_t, bool>> &l,
                           const List<uint64_t> &a);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -106,6 +108,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// filter
   template <typename F0> List<A> filter(F0 &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

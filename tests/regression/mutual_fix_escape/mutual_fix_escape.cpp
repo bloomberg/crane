@@ -1,7 +1,5 @@
 #include "mutual_fix_escape.h"
 
-/// Mutual fixpoint using fix...with...for syntax, then return
-/// both functions through a pair.
 std::pair<crane::fn<bool(uint64_t)>, crane::fn<bool(uint64_t)>>
 MutualFixEscape::make_even_odd(uint64_t) {
   auto even_impl = [](auto &_self_even, auto &_self_odd, uint64_t n) -> bool {
@@ -52,7 +50,6 @@ MutualFixEscape::make_even_odd(uint64_t) {
   return std::make_pair(std::move(even), std::move(odd0));
 }
 
-/// A mutual fixpoint that captures a parameter base.
 std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>>
 MutualFixEscape::make_count_pair(uint64_t base) {
   auto count_even_impl = [=](auto &_self_count_even, auto &_self_count_odd,

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -116,13 +118,13 @@ public:
 
 /// A machine adopting a local fixpoint that calls back into its function,
 /// the function's result written through a type abbreviation -- the shape
-/// of FMapList.map2 and combine.
+/// of <tt>FMapList\.map2</tt> and `combine`.
 ///
-/// The function returns t C; extraction gives the fixpoint the unfolded
-/// list (nat * C), and the C++ spells the two t<T3> and
-/// List<std::pair<uint64_t, T3>>.  The frame transform once told
+/// The function returns `t C`; extraction gives the fixpoint the unfolded
+/// `list (nat * C)`, and the C++ spells the two `t<T3>` and
+/// `List<std::pair<uint64_t, T3>>`.  The frame transform once told
 /// them apart by that spelling, dropped the adoption the plan had made,
-/// and left map2 the recursion it is.
+/// and left `map2` the recursion it is.
 struct LoopifyAdoptedFixAliasResult {
   template <typename a> using t = List<std::pair<uint64_t, a>>;
 
@@ -353,7 +355,7 @@ struct LoopifyAdoptedFixAliasResult {
   static std::optional<uint64_t> add_opt(std::optional<uint64_t> a,
                                          std::optional<uint64_t> b);
   static uint64_t sum(const List<std::pair<uint64_t, uint64_t>> &m);
-  /// The keys i * step, ..., (i + n - 1) * step, each bound to its
+  /// The keys `i * step`, ..., `(i + n - 1) * step`, each bound to its
   /// multiple.
   static t<uint64_t> keys(uint64_t n, uint64_t i, uint64_t step);
   static t<uint64_t> merged(uint64_t n);

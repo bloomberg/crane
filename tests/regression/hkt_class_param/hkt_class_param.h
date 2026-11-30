@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -176,10 +178,10 @@ public:
   }
 };
 
-/// A type class parameterised over a type {i constructor} (C : Type -> Type).
-/// Crane emits the instance's methods against the shared List type but
-/// erases the element type, producing List<std::any> parameters where
-/// List<Nat> is required, which corrupts the mapped List type itself.
+/// A type class parameterised over a type {i constructor} (`C : Type -> Type`).
+/// Crane emits the instance's methods against the shared `List` type but
+/// erases the element type, producing `List<std::any>` parameters where
+/// `List<Nat>` is required, which corrupts the mapped `List` type itself.
 template <typename I>
 concept Container = requires {
   typename I::template C<crane::obj>;
@@ -198,17 +200,20 @@ concept Container = requires {
 };
 
 struct HktClassParam {
+  /// @tparam _tcI0 instance of class Container
   template <Container _tcI0, typename T2>
   static typename _tcI0::template C<T2> empty() {
     return _tcI0::template empty<T2>();
   }
 
+  /// @tparam _tcI0 instance of class Container
   template <Container _tcI0, typename T2>
   static typename _tcI0::template C<T2>
   insert(const T2 &x, typename _tcI0::template C<T2> x0) {
     return _tcI0::template insert<T2>(x, std::move(x0));
   }
 
+  /// @tparam _tcI0 instance of class Container
   template <Container _tcI0, typename T2>
   static List<T2> toList(typename _tcI0::template C<T2> x) {
     return _tcI0::template toList<T2>(std::move(x));
@@ -233,6 +238,7 @@ struct HktClassParam {
 
   static_assert(Container<ListContainer>);
 
+  /// @tparam _tcI0 instance of class Container
   template <Container _tcI0>
   static typename _tcI0::template C<uint64_t> build(const List<uint64_t> &l) {
     return l.template fold_right<typename _tcI0::template C<uint64_t>>(

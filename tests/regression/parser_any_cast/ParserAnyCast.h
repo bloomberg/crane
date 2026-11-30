@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// WIP test: bad_any_cast in parser semantic actions.
+/// Reproduces the crash in parse-a-lot where Crane-generated code uses
+/// any_cast on type-erased semantic values built from dependent pairs.
+///
+/// The pattern: a type family `sem_ty : tag -> Type` is erased to std::any.
+/// Grammar entries use `sigT` to pair productions with semantic actions whose
+/// types depend on the production. Crane wraps these in std::any but the
+/// cast targets don't match at runtime.
 
 #include "obj.h"
 #include <cstdint>
@@ -14,10 +23,13 @@
 
 namespace ParserAnyCast {
 struct ParserAnyCast {
+  /// A tag type with different semantic types per variant
   enum class Tag { A, B };
   using sem_ty = crane::obj;
+  /// A grammar entry: dependent pair of tag and its semantic value
   using entry = Specif::SigT<Tag, sem_ty>;
 
+  /// Construct entries
   static const entry &entry_a() {
     static const entry v =
         Specif::template SigT<Tag, crane::obj>::existt(Tag::A, UINT64_C(42));
@@ -45,6 +57,8 @@ struct ParserAnyCast {
     return v;
   }
 
+  /// A function that examines entries via projT1/projT2 — requires correct
+  /// any_cast
   static Tag get_tag(const entry &x0_);
   static Datatypes::List<Tag>
   process_entries(const Datatypes::List<Specif::SigT<Tag, crane::obj>> &es);
@@ -62,6 +76,8 @@ struct ParserAnyCast {
     return v;
   }
 
+  /// More importantly: a function that uses the dependent second projection,
+  /// which requires correct type-erased casting
   static uint64_t get_a_value(const Specif::SigT<Tag, crane::obj> &e);
   static uint64_t
   sum_a_entries(const Datatypes::List<Specif::SigT<Tag, crane::obj>> &es);
@@ -71,7 +87,12 @@ struct ParserAnyCast {
     return v;
   }
 
+  /// Second bug: when a non-uniform type family is erased to std::any,
+  /// Crane generates any_cast\<std::any\>(value) for branches that return unit.
+  /// This crashes because monostate is stored, not std::any.
+  /// Reproduces defLiteral in parse-a-lot's Semantic module.
   enum class Label { NUML, STRL, UNITL };
+  /// Non-uniform type family: different types per branch -\> erased to std::any
   using label_sem = crane::obj;
 
   static const Label &def_label() {
@@ -79,11 +100,14 @@ struct ParserAnyCast {
     return v;
   }
 
+  /// This is the problematic definition: it has type `label_sem UnitL = unit`
+  /// and the value `tt`. Crane will generate any_cast\<std::any\>(monostate).
   static const std::monostate &def_literal() {
     static const std::monostate v = std::monostate{};
     return v;
   }
 
+  /// A sigT entry using label_sem — forces actual use of the erased type
   using labeled_entry = Specif::SigT<Label, label_sem>;
 
   static const labeled_entry &make_default_entry() {

@@ -1,14 +1,5 @@
 #include "delifted_binary_fixpoint.h"
 
-/// A local fixpoint of two arguments that is not lifted to a helper, because
-/// its return type is recovered from its body.  Every other de-lifted
-/// fixpoint in the suite is unary, and a unary one cannot show whether the
-/// self-call passes all of its arguments: _self_go(_self_go, p)(x) and
-/// _self_go(_self_go, p, x) differ only from arity two up.
-///
-/// This does not reproduce the curried spine -- the optimiser uncurries this
-/// body before translation sees it, whichever way the recursion is written.
-/// It covers the arity-two de-lift path, which nothing else did.
 bool DeliftedBinaryFixpoint::same(const Positive &a, const Positive &b) {
   const Positive &_lc1_p = Positive::xo(a);
   const Positive &_lc1_x = Positive::xo(b);

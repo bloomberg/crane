@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// A per-function reuse setting overrides the global flag.
+/// The global `Crane Reuse` flag is off and `Crane Reuse incr_reused` turns
+/// it on for one function: only `incr_reused` takes its list owned and
+/// rebuilds it in place; `incr_fresh`, of the same shape, allocates.
 
 #include <cstdint>
 #include <memory>

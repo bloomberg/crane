@@ -1,7 +1,10 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 
+/// Every definitions and early properties about binary integers
+/// are placed in a module `Z` for qualification purpose.
 struct Z {};
 
 struct ZIntTest {

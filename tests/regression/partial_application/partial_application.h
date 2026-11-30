@@ -1,4 +1,33 @@
 #pragma once
+/// @file
+/// An instance of a higher-kinded one-method class, whose carrier has no C++
+/// name to deduce.
+///
+/// A one-method class is a synonym, so TFunctor is emitted as
+///
+/// template \<template \<typename\> class t\>
+/// using TFunctor = std::function\<...\>
+///
+/// and its projection tfmap as a template over that `t`, deduced at the call
+/// site from `t<T2> x0`.  TFunctor_pair's carrier is the anonymous
+/// `fun T => (T * box T)%type`, and matching `t<T2>` against
+/// `std::pair<Nat, Box<Nat>>` deduces `t = std::pair`, a binary template where
+/// a unary one was declared.  Deduction cannot succeed here, so the call
+/// spells the carrier: the front end recovers it by abstracting the expected
+/// result type over the instantiated element, and the printer mints the alias
+/// template `_crane_carrier_tc` for it.  Everything after the carrier still
+/// deduces, because an alias template is transparent.
+///
+/// box is then read at another element type -- `Box<Nat>` reaching a slot
+/// spelled `Box<std::any>`.  It is a flat single-constructor inductive, so it
+/// is emitted as an aggregate and cannot take the converting constructor the
+/// variant path uses; it carries a conversion function instead.  The
+/// composite carrier around it is read component-wise through the `std::pair`
+/// overload of `crane_cast_to`, because `std::pair`'s own converting
+/// constructor asks each component to be constructible where an erased one
+/// needs a cast.
+///
+/// Reduced from Vellvm's <tt>Syntax/Traversal\.v</tt>.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -19,6 +48,10 @@ struct PartialApplication {
   static std::pair<bool, Box<bool>> convert(const std::pair<Nat, Box<Nat>> &p);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -106,6 +139,7 @@ concept Endo = requires {
   { I::endo(std::declval<T>()) } -> std::convertible_to<T>;
 };
 
+/// @tparam _tcI0 instance of class Endo
 template <typename _tcI0, typename T1>
   requires Endo<_tcI0, T1>
 T1 endo(const T1 &x0_) {
@@ -122,6 +156,7 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
+/// @tparam _tcI0 instance of class TFunctor
 template <TFunctor _tcI0, typename T2, typename T3, typename F0>
 typename _tcI0::template T<T3> tfmap(F0 &&x,
                                      typename _tcI0::template T<T2> x0) {
@@ -173,6 +208,7 @@ struct TFunctor_box {
   }
 };
 
+/// @tparam _tcI0 instance of class TFunctor
 template <TFunctor _tcI0, typename T1, typename T2, typename F0>
 std::pair<T2, Box<T2>> ft_pair(F0 &&f, const std::pair<T1, Box<T1>> &p) {
   const auto &[u, b] = p;

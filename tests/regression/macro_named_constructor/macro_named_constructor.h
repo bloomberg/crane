@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Crane bug: a constructor named after a C or C++ standard macro breaks the
+/// generated header.  An enum-shaped inductive becomes an `enum class` whose
+/// enumerators are the constructors' names in upper case, and `NAN`,
+/// `INFINITY`, `EOF`, `NULL` or `ERRNO`-like names are macros once
+/// `<cmath>`, `<cstdio>` or `<cerrno>` is included, so the preprocessor
+/// rewrites the enumerator list into something that does not parse.  The
+/// keyword avoidance Crane applies to names does not cover macros.  Rocq's
+/// own `float_class` has a constructor `NaN`, emitted as `NAN`, so any use
+/// of <tt>PrimFloat\.classify</tt> hits this too.
 
 #include <cmath>
 #include <cstdint>
@@ -51,7 +61,7 @@ struct MacroNamedConstructor {
 
   static uint64_t code(Num n);
   static inline const uint64_t total = code(Num::EOF_) + code(Num::ERRNO);
-  /// The standard library's own float_class has a NAN constructor.
+  /// The standard library's own `float_class` has a `NAN` constructor.
   static bool is_normal(double f);
   static inline const bool two_is_normal = is_normal(0x1.4p+1);
 };

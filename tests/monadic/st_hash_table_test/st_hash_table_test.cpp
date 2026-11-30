@@ -1,6 +1,5 @@
 #include "st_hash_table_test.h"
 
-/// Binds k to k * k for every k of ks.
 void insert_squares(t<uint64_t, uint64_t> tbl, const List<uint64_t> &ks) {
   {
     ST::template for_each_with<uint64_t, std::monostate>(
@@ -13,7 +12,6 @@ void insert_squares(t<uint64_t, uint64_t> tbl, const List<uint64_t> &ks) {
   }
 }
 
-/// growth, run in C++.
 std::pair<std::pair<std::pair<uint64_t, std::optional<uint64_t>>,
                     std::optional<uint64_t>>,
           List<std::pair<uint64_t, uint64_t>>> growth(uint64_t n) {
@@ -31,7 +29,6 @@ std::pair<std::pair<std::pair<uint64_t, std::optional<uint64_t>>,
       STHashTable::template to_list<uint64_t, uint64_t>(std::move(tbl)));
 }
 
-/// delete_reinsert, run in C++.
 std::pair<
     std::pair<std::pair<std::pair<std::optional<uint64_t>, uint64_t>, uint64_t>,
               std::optional<uint64_t>>,
@@ -62,7 +59,6 @@ std::pair<
       std::make_pair(std::make_pair(std::make_pair(gone, s1), s2), back), s3);
 }
 
-/// Counts one more occurrence of k.
 void bump(const t<uint64_t, uint64_t> &tbl, uint64_t k) {
   STHashTable::template alter<hashable_nat, uint64_t, uint64_t>(
       tbl, k, [](std::optional<uint64_t> o) -> std::optional<uint64_t> {
@@ -75,7 +71,6 @@ void bump(const t<uint64_t, uint64_t> &tbl, uint64_t k) {
       });
 }
 
-/// counts, run in C++.
 std::pair<uint64_t, List<std::pair<uint64_t, uint64_t>>>
 counts(const List<uint64_t> &xs) {
   t<uint64_t, uint64_t> tbl =
@@ -93,7 +88,6 @@ counts(const List<uint64_t> &xs) {
       s, STHashTable::template to_list<uint64_t, uint64_t>(std::move(tbl)));
 }
 
-/// fold_iter, run in C++.
 std::pair<std::pair<uint64_t, uint64_t>, List<std::pair<uint64_t, uint64_t>>>
 fold_iter(const List<std::pair<uint64_t, uint64_t>> &kvs) {
   t<uint64_t, uint64_t> tbl =
@@ -117,7 +111,6 @@ fold_iter(const List<std::pair<uint64_t, uint64_t>> &kvs) {
       STHashTable::template to_list<uint64_t, uint64_t>(std::move(copy)));
 }
 
-/// growth, run in C++.
 std::pair<std::pair<std::pair<uint64_t, std::optional<uint64_t>>,
                     std::optional<uint64_t>>,
           List<std::pair<uint64_t, uint64_t>>>
@@ -125,13 +118,11 @@ STHashTableTest::growth(uint64_t n) {
   return ::growth(n);
 }
 
-/// counts, run in C++.
 std::pair<uint64_t, List<std::pair<uint64_t, uint64_t>>>
 STHashTableTest::counts(const List<uint64_t> &xs) {
   return ::counts(xs);
 }
 
-/// fold_iter, run in C++.
 std::pair<std::pair<uint64_t, uint64_t>, List<std::pair<uint64_t, uint64_t>>>
 STHashTableTest::fold_iter(const List<std::pair<uint64_t, uint64_t>> &kvs) {
   return ::fold_iter(kvs);

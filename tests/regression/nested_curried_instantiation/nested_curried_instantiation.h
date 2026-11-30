@@ -1,4 +1,28 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 28. A list literal of lambdas whose element type is
+/// a function transformer, `(nat -> nat) -> nat -> nat`, passed to a
+/// polymorphic function (`hd_or`) whose result is the step of `twice`. The
+/// call wrote its type argument the way the step's slot groups it,
+/// <tt>List\<crane::fn\<crane::fn\<uint64_t(uint64_t)\>(crane::fn\<\.\.\.\>)\>\></tt>,
+/// but
+/// each element lambda was written flat, taking `(crane::fn<uint64_t
+/// (uint64_t)>, uint64_t)`, and did not convert ("no viable conversion").
+/// `result2` showed the same with a plain two-argument element type under
+/// `map`; `result3` a `fold_left` step at the transformer type, built flat
+/// while the member `fold_left`'s template argument was curried ("no
+/// matching member function for call to 'fold_left'").
+///
+/// Fixed: a call's instantiation is read once, each variable at its
+/// instantiation with a function type grouped as the call's expected
+/// result writes it (<tt>Calls\.grouped_instantiation</tt>), and every argument
+/// is
+/// built at its parameter at that grouping where the two are one type
+/// grouped otherwise (<tt>Calls\.grouped_parameter</tt>, in
+/// <tt>Calls\.argument_position</tt>), a methodified callee's receiver
+/// variables
+/// included; a constructor field at a variable is built at the
+/// constructor's written type argument (<tt>Constructors\.regular_field</tt>).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +38,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -176,8 +201,8 @@ struct NestedCurriedInstantiation {
                     crane::fn<uint64_t(uint64_t)>)>>::nil())),
         [](uint64_t n) { return n * 2; })(UINT64_C(3));
   }();
-  /// No transformer needed: a two-argument element, bool -> nat -> nat, at an
-  /// instantiation map reads as bool -> (nat -> nat).
+  /// No transformer needed: a two-argument element, `bool -> nat -> nat`, at an
+  /// instantiation `map` reads as `bool -> (nat -> nat)`.
   static inline const uint64_t result2 = []() {
     return List<bool>::cons(true,
                             List<bool>::cons(false,
@@ -205,9 +230,9 @@ struct NestedCurriedInstantiation {
         },
         UINT64_C(0));
   }();
-  /// The same under a fold: fold_left's step, at the transformer type, takes
+  /// The same under a fold: `fold_left`'s step, at the transformer type, takes
   /// its accumulator and returns its result at the curried type the member
-  /// fold_left's template argument writes.
+  /// `fold_left`'s template argument writes.
   static inline const uint64_t result3 = []() {
     return twice<crane::fn<uint64_t(uint64_t)>>(
         List<uint64_t>::cons(

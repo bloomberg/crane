@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// Crane bug: an Equations definition by well-founded recursion on a measure
+/// of two arguments does not compile.  Equations packs the arguments into a
+/// `sigma` and recurses with `Fix_F`; Crane lifts that into a helper
+/// `template <typename T1> static uint64_t sw_crane_Fix_F(const T1 x)` in
+/// which `T1` is the packed argument's type, but the call site instantiates
+/// `T1` with the result type: <tt>sw_crane_Fix_F\<uint64_t\>(sigma\<\.\.\.\>{a,
+/// b})</tt>.
+/// The graph's correctness lemma, extracted alongside, gets the same helper
+/// shape and returns `uint64_t` where it builds a `sw_graph`.  One argument
+/// (`by wf n lt`) is fine.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +24,10 @@
 #include <variant>
 
 template <typename A, typename B> struct sigma;
+/// The `FunctionalInduction f` typeclass is meant to register functional
+/// induction
+/// principles associated to a function `f`. Such principles are automatically
+/// generated for definitions made using `Equations`.
 template <typename I, typename A>
 concept FunctionalInduction = requires {
   typename I::fun_ind_prf_ty;

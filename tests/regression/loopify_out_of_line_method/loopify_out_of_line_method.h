@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -10,18 +11,19 @@
 #include <variant>
 
 struct Tree;
-struct Forest; /// A method its struct only declares, defined after the struct, is
+struct Forest;
+struct tree;
+struct forest;
+
+/// A method its struct only declares, defined after the struct, is
 /// loopified as one defined inside it.
 /// tree and forest are a mutual group at the top level, so a member
 /// naming a struct of the group is written after the whole group: depth,
-/// a method of tree, is declared in Tree and defined after it.  Loopify
+/// a method of tree, is declared in `Tree` and defined after it.  Loopify
 /// transformed the methods it found in the struct and never looked at a
 /// definition written out of line, so depth kept recursing in C++, one
 /// stack frame per node, though every other method of the struct was a
 /// loop.  A million nodes overflow the stack without the fix.
-struct tree;
-struct forest;
-
 struct Tree {
   // TYPES
   struct Leaf {};

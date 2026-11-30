@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -132,14 +134,14 @@ public:
 };
 
 struct FramePushMovesScrutineeField {
-  /// The inner fixpoint's machine matches s, which it owns, binding its
-  /// head x by reference into it.  The frame saved for weigh1 ys keeps
-  /// x, which what follows reads; the call passes s on whole, so the
-  /// frame copies x.  It used to move it, leaving the s the call is
+  /// The inner fixpoint's machine matches @p s, which it owns, binding its
+  /// head `x` by reference into it.  The frame saved for `weigh1 ys` keeps
+  /// `x`, which what follows reads; the call passes @p s on whole, so the
+  /// frame copies `x`.  It used to move it, leaving the @p s the call is
   /// given without its head.
   static uint64_t weigh(List<List<uint64_t>> s, const List<uint64_t> &x0_);
-  /// 5 + 12 + ... : weigh [x2] t is 2 * length t, so
-  /// weigh1 t is weigh1 ys + 3 + 2 * length t: 5, 12, 21.
+  /// 5 + 12 + ... : `weigh [x2] t` is `2 * length t`, so
+  /// `weigh1 t` is `weigh1 ys + 3 + 2 * length t`: 5, 12, 21.
   static inline const uint64_t result = weigh(
       List<List<uint64_t>>::cons(
           List<uint64_t>::cons(

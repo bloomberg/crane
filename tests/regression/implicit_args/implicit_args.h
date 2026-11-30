@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Test implicit arguments
 
 #include "crane_fn.h"
 #include "obj.h"

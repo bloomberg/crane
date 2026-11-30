@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Two methods of an eponymous record each lift a polymorphic local
+/// fixpoint bound to `len` out of their bodies.  A method body has no
+/// declaration recorded as the origin of the helpers it lifts, and a
+/// helper was keyed by its origin and the name of its binder, so the two
+/// were one helper: `doubled` called `total`'s `len` and counted each
+/// element once.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +18,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

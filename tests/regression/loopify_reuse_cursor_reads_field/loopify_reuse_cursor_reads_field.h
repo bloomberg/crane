@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// A tail-modulo-cons loop with the Perceus reuse cursor, where the
+/// iteration reads the recursive field it walks to besides walking to it.
+///
+/// `crane::reuse_step` moves that field out of a uniquely owned cell, ahead
+/// of the cell being recycled into the output.  The new cell's argument
+/// `x + len xs` in `pairs`, and the next accumulator `len xs` in `weigh`,
+/// were evaluated after the step, through the null handle it had left.
 
 #include <cstdint>
 #include <memory>

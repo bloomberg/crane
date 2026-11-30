@@ -1,4 +1,23 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 28. With <tt>Mapping\.Shared</tt>'s `sig` its witness,
+/// a
+/// `sig` whose witness is a function returning a non-scalar
+/// (`{f : bool -> list nat | True}`), built with `exist` from a lambda and
+/// passed to a function. The typed-fit check found the lambda, a
+/// `closure (bool) -> list nat`, put in the `sig<fn(bool) -> list nat>`
+/// parameter (destination, unrelated). `result2`: a lambda whose result is
+/// such a `sig`, as `hd_or`'s default, was refused the same way (argument,
+/// unrelated, fn \<- closure). The C++ compiled and was right.
+///
+/// Fixed: the coercion machinery unfolded aliases and zero-argument
+/// mappings but not a typed mapping whose C++ type is one of its
+/// components; it now reads such a type as that component (`sig A P` is
+/// `A`, <tt>Coerce\.aliases_in</tt>), so the closure is compared with the
+/// witness's function type.
+///
+/// Expected: extracts under CRANE_CHECK_IR, `result = 31`,
+/// `result2 = 5`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +32,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -150,8 +170,9 @@ struct SigClosureWitnessFit {
     }
   });
 
-  /// The same as a function's result: a lambda returning a sig of a function,
-  /// the default of hd_or (argument, unrelated, fn <- closure).
+  /// The same as a function's result: a lambda returning a `sig` of a function,
+  /// the default of SigClosureWitnessFit::hd_or (argument, unrelated, fn \<-
+  /// closure).
   template <typename T1> static T1 hd_or(T1 d, const List<T1> &l) {
     if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
       return d;

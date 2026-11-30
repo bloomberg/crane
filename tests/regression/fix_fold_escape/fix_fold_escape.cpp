@@ -1,14 +1,5 @@
 #include "fix_fold_escape.h"
 
-/// Collect fixpoint closures by folding over a list of nats.
-/// Each iteration creates a new fixpoint adder that captures the
-/// current element n from the fold callback's parameter.
-///
-/// BUG HYPOTHESIS: The callback lambda's parameter n lives on the
-/// callback's stack frame. The fixpoint adder captures n by &.
-/// The callback returns cons adder acc, storing the closure.
-/// After the callback returns, n is destroyed. Later iterations and
-/// the final result contain dangling closures.
 List<crane::fn<uint64_t(uint64_t)>>
 FixFoldEscape::collect_adders(const List<uint64_t> &l) {
   return fold_left(

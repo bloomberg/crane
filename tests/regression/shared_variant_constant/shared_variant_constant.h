@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// `Set Crane SharedVariant`: a closed constructor term -- a `positive`
+/// literal inside a function -- is built once and kept, so evaluating it
+/// again copies the same block rather than allocating, and every block it
+/// holds is immortal.  Arithmetic over the constants is unchanged.
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -12,12 +17,15 @@
 template <typename A> struct List;
 struct Positive;
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `Pos` for qualification purpose.
 struct Pos {
   static Positive succ(const Positive &x);
   static Positive add(const Positive &x, const Positive &y);
   static Positive add_carry(const Positive &x, const Positive &y);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -78,6 +86,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -133,7 +146,7 @@ struct SharedVariantConstant {
   /// 2^110: a constant nested deeper than a compiler parses, whose
   /// initialiser is split into bindings that run once.
   static Positive huge();
-  /// A constant that is no numeral is named k; so is the parameter, read
+  /// A constant that is no numeral is named @p k; so is the parameter, read
   /// last -- and so moved -- where the constant is built.
   static std::pair<List<Positive>, List<Positive>>
   with_k(const List<Positive> &k);

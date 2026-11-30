@@ -1,6 +1,5 @@
 #include "effect_complex_return.h"
 
-/// 1. Effect returning a pair
 std::pair<std::string, std::string> EffectComplexReturn::read_pair() {
   std::string a;
   std::getline(std::cin, a);
@@ -9,7 +8,6 @@ std::pair<std::string, std::string> EffectComplexReturn::read_pair() {
   return std::make_pair(std::move(a), std::move(b));
 }
 
-/// 2. Effect returning an option
 std::optional<std::string> EffectComplexReturn::maybe_read(bool do_read) {
   if (do_read) {
     std::string line;
@@ -19,7 +17,6 @@ std::optional<std::string> EffectComplexReturn::maybe_read(bool do_read) {
   return std::optional<std::string>();
 }
 
-/// 3. Void effect followed by value effect
 std::string EffectComplexReturn::print_then_read(const std::string &prompt) {
   std::cout << prompt << '\n';
   return []() -> std::string {
@@ -29,7 +26,6 @@ std::string EffectComplexReturn::print_then_read(const std::string &prompt) {
   }();
 }
 
-/// 4. Multiple effects with different return types
 std::pair<int64_t, std::string>
 EffectComplexReturn::mixed_effects(const std::string &name) {
   int64_t t = static_cast<int64_t>(
@@ -51,7 +47,6 @@ EffectComplexReturn::mixed_effects(const std::string &name) {
   }
 }
 
-/// 5. Clock effect in arithmetic
 int64_t EffectComplexReturn::elapsed_ms() {
   int64_t t1 = static_cast<int64_t>(
       std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -66,7 +61,6 @@ int64_t EffectComplexReturn::elapsed_ms() {
       UINT64_C(9223372036854775807));
 }
 
-/// 6. Effect result used to build a list
 List<std::string> EffectComplexReturn::read_n(uint64_t n) {
   if (n <= 0) {
     return List<std::string>::nil();
@@ -90,7 +84,6 @@ List<std::string> EffectComplexReturn::read_n(uint64_t n) {
   return List<std::string>::nil();
 }
 
-/// 7. Env effect result used in conditional
 std::string EffectComplexReturn::env_or_prompt(const std::string &name) {
   std::optional<std::string> mv = [&]() -> std::optional<std::string> {
     auto *v = std::getenv(name.c_str());

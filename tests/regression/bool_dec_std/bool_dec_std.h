@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 struct Bool {
   static bool bool_dec(bool b1, bool b2);

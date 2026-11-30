@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <concepts>
 
@@ -18,6 +19,8 @@ concept BaseType = requires {
     -> std::convertible_to<typename M::t>;
   });
 };
+/// DerivedType is a pure alias for BaseType.
+/// This triggers the concept alias path: concept DerivedType = BaseType\<M\>;
 template <typename M>
 concept DerivedType = BaseType<M>;
 

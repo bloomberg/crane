@@ -1,4 +1,22 @@
 #pragma once
+/// @file
+/// A call inside a tree's handler loop names none of its callee's template
+/// arguments, the class instance included.
+///
+/// `exc_of_event` is declared `template <typename _tcI0, typename T1 = void>`
+/// -- the Params instance, then the event index `X`, which nothing
+/// deduces.  Inside `run_exc`'s `VisF` branch it is called as
+///
+/// auto _cs1 = exc_of_event(e);
+///
+/// error: no matching function for call to 'exc_of_event'
+///
+/// and `_tcI0` can only be named.  It takes the event type to be a sum of
+/// families behind a `Definition` (`CFGEtop := OtherE +' FailE`); with a
+/// single family the call is `exc_of_event<_tcI0, T1>(e)`.
+///
+/// Reproduces the Vellvm-side session's `exc_of_event` (Denotation.v:832),
+/// called from `run_exc`; `handle_bot` is the same shape.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -30,6 +48,10 @@ concept Params = requires {
   -> std::convertible_to<typename I::ptr>;
 });
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -86,6 +108,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -233,6 +256,7 @@ struct Denot {
   using CFGEtop = Sum1<OtherE, FailE<ptr>, x>;
   template <typename ptr, typename r> using CFGtop = std::shared_ptr<ITree<r>>;
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1>
   static std::optional<exc<typename _tcI0::ptr>>
   exc_of_event(const CFGEtop<typename _tcI0::ptr, T1> &e) {
@@ -248,6 +272,7 @@ struct Denot {
     }
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1>
   static CFGtop<typename _tcI0::ptr, Sum<exc<typename _tcI0::ptr>, T1>>
   run_exc(const CFGtop<typename _tcI0::ptr, T1> &t) {

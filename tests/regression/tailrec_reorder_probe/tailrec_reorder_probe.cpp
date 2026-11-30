@@ -1,8 +1,5 @@
 #include "tailrec_reorder_probe.h"
 
-/// Variant: TWO arguments depend on pattern-matched fields.
-/// l := t, acc1 := mycons h acc1, acc2 := mycons (h+1) acc2
-/// Both acc1 and acc2 need h from the OLD l.
 std::pair<TailrecReorderProbe::mylist<uint64_t>,
           TailrecReorderProbe::mylist<uint64_t>>
 TailrecReorderProbe::dual_accum(
@@ -29,8 +26,6 @@ TailrecReorderProbe::dual_accum(
   }
 }
 
-/// Tail-recursive function where the recursive argument is a COMPLEX
-/// expression involving multiple pattern variables.
 TailrecReorderProbe::mylist<uint64_t>
 TailrecReorderProbe::weave(TailrecReorderProbe::mylist<uint64_t> l1,
                            TailrecReorderProbe::mylist<uint64_t> l2,

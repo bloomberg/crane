@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// A record field whose type is rank-2 polymorphic (<tt>forall A B,
+/// \.\.\.</tt>).
+///
+/// Crane emits the field initialiser as a generic lambda but prints the body
+/// with the raw Rocq names instead of the translated ones:
+///
+/// {v
+/// no template named 'list'; did you mean 'List'?
+/// use of undeclared identifier 'map'
+/// v}
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,8 +25,13 @@
 enum class Bool0;
 struct Nat;
 template <typename A> struct List;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -98,6 +114,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

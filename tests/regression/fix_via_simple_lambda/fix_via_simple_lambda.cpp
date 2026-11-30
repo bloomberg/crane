@@ -1,18 +1,5 @@
 #include "fix_via_simple_lambda.h"
 
-/// Two local fixpoints both capture a let-binding base via &.
-/// They are combined in a simple lambda fun x => ... which captures
-/// them by = (since simple lambdas use value capture).
-///
-/// BUG HYPOTHESIS: Copying a std::function that wraps a & lambda
-/// does NOT fix the dangling references. The = capture on the outer
-/// lambda copies the std::function objects, but the internal &
-/// closures still reference the destroyed stack variable base.
-///
-/// This is a different escape mechanism from existing tests:
-/// the fixpoints don't escape directly through a constructor —
-/// they escape INDIRECTLY by being captured in a simple lambda
-/// that is then stored in Some.
 std::optional<crane::fn<uint64_t(uint64_t)>>
 FixViaSimpleLambda::make_combined(uint64_t n) {
   uint64_t base = n * 2;

@@ -1,10 +1,5 @@
 #include "fix_pair_two_closures.h"
 
-/// Two local fixpoints escape through a pair.
-///
-/// BUG: Both f and g use & capture. They capture a, b,
-/// and each other's std::function variables. All captured references
-/// dangle after make_ops returns.
 std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>>
 FixPairTwoClosures::make_ops(uint64_t a, uint64_t b) {
   auto f_impl = [=](auto &_self_f, uint64_t x) -> uint64_t {

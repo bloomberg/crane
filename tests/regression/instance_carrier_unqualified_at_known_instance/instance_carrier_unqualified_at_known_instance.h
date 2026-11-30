@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <atomic>
 #include <concepts>
@@ -29,7 +30,11 @@ using prov = crane::obj;template <typename I>concept Monad = requires {
                                                                     };template <typename I, typename prov>concept ITOP = requires {
                                                                                                             typename I::ptr;
                                                                                                             { I::int_to_ptr(std::declval<Nat>(), std::declval<prov>()) } -> std::convertible_to<EOU<typename I::ptr>>;
-                                                                                                          };struct Nat {
+                                                                                                          };/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
+struct Nat {
   // TYPES
 struct O {
 

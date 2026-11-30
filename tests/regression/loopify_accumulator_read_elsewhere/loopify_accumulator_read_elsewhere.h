@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -157,7 +158,7 @@ struct LoopifyAccumulatorReadElsewhere {
   static uint64_t size(const tree &t);
   static uint64_t keys(const tree &t);
   /// Rebuilt around itself in a turn under a match on a nat, which is spelled
-  /// as an if: the one read is the turn's last, and is moved.
+  /// as an `if`: the one read is the turn's last, and is moved.
   static tree grow(uint64_t n, tree acc);
   /// Read twice by its own next value and once more by the count's: no read
   /// is the turn's last, and none is moved.

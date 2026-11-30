@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -178,6 +179,8 @@ struct DeepApp {
   }
 
   /// Recursive map — same issue.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename F0>
     requires std::is_invocable_r_v<T2, F0 &, const T1 &>
   static mylist<T2> map(F0 &&f, const mylist<T1> &l) {

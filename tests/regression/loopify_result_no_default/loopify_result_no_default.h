@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -30,6 +31,7 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -112,13 +114,17 @@ public:
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -217,6 +223,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -266,18 +276,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
@@ -333,17 +353,19 @@ template <typename T1> struct Monad_itree {
   }
 };
 
-/// mfr recurses in the first argument of bind, so Set Crane Loopify
+/// `mfr` recurses in the first argument of `bind`, so `Set Crane Loopify`
 /// turns it into an explicit frame stack.  The generated loop declares its
-/// result as typename _tcI0::template m<T3> _result{}; -- a
-/// default-constructed monadic value -- and at m = itree E that type has no
-/// default constructor (an Itree is a lazy cell, built only from a node or a
+/// result as `typename _tcI0::template m<T3> _result{};` -- a
+/// default-constructed monadic value -- and at `m = itree E` that type has no
+/// default constructor (an `Itree` is a lazy cell, built only from a node or a
 /// thunk), so the C++ does not compile: "no matching constructor for
-/// initialization of 'typename Monad_itree<...>::m<...>'".
+/// initialization of 'typename Monad_itree\<...\>::m\<...\>'".
 ///
-/// Found in Vellvm with the global Set Crane Loopify: 35 of the 59 errors
-/// are this one, in ListUtil.monad_fold_right and ListUtil.map_monad.
+/// Found in Vellvm with the global `Set Crane Loopify`: 35 of the 59 errors
+/// are this one, in <tt>ListUtil\.monad_fold_right</tt> and
+/// <tt>ListUtil\.map_monad</tt>.
 struct LoopifyResultNoDefault {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3>
   static typename _tcI0::template m<T3> mfr(const std::type_identity_t<
       crane::fn<typename _tcI0::template m<T3>(T3, T2)>> &f,
@@ -388,8 +410,8 @@ struct LoopifyResultNoDefault {
     return _result;
   }
 
-  /// A real event type: at void1 the instance is emitted as a bare
-  /// Monad_itree, a separate problem.
+  /// A real event type: at `void1` the instance is emitted as a bare
+  /// `Monad_itree`, a separate problem.
   enum class Ev { ASK };
   static Itree<Ev, uint64_t> sum_tree();
 };

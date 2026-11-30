@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +12,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -93,10 +95,11 @@ public:
 };
 
 struct ListSelfDeepCopy {
-  /// Recursive occurrence hidden under stdlib list.  The list spine has its
+  /// Recursive occurrence hidden under stdlib `list`.  The list spine has its
   /// own iterative clone, so the generated C++ compiles.  However, each list
-  /// element copy re-enters chain::clone recursively; copying a deep
-  /// single-child chain with dup_chain therefore overflows the C++ stack.
+  /// element copy re-enters `chain::clone` recursively; copying a deep
+  /// single-child chain with ListSelfDeepCopy::dup_chain therefore overflows
+  /// the C++ stack.
   struct chain {
     // TYPES
     struct Stop {};

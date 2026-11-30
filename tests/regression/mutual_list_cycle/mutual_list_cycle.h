@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +16,10 @@ template <typename A> struct List;
 struct Tree;
 struct Branch;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -98,6 +103,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -179,23 +185,23 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+struct tree;
+struct branch;
+
 /// A mutual inductive group whose cycle runs through a container.
 ///
-/// tree holds its children as a list branch, and branch holds a tree
-/// back.  Neither struct can be written whole before the other: Tree::leaf
-/// takes a List<Branch> by value, which instantiates List<Branch> and so
-/// needs Branch complete, while Branch::branch0 takes a Tree by value
-/// and needs Tree complete.  The members that cross the cycle are written
+/// tree holds its children as a `list branch`, and branch holds a tree
+/// back.  Neither struct can be written whole before the other: `Tree::leaf`
+/// takes a `List<Branch>` by value, which instantiates `List<Branch>` and so
+/// needs `Branch` complete, while `Branch::branch0` takes a `Tree` by value
+/// and needs `Tree` complete.  The members that cross the cycle are written
 /// after the whole group, which is the order that exists.
 ///
 /// The group is at the top level on purpose: inside a module a nested class's
 /// member bodies are only compiled once the enclosing class is complete, so
 /// the cycle would not bite.
 ///
-/// Reported as bug #130.
-struct tree;
-struct branch;
-
+/// Reported as bug \#130.
 struct Tree {
   // TYPES
   struct Leaf {

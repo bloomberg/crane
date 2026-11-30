@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -208,8 +209,8 @@ struct MatchClosureEscape {
   };
 
   /// BUG TRIGGER: match_arm_box
-  /// The partial application sum_values l inside a match arm creates a
-  /// & lambda capturing the match-bound variable _args (from std::visit).
+  /// The partial application `sum_values l` inside a match arm creates a
+  /// `&` lambda capturing the match-bound variable _args (from std::visit).
   /// This lambda is stored in a Box constructor argument.
   /// return_captures_by_value does NOT handle lambdas inside constructor args.
   /// When the visit lambda returns, _args goes out of scope, and the Box

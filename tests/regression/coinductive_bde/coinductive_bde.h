@@ -1,4 +1,25 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 21, BDE flavour). A coinductive stream under
+/// <tt>Mapping\.BDE</tt>, compiled the way BDE tests are
+/// (<tt>scripts/compile-bde\.sh</tt>,
+/// `-std=c++20`).
+///
+/// Expected: compiles; `total = 3 + 4 + 5 + 6 = 18`.
+///
+/// Fixed: two compile errors, both reached by any coinductive type:
+/// - <tt>theories/cpp/lazy\.h</tt> includes <tt>word\.h</tt>, which read an
+/// aggregate's
+/// fields with a structured binding pack (<tt>auto \&[\.\.\. fs] = x;</tt>), a
+/// C++26
+/// feature.  The runtime now reads an aggregate's fields through
+/// <tt>aggregate\.h</tt>, which binds them as a pack under C++26 and counts and
+/// binds them by name under C++20 (<tt>word\.h</tt>,
+/// <tt>shared_variant\.h</tt>,
+/// <tt>shared_block\.h</tt> and <tt>crane_bake\.h</tt> use it).
+/// - the generated `lazy_` factory forwarded its thunk with
+/// `bsl::forward<F>(thunk)`, which BDE does not declare; both flavours
+/// now write `std::forward`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -25,6 +46,7 @@ concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 
 template <typename t_A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename t_A> struct List {
   // TYPES
   struct Nil {};

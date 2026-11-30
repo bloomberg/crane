@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -30,6 +31,7 @@ struct String0 {
   static bool eqb1(const std::string &s1, const std::string &s2);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -111,6 +113,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -143,22 +147,22 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 };
 
-/// Unlike sigt_leaf_forward_topfn, which writes the action closure directly
+/// Unlike `sigt_leaf_forward_topfn`, which writes the action closure directly
 /// at the entry's definition site, this test routes the action through a
-/// SINGLE shared dispatcher function (mk_action) with one match over the
+/// SINGLE shared dispatcher function (mk_action) with one `match` over the
 /// production id -- the shape of the REAL grammar table (Parser.v/Defs.v),
 /// which builds every production's predicate/action via
-/// production_action (p : production) : predicate_semty p * action_semty p :=
-/// match p with ... end and only then stores existT psem p
-/// (production_action p) per entry.
+/// <tt>production_action (p : production) : predicate_semty p * action_semty p
+/// := match p with \.\.\. end</tt> and only then stores `existT psem p
+/// (production_action p)` per entry.
 ///
 /// The consumer of the dispatched closure (run, via mk_action) is generic
-/// over the runtime-varying index n, so it must read the closure's domain
-/// (domty n, a value-dependent alias) through the fully-erased
-/// representation any_cast<pair<any,any>>.  This forced two fixes: the
+/// over the runtime-varying index `n`, so it must read the closure's domain
+/// (`domty n`, a value-dependent alias) through the fully-erased
+/// representation `any_cast<pair<any,any>>`.  This forced two fixes: the
 /// producer (garg) must DEEP-erase the pair components it returns into the
-/// value-dependent std::any slot (so the stored value is pair<any,any>,
-/// not pair<string,unit>), and the pair_wrap/fst/snd accessors must
+/// value-dependent `std::any` slot (so the stored value is `pair<any,any>`,
+/// not `pair<string,unit>`), and the `pair_wrap`/`fst`/`snd` accessors must
 /// not synthesize out-of-scope template parameters when casting an erased
 /// field.  Both producer and consumer now agree on the deep-erased
 /// representation.

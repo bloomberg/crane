@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -38,14 +39,17 @@ concept Monad = requires {
 };
 
 struct Functor0 {
+  /// @tparam _tcI0 instance of class Functor
   template <Functor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template F<T3> fmap(F0 &&x,
                                              typename _tcI0::template F<T2> x0);
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);
@@ -76,6 +80,8 @@ struct Monads {
   };
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -174,6 +180,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -223,18 +233,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
@@ -274,6 +294,7 @@ struct ITree {
     return subst<T1, T2, T3>(std::move(k), u);
   }
 
+  /// Functorial map (`fmap` in Haskell)
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3> map(const std::type_identity_t<crane::fn<T3(T2)>> &f,
                            const Itree<T1, T2> &t) {
@@ -308,16 +329,17 @@ template <typename T1> struct Monad_itree {
   }
 };
 
-/// ITree's Functor_stateT is not recursive: its fmap calls the
-/// *inner* functor's fmap.  With Set Crane Loopify it is nevertheless
+/// ITree's `Functor_stateT` is not recursive: its `fmap` calls the
+/// *inner* functor's `fmap`.  With `Set Crane Loopify` it is nevertheless
 /// loopified, as if that inner call were a self-call: the static method
-/// Monads::Functor_stateT<...>::fmap gets a one-frame _Enter stack
-/// starting with const Functor_stateT<_tcI0, T1> *_self = this;, and
-/// this in a static member function does not compile ("invalid use of
-/// 'this' outside of a non-static member function").  Monad_stateT's
-/// bind gets the same treatment.
+/// <tt>Monads::Functor_stateT\<\.\.\.\>::fmap</tt> gets a one-frame `_Enter`
+/// stack
+/// starting with `const Functor_stateT<_tcI0, T1> *_self = this;`, and
+/// `this` in a static member function does not compile ("invalid use of
+/// 'this' outside of a non-static member function").  `Monad_stateT`'s
+/// `bind` gets the same treatment.
 ///
-/// Found in Vellvm with the global Set Crane Loopify (3 of its 59
+/// Found in Vellvm with the global `Set Crane Loopify` (3 of its 59
 /// errors).  Even where it compiled, a call to another instance's method
 /// treated as recursion would be a wrong program, not just a slow one.
 struct LoopifyInnerInstanceCall {

@@ -1,4 +1,33 @@
 #pragma once
+/// @file
+/// Crane bug (regression in f296b8556 / 287b34bb5): definitions that use a
+/// section-local instance's type field (`state` of `MemStateV`) spell it
+/// two different ways: `typename MemStateV<_tcI0>::state` in one
+/// definition, bare `state` (the file-scope `std::any` fallback) in the
+/// next.
+///
+/// Observed (287b34bb5):
+/// template \<Params _tcI0\>
+/// static memM\<typename MemStateV\<_tcI0\>::state, Nat\> get_size() { ... }
+/// template \<Params _tcI0\>
+/// static memM\<state, Nat\> get_size2() { return ... get_size\<_tcI0\>() ... }
+/// Diagnostic:
+/// error: no viable conversion from returned value of type
+/// 'memM\<typename MemStateV\<natParams\>::state, <tt>\.\.\.</tt>\>' to
+/// function
+/// return type 'memM\<state, <tt>\.\.\.</tt>\>'
+///
+/// In Vellvm the same split shows up in `Memory1` (Implementations/Memory.v,
+/// `Instance MemoryModelStateV` at :353 and `get_frame_stack : memM Framestack`
+/// at :413 onwards), with more consequences: the declarations
+/// in the struct say `MemoryModelStateV<_tcI0>::state` while the struct
+/// `MemoryModelStateV` is only declared later (`no template named
+/// 'MemoryModelStateV'` x6, `expected member name or ';'` x5), the
+/// out-of-line definitions say `state` (`out-of-line definition of
+/// 'get_frame_stack' does not match any declaration in 'Memory1'` etc.),
+/// and one body writes `MemoryModelStateV<std::any>` (<tt>constraints not
+/// satisfied \.\.\. with _tcI0 = std::any</tt>). 27 of Vellvm's 33 errors on
+/// 287b34bb5.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +43,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -96,6 +129,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -257,6 +291,7 @@ struct SectionInstanceStateField {
     }
   };
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static memM<typename MemStateV<_tcI0>::state, Nat> get_size() {
     return [](const typename MemStateV<_tcI0>::state &s) {
@@ -264,6 +299,7 @@ struct SectionInstanceStateField {
     };
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static memM<typename MemStateV<_tcI0>::state, Nat> get_size2() {
     return get_size<_tcI0>();

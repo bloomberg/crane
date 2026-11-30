@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// A unary `nat` literal, `3001`, inside a function body and inside a
+/// lambda.  {!Cpp_passes.Depth} splits the thousand nested `Nat::nat::s`
+/// calls into bindings of 32; `single_uses`, which runs after it, inlined
+/// each binding into the next one and rebuilt the 3001-deep expression:
+/// clang reported "stack nearly exhausted" (`-Wstack-exhausted`) and
+/// crashed.  Found by Ephyra round 32 (FZ_RANK2, no `nat` mapping).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -11,6 +18,8 @@
 
 template <typename A, typename B> struct Prod;
 
+/// `prod A B`, written `A * B`, is the product of `A` and `B`;
+/// the pair `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -49,6 +58,10 @@ template <typename A, typename B> struct Prod {
 };
 
 struct Nat {
+  /// nat is the datatype of natural numbers built from `O` and successor `S`;
+  /// note that the constructor name is the letter O.
+  /// Numbers in nat can be denoted using a decimal notation;
+  /// e.g. `3%nat` abbreviates `S (S (S O))`
   struct nat {
     // TYPES
     struct O {};
@@ -115,6 +128,7 @@ struct Nat {
       }
     }
 
+    /// Truncated subtraction: `n-m` is `0` if `n<=m`
     Nat::nat sub(const Nat::nat &m) const {
       // Loop replaces the tail recursion: each recursive call updates the loop
       // variables.
@@ -138,6 +152,9 @@ struct Nat {
     }
   };
 
+  /// This division is linear and tail-recursive.
+  /// In divmod, @p y is the predecessor of the actual divisor,
+  /// and @p u is @p y minus the real remainder
   static Prod<Nat::nat, Nat::nat> divmod(const Nat::nat &x, const Nat::nat &y,
                                          const Nat::nat &q, const Nat::nat &u);
 };

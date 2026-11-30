@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include <cstdint>
@@ -6,11 +7,11 @@
 
 struct FixEscapeCapture {
   /// A local fixpoint that captures a function parameter and is returned
-  /// in a pair. The fixpoint's & capture creates a dangling reference
+  /// in a pair. The fixpoint's `&` capture creates a dangling reference
   /// to the captured parameter after the enclosing function returns.
   static std::pair<uint64_t, crane::fn<uint64_t(uint64_t)>>
   make_pair_fn(uint64_t base);
-  /// Invokes the escaped fixpoint — use-after-free if & capture.
+  /// Invokes the escaped fixpoint — use-after-free if `&` capture.
   static inline const uint64_t test_pair = []() -> uint64_t {
     auto [_, f] = make_pair_fn(UINT64_C(5));
     return f(UINT64_C(3));

@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// `Set Crane Reuse` under `Set Crane Loopify`: a definition with no
+/// recursion of its own is left alone by loopification, so its match still
+/// rebuilds into the block it takes apart when no one else holds it.  The
+/// recursive `insert` is loopified, and does not take its tree owned for a
+/// reuse nothing in it would make.
 
 #include <cstdint>
 #include <utility>
@@ -9,6 +15,7 @@
 #include "shared_variant.h"
 #include "small_vector.h"
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 struct ReuseLoopifiedHelper {

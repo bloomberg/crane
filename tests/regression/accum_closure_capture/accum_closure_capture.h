@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -11,7 +12,7 @@
 
 struct AccumClosureCapture {
   /// Define fn_list BEFORE tree so fn_list is not a forward inductive.
-  /// This lets extract_closures (tree -> fn_list) be methodified on tree,
+  /// This lets extract_closures (tree -\> fn_list) be methodified on tree,
   /// because fn_list in the return type is not blocked by forward-ref check.
   struct fn_list {
     // TYPES

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -144,7 +145,7 @@ struct LoopifyTmc {
     return list_rect<T1, T2>(std::move(f), f0, l);
   }
 
-  /// app l1 l2 appends two lists. Basic TMC pattern: cons head (app tail l2).
+  /// `app l1 l2` appends two lists. Basic TMC pattern: cons head (app tail l2).
   template <typename T1> static list<T1> app(const list<T1> &l1, list<T1> l2) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -171,7 +172,9 @@ struct LoopifyTmc {
     return std::move(*_root);
   }
 
-  /// map f l applies f to every element. TMC with element transform.
+  /// `map f l` applies f to every element. TMC with element transform.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename F0>
     requires std::is_invocable_r_v<T2, F0 &, const T1 &>
   static list<T2> map(F0 &&f, const list<T1> &l) {
@@ -200,7 +203,7 @@ struct LoopifyTmc {
     return std::move(*_root);
   }
 
-  /// filter f l keeps elements satisfying f. Mixed tail + TMC branches.
+  /// `filter f l` keeps elements satisfying f. Mixed tail + TMC branches.
   template <typename T1, typename F0>
   static list<T1> filter(F0 &&f, const list<T1> &l) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -232,7 +235,7 @@ struct LoopifyTmc {
     return std::move(*_root);
   }
 
-  /// snoc l x appends x at the end. TMC, base case allocates a cell.
+  /// `snoc l x` appends x at the end. TMC, base case allocates a cell.
   template <typename T1> static list<T1> snoc(const list<T1> &l, const T1 &x) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -259,7 +262,7 @@ struct LoopifyTmc {
     return std::move(*_root);
   }
 
-  /// replicate n x creates n copies of x. Nat recursion producing list.
+  /// `replicate n x` creates n copies of x. Nat recursion producing list.
   template <typename T1> static list<T1> replicate(uint64_t n, const T1 &x) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -284,10 +287,12 @@ struct LoopifyTmc {
     return std::move(*_root);
   }
 
-  /// range lo hi creates lo, lo+1, ..., hi-1.
+  /// `range lo hi` creates <tt>lo, lo+1, \.\.\., hi-1</tt>.
   static list<uint64_t> range(uint64_t lo, uint64_t hi);
 
-  /// zip_with f l1 l2 combines two lists element-wise. Two varying params.
+  /// `zip_with f l1 l2` combines two lists element-wise. Two varying params.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename T3, typename F0>
     requires std::is_invocable_r_v<T3, F0 &, const T1 &, const T2 &>
   static list<T3> zip_with(F0 &&f, const list<T1> &l1, const list<T2> &l2) {
@@ -327,10 +332,10 @@ struct LoopifyTmc {
     return std::move(*_root);
   }
 
-  /// prefix_sums acc l computes running prefix sums.
+  /// `prefix_sums acc l` computes running prefix sums.
   static list<uint64_t> prefix_sums(uint64_t acc, const list<uint64_t> &l);
 
-  /// stutter l duplicates each element: 1,2 -> 1,1,2,2. Nested TMC.
+  /// `stutter l` duplicates each element: `1,2` -\> `1,1,2,2`. Nested TMC.
   template <typename T1> static list<T1> stutter(const list<T1> &l) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

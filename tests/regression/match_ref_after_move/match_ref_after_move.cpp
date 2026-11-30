@@ -13,14 +13,6 @@ MatchRefAfterMove::head_and_tail_length(
   }
 }
 
-/// Pattern 2: Nested match where inner match is on a field of outer.
-/// After inner match, outer pattern variables are still used.
-///
-/// BUG HYPOTHESIS: Outer match creates structured bindings into the
-/// outer value. Inner match on the tail might consume/move the tail.
-/// If the outer head h is a reference into the outer value, and
-/// the outer value is freed because the inner match consumes the
-/// tail (sole remaining reference), h dangles.
 uint64_t MatchRefAfterMove::nested_match_probe(
     const MatchRefAfterMove::mylist<uint64_t> &l) {
   if (std::holds_alternative<
@@ -42,9 +34,6 @@ uint64_t MatchRefAfterMove::nested_match_probe(
   }
 }
 
-/// Pattern 3: Build a pair where one element is from a match
-/// and the other is a function of the matched value.
-/// Tests evaluation order in pair construction.
 MatchRefAfterMove::mypair<uint64_t, MatchRefAfterMove::mylist<uint64_t>>
 MatchRefAfterMove::match_into_pair(const MatchRefAfterMove::mylist<uint64_t> &l) {
   if (std::holds_alternative<
@@ -59,9 +48,6 @@ MatchRefAfterMove::match_into_pair(const MatchRefAfterMove::mylist<uint64_t> &l)
   }
 }
 
-/// Pattern 4: Double match on same value.
-/// First match extracts head, second match extracts tail.
-/// Between matches, the value might be moved.
 MatchRefAfterMove::mypair<uint64_t, MatchRefAfterMove::mylist<uint64_t>>
 MatchRefAfterMove::double_match(const MatchRefAfterMove::mylist<uint64_t> &l) {
   uint64_t h = [&]() {

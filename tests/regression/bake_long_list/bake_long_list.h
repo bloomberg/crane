@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 19). `Crane Bake` of a long list (30000 cells)
+/// under `Set Crane Loopify`.  The list is baked and read back at static
+/// initialisation; `count = 30000`.
+///
+/// Fixed: the program crashed before `main` with a stack overflow in
+/// `crane::bake::reader::get`: the reader decoded a generated inductive
+/// node by node recursively (`get<List<bool>>` -\> `get_fields<Cons>` -\>
+/// `get<std::shared_ptr<List<bool>>>` -\> ...), one group of frames per
+/// cell, and the writer recursed the same way.  Both now walk the fields of
+/// a node that hold a node of its own type with an explicit stack, for any
+/// self-recursive inductive and whichever field holds the spine.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -16,6 +28,7 @@ extern const crane::bake::image crane_baked_flags_86057f5c044b;
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -96,6 +109,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// filter
   template <typename F0> List<A> filter(F0 &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

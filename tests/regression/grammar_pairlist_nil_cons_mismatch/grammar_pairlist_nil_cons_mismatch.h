@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -17,11 +18,44 @@ struct val;
 enum class Terminal;
 enum class Nonterminal;
 struct Symbol;
+/// Reproduces a std::bad_any_cast thrown by the extracted C++ JSON parser on
+/// ANY non-empty object (e.g. {"a":1}), while {} succeeds. Root cause: for a
+/// nonterminal typed `list (string * T)` (JSON's `Pairs`), the NIL production
+/// (`Pairs, []` -\> []) and the CONS production (`Pairs, [COMMA; Pair; Pairs]`
+/// -\> pr :: prs) erase to two DIFFERENT runtime container shapes:
+///
+/// nil emits: std::deque\<std::pair\<std::any, std::any\>\>{} (* concrete-pair
+/// elements *)
+/// cons emits: std::deque\<std::any\>{ any(pr), ... } (* any-wrapped elements
+/// *)
+///
+/// The consuming action (`Obj`'s `pr :: prs` -\> `jassoc prs`) always unwraps
+/// via the CONS shape:
+/// crane_container_cast\<deque\<pair\<string,Val\>\>\>(
+/// any_cast\<deque\<pair\<any,any\>\>\>(
+/// any_cast\<deque\<pair\<any,any\>\>\>(prs)))
+/// which matches the NIL production's shape exactly (so {} works) but throws
+/// std::bad_any_cast whenever the actual runtime value came from the CONS
+/// production instead (any non-empty object).
+///
+/// This is a narrower recurrence of the earlier obj_nil_erasure_mismatch bug:
+/// that fix aligned nil/cons erasure for PLAIN-element lists (`list T`), but a
+/// list whose element type is itself a PAIR/tuple (`list (T1 * T2)`) still
+/// hits the same nil/cons shape mismatch.
+///
+/// Mirrors JSON.v's:
+/// Obj -\> `T LEFT_BRACE; NT Pair; NT Pairs; T RIGHT_BRACE`, action: pr :: prs
+/// Obj   -\> `T LEFT_BRACE; T RIGHT_BRACE`, action: []
+/// Pairs -\> `T COMMA; NT Pair; NT Pairs`, action: pr :: prs
+/// Pairs -\> [], action: []
+/// Pair  -\> `T STRING; T COLON; T NAT`, action: (s, v)
 using tuple = crane::obj;
 using symbols_semty = tuple;
 using predicate_semty = crane::obj;
 using action_semty = crane::obj;
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -54,6 +88,7 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   bool a0;
@@ -75,6 +110,7 @@ struct Ascii {
   }
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};

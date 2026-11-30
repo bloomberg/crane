@@ -1,4 +1,26 @@
 #pragma once
+/// @file
+/// Crane bug: a constructor of a family-indexed type whose family index is
+/// fixed only by context is written with the index as `std::any`.
+///
+/// Observed, in `ret {E R} (r : R) : tree E R := go (RetF r)`:
+/// return tree\<T1, T2\>::go(treeF\<std::any, T2, tree\<std::any,
+/// T2\>\>::retf(r));
+/// The inner `treeF` should be `treeF<T1, T2, tree<T1, T2>>`.  Converting
+/// <tt>treeF\<std::any, \.\.\.\></tt> to <tt>treeF\<noE, \.\.\.\></tt>
+/// instantiates the converting
+/// constructor's Vis branch, <tt>VisF{E(x), \.\.\.}</tt> with `x : std::any`.
+/// Diagnostic:
+/// error: no matching conversion for functional-style cast from
+/// 'const std::any' to 'CtorFamilyIndexAny::noE'
+/// With a family that happens to be spelled `std::any` (e.g. `void1`) it
+/// compiles, which is why the tiny ITree probes did not show it; Vellvm's
+/// event families are real structs.
+///
+/// Reduced from Vellvm's vanilla-ITree extraction: ITree's `Ret` /
+/// <tt>ITree\.iter</tt> body (`Ret (inr acc)`) come out as
+/// <tt>ItreeF\<std::any, \.\.\.\>::retf(\.\.\.)</tt> inside <tt>Itree\<E,
+/// \.\.\.\>::go</tt>.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +35,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

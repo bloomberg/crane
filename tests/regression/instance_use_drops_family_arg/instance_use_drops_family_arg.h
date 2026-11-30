@@ -1,4 +1,29 @@
 #pragma once
+/// @file
+/// Crane bug: a use of an instance parametric over a family (fixed as a
+/// `template <typename T1> struct Monad_box` in 0b2cfbbd5) names the
+/// instance without its family argument.
+///
+/// Observed:
+/// template \<typename T1\>
+/// static box\<AllE\<T1, std::any\>, Nat\> incr(const Nat \&n) {
+/// return bind\<Monad_box, Nat, Nat\>(ret\<Monad_box, Nat\>(n), [](Nat m) {
+/// return ret\<Monad_box, Nat\>(Nat::s(m)); });
+/// It should be `Monad_box<AllE<T1, std::any>>`.  Diagnostic:
+/// error: no matching function for call to 'ret'
+/// (Vellvm: "candidate template ignored: invalid explicitly-specified
+/// argument for template parameter '_tcI0'")
+///
+/// The family here is an alias over a section variable (`AllE` under
+/// `Context {P : Type}`), as in Vellvm, where the events are
+/// <tt>CFGEtop := CallE +' \.\.\.</tt> inside the `Params` section and code
+/// runs in
+/// `CFGtop := itree CFGEtop`.  (instance_family_param's use at a closed
+/// family, `box noE`, passes.)
+///
+/// Reduced from Vellvm, <tt>Semantics/Libraries\.v</tt> (`i8_str_index`'s
+/// <tt>ITree\.iter</tt> body <tt>ret (inl \.\.\.)</tt>), emitted as
+/// <tt>Monad0::template ret\<Monad_itree, \.\.\.\></tt> (30 errors).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +39,10 @@
 struct Nat;
 template <typename A, typename B> struct Sum;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -96,6 +125,7 @@ public:
   }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -174,11 +204,13 @@ concept Monad = requires {
 };
 
 struct InstanceUseDropsFamilyArg {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template M<T2> ret(const T2 &x) {
     return _tcI0::template ret<T2>(x);
   }
 
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template M<T3> bind(typename _tcI0::template M<T2> x,
                                              F1 &&x0) {

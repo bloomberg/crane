@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// `Set Crane Reuse` with `Set Crane NonAtomicRc` in a unit that spawns
+/// threads.  The request is withheld from such a unit, so no cell is
+/// recycled here; but which parameters a function owns is settled once for
+/// the whole program, before any unit decides whether it is concurrent.
+///
+/// `churn` matches on `n`, and its `O` arm rebuilds `O`: a reuse candidate.
+/// Whether that makes `n` owned must not depend on the unit's concurrency,
+/// or the parameters settled for the program and the ones its body reads at
+/// generation disagree (a `CRANE_CHECK_IR` violation).  Both read the
+/// program-wide request.
 
 #include "crane_fn.h"
 #include "shared_block.h"

@@ -1,10 +1,5 @@
 #include "frame_push_moves_scrutinee_field.h"
 
-/// The inner fixpoint's machine matches s, which it owns, binding its
-/// head x by reference into it.  The frame saved for weigh1 ys keeps
-/// x, which what follows reads; the call passes s on whole, so the
-/// frame copies x.  It used to move it, leaving the s the call is
-/// given without its head.
 uint64_t FramePushMovesScrutineeField::weigh(List<List<uint64_t>> s,
                                              const List<uint64_t> &x0_) {
   // Explicit stack replaces the non-tail recursion of weigh: _call frames are

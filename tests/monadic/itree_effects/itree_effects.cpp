@@ -1,6 +1,5 @@
 #include "itree_effects.h"
 
-/// ------------------------------------------------------------------
 void ITreeEffects::greet() {
   std::cout << std::string("What is your name?") << '\n';
   std::string name;

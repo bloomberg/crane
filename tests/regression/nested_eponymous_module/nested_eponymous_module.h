@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// A module nested inside a module of the same name.  Both become structs, and
+/// C++ forbids a member with the same name as its enclosing class:
+///
+/// {v
+/// member 'Inner' has the same name as its class
+/// no member named 'v' in 'NestedEponymousModule::Inner'
+/// v}
 
 #include "crane_fn.h"
 #include <atomic>
@@ -8,6 +16,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

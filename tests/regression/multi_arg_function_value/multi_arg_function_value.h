@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include <cstdint>
@@ -6,9 +7,9 @@
 #include <optional>
 
 /// A function of two or more arguments stored as a *value* is emitted
-/// uncurried, function<Nat (Nat, Nat)>, while every slot that holds a
+/// uncurried, `function<Nat (Nat, Nat)>`, while every slot that holds a
 /// function value expects the curried spelling
-/// function<function<Nat (Nat)> (Nat)>.  The two never meet: "no viable
+/// `function<function<Nat (Nat)> (Nat)>`.  The two never meet: "no viable
 /// conversion".  One-argument function values are fine, so this is the
 /// currying convention for stored functions, not function storage itself.
 struct MultiArgFunctionValue {

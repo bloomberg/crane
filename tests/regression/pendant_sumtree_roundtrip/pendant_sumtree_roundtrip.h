@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -18,12 +19,16 @@ template <typename A, typename P> struct SigT;
 template <typename A> struct T0;
 struct T;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 struct Fin {
+  /// `of_nat_lt p n H` answers the p{^ th} element of `fin n`
+  /// it behaves much better than `of_nat p n` on open term
   static T of_nat_lt(uint64_t p, uint64_t n);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -104,6 +109,10 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// find whether a boolean function is satisfied by
+  /// all the elements of a list.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<bool, F0 &, A &>
   bool forallb(F0 &&f) const {
@@ -299,6 +308,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -332,6 +342,8 @@ struct Datatypes {
   static std::optional<T2> option_map(F0 &&f, const std::optional<T1> &o);
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -429,6 +441,14 @@ struct Vector {
   template <typename T1> static List<T1> to_list(uint64_t n, const T0<T1> &v);
 };
 
+/// `fin n` is a way to represent \\<tt>1 \.\. n\\</tt>
+///
+/// `fin n` can be seen as a n-uplet of unit. `F1` is the first element of
+/// the n-uplet. If `f` is the k-th element of the (n-1)-uplet, `FS f` is the
+/// (k+1)-th element of  the n-uplet.
+///
+/// Author: Pierre Boutillier
+/// Institution: PPS, INRIA 12/2010-01/2012-07/2012
 struct T {
   // TYPES
   struct F1 {
@@ -489,6 +509,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// `to_nat f` = p iff `f` is the p{^ th} element of `fin m`.
   uint64_t to_nat(uint64_t _x) const;
 };
 

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -293,7 +294,7 @@ struct ListClosureEscape {
   };
 
   /// BUG: partial applications stored in a custom list via FCons.
-  /// Each lambda for (sum_values t_i) captures t_i by &.
+  /// Each lambda for (sum_values t_i) captures t_i by `&`.
   /// When build_fns returns, t1 and t2 are destroyed.
   static fn_list build_fns(tree t1, tree t2);
   static inline const uint64_t bug_list_clobber = []() {

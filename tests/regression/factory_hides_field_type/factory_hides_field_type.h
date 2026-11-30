@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Crane bug: a constructor's factory method takes its name by lowercasing the
+/// constructor, and nothing checks the result against the types the
+/// inductive's other factories mention.  `Pt : pt -> shape` gets the factory
+/// `shape::pt`, which hides the record type `pt` inside `shape`, so the
+/// next factory, `static shape tag(pt a0)`, no longer names the type:
+/// "must use 'struct' tag to refer to type 'pt' in this scope".
 
 #include <cstdint>
 #include <type_traits>

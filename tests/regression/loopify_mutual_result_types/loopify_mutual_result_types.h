@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -10,16 +11,16 @@
 #include <utility>
 #include <variant>
 
-/// dbl_e and dbl_md are mutually recursive and return different types
-/// (e and md).  With Set Crane Loopify, dbl_e becomes a frame-stack
-/// loop that inlines dbl_md as extra frames (_Enter_inl), but both halves
-/// store into the one _result variable, declared at dbl_e's result type:
-/// _result = Md::mnull(); assigns an md to an e -- "no viable
-/// overloaded '='" -- and the resume frame then hands that _result to a
+/// `dbl_e` and `dbl_md` are mutually recursive and return different types
+/// (`e` and `md`).  With `Set Crane Loopify`, `dbl_e` becomes a frame-stack
+/// loop that inlines `dbl_md` as extra frames (`_Enter_inl`), but both halves
+/// store into the one `_result` variable, declared at `dbl_e`'s result type:
+/// `_result = Md::mnull();` assigns an `md` to an `e` -- "no viable
+/// overloaded '='" -- and the resume frame then hands that `_result` to a
 /// constructor expecting the other type.
 ///
-/// Found in Vellvm with the global Set Crane Loopify:
-/// Traversal.ft_exp / ft_metadata, 4 of its 59 errors.
+/// Found in Vellvm with the global `Set Crane Loopify`:
+/// <tt>Traversal\.ft_exp</tt> / `ft_metadata`, 4 of its 59 errors.
 struct LoopifyMutualResultTypes {
   struct e;
   struct md;

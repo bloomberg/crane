@@ -1,4 +1,45 @@
 #pragma once
+/// @file
+/// A record field of a module obtained by *functor application*, projected
+/// from outside that module's struct.
+///
+/// <tt>IM\.this m</tt> is <tt>m\.this_</tt>. It used to come out as a
+/// module-scoped static
+/// call instead,
+///
+/// return raw_size\<T1\>(IM::template this_\<T1\>(m));
+///
+/// giving `error: no member named 'this_' in 'Make<Z_as_OT>'` -- a call to
+/// something that was never going to exist, since a projection that is never
+/// used higher-order is not emitted as a function at all.  The rewrite that
+/// turns a projection into a member access was guarded on the projection
+/// having no type arguments, and this one is applied at `A`.  A record in an
+/// ordinary <tt>Module \.\.\. End</tt> did not reproduce it: there the
+/// projection is
+/// monomorphic by the time it is called.
+///
+/// The field is named `this`, so the test also pins that the member access is
+/// spelled with the escaped field name `this_` rather than the raw Rocq
+/// label.
+///
+/// Only one of the two printer sites is covered here.  The fix relaxed the
+/// same guard at both the call site and the higher-order site -- the one that
+/// prints a projection used as a function value as
+/// <tt>[](const auto \&_x) { return _x\.field; }</tt> -- and nothing in this
+/// suite, or
+/// in Vellvm, uses a projection higher-order with type arguments or with a
+/// keyword field name.  That half is carried by the argument that two sites
+/// answering one question should not disagree, and by nothing measured.
+///
+/// Seen in Vellvm at <tt>vellvm_bench\.h:8808</tt>, from
+/// <tt>src/rocq/Utils/IntMaps\.v:193</tt>:
+///
+/// Definition IM_greatest_key {A} (m : IM.t A) : option Z
+/// := IM_raw_greatest_key (IM.this m).
+///
+/// with `IM` declared at <tt>IntMaps\.v:32</tt> as
+/// <tt>Module IM :=
+/// FMapAVL\.Make(Stdlib\.Structures\.OrderedTypeEx\.Z_as_OT)\.</tt>
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -36,10 +77,16 @@ struct Pos {
   static bool eqb(const Positive &p, const Positive &q);
 };
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `Pos` for qualification purpose.
 struct Coq_Pos {
   static bool eq_dec(const Positive &p, const Positive &x0);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -123,6 +170,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -246,6 +294,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -276,6 +325,11 @@ public:
 
 enum class Comparison { EQ, LT, GT };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -350,6 +404,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Z is a datatype representing the integers in a binary way.
+/// An integer is either zero or a strictly positive number
+/// (coded as a positive) or a strictly negative number
+/// (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation;
+/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -408,6 +468,7 @@ struct BinInt {
   static Z sub(const Z &m, const Z &n);
   static Z mul(const Z &x, const Z &y);
   static Comparison compare(const Z &x, const Z &y);
+  /// Boolean equality and comparisons
   static bool leb(const Z &x, const Z &y);
   static bool ltb(const Z &x, const Z &y);
   static bool eqb(const Z &x, const Z &y);
@@ -463,6 +524,8 @@ concept OrderedType = requires {
   } -> std::same_as<bool>;
 };
 
+/// Additional properties that can be derived from signature
+/// `OrderedType`.
 template <OrderedType O> struct OrderedTypeFacts {
   struct TO {
     using t = typename O::t;
@@ -472,6 +535,7 @@ template <OrderedType O> struct OrderedTypeFacts {
 
   using OrderTac = MakeOrderTac<TO, IsTO>;
 
+  /// For compatibility reasons
   static bool eq_dec(typename O::t x0_, typename O::t x1_) {
     return O::eq_dec(std::move(x0_), std::move(x1_));
   }
@@ -578,6 +642,7 @@ concept Int = requires {
   } -> std::same_as<bool>;
 };
 
+/// It's always nice to know that our `Int` interface is realizable :-)
 struct Z_as_Int {
   using t = Z;
   static inline const Z _0 = Z::z0();
@@ -1189,6 +1254,8 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// The `mem` function is deciding membership. It exploits the `bst` property
+  /// to achieve logarithmic complexity.
   template <typename T1> static bool mem(typename X::t x, const tree<T1> &m) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
       return false;
@@ -1225,6 +1292,8 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// `create l x r` creates a node, assuming @p l and @p r
+  /// to be balanced and `|height l - height r| <= 2`.
   template <typename T1>
   static tree<T1> create(const tree<T1> &l, typename X::t x, const T1 &e,
                          const tree<T1> &r) {
@@ -1232,6 +1301,8 @@ template <Int I, OrderedType X> struct Raw {
                           I::add(I::max(height<T1>(l), height<T1>(r)), I::_1));
   }
 
+  /// `bal l x e r` acts as `create`, but performs one step of
+  /// rebalancing if necessary, i.e. assumes `|height l - height r| <= 3`.
   template <typename T1>
   static tree<T1> assert_false(const tree<T1> &x0_, key x1_, const T1 &x2_,
                                const tree<T1> &x3_) {
@@ -1446,6 +1517,8 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// `elements_tree_aux acc t` catenates the elements of `t` in infix
+  /// order to the list @p acc
   template <typename T1>
   static List<std::pair<key, T1>>
   elements_aux(List<std::pair<typename X::t, T1>> acc, const tree<T1> &m) {
@@ -1460,6 +1533,7 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// then `elements` is an instantiation with an empty `acc`
   template <typename T1>
   static List<std::pair<key, T1>> elements(const tree<T1> &m) {
     return elements_aux<T1>(List<std::pair<key, T1>>::nil(), m);
@@ -1587,6 +1661,8 @@ template <Int I, OrderedType X> struct Raw {
     return enumeration_rect<T1, T2>(std::move(f), f0, e);
   }
 
+  /// `cons m e` adds the elements of tree @p m on the head of
+  /// enumeration @p e.
   template <typename T1>
   static enumeration<T1> cons(const tree<T1> &m, enumeration<T1> e) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
@@ -1598,6 +1674,7 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// One step of comparison of elements
   template <typename T1, typename F0, typename F3>
   static bool equal_more(F0 &&cmp, typename X::t x1, const T1 &d1, F3 &&cont,
                          const enumeration<T1> &e2) {
@@ -1618,6 +1695,7 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// Comparison of left tree, middle element, then right tree
   template <typename T1, typename F0>
   static bool
   equal_cont(F0 &&cmp, const tree<T1> &m1,
@@ -1649,6 +1727,7 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// Initial continuation
   template <typename T1> static bool equal_end(const enumeration<T1> &e2) {
     if (std::holds_alternative<typename enumeration<T1>::End>(e2.v())) {
       return true;
@@ -1657,6 +1736,7 @@ template <Int I, OrderedType X> struct Raw {
     }
   }
 
+  /// The complete comparison
   template <typename T1, typename F0>
   static bool equal(F0 &&cmp, const tree<T1> &m1, const tree<T1> &m2) {
     return equal_cont<T1>(cmp, m1, equal_end<T1>,
@@ -1778,6 +1858,8 @@ template <Int I, OrderedType X> struct Raw {
       return L::template fold<T1, T2>(f, elements<T1>(s), x0_);
     }
 
+    /// `flatten_e e` returns the list of elements of the enumeration @p e
+    /// i.e. the list of elements actually compared
     template <typename T1>
     static List<std::pair<key, T1>> flatten_e(const enumeration<T1> &e) {
       if (std::holds_alternative<typename enumeration<T1>::End>(e.v())) {

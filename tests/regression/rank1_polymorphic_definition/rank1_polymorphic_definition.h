@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include "obj.h"
@@ -6,8 +7,9 @@
 #include <type_traits>
 
 struct Rank1PolymorphicDefinition {
-  /// A top-level definition whose type is forall A, ... erases its whole
-  /// signature to std::any, but the call sites pass concrete types unboxed.
+  /// A top-level definition whose type is <tt>forall A, \.\.\.</tt> erases its
+  /// whole
+  /// signature to `std::any`, but the call sites pass concrete types unboxed.
   using church =
       crane::fn<crane::obj(crane::fn<crane::obj(crane::obj)>, crane::obj)>;
 

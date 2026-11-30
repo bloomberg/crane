@@ -1,13 +1,5 @@
 #include "loopify_partner_back_under_fixpoint.h"
 
-/// tree_size's partner forest_size calls it back only from a local
-/// fixpoint over a list of trees, and tree_size calls forest_size as
-/// the operand of an addition.  No machine can enter forest_size, so its
-/// body is spliced in place of the call.  The addition is then copied into
-/// the one branch of the match the body is, which applies the local
-/// fixpoint where tree_size's machine runs it as a loop of its own: the
-/// calls of tree_size in it are turns, and a chain of any depth runs in
-/// one C++ frame.
 uint64_t LoopifyPartnerBackUnderFixpoint::tree_size(
     const LoopifyPartnerBackUnderFixpoint::tree &t) {
   // Explicit stack replaces the non-tail recursion of tree_size: _call frames

@@ -1,6 +1,5 @@
 #include "effect_dir_path.h"
 
-/// 1. list_directory result matched — exercises IIFE + list match
 std::optional<std::string> EffectDirPath::first_file(const std::string &path) {
   List<std::string> files = [&]() -> List<std::string> {
     auto result = List<std::string>::nil();
@@ -23,7 +22,6 @@ std::optional<std::string> EffectDirPath::first_file(const std::string &path) {
   }
 }
 
-/// 2. current_path (zero args) chained to env
 void EffectDirPath::save_cwd() {
   std::string cwd = [&]() -> std::string {
     std::error_code _ec;
@@ -33,7 +31,6 @@ void EffectDirPath::save_cwd() {
   setenv(std::string("CWD").c_str(), cwd.c_str(), 1);
 }
 
-/// 3. is_directory bool result used in conditional with effects in arms
 std::optional<std::string>
 EffectDirPath::check_and_list(const std::string &path) {
   bool isdir = [&]() -> bool {
@@ -46,7 +43,6 @@ EffectDirPath::check_and_list(const std::string &path) {
   return std::optional<std::string>();
 }
 
-/// 4. Path effect result chained to print
 void EffectDirPath::show_absolute(const std::string &path) {
   std::string abs = [&]() -> std::string {
     std::error_code _ec;
@@ -56,7 +52,6 @@ void EffectDirPath::show_absolute(const std::string &path) {
   std::cout << abs << '\n';
 }
 
-/// 5. Multiple bool effects composed
 std::string EffectDirPath::classify_path(const std::string &path) {
   bool isdir = [&]() -> bool {
     std::error_code _ec;
@@ -75,7 +70,6 @@ std::string EffectDirPath::classify_path(const std::string &path) {
   return "other";
 }
 
-/// 6. create_directory bool result explicitly bound and used
 std::string EffectDirPath::create_and_report(const std::string &path) {
   bool ok = [&]() -> bool {
     std::error_code _ec;
@@ -90,7 +84,6 @@ std::string EffectDirPath::create_and_report(const std::string &path) {
   return "exists";
 }
 
-/// 7. Recursive function counting list items from list_directory
 uint64_t EffectDirPath::count_entries(const List<std::string> &dirs,
                                       uint64_t acc) {
   if (std::holds_alternative<typename List<std::string>::Nil>(dirs.v())) {
@@ -115,7 +108,6 @@ uint64_t EffectDirPath::count_entries(const List<std::string> &dirs,
   }
 }
 
-/// 8. remove_directory (returns bool but treated as unit in bind)
 void EffectDirPath::cleanup(const std::string &path) {
   bool _x = [&]() -> bool {
     std::error_code _ec;

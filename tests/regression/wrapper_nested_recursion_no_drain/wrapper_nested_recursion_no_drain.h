@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -47,17 +48,20 @@ struct WrapperNestedRecursionNoDrain {
     }
   };
 
-  /// rose's recursive occurrence sits inside box, so it is neither a direct
+  /// WrapperNestedRecursionNoDrain::rose's recursive occurrence sits inside
+  /// WrapperNestedRecursionNoDrain::box, so it is neither a direct
   /// self-reference nor a self-reference through a list. The drain classifier
-  /// ("classify_ml_self_ref" in "src/gen_decls.ml") used to recognise only
+  /// (`"classify_ml_self_ref"` in "src/gen_decls.ml") used to recognise only
   /// those two shapes, reported no self-recursion here, and emitted no
-  /// iterative destructor for rose at all. Destruction then fell back to the
-  /// default member-wise ~shared_ptr chain, recursing once per level and
+  /// iterative destructor for WrapperNestedRecursionNoDrain::rose at all.
+  /// Destruction then fell back to the
+  /// default member-wise `~shared_ptr` chain, recursing once per level and
   /// overflowing the C++ call stack on a deep value (CWE-674).
   ///
   /// It now classifies recursion through a flat single-constructor wrapper too,
-  /// and the generated ~rose reaches through a uniquely-owned box cell to
-  /// move the nested rose onto its worklist.
+  /// and the generated `~rose` reaches through a uniquely-owned
+  /// WrapperNestedRecursionNoDrain::box cell to
+  /// move the nested WrapperNestedRecursionNoDrain::rose onto its worklist.
   struct rose {
     // TYPES
     struct RLeaf {

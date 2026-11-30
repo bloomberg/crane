@@ -1,12 +1,13 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <cstdint>
 #include <memory>
 #include <optional>
 
-/// An instance parameterised by another instance (`Def A -> Def (option A)`)
-/// used at `option (option nat)`: the nested instantiation must list the
+/// An instance parameterised by another instance (\`Def A -\> Def (option A)\`)
+/// used at \`option (option nat)\`: the nested instantiation must list the
 /// instance argument before the type argument, matching the generated
 /// struct's template parameter order.
 

@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: `Crane Guard Compare f => true`, a guard whose answer is a
+/// constructor of a mapped type, is accepted without complaint and emits
+/// an early return of <tt>Bool::\.\.\.</tt>, which names nothing -- `bool` is
+/// mapped
+/// to C++ `bool`: "use of undeclared identifier 'Bool'".  The guard's
+/// return is spelled from the constructor's Rocq name without consulting
+/// the mapping; either the mapping should be honoured or the directive
+/// rejected.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -8,6 +17,7 @@
 #include <utility>
 #include <variant>
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 struct GuardCompareMappedResult {

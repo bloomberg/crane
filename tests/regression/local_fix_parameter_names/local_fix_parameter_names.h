@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: a local fixpoint's generated `_impl` lambda declares its
+/// parameters under different names than its body uses. In `walk2 (f : nat)`,
+/// the mutual local fix `F`/`G` is printed with `F` as `f0`, so
+/// `G`'s own parameter, also `f0`, is renamed `f1` in its body -- but the
+/// `_impl` lambda's parameter list is built apart from that renaming, and
+/// leaves the parameter unnamed: "use of undeclared identifier 'f1'".
+/// Equations produces this shape for `with` clauses and `Derive
+/// NoConfusion`-backed definitions, so those fail the same way.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +20,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

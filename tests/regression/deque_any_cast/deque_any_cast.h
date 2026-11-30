@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// WIP test: demonstrate bad_any_cast when DequeList mapping is used.
+///
+/// The bug: Crane generates any_cast\<Datatypes::List\<T\>\> in code
+/// that handles erased list types, but the runtime value is actually
+/// std::deque\<T\> due to the DequeList mapping. The any_cast fails
+/// because the stored type doesn't match.
+///
+/// Pattern: A dependent record (Monoid) erases its carrier type.
+/// mfold takes list (m_carrier M), which becomes List\<std::any\> in
+/// any_cast. But with DequeList, the runtime value is std::deque\<std::any\>.
 
 #include "obj.h"
 #include "small_vector.h"
@@ -41,6 +52,7 @@ struct DequeAnyCast {
 
   static_assert(Monoid<nat_monoid>);
 
+  /// @tparam _tcI0 instance of class Monoid
   template <Monoid _tcI0>
   static typename _tcI0::m_carrier
   mfold(const std::deque<typename _tcI0::m_carrier> &l) {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -18,8 +19,10 @@ template <typename A> struct List;
 struct Ascii;
 struct String;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -187,6 +190,7 @@ public:
   }
 };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   bool a0;
@@ -208,6 +212,7 @@ struct Ascii {
   }
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};
@@ -271,8 +276,9 @@ public:
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// Match branches producing two-argument function values, one a curried
-/// lambda, the other a composed let-lambda (let cf .. in let cg .. in fun c
-/// => cf (cg c)), bound by a beta-redex: the C++ declares the variable at
+/// lambda, the other a composed let-lambda (<tt>let cf \.\. in let cg \.\. in
+/// fun c =\> cf (cg c)</tt>), bound by a beta-redex: the C++ declares the
+/// variable at
 /// one branch's type and assigns the other ("no viable overloaded '='").
 /// Remaining after d7cf5aaae (common crane::fn type for joined callables).
 /// A match's branches now carry the slot into their tails, so the lambda
@@ -759,8 +765,8 @@ struct BranchCallablesCurriedJoin {
   };
 
   static uint64_t t(const List<uint64_t> &l);
-  /// The same join as a fold_left step's result: the accumulator passes
-  /// through fold_left's type variable, so the step returns its curried
+  /// The same join as a `fold_left` step's result: the accumulator passes
+  /// through `fold_left`'s type variable, so the step returns its curried
   /// spelling, and so do both branches.
   static uint64_t t2(const List<uint64_t> &l);
   /// Round-8 variants: the join at list types; a class method as a curried
@@ -809,10 +815,10 @@ struct BranchCallablesCurriedJoin {
                      uint64_t x0_, const tree &x1_);
   static inline const uint64_t v4 = f1(
       ptree<std::pair<uint64_t, uint64_t>>::pleaf(), UINT64_C(3), tree::leaf());
-  /// Round-9 variants, at ptree bool -> bool -> string: branches over a
+  /// Round-9 variants, at `ptree bool -> bool -> string`: branches over a
   /// mapped list; the match a pair's field, invoked in place, whose return
   /// type is joined after its branches, so the lambda takes its parameters
-  /// from the branch's Core type; a fold_left step.
+  /// from the branch's Core type; a `fold_left` step.
   static inline const uint64_t v5 = []() {
     crane::fn<String(ptree<bool>, bool)> w = [](const ptree<bool> &, bool) {
       auto &&_sv = List<uint64_t>::nil().template map<tree>(

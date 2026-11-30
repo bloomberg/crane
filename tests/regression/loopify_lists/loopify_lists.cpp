@@ -1,8 +1,5 @@
 #include "loopify_lists.h"
 
-/// Consolidated UNIQUE list operations - no stdlib duplicates.
-/// Tests loopification on domain-specific list algorithms.
-/// range start count generates start, start+1, ..., start+count-1.
 LoopifyLists::list<uint64_t> LoopifyLists::range(uint64_t start,
                                                  uint64_t count0) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -32,8 +29,6 @@ LoopifyLists::list<uint64_t> LoopifyLists::range(uint64_t start,
   return std::move(*_root);
 }
 
-/// step_sum l sums with conditional contributions: even values as-is, odd
-/// doubled.
 uint64_t LoopifyLists::step_sum(const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of step_sum: _call frames
   // are pending calls, _after frames resume a caller.
@@ -80,7 +75,6 @@ uint64_t LoopifyLists::step_sum(const LoopifyLists::list<uint64_t> &l) {
   return _result;
 }
 
-/// sum_abs l sums absolute values (using monus for nat).
 uint64_t LoopifyLists::sum_abs(const LoopifyLists::list<uint64_t> &l,
                                uint64_t base) {
   // Explicit stack replaces the non-tail recursion of sum_abs: _call frames are
@@ -128,7 +122,6 @@ uint64_t LoopifyLists::sum_abs(const LoopifyLists::list<uint64_t> &l,
   return _result;
 }
 
-/// four_elem l multi-case pattern matching on list structure.
 uint64_t LoopifyLists::four_elem(const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of four_elem: _call frames
   // are pending calls, _after frames resume a caller.
@@ -200,7 +193,6 @@ uint64_t LoopifyLists::four_elem(const LoopifyLists::list<uint64_t> &l) {
   return _result;
 }
 
-/// between lo hi l filters elements in range lo, hi.
 LoopifyLists::list<uint64_t>
 LoopifyLists::between(uint64_t lo, uint64_t hi,
                       const LoopifyLists::list<uint64_t> &l) {
@@ -240,7 +232,6 @@ LoopifyLists::between(uint64_t lo, uint64_t hi,
   return std::move(*_root);
 }
 
-/// categorize k l categorizes elements: 1 for <k, 2 for =k, 3 for >k.
 uint64_t LoopifyLists::categorize(uint64_t k,
                                   const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of categorize: _call frames
@@ -290,7 +281,6 @@ uint64_t LoopifyLists::categorize(uint64_t k,
   return _result;
 }
 
-/// max_prefix_sum l maximum prefix sum (Kadane-like).
 uint64_t LoopifyLists::max_prefix_sum(const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of max_prefix_sum: _call
   // frames are pending calls, _after frames resume a caller.
@@ -337,7 +327,6 @@ uint64_t LoopifyLists::max_prefix_sum(const LoopifyLists::list<uint64_t> &l) {
   return _result;
 }
 
-/// pairwise_sum l sums consecutive pairs: 1,2,3,4 -> 3,7.
 LoopifyLists::list<uint64_t>
 LoopifyLists::pairwise_sum(const LoopifyLists::list<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -385,7 +374,6 @@ LoopifyLists::pairwise_sum(const LoopifyLists::list<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// weighted_sum i l weighted sum with increasing weights.
 uint64_t LoopifyLists::weighted_sum(uint64_t i,
                                     const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of weighted_sum: _call
@@ -431,7 +419,6 @@ uint64_t LoopifyLists::weighted_sum(uint64_t i,
   return _result;
 }
 
-/// prefix_sums acc l returns all prefix sums: 1,2,3 -> 0,1,3,6.
 LoopifyLists::list<uint64_t>
 LoopifyLists::prefix_sums(uint64_t acc, const LoopifyLists::list<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -465,7 +452,6 @@ LoopifyLists::prefix_sums(uint64_t acc, const LoopifyLists::list<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// uniq_sorted l removes consecutive duplicates from sorted list.
 LoopifyLists::list<uint64_t>
 LoopifyLists::uniq_sorted(const LoopifyLists::list<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -516,7 +502,6 @@ LoopifyLists::uniq_sorted(const LoopifyLists::list<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// Helper: take first n elements.
 LoopifyLists::list<uint64_t>
 LoopifyLists::take_n(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -558,7 +543,6 @@ LoopifyLists::take_n(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// Helper: list length.
 uint64_t LoopifyLists::len_list(const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of len_list: _call frames
   // are pending calls, _after frames resume a caller.
@@ -596,7 +580,6 @@ uint64_t LoopifyLists::len_list(const LoopifyLists::list<uint64_t> &l) {
   return _result;
 }
 
-/// windows n l returns all sliding windows of size n.
 LoopifyLists::list<LoopifyLists::list<uint64_t>>
 LoopifyLists::windows_aux(uint64_t fuel, uint64_t n,
                           const LoopifyLists::list<uint64_t> &l) {
@@ -672,7 +655,6 @@ LoopifyLists::windows(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
   return windows_aux((len_list(l) + 1), n, l);
 }
 
-/// is_prefix_of l1 l2 checks if l1 is a prefix of l2.
 bool LoopifyLists::is_prefix_of(const LoopifyLists::list<uint64_t> &l1,
                                 const LoopifyLists::list<uint64_t> &l2) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -703,7 +685,6 @@ bool LoopifyLists::is_prefix_of(const LoopifyLists::list<uint64_t> &l1,
   }
 }
 
-/// lookup_all key l finds all values for key in association list.
 LoopifyLists::list<uint64_t> LoopifyLists::lookup_all(
     uint64_t key, const LoopifyLists::list<std::pair<uint64_t, uint64_t>> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -745,7 +726,6 @@ LoopifyLists::list<uint64_t> LoopifyLists::lookup_all(
   return std::move(*_root);
 }
 
-/// member x l checks if x is in the list.
 bool LoopifyLists::member(uint64_t x, const LoopifyLists::list<uint64_t> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -765,7 +745,6 @@ bool LoopifyLists::member(uint64_t x, const LoopifyLists::list<uint64_t> &l) {
   }
 }
 
-/// product l multiplies all elements in the list.
 uint64_t LoopifyLists::product(const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of product: _call frames are
   // pending calls, _after frames resume a caller.
@@ -806,7 +785,6 @@ uint64_t LoopifyLists::product(const LoopifyLists::list<uint64_t> &l) {
   return _result;
 }
 
-/// sum_list l sums all elements in the list.
 uint64_t LoopifyLists::sum_list(const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of sum_list: _call frames
   // are pending calls, _after frames resume a caller.
@@ -847,10 +825,6 @@ uint64_t LoopifyLists::sum_list(const LoopifyLists::list<uint64_t> &l) {
   return _result;
 }
 
-/// flatten_nested l alternative flatten with different pattern: flattens one
-/// level at a time.
-/// Pattern: :: rest -> flatten rest, (x :: xs) :: rest -> x :: flatten (xs ::
-/// rest).
 LoopifyLists::list<uint64_t> LoopifyLists::flatten_nested_fuel(
     uint64_t fuel, const LoopifyLists::list<LoopifyLists::list<uint64_t>> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -954,14 +928,11 @@ LoopifyLists::list<uint64_t> LoopifyLists::flatten_nested(
   return flatten_nested_fuel((sum_list_lengths(l) + 1), l);
 }
 
-/// compress l removes consecutive duplicates: 1,1,2,2,2,3 -> 1,2,3.
 LoopifyLists::list<uint64_t>
 LoopifyLists::compress(const LoopifyLists::list<uint64_t> &l) {
   return uniq_sorted(l);
 }
 
-/// group_pairs l groups consecutive elements into pairs: 1,2,3,4 ->
-/// (1,2),(3,4).
 LoopifyLists::list<std::pair<uint64_t, uint64_t>>
 LoopifyLists::group_pairs(const LoopifyLists::list<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -1015,7 +986,6 @@ LoopifyLists::group_pairs(const LoopifyLists::list<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// swizzle l separates elements by position: 1,2,3,4 -> (1,3,2,4).
 std::pair<LoopifyLists::list<uint64_t>, LoopifyLists::list<uint64_t>>
 LoopifyLists::swizzle(const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of swizzle: _call frames are
@@ -1060,7 +1030,6 @@ LoopifyLists::swizzle(const LoopifyLists::list<uint64_t> &l) {
   return _result;
 }
 
-/// index_of_aux x l i finds first index of x in l starting from i.
 uint64_t
 LoopifyLists::index_of_aux(uint64_t x, const LoopifyLists::list<uint64_t> &l,
                            uint64_t i) {
@@ -1088,7 +1057,6 @@ uint64_t LoopifyLists::index_of(uint64_t x,
   return index_of_aux(x, l, UINT64_C(0));
 }
 
-/// interleave l1 l2 interleaves two lists: 1,2 3,4 -> 1,3,2,4.
 LoopifyLists::list<uint64_t>
 LoopifyLists::interleave(const LoopifyLists::list<uint64_t> &l1,
                          const LoopifyLists::list<uint64_t> &l2) {
@@ -1141,7 +1109,6 @@ LoopifyLists::interleave(const LoopifyLists::list<uint64_t> &l1,
   return std::move(*_root);
 }
 
-/// lookup key l finds value for key in association list.
 uint64_t LoopifyLists::lookup(
     uint64_t key, const LoopifyLists::list<std::pair<uint64_t, uint64_t>> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -1165,7 +1132,6 @@ uint64_t LoopifyLists::lookup(
   }
 }
 
-/// group l groups consecutive equal elements: 1,1,2,2,2,3 -> [1,1],[2,2,2],[3].
 LoopifyLists::list<LoopifyLists::list<uint64_t>>
 LoopifyLists::group_fuel(uint64_t fuel, const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of group_fuel: _call frames
@@ -1258,7 +1224,6 @@ LoopifyLists::group(const LoopifyLists::list<uint64_t> &l) {
   return group_fuel((len_list(l) + 1), l);
 }
 
-/// Internal helper: reverse a list.
 LoopifyLists::list<uint64_t>
 LoopifyLists::rev_helper(LoopifyLists::list<uint64_t> acc,
                          const LoopifyLists::list<uint64_t> &l) {
@@ -1279,7 +1244,6 @@ LoopifyLists::rev_helper(LoopifyLists::list<uint64_t> acc,
   }
 }
 
-/// reverse_insert x l inserts x and reverses at each step.
 LoopifyLists::list<uint64_t>
 LoopifyLists::reverse_insert(uint64_t x,
                              const LoopifyLists::list<uint64_t> &l) {
@@ -1323,7 +1287,6 @@ LoopifyLists::reverse_insert(uint64_t x,
   return _result;
 }
 
-/// Internal helper: append lists.
 LoopifyLists::list<uint64_t>
 LoopifyLists::app_helper(const LoopifyLists::list<uint64_t> &l1,
                          LoopifyLists::list<uint64_t> l2) {
@@ -1357,7 +1320,6 @@ LoopifyLists::app_helper(const LoopifyLists::list<uint64_t> &l1,
   return std::move(*_root);
 }
 
-/// double_append l1 l2 appends with doubling: 1,2 3 -> 1,3,3,3,3.
 LoopifyLists::list<uint64_t>
 LoopifyLists::double_append(const LoopifyLists::list<uint64_t> &l1,
                             LoopifyLists::list<uint64_t> l2) {
@@ -1401,7 +1363,6 @@ LoopifyLists::double_append(const LoopifyLists::list<uint64_t> &l1,
   return _result;
 }
 
-/// remove_if_sum_even l removes element if sum with next is even.
 LoopifyLists::list<uint64_t>
 LoopifyLists::remove_if_sum_even(const LoopifyLists::list<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -1452,7 +1413,6 @@ LoopifyLists::remove_if_sum_even(const LoopifyLists::list<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// split_at n l splits list at index n into (prefix, suffix).
 std::pair<LoopifyLists::list<uint64_t>, LoopifyLists::list<uint64_t>>
 LoopifyLists::split_at(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of split_at: _call frames
@@ -1504,7 +1464,6 @@ LoopifyLists::split_at(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
   return _result;
 }
 
-/// unzip l splits list of pairs into two lists.
 std::pair<LoopifyLists::list<uint64_t>, LoopifyLists::list<uint64_t>>
 LoopifyLists::unzip(const LoopifyLists::list<std::pair<uint64_t,
                                                        uint64_t>> &l) {
@@ -1555,7 +1514,6 @@ LoopifyLists::unzip(const LoopifyLists::list<std::pair<uint64_t,
   return _result;
 }
 
-/// nth n l default returns nth element or default if out of bounds.
 uint64_t LoopifyLists::nth(uint64_t n, const LoopifyLists::list<uint64_t> &l,
                            uint64_t default0) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -1577,7 +1535,6 @@ uint64_t LoopifyLists::nth(uint64_t n, const LoopifyLists::list<uint64_t> &l,
   }
 }
 
-/// last l default returns last element or default if empty.
 uint64_t LoopifyLists::last(const LoopifyLists::list<uint64_t> &l,
                             uint64_t default0) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -1601,7 +1558,6 @@ uint64_t LoopifyLists::last(const LoopifyLists::list<uint64_t> &l,
   }
 }
 
-/// drop n l drops first n elements.
 LoopifyLists::list<uint64_t>
 LoopifyLists::drop(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -1623,7 +1579,6 @@ LoopifyLists::drop(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
   }
 }
 
-/// init l returns all but last element.
 LoopifyLists::list<uint64_t>
 LoopifyLists::init(const LoopifyLists::list<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -1668,7 +1623,6 @@ LoopifyLists::init(const LoopifyLists::list<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// count x l counts occurrences of x in l.
 uint64_t LoopifyLists::count(uint64_t x,
                              const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of count: _call frames are
@@ -1709,7 +1663,6 @@ uint64_t LoopifyLists::count(uint64_t x,
   return _result;
 }
 
-/// maximum l finds maximum element (returns 0 for empty list).
 uint64_t LoopifyLists::maximum(const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of maximum: _call frames are
   // pending calls, _after frames resume a caller.
@@ -1761,7 +1714,6 @@ uint64_t LoopifyLists::maximum(const LoopifyLists::list<uint64_t> &l) {
   return _result;
 }
 
-/// minmax l finds both minimum and maximum in one pass.
 std::pair<uint64_t, uint64_t>
 LoopifyLists::minmax(const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of minmax: _call frames are
@@ -1810,7 +1762,6 @@ LoopifyLists::minmax(const LoopifyLists::list<uint64_t> &l) {
   return _result;
 }
 
-/// Helper for rotate_left.
 LoopifyLists::list<uint64_t>
 LoopifyLists::rotate_left_fuel(uint64_t fuel, uint64_t n,
                                const LoopifyLists::list<uint64_t> &l) {
@@ -1839,15 +1790,11 @@ LoopifyLists::rotate_left_fuel(uint64_t fuel, uint64_t n,
   }
 }
 
-/// rotate_left n l rotates list left by n positions: rotate 2 1,2,3,4 ->
-/// 3,4,1,2.
 LoopifyLists::list<uint64_t>
 LoopifyLists::rotate_left(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
   return rotate_left_fuel((n + 1), n, l);
 }
 
-/// intercalate sep lists joins lists with separator: intercalate 0 [1,2],[3,4]
-/// -> 1,2,0,3,4.
 LoopifyLists::list<uint64_t> LoopifyLists::intercalate(
     const LoopifyLists::list<uint64_t> &sep,
     const LoopifyLists::list<LoopifyLists::list<uint64_t>> &lists) {
@@ -1899,8 +1846,6 @@ LoopifyLists::list<uint64_t> LoopifyLists::intercalate(
   return _result;
 }
 
-/// majority l finds majority element using Boyer-Moore voting algorithm.
-/// Returns (candidate, count).
 std::pair<uint64_t, uint64_t>
 LoopifyLists::majority(const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of majority: _call frames
@@ -1955,7 +1900,6 @@ LoopifyLists::majority(const LoopifyLists::list<uint64_t> &l) {
   return _result;
 }
 
-/// zip3 l1 l2 l3 zips three lists into triples.
 LoopifyLists::list<std::pair<std::pair<uint64_t, uint64_t>, uint64_t>>
 LoopifyLists::zip3(const LoopifyLists::list<uint64_t> &l1,
                    const LoopifyLists::list<uint64_t> &l2,
@@ -2035,7 +1979,6 @@ LoopifyLists::zip3(const LoopifyLists::list<uint64_t> &l1,
   return std::move(*_root);
 }
 
-/// sum_and_count l returns both sum and count in one pass.
 std::pair<uint64_t, uint64_t>
 LoopifyLists::sum_and_count(const LoopifyLists::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of sum_and_count: _call
@@ -2078,7 +2021,6 @@ LoopifyLists::sum_and_count(const LoopifyLists::list<uint64_t> &l) {
   return _result;
 }
 
-/// elem_at n l returns element at index n (like nth but with different name).
 std::optional<uint64_t>
 LoopifyLists::elem_at(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop

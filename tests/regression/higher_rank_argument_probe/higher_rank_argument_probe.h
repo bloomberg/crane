@@ -1,6 +1,8 @@
 #pragma once
+/// @file
 
 enum class Bool0;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
 struct HigherRankArgumentProbe {

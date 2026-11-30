@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// `translate inr1` point-free between aliases of `itree` at sums of
+/// families -- Vellvm's `withCall : MCFGtop ~> CFGtop := translate inr1`.
+/// The source family is erased in `translate`'s type arguments; the tree
+/// being translated names it, through the alias.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +19,8 @@ template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 template <typename E1, typename E2, typename X> struct Sum1;
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -112,6 +119,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -161,17 +172,24 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// Sum of type constructors `Type -> Type`.
+///
+/// `sum1 : (Type -> Type) -> (Type -> Type) -> (Type -> Type)`.
 template <typename E1, typename E2, typename X> struct Sum1 {
   // TYPES
   struct Inl1 {
@@ -244,6 +262,8 @@ public:
 };
 
 struct Interp {
+  /// A plain event morphism `E ~> F` defines an itree morphism
+  /// `itree E ~> itree F`.
   template <typename T1, typename T2, typename T3, typename F0>
   static Itree<T2, T3>
   translateF(F0 &&h,

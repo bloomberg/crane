@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -11,21 +12,22 @@
 #include <utility>
 #include <variant>
 
-template <typename A>
-struct List; /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
+template <typename A> struct List;
 
+/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// fold_left whose accumulator is a two-argument function: the step lambda's
-/// accumulator parameter is spelled flat (crane::fn<uint64_t(uint64_t,
-/// uint64_t)>)
-/// while fold_left's T1 is the curried
-/// crane::fn<crane::fn<uint64_t(uint64_t)>(uint64_t)>,
-/// so the requires clause rejects the call.
+/// `fold_left` whose accumulator is a two-argument function: the step lambda's
+/// accumulator parameter is spelled flat (`crane::fn<uint64_t(uint64_t,
+/// uint64_t)>`)
+/// while `fold_left`'s `T1` is the curried
+/// `crane::fn<crane::fn<uint64_t(uint64_t)>(uint64_t)>`,
+/// so the `requires` clause rejects the call.
 struct FoldCurriedAccumulator {
   static uint64_t g(const List<uint64_t> &l, uint64_t x0_, uint64_t x1_);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

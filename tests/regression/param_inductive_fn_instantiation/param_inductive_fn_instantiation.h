@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -8,9 +9,10 @@
 #include <variant>
 
 /// A parameterised inductive with a function field
-/// (`endo A := E : (A -> A) -> endo A`) instantiated at a function type: the
+/// (\`endo A := E : (A -\> A) -\> endo A\`) instantiated at a function type:
+/// the
 /// argument's nested binders must stay curried to match the field's
-/// `std::function<F(F)>` type.
+/// \`std::function\<F(F)\>\` type.
 struct ParamInductiveFnInstantiation {
   template <typename A> struct endo {
     // DATA

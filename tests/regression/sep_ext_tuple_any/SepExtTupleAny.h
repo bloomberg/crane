@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "obj.h"
 #include <utility>

@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// A `fold_right` callback of the form `fun f acc => f acc`.  It is
+/// eta-reduced to a one-argument lambda, which no longer satisfies the
+/// two-argument constraint on the generated `fold_right`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +19,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

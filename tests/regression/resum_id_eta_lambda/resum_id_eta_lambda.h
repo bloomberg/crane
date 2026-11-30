@@ -1,4 +1,30 @@
 #pragma once
+/// @file
+/// Crane bug: under `case_` of unapplied subevent-polymorphic handlers,
+/// the `ReSum_id` dictionary argument (`Id_ IFun`) is emitted as a
+/// two-parameter lambda where `Id_<obj, C>` is a one-argument function.
+///
+/// Observed (86aac86af):
+/// CategoryOps::template ReSum_id\<std::any,
+/// std::function\<std::any(std::any)\>\>(
+/// [](std::any, const auto \&eta0_) { return Function::Id_IFun(eta0_); },
+/// std::any())
+/// `Id_ obj C := forall a : obj, C a a`: the slot is
+/// `std::function<std::function<std::any(std::any)>(std::any)>`, so the
+/// lambda must take the (erased) object only and return the IFun, as it
+/// does when `fused_trigger` is applied directly:
+/// [](std::any) { return crane_erase_fn\<std::any\>(Function::Id_IFun); }
+/// Here the handler is passed unapplied to `case_`, and the eta-expanded
+/// IFun argument is folded into the dictionary lambda's parameters.
+/// Diagnostic:
+/// error: no matching function for call to 'ReSum_id'
+///
+/// Reduced from Vellvm, <tt>Semantics/InterpretationStack\.v</tt>
+/// <tt>interp_vellvm_h := case_ (fused_trigger (F := ExternalCallE)) (case_
+/// \.\.\.)</tt>
+/// with ``fused_trigger {F} `{F -< MCFGEbot} := fun _ e s => r <- trigger e;;
+/// ret (s, r)``:
+/// found behind Vellvm's interp_mcfg error on 86aac86af.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -18,6 +44,10 @@ template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 template <typename E1, typename E2, typename X> struct Sum1;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -74,12 +104,18 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// The identity morphism for the object `a : obj` is written `id_ a`.
 template <typename obj, typename c> using Id_ = crane::fn<c(obj)>;
+/// Given two morphisms `f` and `g` with a common endpoint, their
+/// composition (or con(cat)enation) is written `cat f g` or `f >>> g`.
 template <typename obj, typename c>
 using Cat = crane::fn<c(obj, obj, obj, c, c)>;
+/// Case analysis on a sum.
 template <typename obj, typename c>
 using Case = crane::fn<c(obj, obj, obj, c, c)>;
+/// Injection into the left component.
 template <typename obj, typename c> using Inl = crane::fn<c(obj, obj)>;
+/// Injection into the right component.
 template <typename obj, typename c> using Inr = crane::fn<c(obj, obj)>;
 template <typename obj, typename c> using ReSum = c;
 
@@ -101,6 +137,10 @@ struct CategoryOps {
                  const T1 &x0_, const T1 &x1_);
   template <typename T1, typename T2>
   static T2 resum(const T1 &_x, const T1 &_x0, T2 reSum);
+  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that,
+  /// if you have a list `E +' E +' F` (associated to the right:
+  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
+  /// `E -< E +' E +' F`.
   template <typename T1, typename T2>
   static ReSum<T1, T2> ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
                                 const T1 &x1_);
@@ -118,6 +158,8 @@ struct CategoryOps {
                                  const T1 &a, const T1 &b, const T1 &c, T2 h4);
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -216,6 +258,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -265,18 +311,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
@@ -317,6 +373,7 @@ struct ITree {
     return subst<T1, T2, T3>(std::move(k), u);
   }
 
+  /// Atomic itrees triggering a single event.
   template <typename T1, typename T2>
   static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
     return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
@@ -329,6 +386,9 @@ struct ITree {
   }
 };
 
+/// Sum of type constructors `Type -> Type`.
+///
+/// `sum1 : (Type -> Type) -> (Type -> Type) -> (Type -> Type)`.
 template <typename E1, typename E2, typename X> struct Sum1 {
   // TYPES
   struct Inl1 {
@@ -400,13 +460,17 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// The name of the category.
 template <typename e, typename f> using IFun = crane::fn<f(e)>;
 
 struct Function {
+  /// The identity function.
   static crane::obj Id_IFun(crane::obj e);
+  /// Function composition.
   static crane::obj Cat_IFun(const IFun<crane::obj, crane::obj> &f1,
                              const IFun<crane::obj, crane::obj> &f2,
                              crane::obj e);
+  /// The coproduct is case analysis on sums.
   template <typename T1, typename T2, typename T4, typename F0, typename F1>
   static std::invoke_result_t<F0 &, std::type_identity<T4>,
                               crane::rebind_t<T1, T4> &>
@@ -467,6 +531,7 @@ struct ResumIdEtaLambda {
     using c = Itree<BotE<typename CraneP0::ptr, crane::obj>, CraneTcArg>;
   };
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1 = void, typename T2, typename CraneP0>
   static stateT<Nat, crane_carrier_tch_6c159993d2c4c06f<_tcI0>::template c, T2>
   fused_trigger(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h0, CraneP0 e) {
@@ -488,6 +553,7 @@ struct ResumIdEtaLambda {
     };
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1>
   static stateT<Nat, crane_carrier_tch_6c159993d2c4c06f<_tcI0>::template c, T1>
   h(Sum1<aE<typename _tcI0::ptr>, Sum1<BE, CE, crane::obj>, T1> x) {
@@ -688,6 +754,7 @@ struct ResumIdEtaLambda {
     };
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static Itree<BotE<typename _tcI0::ptr, crane::obj>, std::pair<Nat, Nat>>
   use_c(const Nat &s) {

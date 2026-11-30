@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// Crane bug: a definition emitted as a function of no parameters -- a
+/// cofixpoint, or a definition whose body only throws -- is named without
+/// being called when it is reached through a module alias.  Whether naming
+/// a global calls it is read from the cofixpoint and throwing-value tables,
+/// which are keyed by the name a definition was registered under;
+/// <tt>B\.ones</tt>
+/// for `Module B := A` is not found there, so it is passed as the function
+/// `stream ()` where a `stream` is wanted, and <tt>B\.absurd_nat h</tt> is the
+/// function pointer in a conditional with a `uint64_t`.  `Include` is
+/// fine: it makes copies with declarations of their own.
 
 #include "fn.h"
 #include "lazy.h"
@@ -7,6 +18,7 @@
 #include <utility>
 #include <variant>
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 struct AliasThunkReference {

@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// Crane bug: a module type declaring an inductive or a record with a type
+/// parameter becomes a concept no module can satisfy.  Each inductive in a
+/// module type becomes the requirement `typename M::tr;`, but a
+/// parameterised inductive is a class template, which `typename M::tr`
+/// cannot name: "typename specifier refers to class template member".  So
+/// `Use<Impl>` fails its constraints, for `tr A` and for `box A` alike.
+/// Module types with unparameterised inductives work.
 
 #include "crane_fn.h"
 #include "obj.h"

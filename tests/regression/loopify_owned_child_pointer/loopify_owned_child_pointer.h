@@ -1,4 +1,21 @@
 #pragma once
+/// @file
+/// Crane bug: where a loopified function's continuation frame saves a child
+/// it will recurse into as an owning copy, the handler that resumes the
+/// frame moves the copy into a local and pushes a pointer into that local,
+/// which dies when the handler returns, before the pushed frame is read.
+/// AddressSanitizer, which this test is compiled with, reports
+/// stack-use-after-scope.  A child the frame can save as a pointer into the
+/// tree being walked is fine (see `regression/loopify_cont_box_pointer`);
+/// the frame falls back to an owning copy, and the push does not follow,
+/// - in `sz`, where the child `b` comes out of a `std::pair` field (the
+/// <tt>Mapping\.Std</tt> representation of `prod`): `sz` is a method -- the
+/// closure in `read_with` makes it one -- the frame saves `t b`, and the
+/// push is `CraneEnter{&b}`;
+/// - in `subs`, where a closure captures the sibling `l`: the frame saves
+/// both children as `crane::shared_box`es, and the push is
+/// `CraneEnter{crane_raw(a2)}` of the local copy, whose value a shared box
+/// holds inline.
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -17,6 +34,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,6 +113,7 @@ public:
     }
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

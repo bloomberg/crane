@@ -21,7 +21,6 @@ NameClashMatchMatch::choose_subtree(NameClashMatchMatch::Dir d,
   }
 }
 
-/// Match on the result of choose_subtree (which itself contains a match).
 uint64_t
 NameClashMatchMatch::subtree_value(NameClashMatchMatch::Dir d,
                                    const NameClashMatchMatch::tree &t) {
@@ -35,7 +34,6 @@ NameClashMatchMatch::subtree_value(NameClashMatchMatch::Dir d,
   }
 }
 
-/// Inline match-on-match: both matches are expressions.
 uint64_t
 NameClashMatchMatch::inline_match_match(NameClashMatchMatch::Dir d,
                                         const NameClashMatchMatch::tree &t) {
@@ -60,7 +58,6 @@ NameClashMatchMatch::inline_match_match(NameClashMatchMatch::Dir d,
   }
 }
 
-/// Two matches on the same scrutinee.
 uint64_t NameClashMatchMatch::double_match(const NameClashMatchMatch::tree &t) {
   uint64_t a = [&]() {
     if (std::holds_alternative<typename NameClashMatchMatch::tree::Leaf>(t.v())) {
@@ -91,8 +88,6 @@ uint64_t NameClashMatchMatch::double_match(const NameClashMatchMatch::tree &t) {
   return a + b;
 }
 
-/// Match where the scrutinee is a function call that returns an inductive,
-/// and the result is used in another match.
 uint64_t NameClashMatchMatch::chained(const NameClashMatchMatch::tree &t) {
   if (std::holds_alternative<typename NameClashMatchMatch::tree::Leaf>(t.v())) {
     return 42;

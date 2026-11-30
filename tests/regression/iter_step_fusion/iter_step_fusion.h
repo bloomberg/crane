@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -11,6 +12,7 @@
 
 template <typename A, typename B> struct Sum;
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -75,11 +77,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// An interaction-tree library in miniature, shaped as coq-itree's: iter
-/// binds each step's result, and interp supplies the step as a literal
-/// lambda.  Specializing iter to that lambda lets each passthrough step
-/// build its next node directly instead of a Ret for bind to take
-/// apart; interp_by_name, whose step is a definition, is the same
+/// An interaction-tree library in miniature, shaped as coq-itree's: `iter`
+/// binds each step's result, and `interp` supplies the step as a literal
+/// lambda.  Specializing `iter` to that lambda lets each passthrough step
+/// build its next node directly instead of a `Ret` for `bind` to take
+/// apart; `interp_by_name`, whose step is a definition, is the same
 /// interpreter unspecialized.
 struct IterStepFusion {
   template <typename R, typename itree> struct itreeF {

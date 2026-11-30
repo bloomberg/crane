@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <cstdint>
@@ -16,6 +17,7 @@ struct TodoTypeclassRequires {
 
   static_assert(Numeric<NatNumeric, uint64_t>);
 
+  /// @tparam _tcI0 instance of class Numeric
   template <typename _tcI0, typename T1>
     requires Numeric<_tcI0, T1>
   static uint64_t double_val(const T1 &x) {

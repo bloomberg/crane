@@ -1,11 +1,12 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <cstdint>
 #include <utility>
 
-/// A module-type Parameter whose type is a typeclass instance produces an
-/// ill-formed requires clause in the generated concept.
+/// A module-type `Parameter` whose type is a typeclass instance produces an
+/// ill-formed `requires` clause in the generated concept.
 template <typename I, typename A>
 concept Weigh = requires {
   { I::weigh(std::declval<A>()) } -> std::convertible_to<uint64_t>;

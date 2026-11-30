@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -11,24 +12,24 @@
 /// Loopification bug: a raw pointer into a *computed scrutinee temporary*
 /// is stored in a stack frame that outlives the temporary.
 ///
-/// walk is non-tail recursive and matches on wrap m l, a freshly
+/// `walk` is non-tail recursive and matches on `wrap m l`, a freshly
 /// computed value rather than a variable. Loopification binds it as a
 /// block-scoped temporary
 ///
-/// auto &&_sv = wrap(m, l);
+/// auto \&\&_sv = wrap(m, l);
 ///
 /// and then pushes the continuation frame
 ///
 /// _stack.emplace_back(_Enter{crane_raw(a1), m});
 ///
-/// where a1 is a field of _sv. The frame outlives the block, so the
-/// next iteration reads *_f.l after _sv (and the cell it owned) has
-/// been destroyed. hd l then observes recycled heap memory: the reads
-/// happen after wrap's two make_shared calls have reused the block,
+/// where `a1` is a field of `_sv`. The frame outlives the block, so the
+/// next iteration reads <tt>*_f\.l</tt> after `_sv` (and the cell it owned) has
+/// been destroyed. `hd l` then observes recycled heap memory: the reads
+/// happen after `wrap`'s two `make_shared` calls have reused the block,
 /// so the wrong answer shows up even without a sanitizer.
 ///
-/// Rocq: go n = 7*n + n*(n-1)/2. Extracted C++ under-counts for n >= 2.
-/// Removing Set Crane Loopify. makes the extracted code correct.
+/// Rocq: go n = 7*n + n*(n-1)/2. Extracted C++ under-counts for n \>= 2.
+/// Removing <tt>Set Crane Loopify\.</tt> makes the extracted code correct.
 struct LoopifyComputedScrutineeTemp {
   struct lst {
     // TYPES

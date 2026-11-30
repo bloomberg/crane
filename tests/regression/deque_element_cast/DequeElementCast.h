@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// WIP test: any_cast\<deque\<any\>\> when element type is concrete.
+/// Reproduces a crash in parse-a-lot's JSON grammar actions.
+///
+/// Pattern: a sigT value where the dependent type is \`list T\`.
+/// When the value is extracted (projT2), Crane should generate
+/// any_cast\<deque\<T\>\> but may generate any_cast\<deque\<any\>\>.
+///
+/// Also tests the dual bug: when the dependent type is just T (not a list),
+/// Crane may omit the any_cast entirely and use the std::any directly.
 
 #include "obj.h"
 #include <cstdint>
@@ -72,7 +82,9 @@ struct DequeElementCast {
     return v;
   }
 
+  /// Process only the ITEMS case to isolate the deque\<any\> bug
   static uint64_t count_items(const Specif::SigT<Nonterm, crane::obj> &e);
+  /// Process the ITEM case to test the missing any_cast bug
   static uint64_t get_item_num(const Specif::SigT<Nonterm, crane::obj> &e);
 
   static const uint64_t &test_count() {

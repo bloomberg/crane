@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -131,12 +132,12 @@ struct ClosureEscapeMatch {
   }
 
   /// Return a closure wrapped in option — prevents uncurrying.
-  /// The closure captures a pattern variable hd (a shared_ptr),
+  /// The closure captures a pattern variable `hd` (a shared_ptr),
   /// which is an inlined _args.d_a0 inside the std::visit callback.
   static std::optional<crane::fn<mylist<uint64_t>(mylist<uint64_t>)>>
   make_prepender_opt(const mylist<mylist<uint64_t>> &l);
   /// Return a closure in a pair — prevents uncurrying.
-  /// Captures pattern variables x and xs.
+  /// Captures pattern variables `x` and `xs`.
   static std::optional<crane::fn<std::pair<uint64_t, uint64_t>(std::monostate)>>
   make_pair_fn_opt(const mylist<uint64_t> &l);
   /// Nested matches with closures returned in option.

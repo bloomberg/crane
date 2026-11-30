@@ -1,6 +1,5 @@
 #include "method_effect_dropped.h"
 
-/// The same as a plain function.
 uint64_t MethodEffectDropped::announce_plain(
     const std::string &label, const MethodEffectDropped::Counter::counter &c) {
   const auto &[a0] = c;

@@ -1,19 +1,16 @@
 #include "superfluous_moves.h"
 
-/// Identity tick so the reproducer stays minimal while keeping the same shape.
 SuperfluousMoves::game_state
 SuperfluousMoves::tick(SuperfluousMoves::game_state gs) {
   return gs;
 }
 
-/// Life loss used to create the branch-local gs3 value.
 SuperfluousMoves::game_state
 SuperfluousMoves::lose_one_life(const SuperfluousMoves::game_state &gs) {
   return game_state{position{UINT64_C(9)}, gs.ghosts,
                     std::sub_sat<uint64_t>(gs.lives, UINT64_C(1))};
 }
 
-/// Reduced branch reproducer without the outer option * nat wrapper.
 std::pair<bool, SuperfluousMoves::loop_state>
 SuperfluousMoves::bad_branch(const SuperfluousMoves::loop_state &ls) {
   const SuperfluousMoves::game_state &gs1 = ls.ls_game;

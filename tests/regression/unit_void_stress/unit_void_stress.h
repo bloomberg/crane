@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Adversarial stress test for unit→void and std::monostate extraction.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

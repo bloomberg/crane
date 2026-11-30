@@ -1,18 +1,5 @@
 #include "loopify_coerced_recursive_call.h"
 
-/// Recursive calls under a coercion, in a function Loopify lowers to a
-/// machine with a stack of frames.
-///
-/// A type-indexed evaluator reads a recursive result at the type its
-/// branch gives it, through a coercion: S (eval x), fst (eval p),
-/// if eval c.  Normalize bound only the last, and the others stayed
-/// ordinary C++ calls inside eval's machine, each running a machine of
-/// its own: a succE chain a hundred thousand deep exhausted the stack.
-/// Normalize now binds a call under a coercion like any other, the
-/// coercion kept around the temporary.  eval returns its result boxed;
-/// the temporary of eval x is declared at nat and cast where it is
-/// bound, while that of eval p, at the A * B that fstE hides and no
-/// C++ type spells, stays the box the coercion opens.
 crane::obj
 LoopifyCoercedRecursiveCall::eval(const LoopifyCoercedRecursiveCall::expr &e) {
   // Explicit stack replaces the non-tail recursion of eval: _call frames are

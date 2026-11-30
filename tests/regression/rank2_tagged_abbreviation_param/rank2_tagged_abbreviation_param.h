@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// A monad morphism over an abbreviation of a function type, `rd X := nat ->
+/// X`: the generic lambda passed for `h` takes its type tag and a
+/// `rd<X>`, which is a `crane::fn<X(uint64_t)>`.  Fixed: only a parameter
+/// written as a function type was kept out of deduction, so `rd<X>` took
+/// part in it, and the lambda argument `h` is called with deduced nothing
+/// ("no matching function for call to object").  Every parameter but the
+/// deducing one now spells `X` in a non-deduced context.
 
 #include "fn.h"
 #include <cstdint>

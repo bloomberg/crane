@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Test matching on empty types (absurd patterns)
 
 #include "crane_fn.h"
 #include "obj.h"

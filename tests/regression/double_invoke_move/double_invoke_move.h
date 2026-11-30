@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -107,7 +108,7 @@ struct DoubleInvokeMove {
   /// Since t is stored in a constructor, wrap_with takes t as owned (by value).
   static tree wrap_with(const tree &t, uint64_t v);
   static uint64_t left_value(const tree &t);
-  /// BUG HYPOTHESIS: partial application wrap_with t creates a & lambda.
+  /// BUG HYPOTHESIS: partial application wrap_with t creates a `&` lambda.
   /// If t is marked dead-after (not used in continuation), std::move(t)
   /// appears INSIDE the lambda body. First call moves t, second call
   /// gets null → creates a node with null left child → left_value crashes.
@@ -123,7 +124,7 @@ struct DoubleInvokeMove {
   /// left_value w1: match w1 → Node l v r where l=t, v=0, r=Leaf
   /// match l=t → Node l2 v2 r2 where l2=Node(Leaf,10,Leaf), v2=20, r2=...
   /// → v2 = 20
-  /// w2 = Node(t, 1, Leaf)  if t is still valid
+  /// w2 = Node(t, 1, Leaf)  `if t is still valid`
   /// left_value w2: same as w1 → 20
   /// Total: 40
   static inline const uint64_t bug_double_invoke = []() {

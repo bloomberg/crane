@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@
 template <typename A> struct List;
 template <typename A, typename P> struct SigT;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,6 +97,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -127,28 +131,29 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 };
 
-/// Regression test for the parse-a-lot LL-parser bad_any_cast in the
+/// Regression test for the parse-a-lot LL-parser `bad_any_cast` in the
 /// product-payload case (now fixed).
 ///
 /// The earlier repro (sigt_fn_any) stored a function *directly* into a field of
-/// type std::any; Crane's fix wraps such a store in crane_erase_fn(...)
-/// so the std::any holds a std::function.
+/// type `std::any`; Crane's fix wraps such a store in
+/// <tt>crane_erase_fn(\.\.\.)</tt>
+/// so the `std::any` holds a `std::function`.
 ///
 /// But parse-a-lot's grammar does not store the predicate/action functions
 /// directly. It stores them as the two *components of a product*:
 ///
 /// production_semty p := predicate_semty p * action_semty p     (Defs.v:972)
 ///
-/// where predicate_semty/action_semty are value-dependent function types
-/// that Crane erases to std::any. So the C++ payload is
-/// std::pair<std::any, std::any>, and the two lambdas are erased to
-/// std::any *through the pair conversion*. This path goes through the
-/// custom-constructor code (prod -> std::make_pair), which the original
-/// crane_erase_fn fix did not cover, so the lambdas were stored as raw
+/// where `predicate_semty`/`action_semty` are value-dependent function types
+/// that Crane erases to `std::any`. So the C++ payload is
+/// `std::pair<std::any, std::any>`, and the two lambdas are erased to
+/// `std::any` *through the pair conversion*. This path goes through the
+/// custom-constructor code (prod -\> std::make_pair), which the original
+/// `crane_erase_fn` fix did not cover, so the lambdas were stored as raw
 /// closures and the parser crashed reading them back with
-/// any_cast<std::function<std::any(std::any)>>.
+/// `any_cast<std::function<std::any(std::any)>>`.
 ///
-/// The fix extends the crane_erase_fn wrapping to function values boxed into
+/// The fix extends the `crane_erase_fn` wrapping to function values boxed into
 /// erased fields through a custom constructor.  This file distills exactly that
 /// product-payload shape.
 template <typename M>
@@ -159,12 +164,12 @@ concept SEM = requires {
 
 template <SEM S> struct Make {
   using prod2 = std::pair<typename S::idx, List<typename S::idx>>;
-  /// predicate_semty-analog: value-dependent function type -> std::any.
+  /// predicate_semty-analog: value-dependent function type -\> std::any.
   using pred_ty = crane::obj;
-  /// action_semty-analog: value-dependent function type -> std::any.
+  /// action_semty-analog: value-dependent function type -\> std::any.
   using act_ty = crane::obj;
   /// production_semty-analog: a *pair* of the two erased function types, i.e.
-  /// C++ std::pair<std::any, std::any>.
+  /// C++ `std::pair<std::any, std::any>`.
   using psem = std::pair<pred_ty, act_ty>;
   /// grammar_entry-analog.
   using entry = SigT<prod2, psem>;
@@ -179,9 +184,11 @@ template <SEM S> struct Make {
                        crane::obj(crane_erase_fn(g))));
   }
 
-  /// Look up + apply the predicate, exactly like Parser.v:113 if p vs' ....
+  /// Look up + apply the predicate, exactly like Parser.v:113 <tt>if p vs'
+  /// \.\.\.</tt>.
   /// Applying just the predicate is enough to hit the crash: it is the first
-  /// any_cast<std::function<...>> the parser performs. The action g stays in
+  /// <tt>any_cast\<std::function\<\.\.\.\>\></tt> the parser performs. The
+  /// action `g` stays in
   /// the stored pair so the payload keeps its product-of-erased-functions
   /// shape.
   template <typename F1>
@@ -210,6 +217,7 @@ using M = Make<Inst>;
     crane_erase_fn<bool>([](uint64_t n) { return n == 0; }),
     crane_erase_fn<uint64_t>([](uint64_t n) { return (n + 1); }));
 Inst::sem my_arg(std::monostate _x);
-/// In Rocq this is true (predicate 0 =? 0 holds), and the extracted C++ now
-/// returns true as well (before the fix it threw std::bad_any_cast).
+/// In Rocq this is `true` (predicate <tt>0 =\? 0</tt> holds), and the extracted
+/// C++ now
+/// returns `true` as well (before the fix it threw `std::bad_any_cast`).
 bool check();

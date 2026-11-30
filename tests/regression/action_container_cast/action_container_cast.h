@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -18,13 +19,65 @@ template <typename A, typename P> struct SigT;
 struct R;
 enum class Nonterminal;
 struct Symbol;
+/// Regression test (now fixed).  Reproduces the std::bad_any_cast the extracted
+/// C++ JSON parser threw on every array/object, including the empty ones "[]"
+/// and "{}".
+///
+/// Root cause (verified in the real generated JSON.h): a semantic ACTION of
+/// type `symbols_semty gamma -> nt_semty x`, where
+/// symbols_semty gamma := tuple (List.map symbol_semty gamma)
+/// symbol_semty (NT x)  := nt_semty x
+/// is erased to std::any. A nonterminal whose semty is a list (here
+/// `NArr : list R`, like JSON's Arr : list json_value) is built by its nil
+/// action as an erased std::deque\<std::any\>. When the consuming action feeds
+/// that erased list to a constructor taking a CONCRETE list
+/// (`RArr : list R -> R`, mirroring json_value's JList : list json_value -\>
+/// json_value), Crane must convert std::deque\<std::any\> -\> std::deque\<R\>.
+///
+/// The PREDICATE path already did this correctly with crane_container_cast (see
+/// `eta_fun`'s function-argument path).  The ACTION path did NOT: extracting
+/// `RArr l` (where `l` is the value-dependent leaf destructured from the erased
+/// `ss` tuple) emitted a plain `any_cast` to a malformed target type
+/// `std::deque<typename R::std::any>`, instead of unboxing the erased
+/// `std::deque<std::any>` into the constructor's concrete `std::deque<R>`.
+///
+/// The fix (in <tt>src/translation\.ml</tt>) has three parts:
+///
+/// 1. The `MLmagic` erased-var path (used when a value-dependent leaf is
+/// coerced
+/// to its concrete type) unwraps the erased var to its runtime
+/// representation (`std::deque<std::any>`) using a NAMESPACE-COLLAPSING erase
+/// so a namespaced leaf like R becomes plain `std::any` (not the malformed
+/// `typename R::std::any` the shared `erase_type_to_any` produces for a
+/// `Tnamespace`-wrapped `Tglob`).
+///
+/// 2. The constructor-argument path (`gen_and_wrap`) now, when an erased leaf
+/// flows into a constructor field whose concrete type is a custom list with a
+/// NON-erased element type (e.g. `RArr`'s `std::deque<R>`), wraps the erased
+/// `std::deque<std::any>` in `crane_container_cast<std::deque<R>>` — mirroring
+/// the predicate/function path.  Inline-custom callees (e.g. `length`, which
+/// operate on the erased container directly) are unaffected: they go through
+/// `eta_fun`, not this path.
+///
+/// 3. The pattern-match field substitution (`gen_match_branch`) no longer wraps
+/// an erased leaf whose declared type is itself an erased alias
+/// (`symbol_semty = std::any`) in a spurious `any_cast<symbol_semty>` — the
+/// binding already holds the erased value directly, and casting a `std::any`
+/// holding a container to `std::any` would throw.  The guard was widened from
+/// `is_erased_type` to `resolves_to_any_type`.
 using tuple = crane::obj;
 using symbols_semty = tuple;
 using predicate_semty = crane::obj;
 using action_semty = crane::obj;
+/// unit is a singleton datatype with sole inhabitant `tt`
 enum class Unit { TT };
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -81,6 +134,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `prod A B`, written `A * B`, is the product of `A` and `B`;
+/// the pair `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -113,6 +168,8 @@ template <typename A, typename B> struct Prod {
   static Prod<A, B> pair(A a0, B a1) { return {std::move(a0), std::move(a1)}; }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -255,8 +312,8 @@ using production = Prod<Nonterminal, std::deque<Symbol>>;
 using production_semty = Prod<predicate_semty, action_semty>;
 using grammar_entry = SigT<production, production_semty>;
 /// Minimal grammar isolating the container conversion:
-/// - NArr ->         (nil):  builds the empty list R -> erased deque<any>
-/// - NVal -> NT NArr   (JList): applies RArr to that erased list leaf.
+/// - NArr -\> [] (nil): builds the empty `list R` -\> erased deque\<any\>
+/// - NVal -\> NT NArr   (JList): applies RArr to that erased list leaf.
 const std::deque<grammar_entry> entries = [](auto _a0, auto _a1) {
   _a1.push_front(_a0);
   return _a1;

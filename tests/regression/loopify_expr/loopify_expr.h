@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -252,7 +254,7 @@ struct LoopifyExpr {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// simplify e performs algebraic simplification:
+    /// `simplify e` performs algebraic simplification:
     /// Add(x, Val 0) = x, Add(Val 0, x) = x,
     /// Mul(x, Val 1) = x, Mul(Val 1, x) = x,
     /// Mul(_, Val 0) = Val 0, Mul(Val 0, _) = Val 0.
@@ -864,7 +866,7 @@ struct LoopifyExpr {
       return _result;
     }
 
-    /// size e counts total number of nodes.
+    /// `size e` counts total number of nodes.
     uint64_t size() const {
       const expr *_self = this;
 
@@ -987,7 +989,7 @@ struct LoopifyExpr {
       return _result;
     }
 
-    /// count_vals e counts the number of Val nodes.
+    /// `count_vals e` counts the number of Val nodes.
     uint64_t count_vals() const {
       const expr *_self = this;
 
@@ -1104,7 +1106,7 @@ struct LoopifyExpr {
       return _result;
     }
 
-    /// depth e computes expression depth.
+    /// `depth e` computes expression depth.
     uint64_t depth() const {
       const expr *_self = this;
 
@@ -1227,7 +1229,7 @@ struct LoopifyExpr {
       return _result;
     }
 
-    /// eval e evaluates an expression. Multi-constructor recursion.
+    /// `eval e` evaluates an expression. Multi-constructor recursion.
     uint64_t eval() const {
       const expr *_self = this;
 
@@ -1612,7 +1614,7 @@ struct LoopifyExpr {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// depth_simple e computes depth of simple expression tree.
+    /// `depth_simple e` computes depth of simple expression tree.
     uint64_t depth_simple() const {
       const simple_expr *_self = this;
 
@@ -1712,7 +1714,7 @@ struct LoopifyExpr {
       return _result;
     }
 
-    /// eval_simple e evaluates simple expression with positive test.
+    /// `eval_simple e` evaluates simple expression with positive test.
     uint64_t eval_simple() const {
       const simple_expr *_self = this;
 
@@ -1991,10 +1993,10 @@ struct LoopifyExpr {
     }
   };
 
-  /// sum_shapes l sums values from shapes using unified pattern.
+  /// `sum_shapes l` sums values from shapes using unified pattern.
   /// Tests or-pattern style matching in Coq.
   static uint64_t sum_shapes(const List<shape> &l);
-  /// count_by_shape l counts shapes: (circles, squares, triangles).
+  /// `count_by_shape l` counts shapes: (circles, squares, triangles).
   static std::pair<std::pair<uint64_t, uint64_t>, uint64_t>
   count_by_shape(const List<shape> &l);
 
@@ -2109,7 +2111,7 @@ struct LoopifyExpr {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// depth_cond e computes depth of conditional expression tree.
+    /// `depth_cond e` computes depth of conditional expression tree.
     uint64_t depth_cond() const {
       const cond_expr *_self = this;
 
@@ -2203,7 +2205,7 @@ struct LoopifyExpr {
       return _result;
     }
 
-    /// eval_cond e evaluates conditional expression.
+    /// `eval_cond e` evaluates conditional expression.
     uint64_t eval_cond() const {
       const cond_expr *_self = this;
 

@@ -1,4 +1,19 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 22). Case of case, as in round 1's
+/// `case_of_case_result_type`: an `if` on a match whose scrutinee is a
+/// match over <tt>option PrimString\.string</tt>, one branch of which is itself
+/// a
+/// match on a literal list returning its head (`option`). Expected:
+/// extracts; `k1 []` picks the `None` head, so it is `"no"` and `ok = true`
+/// (length 2).
+///
+/// Fixed: under `CRANE_CHECK_IR` the coercion position check failed: the
+/// position plan walked the scrutinee of the custom `option` match under
+/// the function's return type (`string`), but lowering generates a custom
+/// match's scrutinee under the match's own type (`option<string>`), so the
+/// coercion of the list head was planned at the string position. The plan
+/// now walks a custom match's scrutinee as lowering does.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +29,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

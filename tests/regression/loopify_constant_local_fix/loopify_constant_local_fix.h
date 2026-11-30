@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 23). Under `Set Crane Loopify`, a non-tail
+/// local fixpoint inside a top-level constant and the same one inside a
+/// function (`from_n`).
+///
+/// Expected: `million = 1000000` and `from_n 1000000 = 1000000`.
+///
+/// Fixed: `million` overflowed the stack during static initialisation
+/// (segfault before `main`).  Translation lowered a local fixpoint's
+/// frame machine only in a function's body, as the C++-level Loopify
+/// once did, so the constant's initialiser kept the recursive `go_impl`
+/// lambda.  A constant's initialiser now lowers its local machines as a
+/// function's body does.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -17,6 +30,7 @@ struct Nat {
   static uint64_t pow(uint64_t n, uint64_t m);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

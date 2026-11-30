@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <cstdint>
@@ -17,9 +18,10 @@ concept S = requires {
     }
     -> std::convertible_to<typename M::t>;
   });
-}; /// A module type declared inside another module yields no concept at all: the
+};
 
-/// enclosing module is emitted as an empty struct Defs, and the functor
+/// A module type declared inside another module yields no concept at all: the
+/// enclosing module is emitted as an empty `struct Defs`, and the functor
 /// constrained by it names a concept that was never declared.
 struct NestedModuleTypeConcept {
   struct Defs {};

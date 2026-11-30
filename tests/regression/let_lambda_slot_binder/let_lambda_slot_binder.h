@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -11,13 +12,14 @@
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// The argument of a beta-redex (fun w : bool -> nat => ...) (let cf := fun _ :
-/// tree => 1 in
-/// fun c : bool => cf Leaf) binds w and then cf; the C++ lambda for cf
-/// takes its parameter type from w's domain (bool) instead of its own
-/// binder (tree), so crane::fn<uint64_t(tree)> cf = [](bool) {...} does
-/// not compile.  With a domain that converts implicitly (e.g. nat into
-/// std::optional) the wrong type compiles silently.
+/// The argument of a beta-redex <tt>(fun w : bool -\> nat =\> \.\.\.) (let cf
+/// := fun _ : tree =\> 1 in fun c : bool =\> cf Leaf)</tt> binds `w` and then
+/// `cf`; the C++ lambda for `cf`
+/// takes its parameter type from `w`'s domain (`bool`) instead of its own
+/// binder (`tree`), so <tt>crane::fn\<uint64_t(tree)\> cf = [](bool)
+/// {\.\.\.}</tt> does
+/// not compile.  With a domain that converts implicitly (e.g. `nat` into
+/// `std::optional`) the wrong type compiles silently.
 struct LetLambdaSlotBinder {
   struct tree {
     // TYPES

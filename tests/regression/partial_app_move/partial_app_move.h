@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -152,15 +153,15 @@ struct PartialAppMove {
     return tree_rect<T1>(std::move(f), f0, t);
   }
 
-  /// A function taking two args: tree -> nat -> nat.
+  /// A function taking two args: tree -\> nat -\> nat.
   /// Partial application of this to a tree creates a
-  /// closure nat -> nat in C++ via & lambda.
+  /// closure nat -\> nat in C++ via `&` lambda.
   static uint64_t sum_values(const tree &t, uint64_t x);
   /// Wrap a tree inside another Node.
   /// In C++, this calls tree::node() which has rvalue ref overloads.
   /// If escape analysis adds std::move(t) here, the move is REAL.
   static tree wrap(const tree &t);
-  /// BUG TRIGGER: partial application creates a & lambda capturing t,
+  /// BUG TRIGGER: partial application creates a `&` lambda capturing t,
   /// then t is passed to a constructor (actually moved via rvalue ref),
   /// then the lambda accesses the moved-from t.
   static uint64_t trigger_bug(tree t);

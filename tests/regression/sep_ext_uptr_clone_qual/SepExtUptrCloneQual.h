@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +16,8 @@ concept OrderedType = requires {
   typename M::t;
 };
 
+/// Simple self-recursive list inductive — generates unique_ptr\<MyList\<A\>\>
+/// tails
 template <typename A> struct MyList {
   // TYPES
   struct Mynil {};
@@ -97,6 +100,7 @@ public:
 };
 
 template <OrderedType X> struct FMap {
+  /// tail: extracts the unique_ptr tail field, triggering the clone expression
   template <typename T1>
   static MyList<std::pair<typename X::t, T1>>
   tail(const MyList<std::pair<typename X::t, T1>> &l) {

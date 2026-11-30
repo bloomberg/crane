@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +14,7 @@
 template <typename A> struct List;
 struct Rv;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -137,6 +139,13 @@ struct RegFile {
                                       const Rv &x2_);
 };
 
+/// A top-level inductive's sibling function whose type names the file's type
+/// alias and whose body calls another function of the same file.
+///
+/// `write_r` stays a static function of `struct RegFile` instead of becoming
+/// an inline method of `struct Rv`: the alias `rfile` and
+/// `RegFile::replace_nth` are both declared after `struct Rv`. Crane used to
+/// make it a method, and the header did not compile.
 const std::optional<rfile> written =
     RegFile::write_r(List<Rv>::cons(
         Rv::ru(), List<Rv>::cons(Rv::rs(UINT64_C(1)),

@@ -1,6 +1,5 @@
 #include "effect_bind_action.h"
 
-/// 1. Bool match inside bind action: one branch block template
 std::string EffectBindAction::conditional_read(bool use_stdin) {
   return [&]() -> std::string {
     if (use_stdin) {
@@ -14,7 +13,6 @@ std::string EffectBindAction::conditional_read(bool use_stdin) {
   }();
 }
 
-/// 2. Bool match where both branches are effects
 int64_t EffectBindAction::conditional_effect(bool flag) {
   return (flag ? static_cast<int64_t>(
                      std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -23,7 +21,6 @@ int64_t EffectBindAction::conditional_effect(bool flag) {
                : INT64_C(0));
 }
 
-/// 3. Option match inside bind: conditional effect based on env
 std::string EffectBindAction::maybe_override(const std::string &name,
                                              const std::string &default0) {
   std::optional<std::string> r = [&]() -> std::optional<std::string> {
@@ -40,7 +37,6 @@ std::string EffectBindAction::maybe_override(const std::string &name,
   }();
 }
 
-/// 4. Nested: effect result used in another conditional effect
 std::pair<int64_t, int64_t> EffectBindAction::timed_if_needed(bool measure) {
   int64_t t1 =
       (measure ? static_cast<int64_t>(
@@ -57,7 +53,6 @@ std::pair<int64_t, int64_t> EffectBindAction::timed_if_needed(bool measure) {
   return std::make_pair(t1, t2);
 }
 
-/// 5. Block template get_line, then conditional print
 std::string EffectBindAction::echo_if(bool flag) {
   std::string line;
   std::getline(std::cin, line);
@@ -71,7 +66,6 @@ std::string EffectBindAction::echo_if(bool flag) {
   return line;
 }
 
-/// 6. Effect action that's a function application (not inlined)
 std::string EffectBindAction::helper(const std::string &s) {
   std::cout << s << '\n';
   return s;
@@ -86,7 +80,6 @@ std::string EffectBindAction::use_helper(bool flag) {
   }();
 }
 
-/// 7. Let-binding of a match result, then use in effect
 std::string EffectBindAction::let_match_then_effect(uint64_t n) {
   std::string msg;
   if (n <= 0) {
@@ -98,7 +91,6 @@ std::string EffectBindAction::let_match_then_effect(uint64_t n) {
   return msg;
 }
 
-/// 8. Discard result of conditional effect
 uint64_t EffectBindAction::discard_conditional(bool flag) {
   [&]() -> void {
     if (flag) {

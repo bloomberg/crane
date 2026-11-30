@@ -1,7 +1,10 @@
 #pragma once
+/// @file
 
 #include <gmpxx.h>
 
+/// Every definitions and early properties about binary integers
+/// are placed in a module `Z` for qualification purpose.
 struct Z {};
 
 struct ZGMPTest {

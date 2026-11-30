@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// Regression test for switch-case break in loopified code.
+/// A recursive function matching on a 3+ constructor enum generates a
+/// switch statement.  Loopification replaces returns with _result
+/// assignments and stack pushes — without break after each case, the
+/// generated C++ falls through and produces wrong results or crashes.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +19,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -117,11 +124,11 @@ struct LoopifySwitchBreak {
     return tag_rect<T1>(std::move(f), std::move(f0), std::move(f1), t);
   }
 
-  /// eval_ops ops acc folds a list of (tag, value) pairs into an accumulator.
+  /// `eval_ops ops acc` folds a list of (tag, value) pairs into an accumulator.
   /// Each tag selects a different operation:
-  /// Add  -> acc + value
-  /// Mul  -> acc * value
-  /// Keep -> acc  (ignore value)
+  /// Add  -\> acc + value
+  /// Mul  -\> acc * value
+  /// Keep -\> acc  (ignore value)
   /// The function is structurally recursive on the list, and pattern-matches
   /// on the tag inside the Cons branch.  Crane extracts the tag match as a
   /// switch statement; loopification must emit break after each case.
@@ -133,7 +140,7 @@ struct LoopifySwitchBreak {
   /// non-tail switch branches.
   static List<uint64_t> collect_ops(const List<std::pair<Tag, uint64_t>> &ops,
                                     uint64_t acc);
-  /// count_tags tag ops counts how many times a given tag appears.
+  /// `count_tags tag ops` counts how many times a given tag appears.
   /// All three branches of the switch recurse; without break, EQ would
   /// fall through to the next case and produce an incorrect count.
   static uint64_t count_tag(Tag t, const List<std::pair<Tag, uint64_t>> &ops);

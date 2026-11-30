@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -10,8 +11,8 @@
 #include <variant>
 
 struct DocComments {
-  /// add computes the sum of two natural numbers n and m.
-  /// It works by structural recursion on n.
+  /// DocComments::add computes the sum of two natural numbers @p n and @p m.
+  /// It works by structural recursion on @p n.
   static uint64_t add(uint64_t n, uint64_t m);
 
   /// A simple pair holding two values of possibly different types.
@@ -43,7 +44,7 @@ struct DocComments {
     }
   };
 
-  /// mylist is a polymorphic list type.
+  /// DocComments::mylist is a polymorphic list type.
   template <typename A> struct mylist {
     // TYPES
     /// The empty list.
@@ -93,10 +94,8 @@ struct DocComments {
             }
           }()) {}
 
-    /// The empty list.
     static mylist<A> mynil() { return mylist<A>(Mynil{}); }
 
-    /// Cons cell: an element followed by the rest of the list.
     static mylist<A> mycons(A a, crane::shared_child_slot<mylist<A>> l) {
       return mylist<A>(Mycons{std::move(a), l.take()});
     }
@@ -151,16 +150,13 @@ struct DocComments {
   /// The identity function: returns its argument unchanged.
   template <typename T1> static T1 identity(T1 x) { return x; }
 
-  /// double n returns 2 * n.
+  /// `double n` returns `2 * n`.
   static uint64_t double_(uint64_t n);
   /// A simple color enumeration.
   enum class Color {
-    /// Red color.
-    RED,
-    /// Green color.
-    GREEN,
-    /// Blue color.
-    BLUE
+    RED, ///< Red color.
+    GREEN, ///< Green color.
+    BLUE ///< Blue color.
   };
 
   template <typename T1> static T1 color_rect(T1 f, T1 f0, T1 f1, Color c) {

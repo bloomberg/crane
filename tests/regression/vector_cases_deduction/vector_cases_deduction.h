@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// <tt>Vector\.caseS</tt> has a return type that mentions a type variable
+/// appearing
+/// nowhere in its value parameters, so the emitted template parameter is not
+/// deducible at the call site:
+///
+/// {v
+/// no matching function for call to 'caseS'
+/// candidate template ignored: couldn't infer template argument 'T2'
+/// v}
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +21,10 @@
 struct Nat;
 template <typename A> struct T;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

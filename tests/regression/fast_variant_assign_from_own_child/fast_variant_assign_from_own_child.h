@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// A value assigned a part of itself, under Crane NonAtomicRc.
+///
+/// `l = *tail`, where `tail` is a field of `l`, is ordinary C++ for a value
+/// type, and std::shared_ptr makes it work: its assignment takes the new
+/// pointer before it releases the old one.  crane::rc released first, which
+/// freed the cell holding the very pointer it was about to copy, so the list
+/// lost its tail.  The pool crane::rc allocates from keeps the freed memory
+/// mapped, so AddressSanitizer saw nothing; the null pointer read back did.
 
 #include <cstdint>
 #include <memory>

@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// A local fixpoint in a function generated as a method of its inductive.
+///
+/// Loopify lowers the local fixpoints in the body of every function it
+/// transforms, after the function's own loop, but it lowered a method's
+/// own recursion only: `drain`, a method of `tree`, counted down through a
+/// lambda calling itself, one C++ stack frame per step.
 
 #include "crane_fn.h"
 #include "small_vector.h"

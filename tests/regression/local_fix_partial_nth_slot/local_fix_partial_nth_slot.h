@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 28. `nth_or l 0`, partially applied (so a function
+/// `nat -> nat` at `A := nat`), mapped over a list, where `l` is a local
+/// fixpoint call whose `nil` branch is a `flat_map`. The typed-fit check
+/// found the local fixpoint's `list nat` result put in a slot of type
+/// `list<fn(nat)->nat>` (destination, unrelated): the call's variables were
+/// read off its position's type, which states the closure over the missing
+/// argument, not the call's result, so the list argument was expected at
+/// `list (A -> A)`. The C++ compiled and was right.
+///
+/// Fixed: a call given fewer arguments than it declares reads none of its
+/// variables off its position's type, as an over-applied call does not
+/// (<tt>Calls\.plan_call</tt>'s `result_tvar_map`).
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +27,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -113,6 +127,9 @@ public:
     }
   }
 
+  /// flat_map
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<List<T1>, F0 &, A &>
   List<T1> flat_map(F0 &&f) const {
@@ -185,6 +202,7 @@ public:
     return std::move(*_root);
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

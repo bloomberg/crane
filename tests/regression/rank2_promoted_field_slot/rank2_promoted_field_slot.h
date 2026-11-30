@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// A handler at a type mentioning a class's `Type` field, passed where a
+/// quantifier is expected, from a scope whose own type never names the
+/// instance (Vellvm's `fused_intrinsic`).  `memM_interp` is eta-expanded
+/// into a type abstraction at `handle`'s parameter, `forall T, memM T -> stateT
+/// state option T`, whose `state` is `PrimsV`'s field; `fused`'s type hides
+/// `state`
+/// behind `FusedS`, so nothing in its scope says which instance `state`
+/// belongs to, and the generic lambda must not spell it as the file-scope
+/// `state` alias.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -237,6 +247,7 @@ struct Rank2PromotedFieldSlot {
   };
 
   struct Mem {
+    /// @tparam _tcI0 instance of class Params
     template <Params _tcI0, typename T1>
     static stateT<StateV<typename _tcI0::key>, std::optional, T1>
     memM_interp(memM<typename PrimsV<_tcI0>::mm_state::state, T1> m) {
@@ -269,7 +280,9 @@ struct Rank2PromotedFieldSlot {
       };
     }
 
-    /// h at two types: the ticks, then a touch.
+    /// @p h at two types: the ticks, then a touch.
+    ///
+    /// @tparam _tcI0 instance of class Params
     template <Params _tcI0, typename F0>
     static stateT<StateV<typename _tcI0::key>, std::optional,
                   std::pair<uint64_t, std::monostate>> handle(F0 &&h) {
@@ -318,6 +331,7 @@ struct Rank2PromotedFieldSlot {
   struct Stack {
     template <typename key> using FusedS = std::pair<StateV<key>, uint64_t>;
 
+    /// @tparam _tcI0 instance of class Params
     template <Params _tcI0, typename T1>
     static stateT<FusedS<typename _tcI0::key>, std::optional, T1>
     on_mem(std::type_identity_t<
@@ -342,6 +356,7 @@ struct Rank2PromotedFieldSlot {
       };
     }
 
+    /// @tparam _tcI0 instance of class Params
     template <Params _tcI0>
     static stateT<FusedS<typename _tcI0::key>, std::optional,
                   std::pair<uint64_t, std::monostate>> fused() {

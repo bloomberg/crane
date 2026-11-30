@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Crane bug: a local function bound by `let` in a polymorphic definition,
+/// and applied there to fewer arguments than it takes, is lifted to a
+/// helper whose template parameters the call cannot deduce.  `compose` in
+/// `all` becomes `template <T1, T2, T3, F0, F1> T2 all_crane_compose(F0&&,
+/// F1&&, const T3)`: `T1` occurs only in a `requires` clause, and the
+/// partial application `compose op op` passes no explicit type arguments,
+/// so "no matching function for call to 'all_crane_compose'".  The
+/// monomorphic version compiles.  A section `Let` is the same lift, so
+/// `quad` and `all` in section `S` fail the same way.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,8 +23,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

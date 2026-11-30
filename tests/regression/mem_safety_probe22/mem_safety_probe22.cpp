@@ -53,8 +53,6 @@ uint64_t MemSafetyProbe22::tree_sum(const MemSafetyProbe22::tree &t) {
   return _result;
 }
 
-/// TEST 1: Two recursive calls on CHILDREN, but the
-/// function takes tree by value because it also returns/stores it.
 std::pair<MemSafetyProbe22::tree, uint64_t>
 MemSafetyProbe22::sum_and_rebuild(const MemSafetyProbe22::tree &t) {
   // Explicit stack replaces the non-tail recursion of sum_and_rebuild: _call
@@ -114,8 +112,6 @@ MemSafetyProbe22::sum_and_rebuild(const MemSafetyProbe22::tree &t) {
   return _result;
 }
 
-/// TEST 2: Function that recurses on children AND stores result
-/// in constructor, forcing the tree to be owned.
 MemSafetyProbe22::tree
 MemSafetyProbe22::double_tree(const MemSafetyProbe22::tree &t) {
   // Explicit stack replaces the non-tail recursion of double_tree: _call frames
@@ -170,7 +166,6 @@ MemSafetyProbe22::double_tree(const MemSafetyProbe22::tree &t) {
   return _result;
 }
 
-/// TEST 3: Two recursive calls with child + value in result.
 uint64_t MemSafetyProbe22::weighted_sum(const MemSafetyProbe22::tree &t,
                                         uint64_t w) {
   // Explicit stack replaces the non-tail recursion of weighted_sum: _call
@@ -231,7 +226,6 @@ uint64_t MemSafetyProbe22::weighted_sum(const MemSafetyProbe22::tree &t,
   return _result;
 }
 
-/// TEST 4: Function with constructed-tree recursive calls.
 uint64_t MemSafetyProbe22::split_sum(const MemSafetyProbe22::tree &t,
                                      uint64_t n) {
   // Explicit stack replaces the non-tail recursion of split_sum: _call frames
@@ -296,7 +290,6 @@ uint64_t MemSafetyProbe22::split_sum(const MemSafetyProbe22::tree &t,
   return _result;
 }
 
-/// TEST 6: Mirror tree (swap children). Two recursive calls.
 MemSafetyProbe22::tree
 MemSafetyProbe22::mirror(const MemSafetyProbe22::tree &t) {
   // Explicit stack replaces the non-tail recursion of mirror: _call frames are
@@ -351,8 +344,6 @@ MemSafetyProbe22::mirror(const MemSafetyProbe22::tree &t) {
   return _result;
 }
 
-/// TEST 7: Insert into BST (non-pointer-safe because constructed tree
-/// in recursive call).
 MemSafetyProbe22::tree MemSafetyProbe22::insert(const MemSafetyProbe22::tree &t,
                                                 uint64_t x) {
   // Explicit stack replaces the non-tail recursion of insert: _call frames are
@@ -430,7 +421,6 @@ MemSafetyProbe22::tree MemSafetyProbe22::insert_all(MemSafetyProbe22::tree t,
   }
 }
 
-/// TEST 8: Deep tree transformation with two recursive calls.
 MemSafetyProbe22::tree
 MemSafetyProbe22::label_depth(const MemSafetyProbe22::tree &t, uint64_t d) {
   // Explicit stack replaces the non-tail recursion of label_depth: _call frames

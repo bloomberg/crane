@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -164,7 +166,7 @@ struct LoopifyGapNestedFix {
   };
 
   static uint64_t rose_sum(const rose &r);
-  /// A fixed sample tree so the test driver need not build list rose in C++.
+  /// A fixed sample tree so the test driver need not build `list rose` in C++.
   /// Sum of all labels: 1 + 2 + 3 + 4 = 10.
   [[gnu::used]] static inline const rose sample_tree = rose::rose0(
       UINT64_C(1), List<rose>::cons(rose::rose0(UINT64_C(2), List<rose>::nil()),

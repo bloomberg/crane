@@ -1,8 +1,5 @@
 #include "partial_app_move.h"
 
-/// A function taking two args: tree -> nat -> nat.
-/// Partial application of this to a tree creates a
-/// closure nat -> nat in C++ via & lambda.
 uint64_t PartialAppMove::sum_values(const PartialAppMove::tree &t, uint64_t x) {
   if (std::holds_alternative<typename PartialAppMove::tree::Leaf>(t.v())) {
     return x;
@@ -27,16 +24,10 @@ uint64_t PartialAppMove::sum_values(const PartialAppMove::tree &t, uint64_t x) {
   }
 }
 
-/// Wrap a tree inside another Node.
-/// In C++, this calls tree::node() which has rvalue ref overloads.
-/// If escape analysis adds std::move(t) here, the move is REAL.
 PartialAppMove::tree PartialAppMove::wrap(const PartialAppMove::tree &t) {
   return tree::node(t, UINT64_C(0), tree::leaf());
 }
 
-/// BUG TRIGGER: partial application creates a & lambda capturing t,
-/// then t is passed to a constructor (actually moved via rvalue ref),
-/// then the lambda accesses the moved-from t.
 uint64_t PartialAppMove::trigger_bug(PartialAppMove::tree t) {
   crane::fn<uint64_t(uint64_t)> f =
       [=](uint64_t _x0) -> uint64_t { return sum_values(t, _x0); };

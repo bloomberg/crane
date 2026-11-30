@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// Crane bug: a record with a `Type` field that is used as data only inside
+/// an expression stays a C++ concept.  Such a record is demoted to a struct
+/// when it is used as a value, but demotion is triggered only by a
+/// declaration whose type mentions the record -- a constant
+/// `algs : list alg` (see `regression/record_with_type_field`).  Here the
+/// list `natalg; natalg` occurs only inside `result`'s body, so `alg` is
+/// still a concept: "use of concept 'alg' requires template arguments".
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +21,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <atomic>
 #include <concepts>
@@ -49,7 +50,11 @@ using ptr = crane::obj;template <typename I>concept IPtr = requires {
                                                                                                                       { I::zero_addr() } -> std::convertible_to<typename I::ADDR>;
                                                                                                                     } || requires {
                                                                                                                       { I::zero_addr } -> std::convertible_to<typename I::ADDR>;
-                                                                                                                    });struct Nat {
+                                                                                                                    });/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
+struct Nat {
   // TYPES
 struct O {
 
@@ -96,7 +101,9 @@ return v_;}
   // ACCESSORS
 const variant_t& v() const {
 return v_;}
-};template <typename A, typename B>struct Sum {
+};
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+template <typename A, typename B>struct Sum {
   // TYPES
 struct Inl {
 A a0;
@@ -203,6 +210,7 @@ return v_;}
   // ACCESSORS
 const variant_t& v() const {
 return v_;}
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0>
 Nat to_nat() const {
 if (std::holds_alternative<typename Dval<ptr, iptr>::DPtr>(this->v())) {
@@ -211,7 +219,9 @@ return Nat::o();
 const auto& [i0] = std::get<typename Dval<ptr, iptr>::DIptr>(this->v());
 return _tcI0::IPTR::to_Z(i0);
 }}
-};template <Params _tcI0>std::shared_ptr<ITree<Sum<Nat, Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>> runS(){
+};
+/// @tparam _tcI0 instance of class Params
+template <Params _tcI0>std::shared_ptr<ITree<Sum<Nat, Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>> runS(){
 return itree_ret(Sum<Nat, Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>::inr(Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>::diptr(_tcI0::IPTR::zero_iptr())));}struct natIPtr {
 using iptr = Nat;
 static Nat zero_iptr() {

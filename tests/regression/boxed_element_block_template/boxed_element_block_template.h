@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <conslist.h>
 #include <cstdint>
@@ -11,13 +12,13 @@ struct ListDef {
   static crane::list<T2> map(F0 &&f, const crane::list<T1> &l);
 };
 
-/// A container boxing its element (BoxedComponent) whose constructors are
-/// %result blocks.
+/// A container boxing its element (`BoxedComponent`) whose constructors are
+/// `%result` blocks.
 ///
-/// A block's text is spliced as statements, and its %elem hole is decided
+/// A block's text is spliced as statements, and its `%elem` hole is decided
 /// like a constructor template's: boxed where the element recurses through
-/// the container, so list rose builds crane::list<crane::box<rose>>
-/// while list nat builds crane::list<uint64_t>.
+/// the container, so `list rose` builds `crane::list<crane::box<rose>>`
+/// while `list nat` builds `crane::list<uint64_t>`.
 struct BoxedElementBlockTemplate {
   struct rose {
     // TYPES

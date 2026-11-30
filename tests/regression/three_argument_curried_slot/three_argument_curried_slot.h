@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Crane bug: a function of three arguments passed where a type variable
+/// stands for its type -- `wrap add3`, `idp add3` -- is curried only one
+/// level. The slot is
+/// `crane::fn<fn<fn<uint64_t(uint64_t)>(uint64_t)>(uint64_t)>`,
+/// and the generated adapter is <tt>[](uint64_t _ec0) { return [=](uint64_t
+/// _ec1, uint64_t _ec2) { \.\.\. }; }</tt>: its inner lambda still takes two
+/// arguments, and `crane::fn`'s curried call path invokes it with one --
+/// "no matching function for call to 'invoke'" in <tt>fn\.h</tt>. Two arguments
+/// are curried correctly.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +23,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Crane bug: a polymorphic function bound by `let` and used at two different
+/// instances is declared at its result type.  `wrap` in `both` is applied at
+/// `A` and at `nat`; the binding is kept local, but declared
+/// <tt>List\<crane::obj\> wrap = [](crane::obj x) { \.\.\. }</tt> -- the type
+/// of what it
+/// returns, not of the function: "no viable conversion from '(lambda ...)'
+/// to 'List\<crane::obj\>'", and then "type 'List\<crane::obj\>' does not
+/// provide a call operator".  A binding used at one instance is fine
+/// (`regression/lifted_let_lambda_polymorphic`).
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +22,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

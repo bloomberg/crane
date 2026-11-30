@@ -1,4 +1,21 @@
 #pragma once
+/// @file
+/// Crane bug: rebuilding a `VisF` node with a continuation types the
+/// continuation as `X -> R` instead of `X -> tree E R`.
+///
+/// Observed, in `vmap`:
+/// treeF\<T1, T3, tree\<T1, T3\>\>::visf(x,
+/// std::function\<T3(std::any)\>(`=`(const std::any \&x0) mutable -\> T3 {
+/// return k(e0(x0)); }))
+/// The field is `std::function<T(std::any)>` with `T = tree<T1, T3>`, so
+/// the lambda should return `tree<T1, T3>`.  Diagnostic:
+/// error: no viable conversion from returned value of type
+/// 'tree\<noE, Nat\>' to function return type 'Nat'
+/// Hand-writing `std::function<tree<T1, T3>(std::any)>` and the lambda's
+/// return type fixes it (checked on the extracted ITree library).
+///
+/// Reduced from Vellvm's vanilla-ITree extraction, via <tt>ITree\.subst</tt>'s
+/// `VisF e h => Vis e (fun x => _subst (h x))` branch.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +30,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

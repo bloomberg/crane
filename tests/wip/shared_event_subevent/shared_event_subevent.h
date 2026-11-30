@@ -1,4 +1,25 @@
 #pragma once
+/// @file
+/// Events of a nested sum as shared variants, injected through the erased
+/// `ReSum` instances and dispatched by a `case_` of handlers: each event is
+/// boxed into `crane::obj` on the way into the erased instance and read back
+/// at its own type, or at the all-`crane::obj` instantiation the erased
+/// `case_` reads it at, on the way out.
+///
+/// Fixed 2026-11-24: `interp`'s dictionaries were written as the bare
+/// `MonadIter_itree` (the event argument `void1` erased dropped the whole
+/// list), which no template accepts; they are `MonadIter_itree<crane::obj>`.
+///
+/// Open (diagnosed 2026-11-24): the program now compiles and throws
+/// `std::bad_any_cast` at run time.  The candidates are the casts of the
+/// dispatch: `Case_sum1_Handler` reads its event with
+/// `crane::any_cast<Sum1<crane::obj, crane::obj, crane::obj>>`, and each
+/// `case_` step reads its handler with
+/// `crane::any_cast<Handler<crane::obj, crane::obj>>`; under
+/// `Set Crane SharedVariant` an event is boxed as itself (a counted word,
+/// `crane::obj::viewed_as`), so a box of `Sum1<AE, Sum1<BE, CE, _>, _>`
+/// read at the all-`crane::obj` instantiation is the likely mismatch.  Not
+/// narrowed further: lldb does not run here.
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -46,6 +67,10 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -172,6 +197,7 @@ public:
   }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -237,22 +263,30 @@ public:
 };
 
 struct Functor0 {
+  /// @tparam _tcI0 instance of class Functor
   template <Functor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template F<T3> fmap(F0 &&x,
                                              typename _tcI0::template F<T2> x0);
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
 };
 
+/// The identity morphism for the object `a : obj` is written `id_ a`.
 template <typename obj, typename c> using Id_ = crane::fn<c(obj)>;
+/// Given two morphisms `f` and `g` with a common endpoint, their
+/// composition (or con(cat)enation) is written `cat f g` or `f >>> g`.
 template <typename obj, typename c>
 using Cat = crane::fn<c(obj, obj, obj, c, c)>;
+/// Case analysis on a sum.
 template <typename obj, typename c>
 using Case = crane::fn<c(obj, obj, obj, c, c)>;
+/// Injection into the left component.
 template <typename obj, typename c> using Inl = crane::fn<c(obj, obj)>;
+/// Injection into the right component.
 template <typename obj, typename c> using Inr = crane::fn<c(obj, obj)>;
 template <typename obj, typename c> using ReSum = c;
 
@@ -274,6 +308,10 @@ struct CategoryOps {
                  const T1 &x0_, const T1 &x1_);
   template <typename T1, typename T2>
   static T2 resum(const T1 &_x, const T1 &_x0, T2 reSum);
+  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that,
+  /// if you have a list `E +' E +' F` (associated to the right:
+  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
+  /// `E -< E +' E +' F`.
   template <typename T1, typename T2>
   static ReSum<T1, T2> ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
                                 const T1 &x1_);
@@ -291,6 +329,9 @@ struct CategoryOps {
                                  const T1 &a, const T1 &b, const T1 &c, T2 h4);
 };
 
+/// Sum of type constructors `Type -> Type`.
+///
+/// `sum1 : (Type -> Type) -> (Type -> Type) -> (Type -> Type)`.
 template <typename E1, typename E2, typename X> struct Sum1 {
   // TYPES
   struct Inl1 {
@@ -362,6 +403,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// iter: A primitive for general recursion.
+/// Iterate a function updating an accumulator `I`, until it produces
+/// an output `R`.
 template <typename I>
 concept MonadIter = requires {
   typename I::template M<crane::obj>;
@@ -373,14 +417,18 @@ concept MonadIter = requires {
 };
 
 struct Basics {
+  /// @tparam _tcI0 instance of class MonadIter
   template <MonadIter _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template M<T2> iter(F0 &&x, const T3 &x0);
 };
 
+/// The name of the category.
 template <typename e, typename f> using IFun = crane::fn<f(e)>;
 
 struct Function {
+  /// The identity function.
   static crane::obj Id_IFun(crane::obj e);
+  /// Function composition.
   static crane::obj Cat_IFun(const IFun<crane::obj, crane::obj> &f1,
                              const IFun<crane::obj, crane::obj> &f2,
                              crane::obj e);
@@ -388,6 +436,8 @@ struct Function {
   static crane::obj Inr_sum1(crane::obj x);
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -486,6 +536,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -535,18 +589,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = crane::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = crane::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
@@ -609,6 +673,7 @@ struct ITree {
         });
   }
 
+  /// Functorial map (`fmap` in Haskell)
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3> map(const std::type_identity_t<crane::fn<T3(T2)>> &f,
                            const Itree<T1, T2> &t) {
@@ -617,6 +682,7 @@ struct ITree {
     });
   }
 
+  /// Atomic itrees triggering a single event.
   template <typename T1, typename T2>
   static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
     return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
@@ -673,6 +739,12 @@ struct Subevent {
 };
 
 struct Interp {
+  /// An event handler `E ~> M` defines a monad morphism
+  /// `itree E ~> M` for any monad `M` with a loop operator.
+  ///
+  /// @tparam _tcI0 instance of class MonadIter
+  /// @tparam _tcI1 instance of class Monad
+  /// @tparam _tcI2 instance of class Functor
   template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
             typename T3, typename F0>
   static typename _tcI0::template M<T3> interp(F0 &&h,
@@ -680,6 +752,7 @@ struct Interp {
 };
 
 struct Handler_Mod {
+  /// Case analysis on sums of events.
   template <typename T1, typename T2, typename T3, typename T4, typename F0,
             typename F1>
   static Itree<T3, T4> case_(F0 &&f, F1 &&g, const Sum1<T1, T2, T4> &ab) {
@@ -960,7 +1033,7 @@ struct SharedEventSubevent {
         },
         prog));
   }();
-  /// run with at most n silent steps taken.
+  /// SharedEventSubevent::run with at most @p n silent steps taken.
   static std::optional<Nat> burn(const Nat &n, const Itree<crane::obj, Nat> &t);
   static inline const std::optional<Nat> result = []() {
     auto _lit0 =

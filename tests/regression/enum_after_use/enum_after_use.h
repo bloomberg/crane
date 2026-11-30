@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include <atomic>
@@ -10,6 +11,10 @@
 enum class Comparison;
 
 struct Nat {
+  /// nat is the datatype of natural numbers built from `O` and successor `S`;
+  /// note that the constructor name is the letter O.
+  /// Numbers in nat can be denoted using a decimal notation;
+  /// e.g. `3%nat` abbreviates `S (S (S O))`
   struct nat {
     // TYPES
     struct O {};
@@ -100,7 +105,7 @@ struct Nat {
 
 enum class Comparison { EQ, LT, GT };
 
-/// comparison is emitted as a namespace-scope enum class *after* the struct
+/// `comparison` is emitted as a namespace-scope `enum class` *after* the struct
 /// whose member functions mention it, so the member declarations refer to an
 /// undeclared type.
 struct EnumAfterUse {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -10,8 +11,8 @@
 #include <utility>
 #include <variant>
 
-/// Loopification invents C++ names -- the frame structs _Enter and
-/// _Resume_<Ctor>, and the locals _stack, _result, _self -- without
+/// Loopification invents C++ names -- the frame structs `_Enter` and
+/// `_Resume_<Ctor>`, and the locals `_stack`, `_result`, `_self` -- without
 /// checking whether the Rocq source already spells them.  A program that does
 /// is miscompiled: the generated names capture the user's, and the loop body
 /// reads the frame stack where it meant to read a constant.

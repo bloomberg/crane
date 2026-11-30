@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +12,10 @@
 struct Nat;
 template <typename A> struct Sig;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -67,6 +72,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `(sig A P)`, or more suggestively `{x:A | P x}`, denotes the subset
+/// of elements of the type `A` which satisfy the predicate `P`.
+/// Similarly `(sig2 A P Q)`, or `{x:A | P x & Q x}`, denotes the subset
+/// of elements of the type `A` which satisfy both `P` and `Q`.
 template <typename A> struct Sig {
   // DATA
   A x;
@@ -90,10 +99,10 @@ template <typename A> struct Sig {
 };
 
 struct StatedPreconditionParamUnused {
-  /// C++ cannot check m <= n of a nat witness, so the precondition is
-  /// stated in a comment that spells n, written _x: the body never reads
-  /// it.  A comment reads nothing, so n stays unnamed, or
-  /// -Werror,-Wunused-parameter rejects the function.
+  /// C++ cannot check `m <= n` of a `nat` witness, so the precondition is
+  /// stated in a comment that spells `n`, written @p _x: the body never reads
+  /// it.  A comment reads nothing, so `n` stays unnamed, or
+  /// `-Werror,-Wunused-parameter` rejects the function.
   static Nat get(const Nat &_x, const Sig<Nat> &b);
   static inline const Nat result =
       get(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))),

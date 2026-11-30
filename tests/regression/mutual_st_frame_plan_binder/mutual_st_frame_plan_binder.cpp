@@ -1,13 +1,5 @@
 #include "mutual_st_frame_plan_binder.h"
 
-/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: generated program, shrunk by ephyra and delta-reduced
-/// (unrelated-looking declarations kept are needed for the trigger).
-///
-/// A mutual fixpoint returning st (ptree nat) through a local fixpoint seeded
-/// with the recursive call, next to a fold with nested non-tail local
-/// fixpoints: CRANE_CHECK_IR=1 reports "frame plan: a binder the recursion plan
-/// finds live across a call has no local in scope standing for it".
 MutualStFramePlanBinder::st<MutualStFramePlanBinder::ptree<uint64_t>>
 MutualStFramePlanBinder::h4a(const List<MutualStFramePlanBinder::tree> &n50) {
   // Explicit stack replaces the non-tail recursion of h4a: _call frames are

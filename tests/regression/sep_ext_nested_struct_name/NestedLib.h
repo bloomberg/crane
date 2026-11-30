@@ -1,4 +1,7 @@
 #pragma once
+/// @file
+/// A file whose module `Sub` declares an inductive `tree`, emitted as the
+/// struct `Tree` nested in `Sub`'s struct.
 
 #include "crane_fn.h"
 #include "small_vector.h"

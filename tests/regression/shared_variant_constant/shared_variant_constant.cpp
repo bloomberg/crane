@@ -127,8 +127,6 @@ Positive SharedVariantConstant::sum_tens(uint64_t n, Positive acc) {
   return sum_tens(m, add_ten(std::move(acc)));
 }
 
-/// 2^110: a constant nested deeper than a compiler parses, whose
-/// initialiser is split into bindings that run once.
 Positive SharedVariantConstant::huge() {
   // Built on the first call and immortal: every thread reads it without
   // touching its counts.
@@ -144,8 +142,6 @@ Positive SharedVariantConstant::huge() {
   return pos;
 }
 
-/// A constant that is no numeral is named k; so is the parameter, read
-/// last -- and so moved -- where the constant is built.
 std::pair<List<Positive>, List<Positive>>
 SharedVariantConstant::with_k(const List<Positive> &k) {
   // Built on the first call and immortal: every thread reads it without

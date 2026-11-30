@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// Numeral converters applied to digit chains.  A signed chain is not read
+/// as an unsigned one, and a converter returning an `option` is not folded
+/// into a bare literal of the numeral type.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -16,6 +20,7 @@ struct Signed_int1;
 
 struct Nat {
   static uint64_t tail_add(uint64_t n, uint64_t m);
+  /// `tail_addmul r n m` is `r + n * m`.
   static uint64_t tail_addmul(uint64_t r, uint64_t n, uint64_t m);
   static uint64_t tail_mul(uint64_t n, uint64_t m);
   static uint64_t of_uint_acc(const Uint &d, uint64_t acc);
@@ -27,6 +32,8 @@ struct Nat {
   static std::optional<uint64_t> of_num_int(const Signed_int1 &d);
 };
 
+/// Unsigned integers are just lists of digits.
+/// For instance, ten is (D1 (D0 Nil))
 struct Uint {
   // TYPES
   struct Nil {};
@@ -228,6 +235,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// nzhead removes all head zero digits
   Uint nzhead() const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -243,6 +251,7 @@ public:
     }
   }
 
+  /// unorm : normalization of unsigned integers
   Uint unorm() const {
     auto &&_sv = this->nzhead();
     if (std::holds_alternative<typename Uint::Nil>(_sv.v())) {
@@ -281,6 +290,7 @@ public:
   }
 };
 
+/// For signed integers, we use two constructors `Pos` and `Neg`.
 struct Signed_int {
   // TYPES
   struct Pos {
@@ -315,6 +325,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// norm : normalization of signed integers
   Signed_int norm() const {
     if (std::holds_alternative<typename Signed_int::Pos>(this->v())) {
       const auto &[d1] = std::get<typename Signed_int::Pos>(this->v());
@@ -359,6 +370,8 @@ public:
   }
 };
 
+/// Unsigned integers are just lists of digits.
+/// For instance, sixteen is (D1 (D0 Nil))
 struct Uint0 {
   // TYPES
   struct Nil0 {};
@@ -657,6 +670,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// nzhead removes all head zero digits
   Uint0 nzhead0() const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -672,6 +686,7 @@ public:
     }
   }
 
+  /// unorm : normalization of unsigned integers
   Uint0 unorm0() const {
     auto &&_sv = this->nzhead0();
     if (std::holds_alternative<typename Uint0::Nil0>(_sv.v())) {
@@ -728,6 +743,7 @@ public:
   }
 };
 
+/// For signed integers, we use two constructors `Pos` and `Neg`.
 struct Signed_int0 {
   // TYPES
   struct Pos0 {
@@ -762,6 +778,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// norm : normalization of signed integers
   Signed_int0 norm0() const {
     if (std::holds_alternative<typename Signed_int0::Pos0>(this->v())) {
       const auto &[d1] = std::get<typename Signed_int0::Pos0>(this->v());

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -26,6 +27,10 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -92,6 +97,9 @@ template <typename S, typename m, typename t> struct stateT {
   }
 };
 
+/// Monad_stateT is not a Global Instance because it can cause an infinite loop
+/// in typeclass inference under certain circumstances. Use <tt>Existing
+/// Instance Monad_stateT\.</tt> to bring the instance into context.
 template <Monad _tcI0, typename T1> struct Monad_stateT {
   template <typename CraneA0>
   using m = stateT<T1, typename _tcI0::template m<CraneA0>, CraneA0>;

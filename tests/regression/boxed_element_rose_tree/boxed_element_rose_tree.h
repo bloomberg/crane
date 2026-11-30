@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <conslist.h>
 #include <cstdint>
@@ -11,10 +12,10 @@ struct ListDef {
   static crane::list<T2> map(F0 &&f, const crane::list<T1> &l);
 };
 
-/// A rose tree whose children are a mapped container with a Boxed
-/// Element wrapper, as ParseALot maps lists: the element is boxed exactly
-/// where it recurses through the container, so list rose is
-/// crane::list<crane::box<rose>> while list nat stays unboxed.
+/// A rose tree whose children are a mapped container with a `Boxed Element`
+/// wrapper, as ParseALot maps lists: the element is boxed exactly
+/// where it recurses through the container, so `list rose` is
+/// `crane::list<crane::box<rose>>` while `list nat` stays unboxed.
 struct BoxedElementRoseTree {
   struct rose {
     // TYPES

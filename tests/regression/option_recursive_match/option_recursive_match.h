@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// An inductive that recurses through `option`, pattern-matched recursively.
+/// `option` is mapped to `std::optional`, but the match still dispatches on it
+/// as if it were a Crane inductive:
+///
+/// {v
+/// no type named 'Some' in 'std::optional\<OptionRecursiveMatch::chain\>'
+/// v}
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +20,10 @@
 struct Nat;
 template <typename A> struct Option;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -68,6 +80,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `option A` is the extension of `A` with an extra element `None`
 template <typename A> struct Option {
   // TYPES
   struct Some {

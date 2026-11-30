@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -179,11 +180,11 @@ struct LoopifyFilterFnRef {
     return tree_rect<T1, T2>(std::move(f), f0, t);
   }
 
-  /// Recursive filter: takes a predicate f and recurses on both subtrees.
-  /// When loopified, f is stored in continuation frame structs.
-  /// If f is passed as a function reference (e.g. a named function),
-  /// the template parameter F0 deduces to a reference type, and the
-  /// generated frame struct field F0 f becomes ill-formed with std::move.
+  /// Recursive filter: takes a predicate @p f and recurses on both subtrees.
+  /// When loopified, @p f is stored in continuation frame structs.
+  /// If @p f is passed as a function reference (e.g. a named function),
+  /// the template parameter `F0` deduces to a reference type, and the
+  /// generated frame struct field `F0 f` becomes ill-formed with std::move.
   template <typename T1, typename F0>
   static tree<T1> filter(F0 &&f, const tree<T1> &t) {
     // Explicit stack replaces the non-tail recursion of filter: _call frames

@@ -1,9 +1,20 @@
 #pragma once
+/// @file
+/// Crane bug: the function held in a pair, projected with `fst` or `snd` and
+/// applied to two arguments, is called one argument at a time.  Under
+/// <tt>Mapping\.Std</tt> the projection is the inline text
+/// <tt>\%a0\.first</tt>, and the
+/// arguments it is over-applied to are applied after it one by one --
+/// <tt>fp\.first(2)(3)</tt> -- while the component is a flat
+/// `crane::fn<uint64_t(uint64_t, uint64_t)>`: "no matching function for
+/// call".  The same function in an `option`, applied after a match, is
+/// called flat.
 
 #include "fn.h"
 #include <cstdint>
 #include <utility>
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 struct ProjectionResultOverapplied {

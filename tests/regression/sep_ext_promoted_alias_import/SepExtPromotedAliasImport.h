@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -72,6 +73,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// @tparam _tcI0 instance of class Params
   template <typename _tcI0>
     requires ParamsDef::Params<_tcI0, prov>
   typename Datatypes::Nat show() const {

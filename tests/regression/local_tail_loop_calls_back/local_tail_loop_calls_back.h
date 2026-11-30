@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// A tail-recursive local fixpoint calling back into the function it is
+/// in, with loopification off.
+///
+/// `scan` is in `find`'s flow and calls `find`, so a machine of `find`
+/// could adopt it as a second entry; but no machine is made of a function
+/// Loopify does not loopify, and `scan` is a loop of its own.  Translation
+/// left every fixpoint some machine could adopt to Loopify, which lowered
+/// it when the unit was finished.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +24,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

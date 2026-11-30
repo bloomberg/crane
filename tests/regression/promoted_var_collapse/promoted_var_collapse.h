@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,8 +14,8 @@
 struct Nat;
 template <typename A> struct List;
 using allocationId = crane::obj;
-using prov =
-    crane::obj; /// A class with several Type-valued fields, reached through a second class
+using prov = crane::obj;
+/// A class with several `Type`-valued fields, reached through a second class
 /// that holds it as a promoted dictionary field.  Each associated type must
 /// keep its own name at a use site; they all collapse onto the last one.
 template <typename I>
@@ -32,6 +33,10 @@ concept Params = requires {
   { I::width() } -> std::convertible_to<Nat>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -115,6 +120,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -197,6 +203,7 @@ public:
 };
 
 struct PromotedVarCollapse {
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static Nat takes_three(const typename _tcI0::PROV::allocationId &,
                          const typename _tcI0::PROV::prov &,

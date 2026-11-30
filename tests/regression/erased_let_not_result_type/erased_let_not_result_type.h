@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// A `let` whose type erasure removes entirely -- a semantic value typed by
+/// a type its functor parameter computes from a value -- binds a box, which
+/// is not to be cast to the enclosing function's result.  ParseALot's
+/// `multistep` threw `bad_any_cast` here.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -8,6 +13,7 @@
 #include <utility>
 #include <variant>
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 template <typename M>

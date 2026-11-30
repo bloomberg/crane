@@ -1,12 +1,5 @@
 #include "frame_save_copied_binder.h"
 
-/// A memoised longest-prefix scan shaped like ParseALot's max_pref_fn_M,
-/// over a list mapped to a cons list whose match template binds the tail as
-/// a variable of its own (auto %b1a1 = %scrut.tail()) and the head by
-/// reference.  The tail is a copy, not a part of the scrutinee: the call
-/// entering the machine takes it by move.  The frame saved across the call
-/// copies the head, a part of the list, before moving the list in after it,
-/// instead of copying the list.
 bool FrameSaveCopiedBinder::accepting(const crane::list<uint64_t> &st) {
   if (st.empty()) {
     return false;

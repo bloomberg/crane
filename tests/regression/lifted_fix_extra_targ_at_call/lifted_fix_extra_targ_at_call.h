@@ -1,4 +1,25 @@
 #pragma once
+/// @file
+/// A lifted helper called with a type argument the enclosing function's
+/// return type made up.
+///
+/// `list_to_dvalue` is a let-bound function whose body is a local `fix`
+/// written with ExtLib's monad notation.  `bind` extracts with its carrier
+/// erased, so `m A` pins nothing, and the continuation's binder `f` keeps a
+/// free meta where Rocq says dvalue.  Lifting generalises that meta into a
+/// template parameter `T1`, and the call site, finding nothing to read it
+/// off, gives it the enclosing function's whole return type:
+///
+/// template \<Params _tcI0, typename T1\> auto _to_dvalue_list_to_dvalue(...)
+/// ... _to_dvalue_list_to_dvalue\<_tcI0, std::optional\<Dvalue\<...\>\>\>(...)
+///
+/// which compiles and then fails at run time.  In Vellvm, where the
+/// declaration's head had also shed the parameter, the same call is
+/// "too many template arguments".
+///
+/// Reduced from Vellvm's `memory_bytes_to_dvalue`
+/// (Semantics/MemoryBytes.v:274),
+/// two of the install \#18 residue.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -55,6 +76,10 @@ concept Params = requires {
   -> std::convertible_to<typename I::ptr>;
 });
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -138,6 +163,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -220,17 +246,21 @@ public:
 };
 
 struct Functor0 {
+  /// @tparam _tcI0 instance of class Functor
   template <Functor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template F<T3> fmap(F0 &&x,
                                              typename _tcI0::template F<T2> x0);
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3>
   static typename _tcI0::template m<T3>
   liftM(const std::type_identity_t<crane::fn<T3(T2)>> &f,
@@ -408,6 +438,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0>
 std::optional<Dvalue<typename _tcI0::ptr>> to_dvalue(const List<Nat> &dbs,
                                                      const Dtyp &dt) {

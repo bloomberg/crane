@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// A local fixpoint polymorphic in a type its enclosing definition does
+/// not quantify over is lifted out into a helper of its own, and under
+/// `Set Crane Loopify` that helper is loopified like any function.  Its
+/// recursion has to be planned from the fixpoint it came from: the helper
+/// is not a declaration of the program, so a plan of declarations alone
+/// does not know it.  `len` is tail recursive, `sum_all` is not.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +21,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -136,6 +144,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

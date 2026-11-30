@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// Inductives whose parameter context has let-in parameters.  A let-in
+/// parameter binds a de Bruijn index in the constructors' types like any
+/// other, but is not a parameter the inductive is applied to, so the type
+/// variables of the fields after it are found by de Bruijn level over all
+/// the parameter declarations, let-ins included.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +20,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -379,7 +386,7 @@ struct InductiveLetinParams {
                                         tagged<uint64_t, bool>::tnil()));
 
   /// A let-in parameter before an index the constructor binds: the field
-  /// x : T reads its type through the binder of T, found by de Bruijn
+  /// `x : T` reads its type through the binder of `T`, found by de Bruijn
   /// level past the parameter context, the let-in counted.
   struct wrap {
     // DATA

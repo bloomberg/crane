@@ -1,4 +1,18 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 21). A fold step lambda containing a local
+/// fixpoint that passes the function's parameter `v` as an accumulator the
+/// fixpoint never reads (`go rest v`, `a` unused).
+///
+/// Expected: compiles; `result = 3` (`go [] u = u = "abc"`).
+///
+/// Fixed: compile error "use of undeclared identifier 'v'". `op`'s
+/// parameter was printed unnamed (`String op(String u, String)`) because
+/// nothing reads it once Loopify drops the unread accumulator, but the step
+/// lambda still captured it (`=, u = std::move(u), v = std::move(v)`):
+/// the planned moves were written as captures whether or not the final
+/// body read them.  A lambda now captures by move only what its body
+/// reads.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -16,6 +30,7 @@ template <typename A> struct List;
 struct Ascii;
 struct String;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -116,6 +131,7 @@ public:
   }
 };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   bool a0;
@@ -137,6 +153,7 @@ struct Ascii {
   }
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};
@@ -195,6 +212,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Length
   uint64_t length() const {
     const String *_self = this;
 

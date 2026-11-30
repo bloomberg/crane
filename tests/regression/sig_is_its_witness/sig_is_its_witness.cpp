@@ -1,6 +1,5 @@
 #include "sig_is_its_witness.h"
 
-/// A plain witness, built, projected and matched.
 uint64_t SigIsItsWitness::pos(uint64_t n) { return (n + 1); }
 
 uint64_t SigIsItsWitness::pos_val(uint64_t n) { return pos(n); }
@@ -10,7 +9,6 @@ uint64_t SigIsItsWitness::pos_match(uint64_t n) {
   return m + 1;
 }
 
-/// Nested: a sig of a sig.
 uint64_t SigIsItsWitness::nested(uint64_t n) { return pos(n); }
 
 uint64_t SigIsItsWitness::nested_val(uint64_t n) { return nested(n); }
@@ -26,7 +24,6 @@ List<uint64_t> SigIsItsWitness::unwrap_list(const List<uint64_t> &xs) {
   return wrap<List<uint64_t>>(xs);
 }
 
-/// Witnesses in a container.
 List<uint64_t> SigIsItsWitness::positives(uint64_t k) {
   if (k <= 0) {
     return List<uint64_t>::nil();
@@ -51,7 +48,6 @@ uint64_t SigIsItsWitness::rt_sum(const SigIsItsWitness::rt &t) {
   }
 }
 
-/// sig2.
 uint64_t SigIsItsWitness::between(uint64_t n) { return n; }
 
 uint64_t SigIsItsWitness::between_val(uint64_t n) {

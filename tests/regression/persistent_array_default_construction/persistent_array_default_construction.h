@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Crane bug: `crane::persistent_array`, the representation of `PrimArray`'s
+/// `array`, cannot be default-constructed, and two holders need to.
+/// - An array of arrays: an array keeps a copy of its default element, and
+/// the outer array's internal constructor value-initialises it, which for
+/// an inner `persistent_array` calls its private default constructor.
+/// - An inductive whose first constructor holds an array: the inductive's
+/// `std::variant` default-constructs its first alternative, and with it
+/// the array.
+/// Arrays of trees, of functions, of pairs, and in records work.
 
 #include <cstdint>
 #include <persistent_array.h>

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include <cstdint>
@@ -7,23 +8,24 @@
 #include <utility>
 
 struct FixHigherOrder {
-  /// A wrapper function that takes a function and stores it in Some.
+  /// A wrapper function that takes a function and stores it in `Some`.
   template <typename F0>
   static std::optional<crane::fn<uint64_t(uint64_t)>> wrap_fn(F0 &&f) {
     return std::make_optional<crane::fn<uint64_t(uint64_t)>>(f);
   }
 
-  /// Creates a fixpoint and passes it through wrap_fn.
+  /// Creates a fixpoint and passes it through FixHigherOrder::wrap_fn.
   /// The fixpoint escapes through the function call, not through
   /// direct constructor application.
   ///
   /// BUG HYPOTHESIS: When the fixpoint is passed as an argument to
-  /// wrap_fn, the translation may use & capture. wrap_fn stores
-  /// it in Some and returns. After make_wrapped returns, the
-  /// captured base is destroyed.
+  /// FixHigherOrder::wrap_fn, the translation may use `&` capture.
+  /// FixHigherOrder::wrap_fn stores
+  /// it in `Some` and returns. After FixHigherOrder::make_wrapped returns, the
+  /// captured @p base is destroyed.
   static std::optional<crane::fn<uint64_t(uint64_t)>>
   make_wrapped(uint64_t base);
-  /// test1: make_wrapped(5) -> Some(go), go(3) = 5+3 = 8.
+  /// test1: make_wrapped(5) -\> Some(go), go(3) = 5+3 = 8.
   static inline const uint64_t test1 = []() -> uint64_t {
     auto _cs = make_wrapped(UINT64_C(5));
     if (_cs.has_value()) {

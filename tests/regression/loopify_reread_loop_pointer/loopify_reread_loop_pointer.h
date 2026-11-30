@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -117,11 +119,14 @@ public:
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// Under Loopify, a match on the loop variable nested inside a projection of
-/// a match (py (match t with Leaf => fold_left ... | ...)) reads the loop
-/// pointer as _loop_t.v() instead of _loop_t->v(): "member reference
+/// a match (<tt>py (match t with Leaf =\> fold_left \.\.\. | \.\.\.)</tt>)
+/// reads the loop
+/// pointer as <tt>_loop_t\.v()</tt> instead of `_loop_t->v()`: "member
+/// reference
 /// type 'const tree *' is a pointer".  Fine without Loopify, and fine when
-/// the fold_left is replaced by a plain record.  The tail loop set the
-/// inner match's access to -> and left its expression t.v(), which the
+/// the `fold_left` is replaced by a plain record.  The tail loop set the
+/// inner match's access to `->` and left its expression <tt>t\.v()</tt>, which
+/// the
 /// conditional the match is lowered to reads.
 struct LoopifyRereadLoopPointer {
   struct tree {

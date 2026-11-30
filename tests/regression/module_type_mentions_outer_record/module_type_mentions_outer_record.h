@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Crane bug: a module type that mentions a record declared in the same
+/// extracted module produces a concept and a struct that need each other.
+/// The concept `T` mentions the module's own `ops`, so it is emitted
+/// after the module's struct, but the functor `Use`, a member template of
+/// that struct, is declared as `template <T X> struct Use` and needs the
+/// concept first: "unknown type name 'T'".
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,8 +21,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

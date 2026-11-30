@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// Crane bug: a user definition named like a piece of Crane's runtime hides it
+/// in the generated code, which refers to the runtime without a leading
+/// `::`.
+/// - An inductive named `crane` becomes a struct `crane` inside the
+/// module's struct, so `crane::small_vector` (or, under other options,
+/// `crane::shared_box`, `crane::rc`) is looked up in it: "no template
+/// named 'small_vector' in 'UserNameHidesCraneRuntime::crane'".  Only a
+/// module named `crane` is renamed (`regression/module_named_crane`).
+/// - A definition named `crane_raw` hides the unqualified helper
+/// `crane_raw(p)` a loopified function calls on its children.
 
 #include "crane_fn.h"
 #include "small_vector.h"

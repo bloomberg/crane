@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// A `positive` registered as a numeral: its literals are binary chains,
+/// not Peano ones, though `xO` is its last unary constructor and `xH` its
+/// last nullary one.
 
 #include <cstdint>
 

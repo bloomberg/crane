@@ -1,7 +1,5 @@
 #include "loopify_numbers.h"
 
-/// Consolidated UNIQUE numeric algorithms - no basic arithmetic.
-/// Tests loopification on number theory and recursive sequences.
 uint64_t LoopifyNumbers::factorial(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of factorial: _call frames
   // are pending calls, _after frames resume a caller.
@@ -713,8 +711,6 @@ uint64_t LoopifyNumbers::staircase(uint64_t n) {
   return staircase_fuel(UINT64_C(100), n);
 }
 
-/// iterate_pred n applies predecessor n times, starting from n.
-/// Tests church-style iteration with concrete function.
 uint64_t LoopifyNumbers::iterate_pred(uint64_t n) {
   return church(
       n,
@@ -728,12 +724,8 @@ uint64_t LoopifyNumbers::iterate_pred(uint64_t n) {
       n);
 }
 
-/// sum_while_positive n sums numbers from n down to 0, but only positive ones.
-/// Tests conditional accumulation in recursion.
 uint64_t LoopifyNumbers::sum_while_positive(uint64_t n) { return sum_to(n); }
 
-/// count_down_by k n counts down from n by steps of k.
-/// Tests recursion with non-standard step size.
 uint64_t LoopifyNumbers::count_down_by_fuel(uint64_t fuel, uint64_t k,
                                             uint64_t n) {
   // Explicit stack replaces the non-tail recursion of count_down_by_fuel: _call
@@ -783,7 +775,6 @@ uint64_t LoopifyNumbers::count_down_by(uint64_t k, uint64_t n) {
   return count_down_by_fuel(UINT64_C(100), k, n);
 }
 
-/// mixed_arith n combines multiplication and addition in recursion.
 uint64_t LoopifyNumbers::mixed_arith_fuel(uint64_t fuel, uint64_t n) {
   // Explicit stack replaces the non-tail recursion of mixed_arith_fuel: _call
   // frames are pending calls, _after frames resume a caller.
@@ -871,7 +862,6 @@ uint64_t LoopifyNumbers::mixed_arith(uint64_t n) {
   return mixed_arith_fuel(UINT64_C(1000), n);
 }
 
-/// is_even n checks if n is even (mutually recursive with is_odd).
 bool LoopifyNumbers::is_even_fuel(uint64_t fuel, uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -928,7 +918,6 @@ bool LoopifyNumbers::is_odd(uint64_t n) {
   return is_odd_fuel(UINT64_C(1000), n);
 }
 
-/// power b e computes b^e.
 uint64_t LoopifyNumbers::power(uint64_t b, uint64_t e) {
   // Explicit stack replaces the non-tail recursion of power: _call frames are
   // pending calls, _after frames resume a caller.
@@ -964,7 +953,6 @@ uint64_t LoopifyNumbers::power(uint64_t b, uint64_t e) {
   return _result;
 }
 
-/// power_mod b e m computes (b^e) mod m efficiently.
 uint64_t LoopifyNumbers::power_mod_fuel(uint64_t fuel, uint64_t b, uint64_t e,
                                         uint64_t m) {
   // Explicit stack replaces the non-tail recursion of power_mod_fuel: _call
@@ -1026,7 +1014,6 @@ uint64_t LoopifyNumbers::power_mod(uint64_t b, uint64_t e, uint64_t m) {
   return power_mod_fuel(UINT64_C(1000), b, e, m);
 }
 
-/// sum_divisors n sums all divisors of n (excluding n itself).
 uint64_t LoopifyNumbers::sum_divisors_aux(uint64_t n, uint64_t k) {
   // Explicit stack replaces the non-tail recursion of sum_divisors_aux: _call
   // frames are pending calls, _after frames resume a caller.
@@ -1082,10 +1069,6 @@ uint64_t LoopifyNumbers::sum_divisors(uint64_t n) {
   return sum_divisors_aux(n_, std::sub_sat(n_, UINT64_C(1)));
 }
 
-/// sum_odd_indices l and sum_even_indices l are mutually recursive.
-/// sum_odd_indices adds elements at odd positions (0, 2, 4...).
-/// sum_even_indices processes even positions (1, 3, 5...) by calling
-/// sum_odd_indices.
 uint64_t LoopifyNumbers::sum_odd_indices_fuel(uint64_t fuel,
                                               const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of sum_odd_indices_fuel:
@@ -1225,7 +1208,6 @@ uint64_t LoopifyNumbers::sum_even_indices(const List<uint64_t> &l) {
   return sum_even_indices_fuel(l.length(), l);
 }
 
-/// collatz_list n generates collatz sequence as a list.
 List<uint64_t> LoopifyNumbers::collatz_list_fuel(uint64_t fuel, uint64_t n) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -1285,7 +1267,6 @@ List<uint64_t> LoopifyNumbers::collatz_list(uint64_t n) {
   return collatz_list_fuel(UINT64_C(1000), n);
 }
 
-/// sum_divisible_by k n sums all numbers from 1 to n divisible by k.
 uint64_t LoopifyNumbers::sum_divisible_by(uint64_t k, uint64_t n) {
   // Explicit stack replaces the non-tail recursion of sum_divisible_by: _call
   // frames are pending calls, _after frames resume a caller.

@@ -1,4 +1,22 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 23 (a probe of `Crane Bake` on rose trees and
+/// mutual inductives). A baked value whose nodes alternate between two
+/// types: a 50000-deep chain <tt>MAdd (MLit n) (MCons (MAdd \.\.\.) MNil)</tt>
+/// of
+/// the mutual `mterm`/`mlist`, 150000 nodes. The same holds for a rose
+/// tree (`RNode n [child]`: `rose` and `List<rose>` alternate).
+/// Expected: `result = 50000`, read in well under a second (the test
+/// asserts under 1 s of user CPU before `main`, at -O0).
+/// Fixed: reading was quadratic, about 7.6 s for a 5000-deep chain. The
+/// readable image (one node per row) groups rows into runs of one type,
+/// and `reader::run<T>` did <tt>tab\.reserve(tab\.size() + n)</tt> for every
+/// run:
+/// alternating types make every run one row long, so each row copied its
+/// type's whole table. The table now grows as a vector does. Writing gave
+/// every run's header a comment past the first 1000 rows, so the image
+/// was five times larger than needed (30 MB for 100000 deep); a header is
+/// now bare there, as rows are.
 
 #include "crane_fn.h"
 #include "obj.h"

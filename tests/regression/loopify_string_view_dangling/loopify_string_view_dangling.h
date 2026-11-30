@@ -1,4 +1,22 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 19). A tail-recursive function over a list that
+/// passes a primitive string (<tt>Mapping\.Std</tt>) to itself rebuilt with
+/// <tt>PrimString\.sub</tt>, under `Set Crane Loopify`.
+///
+/// Expected: `result = 34099` (the string loses its first byte twice: 34
+/// bytes, the first is 'c' = 99).
+///
+/// Fixed: the string parameter is only read, so it is a `std::string_view`
+/// (the read view), and Loopify kept it as a `std::string_view` loop
+/// variable assigned <tt>crane::string_sub(\.\.\.)</tt>, a fresh `std::string`
+/// temporary: the view dangled once the assignment ended (clang:
+/// -Wdangling-assignment-gsl; a frame machine's `_call` field had the same
+/// use after free without the warning).  A loop variable or frame field of
+/// a read view now stays a view only when every recursive call passes it
+/// a parameter that outlives the loop; otherwise it holds the canonical
+/// `std::string`, copied once out of the caller's view.
+/// Typed-mappings regression: main has no read views.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -19,6 +37,7 @@ template <typename A> struct List;
 struct Positive;
 struct Z;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -100,6 +119,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -174,6 +198,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Z is a datatype representing the integers in a binary way.
+/// An integer is either zero or a strictly positive number
+/// (coded as a positive) or a strictly negative number
+/// (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation;
+/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -269,7 +299,9 @@ struct Pos {
 };
 
 struct BinInt {
+  /// From `Z` to `nat` by rounding negative numbers to 0
   static uint64_t to_nat(const Z &z);
+  /// From `nat` to `Z`
   static Z of_nat(uint64_t n);
 };
 
@@ -280,6 +312,7 @@ struct IntDef {
 
 struct Uint63Axioms {
   static constexpr uint64_t size = 63;
+  /// Translation to Z
   static bool is_zero(int64_t i);
   static bool is_even(int64_t i);
   static Z to_Z_rec(uint64_t n, int64_t i);

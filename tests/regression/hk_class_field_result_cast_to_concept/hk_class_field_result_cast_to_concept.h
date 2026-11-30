@@ -1,4 +1,47 @@
 #pragma once
+/// @file
+/// An expression whose type is an application of a higher-kinded class field
+/// is cast to the {e concept}, which is not a type.
+///
+/// {v
+/// template \<MMP _tcI0\> memM\<typename _tcI0::PROV::provenance\> allocate() {
+/// return mbind\<_tcI0, typename _tcI0::mm_state::state,
+/// typename _tcI0::PROV::provenance\>(
+/// std::any_cast\<MMP\>(_tcI0::get_state()),
+/// ...
+/// std::any_cast\<MMP\>(_tcI0::mk_prov(_tcI0::fresh_ptr(s))));
+/// v}
+///
+/// {v
+/// error: no matching function for call to 'any_cast'
+/// v}
+///
+/// The cast node holds `Tglob (MMP, [], [])` --- the class reference itself,
+/// at no arguments, used as a type.  Probed at the printer, so that is what
+/// the AST says and not an inference from the text.
+///
+/// Both casts sit where the expected type is an application of memM, the
+/// class's `Type -> Type` field: `memM state` at the first, and the domain of
+/// a mret instantiated at `memM provenance` at the second.  Every {e other}
+/// position in the same function resolves correctly ---
+/// `typename _tcI0::PROV::provenance`, `typename _tcI0::mm_state::state` ---
+/// so the resolution machinery is working and this is not a missing
+/// resolution.  Something upstream of the cast records the class where it
+/// should record the field application.
+///
+/// {b What this file was written for, and does not show.}  It was built to
+/// reduce the Vellvm session's unified §174/§192 account: that an associated
+/// type erases exactly when its spelling is a free name at the point of
+/// printing, so a concept and an instance struct erase {e complementary}
+/// arguments of the same application.  At this size the concept is spelled
+/// correctly throughout --- `typename I::PTR::ptr`,
+/// `typename I::mm_state::state` --- and no complementary erasure appears.
+/// The three file-scope `using ptr = std::any;` aliases are emitted, but
+/// nothing in this file resolves to them.
+///
+/// So the §174 shape needs something this reduction does not have, and the
+/// account is neither confirmed nor refuted here.  What the file does hold is
+/// the defect above, which is real, small, and separate.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -79,6 +122,10 @@ concept MMP = requires {
   } -> std::convertible_to<typename I::PTR::ptr>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -135,6 +182,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// @tparam _tcI0 instance of class MMP
 template <typename _tcI0, typename T1>
   requires MMP<_tcI0, typename _tcI0::PTR::ptr,
                typename _tcI0::PROV::provenance,
@@ -143,6 +191,7 @@ memM<T1> mret(const T1 &x) {
   return _tcI0::mret(x);
 }
 
+/// @tparam _tcI0 instance of class MMP
 template <typename _tcI0, typename T1 = void, typename T2 = void, typename F1>
   requires MMP<_tcI0, typename _tcI0::PTR::ptr,
                typename _tcI0::PROV::provenance,
@@ -151,6 +200,7 @@ memM<T2> mbind(memM<crane::obj> x, F1 &&x0) {
   return _tcI0::mbind(std::move(x), crane_erase_fn<crane::obj>(x0));
 }
 
+/// @tparam _tcI0 instance of class MMP
 template <typename _tcI0>
   requires MMP<_tcI0, typename _tcI0::PTR::ptr,
                typename _tcI0::PROV::provenance,

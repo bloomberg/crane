@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,6 +17,7 @@ template <typename A> struct List;
 struct Ascii;
 struct String;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -97,6 +99,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
   bool a0;
@@ -118,6 +121,7 @@ struct Ascii {
   }
 };
 
+/// Implementation of string as list of ascii characters
 struct String {
   // TYPES
   struct EmptyString {};
@@ -181,13 +185,13 @@ public:
 /// testing of Crane: generated programs, shrunk by ephyra and reduced by
 /// hand.
 ///
-/// A function type behind a definition (st A := nat -> A * nat) was
+/// A function type behind a definition (`st A := nat -> A * nat`) was
 /// spelled two ways: unfolded, a function of the arrows it hides, at some
-/// sites, and kept, st<A>, at others.  Where the two met the C++ did not
-/// compile: a parameter typed nat * nat -> st Z passed on from a match
-/// ("no viable conversion from 'const fn<st<int64_t> (pair)>' to
-/// 'fn<pair<int64_t,uint64_t> (pair, uint64_t)>'"), a composed let-lambda
-/// returning st bool, and a local fixpoint over list (st bool).
+/// sites, and kept, `st<A>`, at others.  Where the two met the C++ did not
+/// compile: a parameter typed `nat * nat -> st Z` passed on from a match
+/// ("no viable conversion from 'const fn\<st\<int64_t\> (pair)\>' to
+/// 'fn\<pair\<int64_t,uint64_t\> (pair, uint64_t)\>'"), a composed let-lambda
+/// returning `st bool`, and a local fixpoint over `list (st bool)`.
 struct FunctionAliasSpelling {
   struct tree {
     // TYPES
@@ -291,7 +295,7 @@ struct FunctionAliasSpelling {
   static tree
   g2(const tree &t,
      const crane::fn<st<int64_t>(std::pair<uint64_t, uint64_t>)> &a);
-  /// g2 with its parameter observed at the leaf.
+  /// FunctionAliasSpelling::g2 with its parameter observed at the leaf.
   static int64_t
   g2z(const tree &t,
       const crane::fn<st<int64_t>(std::pair<uint64_t, uint64_t>)> &a);

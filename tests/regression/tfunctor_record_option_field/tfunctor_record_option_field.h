@@ -1,4 +1,28 @@
 #pragma once
+/// @file
+/// Crane bug: `tfmap` over an `option exp` record field (through the
+/// composed instance `TFunctor (fun T => option (F T))`) names the carrier
+/// with its inner type erased.
+///
+/// Observed (e0f2ef0eb), in `TFunctor_global`:
+/// tfmap\<std::optional\<std::any\>, std::any, std::any\>(
+/// []() { return [](..., std::optional\<exp\<std::any\>\> _x1) -\>
+/// std::optional\<exp\<std::any\>\> {
+/// return TFunctor_option\<exp\<std::any\>\>(...); }; }(),
+/// f, g.g_exp)
+/// The carrier is `option (exp T)` at `T := std::any`, i.e.
+/// `std::optional<exp<std::any>>`, not `std::optional<std::any>`.
+/// Diagnostic:
+/// error: no matching function for call to 'tfmap'
+/// note: no known conversion from '(lambda)' to
+/// 'std::type_identity_t\<TFunctor\<std::optional\<std::any\>\>\>'
+/// (The list analogue, tfunctor_record_list_field, passes.)
+///
+/// Reduced from Vellvm, <tt>Syntax/Traversal\.v</tt> `TFunctor_global` over
+/// <tt>LLVMAst\.global</tt>'s `g_exp : option exp`:
+/// <tt>Traversal::template tfmap\<std::optional\<std::any\>, std::any,
+/// std::any\>(\.\.\.)</tt>
+/// -- one of Vellvm's seven remaining errors on e0f2ef0eb.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +38,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -134,6 +162,7 @@ concept TFunctor = requires {
 };
 
 struct TfunctorRecordOptionField {
+  /// @tparam _tcI0 instance of class TFunctor
   template <TFunctor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template T<T3>
   tfmap(F0 &&f, typename _tcI0::template T<T2> x) {

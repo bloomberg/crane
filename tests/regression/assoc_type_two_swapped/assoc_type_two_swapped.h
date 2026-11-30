@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -113,9 +115,11 @@ public:
   }
 };
 
-/// Two associated Type fields in one class.  Each method must be given
-/// the associated type it actually mentions: mkx returns X and xy
-/// returns Y, even though extraction sees the class's fields in reverse
+/// Two associated `Type` fields in one class.  Each method must be given
+/// the associated type it actually mentions: AssocTypeTwoSwapped::mkx returns
+/// AssocTypeTwoSwapped::X and AssocTypeTwoSwapped::xy
+/// returns AssocTypeTwoSwapped::Y, even though extraction sees the class's
+/// fields in reverse
 /// declaration order.
 template <typename I>
 concept Two = requires {
@@ -154,6 +158,7 @@ struct AssocTypeTwoSwapped {
 
   static_assert(Two<TT>);
 
+  /// @tparam _tcI0 instance of class Two
   template <Two _tcI0> constexpr static uint64_t go(uint64_t n) {
     return _tcI0::ynat(_tcI0::xy(_tcI0::mkx(n)));
   }

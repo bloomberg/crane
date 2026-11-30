@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// Test: Dir and Path effects with list matching and bool conditionals.
+/// Exercises: list_directory IIFE template with list matching,
+/// bool results from path effects in conditionals, current_path
+/// (zero-arg effect), and chaining path results into other effects.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -20,6 +25,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

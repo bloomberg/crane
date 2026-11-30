@@ -1,14 +1,19 @@
 #pragma once
+/// @file
 
 #include <type_traits>
 #include <utility>
 #include <variant>
 
 struct GeneratedVariantAliasNameClash {
-  /// Generated ADT classes contain an internal alias named variant_t for the
-  /// backing std::variant.  If the Rocq inductive itself is named variant_t,
-  /// Crane generates a C++ class variant_t that also declares
-  /// using variant_t = ... inside the class.  C++ rejects this because the
+  /// Generated ADT classes contain an internal alias named
+  /// GeneratedVariantAliasNameClash::variant_t for the
+  /// backing `std::variant`. If the Rocq inductive itself is named
+  /// GeneratedVariantAliasNameClash::variant_t,
+  /// Crane generates a C++ class GeneratedVariantAliasNameClash::variant_t that
+  /// also declares
+  /// <tt>using variant_t = \.\.\.</tt> inside the class. C++ rejects this
+  /// because the
   /// nested type alias has the same name as the enclosing class.
   struct variant_t0 {
     // TYPES

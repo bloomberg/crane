@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <atomic>
 #include <concepts>
@@ -24,7 +25,11 @@ struct boolIPtr;using iptr = crane::obj;template <typename I>concept IPtr = requ
                                                                { I::zero_iptr() } -> std::convertible_to<typename I::iptr>;
                                                              } || requires {
                                                                { I::zero_iptr } -> std::convertible_to<typename I::iptr>;
-                                                             });struct Nat {
+                                                             });/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
+struct Nat {
   // TYPES
 struct O {
 
@@ -135,6 +140,7 @@ return v_;}
   // ACCESSORS
 const variant_t& v() const {
 return v_;}
+/// @tparam _tcI0 instance of class IPtr
 template <IPtr _tcI0>
 Nat to_nat() const {
 if (std::holds_alternative<typename Dval<iptr>::DIptr>(this->v())) {
@@ -144,7 +150,9 @@ return _tcI0::to_Z(i0);
 const auto& [n0] = std::get<typename Dval<iptr>::DNat>(this->v());
 return n0;
 }}
-};template <IPtr _tcI0>Dval<typename _tcI0::iptr> inner(){
+};
+/// @tparam _tcI0 instance of class IPtr
+template <IPtr _tcI0>Dval<typename _tcI0::iptr> inner(){
 return Dval<typename _tcI0::iptr>::diptr(_tcI0::zero_iptr());}struct natIPtr {
 using iptr = Nat;
 static Nat zero_iptr() {

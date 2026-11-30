@@ -1,4 +1,19 @@
 #pragma once
+/// @file
+/// Crane bug (extraction anomaly): under `Set Crane Loopify`, a function
+/// parameterised by a class whose body let-binds a local `fix` calling back
+/// into it failed with <tt>Anomaly "Uncaught exception Failure("nth")\."</tt>.
+///
+/// The local fixpoint is adopted as a second entry of the function's
+/// machine.  Its captures are carried in the entry's frame, and it named the
+/// class dictionary's template parameter (`_tcI0`, mentioned by the call
+/// <tt>_tcI0::size(\.\.\.)</tt>) as one. No type is known for that name, so the
+/// adoption was abandoned -- after the calls into the fixpoint had already
+/// been routed to entry 1, which an abandoned adoption never registers.
+///
+/// Reduced from Vellvm, <tt>Semantics/MemoryBytes\.v:112</tt>
+/// (`dvalue_extract_byte`, in a section over the memory parameters, with
+/// two local `fix loop`s calling it back).
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +30,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -96,6 +115,7 @@ public:
     }
   }
 
+  /// Truncated subtraction: `n-m` is `0` if `n<=m`
   Nat sub(const Nat &m) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -146,6 +166,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -329,6 +350,7 @@ struct LoopifyFixCapturesClassParam {
     return tree_rect<T1>(f0, f1, t);
   }
 
+  /// @tparam _tcI0 instance of class Sized
   template <Sized _tcI0> static std::optional<Nat> f(const tree &t, Nat i) {
     // Explicit stack replaces the non-tail recursion of f: _call frames are
     // pending calls, _after frames resume a caller.

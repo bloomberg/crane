@@ -21,7 +21,6 @@ ReuseScrutineeConcurrentUnit::len(const ReuseScrutineeConcurrentUnit::lst &l) {
   }
 }
 
-/// Matches on n and rebuilds O in the O branch: a reuse candidate.
 uint64_t ReuseScrutineeConcurrentUnit::churn(
     uint64_t n, const ReuseScrutineeConcurrentUnit::lst &l) {
   if (n <= 0) {

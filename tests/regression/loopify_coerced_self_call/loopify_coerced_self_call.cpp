@@ -50,13 +50,4 @@ Nat::EvenT Nat::even_EvenT(uint64_t n) {
   return _result;
 }
 
-/// A recursive call made through a coercion of its callee is a recursive
-/// call.
-///
-/// Nat.even_EvenT calls itself as (magic even_EvenT) n', the coercion
-/// standing for the change of index in its result type, and the C++ calls
-/// even_EvenT(n1) where it stands, below the frame that binds the result.
-/// The recursion plan read only a callee written as a bare global, saw no
-/// recursion, and the function was left calling itself: half of two
-/// million ran two million C++ frames deep.
 uint64_t LoopifyCoercedSelfCall::half(uint64_t n) { return Nat::even_EvenT(n); }

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,8 +17,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -122,10 +125,10 @@ public:
 /// testing of Crane: generated program, shrunk by ephyra and delta-reduced
 /// (unrelated-looking declarations kept are needed for the trigger).
 ///
-/// A local fixpoint returning nat -> nat whose branches return the class method
-/// sz (a C++ function pointer) and a crane::fn (from an if whose condition is
-/// mop true true): the lambda's returns disagree, "return type (a function
-/// pointer) must match previous return type crane::fn<...>". The
+/// A local fixpoint returning `nat -> nat` whose branches return the class
+/// method `sz` (a C++ function pointer) and a `crane::fn` (from an `if` whose
+/// condition is `mop true true`): the lambda's returns disagree, "return type
+/// (a function pointer) must match previous return type crane::fn\<...\>". The
 /// common-callable-type join misses a class method.
 
 template <typename I, typename A>

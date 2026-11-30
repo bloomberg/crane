@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: a call's result entering a slot whose type is computed from an
+/// index (`den t`) is converted to the erased shape only one level deep,
+/// and the generic consumer throws `std::bad_any_cast`. `mk n : den (TList
+/// (TPair TNat TNat))` builds a `List<std::pair<uint64_t, uint64_t>>`; the
+/// conversion (`box_list_for_family`) boxes each element whole, as a
+/// `std::pair<uint64_t, uint64_t>`, where the consumer reads a
+/// `std::pair<crane::obj, crane::obj>`.  A literal of the same type is
+/// built at the erased shape and works.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,9 +24,12 @@
 template <typename A> struct List;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,6 +1,5 @@
 #include "loopify_hofs.h"
 
-/// is_prefix_of l1 l2 checks if l1 is a prefix of l2.
 bool LoopifyHofs::is_prefix_of(const List<uint64_t> &l1,
                                const List<uint64_t> &l2) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -29,7 +28,6 @@ bool LoopifyHofs::is_prefix_of(const List<uint64_t> &l1,
   }
 }
 
-/// lookup_all key l finds all values associated with key in association list.
 List<uint64_t>
 LoopifyHofs::lookup_all(uint64_t key,
                         const List<std::pair<uint64_t, uint64_t>> &l) {
@@ -67,7 +65,6 @@ LoopifyHofs::lookup_all(uint64_t key,
   return std::move(*_root);
 }
 
-/// Helper: get head of list with default.
 uint64_t LoopifyHofs::head_default(uint64_t default0, const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
     return default0;
@@ -77,7 +74,6 @@ uint64_t LoopifyHofs::head_default(uint64_t default0, const List<uint64_t> &l) {
   }
 }
 
-/// subsequences l generates all subsequences of l: 1,2 -> [],[1],[2],[1,2].
 List<List<uint64_t>> LoopifyHofs::subsequences(const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of subsequences: _call
   // frames are pending calls, _after frames resume a caller.
@@ -161,7 +157,6 @@ List<List<uint64_t>> LoopifyHofs::subsequences(const List<uint64_t> &l) {
   return _result;
 }
 
-/// Helper: pair element with all elements in list.
 List<std::pair<uint64_t, uint64_t>>
 LoopifyHofs::pair_with_all(uint64_t x, const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -198,7 +193,6 @@ LoopifyHofs::pair_with_all(uint64_t x, const List<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// cartesian l1 l2 computes cartesian product of two lists.
 List<std::pair<uint64_t, uint64_t>>
 LoopifyHofs::cartesian(const List<uint64_t> &l1, const List<uint64_t> &l2) {
   // Explicit stack replaces the non-tail recursion of cartesian: _call frames
@@ -238,8 +232,6 @@ LoopifyHofs::cartesian(const List<uint64_t> &l1, const List<uint64_t> &l2) {
   return _result;
 }
 
-/// longest_run l finds the longest consecutive run of equal elements.
-/// Matches on recursive result to decide behavior.
 List<uint64_t> LoopifyHofs::longest_run_fuel(uint64_t fuel,
                                              const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of longest_run_fuel: _call
@@ -322,7 +314,6 @@ List<uint64_t> LoopifyHofs::longest_run(const List<uint64_t> &l) {
   return longest_run_fuel(l.length(), l);
 }
 
-/// power_set l generates all subsets.
 List<List<uint64_t>> LoopifyHofs::power_set(const List<uint64_t> &l) {
   return subsequences(l);
 }

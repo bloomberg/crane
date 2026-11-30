@@ -1,4 +1,31 @@
 #pragma once
+/// @file
+/// Crane bug (runtime): `tfmap` at the plain `list` instance over a list
+/// of triples, with a pattern lambda that tfmaps two components (one of
+/// them a `list metadata` through `TFunctor_list'`), treats the tuple
+/// components as boxed.
+///
+/// Observed (post-2cfc2c7f3 as installed at the time):
+/// tfmap\<List\<std::pair\<std::pair\<Nat, phi\<std::any\>\>,
+/// List\<metadata\<std::any\>\>\>\>, ...\>(
+/// [](auto \&\&_ec0, List\<std::any\> _ec1) { return TFunctor_list(_ec0, _ec1);
+/// }, // list of pairs as list\<any\>
+/// `=`(const std::pair\<...\> \&pat) { ... std::any_cast\<...\>(id0) ... //
+/// cast of a typed component
+/// std::any(tfmap\<phi\<std::any\>, ...\>(...)) ... // boxed inside the pair
+/// It compiles; at run time:
+/// libc++abi: terminating due to uncaught exception of type
+/// std::bad_any_cast: bad any cast
+/// With pairs `(id, phi)` and no metadata list the same instance runs
+/// correctly.
+///
+/// Reduced from Vellvm, <tt>Syntax/Traversal\.v:724</tt> `TFunctor_block`
+/// (`tfmap (fun '(id,phi,md) => (endo id, tfmap f phi, tfmap f md)) (blk_phis
+/// b)`):
+/// the Vellvm binary's next runtime throw after let_bound_monad_family and
+/// tfunctor_alias_of_applied, in `Traversal::TFunctor_block` via
+/// <tt>crane_erase_fn_impl\<std::any, std::pair\<std::pair\<Raw_id,
+/// Phi\<std::any\>\>, \.\.\.\>\></tt>.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +42,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -124,6 +155,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -245,6 +277,7 @@ concept TFunctor = requires {
 };
 
 struct TfunctorListOfTriples {
+  /// @tparam _tcI0 instance of class TFunctor
   template <TFunctor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template T<T3>
   tfmap(F0 &&f, typename _tcI0::template T<T2> x) {

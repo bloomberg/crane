@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -22,6 +23,10 @@ struct TFunctor_decl;
 struct Endo_nat;
 template <typename t> struct modu;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -78,6 +83,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -188,21 +194,21 @@ public:
   }
 };
 
-/// Reduced from Vellvm's TFunctor_modul (rocq/Syntax/Traversal.v:859).
+/// Reduced from Vellvm's `TFunctor_modul` (rocq/Syntax/Traversal.v:859).
 ///
 /// Three adjacent tfmap calls in one instance body came out with each
-/// other's carriers -- m_globals and m_declarations both got the carrier
-/// of a sibling Endo dictionary, and m_definitions got m_globals's. The
+/// other's carriers -- `m_globals` and `m_declarations` both got the carrier
+/// of a sibling Endo dictionary, and `m_definitions` got `m_globals`'s. The
 /// distinguishing feature of that context is that the dictionary list is
 /// {e mixed-class}: a non-higher-kinded Endo parameter sits between the
 /// higher-kinded TFunctor ones. Every context the carrier recovery had been
 /// exercised on before was pure TFunctor.
 ///
-/// dict_carrier_type_args finds the class parameter by scanning the
-/// callee's domains for the first one whose argument is a Tapp -- a carrier
+/// `dict_carrier_type_args` finds the class parameter by scanning the
+/// callee's domains for the first one whose argument is a `Tapp` -- a carrier
 /// of arrow kind -- and then takes the {e argument} at that position. A
 /// dictionary whose class parameter is an ordinary type has the same outer
-/// shape and a non-Tapp argument, so whether it is counted decides whether
+/// shape and a non-`Tapp` argument, so whether it is counted decides whether
 /// every later position is off by one.
 template <typename t> struct Exp {
   // TYPES
@@ -393,6 +399,7 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
+/// @tparam _tcI0 instance of class TFunctor
 template <TFunctor _tcI0, typename T2, typename T3, typename F0>
 typename _tcI0::template T<T3> tfmap(F0 &&x,
                                      typename _tcI0::template T<T2> x0) {
@@ -406,6 +413,7 @@ concept Endo = requires {
   { I::endo(std::declval<T>()) } -> std::convertible_to<T>;
 };
 
+/// @tparam _tcI0 instance of class Endo
 template <typename _tcI0, typename T1>
   requires Endo<_tcI0, T1>
 T1 endo(const T1 &x0_) {
@@ -468,6 +476,7 @@ template <typename t> struct modu {
   }
 };
 
+/// The mixed-class context: `Endo nat` between the two TFunctors.
 template <TFunctor _tcI0, typename _tcI1, TFunctor _tcI2>
   requires Endo<_tcI1, Nat>
 struct TFunctor_modu {

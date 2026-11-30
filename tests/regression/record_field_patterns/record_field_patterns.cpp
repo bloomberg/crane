@@ -30,8 +30,6 @@ uint64_t RecordFieldPatterns::zero_x(const RecordFieldPatterns::Point &p) {
   return m + n;
 }
 
-/// Apply a polymorphic function to a record — the record type flows
-/// through a type variable.
 RecordFieldPatterns::Point
 RecordFieldPatterns::id_point(RecordFieldPatterns::Point x0_) {
   return identity<RecordFieldPatterns::Point>(std::move(x0_));

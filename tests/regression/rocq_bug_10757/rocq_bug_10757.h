@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -9,8 +10,13 @@
 
 enum class Bool0;
 template <typename A> struct Sig;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// `(sig A P)`, or more suggestively `{x:A | P x}`, denotes the subset
+/// of elements of the type `A` which satisfy the predicate `P`.
+/// Similarly `(sig2 A P Q)`, or `{x:A | P x & Q x}`, denotes the subset
+/// of elements of the type `A` which satisfy both `P` and `Q`.
 template <typename A> struct Sig {
   // DATA
   A x;

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 
@@ -14,6 +15,7 @@ template <T D> struct PredFn {
   using cache = typename Datatypes::template List<
       typename Datatypes::template List<typename D::t>>;
 
+  /// A nullary constant inside a functor: a Meyers accessor in C++.
   static const cache &empty_cache() {
     static const cache v = Datatypes::template List<
         typename Datatypes::template List<typename D::t>>::nil();

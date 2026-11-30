@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: a module type declaring an enum-shaped inductive becomes a
+/// concept that its implementations cannot satisfy.  The concept requires
+/// `typename M::color`, under the Rocq name, but an enum inductive is
+/// emitted as `enum class Color`, capitalised, so `Use<Impl>` fails its
+/// constraint: "no type named 'color' in 'Impl'".  The functor body itself
+/// refers to `X::Color::RED` correctly; only the concept uses the wrong
+/// name.  A non-enum inductive in a module type works
+/// (`regression/ind_param`).
 
 #include <cstdint>
 #include <utility>

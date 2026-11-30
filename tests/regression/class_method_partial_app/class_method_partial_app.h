@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -141,7 +143,7 @@ public:
 
 /// A class method is emitted as a static member function of the instance
 /// struct, so it has a fixed arity. Supplying fewer arguments than that -- here
-/// storing sz 2 in a list of nat -> nat -- is emitted as a call rather than
+/// storing `sz 2` in a list of `nat -> nat` -- is emitted as a call rather than
 /// eta-expanded into a closure, giving "too few arguments to function call".
 
 template <typename I, typename A>

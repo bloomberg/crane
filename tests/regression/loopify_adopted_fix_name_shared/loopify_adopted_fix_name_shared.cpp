@@ -1,16 +1,5 @@
 #include "loopify_adopted_fix_name_shared.h"
 
-/// Crane bug (compile error): under Set Crane Loopify, a function whose
-/// body let-binds two local fixpoints of the same name -- both loop, the
-/// first inside a lambda -- adopts one as a second machine entry, and
-/// installing the adoption reroutes calls by name.  The names are shared
-/// (loop_impl, loop, _self_loop), so the other fixpoint's calls were
-/// rerouted too, to an entry that never handles them:
-/// error: use of undeclared identifier '_adopted_loop'
-///
-/// Reduced from Vellvm, Semantics/MemoryBytes.v:112
-/// (dvalue_extract_byte: dvalue_extract_struct_bytes under its pad
-/// lambda, and dvalue_extract_array_bytes).
 std::optional<Nat>
 LoopifyAdoptedFixNameShared::f(const LoopifyAdoptedFixNameShared::tree &t,
                                Nat i) {

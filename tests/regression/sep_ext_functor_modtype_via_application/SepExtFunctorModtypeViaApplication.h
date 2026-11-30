@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <utility>
 
@@ -7,6 +8,11 @@
 #include "Nat.h"
 
 namespace SepExtFunctorModtypeViaApplication {
+/// A module type declared in the body of a functor of another file, reached
+/// through an application of the functor, as a functor parameter's type and
+/// as the base of a module type: <tt>G\.S</tt> is that file's concept `F_S`
+/// over the
+/// application's argument.
 struct NatB {
   using t = Datatypes::Nat;
 };

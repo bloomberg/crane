@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Stress test for block template (\%result) expansion.
+///
+/// Exercises less-tested code paths:
+/// - block templates in fixpoint bodies
+/// - block templates inside match arms (monadic)
+/// - non-monadic block templates (pure let)
+/// - block templates with arguments containing special characters
+/// - block templates in option-returning functions
+/// - block templates with multiple semicolons in template body
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +25,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -109,7 +120,7 @@ struct BlockTemplateStress {
   static uint64_t read_two_nats();
   /// 6. Block template result fed to another function
   static void block_result_as_arg();
-  /// 9. Block template with %a0 inside a fixpoint
+  /// 9. Block template with \%a0 inside a fixpoint
   static List<std::string> read_files(const List<std::string> &paths);
   /// 10. Block template interleaved with void calls
   static std::string interleaved_void();

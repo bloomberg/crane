@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include "obj.h"
@@ -18,7 +19,7 @@ struct LoopifyItreeReified {
                              const std::shared_ptr<ITree<uint64_t>> &t);
 
   /// HOF-pattern cofixpoint body: identity traversal on ITrees. Takes the
-  /// recursive function as a parameter rec instead of calling itself
+  /// recursive function as a parameter @p rec instead of calling itself
   /// directly, following the standard reified ITree cofixpoint pattern.
   /// The guardedness checker unfolds this transparent definition to verify
   /// that recursive calls are under Tau/Vis constructors.
@@ -43,10 +44,11 @@ struct LoopifyItreeReified {
 
   /// HOF-pattern cofixpoint: identity traversal that passes through all
   /// ITree nodes unchanged. In reified mode, the cofixpoint passes itself
-  /// as a function value to pass_body, not as a direct recursive call.
+  /// as a function value to LoopifyItreeReified::pass_body, not as a direct
+  /// recursive call.
   /// Loopify classifies this as No_recursion (correct — ITree::run()
-  /// handles iteration). Since itree is custom-extracted, cofix_wrap
-  /// does not fire. The polymorphic type parameter {R} is needed so the
+  /// handles iteration). Since itree is custom-extracted, `cofix_wrap`
+  /// does not fire. The polymorphic type parameter `{R}` is needed so the
   /// translator generates a template function, ensuring the self-reference
   /// is a template instantiation expression.
   template <typename T1>

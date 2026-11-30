@@ -1,7 +1,5 @@
 #include "effect_option_string.h"
 
-/// 1. Pure let binding with option match — Some returns variable,
-/// None returns string literal
 std::string EffectOptionString::let_option_match(const std::string &name) {
   std::optional<std::string> r = [&]() -> std::optional<std::string> {
     auto *v = std::getenv(name.c_str());
@@ -17,8 +15,6 @@ std::string EffectOptionString::let_option_match(const std::string &name) {
   return s;
 }
 
-/// 2. Option match as bind action — Some returns Ret of variable,
-/// None returns Ret of string literal
 std::string EffectOptionString::bind_option_match(const std::string &name) {
   std::optional<std::string> r = [&]() -> std::optional<std::string> {
     auto *v = std::getenv(name.c_str());
@@ -34,7 +30,6 @@ std::string EffectOptionString::bind_option_match(const std::string &name) {
   }();
 }
 
-/// 3. Option match where Some arm has an effect and None arm returns literal
 std::string
 EffectOptionString::option_effect_or_literal(const std::string &name) {
   std::optional<std::string> r = [&]() -> std::optional<std::string> {
@@ -53,8 +48,6 @@ EffectOptionString::option_effect_or_literal(const std::string &name) {
   }
 }
 
-/// 4. Nested option matches: match on option, inside Some branch
-/// do another get_env and match
 std::string EffectOptionString::nested_option(const std::string &n1,
                                               const std::string &n2) {
   std::optional<std::string> r1 = [&]() -> std::optional<std::string> {
@@ -79,7 +72,6 @@ std::string EffectOptionString::nested_option(const std::string &n1,
   }
 }
 
-/// 5. Option match result fed directly to an effect
 void EffectOptionString::option_then_effect(const std::string &name) {
   std::optional<std::string> r = [&]() -> std::optional<std::string> {
     auto *v = std::getenv(name.c_str());
@@ -95,7 +87,6 @@ void EffectOptionString::option_then_effect(const std::string &name) {
   std::cout << msg << '\n';
 }
 
-/// 6. Option match with int result
 int64_t EffectOptionString::option_int(const std::string &name) {
   std::optional<std::string> r = [&]() -> std::optional<std::string> {
     auto *v = std::getenv(name.c_str());

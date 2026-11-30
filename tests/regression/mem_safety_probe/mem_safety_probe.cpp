@@ -1,8 +1,5 @@
 #include "mem_safety_probe.h"
 
-/// ---- TEST 2: Build list of closures from tree branches ----
-/// Each closure captures a tree value via partial application.
-/// The closures must survive after the function returns.
 MemSafetyProbe::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe::build_adders(
     const MemSafetyProbe::mylist<MemSafetyProbe::tree> &trees) {
@@ -89,9 +86,6 @@ uint64_t MemSafetyProbe::apply_all(
   return _result;
 }
 
-/// ---- TEST 4: Fold composing closures ----
-/// Each iteration wraps the accumulator in a new closure that captures
-/// a tree value. Tests deep closure chaining with value type captures.
 uint64_t MemSafetyProbe::fold_compose(
     const MemSafetyProbe::mylist<MemSafetyProbe::tree> &trees,
     const crane::fn<uint64_t(uint64_t)> &acc, uint64_t x0_) {
@@ -116,9 +110,6 @@ uint64_t MemSafetyProbe::fold_compose(
   }
 }
 
-/// ---- TEST 5: Partial application + match scrutinee reuse ----
-/// f captures t by partial application, then t is used as a match
-/// scrutinee. The escape analysis must handle this correctly.
 uint64_t MemSafetyProbe::match_partial(MemSafetyProbe::tree t) {
   crane::fn<uint64_t(uint64_t)> f =
       [=](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
@@ -130,24 +121,16 @@ uint64_t MemSafetyProbe::match_partial(MemSafetyProbe::tree t) {
   }
 }
 
-/// ---- TEST 6: Deep currying chain ----
-/// Multi-level partial application where each level binds a new value.
 uint64_t MemSafetyProbe::add3(uint64_t a, uint64_t b, uint64_t c) {
   return a + b + c;
 }
 
-/// ---- TEST 7: Store partial application in Box, then apply twice ----
-/// The Box stores a closure. If the closure uses & capture,
-/// the Box holds dangling references after make_box returns.
 MemSafetyProbe::fn_box MemSafetyProbe::make_box(MemSafetyProbe::tree t) {
   return fn_box::box([=, t = std::move(t)](uint64_t _x0) -> uint64_t {
     return t.sum_values(_x0);
   });
 }
 
-/// ---- TEST 10: Partial application stored in Box via match ----
-/// The partial application captures a match-bound tree value and
-/// is stored in a Box. Tests closure escape through constructor inside match.
 MemSafetyProbe::fn_box
 MemSafetyProbe::box_from_match(const MemSafetyProbe::tree &t) {
   if (std::holds_alternative<typename MemSafetyProbe::tree::Leaf>(t.v())) {

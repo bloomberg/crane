@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// Crane bug: <tt>Monads\.Thread</tt> maps a `thread` to `std::thread`, whose
+/// rules
+/// a Rocq program is not bound by.
+/// - A thread spawned and never joined: destroying a joinable
+/// `std::thread` calls `std::terminate`.
+/// - A thread joined twice: the second `join` throws `std::system_error`
+/// ("thread::join failed: Invalid argument").
+/// - Threads kept in a `list` are `const` elements, and
+/// `std::thread::join` is not `const`: "'this' argument to member
+/// function 'join' has type 'const std::thread'".
+/// A handle shared by its copies, joining at most once (and on its last
+/// release), has the semantics the Rocq type has.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -16,6 +29,7 @@ static_assert(crane::rc_is_atomic,
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

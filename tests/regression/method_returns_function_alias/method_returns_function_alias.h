@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// A method whose result is an alias of a function type, `pred nat`, with
+/// a body that takes the alias's argument too.  Its parameters are those
+/// its type declares, as a function's are, and the lambda the body takes
+/// beyond them is the closure it returns: it took them all, so it was
+/// declared `pred<Nat> runner(const Nat &s)`, returning a `bool` as a
+/// `pred<Nat>`, while its callers, reading its type, called `runner()` and
+/// applied the result.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -10,6 +18,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

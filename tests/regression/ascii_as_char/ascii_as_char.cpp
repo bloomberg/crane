@@ -140,10 +140,6 @@ uint64_t BinNat::to_nat(const N &a) {
   }
 }
 
-/// With Mapping.AsciiChar, a character is a C++ char: identifier
-/// comparison compares bytes instead of building a binary natural per
-/// character.  The constructor packs bits and a match unpacks them, so
-/// code that looks inside a character still works.
 Comparison AsciiAsChar::cmp(const String &a, const String &b) {
   if (std::holds_alternative<typename String::EmptyString>(a.v())) {
     if (std::holds_alternative<typename String::EmptyString>(b.v())) {
@@ -192,7 +188,6 @@ bool AsciiAsChar::same(const String &a, const String &b) {
   }
 }
 
-/// Looks inside a character: its low bit.
 bool AsciiAsChar::odd_code(char c) {
   bool b0 = (static_cast<unsigned char>(c) & 1) != 0;
   bool _x = (static_cast<unsigned char>(c) & 2) != 0;

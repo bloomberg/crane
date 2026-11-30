@@ -41,10 +41,6 @@ MemSafetyProbe15::sum_list(const MemSafetyProbe15::mylist<uint64_t> &l) {
   return _result;
 }
 
-/// TEST 1: Tree flattening where left subtree is used AFTER
-/// right subtree recursive call.
-/// In loopified code, the Enter frame for the right subtree
-/// may move the left subtree's pointer.
 MemSafetyProbe15::mylist<uint64_t>
 MemSafetyProbe15::flatten(const MemSafetyProbe15::tree &t) {
   // Explicit stack replaces the non-tail recursion of flatten: _call frames are
@@ -100,8 +96,6 @@ MemSafetyProbe15::flatten(const MemSafetyProbe15::tree &t) {
   return _result;
 }
 
-/// TEST 2: Tree to list where each element is the sum of
-/// its subtree. Uses both subtrees for computation AND recursion.
 MemSafetyProbe15::mylist<uint64_t>
 MemSafetyProbe15::subtree_sums(const MemSafetyProbe15::tree &t) {
   // Explicit stack replaces the non-tail recursion of subtree_sums: _call
@@ -164,8 +158,6 @@ MemSafetyProbe15::subtree_sums(const MemSafetyProbe15::tree &t) {
   return _result;
 }
 
-/// TEST 5: Deep left-spine tree.
-/// Stresses the frame stack depth.
 MemSafetyProbe15::tree MemSafetyProbe15::left_spine(uint64_t n) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -193,7 +185,6 @@ MemSafetyProbe15::tree MemSafetyProbe15::left_spine(uint64_t n) {
   return std::move(*_root);
 }
 
-/// TEST 9: Build a large tree and verify all values are preserved.
 MemSafetyProbe15::tree MemSafetyProbe15::make_tree(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of make_tree: _call frames
   // are pending calls, _after frames resume a caller.

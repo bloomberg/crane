@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// `eq_rect` transporting along an equation between a computed type and a
+/// concrete one.  The computed type is spelled as a template argument at the
+/// call, but a type-level definition has no C++ declaration, so the name is
+/// undeclared.
 
 #include <cstdint>
 

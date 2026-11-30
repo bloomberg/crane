@@ -1,4 +1,31 @@
 #pragma once
+/// @file
+/// Crane bug: `translate inr1` (an event-family morphism `E ~> F` given as
+/// an eta-expanded constructor) does not compile.
+///
+/// Observed:
+/// return Interp::template translate\<bE, std::any, T1\>(
+/// [](axiom, bE x0) {
+/// return Sum1\<std::any, std::any, std::any\>::inr1(x0);
+/// },
+/// x);
+/// - the erased type abstraction of `IFun` (`forall T, E T -> F T`) is kept
+/// as a lambda parameter of type `axiom`:
+/// error: unknown type name 'axiom'
+/// - the target family is written `std::any`, both as `translate`'s second
+/// type argument and in `Sum1<std::any, std::any, std::any>::inr1`, where
+/// it should be `Sum1<AE, bE, std::any>`:
+/// error: no viable conversion from returned value of type
+/// 'Itree\<std::any, <tt>\.\.\.</tt>\>' to function return type
+/// 'Itree\<Sum1\<AE, bE, std::any\>, <tt>\.\.\.</tt>\>'
+/// - and then `no matching function for call to object of type '(lambda)'`
+/// inside `translateF`, and `no matching function for call to 'translate'`
+/// at its recursive call (possibly the cofix_self_call_targs layer).
+///
+/// Reduced from Vellvm's vanilla-ITree extraction:
+/// <tt>Semantics/LLVMEvents\.v:216</tt>, <tt>Definition withCall : MCFGtop ~\>
+/// CFGtop := translate inr1\.</tt> emitted as <tt>[](axiom, std::any x0) {
+/// \.\.\. }</tt>.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,6 +43,10 @@ template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 template <typename E1, typename E2, typename X> struct Sum1;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -98,6 +129,8 @@ public:
   }
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -196,6 +229,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -245,17 +282,24 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// Sum of type constructors `Type -> Type`.
+///
+/// `sum1 : (Type -> Type) -> (Type -> Type) -> (Type -> Type)`.
 template <typename E1, typename E2, typename X> struct Sum1 {
   // TYPES
   struct Inl1 {
@@ -328,6 +372,8 @@ public:
 };
 
 struct Interp {
+  /// A plain event morphism `E ~> F` defines an itree morphism
+  /// `itree E ~> itree F`.
   template <typename T1, typename T2, typename T3, typename F0>
   static Itree<T2, T3>
   translateF(F0 &&h,

@@ -1,14 +1,5 @@
 #include "loopify_coerced_scrutinee.h"
 
-/// A recursive call matched through a coercion is bound before the match,
-/// as one matched directly is.
-///
-/// In a type-indexed evaluator if eval c then ... reads the call through a
-/// coercion to bool, since eval returns its index erased.  Normalize left
-/// anything under a coercion where it stood, so the plan had no point to
-/// resume at, and Loopify bound the call itself, in a variable the plan knew
-/// nothing of.  Normalize now binds it; the continuation casts the result of
-/// the call it re-enters by.
 crane::obj
 LoopifyCoercedScrutinee::eval(const LoopifyCoercedScrutinee::expr &e) {
   // Explicit stack replaces the non-tail recursion of eval: _call frames are
@@ -77,7 +68,6 @@ LoopifyCoercedScrutinee::eval(const LoopifyCoercedScrutinee::expr &e) {
   return _result;
 }
 
-/// n conditionals, each taking its else branch until the innermost.
 LoopifyCoercedScrutinee::expr LoopifyCoercedScrutinee::nest(uint64_t n) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.

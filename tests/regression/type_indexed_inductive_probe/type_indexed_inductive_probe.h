@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -6,15 +7,17 @@
 #include <variant>
 
 enum class Bool0;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
 struct TypeIndexedInductiveProbe {
   /// Regression test for type-indexed inductives with erased type parameters.
   ///
-  /// Inductive wrap is indexed by a Set; the type parameter A is erased
-  /// in C++, so the field d_a is typed std::any.  When matching w : wrap
-  /// bool at the concrete index bool, the branch body b must be recovered
-  /// via std::any_cast<Bool0>.  Previously Crane emitted a bare return d_a
+  /// Inductive TypeIndexedInductiveProbe::wrap is indexed by a `Set`; the type
+  /// parameter `A` is erased
+  /// in C++, so the field `d_a` is typed `std::any`. When matching `w : wrap
+  /// bool` at the concrete index `bool`, the branch body `b` must be recovered
+  /// via `std::any_cast<Bool0>`.  Previously Crane emitted a bare `return d_a`
   /// instead, causing a compile error:
   /// error: no viable conversion from 'std::any' to 'const Bool0'
   struct wrap {

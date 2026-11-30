@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -94,6 +96,9 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// flat_map
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<List<T1>, F0 &, A &>
   List<T1> flat_map(F0 &&f) const {
@@ -204,6 +209,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -235,14 +241,14 @@ public:
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// Memory safety: use after move.  A let-bound list acc is returned by a
+/// Memory safety: use after move.  A let-bound list `acc` is returned by a
 /// local fixpoint (captured by reference) and also captured by the
-/// flat_map closure.  The local fixpoint's return is lowered as
-/// return std::move(acc); because it looks like the last use, but the
-/// closure built afterwards copies the moved-from acc; flat_map then
+/// `flat_map` closure.  The local fixpoint's return is lowered as
+/// `return std::move(acc);` because it looks like the last use, but the
+/// closure built afterwards copies the moved-from `acc`; `flat_map` then
 /// binds a reference through its null child (UBSan: reference binding to
 /// null pointer; a plain build segfaults).  Seen with and without
-/// Set Crane Reuse.
+/// `Set Crane Reuse`.
 struct LocalFixMovesCapturedLocal {
   static inline const uint64_t t = []() {
     return []() {

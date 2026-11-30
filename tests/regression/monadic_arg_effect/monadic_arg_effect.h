@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// A monadic function, or a function value of monadic codomain, runs its
+/// effect where it is called: its result passed to a pure operation that
+/// ignores it, or two results read in one expression, still run it, once
+/// each, in order.
 
 #include <cstdint>
 #include <iostream>

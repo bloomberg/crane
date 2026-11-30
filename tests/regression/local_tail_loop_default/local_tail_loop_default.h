@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -94,12 +96,14 @@ public:
 };
 
 struct LocalTailLoopDefault {
-  /// A tail-recursive local fixpoint becomes a loop without Crane Loopify:
+  /// A tail-recursive local fixpoint becomes a loop without `Crane Loopify`:
   /// its call depth is bounded however long the input, and it is an ordinary
   /// lambda rather than a self-applying one.
   static uint64_t sum_to(uint64_t n);
 
   /// The accumulator is an owned loop variable, rebuilt on every step.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
   static List<uint64_t> rev_map(F0 &&f, const List<uint64_t> &l) {

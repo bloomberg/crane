@@ -80,7 +80,6 @@ bool Matcher::regexp_eq(const Matcher::regexp &r, const Matcher::regexp &x) {
   }
 }
 
-/// An optimized constructor for Cat.
 Matcher::regexp Matcher::OptCat(const Matcher::regexp &r2,
                                 const Matcher::regexp &r3) {
   if (std::holds_alternative<typename Matcher::regexp::Eps>(r2.v())) {
@@ -98,7 +97,6 @@ Matcher::regexp Matcher::OptCat(const Matcher::regexp &r2,
   }
 }
 
-/// Optimized version of Alt.
 Matcher::regexp Matcher::OptAlt(const Matcher::regexp &r2,
                                 const Matcher::regexp &r3) {
   if (std::holds_alternative<typename Matcher::regexp::Zero>(r2.v())) {
@@ -115,7 +113,6 @@ Matcher::regexp Matcher::OptAlt(const Matcher::regexp &r2,
   }
 }
 
-/// If r accepts the empty string, return Eps, else return Zero.
 Matcher::regexp Matcher::null(const Matcher::regexp &r) {
   if (std::holds_alternative<typename Matcher::regexp::Eps>(r.v())) {
     return regexp::eps();
@@ -136,8 +133,6 @@ bool Matcher::accepts_null(const Matcher::regexp &r) {
   return regexp_eq(null(r), regexp::eps());
 }
 
-/// This is the heart of the algorithm.  It returns a regexp denoting
-/// { cs | (c::cs) in r }.
 Matcher::regexp Matcher::deriv(const Matcher::regexp &r, int64_t c) {
   if (std::holds_alternative<typename Matcher::regexp::Any>(r.v())) {
     return regexp::eps();
@@ -161,8 +156,6 @@ Matcher::regexp Matcher::deriv(const Matcher::regexp &r, int64_t c) {
   }
 }
 
-/// This calculates the derivative of a regular expression with respect to a
-/// string.
 Matcher::regexp Matcher::derivs(Matcher::regexp r, const List<int64_t> &cs) {
   if (std::holds_alternative<typename List<int64_t>::Nil>(cs.v())) {
     return r;
@@ -172,8 +165,6 @@ Matcher::regexp Matcher::derivs(Matcher::regexp r, const List<int64_t> &cs) {
   }
 }
 
-/// To see if cs matches r, calculate the derivative of r with respect
-/// to s, and see if the resulting regexp accepts the empty string.
 bool Matcher::deriv_parse(Matcher::regexp r, const List<int64_t> &cs) {
   if (accepts_null(derivs(std::move(r), cs))) {
     return true;
@@ -181,7 +172,6 @@ bool Matcher::deriv_parse(Matcher::regexp r, const List<int64_t> &cs) {
   return false;
 }
 
-/// null r returns Eps or Zero
 bool Matcher::NullEpsOrZero(const Matcher::regexp &r) {
   if (std::holds_alternative<typename Matcher::regexp::Eps>(r.v())) {
     return true;
@@ -216,8 +206,6 @@ bool Matcher::NullEpsOrZero(const Matcher::regexp &r) {
   }
 }
 
-/// From this, we can build a decidable regexp matcher by running
-/// the derivative-based parser.
 bool Matcher::parse(Matcher::regexp r, const List<int64_t> &cs) {
   bool b = deriv_parse(std::move(r), cs);
   if (b) {

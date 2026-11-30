@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// A loop whose list parameter is kept by value and advanced to the tail
+/// of the cell it holds, where the tail is also read by a closure.
+///
+/// Translation names the tail once, `const lst &a1_value = *a1`, and the
+/// loop advanced by `_loop_l = a1_value`: an assignment from a reference
+/// into the cell `_loop_l` owns, which the assignment frees before it has
+/// read it.  A dereference was copied first; a reference to one is now
+/// too.
 
 #include <cstdint>
 #include <memory>

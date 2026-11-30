@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 19). `Crane Bake` of a closed constant of an
+/// `option` type under <tt>Mapping\.Std</tt> (so `std::optional`).  The baked
+/// constants read back as `Some 5` and `Some (Node Leaf 3 Leaf)`, and the
+/// program prints 5 and 3.
+///
+/// Fixed: reading aborted at static initialisation ("the baked image does
+/// not match its type (too long)").  The global was copy-initialised from
+/// the `crane::bake::value` proxy, and `std::optional<T>`'s converting
+/// constructor won over the proxy's `operator T`: it converted the proxy to
+/// the payload type, which read the image as a bare `T`.  A baked global
+/// is now initialised with `crane::bake::read<T>(image)` at its declared
+/// type (CppIR `Baked_value`).
 
 #include "crane_fn.h"
 #include "small_vector.h"

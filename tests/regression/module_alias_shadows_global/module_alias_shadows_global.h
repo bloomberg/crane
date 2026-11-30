@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// A definition inside a module that names a definition of the same name
+/// outside it, at file scope.  In C++ the member shadows the outer
+/// definition throughout its struct, so the reference has to be spelled so
+/// that it reaches the outer one; written bare, a function alias recursed
+/// forever and a constant alias initialised itself from itself.
 
 #include <concepts>
 #include <cstdint>

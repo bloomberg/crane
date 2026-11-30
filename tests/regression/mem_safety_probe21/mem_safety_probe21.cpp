@@ -53,9 +53,6 @@ uint64_t MemSafetyProbe21::tree_sum(const MemSafetyProbe21::tree &t) {
   return _result;
 }
 
-/// TEST 1: Tail-recursive function where the recursive call takes
-/// a constructed tree. The loopifier must store the new tree
-/// somewhere that outlives the iteration.
 uint64_t MemSafetyProbe21::grow_and_sum(const MemSafetyProbe21::tree &t,
                                         uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -71,8 +68,6 @@ uint64_t MemSafetyProbe21::grow_and_sum(const MemSafetyProbe21::tree &t,
   }
 }
 
-/// TEST 2: Non-tail recursive with constructed tree argument.
-/// The recursive call creates a new tree AND uses the original.
 uint64_t MemSafetyProbe21::double_grow(const MemSafetyProbe21::tree &t,
                                        uint64_t n) {
   // Explicit stack replaces the non-tail recursion of double_grow: _call frames
@@ -115,8 +110,6 @@ uint64_t MemSafetyProbe21::double_grow(const MemSafetyProbe21::tree &t,
   return _result;
 }
 
-/// TEST 3: Two recursive calls, one with original tree, one with
-/// constructed tree.
 uint64_t MemSafetyProbe21::branch_grow(const MemSafetyProbe21::tree &t,
                                        uint64_t n) {
   // Explicit stack replaces the non-tail recursion of branch_grow: _call frames
@@ -170,8 +163,6 @@ uint64_t MemSafetyProbe21::branch_grow(const MemSafetyProbe21::tree &t,
   return _result;
 }
 
-/// TEST 4: Recursive call where the tree argument is built from
-/// MULTIPLE constructor calls with the original tree embedded.
 uint64_t MemSafetyProbe21::embed_grow(const MemSafetyProbe21::tree &t,
                                       uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -188,7 +179,6 @@ uint64_t MemSafetyProbe21::embed_grow(const MemSafetyProbe21::tree &t,
   }
 }
 
-/// TEST 5: Accumulator pattern with tree building.
 MemSafetyProbe21::tree MemSafetyProbe21::accum_tree(MemSafetyProbe21::tree acc,
                                                     uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -204,7 +194,6 @@ MemSafetyProbe21::tree MemSafetyProbe21::accum_tree(MemSafetyProbe21::tree acc,
   }
 }
 
-/// TEST 6: CPS-like pattern where the continuation builds a tree.
 uint64_t MemSafetyProbe21::cps_sum(const MemSafetyProbe21::tree &t,
                                    const crane::fn<uint64_t(uint64_t)> &k) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -230,8 +219,6 @@ uint64_t MemSafetyProbe21::cps_sum(const MemSafetyProbe21::tree &t,
   }
 }
 
-/// TEST 7: Mutually-referencing recursive call with tree
-/// construction at each level.
 uint64_t MemSafetyProbe21::weave(const MemSafetyProbe21::tree &t1,
                                  const MemSafetyProbe21::tree &t2, uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -251,7 +238,6 @@ uint64_t MemSafetyProbe21::weave(const MemSafetyProbe21::tree &t1,
   }
 }
 
-/// TEST 8: Deep nesting with tree_sum at each level before recursion.
 uint64_t MemSafetyProbe21::sum_and_grow(const MemSafetyProbe21::tree &t,
                                         uint64_t n) {
   // Explicit stack replaces the non-tail recursion of sum_and_grow: _call

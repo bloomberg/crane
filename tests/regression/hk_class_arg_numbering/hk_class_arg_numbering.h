@@ -1,4 +1,38 @@
 #pragma once
+/// @file
+/// Crane bug: a class over a *type constructor* reaches its uses with the
+/// wrong number of template arguments.
+///
+/// run takes `iM : Iter M`, where `M : Type -> Type`.  Its own signature is
+/// right -- the carrier resolves to the class parameter's alias template:
+///
+/// typename *tcI0::template F\<T2\> run(Iter\<_tcI0::F\> x0*, F1 \&\&x1_,
+/// const T2 \&x2_)
+///
+/// What is left is the arity of that carrier everywhere else.  In iter the
+/// erasure helper applies it to two arguments:
+///
+/// T1\<T2\> iter(Iter\<T1\> iter0, F1 \&\&x, const T2 \&x0) {
+/// return iter0(crane_erase_fn\<T1\<std::any, std::any\>\>(x), x0);
+/// ^^ `T1` takes one
+///
+/// and run's call passes the carrier as a type rather than as the template
+/// it is:
+///
+/// iter\<typename _tcI0::F, T2\>(...)
+/// ^^ deduction is not allowed for an alias template member
+///
+/// Expected: `crane_erase_fn<std::function<T1<std::any>(std::any)>>` and a
+/// template template argument `_tcI0::F`.
+/// Actual:   error: too many template arguments for template template
+/// parameter 'T1'
+/// error: template argument for template template parameter must be
+/// a class template or type alias template
+///
+/// Seen in Vellvm on ITree's `interp`.
+///
+/// This test also shows `fwd_decl_before_concept`; it is not isolated from
+/// it, because the instances here are concept-constrained by construction.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -38,6 +72,10 @@ struct HkClassArgNumbering {
   static std::optional<Nat> use(const Nat &n);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -95,11 +133,14 @@ public:
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3>
   static typename _tcI0::template m<T3>
   liftM(const std::type_identity_t<crane::fn<T3(T2)>> &f,
@@ -149,11 +190,15 @@ concept Iter = requires {
   } -> std::convertible_to<typename I::template M<crane::obj>>;
 };
 
+/// @tparam _tcI0 instance of class Iter
 template <Iter _tcI0, typename T2, typename F0>
 typename _tcI0::template M<T2> iter(F0 &&x, const T2 &x0) {
   return _tcI0::template iter<T2>(x, x0);
 }
 
+/// @tparam _tcI0 instance of class Iter
+/// @tparam _tcI1 instance of class Functor
+/// @tparam _tcI2 instance of class Monad
 template <Iter _tcI0, Functor _tcI1, Monad _tcI2, typename T2, typename F0>
 typename _tcI0::template M<T2> run(F0 &&x1_, const T2 &x2_) {
   return _tcI0::template iter<T2>(x1_, x2_);

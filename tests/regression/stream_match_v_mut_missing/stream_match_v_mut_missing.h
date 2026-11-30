@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -98,8 +100,9 @@ public:
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// A local fixpoint over a list of streams, called on a literal [], matches
-/// an element with SCons h _: the inlined match takes the element by
-/// mutable reference, a0.v_mut(), which a coinductive type does not have
+/// an element with `SCons h _`: the inlined match takes the element by
+/// mutable reference, <tt>a0\.v_mut()</tt>, which a coinductive type does not
+/// have
 /// ("no member named 'v_mut' in 'stream'").
 struct StreamMatchVMutMissing {
   struct stream {

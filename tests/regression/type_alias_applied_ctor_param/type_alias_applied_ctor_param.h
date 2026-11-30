@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -10,6 +11,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -68,18 +73,18 @@ public:
 
 struct TypeAliasAppliedCtorParam {
   /// A type-level definition that applies its own type-constructor argument
-  /// becomes a C++ alias template whose first parameter is a plain typename
+  /// becomes a C++ alias template whose first parameter is a plain `typename`
   /// but is then used as a template:
   ///
-  /// template <typename f, typename a> using ap = f<a>;
+  /// template \<typename f, typename a\> using ap = f\<a\>;
   /// ...
-  /// ap<F<std::any>, Nat> a0;
+  /// ap\<F\<std::any\>, Nat\> a0;
   ///
   /// error: expected ';' after alias declaration
-  /// error: expected '>'
+  /// error: expected '\>'
   ///
-  /// f needs to be template <typename> class f, and the use site must pass
-  /// F, not F<std::any>.
+  /// `f` needs to be `template <typename> class f`, and the use site must pass
+  /// `F`, not `F<std::any>`.
   template <typename f, typename a> using ap = crane::rebind_t<f, a>;
 
   template <typename F> struct holder {

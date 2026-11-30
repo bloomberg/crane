@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 28. Variant of round 25's
+/// `twice_composed_fn_destination`: the step of `twice`, at
+/// `A := (nat -> nat) -> nat -> nat`, is `hd_or d []` whose default `d` is a
+/// `let` of a two-argument local function `cf` and a lambda composing it,
+/// `fun c => cf (cg c)`. The `let` was lowered as an immediately invoked
+/// lambda returning the curried closure its slot asks for, but typed at its
+/// Core type's flat spelling `fn(fn(nat)->nat, nat)->nat`, so the typed-fit
+/// check refused it in the curried argument slot (argument, regroup); the
+/// C++ compiled and was right.
+///
+/// Fixed: an undeclared immediately invoked lambda is typed as what its
+/// returns are where they agree (<tt>Match_types\.value_iife_typed</tt>).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +26,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

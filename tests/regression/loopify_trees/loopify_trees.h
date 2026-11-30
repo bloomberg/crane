@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,6 +97,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -226,7 +229,9 @@ struct LoopifyTrees {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// tree_map f t applies f to all values in tree.
+    /// `tree_map f t` applies f to all values in tree.
+    ///
+    /// @tparam F0 callable for parameter @p f
     template <typename T1, typename F0>
       requires std::is_invocable_r_v<T1, F0 &, A &>
     tree<T1> tree_map(F0 &&f) const {
@@ -287,7 +292,7 @@ struct LoopifyTrees {
       return _result;
     }
 
-    /// mirror_equal t1 t2 checks if t1 and t2 are mirror images.
+    /// `mirror_equal t1 t2` checks if t1 and t2 are mirror images.
     bool mirror_equal(const tree<A> &t2) const {
       const tree<A> *_self = this;
 
@@ -354,7 +359,7 @@ struct LoopifyTrees {
       return _result;
     }
 
-    /// tree_to_list inorder traversal.
+    /// LoopifyTrees::tree_to_list inorder traversal.
     List<A> tree_to_list() const {
       const tree<A> *_self = this;
 
@@ -412,7 +417,7 @@ struct LoopifyTrees {
       return _result;
     }
 
-    /// count_leaves counts leaf nodes.
+    /// LoopifyTrees::count_leaves counts leaf nodes.
     uint64_t count_leaves() const {
       const tree<A> *_self = this;
 
@@ -484,7 +489,7 @@ struct LoopifyTrees {
       }
     }
 
-    /// leftmost/rightmost finds edge values.
+    /// `leftmost/rightmost` finds edge values.
     A leftmost(A default0) const {
       // Loop replaces the tail recursion: each recursive call updates the loop
       // variables.
@@ -505,7 +510,7 @@ struct LoopifyTrees {
       }
     }
 
-    /// same_shape tests structural equality.
+    /// LoopifyTrees::same_shape tests structural equality.
     template <typename T1> bool same_shape(const tree<T1> &t2) const {
       const tree<A> *_self = this;
 
@@ -796,13 +801,13 @@ struct LoopifyTrees {
   };
 
   static uint64_t tree_sum(const tree<uint64_t> &t);
-  /// leaf_sum sums only leaf values.
+  /// LoopifyTrees::leaf_sum sums only leaf values.
   static uint64_t leaf_sum(const tree<uint64_t> &t);
-  /// insert_bst BST insertion.
+  /// LoopifyTrees::insert_bst BST insertion.
   static tree<uint64_t> insert_bst(uint64_t x, const tree<uint64_t> &t);
-  /// count_paths t n counts root-to-leaf paths that sum to n.
+  /// `count_paths t n` counts root-to-leaf paths that sum to n.
   static uint64_t count_paths(const tree<uint64_t> &t, uint64_t n);
-  /// sum_of_max_branches sums maximum values along each path.
+  /// LoopifyTrees::sum_of_max_branches sums maximum values along each path.
   static uint64_t sum_of_max_branches(const tree<uint64_t> &t);
 
   struct ternary {
@@ -1217,20 +1222,22 @@ struct LoopifyTrees {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// rose_depth t computes the depth of a rose tree.
+    /// `rose_depth t` computes the depth of a rose tree.
     uint64_t rose_depth() const {
       const auto &[_, a1] = std::get<typename rose::RNode>(this->v());
       return (depth_rose_list_fuel(UINT64_C(1000), *a1) + 1);
     }
 
-    /// rose_flatten t flattens a rose tree to a list (pre-order).
+    /// `rose_flatten t` flattens a rose tree to a list (pre-order).
     List<uint64_t> rose_flatten() const {
       const auto &[a0, a1] = std::get<typename rose::RNode>(this->v());
       return List<uint64_t>::cons(a0,
                                   flatten_rose_list_fuel(UINT64_C(1000), *a1));
     }
 
-    /// rose_map f t applies f to all values in a rose tree.
+    /// `rose_map f t` applies f to all values in a rose tree.
+    ///
+    /// @tparam F0 callable for parameter @p f
     template <typename F0>
       requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
     rose rose_map(F0 &&f) const {
@@ -1238,7 +1245,7 @@ struct LoopifyTrees {
       return rose::rnode(f(a0), map_rose_list_fuel(UINT64_C(1000), f, *a1));
     }
 
-    /// rose_sum t sums all values in a rose tree.
+    /// `rose_sum t` sums all values in a rose tree.
     uint64_t rose_sum() const {
       const auto &[a0, a1] = std::get<typename rose::RNode>(this->v());
       return a0 + sum_rose_list_fuel(UINT64_C(1000), *a1);
@@ -1259,6 +1266,8 @@ struct LoopifyTrees {
   static uint64_t sum_rose_list_fuel(uint64_t fuel, const List<rose> &cs);
 
   /// Helper: map function over all values in a list of rose trees.
+  ///
+  /// @tparam F1 callable for parameter @p f
   template <typename F1>
     requires std::is_invocable_r_v<uint64_t, F1 &, uint64_t &>
   static List<rose> map_rose_list_fuel(uint64_t fuel, F1 &&f,
@@ -1335,7 +1344,7 @@ struct LoopifyTrees {
                                                const List<rose> &cs);
   /// Helper: compute maximum depth among a list of rose trees.
   static uint64_t depth_rose_list_fuel(uint64_t fuel, const List<rose> &cs);
-  /// tree_max t1 t2 element-wise maximum of two trees.
+  /// `tree_max t1 t2` element-wise maximum of two trees.
   static tree<uint64_t> tree_max(const tree<uint64_t> &t1,
                                  const tree<uint64_t> &t2);
   /// Helper: extract values from trees.
@@ -1343,11 +1352,11 @@ struct LoopifyTrees {
   /// Helper: extract children from trees.
   static List<tree<uint64_t>>
   extract_tree_children(const List<tree<uint64_t>> &ts);
-  /// tree_levels t returns list of lists, one per level (breadth-first).
+  /// `tree_levels t` returns list of lists, one per level (breadth-first).
   static List<List<uint64_t>>
   tree_levels_fuel(uint64_t fuel, const List<tree<uint64_t>> &trees);
   static List<List<uint64_t>> tree_levels(const tree<uint64_t> &t);
-  /// count_nodes t returns tuple (node_count, sum_of_values).
+  /// `count_nodes t` returns tuple (node_count, sum_of_values).
   static std::pair<uint64_t, uint64_t> count_nodes(const tree<uint64_t> &t);
   /// Helper: append two lists of lists.
   static List<List<uint64_t>> append_list_lists(const List<List<uint64_t>> &l1,
@@ -1355,16 +1364,16 @@ struct LoopifyTrees {
   /// Helper: prepend value to all lists in a list of lists.
   static List<List<uint64_t>> map_cons_to_all(uint64_t x,
                                               const List<List<uint64_t>> &lsts);
-  /// paths t returns all root-to-leaf paths in tree.
+  /// `paths t` returns all root-to-leaf paths in tree.
   static List<List<uint64_t>> paths(const tree<uint64_t> &t);
-  /// collect_sorted t collects and sorts all tree values.
+  /// `collect_sorted t` collects and sorts all tree values.
   static List<uint64_t> collect_unsorted(const tree<uint64_t> &t);
   /// Simple insertion sort for collect_sorted.
   static List<uint64_t> insert_sorted(uint64_t x, const List<uint64_t> &l);
   static List<uint64_t> sort_list(const List<uint64_t> &l);
   static List<uint64_t> collect_sorted(const tree<uint64_t> &t);
 
-  /// or_search p t searches tree for element satisfying predicate.
+  /// `or_search p t` searches tree for element satisfying predicate.
   template <typename F0>
   static bool or_search(F0 &&p, const tree<uint64_t> &t) {
     // Explicit stack replaces the non-tail recursion of or_search: _call frames
@@ -1508,7 +1517,7 @@ struct LoopifyTrees {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// quad_depth t computes depth of quadtree.
+    /// `quad_depth t` computes depth of quadtree.
     uint64_t quad_depth() const {
       const quadtree *_self = this;
 
@@ -1596,7 +1605,7 @@ struct LoopifyTrees {
       return _result;
     }
 
-    /// quad_sum t sums all values in a quadtree.
+    /// `quad_sum t` sums all values in a quadtree.
     uint64_t quad_sum() const {
       const quadtree *_self = this;
 
@@ -1892,7 +1901,7 @@ struct LoopifyTrees {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// count_paths_simple t n counts paths with sum n (simpler variant).
+    /// `count_paths_simple t n` counts paths with sum n (simpler variant).
     uint64_t count_paths_simple(uint64_t n) const {
       const simple_tree *_self = this;
 
@@ -1963,7 +1972,7 @@ struct LoopifyTrees {
       return _result;
     }
 
-    /// simple_tree_sum t sums all leaf values.
+    /// `simple_tree_sum t` sums all leaf values.
     uint64_t simple_tree_sum() const {
       const simple_tree *_self = this;
 
@@ -2096,10 +2105,10 @@ struct LoopifyTrees {
   static uint64_t min3(uint64_t a, uint64_t b, uint64_t c);
   /// Helper: compute maximum of three values.
   static uint64_t max3(uint64_t a, uint64_t b, uint64_t c);
-  /// tree_min_max t finds minimum and maximum values in tree.
+  /// `tree_min_max t` finds minimum and maximum values in tree.
   static std::pair<uint64_t, uint64_t> tree_min_max(const tree<uint64_t> &t);
-  /// all_paths_sum t sums all root-to-leaf path sums.
+  /// `all_paths_sum t` sums all root-to-leaf path sums.
   static uint64_t all_paths_sum(const tree<uint64_t> &t);
-  /// tree_contains x t checks if value exists in tree.
+  /// `tree_contains x t` checks if value exists in tree.
   static bool tree_contains(uint64_t x, const tree<uint64_t> &t);
 };

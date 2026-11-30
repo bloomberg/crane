@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -132,7 +134,7 @@ public:
   }
 };
 
-/// A rank-2 record field (forall A, list A -> nat) stores a methodified
+/// A rank-2 record field (`forall A, list A -> nat`) stores a methodified
 /// function as a value: the reference must become a method-calling lambda,
 /// not a hand-rolled forwarding call naming an undeducible type variable.
 struct Rank2RecordField {

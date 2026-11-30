@@ -1,6 +1,5 @@
 #include "effect_hof_void.h"
 
-/// 7. Use print_endline as a concrete callback
 std::string EffectHofVoid::concrete_use() {
   return apply_then_return(
       [](std::string _x0) {
@@ -10,7 +9,6 @@ std::string EffectHofVoid::concrete_use() {
       "hello");
 }
 
-/// 8. Use set_env as a concrete callback via wrapper
 void EffectHofVoid::set_wrapper(const std::string &v, const std::string &k) {
   setenv(k.c_str(), v.c_str(), 1);
 }

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include <atomic>
@@ -10,12 +11,23 @@
 
 struct Nat;
 struct Ident;
+/// Everything this file declares is written inside the struct `AstLike`,
+/// its child module `Ident` colliding with <tt>Cls\.ident</tt>, and Keyed's
+/// concept at the top of the file.  The concept names key, which as a
+/// member of `AstLike` cannot come first: the struct's members name the
+/// concept.  key moves out ahead of the concept, the only order in which
+/// it can be read, and `AstLike` keeps a member alias of it, through which
+/// `AstLike::key`, as `User` spells it, still names it.
 using key = Nat;
 template <typename I, typename A>
 concept Keyed = requires {
   { I::key_of(std::declval<A>()) } -> std::convertible_to<key>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -125,6 +137,8 @@ public:
   }
 };
 
+/// Declared in a file other than `AstLike`, so that `AstLike`'s child
+/// module `Ident` collides with it and `AstLike` is written as a struct.
 struct Ident {
   // TYPES
   struct Global {
@@ -170,6 +184,7 @@ struct AstLike {
 
   static_assert(Keyed<keyed_nat, Nat>);
 
+  /// @tparam _tcI0 instance of class Keyed
   template <typename _tcI0, typename T1>
     requires Keyed<_tcI0, T1>
   static bool same(const T1 &x, const T1 &y) {

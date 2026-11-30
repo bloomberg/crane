@@ -1,6 +1,5 @@
 #include "itree_invariants.h"
 
-/// Emitted so the generated header includes <crane_itree.h>.
 uint64_t
 ItreeInvariants::count_taus(uint64_t fuel,
                             const std::shared_ptr<ITree<uint64_t>> &t) {

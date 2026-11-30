@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -95,6 +100,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -215,9 +221,9 @@ public:
 
 /// A tail loop matching on a call that takes its parameters.
 ///
-/// The loop walks n and xs by pointer (const Nat *_loop_n), and reads
+/// The loop walks `n` and `xs` by pointer (`const Nat *_loop_n`), and reads
 /// them through the pointer.  A scrutinee that mentions a pointer was taken
-/// for the pointer itself, so firstn n xs was passed the pointers, which
+/// for the pointer itself, so `firstn n xs` was passed the pointers, which
 /// did not compile.
 struct LoopifyShadowInScrutineeCall {
   static Nat walk(const Nat &n, const List<Nat> &xs, Nat acc);

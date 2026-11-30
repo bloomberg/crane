@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 19). `Crane Bake` of closed constants whose type
+/// holds Rocq's primitive `string`, which <tt>Mapping\.Std</tt> maps to
+/// `std::string` with a typed mapping.  Both constants are baked and the
+/// program prints `abcd` and `ab`.
+///
+/// Fixed: the bake check refused them ("is a value of the opaque type
+/// Corelib.Strings.PrimString.string, which has no definition to bake").
+/// <tt>Bake\.check</tt> ran before any extraction had discovered the typed
+/// mappings, so <tt>Table\.is_custom</tt> saw no `TypeMapping` instance; it now
+/// discovers them first, and accepts a primitive type.  Inside a
+/// constructor field the refusal also repeated ", in a constructor field,"
+/// once per level.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -16,6 +29,7 @@ extern const crane::bake::image crane_baked_greeting_5eb3a447a71f;
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -96,6 +110,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Head and tail
   A hd(A default0) const {
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return default0;

@@ -1,6 +1,5 @@
 #include "let_match_type2.h"
 
-/// 1. Match returning bool — should be fine
 bool LetMatchType2::let_match_bool(uint64_t n) {
   bool b;
   if (n <= 0) {
@@ -11,7 +10,6 @@ bool LetMatchType2::let_match_bool(uint64_t n) {
   return !(b);
 }
 
-/// 2. Match returning pair — might trigger std::any
 uint64_t LetMatchType2::let_match_pair(bool b) {
   std::pair<uint64_t, uint64_t> p;
   if (b) {
@@ -22,7 +20,6 @@ uint64_t LetMatchType2::let_match_pair(bool b) {
   return p.first + p.second;
 }
 
-/// 3. Match returning list — might trigger std::any
 List<uint64_t> LetMatchType2::let_match_list(bool b) {
   if (b) {
     return List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil());
@@ -30,7 +27,6 @@ List<uint64_t> LetMatchType2::let_match_list(bool b) {
   return List<uint64_t>::nil();
 }
 
-/// 4. Match returning option — might trigger std::any
 std::optional<uint64_t> LetMatchType2::let_match_opt(bool b) {
   if (b) {
     return std::make_optional<uint64_t>(UINT64_C(1));
@@ -38,7 +34,6 @@ std::optional<uint64_t> LetMatchType2::let_match_opt(bool b) {
   return std::optional<uint64_t>();
 }
 
-/// 5. Cascading let-matches all returning nat — should be fine
 uint64_t LetMatchType2::cascading_nat(bool a, bool b, bool c) {
   uint64_t x;
   if (a) {
@@ -61,7 +56,6 @@ uint64_t LetMatchType2::cascading_nat(bool a, bool b, bool c) {
   return x + y + z;
 }
 
-/// 6. Match returning function type
 uint64_t LetMatchType2::let_match_fun(bool b) {
   uint64_t x = 5;
   if (b) {
@@ -70,7 +64,6 @@ uint64_t LetMatchType2::let_match_fun(bool b) {
   return x;
 }
 
-/// 7. Match result used in another match
 uint64_t LetMatchType2::match_of_match(uint64_t n) {
   uint64_t x;
   if (n <= 0) {
@@ -91,7 +84,6 @@ uint64_t LetMatchType2::match_of_match(uint64_t n) {
   }
 }
 
-/// 8. let-bound match where arms have bindings
 uint64_t LetMatchType2::let_match_bindings(uint64_t n) {
   uint64_t x;
   if (n <= 0) {

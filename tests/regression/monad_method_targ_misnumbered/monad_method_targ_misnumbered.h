@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -31,6 +32,10 @@ struct MonadMethodTargMisnumbered {
   static std::optional<Nat> use(const List<Nat> &l);
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -114,6 +119,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -217,6 +223,7 @@ struct Monad_option {
 
 static_assert(Monad<Monad_option>);
 
+/// @tparam _tcI0 instance of class Monad
 template <Monad _tcI0, typename T2, typename T3>
 typename _tcI0::template m<T3> monad_fold_right(const std::type_identity_t<
     crane::fn<typename _tcI0::template m<T3>(T3, T2)>> &f,

@@ -1,12 +1,5 @@
 #include "coinductive_node_sharing.h"
 
-/// A coinductive value is one heap node, shared by every copy.  An
-/// ITree.iter loop suspends every step as a thunk that delegates to the
-/// next step's tree; forcing follows those delegations without copying
-/// trees, and retargets them, so walking the loop is linear in its length.
-/// The t.cpp walks 300000 steps, keeps the first node alive while it
-/// does so the whole forced chain is in memory at once, and then drops it:
-/// releasing the chain must not recurse once per step.
 Itree<CoinductiveNodeSharing::voidE, uint64_t>
 CoinductiveNodeSharing::count_to(uint64_t k) {
   return ITree::template iter<CoinductiveNodeSharing::voidE, uint64_t,

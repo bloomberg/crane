@@ -1,7 +1,5 @@
 #include "loopify_pairs.h"
 
-/// Consolidated UNIQUE pair/tuple operations.
-/// unzip l splits list of nat pairs into pair of lists.
 std::pair<LoopifyPairs::list<uint64_t>, LoopifyPairs::list<uint64_t>>
 LoopifyPairs::unzip(const LoopifyPairs::list<std::pair<uint64_t,
                                                        uint64_t>> &l) {
@@ -52,7 +50,6 @@ LoopifyPairs::unzip(const LoopifyPairs::list<std::pair<uint64_t,
   return _result;
 }
 
-/// partition3 pivot l three-way partition around pivot.
 std::pair<LoopifyPairs::list<uint64_t>,
           std::pair<LoopifyPairs::list<uint64_t>, LoopifyPairs::list<uint64_t>>>
 LoopifyPairs::partition3(uint64_t pivot,
@@ -116,7 +113,6 @@ LoopifyPairs::partition3(uint64_t pivot,
   return _result;
 }
 
-/// min_max l finds both min and max in one pass.
 std::pair<uint64_t, uint64_t>
 LoopifyPairs::min_max(const LoopifyPairs::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of min_max: _call frames are
@@ -165,7 +161,6 @@ LoopifyPairs::min_max(const LoopifyPairs::list<uint64_t> &l) {
   return _result;
 }
 
-/// sum_and_count computes both in one pass.
 std::pair<uint64_t, uint64_t>
 LoopifyPairs::sum_and_count(const LoopifyPairs::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of sum_and_count: _call
@@ -208,7 +203,6 @@ LoopifyPairs::sum_and_count(const LoopifyPairs::list<uint64_t> &l) {
   return _result;
 }
 
-/// sum_prod_count triple accumulator.
 std::pair<uint64_t, std::pair<uint64_t, uint64_t>>
 LoopifyPairs::sum_prod_count(const LoopifyPairs::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of sum_prod_count: _call
@@ -253,7 +247,6 @@ LoopifyPairs::sum_prod_count(const LoopifyPairs::list<uint64_t> &l) {
   return _result;
 }
 
-/// lookup_all key l finds all values associated with key.
 LoopifyPairs::list<uint64_t> LoopifyPairs::lookup_all(
     uint64_t key, const LoopifyPairs::list<std::pair<uint64_t, uint64_t>> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -295,7 +288,6 @@ LoopifyPairs::list<uint64_t> LoopifyPairs::lookup_all(
   return std::move(*_root);
 }
 
-/// swap_pairs l swaps elements in each pair.
 LoopifyPairs::list<std::pair<uint64_t, uint64_t>> LoopifyPairs::swap_pairs(
     const LoopifyPairs::list<std::pair<uint64_t, uint64_t>> &l) {
   // Builds the result front to back: _write points at the empty tail the next

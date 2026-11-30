@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "shared_block.h"
 #include <bsl_concepts.h>
@@ -27,6 +28,7 @@ concept convertible_to = bsl::is_convertible<From, To>::value;
 template <class T, class U>
 concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 template <typename K, typename V> struct SkipList {

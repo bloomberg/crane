@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// Callables crossing between spellings (the matrix of
+/// unit_tests/coercion_decide_test.ml):
+/// each kind of source -- a global declared flat, a curried local, a
+/// lambda, the value of a let, of a match, of a local fixpoint applied
+/// partially, of an inline mapping -- put in each kind of slot -- a
+/// declared parameter, a type-variable parameter, an inline mapping's
+/// `auto`, a loop variable (a fold's accumulator), a return, a let, a
+/// record field, an erased slot (a dependent pair's witness) -- at two and
+/// three arguments.  The suite compiles with `CRANE_STRICT_ARITY`, so a
+/// crossing lowering misses is a compile error.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +24,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

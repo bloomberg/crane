@@ -1,4 +1,18 @@
 #pragma once
+/// @file
+/// Crane bug: a reference from a nested module to an outer definition is
+/// printed with the shortest path that names it from the outer scope,
+/// without checking what that path names where it is printed.
+/// - <tt>Sub\.f n := 2 * OuterMemberShadowedByNested\.f n</tt> is emitted
+/// inside
+/// `Sub` as `2 * f(n)`: `Sub::f` calling itself.  Clang notices only
+/// because of `-Winfinite-recursion` under `-Werror`.
+/// - <tt>Sub\.k := OuterMemberShadowedByNested\.k + 1</tt> is emitted as
+/// `static inline const uint64_t k = (k + 1);`, which initialises `k`
+/// from itself, silently.
+/// - A module `Node` next to a constructor `Node`: inside the methodified
+/// `sum`, <tt>Node\.bonus</tt> is printed as `Node::bonus`, which names the
+/// constructor's struct `tree::Node`.
 
 #include "crane_fn.h"
 #include "fn.h"

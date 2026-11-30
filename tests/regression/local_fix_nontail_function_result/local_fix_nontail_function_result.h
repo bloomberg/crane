@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -136,13 +138,14 @@ public:
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// A local fixpoint returning a function through a non-tail recursive call
-/// (let rv := go r acc in if .. then (fun _ => Leaf) else rv), in a match
+/// (<tt>let rv := go r acc in if \.\. then (fun _ =\> Leaf) else rv</tt>), in a
+/// match
 /// branch, called on a literal []: under CRANE_CHECK_IR=1 "closure escape:
 /// the local fixpoint go escapes in its generated code but nowhere in Core".
 /// The tail-call shapes in local_fix_returns_function and
 /// local_fix_function_result_inlined are fixed.  Eta-expanded to the
-/// function's argument, go r acc is a partial application, whose closure
-/// holds go: escape analysis now counts one as an escape.
+/// function's argument, `go r acc` is a partial application, whose closure
+/// holds `go`: escape analysis now counts one as an escape.
 struct LocalFixNontailFunctionResult {
   struct tree {
     // TYPES

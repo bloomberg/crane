@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// A call of a function declared to return a box -- its result type is a
+/// value-indexed family, `sel b`, an alias of the box -- projected, matched
+/// on and passed on at the type its index reduces to.  A record read off
+/// it was read unopened (<tt>make(false, n)\.py</tt> on a `crane::obj`): the
+/// box
+/// was recognised only in a call through the erased convention or of a
+/// method, and a declaration's result only where it printed as the box,
+/// not under an alias's name.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +21,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,6 +1,5 @@
 #include "unit_accum_local_fix.h"
 
-/// ST.for_each_with at B := unit, unfolded below into a local fixpoint.
 uint64_t UnitAccumLocalFix::fill(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> a =
       crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
@@ -45,7 +44,6 @@ uint64_t UnitAccumLocalFix::fill_top(uint64_t n) {
   return std::as_const(*a)[std::sub_sat(n, UINT64_C(1))];
 }
 
-/// A pure top-level Fixpoint returning its unit accumulator.
 void UnitAccumLocalFix::walk_top(const List<uint64_t> &xs) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
     return;
@@ -55,7 +53,6 @@ void UnitAccumLocalFix::walk_top(const List<uint64_t> &xs) {
   }
 }
 
-/// A pure local fixpoint returning its unit accumulator.
 void UnitAccumLocalFix::walk(const List<uint64_t> &l) {
   auto go = [](const List<uint64_t> &xs, std::monostate) -> void {
     // Loop replaces the tail recursion: each recursive call updates the loop
@@ -77,7 +74,6 @@ void UnitAccumLocalFix::walk(const List<uint64_t> &l) {
   }
 }
 
-/// The unit result of a local fixpoint used as a value.
 std::pair<std::monostate, uint64_t>
 UnitAccumLocalFix::walk_pair(const List<uint64_t> &l) {
   auto go = [](const List<uint64_t> &xs, std::monostate) -> void {
@@ -99,7 +95,6 @@ UnitAccumLocalFix::walk_pair(const List<uint64_t> &l) {
   return std::make_pair(std::monostate{}, l.length());
 }
 
-/// A unit-returning local fixpoint called twice, so held as a closure.
 std::pair<std::monostate, std::monostate>
 UnitAccumLocalFix::walk_twice(const List<uint64_t> &l) {
   auto go = [](const List<uint64_t> &xs, std::monostate) -> void {
@@ -128,7 +123,6 @@ UnitAccumLocalFix::walk_twice(const List<uint64_t> &l) {
       }());
 }
 
-/// A unit accumulator threaded beside a nat one.
 uint64_t UnitAccumLocalFix::sum_with_unit(const List<uint64_t> &l) {
   uint64_t _lc1_acc = 0;
   // Loop replaces the tail recursion: each recursive call updates the loop

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -145,17 +147,18 @@ public:
 };
 
 /// A polymorphic mutual traversal in the shape of Vellvm's
-/// Traversal.ft_exp / ft_metadata: a class parameter (Endo), a function
-/// parameter f, a local closure over the recursion (ftpair), and the
-/// mutual partner partially applied under map (map (ft_md U V f) l).
-/// With Set Crane Loopify the generated loop binds a non-const lvalue
+/// <tt>Traversal\.ft_exp</tt> / `ft_metadata`: a class parameter (`Endo`), a
+/// function
+/// parameter `f`, a local closure over the recursion (`ftpair`), and the
+/// mutual partner partially applied under `map` (`map (ft_md U V f) l`).
+/// With `Set Crane Loopify` the generated loop binds a non-const lvalue
 /// reference to a moved temporary ("non-const lvalue reference to type
-/// '(lambda ...)' cannot bind to a temporary") and calls ft_e with
+/// '(lambda ...)' cannot bind to a temporary") and calls `ft_e` with
 /// arguments it has no overload for.
 ///
-/// loopify_mutual_result_types (fixed in a9df8ed7e) is the same pair
+/// `loopify_mutual_result_types` (fixed in a9df8ed7e) is the same pair
 /// without the parameters; this is what is left of Vellvm's global
-/// Set Crane Loopify on 19ffa36ec: all 4 of its remaining errors.
+/// `Set Crane Loopify` on 19ffa36ec: all 4 of its remaining errors.
 
 template <typename I, typename T>
 concept Endo = requires {
@@ -163,6 +166,7 @@ concept Endo = requires {
 };
 
 struct LoopifyMutualPartialApp {
+  /// @tparam _tcI0 instance of class Endo
   template <typename _tcI0, typename T1>
     requires Endo<_tcI0, T1>
   static T1 endo(const T1 &x0_) {
@@ -626,6 +630,7 @@ struct LoopifyMutualPartialApp {
     return md_rect<T1, T2>(std::move(f), f0, f1, f2, m);
   }
 
+  /// @tparam _tcI0 instance of class Endo
   template <typename _tcI0, typename T1, typename T2, typename F0>
     requires Endo<_tcI0, uint64_t> &&
              std::is_invocable_r_v<T2, F0 &, const T1 &> &&
@@ -716,6 +721,7 @@ struct LoopifyMutualPartialApp {
     return _result;
   }
 
+  /// @tparam _tcI0 instance of class Endo
   template <typename _tcI0, typename T1, typename T2, typename F0>
     requires Endo<_tcI0, uint64_t> &&
              std::is_invocable_r_v<T2, F0 &, const T1 &> &&

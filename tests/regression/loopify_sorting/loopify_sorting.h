@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -93,6 +95,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -225,7 +228,7 @@ struct LoopifySorting {
   static bool is_sorted_aux(uint64_t prev, const List<uint64_t> &l);
   static bool is_sorted(const List<uint64_t> &l);
 
-  /// merge_by cmp merges with custom comparator.
+  /// `merge_by cmp` merges with custom comparator.
   template <typename F1>
   static List<uint64_t> merge_by_fuel(uint64_t fuel, F1 &&cmp,
                                       const List<uint64_t> &l1,
@@ -299,9 +302,10 @@ struct LoopifySorting {
                          l1, l2);
   }
 
-  /// remove_duplicates removes consecutive duplicates from sorted list.
+  /// LoopifySorting::remove_duplicates removes consecutive duplicates from
+  /// sorted list.
   static List<uint64_t> remove_duplicates(const List<uint64_t> &l);
-  /// uniq_sorted variant that preserves order.
+  /// LoopifySorting::uniq_sorted variant that preserves order.
   static List<uint64_t> uniq_sorted_aux(uint64_t prev, bool seen,
                                         const List<uint64_t> &l);
   static List<uint64_t> uniq_sorted(const List<uint64_t> &l);

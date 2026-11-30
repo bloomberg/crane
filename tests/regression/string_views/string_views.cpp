@@ -43,8 +43,6 @@ int64_t StringViews::prefix_size(std::string_view s) {
   return static_cast<int64_t>(s.substr(0, INT64_C(2)).size());
 }
 
-/// A view borrowed from a temporary, read within the full expression
-/// that holds the temporary.
 int64_t StringViews::joined_prefix_size(const std::string &a,
                                         const std::string &b) {
   return static_cast<int64_t>((std::string_view{(a + b).substr(0,

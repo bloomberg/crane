@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// Tests effect operations with complex return types:
+/// - pairs, options, lists
+/// - block templates (get_line) producing values used in structured types
+/// - void effects interleaved with value-returning effects
+/// - clock effects returning int used in arithmetic
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -17,6 +23,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

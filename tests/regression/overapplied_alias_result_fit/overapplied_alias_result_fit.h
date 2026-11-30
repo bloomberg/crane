@@ -1,4 +1,18 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 28. A constant of a function-type alias
+/// (`st A := nat -> A * nat`) defined by an over-applied polymorphic call,
+/// `hd_or (fun _ => sret 7) [] 3`, at `A := nat -> st nat`. The typed-fit
+/// check found the call's `st nat` result put in a slot of type
+/// `nat * nat` (destination, unrelated). The C++ compiled and was right.
+///
+/// Fixed: the constant is eta-expanded, so the call kept as a constant is
+/// applied to `3` and then to the added argument; the over-application's
+/// type dropped the callee's declared arrows and the outer call's
+/// arguments, but not those of the call in between, and so stopped one
+/// arrow short (<tt>Calls\.record_call_sig</tt> counts every call of the call).
+///
+/// Expected: extracts under CRANE_CHECK_IR, `result = 705`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +27,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

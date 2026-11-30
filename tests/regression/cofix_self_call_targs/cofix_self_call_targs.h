@@ -1,4 +1,29 @@
 #pragma once
+/// @file
+/// Crane bug: the self-call of a `cofix` whose result index occurs only in
+/// its return type is emitted without template arguments, so C++ cannot
+/// deduce them.
+///
+/// This is <tt>ITree\.subst</tt>'s shape (`cofix _subst (u : itree E T) : itree
+/// E U`),
+/// which every <tt>ITree\.bind</tt> and <tt>ITree\.iter</tt> goes through. Here
+/// the Vis
+/// case is routed through a parameter so that the only defect exercised is
+/// the self-call (see vis_cont_type for the Vis continuation).
+///
+/// Observed:
+/// template \<typename T1, typename T2, typename T3, ...\>
+/// static tree\<T1, T3\> subst(F0 \&\&k, F1 \&\&kv, tree\<T1, T2\> u) {
+/// ... treeF\<T1, T3, tree\<T1, T3\>\>::tauf(subst(k, kv, t2)) ...
+/// Diagnostic:
+/// error: no matching function for call to 'subst'
+/// Hand-writing <tt>subst\<T1, T2, T3\>(\.\.\.)</tt> at the self-call fixes it
+/// (checked
+/// on the extracted ITree library itself, where a countdown via ITree.iter
+/// then runs correctly).
+///
+/// Reduced from Vellvm's vanilla-ITree extraction (src/crane/Extract.v with
+/// Mapping.Std only), via the ITree library's <tt>ITree\.subst</tt>.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -13,6 +38,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include "obj.h"
@@ -21,17 +22,18 @@ concept Monad = requires {
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
 };
 
 /// A closure whose only use of a captured/passed value is to read it into a
 /// freshly built pair or record is exactly as borrowable as one that only
-/// reads it to call another function with it.  ret's fun s => ret (s, a)
-/// has the same shape as bind's fun s => k (t s) -- both read s once
-/// -- but only bind's style used to be recognised as read-only.  The state
-/// monad below models that: ret's continuation builds a pair from the
-/// ambient state, and should borrow it exactly as bind's does.
+/// reads it to call another function with it.  `ret`'s `fun s => ret (s, a)`
+/// has the same shape as `bind`'s `fun s => k (t s)` -- both read `s` once
+/// -- but only `bind`'s style used to be recognised as read-only.  The state
+/// monad below models that: `ret`'s continuation builds a pair from the
+/// ambient state, and should borrow it exactly as `bind`'s does.
 struct BorrowConstructionArgument {
   struct big {
     uint64_t b1;

@@ -1,4 +1,17 @@
 #pragma once
+/// @file
+/// Crane bug: <tt>Monads\.Par</tt> maps a `future` to `std::future`, which can
+/// be
+/// read once and only by its owner, while a Rocq future is an ordinary
+/// value.
+/// - Reading a future twice, `get_thread t` then `get_thread t` again,
+/// calls `get()` on a `std::future` the first call emptied: a member call
+/// on a null shared state, undefined behaviour that UndefinedBehavior
+/// Sanitizer, which this test is compiled with, reports.
+/// - Futures kept in a `list` are `const` elements, and `std::future::get`
+/// is not `const`: "'this' argument to member function 'get' has type
+/// 'const std::future\<unsigned long long\>'".
+/// `std::shared_future` has the value semantics the Rocq type has.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -16,6 +29,7 @@ static_assert(crane::rc_is_atomic,
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

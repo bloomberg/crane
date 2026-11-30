@@ -1,16 +1,5 @@
 #include "functor_binder_scope_check.h"
 
-/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: a generated program, shrunk by ephyra and reduced by
-/// hand.  The original was in a functor body; the functor is not needed.
-///
-/// A local fixpoint's step matches on a match of a Z parameter, and one
-/// branch matches a list literal against [_], which Core writes as a let
-/// in a wildcard branch.  Lowering that branch's statements pushed the let's
-/// binder type and nothing popped it, so the sibling argument rest read
-/// the binder one further in: under CRANE_CHECK_IR=1 extraction failed the
-/// Core check "binder scopes: the variable at index 3 is x0_0 to the names
-/// in scope and _x to the binders typed in scope".
 uint64_t FunctorBinderScopeCheck::h(uint64_t a, Z z, const List<uint64_t> &l,
                                     uint64_t x0_) {
   return [&]() {

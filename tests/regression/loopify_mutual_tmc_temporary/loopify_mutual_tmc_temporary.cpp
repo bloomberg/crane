@@ -1,15 +1,5 @@
 #include "loopify_mutual_tmc_temporary.h"
 
-/// Tail modulo cons through a partner's body.
-///
-/// eb's tail call to ea continues in ea's body, where ea calls eb
-/// under the constructor Su: eb is lowered tail modulo cons.  Normalize
-/// binds that call to a temporary, which Loopify puts back before reading
-/// the constructor around it, knowing a temporary by its name.  Inlining
-/// ea renamed every local of its body, the temporary too, so it was not
-/// put back, the transform found no constructor around the call and left it
-/// a call, and under CRANE_CHECK_IR the plan's chains were contradicted.
-/// db meets the same through da's match on an enum.
 LoopifyMutualTmcTemporary::num
 LoopifyMutualTmcTemporary::ea(const LoopifyMutualTmcTemporary::num &n) {
   // Explicit stack replaces the non-tail recursion of ea: _call frames are

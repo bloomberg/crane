@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -18,6 +19,7 @@ concept Params = requires {
   { I::PROV() } -> std::convertible_to<Provenance>;
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -82,8 +84,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// An event family defined under a class Context (FailE carries the
-/// class's prov), observed by ITree.iter in run_exc.  The name
+/// An event family defined under a class `Context` (`FailE` carries the
+/// class's prov), observed by <tt>ITree\.iter</tt> in `run_exc`.  The name
 /// records the defect it was written for, an event parameter dropped.
 /// Added without a dune stanza in 0fb638f2a; it extracts, compiles and
 /// runs.
@@ -106,6 +108,7 @@ struct Denotation {
   enum class TickE { TICK };
   template <typename x> using E = Sum1<TickE, FailE, x>;
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1>
   static std::optional<exc> exc_of_event(const Sum1<TickE, FailE, T1> &e) {
     if (std::holds_alternative<typename std::decay_t<decltype(e)>::Inl1>(e.v())) {
@@ -120,6 +123,7 @@ struct Denotation {
     }
   }
 
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1>
   static std::shared_ptr<ITree<Sum<exc, T1>>>
   run_exc(const std::shared_ptr<ITree<T1>> &t) {
@@ -162,6 +166,7 @@ struct Denotation {
 };
 
 struct EventParamDropped {
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static std::shared_ptr<ITree<Sum<prov, prov>>>
   use(const std::shared_ptr<ITree<prov>> &x1_) {

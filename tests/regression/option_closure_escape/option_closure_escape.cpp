@@ -27,9 +27,6 @@ uint64_t OptionClosureEscape::sum_values(const OptionClosureEscape::tree &t,
   }
 }
 
-/// BUG: pair_escape stores a & lambda in a pair.
-/// The lambda captures parameter t by reference.
-/// When pair_escape returns, t is destroyed → dangling.
 std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t>
 OptionClosureEscape::pair_escape(OptionClosureEscape::tree t) {
   return std::make_pair(
@@ -40,7 +37,6 @@ OptionClosureEscape::pair_escape(OptionClosureEscape::tree t) {
       UINT64_C(42));
 }
 
-/// BUG: match_pair — & captures _args from visit scope.
 std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t>
 OptionClosureEscape::match_pair(const OptionClosureEscape::tree &t) {
   if (std::holds_alternative<typename OptionClosureEscape::tree::Leaf>(t.v())) {

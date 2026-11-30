@@ -1,9 +1,11 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <stdexcept>
 
 enum class Unit;
+/// unit is a singleton datatype with sole inhabitant `tt`
 enum class Unit { TT };
 template <typename M>
 concept TRIVIAL = requires {

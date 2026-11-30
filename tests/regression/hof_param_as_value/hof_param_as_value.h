@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// A top-level function with a function-typed parameter is emitted as a
+/// function template, deducing that parameter.  Passing its name as a value
+/// to a higher-order method then has no type to deduce.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +18,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

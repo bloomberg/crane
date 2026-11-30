@@ -412,15 +412,6 @@ std::pair<N, N> BinNat::div_eucl(const N &a, const N &b) {
 
 N BinNat::div(const N &a, const N &b) { return BinNat::div_eucl(a, b).first; }
 
-/// A class and a function generic over it, in one module.  Crane emits the
-/// class as a C++ concept Size, and walk as a member template
-/// template <Size _tcI0> of the module's struct -- but the concept is
-/// printed after that struct, so the template names a concept that is not
-/// declared yet: "unknown type name 'Size'", and every call to walk fails
-/// with it.  Moving Size into a module of its own, as Vellvm's classes are,
-/// orders the output correctly.
-///
-/// Found while reducing borrowed_field_moved_into_method.
 N ConceptAfterUse::sz(const ConceptAfterUse::ty &t) {
   if (std::holds_alternative<typename ConceptAfterUse::ty::TB>(t.v())) {
     const auto &[n0] = std::get<typename ConceptAfterUse::ty::TB>(t.v());

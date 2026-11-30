@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -218,7 +219,7 @@ struct MoveSafety {
   };
 
   /// TEST 1: Partial application + function taking by value.
-  /// The & lambda from partial application captures t by reference.
+  /// The `&` lambda from partial application captures t by reference.
   /// Then wrap_tree takes t by value, so std::move(t) is generated.
   /// The lambda then holds a dangling reference.
   static inline const uint64_t bug_partial_then_wrap = []() {
@@ -228,7 +229,7 @@ struct MoveSafety {
     return t.sum_values(UINT64_C(99));
   }();
   /// TEST 2: Store partial application in a Box.
-  /// If the eta-expanded lambda uses & capture,
+  /// If the eta-expanded lambda uses `&` capture,
   /// the Box will hold a dangling reference after the
   /// function returns.
   static fn_box make_box(tree t);

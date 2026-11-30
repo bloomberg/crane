@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// WIP: When a function type is computed by a Fixpoint (via
+/// symbols_semty) and stored in a sigT, retrieving it with projT2
+/// yields std::any.  Crane either generates a "throw logic_error"
+/// stub or code that calls std::any as a function.
 
 #include "crane_fn.h"
 #include "fn.h"

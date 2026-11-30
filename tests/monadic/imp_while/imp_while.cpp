@@ -1,6 +1,5 @@
 #include "imp_while.h"
 
-/// The value of e, the variables read from vars.
 uint64_t eval(std::span<const uint64_t> vars, const Expr &e) {
   if (std::holds_alternative<typename Expr::Num>(e.v())) {
     const auto &[n0] = std::get<typename Expr::Num>(e.v());
@@ -31,7 +30,6 @@ uint64_t eval(std::span<const uint64_t> vars, const Expr &e) {
   }
 }
 
-/// One statement: its substatements are run by call.
 uint64_t exec_body(std::span<uint64_t> vars, const Stmt &s) {
   if (std::holds_alternative<typename Stmt::Skip>(s.v())) {
     return 1;
@@ -72,8 +70,6 @@ uint64_t exec(const std::shared_ptr<std::vector<uint64_t>> &vars,
       s);
 }
 
-/// Runs s on n variables, all 0: the steps it took and the final
-/// variables.
 std::pair<uint64_t, List<uint64_t>> run(uint64_t n, const Stmt &s) {
   std::shared_ptr<std::vector<uint64_t>> vars =
       crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
@@ -83,7 +79,6 @@ std::pair<uint64_t, List<uint64_t>> run(uint64_t n, const Stmt &s) {
   return std::make_pair(steps, std::move(vs));
 }
 
-/// x1 := k!, counting x0 down from k.
 Stmt factorial(uint64_t k) {
   return Stmt::seq(Stmt::assign(UINT64_C(0), Expr::num(k)),
                    Stmt::seq(
@@ -101,7 +96,6 @@ Stmt factorial(uint64_t k) {
                                                       Expr::num(UINT64_C(1))))))));
 }
 
-/// x1 := fib k, counting x0 down from k with (x1, x2) := (x2, x1 + x2).
 Stmt fibonacci(uint64_t k) {
   return Stmt::seq(
       Stmt::assign(UINT64_C(0), Expr::num(k)),
@@ -127,7 +121,6 @@ Stmt fibonacci(uint64_t k) {
                                                   Expr::num(UINT64_C(1)))))))))));
 }
 
-/// A nested loop: x2 := k * k, one increment at a time.
 Stmt square(uint64_t k) {
   return Stmt::seq(
       Stmt::assign(UINT64_C(0), Expr::num(k)),

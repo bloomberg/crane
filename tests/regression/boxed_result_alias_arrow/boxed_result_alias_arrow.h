@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// A declaration returning a box behind a type alias for an arrow: its C++
+/// type flattens the alias's arrow into its domain, so it looks to take
+/// two arguments where its Core type, and its C++ declaration, take one.
+/// A call applying both gets the box back; one applying only the first
+/// gets the callable.
 
 #include "fn.h"
 #include "obj.h"

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include "obj.h"
@@ -6,8 +7,8 @@
 #include <cstdint>
 #include <utility>
 
-/// A typeclass parameterised by a type constructor (`Container (F : Type ->
-/// Type)`).
+/// A typeclass parameterised by a type constructor (\`Container (F : Type -\>
+/// Type)\`).
 /// The higher-kinded parameter is demoted to a promoted associated type holding
 /// the element-erased carrier, so the concept, the instance and the method
 /// wrappers all agree.
@@ -30,17 +31,20 @@ concept Container = requires {
 };
 
 struct ClassTypeConstructorParam {
+  /// @tparam _tcI0 instance of class Container
   template <Container _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template F<T3>
   cmap(F0 &&x, typename _tcI0::template F<T2> x0) {
     return _tcI0::template cmap<T2, T3>(x, std::move(x0));
   }
 
+  /// @tparam _tcI0 instance of class Container
   template <Container _tcI0, typename T2>
   static typename _tcI0::template F<T2> cwrap(const T2 &x) {
     return _tcI0::template cwrap<T2>(x);
   }
 
+  /// @tparam _tcI0 instance of class Container
   template <Container _tcI0, typename T2>
   static T2 cout(typename _tcI0::template F<T2> x) {
     return _tcI0::template cout<T2>(std::move(x));

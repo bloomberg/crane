@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 #include <memory>
@@ -8,11 +9,11 @@
 #include <variant>
 
 /// A constructor field whose type is a custom applied to a functor's
-/// parameter type: lhs : option nt, option a custom, its inductive
+/// parameter type: `lhs : option nt`, `option` a custom, its inductive
 /// declared in the parameter's signature.  Extraction carried the type
-/// argument nt among the custom's term arguments too, and the field's
+/// argument `nt` among the custom's term arguments too, and the field's
 /// conversion read it as a value -- a callee no callable plan exists for.
-/// From ParseALot's SllOptimizationSound.
+/// From ParseALot's `SllOptimizationSound`.
 template <typename M>
 concept T = requires {
   typename M::nt;

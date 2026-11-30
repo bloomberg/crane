@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -208,7 +209,7 @@ struct MatchCtorClosure {
 
   /// BUG HYPOTHESIS: Match arm stores a partial application (closure)
   /// in a constructor. The lambda captures a PATTERN VARIABLE (_args.d_a0)
-  /// by & reference. When the visit lambda returns, _args is destroyed
+  /// by `&` reference. When the visit lambda returns, _args is destroyed
   /// but the fn_box retains the closure with a dangling reference.
   static fn_box match_and_box(const tree &t);
   /// Clobber stack, then use the closure from the box.

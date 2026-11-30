@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// Crane bug: a method recursing twice over a shared-variant tree -- `sum`,
+/// methodified and loopified -- saves the right child in its continuation
+/// frame as an owning `crane::shared_box`, moves it into a local when the
+/// frame is resumed, and pushes `CraneEnter{crane_raw(a2)}`: a pointer to
+/// the value held inside that local, which goes out of scope at the end of
+/// the handler, before the pushed frame is read.  The result is right only
+/// as long as nothing reuses the stack slot; AddressSanitizer, which this
+/// test is compiled with, reports stack-use-after-scope.
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -15,11 +24,15 @@
 template <typename A> struct List;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -324,7 +337,8 @@ struct LoopifyContBoxPointer {
 
   static tree build(uint64_t n);
 
-  /// Read through a closure, which is what makes sum a method.
+  /// Read through a closure, which is what makes LoopifyContBoxPointer::sum a
+  /// method.
   struct reader {
     // DATA
     crane::fn<uint64_t(uint64_t)> a0;

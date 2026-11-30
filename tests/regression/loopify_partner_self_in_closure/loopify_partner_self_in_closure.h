@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,6 +14,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -113,9 +115,9 @@ public:
   }
 };
 
-/// sum_e calls its partner sum_md as an operand, and sum_md calls
-/// sum_e back, so sum_e's machine would enter a copy of sum_md -- but
-/// sum_md also calls itself inside the closure it folds a list with, and
+/// `sum_e` calls its partner `sum_md` as an operand, and `sum_md` calls
+/// `sum_e` back, so `sum_e`'s machine would enter a copy of `sum_md` -- but
+/// `sum_md` also calls itself inside the closure it folds a list with, and
 /// the copy a machine enters is no value a closure could call.  Its body
 /// runs in place of the call instead.
 struct LoopifyPartnerSelfInClosure {

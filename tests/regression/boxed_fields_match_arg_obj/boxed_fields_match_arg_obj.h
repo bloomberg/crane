@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 23. Under `Set Crane BoxedFields`, a match on a
+/// nat passed as the `list (option nat)` argument of a local fixpoint that
+/// walks a <tt>list PrimString\.string</tt>.
+/// Expected: `count 0 = 0`, `count 3 = 1`.
+/// Fixed: C++ compile error in obj.h ("substitution into constraint
+/// expression resulted in a non-constant expression"). The match was an
+/// immediately invoked lambda declared `-> List<std::optional<crane::obj>>`
+/// from the match's annotation, which erased the option's payload, while
+/// its branches built `List<std::optional<uint64_t>>` at the parameter's
+/// type. The lambda's return type is now the annotation refined by the
+/// slot, as the branches' values are.
 
 #include "crane_fn.h"
 #include "field.h"
@@ -20,6 +32,7 @@ struct BoxedFieldsMatchArgObj {
   static uint64_t count(uint64_t n);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

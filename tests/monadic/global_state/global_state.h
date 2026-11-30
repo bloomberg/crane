@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -19,6 +20,9 @@
 
 template <typename A> struct List;
 struct NatRef;
+/// Index types, after Haskell's <tt>Data\.Ix</tt>
+/// (https://hackage.haskell.org/package/base-4.18.1.0/docs/Data-Ix.html\#t:Ix):
+/// every range is given by inclusive bounds `l` and `u`; `ltu` orders them.
 template <typename I, typename T>
 concept Ix = requires {
   {
@@ -37,6 +41,8 @@ concept Ix = requires {
   { I::max(std::declval<T>(), std::declval<T>()) } -> std::convertible_to<T>;
   { I::zero() } -> std::convertible_to<T>;
 };
+/// How references are represented over a location type `T`: the model
+/// builds a reference from a location and reads the location back.
 template <typename I, typename T>
 concept RefClass = requires {
   { I::make_ref(std::declval<T>()) } -> std::convertible_to<crane::obj>;
@@ -44,11 +50,15 @@ concept RefClass = requires {
 };
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -130,6 +140,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// A reference located at a natural number; `A` is a phantom type.
 struct NatRef {
   // DATA
   uint64_t a;
@@ -140,6 +151,7 @@ struct NatRef {
   // CREATORS
   static NatRef mknatref(uint64_t a) { return {a}; }
 
+  /// The location of a NatRef.
   uint64_t nat_ref_index() const;
 };
 
@@ -191,6 +203,8 @@ struct GlobalStateTests {
 
   static_assert(RefClass<nat_stref, uint64_t>);
 
+  /// @tparam _tcI0 instance of class RefClass
+  /// @tparam _tcI1 instance of class Ix
   template <typename _tcI0, typename _tcI1>
     requires RefClass<_tcI0, uint64_t> && Ix<_tcI1, uint64_t>
   static std::pair<uint64_t, uint64_t> new_and_read_both_nat() {
@@ -201,6 +215,8 @@ struct GlobalStateTests {
     return std::make_pair(x1, x2);
   }
 
+  /// @tparam _tcI0 instance of class RefClass
+  /// @tparam _tcI1 instance of class Ix
   template <typename _tcI0, typename _tcI1>
     requires RefClass<_tcI0, uint64_t> && Ix<_tcI1, uint64_t>
   static uint64_t fib_Glob(uint64_t n) {

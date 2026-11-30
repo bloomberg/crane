@@ -1,11 +1,9 @@
 #include "typed_mapping_access.h"
 
-/// Reads only: the canonical read form.
 uint64_t TypedMappingAccess::peek(const access_support::handle &x0_) {
   return access_support::get(x0_);
 }
 
-/// Writes through the handle, two calls deep.
 access_support::handle
 TypedMappingAccess::poke(const access_support::handle &x0_, uint64_t x1_) {
   return access_support::set(x0_, x1_);
@@ -21,7 +19,6 @@ uint64_t TypedMappingAccess::poke_outer(const access_support::handle &h,
   return access_support::get(poke_middle(h, (n + 1)));
 }
 
-/// Reseats the handle, two calls deep.
 uint64_t TypedMappingAccess::reseat(access_support::handle &h, uint64_t n) {
   return access_support::get(access_support::reseat(h, n));
 }
@@ -31,7 +28,6 @@ uint64_t TypedMappingAccess::reseat_outer(access_support::handle &h,
   return (reseat(h, n) + 1);
 }
 
-/// Keeps the handle: owned, by value, even though it is reseated too.
 access_support::handle TypedMappingAccess::keep(access_support::handle x0_) {
   return access_support::keep(std::move(x0_));
 }
@@ -42,7 +38,6 @@ uint64_t TypedMappingAccess::keep_and_reseat(access_support::handle h) {
   return (access_support::get(k)) + r;
 }
 
-/// Writes the buffer in place, two calls deep.
 uint64_t TypedMappingAccess::buf_size(const access_support::buf &x0_) {
   return access_support::buf_len(x0_);
 }
@@ -60,8 +55,6 @@ uint64_t TypedMappingAccess::push_outer(access_support::buf &b) {
   return access_support::buf_len(push_middle(b));
 }
 
-/// A recursive group: ping reseats, pong only passes its handle to
-/// ping, and is first in the group.
 uint64_t TypedMappingAccess::pong(access_support::handle &h, uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -102,8 +95,6 @@ uint64_t TypedMappingAccess::through_value(const access_support::handle &h) {
   return apply_handle(reseat_value, h);
 }
 
-/// A value that is not a variable, passed where the callee replaces or
-/// writes it in place, is materialised for the call.
 uint64_t TypedMappingAccess::reseat_fresh(uint64_t n) {
   return reseat(crane::writable(access_support::make(n)).ref(), UINT64_C(4));
 }
@@ -117,8 +108,6 @@ uint64_t TypedMappingAccess::push_fresh(uint64_t n) {
   return push_outer(crane::writable(access_support::buf_make(n)).ref());
 }
 
-/// Self recursion: in a loop, and through a stack of frames
-/// (Crane Loopify is set).
 uint64_t TypedMappingAccess::reseat_loop(access_support::handle &h,
                                          uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -293,7 +282,6 @@ uint64_t TypedMappingAccess::reseat_down(access_support::handle &h,
   return _result;
 }
 
-/// In a closure: the lambda's own parameter, and a captured one.
 List<uint64_t>
 TypedMappingAccess::reseat_each_value(const List<access_support::handle> &l) {
   return l.template map<uint64_t>([](const access_support::handle &h) {

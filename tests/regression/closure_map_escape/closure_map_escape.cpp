@@ -1,18 +1,5 @@
 #include "closure_map_escape.h"
 
-/// Build a list of closures from a list of nats using LOCAL FIXPOINTS.
-/// Each recursive call creates a fixpoint add that captures the
-/// pattern variable h from the match.
-///
-/// BUG: Each local fixpoint uses & capture. The pattern variable h
-/// is a local binding within the match IIFE. The fixpoint is stored in
-/// mycons (a constructor), so return_captures_by_value does NOT
-/// apply. After the match, h goes out of scope, and the closure
-/// references dangling memory.
-///
-/// Difference from fix_escape_match: uses a USER-DEFINED list type
-/// (not stdlib option), and the fixpoints are built RECURSIVELY
-/// from list elements (not a single fixpoint).
 ClosureMapEscape::mylist<crane::fn<uint64_t(uint64_t)>>
 ClosureMapEscape::map_to_adders(const ClosureMapEscape::mylist<uint64_t> &l) {
   if (std::holds_alternative<typename ClosureMapEscape::mylist<uint64_t>::Mynil>(

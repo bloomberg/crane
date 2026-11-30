@@ -1,15 +1,5 @@
 #include "fold_global_step_curried_acc.h"
 
-/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane, alongside branch_callables_curried_join.
-///
-/// A global step passed to fold_left whose accumulator is a function of
-/// two arguments: fold_left's type variable spells the accumulator
-/// curried, fold_left<fn<fn<uint64_t(bool)>(int64_t)>>, while the
-/// adapter naming step as a value took it, and returned it, flat ("no
-/// matching member function for call to 'fold_left'").  The adapter now
-/// takes such a parameter curried, hands step a flat closure applying it
-/// one argument at a time, and returns the rest curried.
 uint64_t FoldGlobalStepCurriedAcc::t1(const List<uint64_t> &l) {
   return l.template fold_left<crane::fn<uint64_t(int64_t, bool)>>(
       [](crane::fn<uint64_t(int64_t, bool)> _ec0, uint64_t _ec1) {

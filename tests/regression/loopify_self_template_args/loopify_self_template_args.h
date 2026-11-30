@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// A loopified function methodified onto a {e template} inductive.  The
+/// receiver saved in the loop state is declared with the bare template name:
+///
+/// {v
+/// cannot form pointer to deduced class template specialization type
+/// use of class template 'typename List::list' requires template arguments
+/// v}
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -10,9 +18,11 @@
 #include <utility>
 #include <variant>
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 struct List {
+  /// Polymorphic lists and some operations
   template <typename A> struct list {
     // TYPES
     struct Nil {};

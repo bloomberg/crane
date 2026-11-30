@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -68,6 +73,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -150,14 +156,14 @@ public:
 };
 
 /// An instance method that delegates to a standalone polymorphic function
-/// passes the *carrier* F A where the callee's *element* type belongs:
+/// passes the *carrier* `F A` where the callee's *element* type belongs:
 ///
-/// template <typename _A0> static Nat sz(List<_A0> a0) {
-/// return llen<List<std::any>>(a0);      // should be llen<_A0>
+/// template \<typename _A0\> static Nat sz(List\<_A0\> a0) {
+/// return llen\<List\<std::any\>\>(a0);      // should be llen\<_A0\>
 /// }
 ///
 /// error: no matching conversion for functional-style cast from 'const Nat'
-/// to 'List<std::any>'
+/// to 'List\<std::any\>'
 template <typename I>
 concept Sizeable = requires {
   typename I::template F<crane::obj>;
@@ -168,6 +174,7 @@ concept Sizeable = requires {
 };
 
 struct HktInstanceCarrierSlot {
+  /// @tparam _tcI0 instance of class Sizeable
   template <Sizeable _tcI0, typename T2>
   static Nat sz(typename _tcI0::template F<T2> x) {
     return _tcI0::template sz<T2>(std::move(x));

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -141,7 +142,7 @@ struct LoopifyPairs {
     return list_rect<T1, T2>(std::move(f), f0, l);
   }
 
-  /// partition p l splits into (satisfies p, doesn't satisfy p).
+  /// `partition p l` splits into (satisfies p, doesn't satisfy p).
   template <typename T1, typename F0>
   static std::pair<list<T1>, list<T1>> partition(F0 &&p, const list<T1> &l) {
     // Explicit stack replaces the non-tail recursion of partition: _call frames
@@ -189,11 +190,11 @@ struct LoopifyPairs {
     return _result;
   }
 
-  /// unzip l splits list of nat pairs into pair of lists.
+  /// `unzip l` splits list of nat pairs into pair of lists.
   static std::pair<list<uint64_t>, list<uint64_t>>
   unzip(const list<std::pair<uint64_t, uint64_t>> &l);
 
-  /// zip combines two lists into pairs.
+  /// LoopifyPairs::zip combines two lists into pairs.
   template <typename T1, typename T2>
   static list<std::pair<T1, T2>> zip(const list<T1> &l1, const list<T2> &l2) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -237,7 +238,7 @@ struct LoopifyPairs {
     return std::move(*_root);
   }
 
-  /// zip3 combines three lists.
+  /// LoopifyPairs::zip3 combines three lists.
   template <typename T1, typename T2, typename T3>
   static list<std::pair<T1, std::pair<T2, T3>>>
   zip3(const list<T1> &l1, const list<T2> &l2, const list<T3> &l3) {
@@ -301,7 +302,7 @@ struct LoopifyPairs {
     return std::move(*_root);
   }
 
-  /// split_at n l splits at position n.
+  /// `split_at n l` splits at position n.
   template <typename T1>
   static std::pair<list<T1>, list<T1>> split_at(uint64_t n, const list<T1> &l) {
     // Explicit stack replaces the non-tail recursion of split_at: _call frames
@@ -350,7 +351,7 @@ struct LoopifyPairs {
     return _result;
   }
 
-  /// swizzle separates into even/odd positions.
+  /// LoopifyPairs::swizzle separates into even/odd positions.
   template <typename T1>
   static std::pair<list<T1>, list<T1>> swizzle(const list<T1> &l) {
     // Explicit stack replaces the non-tail recursion of swizzle: _call frames
@@ -403,7 +404,7 @@ struct LoopifyPairs {
     return _result;
   }
 
-  /// span p l splits at first element not satisfying p.
+  /// `span p l` splits at first element not satisfying p.
   template <typename T1, typename F0>
   static std::pair<list<T1>, list<T1>> span(F0 &&p, const list<T1> &l) {
     // Explicit stack replaces the non-tail recursion of span: _call frames are
@@ -450,18 +451,18 @@ struct LoopifyPairs {
     return _result;
   }
 
-  /// partition3 pivot l three-way partition around pivot.
+  /// `partition3 pivot l` three-way partition around pivot.
   static std::pair<list<uint64_t>, std::pair<list<uint64_t>, list<uint64_t>>>
   partition3(uint64_t pivot, const list<uint64_t> &l);
-  /// min_max l finds both min and max in one pass.
+  /// `min_max l` finds both min and max in one pass.
   static std::pair<uint64_t, uint64_t> min_max(const list<uint64_t> &l);
-  /// sum_and_count computes both in one pass.
+  /// LoopifyPairs::sum_and_count computes both in one pass.
   static std::pair<uint64_t, uint64_t> sum_and_count(const list<uint64_t> &l);
-  /// sum_prod_count triple accumulator.
+  /// LoopifyPairs::sum_prod_count triple accumulator.
   static std::pair<uint64_t, std::pair<uint64_t, uint64_t>>
   sum_prod_count(const list<uint64_t> &l);
 
-  /// mapAccumL f acc l map with accumulator threading.
+  /// `mapAccumL f acc l` map with accumulator threading.
   template <typename F0>
   static std::pair<uint64_t, list<uint64_t>>
   mapAccumL(F0 &&f, uint64_t acc, const list<uint64_t> &l) {
@@ -507,10 +508,10 @@ struct LoopifyPairs {
     return _result;
   }
 
-  /// lookup_all key l finds all values associated with key.
+  /// `lookup_all key l` finds all values associated with key.
   static list<uint64_t>
   lookup_all(uint64_t key, const list<std::pair<uint64_t, uint64_t>> &l);
-  /// swap_pairs l swaps elements in each pair.
+  /// `swap_pairs l` swaps elements in each pair.
   static list<std::pair<uint64_t, uint64_t>>
   swap_pairs(const list<std::pair<uint64_t, uint64_t>> &l);
 };

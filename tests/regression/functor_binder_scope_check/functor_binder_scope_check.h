@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@ template <typename A> struct List;
 struct Positive;
 struct Z;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,6 +97,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -169,6 +176,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Z is a datatype representing the integers in a binary way.
+/// An integer is either zero or a strictly positive number
+/// (coded as a positive) or a strictly negative number
+/// (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation;
+/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -214,10 +227,10 @@ public:
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by
 /// hand.  The original was in a functor body; the functor is not needed.
 ///
-/// A local fixpoint's step matches on a match of a Z parameter, and one
-/// branch matches a list literal against [_], which Core writes as a let
+/// A local fixpoint's step matches on a match of a `Z` parameter, and one
+/// branch matches a list literal against `_`, which Core writes as a let
 /// in a wildcard branch.  Lowering that branch's statements pushed the let's
-/// binder type and nothing popped it, so the sibling argument rest read
+/// binder type and nothing popped it, so the sibling argument `rest` read
 /// the binder one further in: under CRANE_CHECK_IR=1 extraction failed the
 /// Core check "binder scopes: the variable at index 3 is x0_0 to the names
 /// in scope and _x to the binders typed in scope".

@@ -1,4 +1,39 @@
 #pragma once
+/// @file
+/// Crane bug: a call whose result is monadic only through a *generic* monad is
+/// wrapped in `ret` a second time.
+///
+/// `map_monad` is generic over `Monad m`, so its ML result type is `m (list B)`
+/// with `m` a type variable. Passing it to <tt>ITree\.bind</tt> emits:
+///
+/// return itree_bind(`&`() -\> std::shared_ptr\<ITree\<List\<tree\>\>\> {
+/// return ITree\<List\<tree\>\>::ret(
+/// map_monad\<Monad_itree\<std::any\>, tree, tree\>(...));
+/// }(), ...)
+///
+/// error: no viable conversion from
+/// 'typename Monad_itree\<std::any\>::template m\<List\<tree\>\>'
+/// (aka 'std::shared_ptr\<ITree\<List\<tree\>\>\>') to 'List\<tree\>'
+///
+/// `map_monad`'s own declaration is right -- it returns `typename
+/// _tcI0::template m<List<T3>>` -- so the value handed to `ret` is already a
+/// tree, and `ret` wants the thing a tree carries.
+///
+/// The gate is `is_reified_monadic_expr`, which asks whether the callee's ML
+/// result type is monadic.  Every test it makes is against a concrete monad
+/// glob, and here the result is an application of the class's own type
+/// variable: the monad is known at the call site (the emitted instance
+/// argument is `Monad_itree<std::any>`) and unknown in the callee's type.  So
+/// the argument is judged not-yet-a-tree and lifted, and the lift is what does
+/// not compile.
+///
+/// Not reachable through a monad that is concrete in the callee's type, which
+/// is why the existing reified-itree tests do not show it: `itree_ret_go` and
+/// `itree_nested_bind_instance` both name `itree` in the callee.
+///
+/// Reduced from the Vellvm session's `axiom_itree_eta_lam` and
+/// `axiom_section_context_eta`, which are the same single defect reached two
+/// ways.  Not itself present in Vellvm.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -28,6 +63,10 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -111,6 +150,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -195,8 +235,10 @@ public:
 enum class E1 { E1 };
 
 struct GenericMonadResultRewrapped {
-  /// Generic over Monad m: the result type is an application of a type
+  /// Generic over `Monad m`: the result type is an application of a type
   /// variable, which is what the reification gate cannot read.
+  ///
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3>
   static typename _tcI0::template m<List<T3>>
   map_monad(const std::type_identity_t<
@@ -219,7 +261,8 @@ struct GenericMonadResultRewrapped {
   }
 
   static std::shared_ptr<ITree<Nat>> twice(Nat n);
-  /// The first argument of ITree.bind is a generic-monad call result, so it
+  /// The first argument of <tt>ITree\.bind</tt> is a generic-monad call result,
+  /// so it
   /// is already a tree and must not be lifted again.
   static std::shared_ptr<ITree<List<Nat>>> run(const List<Nat> &l);
   static std::shared_ptr<ITree<List<Nat>>> go(const List<Nat> &x0_);

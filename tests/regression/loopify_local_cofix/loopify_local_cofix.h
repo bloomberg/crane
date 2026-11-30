@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// Crane bug: under `Set Crane Loopify`, a local `cofix` with a parameter is
+/// loopified as if its corecursive call consumed stack.  The transform
+/// rewrites `go` into a `CraneEnter` loop and drops its `_self_go`
+/// parameter, but the corecursive call sits inside the lazy thunk that
+/// builds the stream's tail, which still calls `_self_go(_self_go, n + 1)`:
+/// "use of undeclared identifier '_self_go'".  A call under a lazy thunk
+/// returns at once and needs no loop; without Loopify this compiles.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,8 +24,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

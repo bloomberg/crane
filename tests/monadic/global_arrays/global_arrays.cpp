@@ -1,6 +1,5 @@
 #include "global_arrays.h"
 
-/// Write i * i into each of the first k cells, last first.
 void GlobalArrays::fill_squares(std::span<uint64_t> arr, uint64_t k) {
   if (k <= 0) {
     return;
@@ -10,14 +9,12 @@ void GlobalArrays::fill_squares(std::span<uint64_t> arr, uint64_t k) {
   fill_squares(arr, k_);
 }
 
-/// The squares below n, built in a fresh array.
 List<uint64_t> GlobalArrays::squares(uint64_t n) {
   std::vector<uint64_t> arr(static_cast<std::size_t>(n), UINT64_C(0));
   fill_squares(arr, n);
   return crane::st::elems<List<uint64_t>>(arr);
 }
 
-/// The sum of the first k cells of arr, read one at a time.
 uint64_t GlobalArrays::sum_cells(std::span<const uint64_t> arr, uint64_t k,
                                  uint64_t acc) {
   if (k <= 0) {
@@ -28,20 +25,17 @@ uint64_t GlobalArrays::sum_cells(std::span<const uint64_t> arr, uint64_t k,
   return sum_cells(arr, k_, acc + x);
 }
 
-/// The sum of xs, through an array made from it.
 uint64_t GlobalArrays::sum_list(const List<uint64_t> &xs) {
   std::vector<uint64_t> arr = crane::st::of_list<std::vector<uint64_t>>(xs);
   return sum_cells(arr, xs.length(), UINT64_C(0));
 }
 
-/// xs with its first and last elements exchanged in an array.
 List<uint64_t> GlobalArrays::swap_ends(const List<uint64_t> &xs) {
   std::vector<uint64_t> arr = crane::st::of_list<std::vector<uint64_t>>(xs);
   std::swap(arr[0], arr[std::sub_sat<uint64_t>(xs.length(), UINT64_C(1))]);
   return crane::st::elems<List<uint64_t>>(arr);
 }
 
-/// A written cell reads back the new value, its neighbours the default.
 std::pair<uint64_t, uint64_t> GlobalArrays::write_then_read() {
   std::vector<uint64_t> arr(3uz, UINT64_C(7));
   arr[UINT64_C(1)] = UINT64_C(42);
@@ -50,8 +44,6 @@ std::pair<uint64_t, uint64_t> GlobalArrays::write_then_read() {
   return std::make_pair(a, b);
 }
 
-/// Arrays and references share the store: a reference made after an array
-/// reads back its own value.
 uint64_t GlobalArrays::array_then_ref() {
   std::vector<uint64_t> arr(2uz, UINT64_C(1));
   std::shared_ptr<uint64_t> r = std::make_shared<uint64_t>(UINT64_C(5));

@@ -1,6 +1,5 @@
 #include "deep_arith_nesting.h"
 
-/// 1200 additions: deeper than clang's 1024-bracket limit.
 uint64_t DeepArithNesting::bump(uint64_t x) {
   return [&]() {
     auto _lit0 =

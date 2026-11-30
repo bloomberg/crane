@@ -1,18 +1,5 @@
 #include "cofix_thunk_dangling_capture.h"
 
-/// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
-///
-/// Memory safety: use after return.  A corecursive branch builds a local
-/// fixpoint lambda go that captures m (a local of h) by reference, then
-/// returns stream::lazy_([=] { return go(...); }).  The thunk copies go
-/// but not what it refers to; when it is forced after h returned, m is a
-/// dead stack slot, so h(m) recurses on garbage (the test runs away in time
-/// and memory).  CRANE_CHECK_IR=1 reported it first: "closure captures: the
-/// local fixpoint lambda go reads its scope by reference and escapes it".
-/// Escape analysis now counts what the value of a body suspended whole names,
-/// and what a suspended constructor's arguments name, as escaping, so go
-/// holds copies.
 CofixThunkDanglingCapture::stream
 CofixThunkDanglingCapture::sconst(uint64_t n) {
   return stream::lazy_(
@@ -57,7 +44,6 @@ CofixThunkDanglingCapture::stream CofixThunkDanglingCapture::h(uint64_t n) {
   });
 }
 
-/// Nested local fixpoints, the inner returning the outer's accumulator.
 CofixThunkDanglingCapture::stream
 CofixThunkDanglingCapture::g2(const CofixThunkDanglingCapture::tree &t0) {
   if (std::holds_alternative<typename CofixThunkDanglingCapture::tree::Leaf>(

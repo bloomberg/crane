@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// Regression test for ITree-based effect composition.
+///
+/// Verifies that `parE` and `consoleE` compose correctly via `+'`
+/// and generate valid C++ with both `std::async` and `std::cout`.
 
 #include "fn.h"
 #include "shared_block.h"

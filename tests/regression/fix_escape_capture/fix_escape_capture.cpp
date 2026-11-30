@@ -1,8 +1,5 @@
 #include "fix_escape_capture.h"
 
-/// A local fixpoint that captures a function parameter and is returned
-/// in a pair. The fixpoint's & capture creates a dangling reference
-/// to the captured parameter after the enclosing function returns.
 std::pair<uint64_t, crane::fn<uint64_t(uint64_t)>>
 FixEscapeCapture::make_pair_fn(uint64_t base) {
   auto add_impl = [=](auto &_self_add, uint64_t x) -> uint64_t {
@@ -18,8 +15,6 @@ FixEscapeCapture::make_pair_fn(uint64_t base) {
   return std::make_pair(base, std::move(add));
 }
 
-/// Same pattern with a non-recursive local fixpoint to isolate the
-/// capture issue from self-reference.
 std::pair<uint64_t, crane::fn<uint64_t(uint64_t)>>
 FixEscapeCapture::make_pair_fn2(uint64_t base) {
   auto id_add_impl = [=](auto &_self_id_add, uint64_t x) -> uint64_t {

@@ -1,4 +1,27 @@
 #pragma once
+/// @file
+/// ITree's own <tt>Recursion\.mrec</tt>, which reaches C++ with defects stacked
+/// in one call.  `mrec ctx := fun R d => interp_mrec ctx (ctx _ d)`.
+///
+/// 1. Fixed: `ctx _ d` was passed to `interp_mrec` wrapped in `ret`.
+/// 2. Fixed: the call named no type arguments for `mrec`'s undeducible
+/// result index.
+/// 3. Fixed 2026-11-24: ctx, methodified onto `CountE<ptr>`, was declared
+/// returning `ITree<ptr>`: the method renumbering mapped the receiver's
+/// type argument (the phantom index of CountE) onto the struct's first
+/// variable, which is the promoted ptr, and the call dropped it as
+/// carried.  The receiver's arguments now land after the promoted
+/// parameters, a killed phantom is the method's own variable on both
+/// sides, and the method value writes its unsupplied index erased:
+/// <tt>_x0\.template ctx\<_tcI0, crane::obj\>(false)</tt>.
+///
+/// 4. Fixed: in `Recursion::mrec`, `ctx0(d)` -- the rank-2 parameter
+/// `ctx : D ~> itree (D +' E)` applied at `R` -- was an
+/// `ITree<crane::obj>` where `interp_mrec` takes `ITree<T3>`.  ctx
+/// keeps its quantifier: the call passes the index as a tag and returns
+/// the tree at it.
+///
+/// Reported by the Vellvm-side session at install \#18 (group F).
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -35,6 +58,10 @@ struct MrecCtxWrappedInRet {
   static std::shared_ptr<ITree<Nat>> run();
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -91,6 +118,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -156,15 +184,19 @@ public:
 };
 
 struct Recursion {
+  /// Interpret an itree in the context of a mutually recursive
+  /// definition (`ctx`).
   template <typename T1, typename T2, typename T3, typename F0>
   static std::shared_ptr<ITree<T3>>
   interp_mrec(F0 &&ctx0, const std::shared_ptr<ITree<T3>> &x0_);
+  /// Unfold a mutually recursive definition into separate trees,
+  /// resolving the mutual references.
   template <typename T1, typename T2, typename T3, typename F0>
   static std::shared_ptr<ITree<T3>> mrec(F0 &&ctx0, crane::rebind_t<T1, T3> d);
 };
 
 /// Carries a promoted type, so it is a class template, as Vellvm's
-/// CallE is: named as a type argument it needs its promoted arguments.
+/// `CallE` is: named as a type argument it needs its promoted arguments.
 template <typename ptr> struct CountE {
   // DATA
   Nat a0;
@@ -182,12 +214,15 @@ template <typename ptr> struct CountE {
     return {std::move(a0), std::move(a1)};
   }
 
-  /// Takes a bool first; it is still made a member template of
-  /// CountE, its receiver the event after the bool.
+  /// Takes a `bool` first; it is still made a member template of
+  /// CountE, its receiver the event after the `bool`.
+  ///
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1>
   std::shared_ptr<ITree<T1>> ctx(bool) const;
 };
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0> std::shared_ptr<ITree<Nat>> run_mrec() {
   return Recursion::template mrec<CountE<typename _tcI0::ptr>, crane::obj, Nat>(
       []<typename T>(std::type_identity<T>,
@@ -250,9 +285,8 @@ std::shared_ptr<ITree<T3>> Recursion::mrec(F0 &&ctx0,
                                            crane::rebind_t<T1, T3> d) {
   return Recursion::template interp_mrec<T1, T2, T3>(
       ctx0, ctx0(std::type_identity<T3>{}, std::move(d)));
-} /// Takes a bool first; it is still made a member template of
+}
 
-/// CountE, its receiver the event after the bool.
 template <typename ptr>
 template <Params _tcI0, typename T1> std::shared_ptr<ITree<T1>>
 CountE<ptr>::ctx(bool) const {

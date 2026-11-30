@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +12,10 @@
 struct Nat;
 template <typename A> struct Box;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -71,6 +76,11 @@ struct PeanoNat {
   static bool eqb(const Nat &n, const Nat &m);
 };
 
+/// A polymorphic inductive at namespace scope.  Its wrapper holds nothing but
+/// the struct, so the two are written as one -- a <tt>template \<\.\.\.\>
+/// struct Box</tt>
+/// with no enclosing name, which is the branch an out-of-line member's
+/// qualifier has to agree with.
 template <typename A> struct Box {
   // TYPES
   struct Bx {
@@ -121,6 +131,11 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// This file's name begins with the inductive's, which is what makes its
+  /// top-level functions candidates to become methods of `box`'s struct.  The
+  /// body names <tt>Tally\.bump</tt>, which lives in `Aux`'s struct -- emitted
+  /// after
+  /// every global-scope type, and unable to move in front of `box`.
   Nat size() const;
 
   Nat raw_size() const {
@@ -133,10 +148,15 @@ public:
 };
 
 struct Tally {
+  /// The back edge, inside the very module the method body names: a by-value
+  /// `box nat` field, so this struct needs `box` complete and cannot be moved
+  /// in front of it.
   struct boxed {
     Box<Nat> unbox;
   };
 
+  /// No `box` argument, so it stays in this struct rather than being promoted
+  /// onto the datatype.
   static Nat bump(const Nat &n);
 };
 

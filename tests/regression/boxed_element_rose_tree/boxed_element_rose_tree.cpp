@@ -1,9 +1,5 @@
 #include "boxed_element_rose_tree.h"
 
-/// A rose tree whose children are a mapped container with a Boxed
-/// Element wrapper, as ParseALot maps lists: the element is boxed exactly
-/// where it recurses through the container, so list rose is
-/// crane::list<crane::box<rose>> while list nat stays unboxed.
 uint64_t BoxedElementRoseTree::size(const BoxedElementRoseTree::rose &r) {
   const auto &[_, kids] =
       std::get<typename BoxedElementRoseTree::rose::Node>(r.v());

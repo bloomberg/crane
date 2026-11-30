@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Crane bug: a loopified method whose function argument changes between
+/// recursive calls does not compile.  `go` becomes a method of `tree` (a
+/// second inductive in the module makes it one), and methods are
+/// loopified. The method takes its function as `template <typename F0> F0 &&f`,
+/// and the loop's frame stores it as `std::decay_t<F0>`, a type
+/// that fits only the caller's own lambda; the recursive call passes a new
+/// lambda, `fun y => f (y + x)`, which does not convert to it.  The free
+/// function version stores `crane::fn`, and so does the method under
+/// `Crane NoLoopify`.
 
 #include "crane_fn.h"
 #include "fn.h"

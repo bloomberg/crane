@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -132,6 +134,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -161,8 +164,10 @@ public:
 };
 
 struct LoopifyHofs {
-  /// foldl1 f l folds from left with no initial value. Returns 0 for empty
+  /// `foldl1 f l` folds from left with no initial value. Returns 0 for empty
   /// list.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const T1 &>
   static T1 foldl1_aux(F0 &&f, T1 acc, const List<T1> &l) {
@@ -191,7 +196,7 @@ struct LoopifyHofs {
     }
   }
 
-  /// forall_ p l checks if all elements satisfy predicate p.
+  /// `forall_ p l` checks if all elements satisfy predicate p.
   template <typename T1, typename F0>
   static bool forall_(F0 &&p, const List<T1> &l) {
     // Loop replaces the tail recursion: each recursive call updates the loop
@@ -211,7 +216,7 @@ struct LoopifyHofs {
     }
   }
 
-  /// exists_fn p l checks if any element satisfies predicate p.
+  /// `exists_fn p l` checks if any element satisfies predicate p.
   template <typename T1, typename F0>
   static bool exists_fn(F0 &&p, const List<T1> &l) {
     // Loop replaces the tail recursion: each recursive call updates the loop
@@ -230,7 +235,7 @@ struct LoopifyHofs {
     }
   }
 
-  /// drop_while p l drops elements while predicate holds.
+  /// `drop_while p l` drops elements while predicate holds.
   template <typename T1, typename F0>
   static List<T1> drop_while(F0 &&p, const List<T1> &l) {
     // Loop replaces the tail recursion: each recursive call updates the loop
@@ -250,7 +255,7 @@ struct LoopifyHofs {
     }
   }
 
-  /// take_while p l takes elements while predicate holds.
+  /// `take_while p l` takes elements while predicate holds.
   template <typename T1, typename F0>
   static List<T1> take_while(F0 &&p, const List<T1> &l) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -285,7 +290,9 @@ struct LoopifyHofs {
     return std::move(*_root);
   }
 
-  /// flat_map f l maps f and flattens results.
+  /// `flat_map f l` maps f and flattens results.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename F0>
     requires std::is_invocable_r_v<List<T2>, F0 &, T1 &>
   static List<T2> flat_map(F0 &&f, const List<T1> &l) {
@@ -326,7 +333,7 @@ struct LoopifyHofs {
     return _result;
   }
 
-  /// all_pairs l1 l2 returns all pairs from two lists.
+  /// `all_pairs l1 l2` returns all pairs from two lists.
   template <typename T1, typename T2>
   static List<std::pair<T1, T2>> all_pairs(const List<T1> &l1,
                                            const List<T2> &l2) {
@@ -447,7 +454,7 @@ struct LoopifyHofs {
     return _result;
   }
 
-  /// find_indices p l finds all indices where p is true.
+  /// `find_indices p l` finds all indices where p is true.
   template <typename F0>
   static List<uint64_t> find_indices_aux(F0 &&p, const List<uint64_t> &l,
                                          uint64_t i) {
@@ -490,7 +497,7 @@ struct LoopifyHofs {
     return find_indices_aux(p, l, UINT64_C(0));
   }
 
-  /// delete_by eq x l deletes first element equal to x.
+  /// `delete_by eq x l` deletes first element equal to x.
   template <typename F0>
   static List<uint64_t> delete_by(F0 &&eq, uint64_t x,
                                   const List<uint64_t> &l) {
@@ -529,13 +536,16 @@ struct LoopifyHofs {
     return std::move(*_root);
   }
 
-  /// is_prefix_of l1 l2 checks if l1 is a prefix of l2.
+  /// `is_prefix_of l1 l2` checks if l1 is a prefix of l2.
   static bool is_prefix_of(const List<uint64_t> &l1, const List<uint64_t> &l2);
-  /// lookup_all key l finds all values associated with key in association list.
+  /// `lookup_all key l` finds all values associated with key in association
+  /// list.
   static List<uint64_t>
   lookup_all(uint64_t key, const List<std::pair<uint64_t, uint64_t>> &l);
 
-  /// scanl f acc l scan from left with accumulator.
+  /// `scanl f acc l` scan from left with accumulator.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &, const uint64_t &>
   static List<uint64_t> scanl(F0 &&f, uint64_t acc, const List<uint64_t> &l) {
@@ -568,7 +578,7 @@ struct LoopifyHofs {
     return std::move(*_root);
   }
 
-  /// scanl1 f l like scanl but no initial value, uses first element.
+  /// `scanl1 f l` like scanl but no initial value, uses first element.
   template <typename F1>
   static List<uint64_t> scanl1_fuel(uint64_t fuel, F1 &&f,
                                     const List<uint64_t> &l) {
@@ -625,7 +635,9 @@ struct LoopifyHofs {
     return scanl1_fuel(l.length(), f, l);
   }
 
-  /// foldr1 f l fold right with no initial value.
+  /// `foldr1 f l` fold right with no initial value.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &, uint64_t &>
   static uint64_t foldr1(F0 &&f, const List<uint64_t> &l) {
@@ -674,7 +686,9 @@ struct LoopifyHofs {
   /// Helper: get head of list with default.
   static uint64_t head_default(uint64_t default0, const List<uint64_t> &l);
 
-  /// scanr f acc l scan from right.
+  /// `scanr f acc l` scan from right.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &, uint64_t &>
   static List<uint64_t> scanr(F0 &&f, uint64_t acc, const List<uint64_t> &l) {
@@ -717,7 +731,9 @@ struct LoopifyHofs {
     return _result;
   }
 
-  /// scanr1 f l scanr with no initial value.
+  /// `scanr1 f l` scanr with no initial value.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &, uint64_t &>
   static List<uint64_t> scanr1(F0 &&f, const List<uint64_t> &l) {
@@ -765,7 +781,9 @@ struct LoopifyHofs {
     return _result;
   }
 
-  /// mapcat f l maps f and concatenates results (concat_map).
+  /// `mapcat f l` maps f and concatenates results (concat_map).
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<List<T1>, F0 &, uint64_t &>
   static List<T1> mapcat(F0 &&f, const List<uint64_t> &l) {
@@ -806,7 +824,9 @@ struct LoopifyHofs {
     return _result;
   }
 
-  /// map_maybe f l maps f and filters out None results.
+  /// `map_maybe f l` maps f and filters out None results.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<std::optional<uint64_t>, F0 &, uint64_t &>
   static List<uint64_t> map_maybe(F0 &&f, const List<uint64_t> &l) {
@@ -854,7 +874,9 @@ struct LoopifyHofs {
     return _result;
   }
 
-  /// bool_all p l checks if all elements satisfy p (same as forall_).
+  /// `bool_all p l` checks if all elements satisfy p (same as forall_).
+  ///
+  /// @tparam F0 callable for parameter @p p
   template <typename F0>
     requires std::is_invocable_r_v<bool, F0 &, uint64_t &>
   static bool bool_all(F0 &&p, const List<uint64_t> &l) {
@@ -895,7 +917,7 @@ struct LoopifyHofs {
     return _result;
   }
 
-  /// merge_by cmp l1 l2 merges two lists using comparison function.
+  /// `merge_by cmp l1 l2` merges two lists using comparison function.
   template <typename F1>
   static List<uint64_t> merge_by_fuel(uint64_t fuel, F1 &&cmp,
                                       const List<uint64_t> &l1,
@@ -968,7 +990,9 @@ struct LoopifyHofs {
     return merge_by_fuel(l1.length() + l2.length(), cmp, l1, l2);
   }
 
-  /// max_by f l finds element with maximum f value.
+  /// `max_by f l` finds element with maximum f value.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &> &&
              std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
@@ -1021,7 +1045,7 @@ struct LoopifyHofs {
     return _result;
   }
 
-  /// iterate f n x generates x, f(x), f(f(x)), ... of length n.
+  /// `iterate f n x` generates <tt>x, f(x), f(f(x)), \.\.\.</tt> of length n.
   template <typename F0>
   static List<uint64_t> iterate(F0 &&f, uint64_t n, uint64_t x) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -1050,7 +1074,7 @@ struct LoopifyHofs {
     return std::move(*_root);
   }
 
-  /// maximum_by cmp l finds maximum element by comparison function.
+  /// `maximum_by cmp l` finds maximum element by comparison function.
   template <typename F0>
   static uint64_t maximum_by(F0 &&cmp, const List<uint64_t> &l) {
     // Explicit stack replaces the non-tail recursion of maximum_by: _call
@@ -1100,7 +1124,9 @@ struct LoopifyHofs {
     return _result;
   }
 
-  /// fold_right f l acc folds from the right.
+  /// `fold_right f l acc` folds from the right.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &, uint64_t &>
   static uint64_t fold_right(F0 &&f, const List<uint64_t> &l, uint64_t acc) {
@@ -1141,7 +1167,7 @@ struct LoopifyHofs {
     return _result;
   }
 
-  /// partition p l partitions list into (satisfies p, doesn't satisfy p).
+  /// `partition p l` partitions list into (satisfies p, doesn't satisfy p).
   template <typename F0>
   static std::pair<List<uint64_t>, List<uint64_t>>
   partition(F0 &&p, const List<uint64_t> &l) {
@@ -1190,21 +1216,22 @@ struct LoopifyHofs {
     return _result;
   }
 
-  /// subsequences l generates all subsequences of l: 1,2 -> [],[1],[2],[1,2].
+  /// `subsequences l` generates all subsequences of l: `1,2` -\>
+  /// `],[1],[2],[1,2`.
   static List<List<uint64_t>> subsequences(const List<uint64_t> &l);
   /// Helper: pair element with all elements in list.
   static List<std::pair<uint64_t, uint64_t>>
   pair_with_all(uint64_t x, const List<uint64_t> &l);
-  /// cartesian l1 l2 computes cartesian product of two lists.
+  /// `cartesian l1 l2` computes cartesian product of two lists.
   static List<std::pair<uint64_t, uint64_t>>
   cartesian(const List<uint64_t> &l1, const List<uint64_t> &l2);
-  /// longest_run l finds the longest consecutive run of equal elements.
+  /// `longest_run l` finds the longest consecutive run of equal elements.
   /// Matches on recursive result to decide behavior.
   static List<uint64_t> longest_run_fuel(uint64_t fuel,
                                          const List<uint64_t> &l);
   static List<uint64_t> longest_run(const List<uint64_t> &l);
 
-  /// any p l checks if any element satisfies predicate (same as exists_fn but
+  /// `any p l` checks if any element satisfies predicate (same as exists_fn but
   /// different name).
   template <typename F0> static bool any(F0 &&p, const List<uint64_t> &l) {
     // Loop replaces the tail recursion: each recursive call updates the loop
@@ -1224,7 +1251,7 @@ struct LoopifyHofs {
     }
   }
 
-  /// all p l checks if all elements satisfy predicate (same as forall_ but
+  /// `all p l` checks if all elements satisfy predicate (same as forall_ but
   /// different name).
   template <typename F0> static bool all(F0 &&p, const List<uint64_t> &l) {
     // Loop replaces the tail recursion: each recursive call updates the loop
@@ -1245,7 +1272,7 @@ struct LoopifyHofs {
     }
   }
 
-  /// filter_not p l filters elements that don't satisfy predicate.
+  /// `filter_not p l` filters elements that don't satisfy predicate.
   template <typename F0>
   static List<uint64_t> filter_not(F0 &&p, const List<uint64_t> &l) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -1280,7 +1307,7 @@ struct LoopifyHofs {
     return std::move(*_root);
   }
 
-  /// span_split p l splits at first element that doesn't satisfy p.
+  /// `span_split p l` splits at first element that doesn't satisfy p.
   template <typename F0>
   static std::pair<List<uint64_t>, List<uint64_t>>
   span_split(F0 &&p, const List<uint64_t> &l) {
@@ -1330,7 +1357,7 @@ struct LoopifyHofs {
     return _result;
   }
 
-  /// group_by_eq eq l groups consecutive elements by equality function.
+  /// `group_by_eq eq l` groups consecutive elements by equality function.
   template <typename F1>
   static List<List<uint64_t>> group_by_eq_fuel(uint64_t fuel, F1 &&eq,
                                                const List<uint64_t> &l) {
@@ -1423,10 +1450,10 @@ struct LoopifyHofs {
     return group_by_eq_fuel(l.length(), eq, l);
   }
 
-  /// power_set l generates all subsets.
+  /// `power_set l` generates all subsets.
   static List<List<uint64_t>> power_set(const List<uint64_t> &l);
 
-  /// map_accum_l f acc l maps with accumulator threading.
+  /// `map_accum_l f acc l` maps with accumulator threading.
   template <typename F0>
   static std::pair<uint64_t, List<uint64_t>>
   map_accum_l(F0 &&f, uint64_t acc, const List<uint64_t> &l) {

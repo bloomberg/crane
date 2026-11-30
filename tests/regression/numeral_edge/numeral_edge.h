@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Edge cases for numeral folding.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,10 +14,15 @@
 
 template <typename A> struct List;
 
+/// Every definitions and early properties about binary integers
+/// are placed in a module `Z` for qualification purpose.
 struct Z {};
 
+/// Every definitions and early properties about positive numbers
+/// are placed in a module `N` for qualification purpose.
 struct N {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

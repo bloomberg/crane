@@ -1,10 +1,5 @@
 #include "loopify_name_hygiene.h"
 
-/// Loopification invents C++ names -- the frame structs _Enter and
-/// _Resume_<Ctor>, and the locals _stack, _result, _self -- without
-/// checking whether the Rocq source already spells them.  A program that does
-/// is miscompiled: the generated names capture the user's, and the loop body
-/// reads the frame stack where it meant to read a constant.
 uint64_t LoopifyNameHygiene::depth(const LoopifyNameHygiene::Frame_ &f) {
   // Explicit stack replaces the non-tail recursion of depth: _call frames are
   // pending calls, _after frames resume a caller.

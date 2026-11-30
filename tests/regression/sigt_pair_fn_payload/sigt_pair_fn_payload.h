@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +16,7 @@
 template <typename A> struct List;
 template <typename A, typename P> struct SigT;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -115,6 +117,8 @@ public:
   }
 };
 
+/// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
+/// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
   // DATA
   A x;
@@ -147,10 +151,10 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 };
 
-/// A sigT whose payload is a pair of a value and a function: both pair
+/// A `sigT` whose payload is a pair of a value and a function: both pair
 /// components are boxed at the producer -- the function through the
 /// erased-callable adapter -- so the consumer recovers the pair with a single
-/// any_cast<pair<any,any>> and applies the callable.
+/// `any_cast<pair<any,any>>` and applies the callable.
 struct SigtPairFnPayload {
   using item = SigT<crane::obj, std::pair<crane::obj, crane::obj>>;
 

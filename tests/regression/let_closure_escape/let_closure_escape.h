@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -207,7 +208,7 @@ struct LetClosureEscape {
   };
 
   /// BUG: let-bound partial application returned through a Box.
-  /// f := sum_values t creates a & lambda bound to a variable.
+  /// f := sum_values t creates a `&` lambda bound to a variable.
   /// Box f stores the variable (not a direct lambda) in a constructor.
   /// When let_escape returns, t is destroyed → dangling reference in Box.
   static fn_box let_escape(tree t);

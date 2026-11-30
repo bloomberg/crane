@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -20,6 +21,10 @@ struct TFunctor_exp;
 template <typename t> struct glob;
 struct TFunctor_glob;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -76,6 +81,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -186,28 +192,29 @@ public:
   }
 };
 
-/// A higher-kinded class whose carrier is a {e composition} -- fun t =>
-/// option (Exp t) -- is recovered correctly at a top-level call, where the
+/// A higher-kinded class whose carrier is a {e composition} -- `fun t => option
+/// (Exp t)` -- is recovered correctly at a top-level call, where the
 /// emitter writes the synthesised alias:
 ///
-/// Tv::template tfmap<_crane_carrier_tc>(...)   // option (Exp t)
+/// Tv::template tfmap\<_crane_carrier_tc\>(...)   // option (Exp t)
 ///
 /// but the same carrier reached through a {e record field}, in the traversal
 /// Crane generates for the record, is written as the bare head:
 ///
-/// Tv::template tfmap<std::optional>(...)       // WRONG
+/// Tv::template tfmap\<std::optional\>(...)       // WRONG
 ///
-/// TFunctor<std::optional> wants std::optional<std::any>, while the
-/// adapter lambda emitted beside it takes std::optional<Exp<std::any>>:
+/// `TFunctor<std::optional>` wants `std::optional<std::any>`, while the
+/// adapter lambda emitted beside it takes `std::optional<Exp<std::any>>`:
 ///
 /// error: no matching function for call to 'tfmap'
 /// note: no known conversion from '(lambda ...)' to
-/// 'std::type_identity_t<TFunctor<std::optional>>' (aka
-/// 'std::function<std::optional<std::any>(..., std::optional<std::any>)>')
+/// 'std::type_identity_t\<TFunctor\<std::optional\>\>' (aka
+/// 'std::function\<std::optional\<std::any\>(...,
+/// std::optional\<std::any\>)\>')
 ///
-/// The g_anns : list (Exp t) field is the control: it takes the same wrong
-/// path and is emitted as the bare tfmap<List>, but it compiles, because
-/// List is Crane's own type and its element-wise converting constructor
+/// The `g_anns : list (Exp t)` field is the control: it takes the same wrong
+/// path and is emitted as the bare `tfmap<List>`, but it compiles, because
+/// `List` is Crane's own type and its element-wise converting constructor
 /// absorbs the mismatch. Ownership of the carrier decides whether the defect
 /// is visible, not whether it is present -- so a repair that special-cases
 /// std-mapped carriers would silence the error and leave the wrong carrier at
@@ -215,7 +222,7 @@ public:
 ///
 /// TFunctor must stay a single-method class: a braces-and-fields class is
 /// emitted as a concept with a member carrier alias, which spells every
-/// carrier and reproduces nothing. Nothing here is inside a Module, because
+/// carrier and reproduces nothing. Nothing here is inside a `Module`, because
 /// the synthesised alias is emitted at namespace scope while its body names
 /// Exp from inside the module -- a second, unrelated defect that would be
 /// reported by the same test.
@@ -386,6 +393,7 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
+/// @tparam _tcI0 instance of class TFunctor
 template <TFunctor _tcI0, typename T2, typename T3, typename F0>
 typename _tcI0::template T<T3> tfmap(F0 &&x,
                                      typename _tcI0::template T<T2> x0) {

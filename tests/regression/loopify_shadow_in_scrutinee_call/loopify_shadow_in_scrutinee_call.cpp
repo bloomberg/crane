@@ -1,11 +1,5 @@
 #include "loopify_shadow_in_scrutinee_call.h"
 
-/// A tail loop matching on a call that takes its parameters.
-///
-/// The loop walks n and xs by pointer (const Nat *_loop_n), and reads
-/// them through the pointer.  A scrutinee that mentions a pointer was taken
-/// for the pointer itself, so firstn n xs was passed the pointers, which
-/// did not compile.
 Nat LoopifyShadowInScrutineeCall::walk(const Nat &n, const List<Nat> &xs,
                                        Nat acc) {
   // Loop replaces the tail recursion: each recursive call updates the loop

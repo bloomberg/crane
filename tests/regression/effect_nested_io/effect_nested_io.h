@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// Test: nested IO patterns with block templates in complex contexts.
+/// Exercises block template expansion, recursive monadic functions,
+/// and interactions between block templates and other effect types.
 
 #include <chrono>
 #include <cstdint>

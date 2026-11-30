@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,8 +15,13 @@ enum class Unit;
 struct Nat;
 template <typename A> struct List;
 template <typename A> struct UBE;
+/// unit is a singleton datatype with sole inhabitant `tt`
 enum class Unit { TT };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -72,6 +78,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -203,6 +210,7 @@ concept Sub = requires {
   } -> std::convertible_to<typename I::template G<crane::obj>>;
 };
 
+/// @tparam _tcI0 instance of class Sub
 template <Sub _tcI0, typename T3>
 typename _tcI0::template G<T3> inj(typename _tcI0::template F<T3> x) {
   return _tcI0::template inj<T3>(std::move(x));
@@ -214,6 +222,7 @@ List<T2> trigger_cast(CraneP0) {
 }
 
 struct SubeventForwardLosesKind {
+  /// @tparam _tcI0 instance of class Sub
   template <Sub _tcI0, typename T2> static List<T2> raiseUB() {
     return trigger_cast<void, T2>(
         _tcI0::template inj<Nat>(UBE<crane::obj>::throwub(Unit::TT)));

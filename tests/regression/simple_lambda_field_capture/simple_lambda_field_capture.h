@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,7 +16,7 @@ struct SimpleLambdaFieldCapture {
   /// Control test: a SIMPLE lambda (not a local fixpoint) captures
   /// pattern variables from a match on a value-type inductive.
   ///
-  /// Simple lambdas should use = capture, so this SHOULD be safe.
+  /// Simple lambdas should use `=` capture, so this SHOULD be safe.
   /// If this test fails, it means even simple lambdas have the
   /// dangling capture bug.
   struct mylist {
@@ -76,8 +77,8 @@ struct SimpleLambdaFieldCapture {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// Simple lambda captures h and t from match.
-    /// Should use = capture (safe).
+    /// Simple lambda captures `h` and `t` from match.
+    /// Should use `=` capture (safe).
     std::optional<crane::fn<uint64_t(uint64_t)>> head_adder() const {
       if (std::holds_alternative<typename mylist::Mynil>(this->v())) {
         return std::optional<crane::fn<uint64_t(uint64_t)>>();
@@ -203,7 +204,7 @@ struct SimpleLambdaFieldCapture {
     }
   };
 
-  /// test1: l = 10, 20, 30, h=10, t=20,30, mylist_sum(t)=50.
+  /// test1: l = `10, 20, 30`, h=10, t=`20,30`, mylist_sum(t)=50.
   /// f(5) = 5 + 10 + 50 = 65.
   static inline const uint64_t test1 = []() -> uint64_t {
     auto _cs =
@@ -221,7 +222,7 @@ struct SimpleLambdaFieldCapture {
     }
   }();
   /// test2: With noise to clobber stack.
-  /// l = 100, 200, h=100, t=200, mylist_sum(t)=200.
+  /// l = `100, 200`, h=100, t=`200`, mylist_sum(t)=200.
   /// f(0) = 0 + 100 + 200 = 300.
   static inline const uint64_t test2 = []() {
     std::optional<crane::fn<uint64_t(uint64_t)>> opt =

@@ -1,8 +1,5 @@
 #include "mem_safety_probe8.h"
 
-/// TEST 1: Non-method tree traversal with double recursion.
-/// dummy ensures tree is NOT the first arg (avoiding methodification).
-/// tree is the second arg — should be owned if it doesn't escape.
 uint64_t MemSafetyProbe8::tree_sum_ext(uint64_t _x,
                                        const MemSafetyProbe8::tree &t) {
   // Explicit stack replaces the non-tail recursion of tree_sum_ext: _call
@@ -59,8 +56,6 @@ uint64_t MemSafetyProbe8::tree_sum_ext(uint64_t _x,
   return _result;
 }
 
-/// TEST 2: Same but with a more complex computation to prevent
-/// the optimizer from simplifying.
 uint64_t
 MemSafetyProbe8::tree_weighted(uint64_t _x, const MemSafetyProbe8::tree &t,
                                uint64_t depth) {
@@ -125,7 +120,6 @@ MemSafetyProbe8::tree_weighted(uint64_t _x, const MemSafetyProbe8::tree &t,
   return _result;
 }
 
-/// TEST 3: Deep tree traversal — more iterations, more frames.
 MemSafetyProbe8::tree MemSafetyProbe8::make_left_spine(uint64_t n) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -153,9 +147,6 @@ MemSafetyProbe8::tree MemSafetyProbe8::make_left_spine(uint64_t n) {
   return std::move(*_root);
 }
 
-/// TEST 4: Tree traversal where both recursive calls use
-/// different subtrees — _After frame must hold one while
-/// processing the other.
 uint64_t MemSafetyProbe8::tree_collect(uint64_t _x,
                                        const MemSafetyProbe8::tree &t) {
   // Explicit stack replaces the non-tail recursion of tree_collect: _call
@@ -214,8 +205,6 @@ uint64_t MemSafetyProbe8::tree_collect(uint64_t _x,
   return _result;
 }
 
-/// TEST 5: Tree function where the tree is consumed (not
-/// used after recursive calls) — maximally owned.
 uint64_t MemSafetyProbe8::tree_flatten(uint64_t _x,
                                        const MemSafetyProbe8::tree &t) {
   // Explicit stack replaces the non-tail recursion of tree_flatten: _call
@@ -272,8 +261,6 @@ uint64_t MemSafetyProbe8::tree_flatten(uint64_t _x,
   return _result;
 }
 
-/// TEST 6: Pass tree as a higher-order function argument
-/// to prevent methodification completely.
 uint64_t MemSafetyProbe8::tree_size_via_fold(const MemSafetyProbe8::tree &t) {
   uint64_t _lc1_x = 0;
 

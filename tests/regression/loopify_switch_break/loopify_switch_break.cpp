@@ -1,13 +1,5 @@
 #include "loopify_switch_break.h"
 
-/// eval_ops ops acc folds a list of (tag, value) pairs into an accumulator.
-/// Each tag selects a different operation:
-/// Add  -> acc + value
-/// Mul  -> acc * value
-/// Keep -> acc  (ignore value)
-/// The function is structurally recursive on the list, and pattern-matches
-/// on the tag inside the Cons branch.  Crane extracts the tag match as a
-/// switch statement; loopification must emit break after each case.
 uint64_t LoopifySwitchBreak::eval_ops(
     const List<std::pair<LoopifySwitchBreak::Tag, uint64_t>> &ops,
     uint64_t acc) {
@@ -46,10 +38,6 @@ uint64_t LoopifySwitchBreak::eval_ops(
   }
 }
 
-/// A variant that builds a result list, so the recursive calls are
-/// non-tail — this forces loopification to use continuation frames
-/// (not just tail-call optimisation), exercising the break path in
-/// non-tail switch branches.
 List<uint64_t> LoopifySwitchBreak::collect_ops(
     const List<std::pair<LoopifySwitchBreak::Tag, uint64_t>> &ops,
     uint64_t acc) {
@@ -115,9 +103,6 @@ List<uint64_t> LoopifySwitchBreak::collect_ops(
   return std::move(*_root);
 }
 
-/// count_tags tag ops counts how many times a given tag appears.
-/// All three branches of the switch recurse; without break, EQ would
-/// fall through to the next case and produce an incorrect count.
 uint64_t LoopifySwitchBreak::count_tag(
     LoopifySwitchBreak::Tag t,
     const List<std::pair<LoopifySwitchBreak::Tag, uint64_t>> &ops) {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -10,9 +11,9 @@
 #include <variant>
 
 /// A non-uniform (nested) inductive
-/// (tree A := Lf : A -> tree A | Nd : tree (A * A) -> tree A) has its type
-/// parameter erased, so a literal value built at tree nat passes a
-/// std::pair through the erased constructor.
+/// (`tree A := Lf : A -> tree A | Nd : tree (A * A) -> tree A`) has its type
+/// parameter erased, so a literal value built at `tree nat` passes a
+/// `std::pair` through the erased constructor.
 struct NestedTreePairLiteral {
   struct tree {
     // TYPES

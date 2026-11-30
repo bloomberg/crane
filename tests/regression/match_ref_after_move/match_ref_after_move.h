@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -100,7 +101,7 @@ struct MatchRefAfterMove {
 
     /// Pattern 1: Match on a list, return head AND apply a function
     /// to the tail that also takes the head as argument.
-    /// The generated code must ensure h survives until both uses.
+    /// The generated code must ensure `h` survives until both uses.
     uint64_t mylist_length() const {
       const mylist<A> *_self = this;
 
@@ -241,9 +242,9 @@ struct MatchRefAfterMove {
   ///
   /// BUG HYPOTHESIS: Outer match creates structured bindings into the
   /// outer value. Inner match on the tail might consume/move the tail.
-  /// If the outer head h is a reference into the outer value, and
+  /// If the outer head `h` is a reference into the outer value, and
   /// the outer value is freed because the inner match consumes the
-  /// tail (sole remaining reference), h dangles.
+  /// tail (sole remaining reference), `h` dangles.
   static uint64_t nested_match_probe(const mylist<uint64_t> &l);
   /// Pattern 3: Build a pair where one element is from a match
   /// and the other is a function of the matched value.
@@ -256,7 +257,7 @@ struct MatchRefAfterMove {
   static mypair<uint64_t, mylist<uint64_t>>
   double_match(const mylist<uint64_t> &l);
   static uint64_t mylist_sum(const mylist<uint64_t> &l);
-  /// test1: head_and_tail_length 10,20,30 = (10, 2)
+  /// test1: head_and_tail_length `10,20,30` = (10, 2)
   static inline const uint64_t test1 = []() {
     const auto &_sv =
         head_and_tail_length(mylist<uint64_t>::mycons(
@@ -267,7 +268,7 @@ struct MatchRefAfterMove {
     const auto &[a0, a1] = _sv;
     return a0 + a1;
   }();
-  /// test2: nested_match_probe 10,20,30 = 10+20+1 = 31
+  /// test2: nested_match_probe `10,20,30` = 10+20+1 = 31
   static inline const uint64_t test2 =
       nested_match_probe(
           mylist<uint64_t>::mycons(
@@ -275,7 +276,7 @@ struct MatchRefAfterMove {
               mylist<uint64_t>::mycons(
                   UINT64_C(20), mylist<uint64_t>::mycons(
                                     UINT64_C(30), mylist<uint64_t>::mynil()))));
-  /// test3: match_into_pair 5,10 = (5, 6,10)
+  /// test3: match_into_pair `5,10` = (5, `6,10`)
   static inline const uint64_t test3 = []() {
     const auto &_sv = match_into_pair(mylist<uint64_t>::mycons(
         UINT64_C(5),
@@ -283,7 +284,7 @@ struct MatchRefAfterMove {
     const auto &[a0, a1] = _sv;
     return a0 + mylist_sum(a1);
   }();
-  /// test4: double_match 7,8,9 = (7, 8,9)
+  /// test4: double_match `7,8,9` = (7, `8,9`)
   static inline const uint64_t test4 = []() {
     const auto &_sv = double_match(mylist<uint64_t>::mycons(
         UINT64_C(7),
@@ -306,7 +307,7 @@ struct MatchRefAfterMove {
     }
   }
 
-  /// test5: match_with_cont 100, 200, 300 (+) = 100 + 2 = 102
+  /// test5: match_with_cont `100, 200, 300` (+) = 100 + 2 = 102
   static inline const uint64_t test5 = match_with_cont(
       mylist<uint64_t>::mycons(
           UINT64_C(100), mylist<uint64_t>::mycons(
@@ -402,7 +403,7 @@ struct MatchRefAfterMove {
 
   static uint64_t
   complex_match(const either<mylist<uint64_t>, mylist<uint64_t>> &e);
-  /// test6: complex_match (Right 50, 60) = 50 + 1 = 51
+  /// test6: complex_match (Right `50, 60`) = 50 + 1 = 51
   static inline const uint64_t test6 =
       complex_match(
           either<mylist<uint64_t>, mylist<uint64_t>>::right(

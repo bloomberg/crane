@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// WIP: A list of Fixpoint-computed tuples (symbols_semty) has
+/// element type erased to std::any.  Accessing tuple components
+/// of list elements (e.g. fst on the head) generates .first on
+/// std::any, which fails to compile.
 
 #include "crane_fn.h"
 #include "obj.h"

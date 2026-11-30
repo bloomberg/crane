@@ -1,6 +1,5 @@
 #include "effect_deep_compose.h"
 
-/// 1. Function using all three effects
 int64_t EffectDeepCompose::timed_env_op(const std::string &name,
                                         const std::string &value) {
   int64_t t1 = static_cast<int64_t>(
@@ -18,12 +17,10 @@ int64_t EffectDeepCompose::timed_env_op(const std::string &name,
       UINT64_C(9223372036854775807));
 }
 
-/// 2. Function using only console from inside bigE
 void EffectDeepCompose::just_greet() {
   std::cout << std::string("hello from bigE") << '\n';
 }
 
-/// 3. Function using env + console but not clock
 void EffectDeepCompose::env_with_log(const std::string &name,
                                      const std::string &value) {
   std::cout << std::string("setting env...") << '\n';
@@ -31,7 +28,6 @@ void EffectDeepCompose::env_with_log(const std::string &name,
   std::cout << std::string("done") << '\n';
 }
 
-/// 4. Read env, print result
 void EffectDeepCompose::show_env(const std::string &name) {
   std::optional<std::string> mv = [&]() -> std::optional<std::string> {
     auto *v = std::getenv(name.c_str());
@@ -47,7 +43,6 @@ void EffectDeepCompose::show_env(const std::string &name) {
   }
 }
 
-/// 5. Conditional clock read
 int64_t EffectDeepCompose::maybe_time(bool measure) {
   if (measure) {
     return static_cast<int64_t>(
@@ -58,7 +53,6 @@ int64_t EffectDeepCompose::maybe_time(bool measure) {
   return INT64_C(0);
 }
 
-/// 6. Recursive function over all three effects
 void EffectDeepCompose::repeat_n(uint64_t n) {
   if (n <= 0) {
     return;

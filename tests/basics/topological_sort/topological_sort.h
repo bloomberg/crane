@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -18,9 +19,12 @@
 template <typename A> struct List;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -101,6 +105,9 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// combine is the opposite of split.
+  /// Lists given to combine are meant to be of same length.
+  /// If not, combine stops on the shorter list
   template <typename T1>
   List<std::pair<A, T1>> combine(const List<T1> &l_) const {
     // Builds the result front to back: _write points at the empty tail the next
@@ -145,6 +152,7 @@ public:
     return std::move(*_root);
   }
 
+  /// find
   template <typename F0> std::optional<A> find(F0 &&f) const {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
@@ -163,6 +171,7 @@ public:
     }
   }
 
+  /// filter
   template <typename F0> List<A> filter(F0 &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -346,6 +355,7 @@ public:
     return _result;
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.

@@ -1,11 +1,5 @@
 #include "loopify_continue_moves_local.h"
 
-/// A tail loop moves a local of its turn into a parameter's next value
-/// where the turn owns it and reads it there for the last time
-/// (Ownership_ir.continue_moves, Move_argument): where nothing reads it
-/// after but the Continue's other arguments, by name, it is moved at the
-/// last of the loop's updates that reads it.  A part of it read by another
-/// argument keeps it copied.
 List<uint64_t> LoopifyContinueMovesLocal::count_down(uint64_t n,
                                                      List<uint64_t> acc) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -21,7 +15,6 @@ List<uint64_t> LoopifyContinueMovesLocal::count_down(uint64_t n,
   }
 }
 
-/// next is read by the count as well, which is updated first.
 std::pair<List<uint64_t>, uint64_t>
 LoopifyContinueMovesLocal::count_both(uint64_t n, const List<uint64_t> &acc,
                                       uint64_t k) {
@@ -40,8 +33,6 @@ LoopifyContinueMovesLocal::count_both(uint64_t n, const List<uint64_t> &acc,
   }
 }
 
-/// The local is passed to one parameter, its tail, computed by a call
-/// on it, to another.
 std::pair<List<uint64_t>, List<uint64_t>>
 LoopifyContinueMovesLocal::split_off(uint64_t n, const List<uint64_t> &acc,
                                      const List<uint64_t> &rest) {
@@ -61,8 +52,6 @@ LoopifyContinueMovesLocal::split_off(uint64_t n, const List<uint64_t> &acc,
   }
 }
 
-/// The local is passed to one parameter, the tail its match binds to
-/// another: a part of it, read by name only there, so it is copied.
 std::pair<List<uint64_t>, List<uint64_t>>
 LoopifyContinueMovesLocal::peel(uint64_t n, const List<uint64_t> &acc,
                                 const List<uint64_t> &rest) {

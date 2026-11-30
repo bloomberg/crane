@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -17,17 +18,14 @@ struct Compare_dec {
 };
 
 struct MergesortFuel {
-  /// * Split
   static std::pair<List<uint64_t>, List<uint64_t>>
   split(const List<uint64_t> &l);
-  /// * Merge
   static List<uint64_t> merge(List<uint64_t> l1, const List<uint64_t> &l2);
-  /// * Fuel-based merge sort
   static List<uint64_t> msort_go(uint64_t fuel, const List<uint64_t> &l);
-  /// * Top-level sort and correctness
   static List<uint64_t> msort(const List<uint64_t> &l);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

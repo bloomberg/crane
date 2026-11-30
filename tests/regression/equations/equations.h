@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include "obj.h"
@@ -12,6 +13,10 @@
 #include <utility>
 #include <variant>
 
+/// The `FunctionalInduction f` typeclass is meant to register functional
+/// induction
+/// principles associated to a function `f`. Such principles are automatically
+/// generated for definitions made using `Equations`.
 template <typename I, typename A>
 concept FunctionalInduction = requires {
   typename I::fun_ind_prf_ty;
@@ -27,8 +32,14 @@ concept FunctionalInduction = requires {
   -> std::convertible_to<typename I::fun_ind_prf_ty>;
 });
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {
   static bool even(uint64_t n);
+  /// We provide here some bitwise operations for unary numbers.
+  /// Some might be really naive, they are just there for fulfilling
+  /// the same interface as other for natural representations. As
+  /// soon as binary representations such as NArith are available,
+  /// it is clearly better to convert to/from them and use their ops.
   static uint64_t div2(uint64_t n);
 };
 

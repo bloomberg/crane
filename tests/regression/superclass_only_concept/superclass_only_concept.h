@@ -1,11 +1,12 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <cstdint>
 #include <utility>
 
 /// A class whose fields are all superclass instances has no methods of its
-/// own.  Each superclass field must still contribute a typename I::field;
+/// own.  Each superclass field must still contribute a `typename I::field;`
 /// requirement, or the concept would have an empty — and therefore
 /// ill-formed — requires-expression.
 template <typename I, typename A>
@@ -60,6 +61,7 @@ struct SuperclassOnlyConcept {
 
   static_assert(Both<BothN, uint64_t>);
 
+  /// @tparam _tcI0 instance of class Both
   template <typename _tcI0, typename T1>
     requires Both<_tcI0, T1>
   static uint64_t go(const T1 &x) {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -145,8 +147,8 @@ public:
 
 struct MapReturnsClosure {
   /// Mapping a list to a list of {e closures}.  The element type of the
-  /// result is a function type, and the emitted List::map call fails its
-  /// std::is_invocable_r_v constraint because the generated lambda returns a
+  /// result is a function type, and the emitted `List::map` call fails its
+  /// `std::is_invocable_r_v` constraint because the generated lambda returns a
   /// lambda rather than the declared element type.
   static List<crane::fn<uint64_t(uint64_t)>>
   make_adders(const List<uint64_t> &xs);

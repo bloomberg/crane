@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -17,8 +18,10 @@
 
 template <typename A> struct List;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -161,6 +164,7 @@ public:
     }
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -193,13 +197,13 @@ public:
 /// testing of Crane: generated program, shrunk by ephyra and delta-reduced
 /// (unrelated-looking declarations kept are needed for the trigger).
 ///
-/// t_1 computes 0 through mconcat of a match on a local fixpoint; the C++
-/// initialiser of t_1 reads f4, a constant 0 defined after it in the same file
-/// (static initialisation order), and CRANE_CHECK_IR=1 reports "value order:
-/// the value t_1 reads f4, written after it".
+/// `t_1` computes 0 through `mconcat` of a match on a local fixpoint; the C++
+/// initialiser of `t_1` reads `f4`, a constant `0` defined after it in the same
+/// file (static initialisation order), and CRANE_CHECK_IR=1 reports "value
+/// order: the value t_1 reads f4, written after it".
 ///
-/// t_1 reads no f4: it names tree as a type, and the check followed
-/// a struct to everything its methods read, g6's f4 included.  A method
+/// `t_1` reads no `f4`: it names `tree` as a type, and the check followed
+/// a struct to everything its methods read, `g6`'s `f4` included.  A method
 /// is now a function of its own to the check, by its global.
 
 template <typename I, typename A>
@@ -581,6 +585,7 @@ struct ValueOrderLaterConstant {
     }
   };
 
+  /// @tparam _tcI0 instance of class Mon
   template <typename _tcI0, typename T1>
     requires Mon<_tcI0, T1>
   static T1 mconcat(const List<T1> &l) {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -27,6 +28,7 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -166,28 +168,31 @@ public:
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);
 };
 
-/// comb recurses in the first argument of bind, so Set Crane Loopify
+/// `comb` recurses in the first argument of `bind`, so `Set Crane Loopify`
 /// gives it a frame stack whose resume frame saves the continuation.  The
 /// frame declares that field's type as
-/// std::decay_t<decltype([](std::pair<...> x0) { ... })> -- the type of a
+/// <tt>std::decay_t\<decltype([](std::pair\<\.\.\.\> x0) { \.\.\. })\></tt> --
+/// the type of a
 /// lambda *expression* written inside the struct -- and a lambda expression
 /// has a type of its own: the continuation built at the push site is a
 /// different closure type, so the push does not compile ("no viable
 /// conversion from '(lambda at ...)'").  The body copied into the
-/// decltype also stands the captured pattern variables in with
-/// std::declval<T1 &>(), which trips libc++'s "std::declval can only be
+/// `decltype` also stands the captured pattern variables in with
+/// `std::declval<T1 &>()`, which trips libc++'s "std::declval can only be
 /// used in an unevaluated context" static assertion, since a lambda body is
 /// evaluated.
 ///
-/// Found in Vellvm with the global Set Crane Loopify:
-/// Denotation.combine_lists_varargs, 3 of its 59 errors.
+/// Found in Vellvm with the global `Set Crane Loopify`:
+/// <tt>Denotation\.combine_lists_varargs</tt>, 3 of its 59 errors.
 struct LoopifyFrameLambdaType {
   template <typename X> struct res {
     // TYPES

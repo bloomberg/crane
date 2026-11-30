@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// Crane bug: a global whose only binder is a type, passed for a rank-2
+/// argument `forall A, P A []`, is called as a function. `base (A : Type) : nat
+/// := 0` erases its binder and becomes the constant `static constexpr uint64_t
+/// base`, but the adapter written for the argument is
+/// `[]() -> uint64_t { return base(); }`: "called object type 'uint64_t'
+/// is not a function or function pointer".  `step`, which keeps value
+/// parameters, is adapted correctly.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -11,6 +19,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

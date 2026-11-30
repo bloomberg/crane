@@ -1,4 +1,23 @@
 #pragma once
+/// @file
+/// A custom constructor nested in another takes the outer one's field type
+/// as its own.
+///
+/// In run_exc, `Ret (inr (inr a)) : itree E (itree E A + (exc + A))`
+/// builds the inner `inr` at `exc + A`, the outer `inr`'s field.  Giving a
+/// custom constructor's argument its field's type (rather than the
+/// constructor's i-th type argument) made the inner constructor come out one
+/// level too deep:
+///
+/// Sum\<ITree\<T1\>, Sum\<Dvalue, T1\>\>::inr(Sum\<Dvalue, Sum\<Dvalue,
+/// T1\>\>::inr(a))
+///
+/// and the same for `inl x`.  It takes the Params section, and exc over
+/// a promoted type, to reproduce; a plain `nat + (bool + A)` comes out
+/// right.
+///
+/// Reported by the Vellvm-side session at install \#19, in run_exc
+/// (Semantics/Denotation.v:838), as a regression from 56ea1fc04.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -32,6 +51,10 @@ concept Params = requires {
   -> std::convertible_to<typename I::ptr>;
 });
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -88,6 +111,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -208,11 +232,13 @@ template <typename ptr> using exc = Dvalue<ptr>;
 enum class FailE { FAIL };
 template <typename r> using CFGtop = std::shared_ptr<ITree<r>>;
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0>
 std::optional<exc<typename _tcI0::ptr>> exc_of_event(FailE) {
   return std::optional<Dvalue<typename _tcI0::ptr>>();
 }
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1>
 CFGtop<Sum<exc<typename _tcI0::ptr>, T1>>
 run_exc(const std::shared_ptr<ITree<T1>> &t) {

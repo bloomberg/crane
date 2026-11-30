@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -131,13 +133,13 @@ public:
   }
 };
 
-/// f calls its partner g at another instance, g bool, than its own.
+/// `f` calls its partner `g` at another instance, `g bool`, than its own.
 /// Type reconstruction solved a call within a recursive group at the
 /// group's own variables, so the call's instantiation read as none; only
-/// the type it is written at said otherwise.  Splicing g's body into f
-/// there wrote it at f's variable -- T1 x = true -- and its call of f
-/// back became a turn of f's loop passing f's parameters a bool: no
-/// C++ for f at a list.  Neither is spliced into the other.
+/// the type it is written at said otherwise.  Splicing `g`'s body into `f`
+/// there wrote it at `f`'s variable -- `T1 x = true` -- and its call of `f`
+/// back became a turn of `f`'s loop passing `f`'s parameters a `bool`: no
+/// C++ for `f` at a list.  Neither is spliced into the other.
 struct SplicePartnerOtherInstance {
   static uint64_t weight(bool b);
 

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <cstdint>
@@ -15,6 +16,7 @@ struct TodoErasedInstanceParam {
 
   static_assert(Default<natDefault, uint64_t>);
 
+  /// @tparam _tcI0 instance of class Default
   template <typename _tcI0, typename T1>
     requires Default<_tcI0, T1>
   static T1 pick() {

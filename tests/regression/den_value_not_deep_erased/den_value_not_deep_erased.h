@@ -1,4 +1,16 @@
 #pragma once
+/// @file
+/// Crane bug: a value of a type computed from an index, `den t`, is not
+/// erased all the way down where it is produced, and the generic consumer
+/// that reads it back throws `std::bad_any_cast`.  `size` reads a
+/// `den (TList a)` as a `List<crane::obj>`, since `den a` has no static
+/// type; but
+/// - the result of a call, `mk n : den (TList TNat) := seq 0 n`, is stored
+/// as the `List<uint64_t>` it was built as;
+/// - the nested literal `[[1;2];[3]] : den (TList (TList TNat))` is built
+/// as `List<List<crane::obj>>`, erased at the leaves but not at the
+/// inner lists.
+/// A one-level literal at `den (TList TNat)` is erased correctly.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,9 +25,12 @@
 template <typename A> struct List;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

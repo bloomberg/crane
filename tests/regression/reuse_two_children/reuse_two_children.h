@@ -1,4 +1,10 @@
 #pragma once
+/// @file
+/// Perceus reuse for a node with two children, as a map's is: updating the
+/// value at a key rebuilds the node it is at, and the rebuild recycles the
+/// node's first child's cell.  Under `BoxedFields`, so that the other child
+/// is behind a pointer and the value in a `crane::field`, and both are read
+/// out of the recycled node the way they are stored.
 
 #include <cstdint>
 #include <memory>
@@ -13,6 +19,7 @@
 #include "rc.h"
 #include "small_vector.h"
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
 struct ReuseTwoChildren {

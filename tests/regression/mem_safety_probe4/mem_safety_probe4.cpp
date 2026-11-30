@@ -1,9 +1,5 @@
 #include "mem_safety_probe4.h"
 
-/// TEST 1: Partial app applied to recursive result.
-/// The closure f captures tree t by &, but must survive across the
-/// recursive call in the loopified version.
-/// f(sum_through(xs)) requires f to be stored in a continuation frame.
 uint64_t MemSafetyProbe4::sum_through(
     const MemSafetyProbe4::mylist<MemSafetyProbe4::tree> &l) {
   // Explicit stack replaces the non-tail recursion of sum_through: _call frames
@@ -47,8 +43,6 @@ uint64_t MemSafetyProbe4::sum_through(
   return _result;
 }
 
-/// TEST 2: Recursive result + partial app result.
-/// add_through(xs) + f(0): f might be pre-evaluated or stored in frame.
 uint64_t MemSafetyProbe4::add_through(
     const MemSafetyProbe4::mylist<MemSafetyProbe4::tree> &l) {
   // Explicit stack replaces the non-tail recursion of add_through: _call frames
@@ -94,7 +88,6 @@ uint64_t MemSafetyProbe4::add_through(
   return _result;
 }
 
-/// TEST 3: Two partial apps from same tree, used around recursive call.
 uint64_t MemSafetyProbe4::double_partial(
     const MemSafetyProbe4::mylist<MemSafetyProbe4::tree> &l) {
   // Explicit stack replaces the non-tail recursion of double_partial: _call
@@ -200,7 +193,6 @@ uint64_t MemSafetyProbe4::weighted_sum(
   return _result;
 }
 
-/// TEST 5: Map building new trees from partial app results across recursion.
 MemSafetyProbe4::mylist<uint64_t> MemSafetyProbe4::transform_list(
     const MemSafetyProbe4::mylist<MemSafetyProbe4::tree> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -329,7 +321,6 @@ uint64_t MemSafetyProbe4::process_list(
   return _result;
 }
 
-/// TEST 7: Nested recursion with closure capture across calls.
 uint64_t MemSafetyProbe4::nested_apply(
     const MemSafetyProbe4::mylist<MemSafetyProbe4::tree> &l, uint64_t base) {
   // Loop replaces the tail recursion: each recursive call updates the loop

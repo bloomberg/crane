@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "fn.h"
 #include <cstdint>
@@ -40,17 +41,18 @@ struct ValueTypeMatchFix {
 
   /// A fixpoint that captures a field from a value-type match.
   ///
-  /// BUG HYPOTHESIS: triple is a value type (stack-allocated, non-recursive).
+  /// BUG HYPOTHESIS: ValueTypeMatchFix::triple is a value type
+  /// (stack-allocated, non-recursive).
   /// When pattern matching on a value type, the fields are bound as
   /// references into the stack-allocated object. If a fixpoint captures
-  /// these references by & and then escapes, the references dangle
+  /// these references by `&` and then escapes, the references dangle
   /// when the function returns and the value type is destroyed.
   ///
   /// This is different from pointer-based (shared_ptr) types where the
   /// field data lives on the heap and persists as long as the shared_ptr.
   static std::optional<crane::fn<uint64_t(uint64_t)>>
   make_adder_from_triple(const triple &t);
-  /// test1: MkTriple 10 20 30 -> base=60, go(5) = 60+5 = 65.
+  /// test1: MkTriple 10 20 30 -\> base=60, go(5) = 60+5 = 65.
   static inline const uint64_t test1 = []() -> uint64_t {
     auto _cs = make_adder_from_triple(
         triple::mktriple(UINT64_C(10), UINT64_C(20), UINT64_C(30)));
@@ -76,7 +78,7 @@ struct ValueTypeMatchFix {
   /// Direct capture of pattern fields (no intermediate let binding).
   static std::optional<crane::fn<uint64_t(uint64_t)>>
   make_field_adder(const triple &t);
-  /// test3: MkTriple 42 0 0 -> a=42, go(3) = 42+3 = 45.
+  /// test3: MkTriple 42 0 0 -\> a=42, go(3) = 42+3 = 45.
   static inline const uint64_t test3 = []() -> uint64_t {
     auto _cs = make_field_adder(
         triple::mktriple(UINT64_C(42), UINT64_C(0), UINT64_C(0)));

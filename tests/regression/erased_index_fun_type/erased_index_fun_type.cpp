@@ -1,8 +1,5 @@
 #include "erased_index_fun_type.h"
 
-/// A type-indexed inductive whose index can be a function type.  dflt is
-/// declared as returning std::any, and the call site then applies the result
-/// directly: "type 'std::any' does not provide a call operator".
 crane::obj ErasedIndexFunType::dflt(const ErasedIndexFunType::ty &t) {
   if (std::holds_alternative<typename ErasedIndexFunType::ty::TN>(t.v())) {
     return Nat::o();

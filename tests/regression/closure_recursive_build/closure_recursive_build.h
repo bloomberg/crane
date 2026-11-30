@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -86,16 +87,17 @@ struct ClosureRecursiveBuild {
   }
 
   /// Recursively build a list of fixpoint closures. Each recursive call
-  /// creates a local fixpoint adder that captures the current n.
+  /// creates a local fixpoint `adder` that captures the current @p n.
   ///
-  /// BUG HYPOTHESIS: Each adder captures n from its stack frame
-  /// by &. The closures are stored in FCons constructors. After
-  /// build_adders returns, all intermediate stack frames are gone,
+  /// BUG HYPOTHESIS: Each `adder` captures @p n from its stack frame
+  /// by `&`. The closures are stored in `FCons` constructors. After
+  /// ClosureRecursiveBuild::build_adders returns, all intermediate stack frames
+  /// are gone,
   /// and every closure holds a dangling reference.
   static fn_list build_adders(uint64_t n);
   static uint64_t apply_first(const fn_list &fl, uint64_t x);
   static uint64_t apply_all_sum(const fn_list &fl, uint64_t x);
-  /// test1: build_adders(3) = adder_3, adder_2, adder_1.
+  /// test1: build_adders(3) = `adder_3, adder_2, adder_1`.
   /// apply_first returns adder_3(10) = 3 + 10 = 13.
   static inline const uint64_t test1 =
       apply_first(build_adders(UINT64_C(3)), UINT64_C(10));

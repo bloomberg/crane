@@ -11,7 +11,6 @@ uint64_t PartialAppPrefixWork::mk(const List<crane::fn<uint64_t(uint64_t)>> &fs,
       [](uint64_t x) { return x; })(x0_);
 }
 
-/// Its body is a partial application of mk, which computes as well.
 uint64_t
 PartialAppPrefixWork::mk2(const List<crane::fn<uint64_t(uint64_t)>> &fs,
                           uint64_t x0_) {
@@ -23,7 +22,6 @@ PartialAppPrefixWork::mk2(const List<crane::fn<uint64_t(uint64_t)>> &fs,
       x0_);
 }
 
-/// A let before the closure.
 uint64_t PartialAppPrefixWork::shifted(
     uint64_t k, const List<crane::fn<uint64_t(uint64_t)>> &fs, uint64_t x0_) {
   crane::fn<uint64_t(uint64_t)> g =

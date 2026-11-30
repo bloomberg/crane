@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +16,10 @@
 struct Nat;
 template <typename A> struct List;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -71,6 +76,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -196,6 +202,7 @@ concept Fn = requires {
 };
 
 struct HktInstanceArgOrder {
+  /// @tparam _tcI0 instance of class Fn
   template <Fn _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template F<T3> fm(F0 &&x,
                                            typename _tcI0::template F<T2> x0) {
@@ -230,6 +237,8 @@ struct HktInstanceArgOrder {
 
   static_assert(Fn<lstf>);
 
+  /// @tparam _tcI0 instance of class Fn
+  /// @tparam _tcI1 instance of class Fn
   template <Fn _tcI0, Fn _tcI1, typename T3, typename T4, typename F0>
   static typename _tcI1::template F<typename _tcI0::template F<T4>>
   compose_map(F0 &&f,

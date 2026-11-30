@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -16,7 +17,7 @@ struct FoldClosureBuild {
   ///
   /// BUG HYPOTHESIS: When a fold_left uses its accumulator function
   /// parameter to build closures, the closure for each iteration
-  /// captures the fold's function parameter by &. If the fold
+  /// captures the fold's function parameter by `&`. If the fold
   /// function is inlined and the parameter dies after the fold
   /// call returns, the closures hold dangling references.
   ///
@@ -127,6 +128,8 @@ struct FoldClosureBuild {
   }
 
   /// Simple fold_left.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const T2 &>
   static T1 fold_left(F0 &&f, T1 acc, const mylist<T2> &l) {
@@ -142,15 +145,15 @@ struct FoldClosureBuild {
   /// Each step wraps the accumulator in a new closure.
   ///
   /// Equivalent to:
-  /// compose_all 10, 20, 30 id
-  /// = fold_left (fun acc h => fun x => acc(h + x)) id 10,20,30
-  /// = fun x => id(10 + (20 + (30 + x)))
-  /// = fun x => 60 + x
+  /// compose_all `10, 20, 30` id
+  /// = fold_left (fun acc h =\> fun x =\> acc(h + x)) id `10,20,30`
+  /// = fun x =\> id(10 + (20 + (30 + x)))
+  /// = fun x =\> 60 + x
   ///
-  /// The inner closure fun x => acc(h+x) captures acc (std::function)
-  /// and h (unsigned int). If these are captured by =, safe. By &, dangles.
+  /// The inner closure `fun x => acc(h+x)` captures acc (std::function)
+  /// and h (unsigned int). If these are captured by `=`, safe. By `&`, dangles.
   static uint64_t compose_adders(const mylist<uint64_t> &l, uint64_t x0_);
-  /// test1: compose_adders 10,20,30 7 = 67
+  /// test1: compose_adders `10,20,30` 7 = 67
   static inline const uint64_t test1 = compose_adders(mylist<uint64_t>::mycons(
       UINT64_C(10),
       mylist<uint64_t>::mycons(
@@ -183,8 +186,8 @@ struct FoldClosureBuild {
   collect_adders(const mylist<uint64_t> &l);
   static uint64_t apply_all(const mylist<crane::fn<uint64_t(uint64_t)>> &fns,
                             uint64_t x);
-  /// test3: collect_adders 10,20,30
-  /// = (30+_), (20+_), (10+_)  (reversed by fold_left)
+  /// test3: collect_adders `10,20,30`
+  /// = `(30+_), (20+_), (10+_)`  (reversed by fold_left)
   /// apply_all with x=5: (30+5) + (20+5) + (10+5) = 75
   static inline const uint64_t test3 =
       apply_all(
@@ -197,21 +200,21 @@ struct FoldClosureBuild {
   /// Pattern 4: Fold with a FIXPOINT as accumulator.
   /// The fixpoint captures both acc and h from the fold callback.
   ///
-  /// BUG HYPOTHESIS: The fixpoint go uses & to capture acc and h.
-  /// acc is the std::function accumulator from fold_left.
-  /// h is the current list element.
+  /// BUG HYPOTHESIS: The fixpoint `go` uses `&` to capture acc and h.
+  /// `acc` is the std::function accumulator from fold_left.
+  /// `h` is the current list element.
   /// Both are locals in the fold callback's scope.
   /// When fold returns, these scopes are destroyed, but the
   /// final fixpoint (stored in the accumulator) still references them.
   static uint64_t compose_with_fix(const mylist<uint64_t> &l, uint64_t x0_);
-  /// test4: compose_with_fix 10
+  /// test4: compose_with_fix `10`
   /// first iteration: acc=id, h=10
   /// go(x) = x + acc(h) = x + id(10) = x + 10
   /// test4 = go(5) = 5 + 10 = 15
   static inline const uint64_t test4 = compose_with_fix(
       mylist<uint64_t>::mycons(UINT64_C(10), mylist<uint64_t>::mynil()),
       UINT64_C(5));
-  /// test5: compose_with_fix 10, 20
+  /// test5: compose_with_fix `10, 20`
   /// first: acc=id, h=10, go1(x) = x + id(10) = x + 10
   /// second: acc=go1, h=20, go2(x) = x + go1(20) = x + 30
   /// test5 = go2(7) = 7 + 30 = 37

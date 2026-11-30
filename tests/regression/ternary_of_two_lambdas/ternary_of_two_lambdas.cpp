@@ -19,8 +19,6 @@ Nat f_even(const Nat &x0_, Nat x1_) { return x0_.add(std::move(x1_)); }
 
 Nat f_odd(const Nat &x0_, const Nat &x1_) { return x0_.mul(x1_); }
 
-/// Point-free: the body is an if whose branches are functions, and no
-/// argument is written.
 Nat pick(const Nat &n, Nat x0_) {
   if (PeanoNat::even(n)) {
     return f_even(n, std::move(x0_));

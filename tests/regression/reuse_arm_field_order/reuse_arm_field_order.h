@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Perceus reuse for a constructor whose pattern names one field and leaves
+/// the other anonymous.  The reuse arm decided which fields to bind out of
+/// the recycled node by reading the pattern's binders last field first
+/// against the fields first field first, so `Cons x _` bound the anonymous
+/// tail and not `x`, which the body then named undeclared, and `Cons _ xs`
+/// bound nothing it could recycle and declined reuse.
 
 #include <cstdint>
 #include <memory>

@@ -1,4 +1,20 @@
 #pragma once
+/// @file
+/// <tt>Mem\.handle</tt> is generic in a monad `M : Type -> Type` that only its
+/// rank-2 handler parameter and its result type mention (a variant of
+/// `rank2_promoted_field_slot`).  C++ cannot deduce `M` (a template
+/// template parameter) from a generic lambda, so a call must write it.
+///
+/// The call's reading fills `M` from the expected result, as it does an
+/// event family ({!Core_plan.Elaborate.resolve_from_context}), and the call
+/// is written <tt>handle\<_tcI0, std::optional\>(\.\.\.)</tt>. Its typed result
+/// was
+/// then left to the Core instantiation, which has `M` erased
+/// (`stateT<StateV<key>, tc(erased), nat>` against `on_mem`'s
+/// `stateT<StateV<key>, tc(option), nat>`, a typed-fit failure under
+/// `CRANE_CHECK_IR`): the call counted the dictionary's domain as one its
+/// one value argument had to fill, so it did not read its result off the
+/// declared type at the template arguments it writes.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -237,6 +253,7 @@ struct Rank2HandlerMonadTparam {
   };
 
   struct Mem {
+    /// @tparam _tcI0 instance of class Params
     template <Params _tcI0, typename T1>
     static stateT<StateV<typename _tcI0::key>, std::optional, T1>
     memM_interp(memM<typename PrimsV<_tcI0>::mm_state::state, T1> m) {
@@ -269,7 +286,9 @@ struct Rank2HandlerMonadTparam {
       };
     }
 
-    /// h at two types: the ticks, then a touch.
+    /// @p h at two types: the ticks, then a touch.
+    ///
+    /// @tparam _tcI0 instance of class Params
     template <Params _tcI0, template <typename> class T1, typename F0>
     static stateT<StateV<typename _tcI0::key>, T1, uint64_t> handle(F0 &&h) {
       return [=](const StateV<typename _tcI0::key> &s) {
@@ -286,6 +305,7 @@ struct Rank2HandlerMonadTparam {
   struct Stack {
     template <typename key> using FusedS = std::pair<StateV<key>, uint64_t>;
 
+    /// @tparam _tcI0 instance of class Params
     template <Params _tcI0, typename T1>
     static stateT<FusedS<typename _tcI0::key>, std::optional, T1>
     on_mem(std::type_identity_t<
@@ -310,6 +330,7 @@ struct Rank2HandlerMonadTparam {
       };
     }
 
+    /// @tparam _tcI0 instance of class Params
     template <Params _tcI0>
     static stateT<FusedS<typename _tcI0::key>, std::optional, uint64_t>
     fused() {

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "Datatypes.h"
 #include "ListDef.h"
@@ -10,6 +11,7 @@ concept S = requires {
 };
 
 template <S X> struct FreeFn {
+  /// List.length is method-ified; used here as a HOF arg in a free fn
   template <typename T1>
   static typename Datatypes::template List<typename Datatypes::Nat>
   map_lengths(const typename Datatypes::template List<

@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// A module type whose parameter mentions a type declared in the enclosing
+/// module.  The concept is emitted before the enclosing namespace, so the
+/// `requires` clause names an identifier that is not declared yet.
 
 #include <concepts>
 #include <cstdint>

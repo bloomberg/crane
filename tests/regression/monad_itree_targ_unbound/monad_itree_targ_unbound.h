@@ -1,4 +1,55 @@
 #pragma once
+/// @file
+/// A definition of the `~>` (natural-transformation) form whose target is
+/// ITree's <tt>Basics\.Monads\.stateT</tt> loses the event-family template
+/// parameter
+/// from its *head* but keeps referring to it in its *body*, so the emitted
+/// `Monad_itree<T1>` dictionary argument is unbound.
+///
+/// Expected: the head declares every template parameter the body mentions,
+/// e.g. `template <Params _tcI0, typename T1, typename T2>`, and the call
+/// site's three arguments `<_tcI0, FailE, Nat>` line up with it.
+///
+/// Actual: the head is `template <Params _tcI0, typename T2>` -- the event
+/// slot is erased -- while the body still emits
+/// `Monad_stateT<Monad_itree<T1>, env>`, giving
+///
+/// error: use of undeclared identifier 'T1'
+///
+/// Note the numbering: the surviving index parameter is still named `T2`, so
+/// the erased event kept its `T1` slot in the body's numbering.
+///
+/// Using ExtLib's record `stateT` instead of ITree's function-shaped
+/// <tt>Basics\.Monads\.stateT</tt> does *not* reproduce -- there the head
+/// correctly
+/// declares `T1`.
+///
+/// Seen in Vellvm at <tt>vellvm_bench\.h:14705</tt>, from
+/// <tt>src/rocq/Semantics/Handlers/Global\.v:62</tt>:
+///
+/// Definition handle_global_debug {E} \`{FailureE -\< E}
+/// : GlobalE ~\> stateT map (itree E) :=
+/// fun _ e =\> (res \<- handle_global e;; update_globals_ref e;; ret
+/// res)\%monad.
+///
+/// 11 of the 47 `use of undeclared identifier` errors in that build are this
+/// shape.
+///
+/// Once the head declared `T1`, two further defects in handle were
+/// reachable, both on the `vis` with an absurd continuation:
+///
+/// - The continuation `fun x : void => match x with end` is a lambda whose
+/// body only throws, so its deduced return type is `void`, and
+/// `itree_vis` cannot read a tree type off it.  The lambda is annotated
+/// with its slot's codomain in that case, but the slot it was handed was
+/// the tree's {e result} type: `gen_expr_custom_cons` gave the i-th value
+/// argument the i-th type argument, which is right for `pair` and wrong
+/// for `VisF`, whose second field is `X -> itree E R`.
+///
+/// - The event reaching `itree_vis` is plain data -- the `subevent`
+/// injection into an abstract `E` leaves the bare FailE -- and
+/// `itree_vis` took only an event already spelled as a thunk, where
+/// `itree_trigger` reified plain data.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -33,6 +84,10 @@ concept Params = requires {
   { I::width() } -> std::convertible_to<Nat>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -193,6 +248,7 @@ using env = Nat;
 template <typename CraneTcArg>
 using crane_carrier_tc_609e8855cd7ad294 = std::shared_ptr<ITree<CraneTcArg>>;
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1>
 Monads::template stateT<env, crane_carrier_tc_609e8855cd7ad294, Nat>
 step(Nat n) {
@@ -215,6 +271,7 @@ Monads::template stateT<env, crane_carrier_tc_609e8855cd7ad294, T2> handle(Ev) {
   };
 }
 
+/// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1, typename T2>
 Monads::template stateT<env, crane_carrier_tc_609e8855cd7ad294, T2>
 twice(Ev e) {
@@ -231,6 +288,7 @@ twice(Ev e) {
 }
 
 struct Qf {
+  /// @tparam _tcI0 instance of class Params
   template <Params _tcI0>
   static std::shared_ptr<ITree<std::pair<Nat, env>>> use(const Nat &n) {
     // Built on the first call and immortal: every thread reads it without

@@ -1,4 +1,28 @@
 #pragma once
+/// @file
+/// Crane bug: a handler polymorphic in its target family through a
+/// subevent constraint (``memM_interp {E} `{failE -< E} : memE ~> stateT nat
+/// (itree E)``), passed *unapplied* where the family is fixed
+/// (<tt>on_mem : (memE ~\> stateT nat (itree BotE)) -\> \.\.\.</tt>), is
+/// instantiated
+/// with the family written as `void`.
+///
+/// Observed (post-itree_interp_state HEAD):
+/// return memM_interp\<void, std::any\>(...)
+/// The family should be `BotE` (= `Sum1<FailE, NoE, std::any>`).  Also
+/// present in the same expression: the `ReSum_id` eta lambda of
+/// resum_id_eta_lambda (`no matching function for call to 'ReSum_id'`),
+/// which Vellvm does hit through this path.
+///
+/// Reduced from Vellvm, <tt>Semantics/InterpretationStack\.v</tt>
+/// `fused_intrinsic := fun T e => on_mem (handle_intrinsic memM_interp e)`:
+/// once interp_state is real, instantiating `interp_vellvm_h` produces
+/// <tt>Memory2::template memM_interp\<_tcI0, void, std::any\>(\.\.\.)</tt> and
+/// a
+/// cascade through `Monad_itree<void>` (`field has incomplete type 'void'`,
+/// `argument may not have 'void' type`, `std::any_cast<void>`,
+/// `trigger_cast_` in raiseOOM/raiseUB/raise), about 40 of the ~50
+/// errors behind the interp_state handler.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -18,10 +42,15 @@ template <typename E, typename R, typename itree> struct ItreeF;
 template <typename E, typename R> struct Itree;
 template <typename E1, typename E2, typename X> struct Sum1;
 
+/// Empty_set is a datatype with no inhabitant
 struct Empty_set {
   Empty_set() = delete;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -104,9 +133,13 @@ public:
   }
 };
 
+/// The identity morphism for the object `a : obj` is written `id_ a`.
 template <typename obj, typename c> using Id_ = crane::fn<c(obj)>;
+/// Given two morphisms `f` and `g` with a common endpoint, their
+/// composition (or con(cat)enation) is written `cat f g` or `f >>> g`.
 template <typename obj, typename c>
 using Cat = crane::fn<c(obj, obj, obj, c, c)>;
+/// Injection into the left component.
 template <typename obj, typename c> using Inl = crane::fn<c(obj, obj)>;
 template <typename obj, typename c> using ReSum = c;
 
@@ -121,6 +154,10 @@ struct CategoryOps {
                  const T1 &x0_, const T1 &x1_);
   template <typename T1, typename T2>
   static T2 resum(const T1 &_x, const T1 &_x0, T2 reSum);
+  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that,
+  /// if you have a list `E +' E +' F` (associated to the right:
+  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
+  /// `E -< E +' E +' F`.
   template <typename T1, typename T2>
   static ReSum<T1, T2> ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
                                 const T1 &x1_);
@@ -132,6 +169,8 @@ struct CategoryOps {
                                  const T1 &a, const T1 &b, const T1 &c, T2 h4);
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -230,6 +269,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -279,18 +322,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
@@ -331,6 +384,7 @@ struct ITree {
     return subst<T1, T2, T3>(std::move(k), u);
   }
 
+  /// Atomic itrees triggering a single event.
   template <typename T1, typename T2>
   static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
     return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
@@ -343,6 +397,9 @@ struct ITree {
   }
 };
 
+/// Sum of type constructors `Type -> Type`.
+///
+/// `sum1 : (Type -> Type) -> (Type -> Type) -> (Type -> Type)`.
 template <typename E1, typename E2, typename X> struct Sum1 {
   // TYPES
   struct Inl1 {
@@ -419,10 +476,13 @@ struct Monads {
   using stateT = crane::fn<m<std::pair<s, a>>(s)>;
 };
 
+/// The name of the category.
 template <typename e, typename f> using IFun = crane::fn<f(e)>;
 
 struct Function {
+  /// The identity function.
   static crane::obj Id_IFun(crane::obj e);
+  /// Function composition.
   static crane::obj Cat_IFun(const IFun<crane::obj, crane::obj> &f1,
                              const IFun<crane::obj, crane::obj> &f2,
                              crane::obj e);

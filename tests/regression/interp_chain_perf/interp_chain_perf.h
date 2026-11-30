@@ -1,4 +1,29 @@
 #pragma once
+/// @file
+/// Crane bug (performance): `interp_state h (interp intr (prog n))` runs in
+/// time growing much faster than `n` -- roughly n^2.8 -- where it should
+/// be linear.
+///
+/// Measured (77f357713, -O2), `prog n` a loop of n iterations with one
+/// event each:
+/// n=10  0.049s    n=20  0.087s    n=40  0.352s    n=80  2.394s
+/// Results are correct.  In Vellvm, the compiled interpreter (which now
+/// compiles and runs without throwing) did not finish loop-phi-arith at
+/// n=100 in minutes (OCaml: 3.2 s at n=100000), RSS growing ~2 MB/s.
+///
+/// A SIGALRM backtrace of the Vellvm binary shows the cost: hundreds of
+/// alternating nested frames
+/// std::function\<...Itree\<MCFGEtop-tree\>::Go ()\>::__clone()
+/// std::function\<...Itree\<std::any, std::any\>::Itree\<MCFGEtop-tree
+/// const\&)::'lambda'()...\>::__clone()
+/// i.e. the lazy converting constructors of Itree wrap a tree converted
+/// between `Itree<E, R>` and `Itree<std::any, std::any>` again at every
+/// step, and each copy of the thunk deep-clones the whole chain.
+///
+/// Reduced from Vellvm, <tt>Semantics/InterpretationStack\.v</tt>
+/// `interp_mcfg t s := interp_state interp_vellvm_h (interp_intrinsics t) s`.
+/// The t.cpp asserts n=200 completes within 2 seconds (a linear
+/// implementation takes milliseconds).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -44,6 +69,10 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -153,6 +182,7 @@ public:
   }
 };
 
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -218,24 +248,32 @@ public:
 };
 
 struct Functor0 {
+  /// @tparam _tcI0 instance of class Functor
   template <Functor _tcI0, typename T2, typename T3, typename F0>
   static typename _tcI0::template F<T3> fmap(F0 &&x,
                                              typename _tcI0::template F<T2> x0);
 };
 
 struct Monad0 {
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2>
   static typename _tcI0::template m<T2> ret(const T2 &x);
+  /// @tparam _tcI0 instance of class Monad
   template <Monad _tcI0, typename T2, typename T3, typename F1>
   static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
                                              F1 &&x0);
 };
 
+/// The identity morphism for the object `a : obj` is written `id_ a`.
 template <typename obj, typename c> using Id_ = crane::fn<c(obj)>;
+/// Given two morphisms `f` and `g` with a common endpoint, their
+/// composition (or con(cat)enation) is written `cat f g` or `f >>> g`.
 template <typename obj, typename c>
 using Cat = crane::fn<c(obj, obj, obj, c, c)>;
+/// Case analysis on a sum.
 template <typename obj, typename c>
 using Case = crane::fn<c(obj, obj, obj, c, c)>;
+/// Injection into the left component.
 template <typename obj, typename c> using Inl = crane::fn<c(obj, obj)>;
 template <typename obj, typename c> using ReSum = c;
 
@@ -254,6 +292,10 @@ struct CategoryOps {
                  const T1 &x0_, const T1 &x1_);
   template <typename T1, typename T2>
   static T2 resum(const T1 &_x, const T1 &_x0, T2 reSum);
+  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that,
+  /// if you have a list `E +' E +' F` (associated to the right:
+  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
+  /// `E -< E +' E +' F`.
   template <typename T1, typename T2>
   static ReSum<T1, T2> ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
                                 const T1 &x1_);
@@ -265,6 +307,9 @@ struct CategoryOps {
                                  const T1 &a, const T1 &b, const T1 &c, T2 h4);
 };
 
+/// Sum of type constructors `Type -> Type`.
+///
+/// `sum1 : (Type -> Type) -> (Type -> Type) -> (Type -> Type)`.
 template <typename E1, typename E2, typename X> struct Sum1 {
   // TYPES
   struct Inl1 {
@@ -391,6 +436,9 @@ struct Monads {
   };
 };
 
+/// iter: A primitive for general recursion.
+/// Iterate a function updating an accumulator `I`, until it produces
+/// an output `R`.
 template <typename I>
 concept MonadIter = requires {
   typename I::template M<crane::obj>;
@@ -401,6 +449,7 @@ concept MonadIter = requires {
   } -> std::convertible_to<typename I::template M<crane::obj>>;
 };
 
+/// @tparam _tcI0 instance of class MonadIter
 template <MonadIter _tcI0, typename T2, typename T3, typename F0>
 typename _tcI0::template M<T2> iter(F0 &&x, const T3 &x0) {
   return _tcI0::template iter<T2, T3>(x, x0);
@@ -456,13 +505,17 @@ template <Monad _tcI0, MonadIter _tcI1, typename T1> struct MonadIter_stateT0 {
   }
 };
 
+/// The name of the category.
 template <typename e, typename f> using IFun = crane::fn<f(e)>;
 
 struct Function {
+  /// The identity function.
   static crane::obj Id_IFun(crane::obj e);
+  /// Function composition.
   static crane::obj Cat_IFun(const IFun<crane::obj, crane::obj> &f1,
                              const IFun<crane::obj, crane::obj> &f2,
                              crane::obj e);
+  /// The coproduct is case analysis on sums.
   template <typename T1, typename T2, typename T4, typename F0, typename F1>
   static std::invoke_result_t<F0 &, std::type_identity<T4>,
                               crane::rebind_t<T1, T4> &>
@@ -472,6 +525,8 @@ struct Function {
   static crane::obj Inl_sum1(crane::obj x);
 };
 
+/// The type itree is defined as the final coalgebra ("greatest
+/// fixed point") of the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -570,6 +625,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// We define non-recursive types such as itreeF using the `Variant`
+/// command. The main practical difference from `Inductive` is that
+/// `Variant` does not generate any induction schemes (which are
+/// unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -619,18 +678,28 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 
+  /// We wrap the primitive projection observe_ in a function
+  /// observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
     const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
     return _observe;
   }
 };
 
+/// These are meant to be imported qualified, e.g., ITree::bind,
+/// ITree::trigger, to avoid ambiguity with identifiers of the same
+/// name (some of which are overloaded generalizations of these).
 struct ITree {
+  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// computations. `bind t k` is also denoted by `t >>= k` and using
+  /// "do-notation" `x <- t ;; k x`.
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3>
   subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
@@ -692,6 +761,7 @@ struct ITree {
         });
   }
 
+  /// Functorial map (`fmap` in Haskell)
   template <typename T1, typename T2, typename T3>
   static Itree<T1, T3> map(const std::type_identity_t<crane::fn<T3(T2)>> &f,
                            const Itree<T1, T2> &t) {
@@ -700,6 +770,7 @@ struct ITree {
     });
   }
 
+  /// Atomic itrees triggering a single event.
   template <typename T1, typename T2>
   static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
     return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
@@ -756,6 +827,12 @@ struct Subevent {
 };
 
 struct Interp {
+  /// An event handler `E ~> M` defines a monad morphism
+  /// `itree E ~> M` for any monad `M` with a loop operator.
+  ///
+  /// @tparam _tcI0 instance of class MonadIter
+  /// @tparam _tcI1 instance of class Monad
+  /// @tparam _tcI2 instance of class Functor
   template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
             typename T3, typename F0>
   static typename _tcI0::template M<T3> interp(F0 &&h0,
@@ -763,6 +840,9 @@ struct Interp {
 };
 
 struct State {
+  /// @tparam _tcI0 instance of class MonadIter
+  /// @tparam _tcI1 instance of class Monad
+  /// @tparam _tcI2 instance of class Functor
   template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
             typename T3, typename T4, typename F0>
   static Monads::template stateT<T3, _tcI0::template M, T4>

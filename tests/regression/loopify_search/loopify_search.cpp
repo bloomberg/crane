@@ -1,8 +1,5 @@
 #include "loopify_search.h"
 
-/// Consolidated search and optimization algorithms.
-/// knapsack capacity items solves 0/1 knapsack problem.
-/// Items are (weight, value) pairs.
 uint64_t
 LoopifySearch::knapsack_fuel(uint64_t fuel, uint64_t capacity,
                              const List<std::pair<uint64_t, uint64_t>> &items) {
@@ -112,8 +109,6 @@ LoopifySearch::knapsack(uint64_t capacity,
                        items);
 }
 
-/// majority l finds majority element using Boyer-Moore algorithm.
-/// Returns (candidate, count).
 std::pair<uint64_t, uint64_t> LoopifySearch::majority(const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of majority: _call frames
   // are pending calls, _after frames resume a caller.
@@ -159,7 +154,6 @@ std::pair<uint64_t, uint64_t> LoopifySearch::majority(const List<uint64_t> &l) {
   return _result;
 }
 
-/// longest_increasing_subseq l finds a longest increasing subsequence (greedy).
 List<uint64_t>
 LoopifySearch::longest_increasing_subseq(const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -204,7 +198,6 @@ LoopifySearch::longest_increasing_subseq(const List<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// Helper for binary search: get nth element.
 uint64_t LoopifySearch::nth_impl(uint64_t n, const List<uint64_t> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -232,7 +225,6 @@ uint64_t LoopifySearch::nth_impl(uint64_t n, const List<uint64_t> &l) {
   }
 }
 
-/// Helper for binary search: take first k elements.
 List<uint64_t> LoopifySearch::take_impl(uint64_t k, const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -269,7 +261,6 @@ List<uint64_t> LoopifySearch::take_impl(uint64_t k, const List<uint64_t> &l) {
   return std::move(*_root);
 }
 
-/// Helper for binary search: drop first k elements.
 List<uint64_t> LoopifySearch::drop_impl(uint64_t k, const List<uint64_t> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -290,8 +281,6 @@ List<uint64_t> LoopifySearch::drop_impl(uint64_t k, const List<uint64_t> &l) {
   }
 }
 
-/// binary_search_fuel target sorted_list searches for target in sorted list.
-/// Returns true if found.
 bool LoopifySearch::binary_search_fuel(uint64_t fuel, uint64_t target,
                                        const List<uint64_t> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -324,7 +313,6 @@ bool LoopifySearch::binary_search(uint64_t target, const List<uint64_t> &l) {
   return binary_search_fuel(len_impl<uint64_t>(l), target, l);
 }
 
-/// longest_run l finds the longest run of consecutive equal elements.
 List<uint64_t> LoopifySearch::longest_run_aux(List<uint64_t> current_run,
                                               List<uint64_t> best_run,
                                               const List<uint64_t> &l) {
@@ -381,7 +369,6 @@ List<uint64_t> LoopifySearch::longest_run(const List<uint64_t> &l) {
   return longest_run_aux(List<uint64_t>::nil(), List<uint64_t>::nil(), l);
 }
 
-/// collatz n computes Collatz sequence length (not the list).
 uint64_t LoopifySearch::collatz_fuel(uint64_t fuel, uint64_t n) {
   // Explicit stack replaces the non-tail recursion of collatz_fuel: _call
   // frames are pending calls, _after frames resume a caller.
@@ -437,12 +424,10 @@ uint64_t LoopifySearch::collatz(uint64_t n) {
   return collatz_fuel(UINT64_C(1000), n);
 }
 
-/// lis l simple longest increasing subsequence (greedy approach).
 List<uint64_t> LoopifySearch::lis(const List<uint64_t> &l) {
   return longest_increasing_subseq(l);
 }
 
-/// subset_sum target l checks if any subset sums to target.
 bool LoopifySearch::subset_sum_fuel(uint64_t fuel, uint64_t target,
                                     const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of subset_sum_fuel: _call
@@ -509,7 +494,6 @@ bool LoopifySearch::subset_sum(uint64_t target, const List<uint64_t> &l) {
   return subset_sum_fuel((len_impl<uint64_t>(l) + 1), target, l);
 }
 
-/// sieve l removes multiples (simplified sieve of Eratosthenes).
 List<uint64_t> LoopifySearch::sieve_fuel(uint64_t fuel,
                                          const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -554,7 +538,6 @@ List<uint64_t> LoopifySearch::sieve(const List<uint64_t> &l) {
   return sieve_fuel(len_impl<uint64_t>(l), l);
 }
 
-/// Helper: check if element is in list.
 bool LoopifySearch::elem_impl(uint64_t x, const List<uint64_t> &l) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -573,7 +556,6 @@ bool LoopifySearch::elem_impl(uint64_t x, const List<uint64_t> &l) {
   }
 }
 
-/// nub l removes duplicates from list.
 List<uint64_t> LoopifySearch::nub_fuel(uint64_t fuel, const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
@@ -619,7 +601,6 @@ List<uint64_t> LoopifySearch::nub(const List<uint64_t> &l) {
   return nub_fuel(len_impl<uint64_t>(l), l);
 }
 
-/// remove_duplicates l removes all duplicate elements.
 List<uint64_t> LoopifySearch::remove_duplicates_fuel(uint64_t fuel,
                                                      const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -667,7 +648,6 @@ List<uint64_t> LoopifySearch::remove_duplicates(const List<uint64_t> &l) {
   return remove_duplicates_fuel(len_impl<uint64_t>(l), l);
 }
 
-/// quicksort l sorts list using quicksort with filter-based partitioning.
 List<uint64_t> LoopifySearch::quicksort_fuel(uint64_t fuel,
                                              const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of quicksort_fuel: _call
@@ -740,7 +720,6 @@ List<uint64_t> LoopifySearch::quicksort(const List<uint64_t> &l) {
   return quicksort_fuel(len_impl<uint64_t>(l), l);
 }
 
-/// Helper: split list into two roughly equal parts.
 std::pair<List<uint64_t>, List<uint64_t>>
 LoopifySearch::split_list(const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of split_list: _call frames
@@ -793,7 +772,6 @@ LoopifySearch::split_list(const List<uint64_t> &l) {
   return _result;
 }
 
-/// Helper: merge two sorted lists with fuel.
 List<uint64_t>
 LoopifySearch::merge_sorted_fuel(uint64_t fuel, const List<uint64_t> &l1,
                                  List<uint64_t> l2) {
@@ -862,7 +840,6 @@ List<uint64_t> LoopifySearch::merge_sorted(const List<uint64_t> &l1,
                            l2);
 }
 
-/// merge_sort l sorts list using merge sort.
 List<uint64_t> LoopifySearch::merge_sort_fuel(uint64_t fuel,
                                               const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of merge_sort_fuel: _call
@@ -932,7 +909,6 @@ List<uint64_t> LoopifySearch::merge_sort(const List<uint64_t> &l) {
   return merge_sort_fuel(len_impl<uint64_t>(l), l);
 }
 
-/// Helper: remove first occurrence of x from list.
 List<uint64_t> LoopifySearch::remove_first(uint64_t x,
                                            const List<uint64_t> &l) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -969,7 +945,6 @@ List<uint64_t> LoopifySearch::remove_first(uint64_t x,
   return std::move(*_root);
 }
 
-/// Helper: map function that prepends element to each list.
 List<List<uint64_t>> LoopifySearch::map_cons(uint64_t x,
                                              const List<List<uint64_t>> &lsts) {
   // Builds the result front to back: _write points at the empty tail the next
@@ -1002,9 +977,6 @@ List<List<uint64_t>> LoopifySearch::map_cons(uint64_t x,
   return std::move(*_root);
 }
 
-/// perms_choices_fuel fuel choices orig generates permutations by iterating
-/// over choices.  Single self-recursive function for full loopification.
-/// Match on remaining is hoisted out of let-binding.
 List<List<uint64_t>>
 LoopifySearch::perms_choices_fuel(uint64_t fuel, const List<uint64_t> &choices,
                                   const List<uint64_t> &orig) {
@@ -1098,7 +1070,6 @@ LoopifySearch::perms_choices_fuel(uint64_t fuel, const List<uint64_t> &choices,
   return _result;
 }
 
-/// permutations_fuel fuel l generates all permutations of list.
 List<List<uint64_t>> LoopifySearch::permutations_fuel(uint64_t fuel,
                                                       const List<uint64_t> &l) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
@@ -1113,7 +1084,6 @@ List<List<uint64_t>> LoopifySearch::permutations(const List<uint64_t> &l) {
   return permutations_fuel((len_impl<uint64_t>(l) + 1), l);
 }
 
-/// linear_search x l finds index of first occurrence of x.
 std::optional<uint64_t>
 LoopifySearch::linear_search_aux(uint64_t x, const List<uint64_t> &l,
                                  uint64_t idx) {
@@ -1140,7 +1110,6 @@ std::optional<uint64_t> LoopifySearch::linear_search(uint64_t x,
   return linear_search_aux(x, l, UINT64_C(0));
 }
 
-/// all_indices x l finds all indices where x occurs.
 List<uint64_t>
 LoopifySearch::all_indices_aux(uint64_t x, const List<uint64_t> &l,
                                uint64_t idx) {
@@ -1181,7 +1150,6 @@ List<uint64_t> LoopifySearch::all_indices(uint64_t x, const List<uint64_t> &l) {
   return all_indices_aux(x, l, UINT64_C(0));
 }
 
-/// min_element l finds minimum element in list.
 uint64_t LoopifySearch::min_element(const List<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of min_element: _call frames
   // are pending calls, _after frames resume a caller.

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -12,6 +13,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -68,13 +73,15 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// A curried two-argument lambda passed to pure is typed as an uncurried
-/// std::function, so the partially-applied ap no longer matches:
+/// A curried two-argument lambda passed to HktCurriedPureArity::pure is typed
+/// as an uncurried
+/// `std::function`, so the partially-applied HktCurriedPureArity::ap no longer
+/// matches:
 ///
-/// pure<ApOpt, std::function<Nat(Nat, Nat)>>(
-/// (const auto &x, const auto &) { return x; })
+/// pure\<ApOpt, std::function\<Nat(Nat, Nat)\>\>(
+/// [](const auto \&x, const auto \&) { return x; })
 ///
-/// should be std::function<std::function<Nat(Nat)>(Nat)>.
+/// should be `std::function<std::function<Nat(Nat)>(Nat)>`.
 ///
 /// error: no matching function for call to 'ap'
 template <typename I>
@@ -92,11 +99,13 @@ concept Apply = requires {
 };
 
 struct HktCurriedPureArity {
+  /// @tparam _tcI0 instance of class Apply
   template <Apply _tcI0, typename T2>
   static typename _tcI0::template F<T2> pure(const T2 &x) {
     return _tcI0::template pure<T2>(x);
   }
 
+  /// @tparam _tcI0 instance of class Apply
   template <Apply _tcI0, typename T2, typename T3>
   static typename _tcI0::template F<T3>
   ap(typename _tcI0::template F<crane::fn<T3(T2)>> x,

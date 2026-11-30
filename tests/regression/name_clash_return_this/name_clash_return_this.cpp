@@ -1,8 +1,5 @@
 #include "name_clash_return_this.h"
 
-/// Inner match returns shape in all branches, one branch returns the
-/// argument itself. The function takes shape as input, so it gets
-/// methodified. In the Blue branch, `s` becomes `this`.
 NameClashReturnThis::shape
 NameClashReturnThis::maybe_transform(bool flag,
                                      const NameClashReturnThis::shape &s) {
@@ -22,7 +19,6 @@ NameClashReturnThis::maybe_transform(bool flag,
   }
 }
 
-/// Match on shape where one branch returns the same shape unchanged.
 NameClashReturnThis::shape
 NameClashReturnThis::identity_or_double(const NameClashReturnThis::shape &s) {
   if (std::holds_alternative<typename NameClashReturnThis::shape::Circle>(s.v())) {
@@ -36,7 +32,6 @@ NameClashReturnThis::identity_or_double(const NameClashReturnThis::shape &s) {
   }
 }
 
-/// Two shapes, return one of them based on a match on the other.
 NameClashReturnThis::shape
 NameClashReturnThis::pick_shape(const NameClashReturnThis::shape &s1,
                                 NameClashReturnThis::shape s2) {
@@ -48,7 +43,6 @@ NameClashReturnThis::pick_shape(const NameClashReturnThis::shape &s1,
   }
 }
 
-/// Nested: match on result of a function that may return this
 uint64_t NameClashReturnThis::nested_this(const NameClashReturnThis::shape &s) {
   auto &&_sv = identity_or_double(s);
   if (std::holds_alternative<typename NameClashReturnThis::shape::Circle>(

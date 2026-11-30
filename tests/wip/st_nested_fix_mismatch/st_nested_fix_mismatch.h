@@ -1,4 +1,11 @@
 #pragma once
+/// @file
+/// Crane bug (Ephyra round 33, pre-existing, not minimised): an ST program
+/// of nested local fixpoints -- a non-tail one writing a reference, one
+/// whose branch holds another fixpoint and an <tt>ST\.for_each_with</tt> -- run
+/// with
+/// `eval_st`.  Expected: `t_2` is 176, as `vm_compute` gives.  Actual: the
+/// C++ computes 362.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -32,8 +39,10 @@ template <typename Err> struct ExceptE;
 struct Err;
 enum class Refs;
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -205,6 +214,7 @@ public:
     return std::move(*_root);
   }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -233,6 +243,11 @@ public:
   }
 };
 
+/// positive is a datatype representing the strictly positive integers
+/// in a binary way. Starting from 1 (represented by `xH`), one can
+/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
+/// Numbers in positive will also be denoted using a decimal notation;
+/// e.g. `6%positive` will abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -307,6 +322,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Z is a datatype representing the integers in a binary way.
+/// An integer is either zero or a strictly positive number
+/// (coded as a positive) or a strictly negative number
+/// (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation;
+/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -348,6 +369,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// Throw exceptions of type `Err`.
 template <typename Err> struct ExceptE {
   // DATA
   Err a0;
@@ -371,11 +393,14 @@ template <typename Err> struct ExceptE {
 };
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
   template <typename T1>
   static T1 nth(uint64_t n, const List<T1> &l, T1 default0);
 };
 
+/// The payload of a runtime failure: its message.
 struct Err {
   // DATA
   std::string x;
@@ -436,14 +461,20 @@ struct Pos {
   static uint64_t to_nat(const Positive &x);
 };
 
+/// The types a program sees: references and arrays holding values of a
+/// type.
 enum class Refs { BUILD_REFS };
 
 struct ST {
+  /// Left fold of a monadic step over a list, threading an accumulator: the
+  /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
+  /// equivalent `foldM` does not extract well.
   template <typename T2, typename T3, typename F2>
   static T3 for_each_with(const List<T2> &xs, const T3 &v, F2 &&f);
 };
 
 struct BinInt {
+  /// From `Z` to `nat` by rounding negative numbers to 0
   static uint64_t to_nat(const Z &z);
   static Z abs(const Z &z);
 };
@@ -1186,6 +1217,7 @@ struct StNestedFixMismatch {
     }
   };
 
+  /// @tparam _tcI0 instance of class Mon
   template <typename _tcI0, typename T1>
     requires Mon<_tcI0, T1>
   static T1 mconcat(const List<T1> &l) {

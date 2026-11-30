@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// Crane bug: a type family parameter that takes a type as well as a value,
+/// instantiated at a constant family whose body is a function type, gets
+/// the type of the applied result as its template argument.  `app2`'s
+/// `P : Type -> nat -> Type` at `fun _ _ => nat -> nat` is called
+/// `app2<uint64_t>` -- the type of `use2 1`, not of `use2` -- with a lambda
+/// returning a closure: "no matching function for call to 'app2'".  The
+/// same through a rank-2 motive `P : forall A, list A -> Type` at
+/// `fun _ _ => nat -> nat`: "no matching function for call to 'grect'".
+/// A family over values alone (`P : nat -> Type`) is instantiated at its
+/// body (`regression/type_family_constant_motive`).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +26,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

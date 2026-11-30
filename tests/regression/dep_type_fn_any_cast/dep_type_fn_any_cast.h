@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -12,6 +13,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -132,10 +134,10 @@ public:
 };
 
 struct DepTypeFnAnyCast {
-  /// The same producer/consumer erasure mismatch as dep_return_any_cast,
-  /// reached through a type-level function dt : nat -> Type instead of an
-  /// if: the any_cast at the use site names a different type than the one
-  /// stored, giving an uncaught std::bad_any_cast.
+  /// The same producer/consumer erasure mismatch as `dep_return_any_cast`,
+  /// reached through a type-level function `dt : nat -> Type` instead of an
+  /// `if`: the `any_cast` at the use site names a different type than the one
+  /// stored, giving an uncaught `std::bad_any_cast`.
   using dt = crane::obj;
   static dt mk(uint64_t n);
   static uint64_t run(uint64_t k);

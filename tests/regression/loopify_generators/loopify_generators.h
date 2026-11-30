@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +16,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,6 +97,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -125,10 +128,11 @@ public:
 
 /// Consolidated list generator functions.
 struct LoopifyGenerators {
-  /// cycle n l repeats the list n times: cycle 2 1,2 -> 1,2,1,2.
+  /// `cycle n l` repeats the list n times: cycle 2 `1,2` -\> `1,2,1,2`.
   static List<uint64_t> cycle(uint64_t n, const List<uint64_t> &l);
 
-  /// iterate f n x applies f repeatedly n times: iterate (+1) 3 5 -> 5,6,7.
+  /// `iterate f n x` applies f repeatedly n times: iterate (+1) 3 5 -\>
+  /// `5,6,7`.
   template <typename F0>
   static List<uint64_t> iterate(F0 &&f, uint64_t n, uint64_t x) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -157,7 +161,9 @@ struct LoopifyGenerators {
     return std::move(*_root);
   }
 
-  /// zip_with f l1 l2 zips with a combining function.
+  /// `zip_with f l1 l2` zips with a combining function.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &,
                                    const uint64_t &>
@@ -203,7 +209,7 @@ struct LoopifyGenerators {
     return std::move(*_root);
   }
 
-  /// zip_longest l1 l2 default zips, using default for missing elements.
+  /// `zip_longest l1 l2 default` zips, using default for missing elements.
   static List<std::pair<uint64_t, uint64_t>>
   zip_longest_aux(const List<uint64_t> &l1, const List<uint64_t> &l2,
                   uint64_t default0, uint64_t fuel);
@@ -211,15 +217,15 @@ struct LoopifyGenerators {
   static List<std::pair<uint64_t, uint64_t>>
   zip_longest(const List<uint64_t> &l1, const List<uint64_t> &l2,
               uint64_t default0);
-  /// build_list n builds tree-like list structure: build_list(4) -> 2,4,2.
+  /// `build_list n` builds tree-like list structure: build_list(4) -\> `2,4,2`.
   static List<uint64_t> build_list_fuel(uint64_t fuel, uint64_t n);
   static List<uint64_t> build_list(uint64_t n);
-  /// take n l returns first n elements.
+  /// `take n l` returns first n elements.
   static List<uint64_t> take(uint64_t n, const List<uint64_t> &l);
-  /// repeat x n creates list with n copies of x.
+  /// `repeat x n` creates list with n copies of x.
   static List<uint64_t> repeat(uint64_t x, uint64_t n);
 
-  /// unfold f n init unfolds a list from seed value.
+  /// `unfold f n init` unfolds a list from seed value.
   template <typename F1>
   static List<uint64_t> unfold_fuel(uint64_t fuel, F1 &&f, uint64_t n,
                                     uint64_t seed) {
@@ -263,8 +269,10 @@ struct LoopifyGenerators {
     return unfold_fuel(UINT64_C(100), f, n, seed);
   }
 
-  /// tabulate n f generates f 0, f 1, ..., f (n-1) (same as init_list but
-  /// different naming).
+  /// `tabulate n f` generates <tt>f 0, f 1, \.\.\., f (n-1)</tt> (same as
+  /// init_list but different naming).
+  ///
+  /// @tparam F1 callable for parameter @p f
   template <typename F1>
     requires std::is_invocable_r_v<uint64_t, F1 &, uint64_t>
   static List<uint64_t> tabulate(uint64_t n, F1 &&f) {
@@ -310,7 +318,7 @@ struct LoopifyGenerators {
 
   /// Helper: replicate single element n times.
   static List<uint64_t> replicate_single(uint64_t x, uint64_t n);
-  /// replicate_each n l replicates each element n times: replicate_each 2 1,2
-  /// -> 1,1,2,2.
+  /// `replicate_each n l` replicates each element n times: replicate_each 2
+  /// `1,2` -\> `1,1,2,2`.
   static List<uint64_t> replicate_each(uint64_t n, const List<uint64_t> &l);
 };

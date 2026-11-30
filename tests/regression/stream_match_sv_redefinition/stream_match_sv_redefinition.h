@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,9 +16,12 @@
 template <typename A> struct List;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -141,7 +145,7 @@ public:
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// Matching a stream literal, then a list built from its head, then the head
-/// itself: the nested matches each declare auto &&_sv in one scope
+/// itself: the nested matches each declare `auto &&_sv` in one scope
 /// ("redefinition of '_sv'"), and an alternative test names a type outside
 /// the variant ("type not found in type list").
 struct StreamMatchSvRedefinition {

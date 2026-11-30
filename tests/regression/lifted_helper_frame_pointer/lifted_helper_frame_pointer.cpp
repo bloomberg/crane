@@ -1,7 +1,5 @@
 #include "lifted_helper_frame_pointer.h"
 
-/// Each leaf of a counts 1 where the tree passed beside it is a node.
-/// Used at two types, the fixpoint stays polymorphic, and is lifted.
 uint64_t LiftedHelperFramePointer::zigzag(
     const LiftedHelperFramePointer::tree<uint64_t> &t,
     const LiftedHelperFramePointer::tree<uint64_t> &u,

@@ -1,4 +1,6 @@
 #pragma once
+/// @file
+/// Edge cases for polymorphic functions over effects and itrees.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -15,6 +17,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -98,6 +101,8 @@ public:
 
 struct EffectPoly {
   /// 1. Polymorphic monadic map
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename T1, typename T2, typename F0>
     requires std::is_invocable_r_v<T2, F0 &, T1 &&>
   static T2 map_result(F0 &&f, const T1 &m) {

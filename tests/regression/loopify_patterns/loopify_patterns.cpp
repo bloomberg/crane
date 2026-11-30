@@ -1,7 +1,5 @@
 #include "loopify_patterns.h"
 
-/// Complex control flow and pattern matching edge cases.
-/// multi_let n multiple sequential let bindings before recursion.
 uint64_t LoopifyPatterns::multi_let(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of multi_let: _call frames
   // are pending calls, _after frames resume a caller.
@@ -42,7 +40,6 @@ uint64_t LoopifyPatterns::multi_let(uint64_t n) {
   return _result;
 }
 
-/// nested_if n deeply nested if-then-else with recursion at different depths.
 uint64_t LoopifyPatterns::nested_if_fuel(uint64_t fuel, uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
@@ -76,7 +73,6 @@ uint64_t LoopifyPatterns::nested_if(uint64_t n) {
   return nested_if_fuel(UINT64_C(1000), n);
 }
 
-/// deep_nest n deeply nested function application.
 uint64_t LoopifyPatterns::deep_nest(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of deep_nest: _call frames
   // are pending calls, _after frames resume a caller.
@@ -112,7 +108,6 @@ uint64_t LoopifyPatterns::deep_nest(uint64_t n) {
   return _result;
 }
 
-/// bool_chain n target multiple recursive calls in || chain.
 bool LoopifyPatterns::bool_chain_fuel(uint64_t fuel, uint64_t n,
                                       uint64_t target) {
   // Explicit stack replaces the non-tail recursion of bool_chain_fuel: _call
@@ -178,7 +173,6 @@ bool LoopifyPatterns::bool_chain(uint64_t n, uint64_t target) {
   return bool_chain_fuel(UINT64_C(1000), n, target);
 }
 
-/// chained_comp n boolean result with double recursion.
 bool LoopifyPatterns::chained_comp(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of chained_comp: _call
   // frames are pending calls, _after frames resume a caller.
@@ -232,7 +226,6 @@ bool LoopifyPatterns::chained_comp(uint64_t n) {
   return _result;
 }
 
-/// tuple_constr n recursive calls in multiple tuple positions.
 std::pair<std::pair<uint64_t, uint64_t>, uint64_t>
 LoopifyPatterns::tuple_constr(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of tuple_constr: _call
@@ -275,7 +268,6 @@ LoopifyPatterns::tuple_constr(uint64_t n) {
   return _result;
 }
 
-/// sum_prod_count l a_sum a_prod a_count multiple accumulator updates.
 std::pair<std::pair<uint64_t, uint64_t>, uint64_t>
 LoopifyPatterns::sum_prod_count(const LoopifyPatterns::list<uint64_t> &l,
                                 uint64_t a_sum, uint64_t a_prod,
@@ -298,7 +290,6 @@ LoopifyPatterns::sum_prod_count(const LoopifyPatterns::list<uint64_t> &l,
   }
 }
 
-/// split_by_sign l pos neg partition with dual accumulators.
 std::pair<LoopifyPatterns::list<uint64_t>, LoopifyPatterns::list<uint64_t>>
 LoopifyPatterns::split_by_sign_aux(const LoopifyPatterns::list<uint64_t> &l,
                                    uint64_t base,
@@ -333,7 +324,6 @@ LoopifyPatterns::split_by_sign(const LoopifyPatterns::list<uint64_t> &l,
                            list<uint64_t>::nil());
 }
 
-/// guard_accum acc l multiple when-style guards with different logic.
 uint64_t
 LoopifyPatterns::guard_accum(uint64_t acc,
                              const LoopifyPatterns::list<uint64_t> &l) {
@@ -363,7 +353,6 @@ LoopifyPatterns::guard_accum(uint64_t acc,
   }
 }
 
-/// cons_computed n l cons with conditional parameter change.
 LoopifyPatterns::list<uint64_t>
 LoopifyPatterns::cons_computed(uint64_t n,
                                const LoopifyPatterns::list<uint64_t> &l) {
@@ -407,7 +396,6 @@ LoopifyPatterns::cons_computed(uint64_t n,
   return std::move(*_root);
 }
 
-/// mod_pattern n recursive call in mod expression.
 uint64_t LoopifyPatterns::mod_pattern(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of mod_pattern: _call frames
   // are pending calls, _after frames resume a caller.
@@ -452,7 +440,6 @@ uint64_t LoopifyPatterns::mod_pattern(uint64_t n) {
   return _result;
 }
 
-/// alternating_ops n alternating operations based on modulo.
 uint64_t LoopifyPatterns::alternating_ops(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of alternating_ops: _call
   // frames are pending calls, _after frames resume a caller.
@@ -505,7 +492,6 @@ uint64_t LoopifyPatterns::alternating_ops(uint64_t n) {
   return _result;
 }
 
-/// replace_at idx value l replace element at index.
 LoopifyPatterns::list<uint64_t>
 LoopifyPatterns::replace_at(uint64_t idx, uint64_t value,
                             const LoopifyPatterns::list<uint64_t> &l) {
@@ -551,7 +537,6 @@ LoopifyPatterns::replace_at(uint64_t idx, uint64_t value,
   return std::move(*_root);
 }
 
-/// nested_pattern l three-element tuple pattern.
 uint64_t LoopifyPatterns::nested_pattern(const LoopifyPatterns::list<
     std::pair<std::pair<uint64_t, uint64_t>, uint64_t>> &l) {
   // Explicit stack replaces the non-tail recursion of nested_pattern: _call
@@ -601,7 +586,6 @@ uint64_t LoopifyPatterns::nested_pattern(const LoopifyPatterns::list<
   return _result;
 }
 
-/// let_nested n let with nested let in binding.
 uint64_t LoopifyPatterns::let_nested(uint64_t n) {
   // Explicit stack replaces the non-tail recursion of let_nested: _call frames
   // are pending calls, _after frames resume a caller.
@@ -641,7 +625,6 @@ uint64_t LoopifyPatterns::let_nested(uint64_t n) {
   return _result;
 }
 
-/// Helper: list length.
 uint64_t LoopifyPatterns::list_len(const LoopifyPatterns::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of list_len: _call frames
   // are pending calls, _after frames resume a caller.
@@ -679,7 +662,6 @@ uint64_t LoopifyPatterns::list_len(const LoopifyPatterns::list<uint64_t> &l) {
   return _result;
 }
 
-/// process_twice l applies recursion twice: process(process(xs)).
 LoopifyPatterns::list<uint64_t>
 LoopifyPatterns::process_twice_fuel(uint64_t fuel,
                                     const LoopifyPatterns::list<uint64_t> &l) {
@@ -752,7 +734,6 @@ LoopifyPatterns::process_twice(const LoopifyPatterns::list<uint64_t> &l) {
   return process_twice_fuel(UINT64_C(100), l);
 }
 
-/// as_guard l uses as-pattern with guard (length check).
 LoopifyPatterns::list<uint64_t>
 LoopifyPatterns::as_guard_fuel(uint64_t fuel,
                                const LoopifyPatterns::list<uint64_t> &l) {
@@ -811,7 +792,6 @@ LoopifyPatterns::as_guard(const LoopifyPatterns::list<uint64_t> &l) {
   return as_guard_fuel(UINT64_C(100), l);
 }
 
-/// quad_sum_pattern l pattern with 4-way split.
 uint64_t
 LoopifyPatterns::quad_sum_pattern(const LoopifyPatterns::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of quad_sum_pattern: _call
@@ -886,7 +866,6 @@ LoopifyPatterns::quad_sum_pattern(const LoopifyPatterns::list<uint64_t> &l) {
   return _result;
 }
 
-/// multi_guard l demonstrates pattern with multiple conditional branches.
 uint64_t
 LoopifyPatterns::multi_guard(const LoopifyPatterns::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of multi_guard: _call frames
@@ -935,7 +914,6 @@ LoopifyPatterns::multi_guard(const LoopifyPatterns::list<uint64_t> &l) {
   return _result;
 }
 
-/// Internal helper for double_append.
 LoopifyPatterns::list<uint64_t>
 LoopifyPatterns::append_lists(const LoopifyPatterns::list<uint64_t> &l1,
                               LoopifyPatterns::list<uint64_t> l2) {
@@ -973,7 +951,6 @@ LoopifyPatterns::append_lists(const LoopifyPatterns::list<uint64_t> &l1,
   return std::move(*_root);
 }
 
-/// double_append l1 l2 uses recursive result twice: h :: (rest @ rest).
 LoopifyPatterns::list<uint64_t>
 LoopifyPatterns::double_append(const LoopifyPatterns::list<uint64_t> &l1,
                                LoopifyPatterns::list<uint64_t> l2) {
@@ -1017,7 +994,6 @@ LoopifyPatterns::double_append(const LoopifyPatterns::list<uint64_t> &l1,
   return _result;
 }
 
-/// process_twice_alt l applies transformation twice on recursive result.
 LoopifyPatterns::list<uint64_t> LoopifyPatterns::process_twice_alt_fuel(
     uint64_t fuel, const LoopifyPatterns::list<uint64_t> &l) {
   return process_twice_fuel(fuel, l);
@@ -1028,7 +1004,6 @@ LoopifyPatterns::process_twice_alt(const LoopifyPatterns::list<uint64_t> &l) {
   return process_twice_alt_fuel(UINT64_C(100), l);
 }
 
-/// sum_if_positive_else_double l conditional logic on each element.
 uint64_t LoopifyPatterns::sum_if_positive_else_double(
     const LoopifyPatterns::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of
@@ -1078,7 +1053,6 @@ uint64_t LoopifyPatterns::sum_if_positive_else_double(
   return _result;
 }
 
-/// merge_alternating l1 l2 merges two lists by alternating elements.
 LoopifyPatterns::list<uint64_t>
 LoopifyPatterns::merge_alternating(const LoopifyPatterns::list<uint64_t> &l1,
                                    const LoopifyPatterns::list<uint64_t> &l2) {
@@ -1135,7 +1109,6 @@ LoopifyPatterns::merge_alternating(const LoopifyPatterns::list<uint64_t> &l1,
   return std::move(*_root);
 }
 
-/// four_elem l four-element destructuring pattern with fallback cases.
 uint64_t LoopifyPatterns::four_elem(const LoopifyPatterns::list<uint64_t> &l) {
   // Explicit stack replaces the non-tail recursion of four_elem: _call frames
   // are pending calls, _after frames resume a caller.

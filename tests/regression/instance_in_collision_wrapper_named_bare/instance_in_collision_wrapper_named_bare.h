@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -13,11 +14,16 @@
 struct Nat;
 template <typename A> struct List;
 struct Ident;
+/// The class whose instances are resolved implicitly.
 template <typename I, typename A>
 concept Dec = requires {
   { I::dec(std::declval<A>(), std::declval<A>()) } -> std::convertible_to<bool>;
 };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -101,6 +107,7 @@ public:
   }
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -182,6 +189,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+/// An inductive whose capitalised C++ name is `Ident`.  It is declared here,
+/// in a file other than `AstLike`, so that `AstLike`'s child module `Ident`
+/// collides with it.  That collision is what turns `AstLike` into a wrapper
+/// struct, which is the whole point of the test.
 struct Ident {
   // TYPES
   struct Global {
@@ -222,6 +233,7 @@ struct PeanoNat {
 };
 
 struct Lookup {
+  /// @tparam _tcI0 instance of class Dec
   template <typename _tcI0, typename T1, typename T2>
     requires Dec<_tcI0, T1>
   static std::optional<T2> assoc(const T1 &k, const List<std::pair<T1, T2>> &l);
@@ -298,6 +310,9 @@ struct AstLike {
 
   static bool eq(const Nat &x0_, const Nat &x1_);
 
+  /// A file-level instance, a sibling of the colliding child.  It is emitted
+  /// inside the wrapper struct along with everything else this file declares,
+  /// and a use of it from another file must say so.
   struct eq_dec_raw_id {
     static bool dec(AstLike::Raw_id a0, AstLike::Raw_id a1) {
       return a0.raw_id_eqb(std::move(a1));
@@ -305,14 +320,24 @@ struct AstLike {
   };
 
   static_assert(Dec<eq_dec_raw_id, AstLike::Raw_id>);
+  /// The control.  Two arguments, so it is not methodified onto a datatype; it
+  /// stays a member of the wrapper struct exactly as the instance does, and it
+  /// is named from the same use site.  It must come out qualified.
   static Nat combine(const Nat &x0_, Nat x1_);
 };
 
+/// Forces `ident` into the extracted unit, so that its C++ name `Ident` is
+/// there for `AstLike`'s child module to collide with.
 Ident to_ident(const AstLike::Raw_id &k);
+/// `assoc` resolves `Dec raw_id` implicitly to <tt>AstLike\.eq_dec_raw_id</tt>
+/// and
+/// passes it as a template argument.  `describe` names the same file
+/// explicitly, at the same site, and is the control.
 std::pair<Nat, std::optional<Nat>>
 find(const AstLike::Raw_id &k, const List<std::pair<AstLike::Raw_id, Nat>> &l);
 std::pair<Ident, std::pair<Nat, std::optional<Nat>>>
 both(const AstLike::Raw_id &k, const List<std::pair<AstLike::Raw_id, Nat>> &l);
+/// Instance and control side by side in one statement.
 std::pair<Nat, std::optional<Nat>>
 both_at_one_site(const AstLike::Raw_id &k,
                  const List<std::pair<AstLike::Raw_id, Nat>> &l);

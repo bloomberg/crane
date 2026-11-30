@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <concepts>
 #include <conslist.h>
@@ -8,11 +9,13 @@
 #include <variant>
 
 struct Datatypes {
+  /// Concatenation of two lists
   template <typename T1>
   static crane::list<T1> app(const crane::list<T1> &l, crane::list<T1> m);
 };
 
 struct List {
+  /// flat_map
   template <typename T1, typename T2, typename F0>
   static crane::list<T2> flat_map(F0 &&f, const crane::list<T1> &l);
   template <typename T1, typename T2, typename F0>
@@ -20,11 +23,11 @@ struct List {
 };
 
 /// A module type naming a mapped container of an element that recurses
-/// through it, under a BoxedComponent box: the module's struct holds
-/// crane::list<crane::box<rose>>, so the concept the module type becomes
+/// through it, under a `BoxedComponent` box: the module's struct holds
+/// `crane::list<crane::box<rose>>`, so the concept the module type becomes
 /// has to ask for that type too, the element hole decided as everywhere
 /// else, or the module satisfying the module type does not satisfy the
-/// concept: children's result is asked for by std::same_as.
+/// concept: `children`'s result is asked for by `std::same_as`.
 struct BoxedElementConcept {
   struct rose {
     // TYPES

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <cstdint>
 #include <type_traits>
@@ -79,20 +80,20 @@ struct ReuseTagMismatch {
   /// - Both have arity 1
   /// But GoUp and GoDown are DIFFERENT constructors.
   static direction id_or_flip(const direction &d, bool flip_flag);
-  /// test1: flip GoUp 42 -> should be GoDown 42.
+  /// test1: flip GoUp 42 -\> should be GoDown 42.
   /// Match on the result:
-  /// - GoUp _ => 1 (wrong, reuse bug would make this match)
-  /// - GoDown _ => 2 (correct)
+  /// - GoUp _ =\> 1 (wrong, reuse bug would make this match)
+  /// - GoDown _ =\> 2 (correct)
   static inline const uint64_t test1 =
       (std::holds_alternative<typename direction::GoUp>(
            id_or_flip(direction::goup(UINT64_C(42)), true).v()) ? UINT64_C(1)
                                                                 : UINT64_C(2));
-  /// test2: no flip -> should be GoUp 42 unchanged.
+  /// test2: no flip -\> should be GoUp 42 unchanged.
   static inline const uint64_t test2 =
       (std::holds_alternative<typename direction::GoUp>(
            id_or_flip(direction::goup(UINT64_C(42)), false).v()) ? UINT64_C(1)
                                                                  : UINT64_C(2));
-  /// test3: flip GoDown 100 -> should be GoUp 100.
+  /// test3: flip GoDown 100 -\> should be GoUp 100.
   static inline const uint64_t test3 =
       (std::holds_alternative<typename direction::GoUp>(
            id_or_flip(direction::godown(UINT64_C(100)), true).v())

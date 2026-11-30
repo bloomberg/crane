@@ -1,12 +1,5 @@
 #include "match_closure_escape.h"
 
-/// BUG TRIGGER: match_arm_box
-/// The partial application sum_values l inside a match arm creates a
-/// & lambda capturing the match-bound variable _args (from std::visit).
-/// This lambda is stored in a Box constructor argument.
-/// return_captures_by_value does NOT handle lambdas inside constructor args.
-/// When the visit lambda returns, _args goes out of scope, and the Box
-/// holds a dangling reference to a destroyed shared_ptr.
 MatchClosureEscape::fn_box
 MatchClosureEscape::match_arm_box(const MatchClosureEscape::tree &t) {
   if (std::holds_alternative<typename MatchClosureEscape::tree::Leaf>(t.v())) {

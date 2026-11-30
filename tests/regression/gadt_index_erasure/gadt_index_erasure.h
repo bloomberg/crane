@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// An evaluator for a type-indexed inductive.  Its result type is pinned down
+/// only by the index, so it erases to `std::any`; neither the pair-returning
+/// branch nor a call passed to `map` recovers the concrete type, and the two
+/// disagree about what the box holds.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -14,6 +19,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -297,8 +303,8 @@ struct GadtIndexErasure {
                                     expr::lit(UINT64_C(4))),
                           expr::bl(false))))
           .first;
-  /// The evaluator is passed as a function value to map, which instantiates
-  /// it at nat while its signature still returns std::any.
+  /// The evaluator is passed as a function value to `map`, which instantiates
+  /// it at `nat` while its signature still returns `std::any`.
   static List<uint64_t> evalAll(const List<expr> &l);
   static inline const uint64_t run =
       direct +

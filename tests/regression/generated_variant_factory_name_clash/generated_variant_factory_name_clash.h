@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <type_traits>
 #include <utility>
@@ -6,9 +7,10 @@
 
 struct GeneratedVariantFactoryNameClash {
   /// Constructors become static factory methods on the generated C++ class.  A
-  /// constructor named Variant_t lowers to a factory named variant_t, which
-  /// collides with Crane's internal using variant_t = ... alias for the backing
-  /// std::variant.  The generated C++ does not compile because a member type
+  /// constructor named `Variant_t` lowers to a factory named `variant_t`, which
+  /// collides with Crane's internal <tt>using variant_t = \.\.\.</tt> alias for
+  /// the backing
+  /// `std::variant`.  The generated C++ does not compile because a member type
   /// alias and a static member function cannot share this name cleanly.
   struct token {
     // TYPES

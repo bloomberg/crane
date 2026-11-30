@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +15,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,7 +97,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Module name "Sseq" matches coinductive "sseq" -> eponymous
+/// Module name "Sseq" matches coinductive "sseq" -\> eponymous
 template <typename A> struct Sseq {
   // TYPES
   template <typename CraneS0 = Sseq<A>> struct SCons_ {
@@ -177,12 +179,17 @@ public:
 
   /// This will be methodified on sseq because first arg is sseq A
   /// and the module is eponymous.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<A, F0 &, A>
   A double_head(F0 &&f) const {
     return f(this->shead());
   }
 
+  /// Cofixpoint also methodified on sseq. Body calls double_head on
+  /// the first arg WITHOUT destructuring via match. This creates
+  /// this-\>double_head(f) inside the lazy thunk.
   Sseq<A> smap(const crane::fn<A(A)> &f) const {
     Sseq<A> _self_val = *this;
     return Sseq<A>::lazy_(
@@ -192,6 +199,8 @@ public:
         });
   }
 
+  /// Direct shead access variant — uses the record projection directly
+  /// in the cofixpoint body
   Sseq<A> smap_direct(const crane::fn<A(A)> &f) const {
     Sseq<A> _self_val = *this;
     return Sseq<A>::lazy_(
@@ -210,6 +219,7 @@ public:
     return List<A>::cons(this->shead(), this->stail().take(m));
   }
 
+  /// Counting sequence
   static Sseq<uint64_t> nats_from(uint64_t n) {
     return Sseq<uint64_t>::lazy_(
         [=]() mutable -> typename Sseq<uint64_t>::SCons {
@@ -227,8 +237,8 @@ public:
     }
   }
 
-  /// test1: smap (nats_from 0) S gives 1, 2, 3, 4, ...
-  /// take 4 -> 1, 2, 3, 4 -> sum = 10
+  /// test1: smap (nats_from 0) S gives <tt>1, 2, 3, 4, \.\.\.</tt>
+  /// take 4 -\> `1, 2, 3, 4` -\> sum = 10
   static const uint64_t &test1() {
     static const uint64_t v = []() {
       Sseq<uint64_t> s =
@@ -238,8 +248,8 @@ public:
     return v;
   }
 
-  /// test2: smap_direct (nats_from 0) S gives 1, 2, 3, 4, ...
-  /// take 4 -> 1, 2, 3, 4 -> sum = 10
+  /// test2: smap_direct (nats_from 0) S gives <tt>1, 2, 3, 4, \.\.\.</tt>
+  /// take 4 -\> `1, 2, 3, 4` -\> sum = 10
   static const uint64_t &test2() {
     static const uint64_t v = []() {
       Sseq<uint64_t> s =

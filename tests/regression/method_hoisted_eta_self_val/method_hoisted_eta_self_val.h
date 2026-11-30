@@ -1,4 +1,18 @@
 #pragma once
+/// @file
+/// Found by Ephyra (round 19). A method whose receiver is not its first
+/// argument (`sf4 (c : bool) (t : tree)` in the eponymous module `Tree`),
+/// returning a closed `fold_left` whose step returns the partial
+/// application `f2 [7]`.
+///
+/// Fixed: neither `c` nor `t` is read, so both binders are named apart as
+/// `_x` and `_x0`, and the eta-expansion of `f2 [7]` names its own
+/// parameter `_x0` as well.  Substituting the receiver by `*this` was not
+/// capture-avoiding: it rewrote the lambda's read of its parameter, which
+/// then printed unnamed, and the closure's `*this` became the receiver's
+/// copy `_self_val` ("use of undeclared identifier '_self_val'"), declared
+/// after the hoisted static that read it.  The substitution now stops at a
+/// lambda binding the same name.  Expected `t_1 = 4`.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -15,6 +29,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

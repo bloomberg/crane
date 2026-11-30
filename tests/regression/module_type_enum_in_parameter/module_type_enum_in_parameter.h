@@ -1,4 +1,14 @@
 #pragma once
+/// @file
+/// Crane bug: a module type's `Parameter` whose type mentions an enum the
+/// module type declares is required with the enum misspelled.  The enum is
+/// declared `enum class Color` and the concept requires `typename M::Color` for
+/// the type itself
+/// (`regression/module_type_enum_concept`), but the requirement for
+/// `paint : color -> t -> t` prints its parameter types with the Rocq
+/// spelling: <tt>M::paint(std::declval\<typename M::color\>(), \.\.\.)</tt>,
+/// "no type
+/// named 'color'".
 
 #include <concepts>
 #include <cstdint>

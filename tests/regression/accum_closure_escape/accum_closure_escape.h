@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -454,9 +455,9 @@ struct AccumClosureEscape {
 
   /// Fold-left that builds a closure from each element.
   ///
-  /// SIMPLE LAMBDA VERSION: Each closure fun x => h + x captures
-  /// h from the pattern match. These are simple lambdas, so they
-  /// should capture by =.
+  /// SIMPLE LAMBDA VERSION: Each closure `fun x => h + x` captures
+  /// `h` from the pattern match. These are simple lambdas, so they
+  /// should capture by `=`.
   static mylist<crane::fn<uint64_t(uint64_t)>>
   build_adders(const mylist<uint64_t> &l,
                mylist<crane::fn<uint64_t(uint64_t)>> acc);
@@ -466,7 +467,7 @@ struct AccumClosureEscape {
   /// Apply all closures and sum.
   static uint64_t
   apply_all_sum(const mylist<crane::fn<uint64_t(uint64_t)>> &fns, uint64_t x);
-  /// test1: build_adders 10, 20, 30  = 30+_, 20+_, 10+_ (reversed)
+  /// test1: build_adders `10, 20, 30` [] = `30+_, 20+_, 10+_` (reversed)
   /// apply_first result 5 = 30 + 5 = 35
   static inline const uint64_t test1 = []() {
     mylist<crane::fn<uint64_t(uint64_t)>> fns =
@@ -494,9 +495,9 @@ struct AccumClosureEscape {
   static uint64_t compose_from_list(const mylist<uint64_t> &l,
                                     const crane::fn<uint64_t(uint64_t)> &acc,
                                     uint64_t x0_);
-  /// test3: compose_from_list 10, 20, 30 id
-  /// = fun x => id (10 + (20 + (30 + x)))
-  /// = fun x => 60 + x
+  /// test3: compose_from_list `10, 20, 30` id
+  /// = fun x =\> id (10 + (20 + (30 + x)))
+  /// = fun x =\> 60 + x
   /// test3 = 60 + 7 = 67
   static inline const uint64_t test3 =
       compose_from_list(
@@ -508,7 +509,7 @@ struct AccumClosureEscape {
           [](uint64_t x) { return x; },
           UINT64_C(7));
   /// test4: Tree (Node (Node Leaf 10 Leaf) 20 (Node Leaf 30 Leaf))
-  /// Closures: 20+_, 10+_, 30+_
+  /// Closures: `20+_, 10+_, 30+_`
   /// apply_all_sum with 5: (20+5) + (10+5) + (30+5) = 25+15+35 = 75
   static inline const uint64_t test4 = []() {
     tree t = tree::tnode(

@@ -1,4 +1,18 @@
 #pragma once
+/// @file
+/// Found by the BDE probe after Ephyra round 20. A non-tail recursion
+/// over a list under <tt>Mapping\.BDE</tt>: Loopify lowers it to a frame
+/// machine
+/// whose stack is a `crane::small_vector`.
+///
+/// Expected: compiles with the BDE flavour; `total = 6`, `all_small = true`.
+///
+/// Fixed: the BDE `crane::small_vector` (theories/cpp_bde/small_vector.h)
+/// had `push_back` only, and the frame machine pushes with
+/// <tt>_stack\.emplace_back(\.\.\.)</tt>; it now has `emplace_back`. The frame
+/// then
+/// walked the list with `crane_raw` of a `bsl::shared_ptr`, which had no
+/// overload; crane_fn.h now takes any smart pointer with `get()`.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -24,6 +38,7 @@ concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 
 template <typename t_A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename t_A> struct List {
   // TYPES
   struct Nil {};
@@ -106,6 +121,10 @@ public:
   // ACCESSORS
   const variant_t &v() const { return d_v_; }
 
+  /// find whether a boolean function is satisfied by
+  /// all the elements of a list.
+  ///
+  /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires bsl::is_invocable_r_v<bool, F0 &, t_A &>
   bool forallb(F0 &&f) const {

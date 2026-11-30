@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// Tests for match/conditional expressions used as the ACTION side of a bind.
+/// E.g., <tt>x \<- (if b then effect1 else effect2) ;; \.\.\.</tt>.
+/// This exercises how gen_stmts handles monadic match in expression context.
 
 #include <chrono>
 #include <cstdint>

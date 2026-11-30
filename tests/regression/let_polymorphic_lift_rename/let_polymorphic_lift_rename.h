@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include <atomic>
@@ -9,8 +10,13 @@
 
 enum class Bool0;
 struct Nat;
+/// bool_ is the datatype of the boolean values `true` and `false`
 enum class Bool0 { TRUE_, FALSE_ };
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -96,7 +102,7 @@ public:
 
 /// A let-bound polymorphic function is lifted out of the body into a template,
 /// but only the *first* use is rewritten to the lifted name: the second and
-/// later uses still say id2, which no longer exists.  The number of type
+/// later uses still say `id2`, which no longer exists.  The number of type
 /// instantiations is irrelevant — what matters is that the binder is used more
 /// than once.
 struct LetPolymorphicLiftRename {

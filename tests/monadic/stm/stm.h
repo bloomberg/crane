@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -18,6 +19,7 @@ static_assert(crane::rc_is_atomic,
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -98,6 +100,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// Concatenation of two lists
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
@@ -127,6 +130,9 @@ public:
 };
 
 struct STMDefs {
+  /// Apply @p f to the value of @p a in place.
+  ///
+  /// @tparam F1 callable for parameter @p f
   template <typename T1, typename F1>
     requires std::is_invocable_r_v<T1, F1 &, T1 &&>
   static void modify_tvar(const stm::TVar<T1> &a, F1 &&f);

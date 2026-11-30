@@ -1,4 +1,8 @@
 #pragma once
+/// @file
+/// A sequence mapped to `crane::shared_array`, as ParseALot maps its DFA
+/// tables: built from a list, nested, indexed, matched on, extended at the
+/// front, and copied into a list, whose copies share the arrays.
 
 #include <conslist.h>
 #include <cstdint>

@@ -1,4 +1,13 @@
 #pragma once
+/// @file
+/// A record field whose type is a function returning an alias of a
+/// function type, `nat -> pred nat`, is the curried
+/// `crane::fn<pred<Nat>(Nat)>`.  A record literal fills it with the
+/// two-argument lambda the term is written as, split by the field's type
+/// into a lambda returning a lambda, as the same lambda passed to a
+/// parameter of that type is split by the parameter's: whole, it converts
+/// only through the currying adapter `crane::fn` has when
+/// `CRANE_STRICT_ARITY` is off.
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -10,6 +19,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};

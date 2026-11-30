@@ -1,7 +1,5 @@
 #include "loopify_match_arg.h"
 
-/// Count the number of Dot cells in a list.
-/// The match on c inside the Cons branch triggers bug 2.
 uint64_t LoopifyMatchArg::count_dots(const List<LoopifyMatchArg::Cell> &xs) {
   // Explicit stack replaces the non-tail recursion of count_dots: _call frames
   // are pending calls, _after frames resume a caller.
@@ -47,8 +45,6 @@ uint64_t LoopifyMatchArg::count_dots(const List<LoopifyMatchArg::Cell> &xs) {
   return _result;
 }
 
-/// A plain recursive length — triggers bug 1 (missing <vector>)
-/// when loopify converts it to an explicit-stack loop.
 uint64_t LoopifyMatchArg::my_length(const List<LoopifyMatchArg::Cell> &xs) {
   // Explicit stack replaces the non-tail recursion of my_length: _call frames
   // are pending calls, _after frames resume a caller.

@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include <type_traits>
 #include <utility>
@@ -6,8 +7,10 @@
 
 struct GeneratedStorageFieldNameClash {
   /// Generated ADT classes store their backing variant in a private field named
-  /// d_v_.  If the Rocq inductive itself is named d_v_, Crane generates a
-  /// C++ class d_v_ with a data member also named d_v_.  C++ rejects a
+  /// GeneratedStorageFieldNameClash::d_v_. If the Rocq inductive itself is
+  /// named GeneratedStorageFieldNameClash::d_v_, Crane generates a
+  /// C++ class GeneratedStorageFieldNameClash::d_v_ with a data member also
+  /// named GeneratedStorageFieldNameClash::d_v_. C++ rejects a
   /// non-static data member with the same name as its class, so the generated
   /// code does not compile.
   struct d_v_ {

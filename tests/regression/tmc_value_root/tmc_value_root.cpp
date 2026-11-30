@@ -57,7 +57,6 @@ TmcValueRoot::lst TmcValueRoot::app(const TmcValueRoot::lst &xs,
   return std::move(*_root);
 }
 
-/// Two cells per step: the second is allocated and linked into the first.
 TmcValueRoot::lst TmcValueRoot::stutter(const TmcValueRoot::lst &xs) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.

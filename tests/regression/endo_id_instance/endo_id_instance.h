@@ -1,4 +1,25 @@
 #pragma once
+/// @file
+/// Crane bug (runtime): a definitional-class instance defined as a
+/// polymorphic function (`Instance Endo_lit : Endo lit := @id lit`) is
+/// emitted as `std::any_cast` of a lambda, which throws during static
+/// initialisation.
+///
+/// Observed (a5d6c442b):
+/// static inline const Endo\<lit\> Endo_lit = std::any_cast\<Endo\<lit\>\>(
+/// [](const lit \&eta0_) { return Datatypes::id(eta0_); });
+/// `std::any_cast<Endo<lit>>` applied to a lambda builds a `std::any`
+/// holding the lambda's closure type and asks for a `std::function`, so
+/// at startup:
+/// libc++abi: terminating due to uncaught exception of type
+/// std::bad_any_cast: bad any cast
+/// The lambda should initialise the `Endo<lit>` (a `std::function`) directly.
+///
+/// Reduced from Vellvm, <tt>Syntax/Traversal\.v:203</tt>
+/// (<tt>Instance Endo_tint_literal : Endo tint_literal | 50 := id\.</tt>): the
+/// first thing the compiled Vellvm interpreter does is throw this, from a
+/// global initialiser
+/// (`std::any_cast<std::function<Tint_literal(Tint_literal)>>`).
 
 #include "crane_fn.h"
 #include <atomic>
@@ -10,6 +31,10 @@
 
 struct Nat;
 
+/// nat is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O.
+/// Numbers in nat can be denoted using a decimal notation;
+/// e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -129,6 +154,7 @@ concept Endo = requires {
 };
 
 struct EndoIdInstance {
+  /// @tparam _tcI0 instance of class Endo
   template <typename _tcI0, typename T1>
     requires Endo<_tcI0, T1>
   static T1 endo(const T1 &x0_) {
@@ -148,6 +174,7 @@ struct EndoIdInstance {
 
   static_assert(Endo<Endo_lit, lit>);
 
+  /// @tparam _tcI0 instance of class Endo
   template <typename _tcI0, typename T1>
     requires Endo<_tcI0, T1>
   static T1 bump(const T1 &x1_) {

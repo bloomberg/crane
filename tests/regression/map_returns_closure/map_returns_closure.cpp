@@ -1,9 +1,5 @@
 #include "map_returns_closure.h"
 
-/// Mapping a list to a list of {e closures}.  The element type of the
-/// result is a function type, and the emitted List::map call fails its
-/// std::is_invocable_r_v constraint because the generated lambda returns a
-/// lambda rather than the declared element type.
 List<crane::fn<uint64_t(uint64_t)>>
 MapReturnsClosure::make_adders(const List<uint64_t> &xs) {
   return xs.template map<crane::fn<uint64_t(uint64_t)>>([](uint64_t _x0) {

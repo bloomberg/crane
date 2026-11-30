@@ -1,4 +1,5 @@
 #pragma once
+/// @file
 
 #include "small_vector.h"
 #include <atomic>
@@ -8,9 +9,9 @@
 #include <utility>
 #include <variant>
 
-/// A constructor field holding the inductive under an option
-/// (N : option c -> c) is stored as shared_ptr<optional<c>>.  The pattern
-/// match must dereference the pointer before testing has_value().
+/// A constructor field holding the inductive under an `option`
+/// (`N : option c -> c`) is stored as `shared_ptr<optional<c>>`.  The pattern
+/// match must dereference the pointer before testing `has_value()`.
 struct RecursiveUnderOption {
   struct c {
     // TYPES

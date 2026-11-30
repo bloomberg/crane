@@ -1,4 +1,15 @@
 #pragma once
+/// @file
+/// A local fixpoint polymorphic in a type of its own is lifted out of its
+/// definition as a helper, and a helper whose recursion is not a tail loop
+/// becomes a machine with a stack of frames.  Its frames may hold a
+/// parameter by pointer wherever every value passed for it lies in what the
+/// caller passed, as a function's do.
+///
+/// `zigzag`'s helper walks its first tree and passes its second either
+/// itself or a subtree of the first: the second is not always passed a part
+/// of what was passed for it, but always a part of what was passed for one
+/// of them, so both can be held by pointer.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -191,8 +202,6 @@ struct LiftedHelperFramePointer {
     }
   }
 
-  /// Each leaf of a counts 1 where the tree passed beside it is a node.
-  /// Used at two types, the fixpoint stays polymorphic, and is lifted.
   template <typename T1>
   static uint64_t zigzag_crane_go(const tree<T1> a, const tree<T1> b) {
     // Explicit stack replaces the non-tail recursion of zigzag_crane_go: _call
@@ -249,6 +258,8 @@ struct LiftedHelperFramePointer {
     return _result;
   }
 
+  /// Each leaf of `a` counts 1 where the tree passed beside it is a node.
+  /// Used at two types, the fixpoint stays polymorphic, and is lifted.
   static uint64_t zigzag(const tree<uint64_t> &t, const tree<uint64_t> &u,
                          const tree<bool> &s, const tree<bool> &w);
 

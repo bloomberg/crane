@@ -1,4 +1,12 @@
 #pragma once
+/// @file
+/// `Set Crane SharedVariant`: a recursive inductive's value is one word,
+/// its alternative with fields in a counted block, and a recursive field
+/// holds the value itself.  A search tree is built, rebuilt along a path
+/// sharing the subtrees it does not touch, and read back; a list is mapped
+/// and summed; and a long list, built and measured by loops, is dropped, which
+/// must free its blocks
+/// without recursing.
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -17,11 +25,15 @@
 template <typename A> struct List;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

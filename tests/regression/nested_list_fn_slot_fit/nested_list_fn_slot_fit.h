@@ -1,4 +1,20 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 28. A list of lists of two-argument functions,
+/// `list (list (bool -> nat -> nat))`, given to `nth_or` whose result is
+/// `hd_or`'s list, the `hd_or` call partially applied as `map`'s function
+/// (so the element type is instantiated as `bool -> (nat -> nat)`). `nth_or`
+/// kept its type argument flat, `List<crane::fn<uint64_t(bool, uint64_t)>>`,
+/// though its result went where `hd_or` takes the curried list: the
+/// expected type was compared with the type argument with namespace
+/// qualifiers in the way. The typed-fit check found the argument, built
+/// curried, in the flat slot (argument, convert); the C++ compiled through
+/// a `crane_convert` and was right.
+///
+/// Fixed: a type argument takes its expected result's grouping whatever
+/// namespaces the two are written in (<tt>Calls\.regroup_by_expected</tt>,
+/// <tt>Cpp_ir\.Types\.same_arrows_unqualified</tt>,
+/// <tt>Cpp_ir\.Types\.regroup_as</tt>).
 
 #include "crane_fn.h"
 #include "fn.h"
@@ -14,6 +30,7 @@
 
 template <typename A> struct List;
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

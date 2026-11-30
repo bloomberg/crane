@@ -1,4 +1,9 @@
 #pragma once
+/// @file
+/// `Set Crane SingleThreaded`: the runtime's block heap is one global rather
+/// than one per thread.  A tree is built and rebuilt, a list is built and
+/// dropped, and a closure is kept: every kind of block is allocated and
+/// freed through the global heap.
 
 #include <cstdint>
 #include <optional>
@@ -17,11 +22,15 @@
 template <typename A> struct List;
 
 struct ListDef {
+  /// seq computes the sequence of @p len contiguous integers
+  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
+/// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -1,4 +1,26 @@
 #pragma once
+/// @file
+/// Found by Ephyra round 28. Under <tt>Mapping\.DequeList</tt>, a list literal
+/// (here `nil`; a non-empty literal of lambdas failed the same way) whose
+/// element type is a function transformer, `(nat -> nat) -> nat -> nat`,
+/// passed to a polymorphic function (`hd_or`) whose result is the step of
+/// `twice`. The template argument was spelled curried,
+/// <tt>hd_or\<crane::fn\<crane::fn\<uint64_t(uint64_t)\>(crane::fn\<\.\.\.\>)\>\></tt>,
+/// but
+/// the mapped list's element type flat,
+/// `std::deque<crane::fn<uint64_t(crane::fn<uint64_t(uint64_t)>, uint64_t)>>`,
+/// so deduction failed ("no matching function for call to
+/// 'hd_or'"); the typed-fit check reported it (argument, unrelated).
+///
+/// Fixed: an argument the parameter states nothing more of is built at the
+/// parameter at the call's grouping (<tt>Calls\.argument_position</tt>); a
+/// custom
+/// constructor takes a function type its destination groups otherwise at
+/// the destination's grouping, in its type arguments, its fields and the
+/// closure it names (<tt>Construction\.gen_expr_custom_cons</tt>,
+/// <tt>Constructors\.custom</tt>, <tt>Constructors\.custom_field</tt>), and a
+/// nullary one
+/// is typed at the instantiation it was built at.
 
 #include "fn.h"
 #include <cstdint>

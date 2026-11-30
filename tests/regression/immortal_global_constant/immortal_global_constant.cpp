@@ -115,12 +115,10 @@ List<uint64_t> ImmortalGlobalConstant::upto(uint64_t n, List<uint64_t> acc) {
   }
 }
 
-/// Built at run time: counted.
 ImmortalGlobalConstant::tree ImmortalGlobalConstant::fresh(uint64_t x0_) {
   return full(x0_);
 }
 
-/// A copy of the global per call.
 uint64_t ImmortalGlobalConstant::sizes(uint64_t n) {
   return upto(n, List<uint64_t>::nil()).template fold_left<uint64_t>(
       [](uint64_t acc, uint64_t) { return acc + size(table); },
