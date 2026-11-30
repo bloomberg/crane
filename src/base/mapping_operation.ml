@@ -18,7 +18,7 @@ type view_conversions = {
   kind : Mapping_plan.view_kind;
   mapped : Names.GlobRef.t;
   texts : view_texts;
-  specialised : (int * Mapping_plan.type_expr * view_texts) list;
+  specialised : ((int * Mapping_plan.type_expr) list * view_texts) list;
 }
 
 type argument = {
@@ -39,7 +39,7 @@ type t = {
   instance : GlobRef.t;
   source : GlobRef.t;
   body : body;
-  local_initialiser : Mapping_term.t option;
+  resolve_local : Cpp.term -> Mapping_term.t;
   arguments : argument list;
   binder_count : int;
   call_slots : call_slot list;
@@ -323,17 +323,22 @@ let compile g =
         read_from_write = (match kind with Mapping_plan.Write_view -> Option.map at vs.read_from_write | Mapping_plan.Read_view -> None);
         materialise = (match v.escape with Materialise e -> Some (at e) | Borrow_only -> None) }
     in
-    (* An alternative selected by the mapped type's type argument [i] is
+    (* A specialisation selected by the mapped type's type argument [i] is
        selected by the call's type argument its component is stored at. *)
     let call_position i =
       match List.find_map (fun (c, j) -> if j = i then Some c else None) p.components with
       | Some c -> stored_parameter ~fail sigma binders [(whole, t)] c
-      | None -> fail (Pp.strbrk (Printf.sprintf "a ViewsAt names type argument %d, which no component names." i))
+      | None ->
+        fail (Pp.strbrk (Printf.sprintf "a specialisation of the type of an argument fixes its type argument %d, which no component names." i))
     in
     { kind;
       mapped = g;
       texts = texts p.views;
-      specialised = List.map (fun (i, e, vs) -> (call_position i, e, texts vs)) p.specialised }
+      specialised =
+        List.map
+          (fun (s : Mapping_plan.specialisation) ->
+            (List.map (fun (i, e) -> (call_position i, e)) s.conditions, texts s.plan.views))
+          p.specialisations }
   in
   let arguments =
     List.map
@@ -389,7 +394,6 @@ let compile g =
     | Result_type -> fail (Pp.strbrk "operation_cpp names ResultType inside another type, which is not supported yet.")
     | Type_parameter x -> Parameter (type_parameter x)
     | Boxed_component _ -> fail (Pp.strbrk "operation_cpp names a BoxedComponent, which only a type's canonical type can.")
-    | Reference _ -> fail (Pp.strbrk "operation_cpp names a Reference, which only a view type can be.")
     | Source_type _ ->
       fail (Pp.strbrk "operation_cpp names a SourceType, which is not supported in an operation's body; use StoredComponent.")
   in
@@ -406,39 +410,26 @@ let compile g =
     | With_body ("", b) -> Text (template b)
     | With_body (i, b) -> Text ("%result = " ^ template i ^ "; " ^ template b)
   in
-  let local_initialiser =
-    match (result, mapped_head binders.result_type) with
-    | Return_fresh_identity _, Some h -> (
-      match (Mapping_plan.find h).local with
-      | Some l ->
-        List.find_map
-          (fun (r, t) ->
-            if GlobRef.CanOrd.equal r g then (
-              let t =
-                Mapping_term.fold ~fail ~arg_type
-                  (Mapping_term.resolve ~fail ~headers:m.operation_headers ~arg ~ty:term_type ~arg_type ~result_type:None t)
-              in
-              (* A call's arguments are evaluated once where the body names
-                 them more than once ({!Cpp_passes.Shared_args}): the local
-                 initialiser, written in their place, may name each once. *)
-              List.iter
-                (fun a ->
-                  if Mapping_term.splices t a.position > 1 then
-                    fail
-                      (Pp.strbrk
-                         (Printf.sprintf "the local initialiser of %s names argument \"%s\" more than once."
-                            (Libnames.string_of_path (Nametab.path_of_global g)) a.name)))
-                arguments;
-              Some t )
-            else None)
-          l.constructions
-      | None -> None )
-    | _ -> None
+  (* A local initialiser, compiled as the body is.  A call's arguments are
+     evaluated once where the body names them more than once
+     ({!Cpp_passes.Shared_args}): the initialiser, written in their place,
+     may name each once. *)
+  let resolve_local t =
+    let t =
+      Mapping_term.fold ~fail ~arg_type
+        (Mapping_term.resolve ~fail ~headers:m.operation_headers ~arg ~ty:term_type ~arg_type ~result_type:None t)
+    in
+    List.iter
+      (fun a ->
+        if Mapping_term.splices t a.position > 1 then
+          fail (Pp.strbrk (Printf.sprintf "a local initialiser names argument \"%s\" more than once." a.name)))
+      arguments;
+    t
   in
   { instance = resolved.operation_instance;
     source = g;
     body;
-    local_initialiser;
+    resolve_local;
     arguments;
     binder_count = List.length binders.binders;
     call_slots =
@@ -470,10 +461,20 @@ let find g =
 
 let arity p = List.length p.arguments
 
-let texts_at c tys =
-  match List.find_opt (fun (i, e, _) -> Mapping_plan.argument_is tys i e) c.specialised with
-  | Some (_, _, t) -> t
-  | None -> c.texts
+(* The first of [alternatives], those with most conditions first, all of
+   whose conditions hold of [tys]. *)
+let selected alternatives tys =
+  List.find_map
+    (fun (conditions, x) -> if List.for_all (fun (i, e) -> Mapping_plan.argument_is tys i e) conditions then Some x else None)
+    (List.stable_sort (fun (a, _) (b, _) -> compare (List.length b) (List.length a)) alternatives)
+
+let texts_at c tys = Option.default c.texts (selected c.specialised tys)
+
+let local_initialiser p (plan : Mapping_plan.t) =
+  match plan.local with
+  | Some l ->
+    List.find_map (fun (r, t) -> if GlobRef.CanOrd.equal r p.source then Some (p.resolve_local t) else None) l.constructions
+  | None -> None
 
 let owns p a =
   match a.use with

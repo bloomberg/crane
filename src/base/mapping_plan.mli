@@ -12,6 +12,13 @@
     declared at it), so that its physical type at a use is the C++ type
     Crane chose for that type argument.
 
+    Another instance of the head whose pattern fixes some type arguments
+    to mapped types without parameters ([TypeMapping (array bool)] beside
+    [TypeMapping (array A)]) is compiled with it, as a specialisation, and
+    read at the uses whose arguments are those types ({!at}); a component
+    may name a fixed argument.  Every plan query at a use's type arguments
+    goes through {!at}, so both mappings of one head coexist in a unit.
+
     Templates are compiled into the hole vocabulary of
     {!Cpp_ir.Foreign_template}: [%stored(x)] becomes the [%tN] of the
     parameter component [x] is, and an algebraic interface's case tests and
@@ -31,7 +38,6 @@ type type_expr =
   | Boxed of int * type_expr
       (** [BoxedComponent]: the type argument [i], or the box around it
           where the element recurses through the mapped type *)
-  | Reference of type_expr  (** [t&], a view type *)
 
 and argument = Type of type_expr | Value of string
 
@@ -121,13 +127,20 @@ type t = {
   release : release_plan;
   interface : interface;
   views : views;
-  specialised : (int * type_expr * views) list;
-      (** the views at a use whose type argument [i] is the closed type, the
-          first that applies, before [views] ([ViewsAt]) *)
+  specialisations : specialisation list;
+      (** the plans of the head's instances for particular type arguments
+          ([TypeMapping (array bool)]), each read at the uses whose
+          arguments its conditions hold of ({!at}) *)
   headers : string list;  (** the views' headers included *)
   numerals : numerals option;
   local : local option;  (** where the head declares [LocalStorage] *)
 }
+
+(** A [TypeMapping] instance for particular type arguments of a head with a
+    generic one: the C++ type the argument at each fixed position is, and
+    its plan, which agrees with the generic one on everything but its C++
+    spellings (checked when the head is compiled). *)
+and specialisation = { conditions : (int * type_expr) list; plan : t }
 
 (** Whether [g] heads a type with a [TypeMapping] instance. *)
 val is_type_head : Names.GlobRef.t -> bool
@@ -159,8 +172,8 @@ val numeral_converters : Names.GlobRef.t -> Names.GlobRef.t list
     instance uses what this stage does not compile. *)
 val find : Names.GlobRef.t -> t
 
-(** The canonical C++ type of [p] at the type arguments [tys], the type
-    argument [i] boxed where [boxed i]. *)
+(** The canonical C++ type of [p] at the type arguments [tys] ({!at}), the
+    type argument [i] boxed where [boxed i]. *)
 val cpp_type : ?boxed:(int -> bool) -> t -> 'p Cpp_ir.Type.t list -> 'p Cpp_ir.Type.t
 
 (** [e], a type of the plan, at the type arguments [tys]. *)
@@ -173,19 +186,21 @@ val wrapper_text : t -> string option
 (** The [DrainWith] statement of [p]'s release plan, if any. *)
 val drain_text : t -> string option
 
-(** The views of [p] at a use at the type arguments [tys]: the first
-    [specialised] alternative whose type argument is known to be its type
-    (a mapped head standing for its canonical type), else [views].  A type
-    argument C++ only knows when it instantiates a template selects
-    [views]. *)
-val views_at : t -> 'p Cpp_ir.Type.t list -> views
+(** The plan of [p] at a use at the type arguments [tys]: the most
+    specific of its [specialisations] whose conditions hold of [tys] -- the
+    argument at each fixed position known to be that C++ type, a mapped head
+    standing for its canonical type -- or [p] where none does.  A type
+    argument C++ only knows when it instantiates a template holds no
+    condition.  A user error where two hold and neither's conditions
+    include the other's. *)
+val at : t -> 'p Cpp_ir.Type.t list -> t
 
 (** Whether the type argument [i] of [tys] is known to be the closed type
     [e], a mapped head standing for its canonical type. *)
 val argument_is : 'p Cpp_ir.Type.t list -> int -> type_expr -> bool
 
 (** The view of kind [k] [p] declares at the type arguments [tys], if
-    any ({!views_at}). *)
+    any ({!at}). *)
 val view : t -> view_kind -> 'p Cpp_ir.Type.t list -> view_plan option
 
 (** Whether [p] declares a view of kind [k], the same at every use. *)
@@ -201,15 +216,9 @@ val view_type : t -> view_kind -> 'p Cpp_ir.Type.t list -> 'p Cpp_ir.Type.t
 
 (** The type arguments a type of [p]'s view [k] was instantiated at, read
     back from it, as far as the view type names them ([Any] for the
-    others), trying each alternative ({!views_at}) whose view type it is an
-    instance of and which those arguments select; [None] when there is
-    none. *)
+    others), trying each plan ({!at}) whose view type it is an instance of
+    and which those arguments select; [None] when there is none. *)
 val view_arguments : t -> view_kind -> 'p Cpp_ir.Type.t -> 'p Cpp_ir.Type.t list option
-
-(** Whether [ty] is a view type of a compiled plan that is a reference
-    ([std::vector<bool>&]): a value of it must be neither copied nor
-    rebound. *)
-val is_reference_view : 'p Cpp_ir.Type.t -> bool
 
 (** The canonical type in the legacy type-template vocabulary
     ([std::optional<%t0>]), for the readers that reason about a mapping's

@@ -4,7 +4,9 @@
 
 #include <iostream>
 #include <memory>
+#include <span>
 #include <type_traits>
+#include <valarray>
 #include <vector>
 
 namespace {
@@ -34,25 +36,25 @@ template <typename T> std::vector<T> to_vector(const List<T> &l) {
   return out;
 }
 
-// A bool array's views are the vector itself; every other element type's
-// are spans.
+// Every array is viewed by a span, a bool array's (a std::valarray<bool>)
+// included.
 static_assert(
     std::is_same_v<decltype(&STBoolArrays::count_true),
-                   uint64_t (*)(const std::vector<bool> &, uint64_t, uint64_t)>);
+                   uint64_t (*)(std::span<const bool>, uint64_t, uint64_t)>);
 static_assert(std::is_same_v<decltype(&STBoolArrays::set_from),
-                             void (*)(std::vector<bool> &, uint64_t, uint64_t)>);
+                             void (*)(std::span<bool>, uint64_t, uint64_t)>);
 static_assert(std::is_same_v<decltype(&STBoolArrays::ping_pong),
-                             void (*)(std::vector<bool> &, std::vector<bool> &,
+                             void (*)(std::span<bool>, std::span<bool>,
                                       uint64_t)>);
 static_assert(std::is_same_v<decltype(&STBoolArrays::ping_pong_nat),
                              void (*)(std::span<uint64_t>, std::span<uint64_t>,
                                       uint64_t)>);
 static_assert(std::is_same_v<decltype(&STBoolArrays::through_alias),
-                             void (*)(std::vector<bool> &)>);
+                             void (*)(std::span<bool>)>);
 static_assert(
     std::is_same_v<decltype(&STBoolArrays::flip_keep),
-                   std::shared_ptr<std::vector<bool>> (*)(
-                       const std::shared_ptr<std::vector<bool>> &, uint64_t)>);
+                   std::shared_ptr<std::valarray<bool>> (*)(
+                       const std::shared_ptr<std::valarray<bool>> &, uint64_t)>);
 
 } // namespace
 

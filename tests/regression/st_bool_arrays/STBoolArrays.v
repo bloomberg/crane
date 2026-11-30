@@ -1,15 +1,15 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** Arrays of [bool]: no [std::span<bool>] views the [std::vector<bool>] an
-    array is, so the array's views are the vector itself,
-    [const std::vector<bool>&] and [std::vector<bool>&] ([ViewsAt] in
-    [Mapping.Cpp]'s [shared_vector_views]).  A reference cannot be rebound
-    and copying it copies the elements, so each shape here would read or
-    write the wrong array if a view were copied or rebound: a loop over
-    two arrays it swaps, a closure writing through one, an alias, and an
-    array that escapes.  [first], generic in the element type, is used at
-    [nat] only: its parameter is the span every other element type takes. *)
+(** Arrays of [bool] beside arrays of [nat], in one unit: two typed
+    mappings of [ST.array].  [ST.bool_array_mapping], more specific than
+    [ST.array_mapping], makes an array of [bool]s a
+    [std::shared_ptr<std::valarray<bool>>] (a local [std::valarray<bool>]),
+    whose elements a [std::span<bool>] views, where a [std::vector<bool>]'s
+    packed bits could not be; an array of [nat]s stays a [std::vector].
+    Every function takes spans: a loop over two arrays it swaps (of each
+    element type), a closure writing through one, an alias, an array that
+    escapes, and [first], generic in the element type. *)
 
 From Stdlib Require Import Arith.PeanoNat List.
 From Corelib Require PrimString.
@@ -32,7 +32,7 @@ Module STBoolArrays.
   Notation BoolArray := (@ST.array ST.cpp_refs bool).
 
   (** Counts the [true] cells among [n] from [i]: reads through
-      [const std::vector<bool>&]. *)
+      [std::span<const bool>]. *)
   Fixpoint count_true (arr : BoolArray) (i n : nat) : itree BoolE nat :=
     match n with
     | O => Ret 0
@@ -43,7 +43,7 @@ Module STBoolArrays.
     end.
 
   (** Sets [n] cells from [i]: a tail-recursive write loop through
-      [std::vector<bool>&]. *)
+      [std::span<bool>]. *)
   Fixpoint set_from (arr : BoolArray) (i n : nat) : itree BoolE unit :=
     match n with
     | O => Ret tt

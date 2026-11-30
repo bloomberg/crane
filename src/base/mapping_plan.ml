@@ -15,7 +15,6 @@ type type_expr =
   | Const of type_expr
   | Verbatim of string
   | Boxed of int * type_expr
-  | Reference of type_expr
 
 and argument = Type of type_expr | Value of string
 
@@ -75,13 +74,13 @@ type t = {
   release : release_plan;
   interface : interface;
   views : views;
-  specialised : (int * type_expr * views) list;
-      (** the views at a use whose type argument [i] is the closed type, the
-          first that applies, before [views] ([ViewsAt]) *)
+  specialisations : specialisation list;
   headers : string list;
   numerals : numerals option;
   local : local option;  (** where the head declares [LocalStorage] *)
 }
+
+and specialisation = { conditions : (int * type_expr) list; plan : t }
 
 let is_type_head g = Mapping_discovery.has_type_mapping g
 
@@ -252,11 +251,17 @@ let rec text_of_type_expr = function
   | Parameter i -> Printf.sprintf "%%t%d" i
   | Boxed (i, _) -> Printf.sprintf "%%elem%d" i
   | Pointer t -> text_of_type_expr t ^ "*"
-  | Reference t -> text_of_type_expr t ^ "&"
   | Const t -> "const " ^ text_of_type_expr t
 
-let compile env (r : Mapping_discovery.resolved_type_mapping) head ids kinds =
+let compile ?(fixed = []) env sigma (r : Mapping_discovery.resolved_type_mapping) head ids kinds =
   let m = r.type_mapping in
+  (* A binder a specialisation fixes ([fixed], binder and term) stands for
+     the term it is fixed to. *)
+  let parameter_of_type ids c =
+    match parameter_of_type ids c with
+    | Some i -> Some i
+    | None -> List.find_map (fun (k, t) -> if Constr.equal t c then Some k else None) fixed
+  in
   (* The position of binder [i] among the type arguments of a use. *)
   let position i = List.length (List.filter Fun.id (List.filteri (fun j _ -> j < i) kinds)) in
   let fail detail = fail_head head Pp.(str "the instance" ++ spc () ++ Printer.pr_global r.type_instance ++ spc () ++ detail) in
@@ -315,7 +320,6 @@ let compile env (r : Mapping_discovery.resolved_type_mapping) head ids kinds =
     | Cpp.Float64 -> Name "double"
     | Cpp.Result_type -> fail (Pp.strbrk "names ResultType, which only an operation's body can name.")
     | Cpp.Boxed_component (x, w) -> Boxed (stored x, type_expr w)
-    | Cpp.Reference t -> Reference (type_expr t)
     | Cpp.Type_parameter _ -> fail (Pp.strbrk "names a TypeParameter, which only an operation's body can name; use SourceType.")
   in
   let template = compile_template ~fail ~stored in
@@ -347,30 +351,14 @@ let compile env (r : Mapping_discovery.resolved_type_mapping) head ids kinds =
         | Borrow_only -> Borrow_only );
       view_headers = v.view_headers }
   in
-  let uniform = function
+  let views =
+    match m.type_views with
     | No_views -> {read = None; write = None; read_from_write = None}
     | Read_views r -> {read = Some (view_plan r); write = None; read_from_write = None}
     | Read_write_views (r, w, conv) ->
       { read = Some (view_plan r);
         write = Some (view_plan w);
         read_from_write = Some (construction ~hole:"%view" (Expr conv)) }
-    | Views_at _ -> fail (Pp.strbrk "nests a ViewsAt in the specific views of another, which is not supported; chain them in the otherwise views.")
-  in
-  (* [ViewsAt]s chained through their otherwise views, in order, and the
-     views where none applies. *)
-  let rec alternatives = function
-    | Views_at (c, t, a, b) ->
-      let at, otherwise = alternatives b in
-      ((stored c, type_expr t, uniform a) :: at, otherwise)
-    | v -> ([], uniform v)
-  in
-  let specialised, views = alternatives m.type_views in
-  let all_views = views :: List.map (fun (_, _, v) -> v) specialised in
-  let rec view_specs = function
-    | No_views -> []
-    | Read_views r -> [r]
-    | Read_write_views (r, w, _) -> [r; w]
-    | Views_at (_, _, a, b) -> view_specs a @ view_specs b
   in
   let interface =
     match m.type_interface with
@@ -458,7 +446,7 @@ let compile env (r : Mapping_discovery.resolved_type_mapping) head ids kinds =
         { local_type = type_expr l.local_cpp;
           local_view = l.local_view;
           constructions = List.map (fun c -> (c.local_operation.reference, c.local_initialiser)) l.local_constructions })
-      (Mapping_discovery.local_storage head)
+      (Mapping_discovery.resolve_local_storage env sigma (EConstr.of_constr r.type_source))
   in
   { instance = r.type_instance;
     numerals;
@@ -476,10 +464,13 @@ let compile env (r : Mapping_discovery.resolved_type_mapping) head ids kinds =
     release = m.type_release;
     interface;
     views;
-    specialised;
+    specialisations = [];
     headers =
       m.type_headers
-      @ List.concat_map (fun (v : view_spec) -> v.view_headers) (view_specs m.type_views)
+      @ (match m.type_views with
+        | No_views -> []
+        | Read_views r -> r.view_headers
+        | Read_write_views (r, w, _) -> r.view_headers @ w.view_headers)
       (* A view conversion may read its component types back from a value
          ({!Cpp_passes.View_args}). *)
       @
@@ -488,10 +479,7 @@ let compile env (r : Mapping_discovery.resolved_type_mapping) head ids kinds =
         let rec at i = i + 2 < n && ((text.[i] = '%' && text.[i + 1] = 't') || at (i + 1)) in
         at 0
       in
-      if
-        List.exists
-          (fun v -> names_component v.from_canonical)
-          (List.concat_map (fun vs -> List.filter_map Fun.id [vs.read; vs.write]) all_views)
+      if List.exists (fun v -> names_component v.from_canonical) (List.filter_map Fun.id [views.read; views.write])
       then ["obj.h"]
       else [] }
 
@@ -505,7 +493,7 @@ let duplicates_name s =
       (match p.canonical with
       | Name n | Apply (n, _) | Verbatim n -> String.equal n s
       | Int t -> String.equal (Cpp_ir.Integer_type.spelling t) s
-      | Parameter _ | Pointer _ | Const _ | Boxed _ | Reference _ -> false)
+      | Parameter _ | Pointer _ | Const _ | Boxed _ -> false)
       && match p.copy with Bit_copy | Copy_components _ -> false | Retain_identity | Duplicate_value | Unknown_copy -> true)
     !plans
 
@@ -519,7 +507,7 @@ let numeral_converters head =
     | _ -> []
   with e when CErrors.noncritical e -> []
 
-let find g =
+let rec find g =
   let head = match inductive_of g with Some i -> i | None -> g in
   match GlobRef.Map.find_opt head !plans with
   | Some p -> p
@@ -529,16 +517,101 @@ let find g =
     let env, sigma, query, ids, kinds = generic_query env sigma head in
     let p =
       match Mapping_discovery.resolve_type_mapping env sigma query with
-      | Some r -> compile env r head ids kinds
+      | Some r ->
+        let p = compile env sigma r head ids kinds in
+        let specialisations = specialisations_of head p kinds in
+        { p with
+          specialisations;
+          headers = p.headers @ List.concat_map (fun s -> s.plan.headers) specialisations }
       | None ->
         fail_head head
           (Pp.strbrk
              "no TypeMapping instance applies to every instantiation of its \
-              parameters; an instance for one particular instantiation is not \
-              supported yet.")
+              parameters; an instance for particular arguments is used only \
+              beside a generic one.")
     in
     plans := GlobRef.Map.add head p !plans;
     p
+
+(* The specialisations of the mapped head [head], whose generic plan is
+   [generic] and whose binders are type parameters where [kinds] says: each
+   other [TypeMapping] instance whose pattern fixes some of the type
+   arguments to closed mapped types and leaves the other binders holes,
+   compiled as a plan of its own, with the C++ type each fixed argument is
+   at its position.  It must agree with [generic] on everything but its
+   C++ spellings: the components, how values are copied, accessed and
+   released, and which views there are. *)
+and specialisations_of head (generic : t) kinds =
+  let env0 = Global.env () in
+  let instances =
+    Option.default [] (List.find_map (fun (h, l) -> if GlobRef.CanOrd.equal h head then Some l else None) (Mapping_discovery.type_mapping_heads ()))
+  in
+  let position k = List.length (List.filter Fun.id (List.filteri (fun j _ -> j < k) kinds)) in
+  let cls = Option.get (Mapping_decode.registered "TypeMapping") in
+  let fail_inst gr detail = fail_head head Pp.(str "the instance" ++ spc () ++ Printer.pr_global gr ++ spc () ++ detail) in
+  List.filter_map
+    (fun gr ->
+      if GlobRef.CanOrd.equal gr generic.instance then None
+      else
+        let env, sigma, _, concl = Mapping_discovery.instantiate_rigid env0 (Evd.from_env env0) gr in
+        let arg =
+          match EConstr.decompose_app_list sigma concl with
+          | h, [a] when (match EConstr.kind sigma h with Constr.Ind (i, _) -> Option.equal GlobRef.CanOrd.equal (Some (GlobRef.IndRef i)) (Some cls) | _ -> false) -> a
+          | _ -> CErrors.anomaly Pp.(str "Crane: a TypeMapping instance without a class argument.")
+        in
+        let args = List.map (EConstr.to_constr sigma) (snd (EConstr.decompose_app_list sigma arg)) in
+        if List.length args <> List.length kinds then None
+        else
+          let fixed = List.filter_map (fun (k, a) -> match Constr.kind a with Constr.Var _ -> None | _ -> Some (k, a)) (List.mapi (fun k a -> (k, a)) args) in
+          if fixed = [] then None
+          else
+            let ids = List.mapi (fun k a -> match Constr.kind a with Constr.Var id -> id | _ -> parameter_id (1000 + k)) args in
+            match Mapping_discovery.resolve_type_mapping env sigma arg with
+            | Some r when GlobRef.CanOrd.equal r.type_instance gr ->
+              let closed_cpp (k, a) =
+                if not (List.nth kinds k) then
+                  fail_inst gr (Pp.strbrk "fixes a binder that is not a type parameter of the mapped type.");
+                match closed_mapped_type a with
+                | Some e -> (position k, e)
+                | None -> fail_inst gr (Pp.strbrk "fixes a type argument to a type that is not a mapped type without parameters.")
+              in
+              let conditions = List.map closed_cpp fixed in
+              let plan = compile ~fixed env sigma r head ids kinds in
+              let kinds_of (v : views) = (Option.has_some v.read, Option.has_some v.write) in
+              if
+                plan.components <> generic.components
+                || plan.copy <> generic.copy || plan.access <> generic.access
+                || plan.value_model <> generic.value_model || plan.release <> generic.release
+                || kinds_of plan.views <> kinds_of generic.views
+              then
+                fail_inst gr
+                  (Pp.strbrk
+                     "maps particular arguments of the type differently from its generic instance in more than \
+                      its C++ spellings: its components, copy, access, value and release models and the kinds \
+                      of view it declares must be the generic instance's.");
+              Some {conditions; plan}
+            | _ -> None)
+    instances
+
+(* The canonical type of [a], a mapped head applied to nothing, where that
+   names no type argument. *)
+and closed_mapped_type a =
+  let h, args = Constr.decompose_app_list a in
+  let mapped = match Constr.kind h with
+    | Constr.Ind (i, _) -> Some (GlobRef.IndRef i)
+    | Constr.Const (c, _) -> Some (GlobRef.ConstRef c)
+    | _ -> None
+  in
+  match mapped with
+  | Some g when args = [] && is_type_head g && closed (find g).canonical -> Some (find g).canonical
+  | _ -> None
+
+(* Whether [e] names no type argument. *)
+and closed = function
+  | Parameter _ | Boxed _ -> false
+  | Name _ | Int _ | Verbatim _ -> true
+  | Pointer t | Const t -> closed t
+  | Apply (_, args) -> List.for_all (function Type t -> closed t | Value _ -> true) args
 
 (** {1 Queries} *)
 
@@ -552,17 +625,16 @@ let instantiate (type p) ?(boxed = fun _ -> false) (e : type_expr) (tys : p Cpp_
     | Pointer t -> Pointer (go t)
     | Const t -> Const (go t)
     | Verbatim s -> External (s, [])
-    | Reference t -> Reference (Lvalue, go t)
   in
   go e
 
-let cpp_type ?boxed plan tys = instantiate ?boxed plan.canonical tys
+
 
 let boxing plan =
   let rec find = function
     | Boxed (i, w) -> Some (i, w)
     | Apply (_, args) -> List.find_map (function Type t -> find t | Value _ -> None) args
-    | Pointer t | Const t | Reference t -> find t
+    | Pointer t | Const t -> find t
     | Name _ | Int _ | Parameter _ | Verbatim _ -> None
   in
   find plan.canonical
@@ -576,7 +648,6 @@ let wrapper_text plan =
         | Parameter j when j = i -> Parameter 0
         | Apply (s, args) -> Apply (s, List.map (function Type t -> Type (element t) | v -> v) args)
         | Pointer t -> Pointer (element t)
-        | Reference t -> Reference (element t)
         | Const t -> Const (element t)
         | t -> t
       in
@@ -603,7 +674,7 @@ let match_instance (type p) (e : type_expr) (ty : p Cpp_ir.Type.t) : (int * p Cp
           | Some acc, Type a -> go a t acc
           | Some acc, Value _ -> Some acc)
         (Some acc) args ts
-    | Pointer e, Pointer t | Const e, Const t | Reference e, Reference (Lvalue, t) -> go e t acc
+    | Pointer e, Pointer t | Const e, Const t -> go e t acc
     | _ -> None
   in
   go e ty []
@@ -627,22 +698,38 @@ let is_at (type p) (tys : p Cpp_ir.Type.t list) i e =
     let rec closed (t : p Cpp_ir.Type.t) =
       match t with
       | External (_, ts) -> List.for_all closed ts
-      | Const t | Pointer t | Reference (_, t) -> closed t
+      | Const t | Pointer t -> closed t
       | _ -> false
     in
     let t = denoted t in
     closed t && match match_instance e t with Some [] -> true | _ -> false )
   | None -> false
 
+(* The plan of the most specific specialisation of [plan] at the type
+   arguments [tys] -- every condition of whose holds, and whose conditions
+   include every other such one's -- or [plan] where none applies. *)
+let at_args : type p. t -> p Cpp_ir.Type.t list -> t =
+ fun plan tys ->
+  let holds s = List.for_all (fun (i, e) -> is_at tys i e) s.conditions in
+  match List.filter holds plan.specialisations with
+  | [] -> plan
+  | [s] -> s.plan
+  | l -> (
+    let covers s s' = List.for_all (fun c -> List.mem c s.conditions) s'.conditions in
+    match List.find_opt (fun s -> List.for_all (covers s) l) l with
+    | Some s -> s.plan
+    | None ->
+      fail_plan plan
+        (Pp.strbrk "two of its TypeMapping instances for particular arguments apply at one use, neither more specific."))
+
+let at plan tys = at_args plan tys
+
+let cpp_type ?boxed plan tys = instantiate ?boxed (at plan tys).canonical tys
+
 let argument_is = is_at
 
-let views_at plan tys =
-  match List.find_opt (fun (i, e, _) -> is_at tys i e) plan.specialised with
-  | Some (_, _, v) -> v
-  | None -> plan.views
-
 let view plan k tys =
-  let v = views_at plan tys in
+  let v = (at plan tys).views in
   match k with Read_view -> v.read | Write_view -> v.write
 
 let has_view plan k = match k with Read_view -> Option.has_some plan.views.read | Write_view -> Option.has_some plan.views.write
@@ -652,7 +739,7 @@ let view_type plan k tys =
   | Some v -> instantiate v.view_type tys
   | None -> CErrors.anomaly Pp.(str "Crane: a view the typed mapping does not declare.")
 
-let read_from_write plan tys = (views_at plan tys).read_from_write
+let read_from_write plan tys = (at plan tys).views.read_from_write
 
 let view_arguments (type p) plan k (ty : p Cpp_ir.Type.t) : p Cpp_ir.Type.t list option =
   (* The arguments [ty] gives the view type of [vs], where [ty] is an
@@ -666,17 +753,9 @@ let view_arguments (type p) plan k (ty : p Cpp_ir.Type.t) : p Cpp_ir.Type.t list
       | Some found ->
         let n = List.fold_left (fun n (i, _) -> max n (i + 1)) 0 found in
         let tys = List.init n (fun i -> match List.assoc_opt i found with Some t -> t | None -> Cpp_ir.Type.Any) in
-        if views_at plan tys == vs then Some tys else None )
+        if (at plan tys).views == vs then Some tys else None )
   in
-  List.find_map read_back (List.map (fun (_, _, v) -> v) plan.specialised @ [plan.views])
-
-let is_reference_view (type p) (ty : p Cpp_ir.Type.t) =
-  match ty with
-  | Reference (Lvalue, _) ->
-    List.exists
-      (fun plan -> List.exists (fun k -> Option.has_some (view_arguments plan k ty)) [Read_view; Write_view])
-      (compiled ())
-  | _ -> false
+  List.find_map read_back (List.map (fun s -> s.plan.views) plan.specialisations @ [plan.views])
 
 let type_text plan = text_of_type_expr plan.canonical
 

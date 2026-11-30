@@ -280,7 +280,7 @@ The array and reference types are typed mappings:
 | Rocq | C++ | Views |
 | --- | --- | --- |
 | `ST.ref A` | `std::shared_ptr<A>` | `const A*` (read), `A*` (write), borrow-only |
-| `ST.array A` | `std::shared_ptr<std::vector<A>>` | `std::span<const A>` (read), `std::span<A>` (write); for `A = bool`, `const std::vector<bool>&` and `std::vector<bool>&`; borrow-only |
+| `ST.array A` | `std::shared_ptr<std::vector<A>>` (`std::shared_ptr<std::valarray<bool>>` for `bool`) | `std::span<const A>` (read), `std::span<A>` (write), borrow-only |
 
 | Operation | C++ | Contract |
 | --- | --- | --- |
@@ -298,11 +298,11 @@ taking `std::span<A>` (or `const std::shared_ptr<...>&` where it keeps the
 array) instead of being inlined into its caller. A reference used only
 through its views where it is created is a local (`A x = v;`), and so is
 such an array (`std::vector<A> arr(n, def);`), passed to a callee taking a
-span as it is. `std::vector<bool>` packs its elements into bits, which no
-`std::span<bool>` can view, so a `bool` array's views are the vector itself
-(`ViewsAt`, Reference Manual); a function generic in the element type takes
-the span and is not instantiable at `bool`. Arrays and references that
-escape are reference counted; cycles through them are not collected.
+span as it is. An array of `bool`s is a `std::valarray<bool>`
+(`ST.bool_array_mapping`, more specific than `ST.array_mapping`): a
+`std::vector<bool>` packs its elements into bits, which no `std::span<bool>`
+can view. Arrays and references that escape are reference counted; cycles
+through them are not collected.
 
 Recursive `ST` code is an ordinary `Fixpoint`; one that is not structural
 recursion recurses on an accessibility proof, which is erased
@@ -359,7 +359,7 @@ Generated code includes these by name, so `theories/cpp` (or
 | `arena.h` | scoped arenas (`Set Crane Arena`) |
 | `persistent_array.h` | the copy-on-write array `PrimArray` maps to |
 | `shared_array.h` | `crane::shared_array<T>`, an immutable shared array; static blocks for baked constants |
-| `crane_st.h` | the ST array helpers: a list's elements as a `std::vector`, an array's as a list |
+| `crane_st.h` | the ST array helpers: an array filled or built from a list, in any standard container; an array's elements as a list |
 | `crane_int63.h` | the `PrimInt63` primitives without an operator (carrying products and two-word divisions loop) |
 | `conslist.h` | `crane::list<T>`, a persistent cons list, available as a container mapping |
 | `aggregate.h` | a struct's fields as a pack (C++26) or counted bindings (C++20) |

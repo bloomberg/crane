@@ -11,9 +11,13 @@
 
     Resolution is lazy and per instantiation: every recorded instance with
     the head is tried by unifying its class argument with the query; none
-    applying means unmapped, more than one is an ambiguity error naming all
-    of them (instance priority is never consulted), and the one that applies
-    is decoded ({!Mapping_decode}), validated ({!Mapping_validate}) and
+    applying means unmapped.  Of several, the most specific is chosen: the
+    one whose pattern is an instance of every other's (each other's
+    pattern, its holes evars, unifies with it, its holes held rigid) while
+    none of theirs is an instance of its own -- [TypeMapping (array bool)]
+    over [TypeMapping (array A)].  Where there is none, it is an ambiguity
+    error naming all of them (instance priority is never consulted).  The
+    one chosen is decoded ({!Mapping_decode}), validated ({!Mapping_validate}) and
     cached by the query in an [Extraction]-scoped table.
 
     [CRANE_TRACE_MAPPINGS=1] reports the discovered heads and every resolved
@@ -48,8 +52,16 @@ val has_new_style_mapping : Names.GlobRef.t -> bool
 (** Whether a [TypeMapping] instance is recorded for this head. *)
 val has_type_mapping : Names.GlobRef.t -> bool
 
-(** The [LocalStorage] instance of the mapped head, if it has one. *)
-val local_storage : Names.GlobRef.t -> local_storage option
+(** The [LocalStorage] instance for a source type (holes may be local
+    variables), the most specific where several apply, as for
+    {!resolve_type_mapping}. *)
+val resolve_local_storage : Environ.env -> Evd.evar_map -> EConstr.types -> local_storage option
+
+(** The instance [gr] applied to a fresh local variable for each of its
+    binders: the environment declaring them, the evar map, the applied
+    instance and its type. *)
+val instantiate_rigid :
+  Environ.env -> Evd.evar_map -> Names.GlobRef.t -> Environ.env * Evd.evar_map * EConstr.t * EConstr.types
 
 (** Every head with a recorded [TypeMapping] instance, with its instances. *)
 val type_mapping_heads : unit -> (Names.GlobRef.t * Names.GlobRef.t list) list

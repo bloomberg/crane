@@ -50,7 +50,7 @@ let type_abi (p : Mapping_plan.t) =
       p.release,
       interface,
       p.views,
-      p.specialised,
+      List.map (fun (s : Mapping_plan.specialisation) -> (s.conditions, s.plan.instance)) p.specialisations,
       p.headers )
 
 let operation_abi (p : Mapping_operation.t) =

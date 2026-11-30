@@ -375,7 +375,7 @@ let written_names e =
     | Int t -> It.spelling t :: acc
     | Apply (s, args) ->
       List.fold_left (fun acc -> function Mapping_plan.Type t -> of_type t acc | Value v -> v :: acc) (s :: acc) args
-    | Pointer t | Const t | Boxed (_, t) | Reference t -> of_type t acc
+    | Pointer t | Const t | Boxed (_, t) -> of_type t acc
     | Parameter _ -> acc
   in
   let ty t acc = match t with Result -> acc | Plan t -> of_type t acc in

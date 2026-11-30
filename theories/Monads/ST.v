@@ -314,9 +314,8 @@ Crane Extract Skip code_const.
     each a mutable handle passed by const reference and owned by the shared
     pointer ([NativeRAII]).  A reference has a read view, [const A*], and a
     writable view, [A*]; an array a read view, [std::span<const A>], and a
-    writable view, [std::span<A>] -- for [bool], whose vector no span
-    views, [const std::vector<bool>&] and [std::vector<bool>&]; all
-    borrow-only (a copy would not be the same reference or array): a
+    writable view, [std::span<A>] -- an array of [bool]s is a
+    [std::valarray<bool>], which a span views; all borrow-only (a copy would not be the same reference or array): a
     generated function that only reads one takes the read view, one that
     writes it the writable view, one that keeps it the handle by value.
     Either, used only through its views where it is created, is a local
@@ -408,59 +407,37 @@ Crane Extraction Implicit array_to_list [R].
           InvalidatesElementBorrows {| path_argument := "r"; path_components := ["contents"] |}] |}%pstring.
 
 (** An array is a [std::shared_ptr<std::vector<A>>], viewed as
-    [std::span<const A>] or [std::span<A>], or as the vector itself for
-    [bool] ([shared_vector_views]). *)
+    [std::span<const A>] or [std::span<A>] ([shared_array]). *)
 #[global] Instance array_mapping (R : Refs) (A : Type) : TypeMapping (@array R A) :=
-  {| type_headers := ["memory"; "vector"];
-     type_cpp := shared_vector "contents";
-     type_components :=
-       [{| component_name := "contents"; component_type := KnownType A |}];
-     type_copy := RetainIdentity;
-     type_access := MutableHandle HandleByConstReference;
-     type_views := shared_vector_views "contents";
-     type_interface := AbstractInterface;
-     type_model := Identity;
-     type_lifetime := NativeRAII;
-     type_release := OrdinaryRelease;
-     type_numerals := None |}%pstring.
+  (shared_array "vector" "std::vector" A)%pstring.
+
+(** An array of [bool]s is a [std::shared_ptr<std::valarray<bool>>]: a
+    [std::vector<bool>] packs its elements into bits, which no
+    [std::span<bool>] can view.  More specific than [array_mapping], it is
+    the one chosen for [array bool]. *)
+#[global] Instance bool_array_mapping (R : Refs) : TypeMapping (@array R bool) :=
+  (shared_array "valarray" "std::valarray" bool)%pstring.
 
 (** An array used only through its views where it is created lives in a
     local [std::vector<A>], passed where a view is taken as it is: a
-    callee's [std::span] converts from it ([local_vector]). *)
+    callee's [std::span] converts from it ([local_array]). *)
 #[global] Instance array_local (R : Refs) (A : Type) : LocalStorage (@array R A) :=
-  local_vector "contents" (Ref (@new_array)) (Ref (@array_of_list)).
+  (local_array "std::vector" (Build (array_of "std::vector" "contents") [to_size (Arg "n"); Arg "def"])
+     (Ref (@new_array)) (Ref (@array_of_list)))%pstring.
 
-(** [new_array] builds a vector of [n] copies of [def]. *)
-#[global] Instance new_array_mapping : OperationMapping (Ref (@new_array)) :=
-  {| operation_headers := ["memory"; "cstddef"; "vector"];
-     operation_cpp :=
-       Structured (Call "std::make_shared" [vector_of "contents"] [to_size (Arg "n"); Arg "def"]);
-     operation_contract :=
-       EffectfulOperation
-         [{| argument_name := "n"; argument_use := Read |};
-          {| argument_name := "def"; argument_use := Take |}]
-         (ReturnFreshIdentity
-            [{| initial_component := "contents";
-                initial_source_argument := Some "def";
-                initial_multiplicity := InitialiseMany |}])
-         [] |}%pstring.
+(** A local array of [bool]s is a [std::valarray<bool>], built from the
+    value and then the count. *)
+#[global] Instance bool_array_local (R : Refs) : LocalStorage (@array R bool) :=
+  (local_array "std::valarray" (Build (array_of "std::valarray" "contents") [Arg "def"; to_size (Arg "n")])
+     (Ref (@new_array)) (Ref (@array_of_list)))%pstring.
 
-(** [array_of_list] copies the list's elements into a fresh vector
-    ([crane::st::vector_of_list]). *)
-#[global] Instance array_of_list_mapping : OperationMapping (Ref (@array_of_list)) :=
-  {| operation_headers := ["crane_st.h"; "memory"; "vector"];
-     operation_cpp :=
-       Structured
-         (Call "std::make_shared" [vector_of "contents"]
-            [Call "crane::st::vector_of_list" [StoredComponent "contents"] [Arg "elems"]]);
-     operation_contract :=
-       EffectfulOperation
-         [{| argument_name := "elems"; argument_use := Read |}]
-         (ReturnFreshIdentity
-            [{| initial_component := "contents";
-                initial_source_argument := Some "elems";
-                initial_multiplicity := InitialiseMany |}])
-         [] |}%pstring.
+(** [new_array] builds an array of [n] copies of [def], in the container
+    the array's mapping holds ([new_shared_array]). *)
+#[global] Instance new_array_mapping : OperationMapping (Ref (@new_array)) := new_shared_array.
+
+(** [array_of_list] copies the list's elements into a fresh array
+    ([shared_array_of_list]). *)
+#[global] Instance array_of_list_mapping : OperationMapping (Ref (@array_of_list)) := shared_array_of_list.
 
 (** [read_array] is an unchecked index into the read view,
     [std::span<const A>]. *)

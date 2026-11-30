@@ -14,7 +14,6 @@
     [Crane.Cpp], so its constructors carry that prefix:
     [Crane.Cpp.Name], [Crane.Cpp.Apply], [Crane.Cpp.SourceType],
     [Crane.Cpp.StoredComponent], [Crane.Cpp.Pointer], [Crane.Cpp.Const],
-    [Crane.Cpp.Reference],
     [Crane.Cpp.UnsafeVerbatim], [Crane.Cpp.TypeArg], [Crane.Cpp.ValueArg]
     (fully qualified: [Crane.Mapping.Descriptor.Crane.Cpp.Name], ...), and so
     does the grammar of an operation's body, [Crane.Cpp.Term]; a mapping file
@@ -29,6 +28,16 @@
     enough for the operand under another conversion.  [Expr] text is the
     escape hatch for what the grammar does not cover (statements, loops,
     lambdas).  An integer literal is a [Z] of an [IntType], in its range.
+
+    Selection.  Of the active instances that apply to a type or an
+    operation, the most specific is chosen: the one whose pattern is an
+    instance of every other's (each other's pattern, its holes evars,
+    unifies with it, its holes held rigid) and none of whose patterns is an
+    instance of its own -- [TypeMapping (array bool)] over
+    [TypeMapping (array A)], [LocalStorage] likewise.  Where none is, it is
+    an error; instance priority is never consulted.  A [TypeMapping] for
+    particular type arguments of a head must agree with the head's generic
+    one on everything but its C++ spellings.
 
     Every string is a [PrimString.string]; a mapping file opens
     [pstring_scope] to write string literals inside lists.
@@ -67,10 +76,7 @@ Inductive IntType : Type :=
     where the element is an inductive recursive through the mapped type:
     a container C++ needs its element complete to name ([immer] containers)
     holds such an element boxed.  A constructor's [%stored(c)] is boxed the
-    same way; a view's and a projection's are not.  [Reference t] is the
-    lvalue reference [t&]: only a view type may be one (a view that is the
-    owner's own storage, as [std::vector<bool>&]), and Crane neither copies
-    nor rebinds such a view. *)
+    same way; a view's and a projection's are not. *)
 Inductive TypeExpr : Type :=
 | Name (qualified_name : string)
 | Apply (qualified_name : string) (arguments : list TypeArgument)
@@ -85,7 +91,6 @@ Inductive TypeExpr : Type :=
 | ResultType
 | TypeParameter (name : string)
 | BoxedComponent (name : string) (box : TypeExpr)
-| Reference (referent : TypeExpr)
 
 with TypeArgument : Type :=
 | TypeArg (type_argument : TypeExpr)
@@ -254,13 +259,7 @@ Record ViewSpec (T : Type) (mode : ViewMode) : Type := {
 }.
 
 (** No view, one read view, or a read view and a writable view with the
-    conversion narrowing the second to the first.  [ViewsAt c t specific
-    otherwise] are the views [specific] at a use where the C++ type of the
-    component [c] is [t], and [otherwise] at every other use, a use whose
-    component type C++ only knows when it instantiates a template
-    included: a container whose specialisation at one element type cannot
-    be viewed as the others are ([std::vector<bool>], which no
-    [std::span<bool>] views).  Both declare the same kinds of view. *)
+    conversion narrowing the second to the first. *)
 Inductive Views (T : Type) : Type :=
 | NoViews
 | ReadViews
@@ -268,14 +267,9 @@ Inductive Views (T : Type) : Type :=
 | ReadWriteViews
     (read_view : ViewSpec T ReadOnlyView)
     (write_view : ViewSpec T WritableView)
-    (read_from_write : string)
-| ViewsAt
-    (component : string)
-    (element : Crane.Cpp.TypeExpr)
-    (specific otherwise : Views T).
+    (read_from_write : string).
 Arguments ReadViews {T} read_view.
 Arguments ReadWriteViews {T} read_view write_view read_from_write.
-Arguments ViewsAt {T} component element specific otherwise.
 
 (** A component's type: a parameter of the mapped type, or the type of
     field [field] (from 0, after the parameters) of a constructor. *)

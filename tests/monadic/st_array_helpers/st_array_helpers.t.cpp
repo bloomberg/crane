@@ -47,7 +47,7 @@ template <typename T> List<T> from_vector(const std::vector<T> &v) {
 using NatArray = std::shared_ptr<std::vector<uint64_t>>;
 using NatRead = std::span<const uint64_t>;
 using NatWrite = std::span<uint64_t>;
-using BoolWrite = std::vector<bool> &;
+using BoolWrite = std::span<bool>;
 
 // The helpers' signatures: the read view for a read, the writable view for
 // an element write, the canonical handle by const reference for a canonical

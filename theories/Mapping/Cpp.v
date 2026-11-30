@@ -161,59 +161,86 @@ Definition event_family {E : Type} (headers : list string) (ctors : list Constru
      type_release := OrdinaryRelease;
      type_numerals := None |}.
 
-(** * Arrays as standard vectors *)
+(** * Arrays as standard containers *)
 
 Local Open Scope pstring_scope.
 
-(** The elements of a fixed-size mutable array whose element type is the
-    component [c]: [std::vector<c>]. *)
-Definition vector_of (c : string) : TypeExpr := Apply "std::vector" [TypeArg (StoredComponent c)].
+(** The elements of a fixed-size mutable array: the standard contiguous
+    container [container] (["std::vector"], ["std::valarray"]) of the
+    component [c]. *)
+Definition array_of (container c : string) : TypeExpr := Apply container [TypeArg (StoredComponent c)].
 
-(** An array with an identity, shared by its owners:
-    [std::shared_ptr<std::vector<c>>]. *)
-Definition shared_vector (c : string) : TypeExpr := Apply "std::shared_ptr" [TypeArg (vector_of c)].
+(** The views of an array a [std::shared_ptr] owns, both borrow-only (a
+    copy of the elements would be another array): [std::span<const c>] to
+    read and [std::span<c>] to write, taken of the container the handle
+    owns, [const] or as it is, which converts to the span a callee takes. *)
+Definition span_views {T : Type} (c : string) : Views T :=
+  ReadWriteViews
+    {| view_headers := ["span"; "utility"];
+       view_cpp := Apply "std::span" [TypeArg (Const (StoredComponent c))];
+       view_from_canonical := "std::as_const(*%value)";
+       view_escape := BorrowOnly |}
+    {| view_headers := ["span"];
+       view_cpp := Apply "std::span" [TypeArg (StoredComponent c)];
+       view_from_canonical := "*%value";
+       view_escape := BorrowOnly |}
+    (cat "std::span<const %stored(" (cat c ")>{%view}")).
 
-(** The views of a [shared_vector c], both borrow-only (a copy of the
-    elements would be another array): [std::span<const c>] to read and
-    [std::span<c>] to write; where the element is [bool], whose vector
-    packs its elements into bits and which no span views, the vector
-    itself, [const std::vector<bool>&] and [std::vector<bool>&].  Either is
-    taken of the vector the handle owns, as it is or [const], which
-    converts to the span a callee takes; a read through the read view
-    yields the element, never a proxy into the bits. *)
-Definition shared_vector_views {T : Type} (c : string) : Views T :=
-  ViewsAt c Bool
-    (ReadWriteViews
-       {| view_headers := ["utility"; "vector"];
-          view_cpp := Reference (Const (vector_of c));
-          view_from_canonical := "std::as_const(*%value)";
-          view_escape := BorrowOnly |}
-       {| view_headers := ["vector"];
-          view_cpp := Reference (vector_of c);
-          view_from_canonical := "*%value";
-          view_escape := BorrowOnly |}
-       "std::as_const(%view)")
-    (ReadWriteViews
-       {| view_headers := ["span"; "utility"];
-          view_cpp := Apply "std::span" [TypeArg (Const (StoredComponent c))];
-          view_from_canonical := "std::as_const(*%value)";
-          view_escape := BorrowOnly |}
-       {| view_headers := ["span"];
-          view_cpp := Apply "std::span" [TypeArg (StoredComponent c)];
-          view_from_canonical := "*%value";
-          view_escape := BorrowOnly |}
-       (cat "std::span<const %stored(" (cat c ")>{%view}"))).
+(** An array with an identity, of elements of type [A]: a
+    [std::shared_ptr<container<A>>] ([container] declared in [header]), a
+    mutable handle passed by const reference, viewed by [span_views]. *)
+Definition shared_array {T : Type} (header container : string) (A : Type) : TypeMapping T :=
+  {| type_headers := ["memory"; header];
+     type_cpp := Apply "std::shared_ptr" [TypeArg (array_of container "contents")];
+     type_components := [{| component_name := "contents"; component_type := KnownType A |}];
+     type_copy := RetainIdentity;
+     type_access := MutableHandle HandleByConstReference;
+     type_views := span_views "contents";
+     type_interface := AbstractInterface;
+     type_model := Identity;
+     type_lifetime := NativeRAII;
+     type_release := OrdinaryRelease;
+     type_numerals := None |}.
 
-(** A [shared_vector c] used only through its views where it is created
-    is a local [std::vector<c>], passed where a view is taken as it is (a
-    callee's span converts from it): [fill], creating one of [n] copies of
-    [def], builds it so; [of_list], creating one holding the list [elems],
-    by [crane::st::vector_of_list] (crane_st.h). *)
-Definition local_vector {T : Type} (c : string) (fill of_list : Declaration) : LocalStorage T :=
-  {| local_cpp := vector_of c;
+(** A [shared_array] used only through its views where it is created is a
+    local [container], passed where a view is taken as it is: [fill_op]
+    ([n] copies of [def]) builds it by [fill]; [of_list_op] (the list
+    [elems]) by [crane::st::of_list] (crane_st.h). *)
+Definition local_array {T : Type} (container : string) (fill : Term) (fill_op of_list_op : Declaration)
+  : LocalStorage T :=
+  {| local_cpp := array_of container "contents";
      local_view := "%value";
      local_constructions :=
-       [{| local_operation := fill;
-           local_initialiser := Build (vector_of c) [to_size (Arg "n"); Arg "def"] |};
-        {| local_operation := of_list;
-           local_initialiser := Call "crane::st::vector_of_list" [StoredComponent c] [Arg "elems"] |}] |}.
+       [{| local_operation := fill_op; local_initialiser := fill |};
+        {| local_operation := of_list_op;
+           local_initialiser := Call "crane::st::of_list" [array_of container "contents"] [Arg "elems"] |}] |}.
+
+(** An operation creating a [shared_array] of [n] copies of [def], by
+    [crane::st::make_filled] (crane_st.h), at whichever container the
+    array's mapping holds at the call ([ResultType]). *)
+Definition new_shared_array {d : Declaration} : OperationMapping d :=
+  {| operation_headers := ["crane_st.h"; "cstddef"];
+     operation_cpp := Structured (Call "crane::st::make_filled" [ResultType] [to_size (Arg "n"); Arg "def"]);
+     operation_contract :=
+       EffectfulOperation
+         [{| argument_name := "n"; argument_use := Read |};
+          {| argument_name := "def"; argument_use := Take |}]
+         (ReturnFreshIdentity
+            [{| initial_component := "contents";
+                initial_source_argument := Some "def";
+                initial_multiplicity := InitialiseMany |}])
+         [] |}.
+
+(** An operation creating a [shared_array] holding the list [elems], by
+    [crane::st::make_of_list]. *)
+Definition shared_array_of_list {d : Declaration} : OperationMapping d :=
+  {| operation_headers := ["crane_st.h"];
+     operation_cpp := Structured (Call "crane::st::make_of_list" [ResultType] [Arg "elems"]);
+     operation_contract :=
+       EffectfulOperation
+         [{| argument_name := "elems"; argument_use := Read |}]
+         (ReturnFreshIdentity
+            [{| initial_component := "contents";
+                initial_source_argument := Some "elems";
+                initial_multiplicity := InitialiseMany |}])
+         [] |}.

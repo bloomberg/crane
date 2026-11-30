@@ -43,14 +43,14 @@ type view_texts = {
 }
 
 (** How an argument or a result taken as a view is converted
-    ({!Cpp_passes.View_args}): at a call whose type argument [%tN] is the
-    closed type of a [specialised] alternative, by its texts, the first that
-    applies ({!Mapping_plan.views_at}); by [texts] otherwise. *)
+    ({!Cpp_passes.View_args}): at a call whose type arguments ([%tN]) hold
+    the conditions of a specialisation of the mapped type
+    ({!Mapping_plan.at}), by its texts; by [texts] otherwise. *)
 type view_conversions = {
   kind : Mapping_plan.view_kind;  (** the view the template is given *)
   mapped : Names.GlobRef.t;  (** the mapped type the view is of *)
   texts : view_texts;
-  specialised : (int * Mapping_plan.type_expr * view_texts) list;
+  specialised : ((int * Mapping_plan.type_expr) list * view_texts) list;
 }
 
 type argument = {
@@ -84,11 +84,9 @@ type t = {
   instance : Names.GlobRef.t;
   source : Names.GlobRef.t;
   body : body;
-  local_initialiser : Mapping_term.t option;
-      (** the value of a local holding the fresh identity the operation
-          returns, in place of its canonical owner: the [LocalConstruction]
-          the identity's [LocalStorage] declares for the operation, compiled
-          as a structured body is *)
+  resolve_local : Mapping_descriptor.Cpp.term -> Mapping_term.t;
+      (** a [LocalConstruction]'s initialiser compiled as a structured body
+          over the operation's arguments ({!local_initialiser}) *)
   arguments : argument list;  (** one per retained runtime binder, in order *)
   binder_count : int;  (** every binder of the operation's type *)
   call_slots : call_slot list;
@@ -120,6 +118,11 @@ val arity : t -> int
 
 (** The conversions of [c] at a call at the type arguments [tys]. *)
 val texts_at : view_conversions -> 'p Cpp_ir.Type.t list -> view_texts
+
+(** The value of a local holding the fresh identity [p] returns, in place
+    of its canonical owner, where [plan] -- the plan of the identity's type
+    at the call -- declares a [LocalConstruction] for [p]. *)
+val local_initialiser : t -> Mapping_plan.t -> Mapping_term.t option
 
 (** Whether the operation keeps argument [a]: [Take],
     [OpaqueUse], or named by a [RetainsArgument] fact.  [Read],

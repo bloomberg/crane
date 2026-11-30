@@ -22,9 +22,9 @@
       ([keep], which returns its array through [Ret], stays [const&]: see
       there); [regrow] (a test-only operation that reseats the handle,
       [Replace]) makes [regrow_then_write] take [std::shared_ptr<...>&].
-    - Arrays of [nat] and of [bool]: no [std::span<bool>] views a
-      [std::vector<bool>], so [flip] takes the vector itself,
-      [std::vector<bool>&] ([ViewsAt]). *)
+    - Arrays of [nat] and of [bool]: an array of [bool]s is a
+      [std::valarray<bool>] (the more specific [ST.bool_array_mapping]),
+      whose elements a span views, so [flip] takes a [std::span<bool>]. *)
 
 From Stdlib Require Import
   Arith.PeanoNat

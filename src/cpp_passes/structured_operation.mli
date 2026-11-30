@@ -31,9 +31,9 @@ val lower :
   Names.GlobRef.t -> instantiate:(expr -> expr) -> types:ty list -> yields:ty option -> values:expr list -> expr
 
 (** The initialiser of a local holding the fresh identity a call of [r] to
-    [values], at the type arguments [types], returns
+    [values], at the type arguments [types], returns, where [plan] -- the
+    plan of the identity's type there -- declares one for [r]
     ({!Base.Mapping_operation.local_initialiser}), lowered as {!lower}
-    lowers a body; [None] where [r] declares none.  Called before the
-    mapping's applications are instantiated: [values] are as lowering made
-    them. *)
-val lower_local : Names.GlobRef.t -> types:ty list -> values:expr list -> expr option
+    lowers a body.  Called before the mapping's applications are
+    instantiated: [values] are as lowering made them. *)
+val lower_local : Names.GlobRef.t -> plan:Base.Mapping_plan.t -> types:ty list -> values:expr list -> expr option

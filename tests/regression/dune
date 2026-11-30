@@ -17046,3 +17046,14 @@
   (alias runtest)
   (deps st_array_of_list_shared_variant.t.exe)
   (action (run ./st_array_of_list_shared_variant.t.exe))))
+
+(subdir typed_mapping_specificity
+ (rule
+  (targets typed_mapping_specificity.t.exe)
+  (deps TypedMappingSpecificity.vo typed_mapping_specificity.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} typed_mapping_specificity.t.exe typed_mapping_specificity.t.cpp typed_mapping_specificity.cpp)))
+ (rule
+  (alias runtest)
+  (deps typed_mapping_specificity.t.exe)
+  (action (run ./typed_mapping_specificity.t.exe))))

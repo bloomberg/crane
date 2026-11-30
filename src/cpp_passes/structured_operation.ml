@@ -88,8 +88,8 @@ let lower r ~instantiate ~types ~yields ~values =
   | Structured t -> lower_term r t ~instantiate ~types ~yields ~values
   | Text _ -> CErrors.anomaly Pp.(str "a text operation lowered as a structured one: " ++ GlobRef.print r)
 
-let lower_local r ~types ~values =
-  match (Base.Mapping_operation.find r).local_initialiser with
+let lower_local r ~plan ~types ~values =
+  match Base.Mapping_operation.local_initialiser (Base.Mapping_operation.find r) plan with
   (* The value an argument is, as it is: no call of the operation is left
      to name, and the passes reading what an initialiser does see the
      argument itself. *)

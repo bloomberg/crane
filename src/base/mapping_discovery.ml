@@ -31,8 +31,8 @@ let type_heads : GlobRef.t list GlobRef.Map.t ref = State.cell State.Extraction 
 let operation_heads : GlobRef.t list GlobRef.Map.t ref =
   State.cell State.Extraction GlobRef.Map.empty
 
-(* The [LocalStorage] instance of each head with one. *)
-let local_heads : local_storage GlobRef.Map.t ref = State.cell State.Extraction GlobRef.Map.empty
+(* The [LocalStorage] instances of each head with some. *)
+let local_heads : GlobRef.t list GlobRef.Map.t ref = State.cell State.Extraction GlobRef.Map.empty
 
 module Constr_table = Hashtbl.Make (struct
   type t = Constr.t
@@ -142,15 +142,7 @@ let discover () =
   let sigma = Evd.from_env env in
   type_heads := collect env sigma ~operation:false "TypeMapping";
   operation_heads := collect env sigma ~operation:true "OperationMapping";
-  local_heads :=
-    GlobRef.Map.filter_map
-      (fun _ insts ->
-        match insts with
-        | [gr] ->
-          let sigma, dict, _ = instantiate env sigma gr in
-          Some (Mapping_decode.local_storage env sigma dict)
-        | _ -> None)
-      (collect env sigma ~operation:false "LocalStorage");
+  local_heads := collect env sigma ~operation:false "LocalStorage";
   if tracing () then
     List.iter
       (fun (what, heads) ->
@@ -168,7 +160,6 @@ let has_new_style_mapping g =
 
 let has_type_mapping g = GlobRef.Map.mem g !type_heads
 
-let local_storage g = GlobRef.Map.find_opt g !local_heads
 
 let type_mapping_heads () = GlobRef.Map.bindings !type_heads
 
@@ -199,6 +190,50 @@ let applicable env sigma cls candidates matches =
         | None -> None ))
     candidates
 
+(* The instance [gr] applied to a fresh local variable for each of its
+   binders, in [env] extended with them, and the instantiated conclusion:
+   its pattern with every hole rigid. *)
+let instantiate_rigid env sigma gr =
+  let sigma, c = Evd.fresh_global env sigma gr in
+  let rec go env k c ty =
+    match EConstr.kind sigma (Reductionops.whd_all env sigma ty) with
+    | Constr.Prod (na, dom, codom) ->
+      let id = Namegen.next_ident_away (Id.of_string (Printf.sprintf "crane_pattern_%d" k)) (Environ.ids_of_named_context_val (Environ.named_context_val env)) in
+      let decl = Context.Named.Declaration.LocalAssum (Context.make_annot id na.Context.binder_relevance, dom) in
+      let v = EConstr.mkVar id in
+      go (EConstr.push_named decl env) (k + 1) (EConstr.mkApp (c, [|v|])) (EConstr.Vars.subst1 v codom)
+    | _ -> (env, sigma, c, ty)
+  in
+  go env 0 c (Retyping.get_type_of env sigma c)
+
+(* Whether the pattern of the instance [specific] is an instance of the
+   pattern of [general]: [general]'s pattern, its holes evars, unifies with
+   [specific]'s, its holes rigid.  [pattern] reads an instance's pattern
+   off its conclusion. *)
+let subsumes env sigma cls ~pattern ~general ~specific =
+  let env', sigma, _, concl = instantiate_rigid env sigma specific in
+  match Option.bind (class_argument sigma cls concl) (pattern sigma) with
+  | None -> false
+  | Some ps -> (
+    let sigma, _, concl = instantiate env' sigma general in
+    match Option.bind (class_argument sigma cls concl) (pattern sigma) with
+    | None -> false
+    | Some pg -> Option.has_some (unify env' sigma pg ps) )
+
+(* Of several applicable instances, the most specific: the one whose
+   pattern is an instance of every other's and none of whose is an
+   instance of its own.  [None] where there is no such one. *)
+let most_specific env sigma cls ~pattern l =
+  let strictly_below (g, _, _, _) (g', _, _, _) =
+    subsumes env sigma cls ~pattern ~general:g' ~specific:g
+    && not (subsumes env sigma cls ~pattern ~general:g ~specific:g')
+  in
+  List.find_opt (fun c -> List.for_all (fun c' -> c == c' || strictly_below c c') l) l
+
+let type_pattern _ arg = Some arg
+
+let operation_pattern sigma arg = ref_argument sigma arg
+
 let ambiguous what subject l =
   CErrors.user_err
     Pp.(
@@ -211,8 +246,9 @@ let ambiguous what subject l =
              l
         ++ spc () ++ str "all apply." ++ spc ()
         ++ strbrk
-             "Crane never chooses between mappings by instance priority or \
-              import order; import only one of them." ))
+             "None is more specific than all the others, and Crane never \
+              chooses by instance priority or import order; import only one \
+              of them." ))
 
 let closed_dictionary env sigma what subject gr dict =
   let dict = Evarutil.nf_evar sigma dict in
@@ -256,10 +292,18 @@ let resolve_type_mapping env sigma ty =
           let matches sigma pat =
             Option.map (fun s -> (s, ())) (unify env sigma pat ty)
           in
-          match applicable env sigma cls candidates matches with
-          | [] -> None
-          | _ :: _ :: _ as l -> ambiguous "type mapping" subject l
-          | [(gr, sigma, dict, ())] ->
+          let chosen =
+            match applicable env sigma cls candidates matches with
+            | [] -> None
+            | [c] -> Some c
+            | l -> (
+              match most_specific env sigma cls ~pattern:type_pattern l with
+              | Some c -> Some c
+              | None -> ambiguous "type mapping" subject l )
+          in
+          match chosen with
+          | None -> None
+          | Some (gr, sigma, dict, ()) ->
             let dict = closed_dictionary env sigma "type mapping" subject gr dict in
             let source = Evarutil.nf_evar sigma ty in
             let mapping = Mapping_decode.type_mapping env sigma dict in
@@ -273,6 +317,31 @@ let resolve_type_mapping env sigma ty =
               { type_instance = gr;
                 type_source = EConstr.to_constr sigma source;
                 type_mapping = mapping } ) )
+
+let resolve_local_storage env sigma ty =
+  let ty = Evarutil.nf_evar sigma ty in
+  match head_of sigma ty with
+  | None -> None
+  | Some h -> (
+    match GlobRef.Map.find_opt h !local_heads with
+    | None | Some [] -> None
+    | Some candidates -> (
+      let cls = Option.get (Mapping_decode.registered "LocalStorage") in
+      let matches sigma pat = Option.map (fun s -> (s, ())) (unify env sigma pat ty) in
+      let chosen =
+        match applicable env sigma cls candidates matches with
+        | [] -> None
+        | [c] -> Some c
+        | l -> (
+          match most_specific env sigma cls ~pattern:type_pattern l with
+          | Some c -> Some c
+          | None -> ambiguous "local storage" (Printer.pr_econstr_env env sigma ty) l )
+      in
+      match chosen with
+      | None -> None
+      | Some (gr, sigma, dict, ()) ->
+        let dict = closed_dictionary env sigma "local storage" (Printer.pr_econstr_env env sigma ty) gr dict in
+        Some (Mapping_decode.local_storage env sigma dict) ) )
 
 (** Whether a constant of type [ty] is a mapping instance: its type is a
     [TypeMapping], [OperationMapping] or [LocalStorage].  An instance
@@ -429,10 +498,18 @@ let resolve_operation_mapping env sigma term =
                 let query = EConstr.mkApp (qhead, Array.of_list (CList.firstn k qargs)) in
                 Option.map (fun s -> (s, d)) (unify env sigma d query)
           in
-          match applicable env sigma cls candidates matches with
-          | [] -> None
-          | _ :: _ :: _ as l -> ambiguous "operation mapping" subject l
-          | [(gr, sigma, dict, d)] ->
+          let chosen =
+            match applicable env sigma cls candidates matches with
+            | [] -> None
+            | [c] -> Some c
+            | l -> (
+              match most_specific env sigma cls ~pattern:operation_pattern l with
+              | Some c -> Some c
+              | None -> ambiguous "operation mapping" subject l )
+          in
+          match chosen with
+          | None -> None
+          | Some (gr, sigma, dict, d) ->
             let dict = closed_dictionary env sigma "operation mapping" subject gr dict in
             let d = Evarutil.nf_evar sigma d in
             let source =

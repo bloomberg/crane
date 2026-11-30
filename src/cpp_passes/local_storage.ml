@@ -17,23 +17,24 @@ let rec mapped_type (t : ty) =
   | Entity_application (r, tys, _) when Plan.is_type_head r -> Some (r, tys)
   | _ -> None
 
-(* The mapped head, the type of the local and the view template of a
-   local holding a value of the declared type [t], where its mapping
-   declares [LocalStorage]. *)
+(* The mapped head, its plan at the type arguments, the type of the local
+   and the view template of a local holding a value of the declared type
+   [t], where its mapping there declares [LocalStorage]. *)
 let local_form (t : ty) =
   match mapped_type t with
   | Some (g, tys) ->
-    Option.map (fun (l : Plan.local) -> (g, Plan.instantiate l.local_type tys, l.local_view)) (Plan.find g).local
+    let plan = Plan.at (Plan.find g) tys in
+    Option.map (fun (l : Plan.local) -> (g, plan, Plan.instantiate l.local_type tys, l.local_view)) plan.local
   | None -> None
 
 (* The initialiser of a local holding the fresh identity [init] creates,
    and the arguments [init] evaluates, where [init] is a call of an
    operation declaring how ({!Structured_operation.lower_local}). *)
-let local_initialiser (init : expr) =
+let local_initialiser plan (init : expr) =
   match init with
   | Call (_, Entity (r, tys, Some {inline = Some _; _}), args)
     when Base.Table.is_mapped_operation r && Base.Table.inline_custom_arity r = Some (List.length args) ->
-    Option.map (fun e -> (e, args)) (Structured_operation.lower_local r ~types:tys ~values:args)
+    Option.map (fun e -> (e, args)) (Structured_operation.lower_local r ~plan ~types:tys ~values:args)
   | _ -> None
 
 (* Whether the conversion [custom] takes a view of a value of [g]: the
@@ -223,8 +224,8 @@ let rec stmts fx (ss : stmt list) : stmt list =
   | [] -> []
   | (Bind_variable (x, Declare (t, b), init) as s) :: rest -> (
     let rest = stmts fx rest in
-    match (local_form t, local_initialiser init) with
-    | Some (g, local, view), Some (value, args) when only_viewed g x rest -> (
+    match Option.bind (local_form t) (fun (g, plan, local, view) -> Option.map (fun i -> (g, local, view, i)) (local_initialiser plan init)) with
+    | Some (g, local, view, (value, args)) when only_viewed g x rest -> (
       if traced then Printf.eprintf "local storage: %s\n%!" (Id.to_string x);
       match without_blind_writes fx x rest with
       | Some rest ->

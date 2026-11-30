@@ -106,14 +106,8 @@ let disagreement m (t : 'p Type.t) =
     | By_view (Write_view, _) -> "by writable view"
   in
   let spelled = spelled_form t in
-  (* A view is spelled as its typed mapping declares it: a value, or the
-     owner's storage by reference ([std::vector<bool>&]). *)
-  let recorded =
-    match (m.form, spelled) with
-    | By_view _, (By_reference | By_const_reference) -> spelled
-    | By_view _, _ -> By_value
-    | f, _ -> f
-  in
+  (* A view is a value, spelled as one. *)
+  let recorded = match m.form with By_view _ -> By_value | f -> f in
   if spelled <> recorded then Some ("recorded " ^ name m.form ^ ", declared " ^ name spelled)
   else
     match (m.ownership, m.form) with
