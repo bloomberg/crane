@@ -250,6 +250,39 @@
   (deps rank3_method_observer.t.exe)
   (action (run ./rank3_method_observer.t.exe))))
 
+(subdir let_fix_wrapper_moves_invariant_array
+ (rule
+  (targets let_fix_wrapper_moves_invariant_array.t.exe)
+  (deps LetFixWrapperMovesInvariantArray.vo let_fix_wrapper_moves_invariant_array.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} let_fix_wrapper_moves_invariant_array.t.exe let_fix_wrapper_moves_invariant_array.t.cpp let_fix_wrapper_moves_invariant_array.cpp)))
+ (rule
+  (alias runtest)
+  (deps let_fix_wrapper_moves_invariant_array.t.exe)
+  (action (run ./let_fix_wrapper_moves_invariant_array.t.exe))))
+
+(subdir loopify_frame_save_captured_list
+ (rule
+  (targets loopify_frame_save_captured_list.t.exe)
+  (deps LoopifyFrameSaveCapturedList.vo loopify_frame_save_captured_list.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_frame_save_captured_list.t.exe loopify_frame_save_captured_list.t.cpp loopify_frame_save_captured_list.cpp)))
+ (rule
+  (alias runtest)
+  (deps loopify_frame_save_captured_list.t.exe)
+  (action (run ./loopify_frame_save_captured_list.t.exe))))
+
+(subdir single_use_beside_moving_lambda
+ (rule
+  (targets single_use_beside_moving_lambda.t.exe)
+  (deps SingleUseBesideMovingLambda.vo single_use_beside_moving_lambda.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} single_use_beside_moving_lambda.t.exe single_use_beside_moving_lambda.t.cpp single_use_beside_moving_lambda.cpp)))
+ (rule
+  (alias runtest)
+  (deps single_use_beside_moving_lambda.t.exe)
+  (action (run ./single_use_beside_moving_lambda.t.exe))))
+
 (subdir st_local_fix_return
  (rule
   (targets st_local_fix_return.t.exe)
