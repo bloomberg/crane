@@ -1020,14 +1020,14 @@ and pp_cpp_expr ctx env args (t : expr) =
     | _ -> pp_cpp_expr ctx env args e ++ str "." ++ field_name )
   | Literal (String s) ->
     let text = Pstring.to_string s in
-    let quoted = str ("\"" ^ I.String_literal.escape text ^ "\"") in
+    let quoted = str (I.String_literal.quote text) in
     (* A NUL ends a character array read as a string: the string is
        constructed from the array and its length. *)
     if String.contains text '\000' then (
       writes_standard "string";
       str (sn ctx.unit).string ++ str "(" ++ quoted ++ str (", " ^ string_of_int (String.length text) ^ ")") )
     else quoted
-  | Literal (Characters s) -> str ("\"" ^ I.String_literal.escape (Pstring.to_string s) ^ "\"")
+  | Literal (Characters s) -> str (I.String_literal.quote (Pstring.to_string s))
   | Persistent_array (elems, _) ->
     str "{" ++ pp_list (pp_cpp_expr ctx env args) (Array.to_list elems) ++ str "}"
   | Literal (Uint63 x) ->

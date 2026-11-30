@@ -21,7 +21,8 @@
     picking the wrong one silently yields [false] rather than an error.  They
     sit at three layers, and the layer is the thing to choose by:
 
-    - {b Structural} (this module): [Cpp_ir.Types.prints_as_any] and [Cpp_ir.Types.is_box],
+    - {b Structural} (this module, and {!Cpp_ir.Types}):
+      [Cpp_ir.Types.prints_as_any], [Cpp_ir.Types.is_box],
       {!is_cpp_dummy_type}, {!has_tany_in_type}, {!has_erased_type_in_type}.
       These look only at the type node in front of them.  They cannot see
       through a [using] alias, so a caller holding a type that {e might} be
@@ -29,12 +30,13 @@
       also that a [Core.Type.Erased] converts to a CppIR [Erased] marker, not
       to [Any]: {!has_tany_in_type} misses it and {!has_erased_type_in_type}
       does not.
-    - {b Environment-aware} ({!Core_to_cpp.Types}): [resolves_to_any_type],
-      [spells_as_any], [is_boxed_source], and above all [classify_erasure],
+    - {b Environment-aware}: [Core_to_cpp.Types.resolves_to_any_type], and
+      [Core_to_cpp.Erasure]'s [spells_as_any], [is_boxed_source] and above
+      all [classify_erasure],
       which is the one to reach for when the question is whether a {e value}
       may be boxed or cast.  These follow the Core type table and the typedef
       chain.
-    - {b Printer} ([cpp_erasure.ml]): [is_any_shaped], which consults the
+    - {b Printer} ({!Cpp_passes.Erasure}): [is_any_shaped], which consults the
       alias set accumulated while emitting declarations, and so is only
       meaningful during printing. *)
 

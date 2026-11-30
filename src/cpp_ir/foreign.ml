@@ -13,7 +13,7 @@ let linear t = List.for_all (fun n -> n <= 1) t.splices
     it names is the result's, once. *)
 let evaluations t i = match List.nth_opt t.splices i with Some n -> n | None -> 1
 
-(** The shape of a text that is the argument [through] alone, or that reads
+(** The shape of a text that is the argument [passes_through] alone, or that reads
     the member [field] of its first argument. *)
 let shape ~passes_through ~field =
   match (passes_through, field) with

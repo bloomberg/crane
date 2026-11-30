@@ -34,7 +34,7 @@ let bound_otherwise (s : stmt) : Id.t list =
 
 (* The variable a statement assigns, and the value: [x = e;] in any of its
    forms, or a mapping's store [%a0 = %a1] on a local that scalar
-   replacement left ({!drop_local_derefs}). *)
+   replacement left ({!Erasure.drop_local_derefs}). *)
 let store (s : stmt) : (Id.t * expr) option =
   match s with
   | Bind_variable (x, Existing, e) | Assign (Local x, e) | Expression (Binary (Assign, Local x, e)) -> Some (x, e)

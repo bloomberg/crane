@@ -45,18 +45,6 @@ let named_params (l : lambda) =
            match x with Some x -> (x, ty) | None -> (Id.of_string (Printf.sprintf "_arg%d" i), ty) )
          l.params )
 
-(* What [stmts] declare at their own level: the names a splice puts into the
-   scope around it.  A name declared deeper -- in a branch, a block, a
-   nested lambda -- stays where it was. *)
-let declared_here (stmts : stmt list) =
-  List.concat_map
-    (function
-      | (Bind_variable (id, (Declare _ | Declare_deduced _), _) | Declare (id, _, _) | Declare_value_initialized (id, _) : stmt) -> [id]
-      | Structured_binding (ids, _) -> ids
-      | Foreign_block b -> [b.result]
-      | _ -> [] )
-    stmts
-
 (* [stmts] with [f] applied to every identifier they declare or read: a
    local, every kind of declaration, a match's and a mapping's binders, a
    lambda's parameters and the names its local fixpoint goes by.  Applied to
@@ -183,7 +171,7 @@ let expand ?(alias = false) fresh (l : lambda) args =
     let renamed =
       aliased
       @ List.map (fun x -> (x, Base.Generated_name.prefixed prefix x))
-          (List.filter (fun x -> not (List.mem_assoc x aliased)) (List.map fst params) @ declared_here l.body)
+          (List.filter (fun x -> not (List.mem_assoc x aliased)) (List.map fst params) @ List.concat_map V.declared_here l.body)
     in
     let f x = match List.assoc_opt x renamed with Some y -> y | None -> x in
     (* An unnamed parameter's argument is evaluated for what it does, and a

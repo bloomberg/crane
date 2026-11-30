@@ -20,8 +20,6 @@ let repeating_template : expr -> Cpp_ir.Foreign.template option = function
   | Entity (_, _, Some {inline = Some t; _}) when not (Cpp_ir.Foreign.linear t) -> Some t
   | _ -> None
 
-let evaluates_operands = Cpp_ir.Variables.evaluates_operands
-
 (* Whether [e] names an object that outlives the statement: a variable,
    [this], a member of one, or a move of one -- an xvalue, which binding by
    value would move from before the statement reads it.  Anything else is a
@@ -106,7 +104,7 @@ let prepare_operation_args fx fresh bind discard {splices; in_place; pure} (args
    evaluates unconditionally; [bind x a] binds [x] to [a] ahead of [e], in
    evaluation order. *)
 let rec name_args fx fresh bind discard (e : expr) : expr =
-  if not (evaluates_operands e) then e
+  if not (Cpp_ir.Variables.evaluates_operands e) then e
   else
     let e = Cpp_ir.Map.expr (Cpp_ir.Map.make ~expr:(name_args fx fresh bind discard) ~stmt:Fun.id ~type_:Fun.id ()) e in
     match e with

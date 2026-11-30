@@ -16,7 +16,7 @@
     {- R3: [Convert k A (Convert Exact B e)] is [Convert k A e] where [B]
        holds every value of [e]'s type.  Never through [Wrap].}}
     An argument's integer type is known where its mapped type's canonical
-    type is written [Int t] ({!Mapping_plan.t.integer}). *)
+    type is written [Int t] ({!Mapping_plan.integer}). *)
 
 open Mapping_descriptor
 
