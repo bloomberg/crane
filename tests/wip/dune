@@ -304,3 +304,58 @@
   (alias runtest)
   (deps rank2_bad_any_cast.t.exe)
   (action (run ./rank2_bad_any_cast.t.exe))))
+
+(subdir rank2_bind_front_deleted_call
+ (rule
+  (targets rank2_bind_front_deleted_call.t.exe)
+  (deps Rank2BindFrontDeletedCall.vo rank2_bind_front_deleted_call.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_bind_front_deleted_call.t.exe rank2_bind_front_deleted_call.t.cpp rank2_bind_front_deleted_call.cpp)))
+ (rule
+  (alias runtest)
+  (deps rank2_bind_front_deleted_call.t.exe)
+  (action (run ./rank2_bind_front_deleted_call.t.exe))))
+
+(subdir rank2_no_matching_call
+ (rule
+  (targets rank2_no_matching_call.t.exe)
+  (deps Rank2NoMatchingCall.vo rank2_no_matching_call.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_no_matching_call.t.exe rank2_no_matching_call.t.cpp rank2_no_matching_call.cpp)))
+ (rule
+  (alias runtest)
+  (deps rank2_no_matching_call.t.exe)
+  (action (run ./rank2_no_matching_call.t.exe))))
+
+(subdir rank2_no_matching_member_call
+ (rule
+  (targets rank2_no_matching_member_call.t.exe)
+  (deps Rank2NoMatchingMemberCall.vo rank2_no_matching_member_call.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_no_matching_member_call.t.exe rank2_no_matching_member_call.t.cpp rank2_no_matching_member_call.cpp)))
+ (rule
+  (alias runtest)
+  (deps rank2_no_matching_member_call.t.exe)
+  (action (run ./rank2_no_matching_member_call.t.exe))))
+
+(subdir curried_regroup_typed_fit
+ (rule
+  (targets curried_regroup_typed_fit.t.exe)
+  (deps CurriedRegroupTypedFit.vo curried_regroup_typed_fit.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} curried_regroup_typed_fit.t.exe curried_regroup_typed_fit.t.cpp curried_regroup_typed_fit.cpp)))
+ (rule
+  (alias runtest)
+  (deps curried_regroup_typed_fit.t.exe)
+  (action (run ./curried_regroup_typed_fit.t.exe))))
+
+(subdir curried_read_binder_type
+ (rule
+  (targets curried_read_binder_type.t.exe)
+  (deps CurriedReadBinderType.vo curried_read_binder_type.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} curried_read_binder_type.t.exe curried_read_binder_type.t.cpp curried_read_binder_type.cpp)))
+ (rule
+  (alias runtest)
+  (deps curried_read_binder_type.t.exe)
+  (action (run ./curried_read_binder_type.t.exe))))
