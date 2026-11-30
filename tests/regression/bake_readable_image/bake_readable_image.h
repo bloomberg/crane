@@ -156,7 +156,7 @@ struct BakeReadableImage {
   static inline const crane::list<int64_t> string_lengths =
       ListDef::template map<std::string, int64_t>(
           [](std::string _x0) -> int64_t {
-            return static_cast<int64_t>(_x0.size());
+            return static_cast<int64_t>(std::string_view{_x0}.size());
           },
           odd_strings);
 };

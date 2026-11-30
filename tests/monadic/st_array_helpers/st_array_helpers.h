@@ -33,8 +33,6 @@
 #include <algorithm>
 #include <atomic>
 #include <crane_itree.h>
-#include <crane_st.h>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
@@ -130,6 +128,23 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// @p n plus the length of `xs`.
+  uint64_t length_onto(uint64_t n) const {
+    // Loop replaces the tail recursion: each recursive call updates the loop
+    // variables.
+    const List<A> *_loop_self = this;
+    while (true) {
+      auto &&_sv = *_loop_self;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        return n;
+      } else {
+        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
+        _loop_self = crane_raw(a1);
+        n = (n + 1);
+      }
+    }
+  }
+
   uint64_t length() const {
     const List<A> *_self = this;
 
@@ -167,6 +182,21 @@ public:
     }
     return _result;
   }
+};
+
+struct ST {
+  /// The elements of @p arr below position @p i, in order, in front of
+  /// @p acc: read from position `i - 1` down, each consed on, so the loop
+  /// builds the list in place.
+  template <typename T1 = void, typename T3>
+  static List<T3> read_below(std::span<const T3> arr, uint64_t i,
+                             const List<T3> &acc);
+  /// A snapshot of the elements, in order; later writes do not change it.
+  template <typename T1 = void, typename T3>
+  static List<T3> array_to_list(std::span<const T3> arr);
+  /// Write @p xs into @p arr from position @p i on.
+  template <typename T1 = void, typename T3>
+  static void write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs);
 };
 
 struct STArrayHelpers {
@@ -231,3 +261,42 @@ struct STArrayHelpers {
   /// Flips cell `1` of a `bool` array filled with `false`.
   static std::pair<bool, List<bool>> bools_filled(uint64_t n);
 };
+
+template <typename T1, typename T3>
+List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
+                        const List<T3> &acc) {
+  // Loop replaces the tail recursion: each recursive call updates the loop
+  // variables.
+  List<T3> _loop_acc = acc;
+  while (true) {
+    if (i <= 0) {
+      return _loop_acc;
+    }
+    uint64_t i_ = i - 1;
+    _loop_acc = List<T3>::cons(arr[i_], std::move(_loop_acc));
+    i = i_;
+  }
+}
+
+template <typename T1, typename T3>
+List<T3> ST::array_to_list(std::span<const T3> arr) {
+  uint64_t n = static_cast<uint64_t>(arr.size());
+  return ST::template read_below<crane::obj, T3>(arr, n, List<T3>::nil());
+}
+
+template <typename T1, typename T3>
+void ST::write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs) {
+  // Loop replaces the tail recursion: each recursive call updates the loop
+  // variables.
+  const List<T3> *_loop_xs = &xs;
+  while (true) {
+    if (std::holds_alternative<typename List<T3>::Nil>(_loop_xs->v())) {
+      return;
+    } else {
+      const auto &[a0, a1] = std::get<typename List<T3>::Cons>(_loop_xs->v());
+      arr[i] = a0;
+      _loop_xs = crane_raw(a1);
+      i = (i + 1);
+    }
+  }
+}

@@ -1,6 +1,5 @@
 #include "st_array_conversions.h"
 
-/// The length of the array made from xs, and its elements.
 std::pair<uint64_t, List<uint64_t>>
 STArrayConversions::nat_round_trip(const List<uint64_t> &xs) {
   std::shared_ptr<std::vector<uint64_t>> arr = [&]() {
@@ -10,7 +9,7 @@ STArrayConversions::nat_round_trip(const List<uint64_t> &xs) {
       const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(xs.v());
       std::shared_ptr<std::vector<uint64_t>> arr =
           std::make_shared<std::vector<uint64_t>>(
-              static_cast<std::size_t>((a1->length() + 1)), a0);
+              static_cast<std::size_t>(a1->length_onto(UINT64_C(1))), a0);
       ST::template write_from<uint64_t, uint64_t>(*arr, UINT64_C(1), *a1);
       return arr;
     }
@@ -20,7 +19,6 @@ STArrayConversions::nat_round_trip(const List<uint64_t> &xs) {
       n, ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*arr)));
 }
 
-/// nat_round_trip for bools.
 std::pair<uint64_t, List<bool>>
 STArrayConversions::bool_round_trip(const List<bool> &bs) {
   std::shared_ptr<std::valarray<bool>> arr = [&]() {
@@ -30,7 +28,7 @@ STArrayConversions::bool_round_trip(const List<bool> &bs) {
       const auto &[a0, a1] = std::get<typename List<bool>::Cons>(bs.v());
       std::shared_ptr<std::valarray<bool>> arr =
           std::make_shared<std::valarray<bool>>(
-              a0, static_cast<std::size_t>((a1->length() + 1)));
+              a0, static_cast<std::size_t>(a1->length_onto(UINT64_C(1))));
       ST::template write_from<bool, bool>(*arr, UINT64_C(1), *a1);
       return arr;
     }
@@ -40,8 +38,6 @@ STArrayConversions::bool_round_trip(const List<bool> &bs) {
       n, ST::template array_to_list<bool, bool>(std::as_const(*arr)));
 }
 
-/// A fresh array holding bs, returned: the canonical
-/// std::shared_ptr<std::valarray<bool>>.
 std::shared_ptr<std::valarray<bool>>
 STArrayConversions::bools_of(const List<bool> &bs) {
   if (std::holds_alternative<typename List<bool>::Nil>(bs.v())) {
@@ -50,18 +46,16 @@ STArrayConversions::bools_of(const List<bool> &bs) {
     const auto &[a0, a1] = std::get<typename List<bool>::Cons>(bs.v());
     std::shared_ptr<std::valarray<bool>> arr =
         std::make_shared<std::valarray<bool>>(
-            a0, static_cast<std::size_t>((a1->length() + 1)));
+            a0, static_cast<std::size_t>(a1->length_onto(UINT64_C(1))));
     ST::template write_from<bool, bool>(*arr, UINT64_C(1), *a1);
     return arr;
   }
 }
 
-/// An empty array of nats, returned.
 std::shared_ptr<std::vector<uint64_t>> STArrayConversions::no_nats() {
   return std::make_shared<std::vector<uint64_t>>();
 }
 
-/// The array bools_of returns, its last cell negated, read back.
 List<bool> STArrayConversions::negate_last(const List<bool> &bs) {
   std::shared_ptr<std::valarray<bool>> arr = bools_of(bs);
   uint64_t n = static_cast<uint64_t>(std::as_const(*arr).size());
@@ -77,7 +71,6 @@ List<bool> STArrayConversions::negate_last(const List<bool> &bs) {
   return ST::template array_to_list<bool, bool>(std::as_const(*arr));
 }
 
-/// The length and elements of the empty array no_nats returns.
 std::pair<uint64_t, List<uint64_t>> STArrayConversions::empty_nats() {
   std::shared_ptr<std::vector<uint64_t>> a = no_nats();
   uint64_t n = static_cast<uint64_t>(std::as_const(*a).size());
@@ -85,7 +78,6 @@ std::pair<uint64_t, List<uint64_t>> STArrayConversions::empty_nats() {
       n, ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*a)));
 }
 
-/// The length and elements of a local empty array of bools.
 std::pair<uint64_t, List<bool>> STArrayConversions::empty_bools() {
   std::valarray<bool> a = std::valarray<bool>();
   uint64_t n = static_cast<uint64_t>(a.size());

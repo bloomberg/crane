@@ -17,8 +17,6 @@
 #include <atomic>
 #include <crane_fn.h>
 #include <crane_itree.h>
-#include <crane_st.h>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
@@ -32,8 +30,6 @@
 #include <vector>
 
 template <typename A> struct List;
-template <typename Err> struct ExceptE;
-struct Err;
 enum class Refs;
 struct Expr;
 struct Stmt;
@@ -130,44 +126,21 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Throw exceptions of type `Err`.
-template <typename Err> struct ExceptE {
-  // DATA
-  Err a0;
-
-  // ACCESSORS
-  ExceptE<Err> clone() const { return {a0}; }
-
-  template <typename CraneU> operator ExceptE<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const Err &>) {
-        return crane_convert<CraneU>(a0);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
-
-  // CREATORS
-  static ExceptE<Err> Throw_(Err a0) { return {std::move(a0)}; }
-};
-
-/// The payload of a runtime failure: its message.
-struct Err {
-  // DATA
-  std::string x;
-
-  // ACCESSORS
-  Err clone() const { return {x}; }
-
-  // CREATORS
-  static Err error(std::string x) { return {std::move(x)}; }
-};
-
 /// The types a program sees: references and arrays holding values of a
 /// type.
 enum class Refs { BUILD_REFS };
+
+struct ST {
+  /// The elements of @p arr below position @p i, in order, in front of
+  /// @p acc: read from position `i - 1` down, each consed on, so the loop
+  /// builds the list in place.
+  template <typename T1 = void, typename T3>
+  static List<T3> read_below(std::span<const T3> arr, uint64_t i,
+                             const List<T3> &acc);
+  /// A snapshot of the elements, in order; later writes do not change it.
+  template <typename T1 = void, typename T3>
+  static List<T3> array_to_list(std::span<const T3> arr);
+};
 
 struct Expr {
   // TYPES
@@ -490,3 +463,25 @@ Stmt factorial(uint64_t k);
 Stmt fibonacci(uint64_t k);
 /// A nested loop: `x2 := k * k`, one increment at a time.
 Stmt square(uint64_t k);
+
+template <typename T1, typename T3>
+List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
+                        const List<T3> &acc) {
+  // Loop replaces the tail recursion: each recursive call updates the loop
+  // variables.
+  List<T3> _loop_acc = acc;
+  while (true) {
+    if (i <= 0) {
+      return _loop_acc;
+    }
+    uint64_t i_ = i - 1;
+    _loop_acc = List<T3>::cons(arr[i_], std::move(_loop_acc));
+    i = i_;
+  }
+}
+
+template <typename T1, typename T3>
+List<T3> ST::array_to_list(std::span<const T3> arr) {
+  uint64_t n = static_cast<uint64_t>(arr.size());
+  return ST::template read_below<crane::obj, T3>(arr, n, List<T3>::nil());
+}

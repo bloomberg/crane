@@ -17,11 +17,15 @@ struct StringGetBounds {
   static inline const std::string s = "abc";
   /// In-bounds access returns the expected character.
   static inline const int64_t first = static_cast<int64_t>(
-      0uz < s.size() ? static_cast<unsigned char>(s[0uz]) : 0);
+      0uz < std::string_view{s}.size() ? static_cast<unsigned char>(
+                                             std::string_view{s}[0uz])
+                                       : 0);
   /// Out-of-range access returns the null char (Rocq semantics), not an
   /// out-of-bounds read.
   static inline const int64_t oob = static_cast<int64_t>(
-      100uz < s.size() ? static_cast<unsigned char>(s[100uz]) : 0);
+      100uz < std::string_view{s}.size() ? static_cast<unsigned char>(
+                                               std::string_view{s}[100uz])
+                                         : 0);
   static inline const std::basic_string_view<char> sv = {s.data(), s.size()};
   /// Same contract for string views.
   static inline const int64_t sv_first = (true &&

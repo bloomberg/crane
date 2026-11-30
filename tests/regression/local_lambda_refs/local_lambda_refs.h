@@ -13,8 +13,6 @@
 #include "obj.h"
 #include <atomic>
 #include <crane_itree.h>
-#include <crane_st.h>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -114,6 +112,19 @@ public:
 /// The types a program sees: references and arrays holding values of a
 /// type.
 enum class Refs { BUILD_REFS };
+
+struct ST {
+  /// The elements of @p arr below position @p i, in order, in front of
+  /// @p acc: read from position `i - 1` down, each consed on, so the loop
+  /// builds the list in place.
+  template <typename T1 = void, typename T3>
+  static List<T3> read_below(std::span<const T3> arr, uint64_t i,
+                             const List<T3> &acc);
+  /// A snapshot of the elements, in order; later writes do not change it.
+  template <typename T1 = void, typename T3>
+  static List<T3> array_to_list(std::span<const T3> arr);
+};
+
 uint64_t bump_twice();
 std::pair<uint64_t, uint64_t> bump_each();
 std::pair<List<uint64_t>, List<uint64_t>> fill_each();
@@ -125,3 +136,25 @@ struct LocalLambdaRefs {
       ::fill_each();
   static uint64_t nth(uint64_t n, const List<uint64_t> &l, uint64_t default0);
 };
+
+template <typename T1, typename T3>
+List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
+                        const List<T3> &acc) {
+  // Loop replaces the tail recursion: each recursive call updates the loop
+  // variables.
+  List<T3> _loop_acc = acc;
+  while (true) {
+    if (i <= 0) {
+      return _loop_acc;
+    }
+    uint64_t i_ = i - 1;
+    _loop_acc = List<T3>::cons(arr[i_], std::move(_loop_acc));
+    i = i_;
+  }
+}
+
+template <typename T1, typename T3>
+List<T3> ST::array_to_list(std::span<const T3> arr) {
+  uint64_t n = static_cast<uint64_t>(arr.size());
+  return ST::template read_below<crane::obj, T3>(arr, n, List<T3>::nil());
+}

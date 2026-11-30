@@ -1,8 +1,16 @@
 #pragma once
+/// @file
+/// <tt>Global\.array_length</tt>, <tt>Global\.empty_array</tt>, and
+/// <tt>Global\.array_of_list</tt> and <tt>Global\.array_to_list</tt>, which are
+/// Rocq loops
+/// over the primitives, at `nat` (a `std::vector`) and at `bool` (a
+/// `std::valarray<bool>`, which <tt>Global\.bool_array_constructions</tt>
+/// builds
+/// from the value first): on the empty list and on longer ones, an array
+/// made from a list and returned, and an empty array that escapes.
 
 #include "crane_fn.h"
 #include "obj.h"
-#include "small_vector.h"
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
@@ -20,6 +28,8 @@
 struct nat_ref_class;
 template <typename A> struct List;
 struct NatRef;
+/// How references are represented over a location type `T`: the model
+/// builds a reference from a location and reads the location back.
 template <typename I, typename T>
 concept RefClass = requires {
   { I::make_ref(std::declval<T>()) } -> std::convertible_to<crane::obj>;
@@ -27,24 +37,27 @@ concept RefClass = requires {
 };
 
 struct GlobalArrayConversions {
-  /// The length of the array made from xs, and its elements.
+  /// The length of the array made from @p xs, and its elements.
   static std::pair<uint64_t, List<uint64_t>>
   nat_round_trip(const List<uint64_t> &xs);
-  /// nat_round_trip for bools.
+  /// GlobalArrayConversions::nat_round_trip for `bool`s.
   static std::pair<uint64_t, List<bool>> bool_round_trip(const List<bool> &bs);
-  /// A fresh array holding bs, returned: the canonical
-  /// std::shared_ptr<std::valarray<bool>>.
+  /// A fresh array holding @p bs, returned: the canonical
+  /// `std::shared_ptr<std::valarray<bool>>`.
   static std::shared_ptr<std::valarray<bool>> bools_of(const List<bool> &bs);
-  /// An empty array of nats, returned.
+  /// An empty array of `nat`s, returned.
   static std::shared_ptr<std::vector<uint64_t>> no_nats();
-  /// The array bools_of returns, its last cell negated, read back.
+  /// The array GlobalArrayConversions::bools_of returns, its last cell negated,
+  /// read back.
   static List<bool> negate_last(const List<bool> &bs);
-  /// The length and elements of the empty array no_nats returns.
+  /// The length and elements of the empty array GlobalArrayConversions::no_nats
+  /// returns.
   static std::pair<uint64_t, List<uint64_t>> empty_nats();
-  /// The length and elements of a local empty array of bools.
+  /// The length and elements of a local empty array of `bool`s.
   static std::pair<uint64_t, List<bool>> empty_bools();
 };
 
+/// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -125,45 +138,25 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
-        }
+  /// @p n plus the length of `xs`.
+  uint64_t length_onto(uint64_t n) const {
+    // Loop replaces the tail recursion: each recursive call updates the loop
+    // variables.
+    const List<A> *_loop_self = this;
+    while (true) {
+      auto &&_sv = *_loop_self;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        return n;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
+        _loop_self = crane_raw(a1);
+        n = (n + 1);
       }
     }
-    return _result;
   }
 };
 
+/// A reference located at a natural number; `A` is a phantom type.
 struct NatRef {
   // DATA
   uint64_t a;
@@ -174,22 +167,35 @@ struct NatRef {
   // CREATORS
   static NatRef mknatref(uint64_t a) { return {a}; }
 
+  /// The location of a NatRef.
   uint64_t nat_ref_index() const;
 };
 
 struct Global {
+  /// The elements of @p arr below position @p i, in order, in front of
+  /// @p acc: read from position `i - 1` down, each consed on, so the loop
+  /// builds the list in place.
+  ///
+  /// @tparam _tcI0 instance of class RefClass
   template <typename _tcI0, typename T2, typename T3>
     requires RefClass<_tcI0, T2>
   static List<T3> read_below(std::span<const T3> arr, uint64_t i,
                              const List<T3> &acc);
+  /// The elements of @p arr, in order.
+  ///
+  /// @tparam _tcI0 instance of class RefClass
   template <typename _tcI0, typename T2, typename T3>
     requires RefClass<_tcI0, T2>
   static List<T3> array_to_list(std::span<const T3> arr);
+  /// Write @p xs into @p arr from position @p i on.
+  ///
+  /// @tparam _tcI0 instance of class RefClass
   template <typename _tcI0, typename T2, typename T3>
     requires RefClass<_tcI0, T2>
   static void write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs);
 };
 
+/// References located at natural numbers.
 struct nat_ref_class {
   static crane::obj make_ref(uint64_t x) { return NatRef::mknatref(x); }
 
@@ -213,8 +219,7 @@ List<T3> Global::read_below(std::span<const T3> arr, uint64_t i,
       return _loop_acc;
     }
     uint64_t i_ = i - 1;
-    T3 x = arr[i_];
-    _loop_acc = List<T3>::cons(std::move(x), std::move(_loop_acc));
+    _loop_acc = List<T3>::cons(arr[i_], std::move(_loop_acc));
     i = i_;
   }
 }

@@ -125,8 +125,7 @@ std::pair<std::pair<List<bool>, List<bool>>, uint64_t>
 STBoolArrays::bools(uint64_t n) {
   std::valarray<bool> a(false, static_cast<std::size_t>(n));
   std::shared_ptr<std::valarray<bool>> b =
-      crane::st::make_filled<std::shared_ptr<std::valarray<bool>>>(
-          static_cast<std::size_t>(n), false);
+      std::make_shared<std::valarray<bool>>(false, static_cast<std::size_t>(n));
   ping_pong(a, *b, UINT64_C(3));
   mark_all(b, List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil()));
   through_alias(a);
@@ -135,9 +134,10 @@ STBoolArrays::bools(uint64_t n) {
   (*c)[UINT64_C(6)] = true;
   std::swap((*c)[0], (*c)[6]);
   uint64_t k = count_true(a, UINT64_C(0), n);
-  List<bool> la = crane::st::elems<List<bool>>(a);
-  List<bool> lb = crane::st::elems<List<bool>>(std::as_const(*b));
-  return std::make_pair(std::make_pair(std::move(la), std::move(lb)), k);
+  List<bool> la = ST::template array_to_list<bool, bool>(a);
+  return std::make_pair(std::make_pair(
+      std::move(la), ST::template array_to_list<bool, bool>(std::as_const(*b))),
+                        k);
 }
 
 std::pair<std::pair<uint64_t, List<uint64_t>>, List<uint64_t>>
@@ -147,7 +147,7 @@ STBoolArrays::nats(uint64_t n) {
   ping_pong_nat(a, b, UINT64_C(3));
   std::vector<uint64_t> c(3uz, n);
   uint64_t x = first<uint64_t>(c);
-  List<uint64_t> la = crane::st::elems<List<uint64_t>>(a);
-  List<uint64_t> lb = crane::st::elems<List<uint64_t>>(b);
-  return std::make_pair(std::make_pair(x, std::move(la)), std::move(lb));
+  List<uint64_t> la = ST::template array_to_list<uint64_t, uint64_t>(a);
+  return std::make_pair(std::make_pair(x, std::move(la)),
+                        ST::template array_to_list<uint64_t, uint64_t>(b));
 }

@@ -50,15 +50,37 @@ std::pair<std::pair<std::pair<List<uint64_t>, uint64_t>, uint64_t>,
   bump(std::span{b}, UINT64_C(1));
   grow(b, n);
   self_append(b);
-  auto _view1 =
+  auto _once1 =
       window(std::span<const std::ranges::range_value_t<decltype(b)>>{b});
   return std::make_pair(
-      std::make_pair(std::make_pair(
-          crane::st::elems<List<uint64_t>>(
-              std::span<const std::ranges::range_value_t<decltype(b)>>{b}),
-          total(std::span<const std::ranges::range_value_t<decltype(b)>>{b})),
-                     window_total(std::span<
-                         const std::ranges::range_value_t<decltype(b)>>{b})),
-      crane::st::elems<List<uint64_t>>(
-          std::span<const std::ranges::range_value_t<decltype(_view1)>>{_view1}));
+      std::make_pair(
+          std::make_pair(
+              std::accumulate((
+                  std::span<const std::ranges::range_value_t<decltype(b)>>{b})
+                                  .rbegin(),
+                              (std::span<const std::ranges::range_value_t<
+                                   decltype(b)>>{b})
+                                  .rend(),
+                              List<uint64_t>::nil(),
+                              [](List<uint64_t> acc,
+                                 const uint64_t &x) {
+                                return List<uint64_t>::cons(x, std::move(acc));
+                              }),
+              total(std::span<const std::ranges::range_value_t<decltype(b)>>{b})),
+          window_total(
+              std::span<const std::ranges::range_value_t<decltype(b)>>{b})),
+      std::accumulate(
+          (
+              std::span<const std::ranges::range_value_t<decltype(_once1)>>{
+                  _once1})
+              .rbegin(),
+          (
+              std::span<const std::ranges::range_value_t<decltype(_once1)>>{
+                  _once1})
+              .rend(),
+          List<uint64_t>::nil(),
+          [](List<uint64_t> acc,
+             const uint64_t &x) {
+            return List<uint64_t>::cons(x, std::move(acc));
+          }));
 }

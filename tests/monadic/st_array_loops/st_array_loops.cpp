@@ -60,6 +60,5 @@ std::pair<uint64_t, List<uint64_t>> STArrayLoops::loops_list(uint64_t n) {
   std::vector<uint64_t> arr(static_cast<std::size_t>(n), UINT64_C(2));
   zero_from(arr, UINT64_C(1), UINT64_C(2));
   uint64_t s = sum_from(arr, UINT64_C(0), n);
-  List<uint64_t> elems = crane::st::elems<List<uint64_t>>(arr);
-  return std::make_pair(s, std::move(elems));
+  return std::make_pair(s, ST::template array_to_list<uint64_t, uint64_t>(arr));
 }

@@ -12,7 +12,7 @@ void GlobalArrays::fill_squares(std::span<uint64_t> arr, uint64_t k) {
 List<uint64_t> GlobalArrays::squares(uint64_t n) {
   std::vector<uint64_t> arr(static_cast<std::size_t>(n), UINT64_C(0));
   fill_squares(arr, n);
-  return crane::st::elems<List<uint64_t>>(arr);
+  return Global::template array_to_list<nat_ref_class, uint64_t, uint64_t>(arr);
 }
 
 uint64_t GlobalArrays::sum_cells(std::span<const uint64_t> arr, uint64_t k,
@@ -26,14 +26,40 @@ uint64_t GlobalArrays::sum_cells(std::span<const uint64_t> arr, uint64_t k,
 }
 
 uint64_t GlobalArrays::sum_list(const List<uint64_t> &xs) {
-  std::vector<uint64_t> arr = crane::st::of_list<std::vector<uint64_t>>(xs);
-  return sum_cells(arr, xs.length(), UINT64_C(0));
+  std::shared_ptr<std::vector<uint64_t>> arr = [&]() {
+    if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
+      return std::make_shared<std::vector<uint64_t>>();
+    } else {
+      const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(xs.v());
+      std::shared_ptr<std::vector<uint64_t>> arr =
+          std::make_shared<std::vector<uint64_t>>(
+              static_cast<std::size_t>(a1->length_onto(UINT64_C(1))), a0);
+      Global::template write_from<nat_ref_class, uint64_t, uint64_t>(
+          *arr, UINT64_C(1), *a1);
+      return arr;
+    }
+  }();
+  return sum_cells(std::as_const(*arr), xs.length(), UINT64_C(0));
 }
 
 List<uint64_t> GlobalArrays::swap_ends(const List<uint64_t> &xs) {
-  std::vector<uint64_t> arr = crane::st::of_list<std::vector<uint64_t>>(xs);
-  std::swap(arr[0], arr[std::sub_sat<uint64_t>(xs.length(), UINT64_C(1))]);
-  return crane::st::elems<List<uint64_t>>(arr);
+  std::shared_ptr<std::vector<uint64_t>> arr = [&]() {
+    if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
+      return std::make_shared<std::vector<uint64_t>>();
+    } else {
+      const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(xs.v());
+      std::shared_ptr<std::vector<uint64_t>> arr =
+          std::make_shared<std::vector<uint64_t>>(
+              static_cast<std::size_t>(a1->length_onto(UINT64_C(1))), a0);
+      Global::template write_from<nat_ref_class, uint64_t, uint64_t>(
+          *arr, UINT64_C(1), *a1);
+      return arr;
+    }
+  }();
+  std::swap((*arr)[0],
+            (*arr)[std::sub_sat<uint64_t>(xs.length(), UINT64_C(1))]);
+  return Global::template array_to_list<nat_ref_class, uint64_t, uint64_t>(
+      std::as_const(*arr));
 }
 
 std::pair<uint64_t, uint64_t> GlobalArrays::write_then_read() {

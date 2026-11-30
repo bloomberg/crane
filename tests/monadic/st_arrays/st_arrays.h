@@ -8,8 +8,6 @@
 #include "small_vector.h"
 #include <atomic>
 #include <crane_itree.h>
-#include <crane_st.h>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
@@ -23,6 +21,8 @@
 #include <vector>
 
 template <typename A> struct List;
+template <typename Err> struct ExceptE;
+struct Err;
 enum class Refs;
 
 struct STArrays {
@@ -118,6 +118,23 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// @p n plus the length of `xs`.
+  uint64_t length_onto(uint64_t n) const {
+    // Loop replaces the tail recursion: each recursive call updates the loop
+    // variables.
+    const List<A> *_loop_self = this;
+    while (true) {
+      auto &&_sv = *_loop_self;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        return n;
+      } else {
+        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
+        _loop_self = crane_raw(a1);
+        n = (n + 1);
+      }
+    }
+  }
+
   uint64_t length() const {
     const List<A> *_self = this;
 
@@ -157,12 +174,102 @@ public:
   }
 };
 
+/// Throw exceptions of type `Err`.
+template <typename Err> struct ExceptE {
+  // DATA
+  Err a0;
+
+  // ACCESSORS
+  ExceptE<Err> clone() const { return {a0}; }
+
+  template <typename CraneU> operator ExceptE<CraneU>() const {
+    return {[&]() -> CraneU {
+      if constexpr (crane_convertible<CraneU, const Err &>) {
+        return crane_convert<CraneU>(a0);
+      } else {
+        throw std::logic_error("unreachable: inactive constructor field at "
+                               "this instantiation");
+      }
+    }()};
+  }
+
+  // CREATORS
+  static ExceptE<Err> Throw_(Err a0) { return {std::move(a0)}; }
+};
+
+/// The payload of a runtime failure: its message.
+struct Err {
+  // DATA
+  std::string x;
+
+  // ACCESSORS
+  Err clone() const { return {x}; }
+
+  // CREATORS
+  static Err error(std::string x) { return {std::move(x)}; }
+};
+
 /// The types a program sees: references and arrays holding values of a
 /// type.
 enum class Refs { BUILD_REFS };
+
+struct ST {
+  /// The elements of @p arr below position @p i, in order, in front of
+  /// @p acc: read from position `i - 1` down, each consed on, so the loop
+  /// builds the list in place.
+  template <typename T1 = void, typename T3>
+  static List<T3> read_below(std::span<const T3> arr, uint64_t i,
+                             const List<T3> &acc);
+  /// A snapshot of the elements, in order; later writes do not change it.
+  template <typename T1 = void, typename T3>
+  static List<T3> array_to_list(std::span<const T3> arr);
+  /// Write @p xs into @p arr from position @p i on.
+  template <typename T1 = void, typename T3>
+  static void write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs);
+};
+
 /// Reads cell `1` of six fives.
 uint64_t array_simp_fixed_init();
 /// The first element, the length and the elements of an array from a list.
 std::pair<std::pair<uint64_t, uint64_t>, List<uint64_t>> array_simp_list();
 /// @p xs with its first and last elements exchanged in place.
 List<uint64_t> swap_first_and_last_list(const List<uint64_t> &xs);
+
+template <typename T1, typename T3>
+List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
+                        const List<T3> &acc) {
+  // Loop replaces the tail recursion: each recursive call updates the loop
+  // variables.
+  List<T3> _loop_acc = acc;
+  while (true) {
+    if (i <= 0) {
+      return _loop_acc;
+    }
+    uint64_t i_ = i - 1;
+    _loop_acc = List<T3>::cons(arr[i_], std::move(_loop_acc));
+    i = i_;
+  }
+}
+
+template <typename T1, typename T3>
+List<T3> ST::array_to_list(std::span<const T3> arr) {
+  uint64_t n = static_cast<uint64_t>(arr.size());
+  return ST::template read_below<crane::obj, T3>(arr, n, List<T3>::nil());
+}
+
+template <typename T1, typename T3>
+void ST::write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs) {
+  // Loop replaces the tail recursion: each recursive call updates the loop
+  // variables.
+  const List<T3> *_loop_xs = &xs;
+  while (true) {
+    if (std::holds_alternative<typename List<T3>::Nil>(_loop_xs->v())) {
+      return;
+    } else {
+      const auto &[a0, a1] = std::get<typename List<T3>::Cons>(_loop_xs->v());
+      arr[i] = a0;
+      _loop_xs = crane_raw(a1);
+      i = (i + 1);
+    }
+  }
+}

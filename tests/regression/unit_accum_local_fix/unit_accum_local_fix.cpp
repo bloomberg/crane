@@ -2,8 +2,8 @@
 
 uint64_t UnitAccumLocalFix::fill(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> a =
-      crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
-          static_cast<std::size_t>(n), UINT64_C(0));
+      std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
+                                              UINT64_C(0));
   [&]() {
     auto for_each_with =
         [](const List<uint64_t> &xs, std::monostate,
@@ -35,8 +35,8 @@ uint64_t UnitAccumLocalFix::fill(uint64_t n) {
 
 uint64_t UnitAccumLocalFix::fill_top(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> a =
-      crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
-          static_cast<std::size_t>(n), UINT64_C(0));
+      std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
+                                              UINT64_C(0));
   each_unit(ListDef::seq(UINT64_C(0), n), [=](std::monostate, uint64_t i) {
     (*a)[i] = (i * 3);
     return std::monostate{};

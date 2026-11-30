@@ -52,13 +52,17 @@ struct StringViews {
   static int64_t outer(const std::string &s);
   /// String literals read as views: the view of the literal itself, with
   /// no `std::string` made for it; one holding a NUL carries its length.
-  static inline const int64_t literal_size = size_of(std::string_view("hello"));
+  static inline const int64_t literal_size =
+      size_of(std::string_view{std::string_view("hello")});
   static inline const int64_t literal_length =
-      static_cast<int64_t>(std::string_view("abc").size());
-  static inline const int64_t literal_prefix_size = static_cast<int64_t>(
-      std::string_view("crane").substr(0, INT64_C(3)).size());
+      static_cast<int64_t>(std::string_view{std::string_view("abc")}.size());
+  static inline const int64_t literal_prefix_size =
+      static_cast<int64_t>((std::string_view{std::string_view("crane")}).substr(
+                                0, INT64_C(3))
+                               .size());
   static inline const std::string with_nul = std::string("a\000b", 3);
-  static inline const int64_t nul_size = size_of(std::string_view("a\000b", 3));
-  static inline const int64_t nul_length =
-      static_cast<int64_t>(std::string_view("a\000b", 3).size());
+  static inline const int64_t nul_size =
+      size_of(std::string_view{std::string_view("a\000b", 3)});
+  static inline const int64_t nul_length = static_cast<int64_t>(
+      std::string_view{std::string_view("a\000b", 3)}.size());
 };

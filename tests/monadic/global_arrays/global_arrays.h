@@ -9,8 +9,6 @@
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
-#include <crane_st.h>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
@@ -115,6 +113,23 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
+  /// @p n plus the length of `xs`.
+  uint64_t length_onto(uint64_t n) const {
+    // Loop replaces the tail recursion: each recursive call updates the loop
+    // variables.
+    const List<A> *_loop_self = this;
+    while (true) {
+      auto &&_sv = *_loop_self;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        return n;
+      } else {
+        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
+        _loop_self = crane_raw(a1);
+        n = (n + 1);
+      }
+    }
+  }
+
   uint64_t length() const {
     const List<A> *_self = this;
 
@@ -169,6 +184,30 @@ struct NatRef {
   uint64_t nat_ref_index() const;
 };
 
+struct Global {
+  /// The elements of @p arr below position @p i, in order, in front of
+  /// @p acc: read from position `i - 1` down, each consed on, so the loop
+  /// builds the list in place.
+  ///
+  /// @tparam _tcI0 instance of class RefClass
+  template <typename _tcI0, typename T2, typename T3>
+    requires RefClass<_tcI0, T2>
+  static List<T3> read_below(std::span<const T3> arr, uint64_t i,
+                             const List<T3> &acc);
+  /// The elements of @p arr, in order.
+  ///
+  /// @tparam _tcI0 instance of class RefClass
+  template <typename _tcI0, typename T2, typename T3>
+    requires RefClass<_tcI0, T2>
+  static List<T3> array_to_list(std::span<const T3> arr);
+  /// Write @p xs into @p arr from position @p i on.
+  ///
+  /// @tparam _tcI0 instance of class RefClass
+  template <typename _tcI0, typename T2, typename T3>
+    requires RefClass<_tcI0, T2>
+  static void write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs);
+};
+
 /// References located at natural numbers.
 struct nat_ref_class {
   static crane::obj make_ref(uint64_t x) { return NatRef::mknatref(x); }
@@ -201,6 +240,48 @@ struct GlobalArrays {
   /// reads back its own value.
   static uint64_t array_then_ref();
 };
+
+template <typename _tcI0, typename T2, typename T3>
+  requires RefClass<_tcI0, T2>
+List<T3> Global::read_below(std::span<const T3> arr, uint64_t i,
+                            const List<T3> &acc) {
+  // Loop replaces the tail recursion: each recursive call updates the loop
+  // variables.
+  List<T3> _loop_acc = acc;
+  while (true) {
+    if (i <= 0) {
+      return _loop_acc;
+    }
+    uint64_t i_ = i - 1;
+    _loop_acc = List<T3>::cons(arr[i_], std::move(_loop_acc));
+    i = i_;
+  }
+}
+
+template <typename _tcI0, typename T2, typename T3>
+  requires RefClass<_tcI0, T2>
+List<T3> Global::array_to_list(std::span<const T3> arr) {
+  uint64_t n = static_cast<uint64_t>(arr.size());
+  return Global::template read_below<_tcI0, T2, T3>(arr, n, List<T3>::nil());
+}
+
+template <typename _tcI0, typename T2, typename T3>
+  requires RefClass<_tcI0, T2>
+void Global::write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs) {
+  // Loop replaces the tail recursion: each recursive call updates the loop
+  // variables.
+  const List<T3> *_loop_xs = &xs;
+  while (true) {
+    if (std::holds_alternative<typename List<T3>::Nil>(_loop_xs->v())) {
+      return;
+    } else {
+      const auto &[a0, a1] = std::get<typename List<T3>::Cons>(_loop_xs->v());
+      arr[i] = a0;
+      _loop_xs = crane_raw(a1);
+      i = (i + 1);
+    }
+  }
+}
 
 inline uint64_t NatRef::nat_ref_index() const {
   const auto &[a] = *this;

@@ -34,11 +34,13 @@ struct PrimStringMakeCompare {
       static_cast<std::size_t>(std::min<int64_t>(INT64_C(3), 16777211)),
       static_cast<char>(INT64_C(0)));
   static inline const bool nul_length =
-      static_cast<int64_t>(nuls.size()) == INT64_C(3);
+      static_cast<int64_t>(std::string_view{nuls}.size()) == INT64_C(3);
   static inline const bool cmp_lt = []() {
     switch (static_cast<Comparison>(
-                (std::string_view("ab") < std::string_view("b")) +
-                2 * (std::string_view("ab") > std::string_view("b")))) {
+                ((std::string_view{std::string_view("ab")}) <
+                 (std::string_view{std::string_view("b")})) +
+                2 * ((std::string_view{std::string_view("ab")}) >
+                     (std::string_view{std::string_view("b")})))) {
     case Comparison::LT: {
       return true;
     }
@@ -57,23 +59,29 @@ struct PrimStringMakeCompare {
                              UINT64_C(9223372036854775807)),
         16777211)),
                   static_cast<char>(INT64_C(300)));
-    return ((static_cast<int64_t>(s.size()) == 16777211) &&
-            (static_cast<int64_t>(
-                 7uz < s.size() ? static_cast<unsigned char>(s[7uz]) : 0) ==
-             INT64_C(44)));
+    return (
+        (static_cast<int64_t>(std::string_view{s}.size()) == 16777211) &&
+        (static_cast<int64_t>(
+             7uz < std::string_view{s}.size() ? static_cast<unsigned char>(
+                                                    std::string_view{s}[7uz])
+                                              : 0) ==
+         INT64_C(44)));
   }();
   /// `compare` reads bytes unsigned: a byte of 200 is above `"a"`; a proper
   /// prefix is below; equal strings are `Eq`.
   static inline const bool cmp_high_gt = []() {
-    switch (static_cast<Comparison>(
-                (std::string(static_cast<std::size_t>(
-                     std::min<int64_t>(INT64_C(1), 16777211)),
-                             static_cast<char>(INT64_C(200))) <
-                 std::string_view("a")) +
-                2 * (std::string(static_cast<std::size_t>(
-                         std::min<int64_t>(INT64_C(1), 16777211)),
-                                 static_cast<char>(INT64_C(200))) >
-                     std::string_view("a")))) {
+    switch (
+        static_cast<Comparison>((
+            (std::string_view{std::string(static_cast<std::size_t>(
+                 std::min<int64_t>(INT64_C(1), 16777211)),
+                                          static_cast<char>(INT64_C(200)))}) <
+            (std::string_view{std::string_view("a")})) +
+                                2 * ((std::string_view{std::string(
+                                          static_cast<std::size_t>(
+                                              std::min<int64_t>(INT64_C(1),
+                                                                16777211)),
+                                          static_cast<char>(INT64_C(200)))}) >
+                                     (std::string_view{std::string_view("a")})))) {
     case Comparison::GT: {
       return true;
     }
@@ -84,12 +92,16 @@ struct PrimStringMakeCompare {
   }();
   static inline const bool cmp_prefix = []() {
     switch (static_cast<Comparison>(
-                (std::string_view("abc") < std::string_view("ab")) +
-                2 * (std::string_view("abc") > std::string_view("ab")))) {
+                ((std::string_view{std::string_view("abc")}) <
+                 (std::string_view{std::string_view("ab")})) +
+                2 * ((std::string_view{std::string_view("abc")}) >
+                     (std::string_view{std::string_view("ab")})))) {
     case Comparison::GT: {
       switch (static_cast<Comparison>(
-                  (std::string_view("ab") < std::string_view("ab")) +
-                  2 * (std::string_view("ab") > std::string_view("ab")))) {
+                  ((std::string_view{std::string_view("ab")}) <
+                   (std::string_view{std::string_view("ab")})) +
+                  2 * ((std::string_view{std::string_view("ab")}) >
+                       (std::string_view{std::string_view("ab")})))) {
       case Comparison::EQ: {
         return true;
       }

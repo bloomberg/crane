@@ -13,8 +13,6 @@
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
-#include <crane_st.h>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
@@ -280,6 +278,24 @@ struct NatRef {
   uint64_t nat_ref_index() const;
 };
 
+struct Global {
+  /// The elements of @p arr below position @p i, in order, in front of
+  /// @p acc: read from position `i - 1` down, each consed on, so the loop
+  /// builds the list in place.
+  ///
+  /// @tparam _tcI0 instance of class RefClass
+  template <typename _tcI0, typename T2, typename T3>
+    requires RefClass<_tcI0, T2>
+  static List<T3> read_below(std::span<const T3> arr, uint64_t i,
+                             const List<T3> &acc);
+  /// The elements of @p arr, in order.
+  ///
+  /// @tparam _tcI0 instance of class RefClass
+  template <typename _tcI0, typename T2, typename T3>
+    requires RefClass<_tcI0, T2>
+  static List<T3> array_to_list(std::span<const T3> arr);
+};
+
 /// References located at natural numbers.
 struct nat_ref_class {
   static crane::obj make_ref(uint64_t x) { return NatRef::mknatref(x); }
@@ -515,11 +531,35 @@ T3 ST::for_each_with(const List<T2> &xs, const T3 &v, F2 &&f) {
   }
 }
 
+template <typename _tcI0, typename T2, typename T3>
+  requires RefClass<_tcI0, T2>
+List<T3> Global::read_below(std::span<const T3> arr, uint64_t i,
+                            const List<T3> &acc) {
+  // Loop replaces the tail recursion: each recursive call updates the loop
+  // variables.
+  List<T3> _loop_acc = acc;
+  while (true) {
+    if (i <= 0) {
+      return _loop_acc;
+    }
+    uint64_t i_ = i - 1;
+    _loop_acc = List<T3>::cons(arr[i_], std::move(_loop_acc));
+    i = i_;
+  }
+}
+
+template <typename _tcI0, typename T2, typename T3>
+  requires RefClass<_tcI0, T2>
+List<T3> Global::array_to_list(std::span<const T3> arr) {
+  uint64_t n = static_cast<uint64_t>(arr.size());
+  return Global::template read_below<_tcI0, T2, T3>(arr, n, List<T3>::nil());
+}
+
 template <typename T1, typename T2>
 t<T1, T2> GlobalHashTable::new_sized(uint64_t n) {
   uint64_t cap = std::max(n, UINT64_C(1));
   std::shared_ptr<std::vector<List<std::pair<T1, T2>>>> arr =
-      crane::st::make_filled<std::shared_ptr<std::vector<bucket<T1, T2>>>>(
+      std::make_shared<std::vector<bucket<T1, T2>>>(
           static_cast<std::size_t>(cap), List<std::pair<T1, T2>>::nil());
   return t<T1, T2>{std::make_shared<state<T1, T2>>(
       state<T1, T2>{std::move(arr), cap, UINT64_C(0)})};
@@ -539,9 +579,9 @@ template <typename _tcI0, typename T1, typename T2>
   requires Hashable<_tcI0, T1>
 std::optional<T2> GlobalHashTable::lookup(const t<T1, T2> &tbl, const T1 &k) {
   state<T1, T2> s = *tbl.cell;
-  List<std::pair<T1, T2>> b = std::as_const(*s.buckets)[
-      HashTableDefs::template index<_tcI0, T1>(k, s.capacity)];
-  return HashTableDefs::template bucket_find<_tcI0, T1, T2>(k, std::move(b));
+  return HashTableDefs::template bucket_find<_tcI0, T1, T2>(
+      k, std::as_const(*s.buckets)[
+             HashTableDefs::template index<_tcI0, T1>(k, s.capacity)]);
 }
 
 template <typename _tcI0, typename T1, typename T2>
@@ -549,8 +589,7 @@ template <typename _tcI0, typename T1, typename T2>
 void GlobalHashTable::place(std::span<List<std::pair<T1, T2>>> arr,
                             uint64_t cap, const T1 &k, const T2 &v) {
   uint64_t i = HashTableDefs::template index<_tcI0, T1>(k, cap);
-  List<std::pair<T1, T2>> b = arr[i];
-  arr[i] = List<std::pair<T1, T2>>::cons(std::make_pair(k, v), std::move(b));
+  arr[i] = List<std::pair<T1, T2>>::cons(std::make_pair(k, v), arr[i]);
 }
 
 template <typename _tcI0, typename T1, typename T2>
@@ -558,10 +597,11 @@ template <typename _tcI0, typename T1, typename T2>
 void GlobalHashTable::grow(const t<T1, T2> &tbl, const state<T1, T2> &s) {
   uint64_t cap = UINT64_C(2) * s.capacity;
   std::shared_ptr<std::vector<List<std::pair<T1, T2>>>> arr =
-      crane::st::make_filled<std::shared_ptr<std::vector<bucket<T1, T2>>>>(
+      std::make_shared<std::vector<bucket<T1, T2>>>(
           static_cast<std::size_t>(cap), List<std::pair<T1, T2>>::nil());
   List<List<std::pair<T1, T2>>> bs =
-      crane::st::elems<List<bucket<T1, T2>>>(std::as_const(*s.buckets));
+      Global::template array_to_list<nat_ref_class, uint64_t, bucket<T1, T2>>(
+          std::as_const(*s.buckets));
   ST::template for_each_with<bucket<T1, T2>, std::monostate>(
       std::move(bs), std::monostate{},
       [=](std::monostate, const List<std::pair<T1, T2>> &b) {
@@ -632,9 +672,9 @@ void GlobalHashTable::delete0(const t<T1, T2> &tbl, const T1 &k) {
 template <typename T1, typename T2, typename T4>
 T4 GlobalHashTable::fold(std::type_identity_t<crane::fn<T4(T4, T1, T2)>> f,
                          const T4 &z, const t<T1, T2> &tbl) {
-  state<T1, T2> s = *tbl.cell;
   List<List<std::pair<T1, T2>>> bs =
-      crane::st::elems<List<bucket<T1, T2>>>(std::as_const(*s.buckets));
+      Global::template array_to_list<nat_ref_class, uint64_t, bucket<T1, T2>>(
+          std::as_const(*(*tbl.cell).buckets));
   return ST::template for_each_with<bucket<T1, T2>, T4>(
       std::move(bs), z,
       [=, f = std::move(f)](const T4 &acc, const List<std::pair<T1, T2>> &b) {
@@ -664,9 +704,9 @@ GlobalHashTable::iter(const std::type_identity_t<crane::fn<void(T1, T2)>> &f,
 
 template <typename T1, typename T2>
 List<std::pair<T1, T2>> GlobalHashTable::to_list(const t<T1, T2> &tbl) {
-  state<T1, T2> s = *tbl.cell;
   List<List<std::pair<T1, T2>>> bs =
-      crane::st::elems<List<bucket<T1, T2>>>(std::as_const(*s.buckets));
+      Global::template array_to_list<nat_ref_class, uint64_t, bucket<T1, T2>>(
+          std::as_const(*(*tbl.cell).buckets));
   return bs.template concat<std::pair<T1, T2>>();
 }
 

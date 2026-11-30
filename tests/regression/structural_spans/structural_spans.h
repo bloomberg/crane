@@ -26,7 +26,6 @@
 #include "crane_fn.h"
 #include "obj.h"
 #include <atomic>
-#include <crane_st.h>
 #include <cstdint>
 #include <memory>
 #include <numeric>

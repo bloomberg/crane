@@ -98,10 +98,21 @@ List<uint64_t> STQuicksort::quicksort_ST_mine(const List<uint64_t> &xs) {
   if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
     return List<uint64_t>::nil();
   } else {
-    std::vector<uint64_t> arr = crane::st::of_list<std::vector<uint64_t>>(xs);
-    quicksort_ST(arr, UINT64_C(0),
+    std::shared_ptr<std::vector<uint64_t>> arr = [&]() {
+      if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
+        return std::make_shared<std::vector<uint64_t>>();
+      } else {
+        const auto &[a2, a3] = std::get<typename List<uint64_t>::Cons>(xs.v());
+        std::shared_ptr<std::vector<uint64_t>> arr =
+            std::make_shared<std::vector<uint64_t>>(
+                static_cast<std::size_t>(a3->length_onto(UINT64_C(1))), a2);
+        ST::template write_from<uint64_t, uint64_t>(*arr, UINT64_C(1), *a3);
+        return arr;
+      }
+    }();
+    quicksort_ST(*arr, UINT64_C(0),
                  std::sub_sat<uint64_t>(xs.length(), UINT64_C(1)));
-    return crane::st::elems<List<uint64_t>>(arr);
+    return ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*arr));
   }
 }
 

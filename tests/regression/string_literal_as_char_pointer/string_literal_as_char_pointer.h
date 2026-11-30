@@ -456,7 +456,7 @@ struct Uint63Axioms {
 
 struct StringLiteralAsCharPointer {
   static uint64_t len(std::string_view s);
-  static inline const uint64_t nested = len([]() {
+  static inline const uint64_t nested = len(std::string_view{[]() {
     auto &&_sv = List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()).rev();
     if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv.v())) {
       return std::string("x");
@@ -468,7 +468,7 @@ struct StringLiteralAsCharPointer {
         return std::string("cde");
       }
     }
-  }());
+  }()});
   static inline const uint64_t mapped =
       List<uint64_t>::cons(
           UINT64_C(1),
@@ -478,6 +478,7 @@ struct StringLiteralAsCharPointer {
         return std::string("ab");
       })
           .template fold_left<uint64_t>(
-          [](uint64_t a, const std::string &w) { return a + len(w); },
+          [](uint64_t a,
+             const std::string &w) { return a + len(std::string_view{w}); },
           UINT64_C(0));
 };

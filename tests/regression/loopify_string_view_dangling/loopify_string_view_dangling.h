@@ -329,7 +329,7 @@ struct LoopifyStringViewDangling {
   static inline const uint64_t result =
       drop_each(
           List<bool>::cons(true, List<bool>::cons(true, List<bool>::nil())),
-          (std::string("abcdefghijklmnopqrstuvwxyz") +
-           std::string("0123456789"))
-              .substr(0, 16777211));
+          std::string_view{(std::string("abcdefghijklmnopqrstuvwxyz") +
+                            std::string("0123456789"))
+                               .substr(0, 16777211)});
 };

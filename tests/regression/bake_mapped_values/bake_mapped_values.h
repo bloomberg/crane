@@ -163,7 +163,7 @@ struct BakeMappedValues {
     if (labelled.has_value()) {
       const std::pair<std::string, uint64_t> &p = *labelled;
       const auto &[s, n] = p;
-      if (static_cast<int64_t>(s.size()) == INT64_C(5)) {
+      if (static_cast<int64_t>(std::string_view{s}.size()) == INT64_C(5)) {
         return n + 5;
       } else {
         return n;
