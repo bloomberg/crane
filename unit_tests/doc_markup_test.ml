@@ -39,6 +39,7 @@ let () =
   check "latex dropped" (tr "a %\\alpha% b" = ["a  b"]);
   check "commands escaped" (tr "a \\n @b <c> & d" = ["a \\\\n \\@b \\<c\\> \\& d"]);
   check "lone hash and percent escaped" (tr "50% #" = ["50\\% \\#"]);
+  check "a backtick in text is no code span" (tr "`{C A}" = ["\\`{C A}"]);
   check "blank lines tidied" (tr "\n\na\n\n\n\nb\n\n" = ["a"; ""; "b"]);
   check "CRLF and bare CR are line breaks" (tr "a\r\nb\rc" = ["a"; "b"; "c"]);
   check "no line ends in a backslash" (List.for_all (fun l -> l = "" || l.[String.length l - 1] <> '\\') (tr "a\\\n[[\nb\\\n]]"));
@@ -47,6 +48,6 @@ let () =
   check "safe_line leaves other lines" (M.safe_line "a b" = "a b");
   check "empty reference" (tr "a [] b" = ["a [] b"]);
   check "code span ending in a backslash is padded" (tr "[a\\]" = ["` a\\ `"]);
-  check "brief ending inside a span is stated" (tr "is [0 =? 0] true." = ["@brief is `0 =? 0` true."]);
-  check "brief ending after a span is left" (tr "is [a.b] true. More." = ["is `a.b` true. More."]);
+  check "code holding sentence punctuation is escaped tt" (tr "is [0 =? 0] or [a.b!]" = ["is <tt>0 =\\? 0</tt> or <tt>a\\.b\\!</tt>"]);
+  check "tt code escapes as text" (tr "[a.<b>`]" = ["<tt>a\\.\\<b\\>\\`</tt>"]);
   check "escape" (M.escape "@\\<>&#%x" = "\\@\\\\\\<\\>\\&\\#\\%x")

@@ -291,22 +291,21 @@ let names_of_mind mind l =
   let user = named (MutInd.user mind) and canonical = named (MutInd.canonical mind) in
   if KerName.equal user canonical then [user] else [user; canonical]
 
+(** [k] of the [i]th inductive of the block [mind]; nothing for a block the
+    environment does not hold, as one declared in a functor's body. *)
+let packet mind i (k : Declarations.one_inductive_body -> _) =
+  let env = Global.env () in
+  if Environ.mem_mind mind env then k (Environ.lookup_mind mind env).mind_packets.(i) else []
+
 let kernel_names = function
   | GlobRef.ConstRef c ->
     let user = Constant.user c and canonical = Constant.canonical c in
     if KerName.equal user canonical then [user] else [user; canonical]
-  | IndRef (mind, i) ->
-    let packet = (Global.lookup_mind mind).Declarations.mind_packets.(i) in
-    names_of_mind mind (Label.of_id packet.mind_typename)
-  | ConstructRef ((mind, i), j) ->
-    let packet = (Global.lookup_mind mind).Declarations.mind_packets.(i) in
-    names_of_mind mind (Label.of_id packet.mind_consnames.(j - 1))
+  | IndRef (mind, i) -> packet mind i (fun p -> names_of_mind mind (Label.of_id p.mind_typename))
+  | ConstructRef ((mind, i), j) -> packet mind i (fun p -> names_of_mind mind (Label.of_id p.mind_consnames.(j - 1)))
   | VarRef _ -> []
 
-let of_global r =
-  match kernel_names r with
-  | names -> List.find_map (find value_in) names
-  | exception Not_found -> None
+let of_global r = List.find_map (find value_in) (kernel_names r)
 
 let of_module = function
   | MPdot (mp, l) -> find module_in (KerName.make mp l)

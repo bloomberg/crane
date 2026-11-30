@@ -32,8 +32,8 @@ type reference =
 val translate : ?headings:bool -> resolve:(string -> reference) -> string -> string list
 
 (** [escape text] is [text] with each character Doxygen reads as the start
-    of a command, an entity or a tag (backslash, [@], [<], [>], [&], [#],
-    [%]) escaped by a backslash. *)
+    of a command, an entity, a tag or a code span (backslash, [@], [<],
+    [>], [&], [#], [%], backtick) escaped by a backslash. *)
 val escape : string -> string
 
 (** Fold CRLF and a bare CR to LF.  A bare [\r] inside a [///] line ends
