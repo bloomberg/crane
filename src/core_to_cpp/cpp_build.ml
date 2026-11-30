@@ -282,5 +282,15 @@ let render_numeral info (n : Z.t) : Cpp_ir.Lowered.Expr.t =
          ++ Printer.pr_global info.Base.Table.ind
          ++ str " extracts to."))
   | _ -> () );
+  let spelled v = Base.Common.render_template [("%n", Z.to_string v)] info.Base.Table.fmt in
+  (* A negative literal is the negation of its magnitude, which the least
+     value of a signed type does not have: [INT64_C(-9223372036854775808)]
+     negates a literal past [INT64_MAX].  It is one less than the value
+     after it, which has. *)
+  let text =
+    match Option.bind cpp_ty cpp_integer_range with
+    | Some (lo, _) when Z.sign lo < 0 && Z.equal n lo -> "(" ^ spelled (Z.succ n) ^ " - 1)"
+    | _ -> spelled n
+  in
   let bare = if info.Base.Table.contextual && Cpp_ir.Integer_type.fits I32 n then Some (Z.to_string n) else None in
-  Numeral (info.Base.Table.ind, {value = n; text = Base.Common.render_template [("%n", Z.to_string n)] info.Base.Table.fmt; bare})
+  Numeral (info.Base.Table.ind, {value = n; text; bare})
