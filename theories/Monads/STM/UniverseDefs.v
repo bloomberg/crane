@@ -142,6 +142,8 @@ Definition modify_tvar {K} {V : K -> Type} {A : Type} (a : TVar V A) (f : A -> A
 #[export] Instance retry_mapping : OperationMapping (Ref (@retry)) :=
   effect_cpp [] []
     (Structured (Call "stm::retry" [TypeParameter "A"] [])).
+(** The key only picks the value type: [new_tvar] takes no C++ argument for it. *)
+Crane Extraction Implicit new_tvar [k].
 (** [new_tvar] is [stm::newTVar] of the value, taking ownership of it. *)
 #[export] Instance new_tvar_mapping : OperationMapping (Ref (@new_tvar)) :=
   effect_args [] (uses Take ["a"])
