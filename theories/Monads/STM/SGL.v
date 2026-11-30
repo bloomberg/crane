@@ -1,5 +1,5 @@
 (* implements the single global lock STM algorithm *)
-From Crane Require Import Monads.ITree Monads.STMDefs Monads.STM.TransactionDefs Monads.STM.WriteLog Monads.STM.ForkDefs.
+From Crane Require Import Monads.ITree Monads.STM.UniverseDefs Monads.STM.TransactionDefs Monads.STM.WriteLog Monads.STM.ForkDefs.
 From Crane.Utils Require Import HMap HAList.
 
 From Stdlib Require Import Arith.PeanoNat Bool.Bool Classes.EquivDec List.

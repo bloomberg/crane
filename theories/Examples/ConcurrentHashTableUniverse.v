@@ -1,17 +1,16 @@
 (* Copyright 2025 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (**
-   Concurrent hash table built on STM and vector effects.
+   Concurrent hash table built on the keyed STM of [Monads.STM.UniverseDefs].
 
-   Flavor-independent implementation. Import a flavor file ([Monads.STM]
-   or [Monads.STMBDE]) before extraction to supply the C++ inline customs.
-   The [CHT.max] function needs a flavor-specific inline custom:
-   - Std: [Crane Extract Inlined Constant CHT.max => "std::max(%a0, %a1)".]
-   - BDE: [Crane Extract Inlined Constant CHT.max => "bsl::max(%a0, %a1)".]
+   Flavor-independent implementation: buckets are a list of [TVar]s at the
+   one key [tt], the hash a [nat], and [mk_buckets_length] proves the
+   bucket count. [Examples.ConcurrentHashTable] is the version over
+   [Monads.STMDefs] that the STM hash map tests extract.
 *)
 From Stdlib Require Import List Bool Nat.
 From Crane Require Extraction.
-From Crane Require Import Monads.ITree Monads.IODefs Monads.STMDefs.
+From Crane Require Import Monads.ITree Monads.IODefs Monads.STM.UniverseDefs.
 From Crane Require Import Utils.WithPost.
 From ITree Require Import Eq Props.HasPost.
 
@@ -20,7 +19,8 @@ Set Implicit Arguments.
 
 (*
 Axiom nat_of_int : int -> nat.
-Crane Extract Inlined Constant nat_of_int => "static_cast<unsigned int>(%a0)".
+#[export] Instance nat_of_int_mapping : OperationMapping (Ref nat_of_int) :=
+  pure [] ["i"%pstring] (wrap Crane.Cpp.U32 (Crane.Cpp.Arg "i"%pstring)).
 *)
 
 Module CHT.
@@ -29,6 +29,7 @@ Section key_val.
 
 Context {K V : Type}.
 
+(** Every bucket holds an association list, at the one key [tt]. *)
 Definition const_type : unit -> Type :=
   fun _ => list (K * V).
 
@@ -37,6 +38,7 @@ Definition const_type : unit -> Type :=
 
 
 
+(** The value of the first pair whose key is [eqb]-equal to [k]. *)
 Fixpoint assoc_lookup (eqb : K -> K -> bool) (k : K) (xs : list (K * V))
   : option V :=
   match xs with
@@ -44,6 +46,7 @@ Fixpoint assoc_lookup (eqb : K -> K -> bool) (k : K) (xs : list (K * V))
   | (k', v) :: tl => if eqb k k' then Some v else assoc_lookup eqb k tl
   end.
 
+(** Replace the first binding of [k] in place, or append one. *)
 Fixpoint assoc_insert_or_replace
          (eqb : K -> K -> bool) (k : K) (v : V) (xs : list (K * V))
   : list (K * V) :=
@@ -54,6 +57,7 @@ Fixpoint assoc_insert_or_replace
       else (k', v') :: assoc_insert_or_replace eqb k v tl
   end.
 
+(** Remove the first binding of [k], returning its value and the rest. *)
 Fixpoint assoc_remove
          (eqb : K -> K -> bool) (k : K) (xs : list (K * V))
   : (option V * list (K * V)) :=
@@ -65,6 +69,8 @@ Fixpoint assoc_remove
       else let q := assoc_remove eqb k tl in (fst q, (k', v') :: (snd q))
   end.
 
+(** A hash table: transactional buckets, each an association list, a
+    fallback bucket, and the key equality and hash it was built with. *)
 Record CHT := {
   cht_eqb     : K -> K -> bool;
   cht_hash    : K -> nat;
@@ -72,7 +78,8 @@ Record CHT := {
   cht_fallback : TVar (list (K * V));
 }.
 
-(* Total bucket selection *)
+(** The bucket of [k]: its hash modulo the bucket count, total through
+    the fallback. *)
 Definition bucket_of (t : CHT) (k : K)
   :  TVar (list (K * V)) :=
   let i := modulo (t.(cht_hash) k) (length t.(cht_buckets)) in
@@ -80,43 +87,44 @@ Definition bucket_of (t : CHT) (k : K)
 
 Section STM.
 
-(* Get *)
+(** The value bound to [k]. *)
 Definition stm_get (t : CHT) (k : K) : itree stmE (option V) :=
   let b := bucket_of t k in
-  xs <- readTVar b ;;
+  xs <- read_tvar b ;;
   Ret (assoc_lookup t.(cht_eqb) k xs).
 
-(* Put / upsert *)
+(** Bind [k] to [v], replacing any old binding. *)
 Definition stm_put (t : CHT) (k : K) (v : V) : itree stmE unit :=
   let b := bucket_of t k in
-  xs <- readTVar b ;;
+  xs <- read_tvar b ;;
   let xs' := assoc_insert_or_replace t.(cht_eqb) k v xs in
-  writeTVar b xs' ;;
+  write_tvar b xs' ;;
   Ret tt.
 
-(* Delete; returns previous value if any *)
+(** Unbind [k], returning its old value; writes only if [k] was bound. *)
 Definition stm_delete (t : CHT) (k : K) : itree stmE (option V) :=
   let b := bucket_of t k in
-  xs <- readTVar b ;;
+  xs <- read_tvar b ;;
   let p := assoc_remove t.(cht_eqb) k xs in
   match fst p with
   | None => Ret (fst p)
   | _ =>
-    writeTVar b (snd p) ;;
+    write_tvar b (snd p) ;;
     Ret (fst p)
   end.
 
-(* Update with a function of the old option; returns the new value *)
+(** Rebind [k] to [f] of its old value, returning the new one. *)
 Definition stm_update
            (t : CHT) (k : K) (f : option V -> V) : itree stmE V :=
   let b := bucket_of t k in
-  xs <- readTVar b ;;
+  xs <- read_tvar b ;;
   let ov := assoc_lookup t.(cht_eqb) k xs in
   let v  := f ov in
   let xs' := assoc_insert_or_replace t.(cht_eqb) k v xs in
-  writeTVar b xs' ;;
+  write_tvar b xs' ;;
   Ret v.
 
+(** [k]'s value, or [dflt] where it is unbound. *)
 Definition stm_get_or (t : CHT) (k : K) (dflt : V) : itree stmE V :=
   v <- stm_get t k ;;
   match v with
@@ -133,18 +141,20 @@ End STM.
 
 #[local] Notation runStmE := (runStmE const_type).
 
+(** Running transactions and IO events: building a table needs both. *)
 Definition runStmIOE := runStmE +' ioE.
 
-(* Build N empty buckets *)
+(** [num] fresh empty buckets. *)
 Definition mk_buckets (num : nat) : itree runStmIOE (list (TVar (list (K * V)))) :=
   (fix f buckets n :=
     match n with
     | 0 => Ret buckets
     | S n' =>
-        b <- atomically (newTVar tt []) ;;
+        b <- atomically (new_tvar tt []) ;;
         f (b :: buckets) n'
     end) [] num.
 
+(** [mk_buckets n] makes exactly [n] buckets. *)
 Lemma mk_buckets_length : forall n, has_post (mk_buckets n) (fun buckets => length buckets = n).
 Proof.
   intros.
@@ -161,30 +171,35 @@ Proof.
     apply IHn.
 Qed.
 
-(* Create a new table with at least one bucket; stores eqb/hash in the record *)
+(** A table with [max requested 1] buckets, storing [eqb] and [hash]. *)
 Definition new_hash
            (eqb : K -> K -> bool) (hash : K -> nat) (requested : nat)
   : itree runStmIOE CHT :=
   let n := max requested 1 in
   buckets <- mk_buckets (n - 1) ;;
-  fallback <- atomically (newTVar tt []) ;;
+  fallback <- atomically (new_tvar tt []) ;;
   Ret {| cht_eqb := eqb; cht_hash := hash;
          cht_buckets := fallback :: buckets;
          cht_fallback := fallback |}.
 
+(** [stm_put] as its own transaction. *)
 Definition put  (t : CHT) (k : K) (v : V) : itree runStmIOE unit :=
   atomically (stm_put t k v).
 
+(** [stm_get] as its own transaction. *)
 Definition get  (t : CHT) (k : K) : itree runStmIOE (option V) :=
   atomically (stm_get t k).
 
+(** [stm_delete] as its own transaction. *)
 Definition hash_delete (t : CHT) (k : K) : itree runStmIOE (option V) :=
   atomically (stm_delete t k).
 
+(** [stm_update] as its own transaction. *)
 Definition hash_update
            (t : CHT) (k : K) (f : option V -> V) : itree runStmIOE V :=
   atomically (stm_update t k f).
 
+(** [stm_get_or] as its own transaction. *)
 Definition get_or (t : CHT) (k : K) (dflt : V) : itree runStmIOE V :=
   atomically (stm_get_or t k dflt).
 

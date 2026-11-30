@@ -1,6 +1,6 @@
 (* represents transactions as subcomputations that can potentially fail *)
 
-From Crane Require Import Monads.STMDefs Monads.ITree.
+From Crane Require Import Monads.STM.UniverseDefs Monads.ITree.
 
 From ITree Require Import Basics.Basics Basics.CategoryOps.
 

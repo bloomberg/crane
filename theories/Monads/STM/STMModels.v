@@ -1,4 +1,4 @@
-From Crane.Monads Require Import STMDefs.
+From Crane.Monads.STM Require Import UniverseDefs.
 From Crane.Monads.STM Require Import
      ForkDefs
      TransactionDefs

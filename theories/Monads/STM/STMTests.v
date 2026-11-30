@@ -1,4 +1,4 @@
-From Crane.Monads Require Import STMDefs.
+From Crane.Monads.STM Require Import UniverseDefs.
 From Crane.Monads.STM Require Import
      ForkDefs
      TransactionDefs
@@ -20,15 +20,15 @@ Section example.
   Definition nats (_ : unit) : Type := nat.
 
   Definition fib_trans (x0 x1 : TVar nats nat): itree (stmE nats) unit :=
-    v0 <- readTVar x0 ;;
-    v1 <- readTVar x1 ;;
-    writeTVar x0 v1 ;;
-    writeTVar x1 (v0 + v1).
+    v0 <- read_tvar x0 ;;
+    v1 <- read_tvar x1 ;;
+    write_tvar x0 v1 ;;
+    write_tvar x1 (v0 + v1).
 
   Definition fib (n : nat) : itree (runStmE nats +' forkE) unit :=
     '(x, y) <- atomically (
-      x <- newTVar tt 0 ;;
-      y <- newTVar tt 1 ;;
+      x <- new_tvar tt 0 ;;
+      y <- new_tvar tt 1 ;;
       Ret (x, y)) ;;
     (fix fib_ n :=
       match n with
@@ -60,33 +60,33 @@ Section example.
   Compute (force 1874 (run_tl2_fork (run_atomically (fib 8)))).
 
   Definition read_test : itree (runStmE nats +' forkE) unit :=
-    x <- atomically (newTVar tt 21) ;;
-    atomically (readTVar x) ;;
+    x <- atomically (new_tvar tt 21) ;;
+    atomically (read_tvar x) ;;
     Ret tt.
 
   Definition write_test : itree (runStmE nats +' forkE) unit :=
-    x <- atomically (newTVar tt 22) ;;
-    atomically (writeTVar x 23).
+    x <- atomically (new_tvar tt 22) ;;
+    atomically (write_tvar x 23).
 
   Definition inc_test : itree (runStmE nats +' forkE) unit :=
-    x <- atomically (newTVar tt 0) ;;
-    atomically (v <- readTVar x ;; writeTVar x (S v)).
+    x <- atomically (new_tvar tt 0) ;;
+    atomically (v <- read_tvar x ;; write_tvar x (S v)).
 
   Compute (force 1000 (run_tl2_fork (run_atomically read_test))).
   Compute (force 1000 (run_tl2_fork (run_atomically write_test))).
   Compute (force 1000 (run_tl2_fork (run_atomically inc_test))).
 
   Definition takeMVar {K} {V : K -> Type} {A} (t : TVar V (option A)) : itree (stmE V) A :=
-    v <- readTVar t ;;
+    v <- read_tvar t ;;
     match v with
     | None => retry
-    | Some a => writeTVar t None ;; Ret a
+    | Some a => write_tvar t None ;; Ret a
     end.
 
   Definition putMVar {K} {V : K -> Type} {A} (t : TVar V (option A)) (a : A) : itree (stmE V) unit :=
-    v <- readTVar t ;;
+    v <- read_tvar t ;;
     match v with
-    | None => writeTVar t (Some a)
+    | None => write_tvar t (Some a)
     | Some _ => retry
     end.
 
@@ -107,21 +107,21 @@ Section example.
     end.
 
   Definition message_passing : itree (runStmE D +' forkE) unit :=
-    mv <- atomically (newTVar (Opt Nat) None) ;;
-    done <- atomically (newTVar Nat 0) ;;
+    mv <- atomically (new_tvar (Opt Nat) None) ;;
+    done <- atomically (new_tvar Nat 0) ;;
     fork (v1 <- atomically (takeMVar mv) ;; v2 <- atomically (takeMVar mv) ;; atomically (putMVar mv (v1 + v2)))
-         (atomically (putMVar mv 3) ;; atomically (putMVar mv 4) ;; atomically (V := D) (r <- takeMVar mv ;; writeTVar done r)).
+         (atomically (putMVar mv 3) ;; atomically (putMVar mv 4) ;; atomically (V := D) (r <- takeMVar mv ;; write_tvar done r)).
 
   Definition message_passing_simple : itree (runStmE D +' forkE) unit :=
-    mv <- atomically (newTVar (Opt Nat) None) ;;
-    done <- atomically (newTVar Nat 0) ;;
+    mv <- atomically (new_tvar (Opt Nat) None) ;;
+    done <- atomically (new_tvar Nat 0) ;;
     fork (v1 <- atomically (takeMVar mv) ;; atomically (putMVar mv (v1 * v1)))
-         (atomically (putMVar mv 3) ;; atomically (V := D) (r <- takeMVar mv ;; writeTVar done r)).
+         (atomically (putMVar mv 3) ;; atomically (V := D) (r <- takeMVar mv ;; write_tvar done r)).
 
   Definition message_passing_simpler : itree (runStmE D +' forkE) unit :=
-    mv <- atomically (newTVar (Opt Nat) None) ;;
-    done <- atomically (newTVar Nat 0) ;;
-    fork (v1 <- atomically (takeMVar mv) ;; atomically (writeTVar done (v1 * v1)))
+    mv <- atomically (new_tvar (Opt Nat) None) ;;
+    done <- atomically (new_tvar Nat 0) ;;
+    fork (v1 <- atomically (takeMVar mv) ;; atomically (write_tvar done (v1 * v1)))
          (atomically (putMVar mv 3)).
 
   Compute (force 100 (run_atomic_transactions (run_atomically message_passing_simpler))).
@@ -134,7 +134,7 @@ Section example.
   Compute (force 1000 (run_tl2_fork (run_atomically message_passing_simple))).
   Compute (force 1000 (run_tl2_fork (run_atomically message_passing))).
 
-  (* TODO: tests with orElse *)
+  (* TODO: tests with or_else *)
 
 End example.
 
