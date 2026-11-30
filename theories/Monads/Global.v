@@ -387,48 +387,36 @@ Crane Extraction Implicit swap_array [idx].
 From Crane Require Import Mapping.Cpp.
 Import Crane.Cpp.
 
-(** An array is ST's: a [std::shared_ptr<crane::array_storage<A>>]
-    (theories/cpp/crane_st.h), a mutable handle passed by const reference.
-    Its read view is [std::span<const A>] and its writable view
-    [std::span<A>], both borrow-only: a generated function that only reads
-    an array takes the read view, one that writes it the writable view. *)
+(** An array is ST's: a [std::shared_ptr<std::vector<A>>], a mutable
+    handle passed by const reference.  Its read view is
+    [std::span<const A>] and its writable view [std::span<A>]
+    ([const std::vector<bool>&] and [std::vector<bool>&] for [bool]), both
+    borrow-only: a generated function that only reads an array takes the
+    read view, one that writes it the writable view. *)
 #[global] Instance array_mapping (T : Type) (A : Type) : TypeMapping (@array T A) :=
-  {| type_headers := ["crane_st.h"; "memory"];
-     type_cpp :=
-       Crane.Cpp.Apply "std::shared_ptr"
-         [Crane.Cpp.TypeArg
-            (Crane.Cpp.Apply "crane::array_storage"
-               [Crane.Cpp.TypeArg (Crane.Cpp.StoredComponent "contents")])];
+  {| type_headers := ["memory"; "vector"];
+     type_cpp := shared_vector "contents";
      type_components :=
        [{| component_name := "contents"; component_type := KnownType A |}];
      type_copy := RetainIdentity;
      type_access := MutableHandle HandleByConstReference;
-     type_views :=
-       ReadWriteViews
-         {| view_headers := ["span"; "utility"];
-            view_cpp :=
-              Crane.Cpp.Apply "std::span"
-                [Crane.Cpp.TypeArg (Crane.Cpp.Const (Crane.Cpp.StoredComponent "contents"))];
-            view_from_canonical := "std::span{std::as_const(*%value)}";
-            view_escape := BorrowOnly |}
-         {| view_headers := ["span"];
-            view_cpp :=
-              Crane.Cpp.Apply "std::span"
-                [Crane.Cpp.TypeArg (Crane.Cpp.StoredComponent "contents")];
-            view_from_canonical := "std::span{*%value}";
-            view_escape := BorrowOnly |}
-         "std::span<const %stored(contents)>{%view}";
+     type_views := shared_vector_views "contents";
      type_interface := AbstractInterface;
      type_model := Identity;
      type_lifetime := NativeRAII;
      type_release := OrdinaryRelease;
      type_numerals := None |}%pstring.
 
-(** [new_array] allocates [n] copies of [def] in one [array_storage]. *)
+(** An array used only through its views where it is created lives in a
+    local [std::vector<A>], as ST's does. *)
+#[global] Instance array_local (T : Type) (A : Type) : LocalStorage (@array T A) :=
+  local_vector "contents" (Ref (@new_array)) (Ref (@array_of_list)).
+
+(** [new_array] allocates a vector of [n] copies of [def]. *)
 #[global] Instance new_array_mapping : OperationMapping (Ref (@new_array)) :=
-  {| operation_headers := ["crane_st.h"; "memory"; "cstddef"];
+  {| operation_headers := ["memory"; "cstddef"; "vector"];
      operation_cpp :=
-       Structured (Call "std::make_shared" [Apply "crane::array_storage" [TypeArg (StoredComponent "contents")]] [to_size (Arg "n"); (Arg "def")]);
+       Structured (Call "std::make_shared" [vector_of "contents"] [to_size (Arg "n"); Arg "def"]);
      operation_contract :=
        EffectfulOperation
          [{| argument_name := "n"; argument_use := Read |};
@@ -439,11 +427,13 @@ Import Crane.Cpp.
                 initial_multiplicity := InitialiseMany |}])
          [] |}%pstring.
 
-(** [array_of_list] copies the list into a fresh [array_storage]. *)
+(** [array_of_list] copies the list into a fresh vector. *)
 #[global] Instance array_of_list_mapping : OperationMapping (Ref (@array_of_list)) :=
-  {| operation_headers := ["crane_st.h"];
+  {| operation_headers := ["crane_st.h"; "memory"; "vector"];
      operation_cpp :=
-       Structured (Call "crane::st::new_list_array" [StoredComponent "contents"] [(Arg "elems")]);
+       Structured
+         (Call "std::make_shared" [vector_of "contents"]
+            [Call "crane::st::vector_of_list" [StoredComponent "contents"] [Arg "elems"]]);
      operation_contract :=
        EffectfulOperation
          [{| argument_name := "elems"; argument_use := Read |}]

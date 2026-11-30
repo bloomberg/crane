@@ -44,10 +44,10 @@ template <typename T> List<T> from_vector(const std::vector<T> &v) {
   return out;
 }
 
-using NatArray = std::shared_ptr<crane::array_storage<uint64_t>>;
+using NatArray = std::shared_ptr<std::vector<uint64_t>>;
 using NatRead = std::span<const uint64_t>;
 using NatWrite = std::span<uint64_t>;
-using BoolWrite = std::span<bool>;
+using BoolWrite = std::vector<bool> &;
 
 // The helpers' signatures: the read view for a read, the writable view for
 // an element write, the canonical handle by const reference for a canonical
@@ -134,8 +134,8 @@ int main() {
   {
     // The handle owns its storage: it is released with the last copy, and
     // a helper given a view neither copies nor retains the handle.
-    NatArray a = std::make_shared<crane::array_storage<uint64_t>>(4, 1);
-    std::weak_ptr<crane::array_storage<uint64_t>> w = a;
+    NatArray a = std::make_shared<std::vector<uint64_t>>(4, 1);
+    std::weak_ptr<std::vector<uint64_t>> w = a;
     STArrayHelpers::bump(NatWrite{*a}, 2);
     ASSERT((*a)[2] == 2);
     ASSERT(STArrayHelpers::peek(NatRead{*a}, 2) == 2);

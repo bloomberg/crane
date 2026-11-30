@@ -2,7 +2,7 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
 (** Helper functions taking an ST array.  An array is a
-    [std::shared_ptr<crane::array_storage<A>>], a mutable handle with a read
+    [std::shared_ptr<std::vector<A>>], a mutable handle with a read
     view [std::span<const A>] and a writable view [std::span<A>], so each
     helper below is a function of its own:
 
@@ -22,9 +22,9 @@
       ([keep], which returns its array through [Ret], stays [const&]: see
       there); [regrow] (a test-only operation that reseats the handle,
       [Replace]) makes [regrow_then_write] take [std::shared_ptr<...>&].
-    - Arrays of [nat] and of [bool]: [crane::array_storage<bool>] stores
-      addressable [bool]s, so [flip] takes a [std::span<bool>] (never a span
-      over a [std::vector<bool>]). *)
+    - Arrays of [nat] and of [bool]: no [std::span<bool>] views a
+      [std::vector<bool>], so [flip] takes the vector itself,
+      [std::vector<bool>&] ([ViewsAt]). *)
 
 From Stdlib Require Import
   Arith.PeanoNat
@@ -207,11 +207,11 @@ Import Crane.Mapping.Descriptor.
 From Corelib Require Import PrimString.
 Open Scope pstring_scope.
 
-(** [regrow] assigns a fresh [array_storage] to the handle ([Replace]). *)
+(** [regrow] assigns a fresh vector to the handle ([Replace]). *)
 #[export] Instance regrow_mapping : OperationMapping (Ref STArrayHelpers.regrow) :=
   {| operation_headers := ["memory"; "vector"];
      operation_cpp :=
-       Expr "%arg(arr) = std::make_shared<crane::array_storage<uint64_t>>(%arg(n), 0)";
+       Expr "%arg(arr) = std::make_shared<std::vector<uint64_t>>(%arg(n), 0)";
      operation_contract :=
        EffectfulOperation
          [{| argument_name := "arr"; argument_use := Replace |};

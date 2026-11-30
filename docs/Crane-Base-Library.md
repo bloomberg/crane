@@ -280,14 +280,14 @@ The array and reference types are typed mappings:
 | Rocq | C++ | Views |
 | --- | --- | --- |
 | `ST.ref A` | `std::shared_ptr<A>` | `const A*` (read), `A*` (write), borrow-only |
-| `ST.array A` | `std::shared_ptr<crane::array_storage<A>>` | `std::span<const A>` (read), `std::span<A>` (write), borrow-only |
+| `ST.array A` | `std::shared_ptr<std::vector<A>>` | `std::span<const A>` (read), `std::span<A>` (write); for `A = bool`, `const std::vector<bool>&` and `std::vector<bool>&`; borrow-only |
 
 | Operation | C++ | Contract |
 | --- | --- | --- |
 | `ST.new_ref v` | `std::make_shared<A>(v)` | takes `v`, fresh identity |
 | `ST.read_ref r` | `*r` | reads `r` |
 | `ST.write_ref r a` | `*r = a` | writes `r`, takes `a` |
-| `ST.new_array n def`, `ST.array_of_list elems` | a new `array_storage` | fresh identity |
+| `ST.new_array n def`, `ST.array_of_list elems` | `std::make_shared<std::vector<A>>(...)` | fresh identity |
 | `ST.read_array arr i` | `arr[i]` | reads `arr` |
 | `ST.write_array arr i v` | `arr[i] = v` | writes `arr`, takes `v` |
 | `ST.swap_array arr i j` | `std::swap(arr[i], arr[j])` | writes `arr` |
@@ -296,10 +296,13 @@ The array and reference types are typed mappings:
 So a helper that reads and writes one array extracts as its own function
 taking `std::span<A>` (or `const std::shared_ptr<...>&` where it keeps the
 array) instead of being inlined into its caller. A reference used only
-through its views where it is created is a local (`A x = v;`).
-`crane::array_storage<bool>` stores addressable `bool`s, so the span mapping
-holds for every element type. Arrays and references are reference counted;
-cycles through them are not collected.
+through its views where it is created is a local (`A x = v;`), and so is
+such an array (`std::vector<A> arr(n, def);`), passed to a callee taking a
+span as it is. `std::vector<bool>` packs its elements into bits, which no
+`std::span<bool>` can view, so a `bool` array's views are the vector itself
+(`ViewsAt`, Reference Manual); a function generic in the element type takes
+the span and is not instantiable at `bool`. Arrays and references that
+escape are reference counted; cycles through them are not collected.
 
 Recursive `ST` code is an ordinary `Fixpoint`; one that is not structural
 recursion recurses on an accessibility proof, which is erased
@@ -356,7 +359,7 @@ Generated code includes these by name, so `theories/cpp` (or
 | `arena.h` | scoped arenas (`Set Crane Arena`) |
 | `persistent_array.h` | the copy-on-write array `PrimArray` maps to |
 | `shared_array.h` | `crane::shared_array<T>`, an immutable shared array; static blocks for baked constants |
-| `crane_st.h` | `crane::array_storage<T>`, one addressable element each, and the ST array helpers |
+| `crane_st.h` | the ST array helpers: a list's elements as a `std::vector`, an array's as a list |
 | `crane_int63.h` | the `PrimInt63` primitives without an operator (carrying products and two-word divisions loop) |
 | `conslist.h` | `crane::list<T>`, a persistent cons list, available as a container mapping |
 | `aggregate.h` | a struct's fields as a pack (C++26) or counted bindings (C++20) |

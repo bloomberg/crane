@@ -238,7 +238,7 @@ the parameter it instantiates.
 | `type_components` | Named parts of the value, each `{\| component_name := "c"; component_type := ... \|}`: `KnownType A` (a type parameter) or `FieldType (Ref ctor) i` (field `i`, from 0 after the parameters, of a constructor). Templates refer to them with `%stored(c)`. |
 | `type_copy` | What a copy costs: `BitCopy` (scalar or raw handle), `RetainIdentity` (shares one identity, as `shared_ptr`), `DuplicateValue` (independent copy, possibly expensive), `CopyComponents ["c"; ...]` (a bounded aggregate that costs what the named components cost, as `std::optional` or `std::pair`; not a container such as `std::vector` or `std::deque`, which copies every element and is `DuplicateValue`), `UnknownCopy`. |
 | `type_access` | How the canonical value may be read, written and passed (below). |
-| `type_views` | `NoViews T`, `ReadViews r`, or `ReadWriteViews r w read_from_write` (below). |
+| `type_views` | `NoViews T`, `ReadViews r`, `ReadWriteViews r w read_from_write`, or `ViewsAt c t specific otherwise` (below). |
 | `type_interface` | `AbstractInterface` (no constructors visible: building or matching the type in source is an error, so it is used only through mapped operations), or `AlgebraicInterface [ctor mappings]`: how each constructor is built and matched (below). `AlgebraicInterface []` is an empty type. |
 | `type_model` | `Structural` (copies are the same value), `Identity` (copies alias one mutable identity), `Unspecified`. Independent of `type_copy`: a small integer handle is `BitCopy` and `Identity`. |
 | `type_lifetime` | `NativeRAII` (the C++ value owns its resource), `RegionOwned (Ref r)`, `ExternallyOwned`, `ManualShared (Ref retain) (Ref release)`. A raw pointer with `NativeRAII` is rejected. |
@@ -359,9 +359,58 @@ refuses `InvalidatesViews` on an argument given as a view.
 
 The standard string mapping (`Mapping/Std.v`) declares a
 `std::string_view` read view materialised as `std::string`, so a generated
-function that only reads a string takes `std::string_view`. ST arrays
-(`Monads/ST.v`) declare `std::span<const T>` and `std::span<T>` views,
-`BorrowOnly`.
+function that only reads a string takes `std::string_view`. ST and Global
+arrays (`Monads/ST.v`, `Monads/Global.v`, through `Mapping.Cpp`'s
+`shared_vector_views`) declare `std::span<const T>` and `std::span<T>`
+views, `BorrowOnly`.
+
+`ViewsAt c t specific otherwise` chooses the views by the C++ type of the
+component `c`: `specific` at a use where it is the closed type `t` (a
+mapped type standing for its canonical type), `otherwise` everywhere
+else, including a use whose component type C++ only learns when it
+instantiates a template. Both must declare the same kinds of view. It is
+for a container one of whose specialisations cannot be viewed as the
+others are: no `std::span<bool>` views a `std::vector<bool>`, so arrays
+declare
+
+```coq
+ViewsAt "contents" Bool
+  (ReadWriteViews (* const std::vector<bool>&, std::vector<bool>& *) ...)
+  (ReadWriteViews (* std::span<const T>, std::span<T> *) ...)
+```
+
+A function generic in the element type takes the `otherwise` view, and is
+not instantiable where the `specific` one would be needed (a compile
+error, never a wrong view). A `ViewsAt` may be chained in `otherwise`, not
+nested in `specific`.
+
+A view type may be a reference, `Crane.Cpp.Reference t` (`t&`), and only
+a view type: a view that is the owner's storage itself, as
+`std::vector<bool>&`. Such a view is never copied or rebound: a loop that
+varies the parameter holds a pointer to the storage instead.
+
+#### Local storage
+
+```coq
+Class LocalStorage (T : Type) := {
+  local_cpp : Crane.Cpp.TypeExpr;
+  local_view : string;                          (* %value: the local *)
+  local_constructions : list LocalConstruction  (* operation, Term *)
+}.
+```
+
+A mapped identity type with a `LocalStorage` instance may live in a local
+variable of type `local_cpp` instead of its canonical owner, where a
+variable bound to a fresh identity is used only through its views in the
+function that creates it: never stored, returned, passed as the canonical
+value or captured by a closure that may outlive the statement. The
+identity must be created by an operation `local_constructions` lists; its
+`local_initialiser`, a structured body over the operation's arguments,
+initialises the local. Each view of the local is spelled `local_view`.
+ST references are locals `A x = v;` (view `&x`), ST and Global arrays
+locals `std::vector<A> arr(n, def);` (`Mapping.Cpp`'s `local_vector`),
+passed where a span is taken as they are. Under `CRANE_CHECK_IR` each such
+local is checked to be only lent to calls.
 
 #### Constructors and matches
 

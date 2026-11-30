@@ -11,7 +11,7 @@
     cannot look into one, forge one, or return one from the run.  [run]
     interprets the program with [model_refs], where a reference is a
     location in a store; extraction maps the reference and array types of
-    every [Refs] to C++, a [std::shared_ptr] and an [array_storage].
+    every [Refs] to C++, a [std::shared_ptr] and a shared [std::vector].
 
     Values of different types share the store through codes: [V c] is the
     type of the values stored at code [c], and a value of type [A] is stored
@@ -310,17 +310,17 @@ Crane Extract Skip code_const.
   pure [] [] (Verbatim "Refs::BUILD_REFS").
 
 (** References and arrays are typed mappings: a reference is a
-    [std::shared_ptr<A>] and an array a
-    [std::shared_ptr<crane::array_storage<A>>], each a mutable handle passed
-    by const reference and owned by the shared pointer ([NativeRAII]).  A
-    reference has a read view, [const A*], and a writable view, [A*]; an
-    array a read view, [std::span<const A>], and a writable view,
-    [std::span<A>]; all borrow-only (a copy would not be the same reference
-    or array): a generated function that only reads one takes the read
-    view, one that writes it the writable view, one that keeps it the
-    handle by value.  [crane::array_storage] (theories/cpp/crane_st.h)
-    stores one addressable element each, [bool] included, so the views are
-    valid at every element type.  Shared pointers do not collect cycles of
+    [std::shared_ptr<A>] and an array a [std::shared_ptr<std::vector<A>>],
+    each a mutable handle passed by const reference and owned by the shared
+    pointer ([NativeRAII]).  A reference has a read view, [const A*], and a
+    writable view, [A*]; an array a read view, [std::span<const A>], and a
+    writable view, [std::span<A>] -- for [bool], whose vector no span
+    views, [const std::vector<bool>&] and [std::vector<bool>&]; all
+    borrow-only (a copy would not be the same reference or array): a
+    generated function that only reads one takes the read view, one that
+    writes it the writable view, one that keeps it the handle by value.
+    Either, used only through its views where it is created, is a local
+    ([LocalStorage]).  Shared pointers do not collect cycles of
     references. *)
 
 
@@ -407,45 +407,34 @@ Crane Extraction Implicit array_to_list [R].
          [WritesComponent {| path_argument := "r"; path_components := ["contents"] |} (Some "a");
           InvalidatesElementBorrows {| path_argument := "r"; path_components := ["contents"] |}] |}%pstring.
 
-(** An array is a [std::shared_ptr<crane::array_storage<A>>], viewed as
-    [std::span<const A>] or [std::span<A>]. *)
+(** An array is a [std::shared_ptr<std::vector<A>>], viewed as
+    [std::span<const A>] or [std::span<A>], or as the vector itself for
+    [bool] ([shared_vector_views]). *)
 #[global] Instance array_mapping (R : Refs) (A : Type) : TypeMapping (@array R A) :=
-  {| type_headers := ["crane_st.h"; "memory"];
-     type_cpp :=
-       Crane.Cpp.Apply "std::shared_ptr"
-         [Crane.Cpp.TypeArg
-            (Crane.Cpp.Apply "crane::array_storage"
-               [Crane.Cpp.TypeArg (Crane.Cpp.StoredComponent "contents")])];
+  {| type_headers := ["memory"; "vector"];
+     type_cpp := shared_vector "contents";
      type_components :=
        [{| component_name := "contents"; component_type := KnownType A |}];
      type_copy := RetainIdentity;
      type_access := MutableHandle HandleByConstReference;
-     type_views :=
-       ReadWriteViews
-         {| view_headers := ["span"; "utility"];
-            view_cpp :=
-              Crane.Cpp.Apply "std::span"
-                [Crane.Cpp.TypeArg (Crane.Cpp.Const (Crane.Cpp.StoredComponent "contents"))];
-            view_from_canonical := "std::span{std::as_const(*%value)}";
-            view_escape := BorrowOnly |}
-         {| view_headers := ["span"];
-            view_cpp :=
-              Crane.Cpp.Apply "std::span"
-                [Crane.Cpp.TypeArg (Crane.Cpp.StoredComponent "contents")];
-            view_from_canonical := "std::span{*%value}";
-            view_escape := BorrowOnly |}
-         "std::span<const %stored(contents)>{%view}";
+     type_views := shared_vector_views "contents";
      type_interface := AbstractInterface;
      type_model := Identity;
      type_lifetime := NativeRAII;
      type_release := OrdinaryRelease;
      type_numerals := None |}%pstring.
 
-(** [new_array] builds an [array_storage] of [n] copies of [def]. *)
+(** An array used only through its views where it is created lives in a
+    local [std::vector<A>], passed where a view is taken as it is: a
+    callee's [std::span] converts from it ([local_vector]). *)
+#[global] Instance array_local (R : Refs) (A : Type) : LocalStorage (@array R A) :=
+  local_vector "contents" (Ref (@new_array)) (Ref (@array_of_list)).
+
+(** [new_array] builds a vector of [n] copies of [def]. *)
 #[global] Instance new_array_mapping : OperationMapping (Ref (@new_array)) :=
-  {| operation_headers := ["crane_st.h"; "memory"; "cstddef"];
+  {| operation_headers := ["memory"; "cstddef"; "vector"];
      operation_cpp :=
-       Structured (Call "std::make_shared" [Apply "crane::array_storage" [TypeArg (StoredComponent "contents")]] [to_size (Arg "n"); (Arg "def")]);
+       Structured (Call "std::make_shared" [vector_of "contents"] [to_size (Arg "n"); Arg "def"]);
      operation_contract :=
        EffectfulOperation
          [{| argument_name := "n"; argument_use := Read |};
@@ -456,12 +445,14 @@ Crane Extraction Implicit array_to_list [R].
                 initial_multiplicity := InitialiseMany |}])
          [] |}%pstring.
 
-(** [array_of_list] is [crane::st::new_list_array], copying the list's
-    elements. *)
+(** [array_of_list] copies the list's elements into a fresh vector
+    ([crane::st::vector_of_list]). *)
 #[global] Instance array_of_list_mapping : OperationMapping (Ref (@array_of_list)) :=
-  {| operation_headers := ["crane_st.h"];
+  {| operation_headers := ["crane_st.h"; "memory"; "vector"];
      operation_cpp :=
-       Structured (Call "crane::st::new_list_array" [StoredComponent "contents"] [(Arg "elems")]);
+       Structured
+         (Call "std::make_shared" [vector_of "contents"]
+            [Call "crane::st::vector_of_list" [StoredComponent "contents"] [Arg "elems"]]);
      operation_contract :=
        EffectfulOperation
          [{| argument_name := "elems"; argument_use := Read |}]

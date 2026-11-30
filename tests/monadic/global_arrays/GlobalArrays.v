@@ -1,5 +1,5 @@
 (** Global arrays: every array operation of [Global], extracted to direct
-    accesses on a [crane::array_storage]. *)
+    accesses on a [std::vector]. *)
 From Stdlib Require Import Arith.PeanoNat List PrimString.
 From ITree Require Import ITree Events.Exception.
 From Crane Require Monads.Global.

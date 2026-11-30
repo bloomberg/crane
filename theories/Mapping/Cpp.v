@@ -160,3 +160,60 @@ Definition event_family {E : Type} (headers : list string) (ctors : list Constru
      type_lifetime := NativeRAII;
      type_release := OrdinaryRelease;
      type_numerals := None |}.
+
+(** * Arrays as standard vectors *)
+
+Local Open Scope pstring_scope.
+
+(** The elements of a fixed-size mutable array whose element type is the
+    component [c]: [std::vector<c>]. *)
+Definition vector_of (c : string) : TypeExpr := Apply "std::vector" [TypeArg (StoredComponent c)].
+
+(** An array with an identity, shared by its owners:
+    [std::shared_ptr<std::vector<c>>]. *)
+Definition shared_vector (c : string) : TypeExpr := Apply "std::shared_ptr" [TypeArg (vector_of c)].
+
+(** The views of a [shared_vector c], both borrow-only (a copy of the
+    elements would be another array): [std::span<const c>] to read and
+    [std::span<c>] to write; where the element is [bool], whose vector
+    packs its elements into bits and which no span views, the vector
+    itself, [const std::vector<bool>&] and [std::vector<bool>&].  Either is
+    taken of the vector the handle owns, as it is or [const], which
+    converts to the span a callee takes; a read through the read view
+    yields the element, never a proxy into the bits. *)
+Definition shared_vector_views {T : Type} (c : string) : Views T :=
+  ViewsAt c Bool
+    (ReadWriteViews
+       {| view_headers := ["utility"; "vector"];
+          view_cpp := Reference (Const (vector_of c));
+          view_from_canonical := "std::as_const(*%value)";
+          view_escape := BorrowOnly |}
+       {| view_headers := ["vector"];
+          view_cpp := Reference (vector_of c);
+          view_from_canonical := "*%value";
+          view_escape := BorrowOnly |}
+       "std::as_const(%view)")
+    (ReadWriteViews
+       {| view_headers := ["span"; "utility"];
+          view_cpp := Apply "std::span" [TypeArg (Const (StoredComponent c))];
+          view_from_canonical := "std::as_const(*%value)";
+          view_escape := BorrowOnly |}
+       {| view_headers := ["span"];
+          view_cpp := Apply "std::span" [TypeArg (StoredComponent c)];
+          view_from_canonical := "*%value";
+          view_escape := BorrowOnly |}
+       (cat "std::span<const %stored(" (cat c ")>{%view}"))).
+
+(** A [shared_vector c] used only through its views where it is created
+    is a local [std::vector<c>], passed where a view is taken as it is (a
+    callee's span converts from it): [fill], creating one of [n] copies of
+    [def], builds it so; [of_list], creating one holding the list [elems],
+    by [crane::st::vector_of_list] (crane_st.h). *)
+Definition local_vector {T : Type} (c : string) (fill of_list : Declaration) : LocalStorage T :=
+  {| local_cpp := vector_of c;
+     local_view := "%value";
+     local_constructions :=
+       [{| local_operation := fill;
+           local_initialiser := Build (vector_of c) [to_size (Arg "n"); Arg "def"] |};
+        {| local_operation := of_list;
+           local_initialiser := Call "crane::st::vector_of_list" [StoredComponent c] [Arg "elems"] |}] |}.
