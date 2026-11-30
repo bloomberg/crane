@@ -25,10 +25,15 @@ let local_form (t : ty) =
    and the arguments [init] evaluates, where [init] is a call of an
    operation declaring how ({!Structured_operation.lower_local}). *)
 let local_initialiser plan (init : expr) =
+  let initialised r tys args =
+    if Base.Table.is_mapped_operation r && Base.Table.inline_custom_arity r = Some (List.length args) then
+      Option.map (fun e -> (e, args)) (Structured_operation.lower_local r ~plan ~types:tys ~values:args)
+    else None
+  in
   match init with
-  | Call (_, Entity (r, tys, Some {inline = Some _; _}), args)
-    when Base.Table.is_mapped_operation r && Base.Table.inline_custom_arity r = Some (List.length args) ->
-    Option.map (fun e -> (e, args)) (Structured_operation.lower_local r ~plan ~types:tys ~values:args)
+  | Call (_, Entity (r, tys, Some {inline = Some _; _}), args) -> initialised r tys args
+  (* An operation taking no argument is named, not called. *)
+  | Entity (r, tys, Some {inline = Some _; _}) -> initialised r tys []
   | _ -> None
 
 (* Whether the conversion [custom] takes a view of a value of [g]: the
