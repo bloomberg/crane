@@ -1619,10 +1619,10 @@ struct Coq_Pos {
         } else {
           const auto &[p, a1] =
               std::get<typename PeanoView::PeanoSucc>(_sv.v());
-          auto _cell1 = std::make_shared<PeanoView>(
-              typename PeanoView::PeanoSucc(Positive::xi(p), nullptr));
-          auto _cell = typename PeanoView::PeanoSucc(succ(Positive::xi(p)),
-                                                     std::move(_cell1));
+          auto _cell = typename PeanoView::PeanoSucc(
+              succ(Positive::xi(p)),
+              std::make_shared<PeanoView>(
+                  typename PeanoView::PeanoSucc(Positive::xi(p), nullptr)));
           PeanoView &_node = (_write ? *(*_write = std::make_shared<PeanoView>(
                                              std::move(_cell)))
                                      : _root.emplace(std::move(_cell)));
@@ -1654,10 +1654,10 @@ struct Coq_Pos {
         } else {
           const auto &[p, a1] =
               std::get<typename PeanoView::PeanoSucc>(_sv.v());
-          auto _cell1 = std::make_shared<PeanoView>(
-              typename PeanoView::PeanoSucc(Positive::xo(p), nullptr));
-          auto _cell = typename PeanoView::PeanoSucc(succ(Positive::xo(p)),
-                                                     std::move(_cell1));
+          auto _cell = typename PeanoView::PeanoSucc(
+              succ(Positive::xo(p)),
+              std::make_shared<PeanoView>(
+                  typename PeanoView::PeanoSucc(Positive::xo(p), nullptr)));
           PeanoView &_node = (_write ? *(*_write = std::make_shared<PeanoView>(
                                              std::move(_cell)))
                                      : _root.emplace(std::move(_cell)));

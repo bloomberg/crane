@@ -16,15 +16,15 @@ BakeAlternatingTypesQuadratic::alt(uint64_t n) {
       break;
     } else {
       uint64_t k = n - 1;
-      auto _cell1 = std::make_shared<BakeAlternatingTypesQuadratic::mlist>(
-          typename BakeAlternatingTypesQuadratic::mlist::MCons(
-              nullptr, std::make_shared<BakeAlternatingTypesQuadratic::mlist>(
-                           mlist::mnil())));
       auto _cell =
           typename BakeAlternatingTypesQuadratic::mterm::MAdd(
               std::make_shared<BakeAlternatingTypesQuadratic::mterm>(
                   mterm::mlit(n)),
-              std::move(_cell1));
+              std::make_shared<BakeAlternatingTypesQuadratic::mlist>(
+                  typename BakeAlternatingTypesQuadratic::mlist::MCons(
+                      nullptr,
+                      std::make_shared<BakeAlternatingTypesQuadratic::mlist>(
+                          mlist::mnil()))));
       BakeAlternatingTypesQuadratic::mterm &_node =
           (_write ? *(*_write = std::make_shared<
                           BakeAlternatingTypesQuadratic::mterm>(

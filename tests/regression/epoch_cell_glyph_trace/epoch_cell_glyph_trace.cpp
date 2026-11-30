@@ -982,11 +982,10 @@ Z EpochCellGlyphTraceCase::months_from_epoch(
     const Z &epoch_year, const Z &eclipse_year, const Z &epoch_month,
     const Z &eclipse_month) {
   Z year_diff = BinInt::sub(epoch_year, eclipse_year);
-  Z month_diff = BinInt::sub(eclipse_month, epoch_month);
   return BinInt::add(BinInt::mul(
       std::move(year_diff),
       Z::zpos(Positive::xo(Positive::xo(Positive::xi(Positive::xh()))))),
-                     std::move(month_diff));
+                     BinInt::sub(eclipse_month, epoch_month));
 }
 
 Z EpochCellGlyphTraceCase::saros_cell(

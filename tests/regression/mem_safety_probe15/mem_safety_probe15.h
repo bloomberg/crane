@@ -103,8 +103,7 @@ struct MemSafetyProbe15 {
     /// Tests that the tree is not consumed by the first pass.
     uint64_t two_pass() const {
       mylist<uint64_t> vals = flatten(*this);
-      mylist<uint64_t> sums = subtree_sums(*this);
-      return sum_list(std::move(vals)) + sum_list(std::move(sums));
+      return sum_list(std::move(vals)) + sum_list(subtree_sums(*this));
     }
 
     /// TEST 4: Tree zipping — combine two trees into one.

@@ -1149,13 +1149,13 @@ template <OrderedType X> struct Coq_Raw {
         auto _f = std::move(std::get<_after_combine_aux_in_GT>(_popped));
         _stack.pop_back();
         typename X::t k_ = std::move(_f.k_);
-        auto e_ = std::move(_f.e_);
         _result = List<std::pair<
             typename X::t,
             std::pair<std::optional<T1>, std::optional<T2>>>>::cons(
-            std::make_pair(std::move(k_), std::make_pair(std::optional<T1>(),
-                                                         std::make_optional<T2>(
-                                                             std::move(e_)))),
+            std::make_pair(
+                std::move(k_),
+                std::make_pair(std::optional<T1>(),
+                               std::make_optional<T2>(std::move(_f.e_)))),
             std::move(_result));
       } else if (std::holds_alternative<_after_combine_in_EQ>(_popped)) {
         auto _f = std::move(std::get<_after_combine_in_EQ>(_popped));

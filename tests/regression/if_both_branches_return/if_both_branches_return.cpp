@@ -26,4 +26,4 @@ bool IfBothBranchesReturn::flip(bool b) {
   }
 }
 
-void IfBothBranchesReturn::on_call(bool b) { flip(b); }
+void IfBothBranchesReturn::on_call(bool) {}

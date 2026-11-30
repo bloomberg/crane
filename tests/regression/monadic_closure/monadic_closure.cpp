@@ -7,9 +7,11 @@ int64_t MonadicClosure::capture_bind() {
   crane::fn<int64_t(uint64_t)> f = [=, line = std::move(line)](uint64_t) {
     return static_cast<int64_t>(std::string_view{line}.size());
   };
-  return static_cast<int64_t>((static_cast<uint64_t>(f(UINT64_C(0))) +
-                               static_cast<uint64_t>(f(UINT64_C(1)))) &
-                              UINT64_C(9223372036854775807));
+  auto _once1 = f(UINT64_C(0));
+  auto _once2 = f(UINT64_C(1));
+  return static_cast<int64_t>(
+      (static_cast<uint64_t>(_once1) + static_cast<uint64_t>(_once2)) &
+      UINT64_C(9223372036854775807));
 }
 
 int64_t MonadicClosure::test_apply_after() {

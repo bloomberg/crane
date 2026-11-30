@@ -9,7 +9,9 @@ uint64_t MethodEffectDropped::announce_plain(
 }
 
 void MethodEffectDropped::unused_method(
-    const MethodEffectDropped::Counter::counter &) {}
+    const MethodEffectDropped::Counter::counter &c) {
+  c.announce("method");
+}
 
 void MethodEffectDropped::unused_plain(
     const MethodEffectDropped::Counter::counter &c) {

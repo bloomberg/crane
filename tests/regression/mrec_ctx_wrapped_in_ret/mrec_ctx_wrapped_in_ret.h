@@ -229,9 +229,9 @@ Recursion::interp_mrec(F0 &&ctx0, const std::shared_ptr<ITree<T3>> &x0_) {
                   e0.v())) {
             const auto &d =
                 std::get<typename std::decay_t<decltype(e0)>::Inl1>(e0.v()).a0;
-            return itree_ret(
-                Sum<std::shared_ptr<ITree<T3>>, T3>::inl(itree_bind(
-                    ctx0(std::type_identity<crane::obj>{}, d), std::move(k))));
+            auto _once1 = ctx0(std::type_identity<crane::obj>{}, d);
+            return itree_ret(Sum<std::shared_ptr<ITree<T3>>, T3>::inl(
+                itree_bind(std::move(_once1), std::move(k))));
           } else {
             const auto &e =
                 std::get<typename std::decay_t<decltype(e0)>::Inr1>(e0.v()).a0;

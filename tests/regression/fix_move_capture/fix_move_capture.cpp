@@ -50,8 +50,7 @@ uint64_t FixMoveCapture::f(FixMoveCapture::mylist l) {
     }
   };
   auto go = [&](uint64_t n) -> uint64_t { return go_impl(go_impl, n); };
-  FixMoveCapture::mylist t = dup_head(l);
-  return go(UINT64_C(3)) + length(std::move(t));
+  return go(UINT64_C(3)) + length(dup_head(l));
 }
 
 /// Even simpler: use the fixpoint, then pass l to a consuming

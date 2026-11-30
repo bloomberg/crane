@@ -133,12 +133,13 @@ Monads::template stateT<Big, crane_carrier_tc_609e8855cd7ad294, T2>
 on_ls(std::type_identity_t<
     Monads::template stateT<lenv, crane_carrier_tc_609e8855cd7ad294, T2>> c) {
   return [=, c = std::move(c)](const std::pair<Nat, Nat> &b) {
-    return itree_bind(c(b.first),
-                      [=, b = b](const std::pair<Nat,
-                                                 T2> &sa) {
-                        return itree_ret(std::make_pair(
-                            std::make_pair(sa.first, b.second), sa.second));
-                      });
+    auto _once1 = c(b.first);
+    auto _once2 = [=, b = b](const std::pair<Nat,
+                                             T2> &sa) {
+      return itree_ret(
+          std::make_pair(std::make_pair(sa.first, b.second), sa.second));
+    };
+    return itree_bind(std::move(_once1), std::move(_once2));
   };
 }
 

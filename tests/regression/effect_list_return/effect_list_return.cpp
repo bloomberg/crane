@@ -55,7 +55,7 @@ EffectListReturn::create_and_list(const std::string &dir) {
     return !_ec;
   }();
   if (ok) {
-    List<std::string> files = [&]() -> List<std::string> {
+    return std::make_pair(true, [&]() -> List<std::string> {
       auto result = List<std::string>::nil();
       std::error_code _ec;
       std::size_t _count = 0;
@@ -67,8 +67,7 @@ EffectListReturn::create_and_list(const std::string &dir) {
                                          std::move(result));
       }
       return result;
-    }();
-    return std::make_pair(true, std::move(files));
+    }());
   } else {
     return std::make_pair(false, List<std::string>::nil());
   }
