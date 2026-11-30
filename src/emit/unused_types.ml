@@ -22,7 +22,6 @@ let candidate : _ Core.Module.Structure_item.at -> (Base.Entity_id.t * GlobRef.t
     Some
       ( Base.Entity_id.of_ref (GlobRef.IndRef (kn, 0)),
         List.concat (Array.to_list (Array.mapi packet ind.packets)) @ projections )
-  | Declaration (Type_alias {entity = r; _}) -> Some (Base.Entity_id.of_ref r, [r])
   | _ -> None
 
 let type_entity i = Option.map fst (candidate i)
@@ -48,12 +47,29 @@ let decide ~prunable ~roots s (p : P.t) =
     List.filter (fun (d : P.declaration) -> match owner d.id with Some e' -> Base.Entity_id.equal e e' | None -> false) (P.declarations p)
   in
   let written = ref Base.Entity_id.Set.empty in
+  (* An inductive named by another kernel name than any candidate's -- the
+     copy a module [Include]s, written as the inductive it is equivalent to
+     -- keeps every candidate of its name. *)
+  let same_label r =
+    match r with
+    | GlobRef.IndRef (kn, _) | GlobRef.ConstructRef ((kn, _), _) ->
+      List.filter_map
+        (fun (e, _) ->
+          match Base.Entity_id.to_ref e with
+          | GlobRef.IndRef (kn', _) when Label.equal (MutInd.label kn) (MutInd.label kn') -> Some e
+          | _ -> None )
+        candidates
+    | _ -> []
+  in
   let rec global r =
     match Core.Ref.Can.Map.find_opt r named with
-    | Some e when not (Base.Entity_id.Set.mem e !written) ->
+    | Some e -> entity e
+    | None -> List.iter entity (same_label r)
+  and entity e =
+    if not (Base.Entity_id.Set.mem e !written) then begin
       written := Base.Entity_id.Set.add e !written;
       List.iter declaration (declarations e)
-    | _ -> ()
+    end
   (* Every global a declaration names anywhere ({!Cpp_ir.Globrefs.iter}): a
      concept constraining a template parameter names its class, a type
      constructor the carrier alias written for it names its arguments. *)
