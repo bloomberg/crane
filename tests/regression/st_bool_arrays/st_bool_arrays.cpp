@@ -1,8 +1,8 @@
 #include "st_bool_arrays.h"
 
 /// Counts the true cells among n from i: reads through
-/// const std::vector<bool>&.
-uint64_t STBoolArrays::count_true(const std::vector<bool> &arr, uint64_t i,
+/// std::span<const bool>.
+uint64_t STBoolArrays::count_true(std::span<const bool> arr, uint64_t i,
                                   uint64_t n) {
   // Explicit stack replaces the non-tail recursion of count_true: _call frames
   // are pending calls, _after frames resume a caller.
@@ -45,8 +45,8 @@ uint64_t STBoolArrays::count_true(const std::vector<bool> &arr, uint64_t i,
 }
 
 /// Sets n cells from i: a tail-recursive write loop through
-/// std::vector<bool>&.
-void STBoolArrays::set_from(std::vector<bool> &arr, uint64_t i, uint64_t n) {
+/// std::span<bool>.
+void STBoolArrays::set_from(std::span<bool> arr, uint64_t i, uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
   while (true) {
@@ -63,23 +63,23 @@ void STBoolArrays::set_from(std::vector<bool> &arr, uint64_t i, uint64_t n) {
 /// Marks cell n of a, then cell n - 1 of b, then of a ...
 /// down to 0: a loop swapping its two arrays at every turn, so a loop
 /// variable holding a view would be rebound.
-void STBoolArrays::ping_pong(std::vector<bool> &a, std::vector<bool> &b,
-                             uint64_t n) {
+void STBoolArrays::ping_pong(std::span<bool> a, std::span<bool> b, uint64_t n) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
-  std::vector<bool> *_loop_b = &b;
-  std::vector<bool> *_loop_a = &a;
+  std::span<bool> _loop_b = b;
+  std::span<bool> _loop_a = a;
   while (true) {
     if (n <= 0) {
-      (*_loop_a)[UINT64_C(0)] = true;
+      _loop_a[UINT64_C(0)] = true;
       return;
     }
     uint64_t m = n - 1;
-    (*_loop_a)[n] = true;
-    std::vector<bool> *_next_a = _loop_b;
+    _loop_a[n] = true;
+    std::span<bool> _next_b = _loop_a;
+    std::span<bool> _next_a = _loop_b;
     n = m;
-    _loop_b = _loop_a;
-    _loop_a = _next_a;
+    _loop_b = std::move(_next_b);
+    _loop_a = std::move(_next_a);
   }
 }
 
@@ -106,7 +106,7 @@ void STBoolArrays::ping_pong_nat(std::span<uint64_t> a, std::span<uint64_t> b,
 }
 
 /// Marks each cell xs names, through a closure.
-void STBoolArrays::mark_all(std::shared_ptr<std::vector<bool>> arr,
+void STBoolArrays::mark_all(std::shared_ptr<std::valarray<bool>> arr,
                             const List<uint64_t> &xs) {
   {
     ST::template for_each_with<uint64_t, std::monostate>(
@@ -119,14 +119,14 @@ void STBoolArrays::mark_all(std::shared_ptr<std::vector<bool>> arr,
 }
 
 /// Writes through an alias of its array.
-void STBoolArrays::through_alias(std::vector<bool> &arr) {
+void STBoolArrays::through_alias(std::span<bool> arr) {
   arr[UINT64_C(1)] = true;
 }
 
 /// Flips cell i and returns the array, which escapes: it stays
 /// shared.
-std::shared_ptr<std::vector<bool>>
-STBoolArrays::flip_keep(const std::shared_ptr<std::vector<bool>> &arr,
+std::shared_ptr<std::valarray<bool>>
+STBoolArrays::flip_keep(const std::shared_ptr<std::valarray<bool>> &arr,
                         uint64_t i) {
   bool b = std::as_const(*arr)[i];
   (*arr)[i] = !(b);
@@ -136,14 +136,15 @@ STBoolArrays::flip_keep(const std::shared_ptr<std::vector<bool>> &arr,
 /// Drives every shape over two arrays of n cells.
 std::pair<std::pair<List<bool>, List<bool>>, uint64_t>
 STBoolArrays::bools(uint64_t n) {
-  std::vector<bool> a(static_cast<std::size_t>(n), false);
-  std::shared_ptr<std::vector<bool>> b =
-      std::make_shared<std::vector<bool>>(static_cast<std::size_t>(n), false);
+  std::valarray<bool> a(false, static_cast<std::size_t>(n));
+  std::shared_ptr<std::valarray<bool>> b =
+      crane::st::make_filled<std::shared_ptr<std::valarray<bool>>>(
+          static_cast<std::size_t>(n), false);
   ping_pong(a, *b, UINT64_C(3));
   mark_all(b, List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil()));
   through_alias(a);
   set_from(a, UINT64_C(5), UINT64_C(1));
-  std::shared_ptr<std::vector<bool>> c = flip_keep(b, UINT64_C(0));
+  std::shared_ptr<std::valarray<bool>> c = flip_keep(b, UINT64_C(0));
   (*c)[UINT64_C(6)] = true;
   std::swap((*c)[0], (*c)[6]);
   uint64_t k = count_true(a, UINT64_C(0), n);

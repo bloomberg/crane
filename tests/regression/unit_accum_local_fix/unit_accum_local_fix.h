@@ -6,6 +6,7 @@
 #include "small_vector.h"
 #include <atomic>
 #include <crane_itree.h>
+#include <crane_st.h>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -16,6 +17,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <valarray>
 #include <variant>
 #include <vector>
 

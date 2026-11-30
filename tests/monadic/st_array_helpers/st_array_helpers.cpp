@@ -95,14 +95,14 @@ STArrayHelpers::regrow_then_write(std::shared_ptr<std::vector<uint64_t>> &arr,
 }
 
 /// A bool array: reads one cell and writes its negation back.
-void STArrayHelpers::flip(std::vector<bool> &arr, uint64_t i) {
+void STArrayHelpers::flip(std::span<bool> arr, uint64_t i) {
   bool b = arr[i];
   arr[i] = !(b);
 }
 
 /// Drives bump, outer and swap_ends over an array made from xs.
 List<uint64_t> STArrayHelpers::helpers_list(const List<uint64_t> &xs) {
-  std::vector<uint64_t> arr = crane::st::vector_of_list<uint64_t>(xs);
+  std::vector<uint64_t> arr = crane::st::of_list<std::vector<uint64_t>>(xs);
   bump(arr, UINT64_C(1));
   outer(arr);
   swap_ends(arr, std::sub_sat<uint64_t>(xs.length(), UINT64_C(1)));
@@ -114,10 +114,11 @@ List<uint64_t> STArrayHelpers::helpers_list(const List<uint64_t> &xs) {
 std::pair<List<uint64_t>, List<uint64_t>>
 STArrayHelpers::keep_list(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> arr =
-      std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
-                                              UINT64_C(3));
+      crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
+          static_cast<std::size_t>(n), UINT64_C(3));
   std::shared_ptr<std::vector<uint64_t>> other =
-      std::make_shared<std::vector<uint64_t>>(2uz, UINT64_C(4));
+      crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
+          2uz, UINT64_C(4));
   std::shared_ptr<std::vector<uint64_t>> picked =
       write_then_pick(keep(arr), other);
   (*picked)[UINT64_C(0)] = UINT64_C(8);
@@ -130,7 +131,8 @@ STArrayHelpers::keep_list(uint64_t n) {
 /// Drives write_and_refill, then reads the array back.
 std::pair<uint64_t, List<uint64_t>> STArrayHelpers::refill_list(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> arr =
-      std::make_shared<std::vector<uint64_t>>(3uz, UINT64_C(1));
+      crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
+          3uz, UINT64_C(1));
   write_and_refill(arr, n);
   uint64_t first = peek(std::as_const(*arr), UINT64_C(0));
   List<uint64_t> elems = crane::st::elems<List<uint64_t>>(std::as_const(*arr));
@@ -149,14 +151,15 @@ std::pair<uint64_t, List<uint64_t>> STArrayHelpers::loops_list(uint64_t n) {
 /// Checks that the caller sees the array regrow_then_write reseated.
 List<uint64_t> STArrayHelpers::regrow_list(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> arr =
-      std::make_shared<std::vector<uint64_t>>(2uz, UINT64_C(5));
+      crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
+          2uz, UINT64_C(5));
   regrow_then_write(arr, n);
   return crane::st::elems<List<uint64_t>>(std::as_const(*arr));
 }
 
 /// Flips cells 0 and 2 of a bool array made from bs.
 List<bool> STArrayHelpers::flip_list(const List<bool> &bs) {
-  std::vector<bool> arr = crane::st::vector_of_list<bool>(bs);
+  std::valarray<bool> arr = crane::st::of_list<std::valarray<bool>>(bs);
   flip(arr, UINT64_C(0));
   flip(arr, UINT64_C(2));
   return crane::st::elems<List<bool>>(arr);
@@ -164,7 +167,7 @@ List<bool> STArrayHelpers::flip_list(const List<bool> &bs) {
 
 /// Flips cell 1 of a bool array filled with false.
 std::pair<bool, List<bool>> STArrayHelpers::bools_filled(uint64_t n) {
-  std::vector<bool> arr(static_cast<std::size_t>(n), false);
+  std::valarray<bool> arr(false, static_cast<std::size_t>(n));
   flip(arr, UINT64_C(1));
   bool b = arr[1];
   List<bool> elems = crane::st::elems<List<bool>>(arr);

@@ -16,6 +16,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <valarray>
 #include <variant>
 #include <vector>
 
@@ -179,7 +180,7 @@ struct STArrayHelpers {
   static void regrow_then_write(std::shared_ptr<std::vector<uint64_t>> &arr,
                                 uint64_t n);
   /// A bool array: reads one cell and writes its negation back.
-  static void flip(std::vector<bool> &arr, uint64_t i);
+  static void flip(std::span<bool> arr, uint64_t i);
   /// Drives bump, outer and swap_ends over an array made from xs.
   static List<uint64_t> helpers_list(const List<uint64_t> &xs);
   /// Writes through the array keep and write_then_pick return, then reads the

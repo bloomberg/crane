@@ -13,6 +13,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <valarray>
 #include <variant>
 #include <vector>
 

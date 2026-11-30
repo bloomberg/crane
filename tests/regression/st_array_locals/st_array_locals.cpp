@@ -69,7 +69,7 @@ uint64_t STArrayLocals::sum_squares(uint64_t n) {
 /// A local built from a list.
 std::pair<uint64_t, List<uint64_t>>
 STArrayLocals::reversed_sum(const List<uint64_t> &xs) {
-  std::vector<uint64_t> arr = crane::st::vector_of_list<uint64_t>(xs);
+  std::vector<uint64_t> arr = crane::st::of_list<std::vector<uint64_t>>(xs);
   std::swap(arr[0], arr[std::sub_sat<uint64_t>(xs.length(), UINT64_C(1))]);
   uint64_t s = sum_from(arr, UINT64_C(0), xs.length());
   List<uint64_t> ys = crane::st::elems<List<uint64_t>>(arr);
@@ -79,8 +79,8 @@ STArrayLocals::reversed_sum(const List<uint64_t> &xs) {
 /// Returns the array it creates: it escapes, so it is shared.
 std::shared_ptr<std::vector<uint64_t>> STArrayLocals::make_filled(uint64_t n,
                                                                   uint64_t v) {
-  return std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
-                                                 v);
+  return crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
+      static_cast<std::size_t>(n), v);
 }
 
 /// Writes through the array make_filled returned, and swaps two of
@@ -102,8 +102,8 @@ uint64_t STArrayLocals::aliased(uint64_t n) {
 /// Marks the cells xs names through a closure, then sums.
 uint64_t STArrayLocals::captured(uint64_t n, const List<uint64_t> &xs) {
   std::shared_ptr<std::vector<uint64_t>> arr =
-      std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
-                                              UINT64_C(0));
+      crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
+          static_cast<std::size_t>(n), UINT64_C(0));
   ST::template for_each_with<uint64_t, std::monostate>(
       xs, std::monostate{}, [=](std::monostate, uint64_t x) {
         (*arr)[x] = UINT64_C(1);
@@ -117,18 +117,17 @@ uint64_t STArrayLocals::captured(uint64_t n, const List<uint64_t> &xs) {
 /// from the outer one is seen through the other read.
 std::pair<uint64_t, uint64_t> STArrayLocals::nested(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> inner0 =
-      std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
-                                              UINT64_C(1));
+      crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
+          static_cast<std::size_t>(n), UINT64_C(1));
   std::shared_ptr<std::vector<uint64_t>> inner1 =
-      std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
-                                              UINT64_C(2));
-  std::vector<std::shared_ptr<std::vector<uint64_t>>> outer =
-      crane::st::vector_of_list<std::shared_ptr<std::vector<uint64_t>>>(
+      crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
+          static_cast<std::size_t>(n), UINT64_C(2));
+  std::vector<std::shared_ptr<std::vector<uint64_t>>> outer = crane::st::of_list<
+      std::vector<std::shared_ptr<std::vector<uint64_t>>>>(
+      List<std::shared_ptr<std::vector<uint64_t>>>::cons(
+          std::move(inner0),
           List<std::shared_ptr<std::vector<uint64_t>>>::cons(
-              std::move(inner0),
-              List<std::shared_ptr<std::vector<uint64_t>>>::cons(
-                  inner1,
-                  List<std::shared_ptr<std::vector<uint64_t>>>::nil())));
+              inner1, List<std::shared_ptr<std::vector<uint64_t>>>::nil())));
   std::shared_ptr<std::vector<uint64_t>> x = outer[1];
   (*x)[UINT64_C(0)] = UINT64_C(5);
   std::shared_ptr<std::vector<uint64_t>> y = outer[1];

@@ -43,7 +43,8 @@ uint64_t add_at(std::span<const uint64_t> arr, uint64_t acc, uint64_t i) {
 /// sum_with, run in C++.
 uint64_t sum_with() {
   std::shared_ptr<std::vector<uint64_t>> arr =
-      std::make_shared<std::vector<uint64_t>>(4uz, UINT64_C(3));
+      crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
+          4uz, UINT64_C(3));
   (*arr)[UINT64_C(2)] = UINT64_C(10);
   return ST::template for_each_with<uint64_t, uint64_t>(
       ListDef::seq(UINT64_C(0), UINT64_C(4)), UINT64_C(0),

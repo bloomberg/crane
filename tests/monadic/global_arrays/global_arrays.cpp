@@ -30,13 +30,13 @@ uint64_t GlobalArrays::sum_cells(std::span<const uint64_t> arr, uint64_t k,
 
 /// The sum of xs, through an array made from it.
 uint64_t GlobalArrays::sum_list(const List<uint64_t> &xs) {
-  std::vector<uint64_t> arr = crane::st::vector_of_list<uint64_t>(xs);
+  std::vector<uint64_t> arr = crane::st::of_list<std::vector<uint64_t>>(xs);
   return sum_cells(arr, xs.length(), UINT64_C(0));
 }
 
 /// xs with its first and last elements exchanged in an array.
 List<uint64_t> GlobalArrays::swap_ends(const List<uint64_t> &xs) {
-  std::vector<uint64_t> arr = crane::st::vector_of_list<uint64_t>(xs);
+  std::vector<uint64_t> arr = crane::st::of_list<std::vector<uint64_t>>(xs);
   std::swap(arr[0], arr[std::sub_sat<uint64_t>(xs.length(), UINT64_C(1))]);
   return crane::st::elems<List<uint64_t>>(arr);
 }

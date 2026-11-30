@@ -319,7 +319,7 @@ uint64_t STRefLoopHelpersMismatch::obs_list(const List<uint64_t> &l) {
 
 std::shared_ptr<std::vector<uint64_t>>
 STRefLoopHelpersMismatch::mk_arr(uint64_t v) {
-  return std::make_shared<std::vector<uint64_t>>(3uz, v);
+  return crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(3uz, v);
 }
 
 std::shared_ptr<std::vector<uint64_t>>

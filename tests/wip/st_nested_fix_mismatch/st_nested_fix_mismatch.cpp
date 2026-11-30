@@ -318,7 +318,8 @@ uint64_t StNestedFixMismatch::g1(const uint64_t *, std::span<uint64_t> q,
 uint64_t StNestedFixMismatch::st_2() {
   std::shared_ptr<uint64_t> r0 = std::make_shared<uint64_t>(UINT64_C(9));
   std::shared_ptr<std::vector<uint64_t>> a0 =
-      std::make_shared<std::vector<uint64_t>>(3uz, UINT64_C(8));
+      crane::st::make_filled<std::shared_ptr<std::vector<uint64_t>>>(
+          3uz, UINT64_C(8));
   auto h25 = [&](uint64_t k26, uint64_t acc27) -> uint64_t {
     // Explicit stack replaces the non-tail recursion of h25: _call frames are
     // pending calls, _after frames resume a caller.

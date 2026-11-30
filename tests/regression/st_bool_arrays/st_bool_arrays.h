@@ -14,6 +14,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <valarray>
 #include <variant>
 #include <vector>
 
@@ -142,24 +143,23 @@ struct ST {
 
 struct STBoolArrays {
   /// Counts the true cells among n from i: reads through
-  /// const std::vector<bool>&.
-  static uint64_t count_true(const std::vector<bool> &arr, uint64_t i,
-                             uint64_t n);
+  /// std::span<const bool>.
+  static uint64_t count_true(std::span<const bool> arr, uint64_t i, uint64_t n);
   /// Sets n cells from i: a tail-recursive write loop through
-  /// std::vector<bool>&.
-  static void set_from(std::vector<bool> &arr, uint64_t i, uint64_t n);
+  /// std::span<bool>.
+  static void set_from(std::span<bool> arr, uint64_t i, uint64_t n);
   /// Marks cell n of a, then cell n - 1 of b, then of a ...
   /// down to 0: a loop swapping its two arrays at every turn, so a loop
   /// variable holding a view would be rebound.
-  static void ping_pong(std::vector<bool> &a, std::vector<bool> &b, uint64_t n);
+  static void ping_pong(std::span<bool> a, std::span<bool> b, uint64_t n);
   /// ping_pong over arrays of nats, viewed by std::span.
   static void ping_pong_nat(std::span<uint64_t> a, std::span<uint64_t> b,
                             uint64_t n);
   /// Marks each cell xs names, through a closure.
-  static void mark_all(std::shared_ptr<std::vector<bool>> arr,
+  static void mark_all(std::shared_ptr<std::valarray<bool>> arr,
                        const List<uint64_t> &xs);
   /// Writes through an alias of its array.
-  static void through_alias(std::vector<bool> &arr);
+  static void through_alias(std::span<bool> arr);
 
   /// The first cell, generic in the element type.
   template <typename T1> static T1 first(std::span<const T1> arr) {
@@ -168,8 +168,8 @@ struct STBoolArrays {
 
   /// Flips cell i and returns the array, which escapes: it stays
   /// shared.
-  static std::shared_ptr<std::vector<bool>>
-  flip_keep(const std::shared_ptr<std::vector<bool>> &arr, uint64_t i);
+  static std::shared_ptr<std::valarray<bool>>
+  flip_keep(const std::shared_ptr<std::valarray<bool>> &arr, uint64_t i);
   /// Drives every shape over two arrays of n cells.
   static std::pair<std::pair<List<bool>, List<bool>>, uint64_t>
   bools(uint64_t n);

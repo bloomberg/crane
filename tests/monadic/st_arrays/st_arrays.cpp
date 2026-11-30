@@ -7,7 +7,7 @@ uint64_t array_simp_fixed_init() {
 
 std::pair<std::pair<uint64_t, uint64_t>, List<uint64_t>> array_simp_list() {
   std::vector<uint64_t> arr =
-      crane::st::vector_of_list<uint64_t>(List<uint64_t>::cons(
+      crane::st::of_list<std::vector<uint64_t>>(List<uint64_t>::cons(
           UINT64_C(5),
           List<uint64_t>::cons(
               UINT64_C(4),
@@ -20,7 +20,7 @@ std::pair<std::pair<uint64_t, uint64_t>, List<uint64_t>> array_simp_list() {
 }
 
 List<uint64_t> swap_first_and_last_list(const List<uint64_t> &xs) {
-  std::vector<uint64_t> arr = crane::st::vector_of_list<uint64_t>(xs);
+  std::vector<uint64_t> arr = crane::st::of_list<std::vector<uint64_t>>(xs);
   std::swap(arr[0], arr[std::sub_sat<uint64_t>(xs.length(), UINT64_C(1))]);
   return crane::st::elems<List<uint64_t>>(arr);
 }

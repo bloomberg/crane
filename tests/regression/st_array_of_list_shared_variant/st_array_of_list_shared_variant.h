@@ -10,6 +10,7 @@
 #include <span>
 #include <stdexcept>
 #include <utility>
+#include <valarray>
 #include <vector>
 
 template <typename A> struct List;

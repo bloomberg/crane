@@ -971,10 +971,9 @@ void init_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t n,
 }
 
 std::shared_ptr<std::vector<node>> make_ST(uint64_t n) {
-  std::shared_ptr<std::vector<node>> a =
-      std::make_shared<std::vector<std::pair<uint64_t, uint64_t>>>(
-          static_cast<std::size_t>(n),
-          std::make_pair(UINT64_C(0), UINT64_C(0)));
+  std::shared_ptr<std::vector<node>> a = crane::st::make_filled<
+      std::shared_ptr<std::vector<std::pair<uint64_t, uint64_t>>>>(
+      static_cast<std::size_t>(n), std::make_pair(UINT64_C(0), UINT64_C(0)));
   init_ST(*a, n, UINT64_C(0));
   return a;
 }

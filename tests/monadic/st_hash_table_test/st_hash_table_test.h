@@ -20,6 +20,7 @@
 #include <string_view>
 #include <type_traits>
 #include <utility>
+#include <valarray>
 #include <variant>
 #include <vector>
 
@@ -415,7 +416,8 @@ template <typename T1, typename T2, typename T3>
 t<T1, T2> STHashTable::new_sized(uint64_t n) {
   uint64_t cap = std::max(n, UINT64_C(1));
   std::shared_ptr<std::vector<List<std::pair<T1, T2>>>> arr =
-      std::make_shared<std::vector<List<std::pair<T1, T2>>>>(
+      crane::st::make_filled<
+          std::shared_ptr<std::vector<List<std::pair<T1, T2>>>>>(
           static_cast<std::size_t>(cap), List<std::pair<T1, T2>>::nil());
   std::shared_ptr<state<T1, T2>> r = std::make_shared<state<T1, T2>>(
       state<T1, T2>{std::move(arr), cap, UINT64_C(0)});
@@ -455,7 +457,8 @@ template <typename _tcI0, typename T1, typename T2, typename T3>
 void STHashTable::grow(const t<T1, T2> &tbl, const state<T1, T2> &s) {
   uint64_t cap = UINT64_C(2) * s.capacity;
   std::shared_ptr<std::vector<List<std::pair<T1, T2>>>> arr =
-      std::make_shared<std::vector<List<std::pair<T1, T2>>>>(
+      crane::st::make_filled<
+          std::shared_ptr<std::vector<List<std::pair<T1, T2>>>>>(
           static_cast<std::size_t>(cap), List<std::pair<T1, T2>>::nil());
   List<List<std::pair<T1, T2>>> bs =
       crane::st::elems<List<bucket<T1, T2>>>(std::as_const(*s.buckets));
