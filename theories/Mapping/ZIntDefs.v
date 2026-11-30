@@ -53,7 +53,7 @@ Definition z_mapping : TypeMapping Z :=
                  [{| numeral_constructor := Ref Z0; numeral_action := NumeralZero |};
                   {| numeral_constructor := Ref Zpos; numeral_action := NumeralIdentity 0 |};
                   {| numeral_constructor := Ref Zneg; numeral_action := NumeralNegate 0 |}];
-               numeral_emitter := IntegerToken "INT64_C(" ")";
+               numeral_emitter := ContextualIntegerToken "INT64_C(" ")";
                numeral_converters := [Ref Z.of_num_int; Ref Z.of_num_uint] |} |}.
 
 (* Z operations.

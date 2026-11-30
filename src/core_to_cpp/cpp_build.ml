@@ -282,4 +282,5 @@ let render_numeral info (n : Z.t) : Cpp_ir.Lowered.Expr.t =
          ++ Printer.pr_global info.Base.Table.ind
          ++ str " extracts to."))
   | _ -> () );
-  Numeral (info.Base.Table.ind, {value = n; text = Base.Common.render_template [("%n", Z.to_string n)] info.Base.Table.fmt})
+  let bare = if info.Base.Table.contextual && Cpp_ir.Integer_type.fits I32 n then Some (Z.to_string n) else None in
+  Numeral (info.Base.Table.ind, {value = n; text = Base.Common.render_template [("%n", Z.to_string n)] info.Base.Table.fmt; bare})

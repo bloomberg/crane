@@ -1,0 +1,185 @@
+(* Copyright 2026 Bloomberg Finance L.P. *)
+(* Distributed under the terms of the GNU LGPL v2.1 license. *)
+
+(** Numerals spelled bare where the type they are converted to is stated.
+    See [contextual_literals.mli]. *)
+
+open Names
+module It = Cpp_ir.Integer_type
+
+type ty = Cpp_ir.Lowered.Type.t
+type expr = Cpp_ir.Lowered.Expr.t
+type stmt = Cpp_ir.Lowered.Stmt.t
+
+(* [ty] without the [const] a declaration may add, which converting to it
+   ignores. *)
+let rec unqualified (ty : ty) : ty = match ty with Const t -> unqualified t | t -> t
+
+let same (a : ty) (b : ty) = try unqualified a = unqualified b with Invalid_argument _ -> false
+
+(* A literal with a bare spelling: its own type, and the literal spelled
+   bare.  A numeral whose mapping offers one ({!Cpp_ir.Grammar.Numeral.t}),
+   at its typed mapping's canonical type; an integer of a [<cstdint>] type
+   spelled with its macro, which a structured mapping folded to, whose
+   value is an [int]; either as the whole of a structured mapping's
+   body. *)
+let rec contextual (e : expr) : (ty * expr) option =
+  match e with
+  | Mapped_operation (r, e) -> Option.map (fun (t, b) -> (t, (Mapped_operation (r, b) : expr))) (contextual e)
+  | Numeral (r, ({bare = Some b; _} as n)) when Base.Mapping_plan.is_type_head r ->
+    Some (Base.Mapping_plan.cpp_type (Base.Mapping_plan.find r) [], Numeral (r, {n with text = b; bare = None}))
+  | Literal (Integer (((I64 | U64) as t), v)) when It.fits I32 v -> Some (External (It.spelling t, []), Literal (Integer (I32, v)))
+  | _ -> None
+
+(* [e] spelled bare where it is a literal of type [ty] with a bare spelling. *)
+let bare_at ty (e : expr) : expr = match contextual e with Some (t, b) when same t ty -> b | _ -> e
+
+(* [e] spelled bare where it is a literal with a bare spelling. *)
+let bare (e : expr) : expr = match contextual e with Some (_, b) -> b | None -> e
+
+(* What is in scope: the type each local is declared at, and the return type
+   a [return] converts to, where it is stated. *)
+type scope = {
+  locals : ty Id.Map.t;
+  returns : ty option;
+}
+
+let declare scope x ty = {scope with locals = Id.Map.add x ty scope.locals}
+let hide scope x = {scope with locals = Id.Map.remove x scope.locals}
+
+(* The type the value of [e] has, where it is known and [e] is not a literal
+   with a bare spelling: a local's declared type, an arithmetic operator's on
+   operands of that type (one of them may be such a literal), a shift's left
+   operand's, a conversion's target, a call's stated result. *)
+let rec value_type scope (e : expr) : ty option =
+  match e with
+  | Local x -> Id.Map.find_opt x scope.locals
+  | Mapped_operation (_, e) -> value_type scope e
+  | Binary ((Add | Subtract | Multiply | Divide | Modulo | Bit_and | Bit_or | Bit_xor), a, b) -> (
+    let literal_of t e = match contextual e with Some (t', _) -> same t t' | None -> false in
+    match (value_type scope a, value_type scope b) with
+    | Some t, Some t' when same t t' -> Some t
+    | Some t, None when literal_of t b -> Some t
+    | None, Some t when literal_of t a -> Some t
+    | _ -> None )
+  | Binary ((Shift_left | Shift_right), a, _) -> value_type scope a
+  | Integer_conversion (_, ty, _) -> Some ty
+  | Call ({yields = Typed ty; _}, _, _) -> Some ty
+  | _ -> None
+
+(* [v] converted to a variable or a return of type [ty]. *)
+let converted_to ty v = bare_at ty v
+
+let local_type scope x = Id.Map.find_opt x scope.locals
+
+(* Each context is decided on the operands as they were, not as this pass
+   rewrote them: a bare literal no longer says what type it stands in. *)
+let rec expr scope (e : expr) : expr =
+  let sub = expr scope in
+  match e with
+  | Lambda l ->
+    let inner =
+      List.fold_left
+        (fun s (ty, x) -> match x with Some x -> declare s x ty | None -> s)
+        {scope with returns = l.return_type}
+        l.params
+    in
+    Lambda (Cpp_ir.Map.lambda (rw inner) l)
+  | Index (o, i) -> Index (sub o, bare (sub i))
+  | Binary (((Shift_left | Shift_right) as o), a, b) -> Binary (o, sub a, bare (sub b))
+  | Binary (Assign, (Local x as l), v) -> (
+    match local_type scope x with Some ty -> Binary (Assign, l, converted_to ty (sub v)) | None -> Binary (Assign, l, sub v) )
+  | Binary
+      ( ((Add | Subtract | Multiply | Divide | Modulo | Bit_and | Bit_or | Bit_xor | Less | Less_equal | Greater
+         | Greater_equal | Equal | Not_equal) as o),
+        a,
+        b ) ->
+    let a, b = operands scope a b in
+    Binary (o, a, b)
+  | Conditional (c, a, b) ->
+    let a, b = operands scope a b in
+    Conditional (sub c, a, b)
+  | _ -> Cpp_ir.Map.expr (rw scope) e
+
+(* [a] and [b] rewritten, one of them spelled bare where it is a literal of
+   the type the other, not such a literal, has. *)
+and operands scope a b =
+  let typed t e = match value_type scope e with Some t' -> same t t' | None -> false in
+  match (contextual a, contextual b) with
+  | Some (t, a'), None when typed t b -> (a', expr scope b)
+  | None, Some (t, b') when typed t a -> (expr scope a, b')
+  | _ -> (expr scope a, expr scope b)
+
+and stmt scope (s : stmt) : stmt =
+  match s with
+  | Bind_variable (x, (Declare (ty, _) as b), v) | Bind_variable (x, (Declare_static ty as b), v) ->
+    Bind_variable (x, b, converted_to ty (expr scope v))
+  | Bind_variable (x, Existing, v) -> (
+    let v = expr scope v in
+    match local_type scope x with
+    | Some ty -> Bind_variable (x, Existing, converted_to ty v)
+    | None -> Bind_variable (x, Existing, v) )
+  | Assign ((Local x as l), v) -> (
+    let v = expr scope v in
+    match local_type scope x with Some ty -> Assign (l, converted_to ty v) | None -> Assign (l, v) )
+  | Return (Some v) -> (
+    let v = expr scope v in
+    match scope.returns with Some ty -> Return (Some (converted_to ty v)) | None -> Return (Some v) )
+  | Match (scrutinee, branches, default) ->
+    let branch (b : _ Cpp_ir.Stmt.Match.branch) =
+      let inner =
+        List.fold_left
+          (fun s (f : _ Cpp_ir.Stmt.Match.field_binding) -> declare s f.name f.type_)
+          (match b.var with Some x -> hide scope x | None -> scope)
+          b.field_bindings
+      in
+      {b with extra_conditions = List.map (expr inner) b.extra_conditions; body = stmts inner b.body}
+    in
+    Match ({scrutinee with expr = expr scope scrutinee.expr}, List.map branch branches, Option.map (stmts scope) default)
+  | Custom_match m ->
+    let branch (b : _ Cpp_ir.Stmt.Custom_match.branch) =
+      let inner = List.fold_left (fun s (p : _ Cpp_ir.Stmt.Custom_match.param) -> declare s p.name p.type_) scope b.params in
+      {b with body = stmts inner b.body}
+    in
+    Custom_match {m with scrutinee = expr scope m.scrutinee; branches = List.map branch m.branches}
+  | If_declaration i ->
+    If_declaration
+      {i with init = expr scope i.init; then_ = stmts (declare scope i.name i.type_) i.then_; else_ = stmts scope i.else_}
+  | For_range (x, e, b) -> For_range (x, expr scope e, stmts (hide scope x) b)
+  | s -> Cpp_ir.Map.stmt (rw scope) s
+
+(* A statement's declaration is in scope for the statements after it. *)
+and stmts scope (ss : stmt list) : stmt list =
+  match ss with
+  | [] -> []
+  | s :: rest ->
+    let s' = stmt scope s in
+    let scope =
+      match s with
+      | Bind_variable (x, (Declare (ty, _) | Declare_static ty), _) | Declare (x, ty, _) | Declare_value_initialized (x, ty)
+        ->
+        declare scope x ty
+      | _ -> List.fold_left hide scope (Cpp_ir.Variables.declared_here s)
+    in
+    s' :: stmts scope rest
+
+and rw scope = Cpp_ir.Map.make ~stmts:(stmts scope) ~expr:(expr scope) ~stmt:(stmt scope) ~type_:Fun.id ()
+
+let empty = {locals = Id.Map.empty; returns = None}
+
+let transform_decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
+  let d =
+    Cpp_ir.Decl.map_bodies
+      (fun (sg : _ Cpp_ir.Decl.signature) body ->
+        stmts (List.fold_left (fun s (x, ty) -> declare s x ty) {empty with returns = Some sg.return_type} sg.params) body )
+      d
+  in
+  (* A global variable's initialiser. *)
+  let rec decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
+    match d with
+    | Variable v -> Variable {v with init = converted_to v.type_ (expr empty v.init)}
+    | Template (ps, c, inner) -> Template (ps, c, decl inner)
+    | Namespace (w, ds) -> Namespace (w, List.map decl ds)
+    | d -> d
+  in
+  decl d

@@ -63,7 +63,7 @@ Import Crane.Cpp.
        Some {| numeral_cases :=
                  [{| numeral_constructor := Ref O; numeral_action := NumeralZero |};
                   {| numeral_constructor := Ref S; numeral_action := NumeralSuccessor 0 |}];
-               numeral_emitter := IntegerToken "UINT64_C(" ")";
+               numeral_emitter := ContextualIntegerToken "UINT64_C(" ")";
                numeral_converters := [Ref Nat.of_num_uint] |} |}.
 
 (** [Nat.add] is [+] on [uint64_t]; wraps at 2^64. *)

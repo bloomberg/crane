@@ -63,7 +63,7 @@ Definition positive_mapping : TypeMapping positive :=
                  [{| numeral_constructor := Ref xI; numeral_action := NumeralDoublePlusOne 0 |};
                   {| numeral_constructor := Ref xO; numeral_action := NumeralDouble 0 |};
                   {| numeral_constructor := Ref xH; numeral_action := NumeralOne |}];
-               numeral_emitter := IntegerToken "" "u";
+               numeral_emitter := ContextualIntegerToken "" "u";
                numeral_converters := [] |} |}.
 
 (** [N] is an [unsigned int]: [N0] is [0], [Npos p] is [p]. *)
@@ -95,7 +95,7 @@ Definition n_mapping : TypeMapping N :=
        Some {| numeral_cases :=
                  [{| numeral_constructor := Ref N0; numeral_action := NumeralZero |};
                   {| numeral_constructor := Ref Npos; numeral_action := NumeralIdentity 0 |}];
-               numeral_emitter := IntegerToken "" "u";
+               numeral_emitter := ContextualIntegerToken "" "u";
                numeral_converters := [Ref N.of_num_uint] |} |}.
 
 (* Pos operations *)

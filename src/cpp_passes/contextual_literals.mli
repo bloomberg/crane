@@ -1,0 +1,37 @@
+(* Copyright 2026 Bloomberg Finance L.P. *)
+(* Distributed under the terms of the GNU LGPL v2.1 license. *)
+
+(** Numerals spelled bare where the type they are converted to is stated.
+
+    A numeral of a type whose mapping writes it with
+    [ContextualIntegerToken] -- [nat]'s [UINT64_C(5)] -- and whose value is
+    an [int] ({!Cpp_ir.Grammar.Numeral.t.bare}) is written as its bare
+    digits, [5], wherever C++ converts it to its own type before anything
+    can observe the type of the literal:
+    {ul
+    {- the initialiser of a variable declared at the numeral's type (not
+       [auto]), local or global;}
+    {- the value a [return] returns from a function or lambda whose
+       declared return type is the numeral's type (not deduced);}
+    {- the value assigned to a variable declared at the numeral's type;}
+    {- an index, [a[5]], converted to the subscript's own parameter type;}
+    {- an operand of an arithmetic, bitwise or comparison operator, or an
+       arm of a conditional, whose other operand is not a literal and has
+       the numeral's type (a local declared at it, an operation of the
+       numeral's type mapped as a structured body, an operator on such):
+       the usual arithmetic conversions then give the other operand's type,
+       which is at least as wide as [int]; the count of a shift, whose type
+       never decides the result's.}}
+    Everywhere else the numeral keeps its typed spelling: a call's
+    argument (nothing here knows whether the parameter's type is deduced),
+    a braced initialiser, a [std::make_pair] or [std::make_optional]
+    argument, an [auto] variable, a deduced return, a conditional whose other
+    arm is a literal too or has another type.  A numeral whose value is not
+    an [int] -- [INT64_MIN], one above [INT32_MAX] -- has no bare spelling.
+
+    A pass of {!Pipeline}, after the mappings are instantiated
+    ({!Erasure.instantiate_foreign}), so that it sees the operators a
+    structured mapping lowers to, and before anything reads a numeral's
+    spelling. *)
+
+val transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t

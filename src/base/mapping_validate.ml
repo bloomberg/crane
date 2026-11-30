@@ -367,10 +367,18 @@ let type_mapping env sigma ~instance ~source (m : type_mapping) =
           text
       in
       ( match s.numeral_emitter with
-      | Integer_token (prefix, suffix) ->
+      | Integer_token {prefix; suffix; contextual} -> (
         if not (allowed "_()<>:, +-" prefix && allowed "_()<>:, +-" suffix) then
           failf
-            "the IntegerToken emitter's prefix or suffix contains a character that does not build a numeric literal or a wrapping macro or cast"
+            "the IntegerToken emitter's prefix or suffix contains a character that does not build a numeric literal or a wrapping macro or cast";
+        (* A bare [int] literal leaves the usual arithmetic conversions
+           with the other operand's type only where that type is at least
+           as wide as [int]. *)
+        match m.type_cpp with
+        | Int t when contextual && Cpp_ir.Integer_type.width t < 32 ->
+          failf "the ContextualIntegerToken emitter writes bare int literals, and %s is narrower than int"
+            (Cpp_ir.Integer_type.spelling t)
+        | _ -> () )
       | Decimal_constructor callee ->
         if callee = "" || not (allowed "_:<>, " callee) then
           failf "the DecimalConstructor emitter's callee %s is not a qualified C++ name" (quote callee) );

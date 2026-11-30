@@ -208,7 +208,13 @@ type numeral_case = {
 }
 
 type numeral_emitter =
-  | Integer_token of string * string  (** prefix, suffix *)
+  | Integer_token of {
+      prefix : string;
+      suffix : string;
+      contextual : bool;
+          (** an [int] literal is its bare digits where the type it is
+              converted to is stated ([ContextualIntegerToken]) *)
+    }
   | Decimal_constructor of string
 
 type numeral_spec = {

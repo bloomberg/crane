@@ -1345,6 +1345,10 @@ type numeral_info = {
   zero_ctor : int;  (** Index of zero constructor *)
   succ_ctor : int;  (** Index of successor constructor *)
   fmt : string;  (** Format string for the literal, with one [%n] placeholder *)
+  contextual : bool;
+    (** An [int] literal is its bare digits where the type it is converted
+        to is stated and is the numeral's ([ContextualIntegerToken]):
+        {!Cpp_passes.Contextual_literals} decides where. *)
   converters : GlobRef.t list;
     (** Converter functions (e.g. [Nat.of_num_uint]) that parse digit chains
         into this numeral type.  Resolved by name when [Crane Extract

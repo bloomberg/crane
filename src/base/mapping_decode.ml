@@ -441,9 +441,9 @@ let numeral_case cx c =
 
 let numeral_emitter cx c =
   match constructor_of cx "NumeralEmitter" c with
-  | 1, [p; s] ->
-    let p = string cx p in
-    Integer_token (p, string cx s)
+  | ((1 | 3) as k), [p; s] ->
+    let prefix = string cx p in
+    Integer_token {prefix; suffix = string cx s; contextual = k = 3}
   | 2, [s] -> Decimal_constructor (string cx s)
   | _ -> fail cx ~what:"a NumeralEmitter" c
 
@@ -749,7 +749,8 @@ let pr_numerals env s =
        s.numeral_cases
   ++ str "; emitter "
   ++ ( match s.numeral_emitter with
-     | Integer_token (p, q) -> str "IntegerToken " ++ pr_string p ++ spc () ++ pr_string q
+     | Integer_token {prefix = p; suffix = q; contextual} ->
+       str (if contextual then "ContextualIntegerToken " else "IntegerToken ") ++ pr_string p ++ spc () ++ pr_string q
      | Decimal_constructor c -> str "DecimalConstructor " ++ pr_string c )
   ++ str "; converters "
   ++ pr_list (pr_declaration env) s.numeral_converters

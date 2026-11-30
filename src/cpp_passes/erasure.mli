@@ -197,6 +197,10 @@ val hoist_common_suffixes : settled -> settled
     falls through follows the [if] ({!Branch_tails.flatten_exits}). *)
 val flatten_exits : settled -> settled
 
+(** [spell_contextual_literals decl]: a numeral whose type the context
+    states is spelled bare ({!Contextual_literals}). *)
+val spell_contextual_literals : settled -> settled
+
 (** [lower_qualifiers decl] spells each type qualifying a member in value
     position as what the printer writes there: a named global becomes the
     value it names.  After {!instantiate_foreign}, which turns a mapped

@@ -3852,6 +3852,9 @@ type numeral_info = {
   zero_ctor : int; (* constructor index of zero, 1-based *)
   succ_ctor : int; (* constructor index of successor, 1-based *)
   fmt : string; (* format string with %n placeholder for the integer *)
+  contextual : bool;
+    (* An [int] literal is its bare digits where the type it is converted to
+       is stated and is the numeral's ([ContextualIntegerToken]). *)
   converters : GlobRef.t list;
     (* Converter functions (e.g. Nat.of_num_uint), looked up by name in the
        module named after the type, or else in the inductive's own directory
@@ -3885,15 +3888,16 @@ let typed_numeral_info r =
     | None -> None
     | Some n ->
       let index p = match List.find_opt (fun (_, a) -> p a) n.cases with Some (j, _) -> j | None -> -1 in
-      let fmt =
+      let fmt, contextual =
         match n.emitter with
-        | Mapping_descriptor.Integer_token (prefix, suffix) -> prefix ^ "%n" ^ suffix
-        | Mapping_descriptor.Decimal_constructor callee -> callee ^ "(\"%n\")"
+        | Mapping_descriptor.Integer_token {prefix; suffix; contextual} -> (prefix ^ "%n" ^ suffix, contextual)
+        | Mapping_descriptor.Decimal_constructor callee -> (callee ^ "(\"%n\")", false)
       in
       Some
         { zero_ctor = index (function Mapping_descriptor.Numeral_zero -> true | _ -> false);
           succ_ctor = index (function Mapping_descriptor.Numeral_successor _ -> true | _ -> false);
           fmt;
+          contextual;
           converters = n.converters;
           ind = r;
           typed = Some n.cases }
@@ -4088,7 +4092,7 @@ let extract_numeral r fmt =
     in
     let info =
       { zero_ctor = !zero_idx; succ_ctor = !succ_idx;
-        fmt = fmt; converters = converters; ind = g; typed = None }
+        fmt = fmt; contextual = false; converters = converters; ind = g; typed = None }
     in
     Lib.add_leaf (in_numeral (g, info))
   | _ ->

@@ -329,10 +329,19 @@ Record NumeralCase : Type := {
 }.
 
 (** How a literal is written: its digits between [prefix] and [suffix]
-    (as [UINT64_C(3)]), or [callee] applied to its decimal string. *)
+    (as [UINT64_C(3)]), or [callee] applied to its decimal string; or
+    [ContextualIntegerToken]'s, as [IntegerToken]'s except where the type
+    the literal is converted to is stated and is the literal's own (a
+    declared variable's initialiser, a declared return type, an assignment
+    to a variable of the type, an index, an operand of an arithmetic
+    operator or a comparison whose other operand has the type): there an
+    [int] literal is its bare digits ([3]), which convert to that type
+    without changing what C++ computes.  The canonical type must be an
+    integer type at least as wide as [int]. *)
 Inductive NumeralEmitter : Type :=
 | IntegerToken (prefix suffix : string)
-| DecimalConstructor (callee : string).
+| DecimalConstructor (callee : string)
+| ContextualIntegerToken (prefix suffix : string).
 
 (** How literals of [T] are read off constructors and written;
     [numeral_converters] are functions (as [Nat.of_num_uint]) whose calls

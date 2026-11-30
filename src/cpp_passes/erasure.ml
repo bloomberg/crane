@@ -1012,6 +1012,10 @@ let hoist_common_suffixes (d : settled) : settled = Branch_tails.hoist_common_su
     the [if] ({!Branch_tails.flatten_exits}). *)
 let flatten_exits (d : settled) : settled = Branch_tails.flatten_exits d
 
+(** A numeral whose type the context states is spelled bare
+    ({!Contextual_literals}). *)
+let spell_contextual_literals (d : settled) : settled = Contextual_literals.transform_decl d
+
 (** Copies of a local propagated ({!Copies.decl}). *)
 let propagate_copies (d : settled) : settled = Copies.decl d
 
