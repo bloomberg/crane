@@ -10,7 +10,8 @@ From ITree Require Import Basics.Basics Basics.CategoryOps Events.FailFacts.
 Import Basics.Monads.
 
 (* TODO: generalize to any HMap *)
-(* Implements transactions by executing them atomically (blocks all other threads from executing until it is finished) *)
+(** Implements transactions by executing them atomically (blocks all other
+    threads from executing until it is finished). *)
 Definition h_atomic_transactions {K} {V : K -> Type} `{EqDec K eq}: transactionE (stmE V) ~> atomicE (tvarE V) :=
   fun _ e =>
     match e with
@@ -26,9 +27,12 @@ Definition h_atomic_transactions {K} {V : K -> Type} `{EqDec K eq}: transactionE
                 end)
     end.
 
+(** [h_atomic_transactions] as an [atomicE] event. *)
 Definition atomic_transactions {K} {V : K -> Type} `{EqDec K eq} {E} `{atomicE (tvarE V) -< E}: transactionE (stmE V) ~> itree E :=
   fun _ e => trigger (h_atomic_transactions _ e).
 
+(** Run a forking program of transactions, each as one atomic step,
+    round-robin, returning the final store. *)
 Definition run_atomic_transactions {K} `{EqDec K eq} {V : K -> Type}
   (t1 : itree (transactionE (stmE V) +' forkE) unit):
   itree void1 (halist (pkey K nat) (pkey_type V) * unit) :=

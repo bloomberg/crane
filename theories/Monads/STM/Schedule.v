@@ -8,10 +8,13 @@ From ITree Require Import Basics.Basics.
 
 Open Scope itree_scope.
 
-(* Scheduler implementations should be such that 0 getting chosen infinitely often will ensure that every thread gets scheduled *)
+(** Choose one of [n] threads to step. Scheduler implementations should be
+    such that 0 getting chosen infinitely often will ensure that every
+    thread gets scheduled. *)
 Variant scheduleE : Type -> Type :=
 | Schedule (n : nat) : scheduleE {m : nat | m < n}.
 
+(** The round-robin scheduler: always thread 0. *)
 Definition h_rr {E} : scheduleE ~> itree E :=
   fun _ e =>
     match e with
@@ -22,6 +25,7 @@ Definition h_rr {E} : scheduleE ~> itree E :=
         end
     end.
 
+(** The element of [l] at an index proved in range. *)
 Fixpoint signth {A} (l : list A) (n : {m : nat | m < length l}) : A :=
   match l, n with
   | [], exist _ m H => False_rect _ (PeanoNat.Nat.nlt_0_r m H)

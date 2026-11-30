@@ -1,7 +1,10 @@
+(** Bottom-up merge sort on lists by a boolean order [leb], after Stdlib's
+    [Mergesort], with proofs that [sort] sorts and permutes. *)
 From Stdlib Require Import List Permutation Sorted Orders.
 
 Import ListNotations.
 
+(** [leb] relates every two elements one way or the other. *)
 Class TotalLeBool {A} (leb : A -> A -> bool) :=
   { leb_total : forall x y, is_true (leb x y) \/ is_true (leb y x) }.
 
@@ -13,6 +16,7 @@ Section compare.
     #[local] Infix "<=?" := leb (at level 70, no associativity).
     #[local] Coercion is_true : bool >-> Sortclass.
 
+  (** Merge two sorted lists, [l1]'s elements first among equals. *)
   Fixpoint merge l1 l2 :=
     let fix merge_aux l2 :=
     match l1, l2 with
@@ -23,6 +27,8 @@ Section compare.
     end
     in merge_aux l2.
 
+  (** Push [l] on a stack of sorted lists of doubling lengths, merging like
+      a binary carry. *)
   Fixpoint merge_list_to_stack stack l :=
     match stack with
     | [] => [Some l]
@@ -30,6 +36,7 @@ Section compare.
     | Some l' :: stack' => None :: merge_list_to_stack stack' (merge l' l)
     end.
 
+  (** Merge the stack into one list. *)
   Fixpoint merge_stack stack :=
     match stack with
     | [] => []
@@ -37,18 +44,21 @@ Section compare.
     | Some l :: stack' => merge l (merge_stack stack')
     end.
 
+  (** Push each element of [l] on the stack, then merge it. *)
   Fixpoint iter_merge stack l :=
     match l with
     | [] => merge_stack stack
     | a::l' => iter_merge (merge_list_to_stack stack [a]) l'
     end.
 
+  (** [l] sorted by [leb]. *)
   Definition sort := iter_merge [].
 
 
 
   #[local] Notation Sorted := (LocallySorted leb) (only parsing).
 
+  (** Every list on the stack is sorted. *)
   Fixpoint SortedStack stack :=
     match stack with
     | [] => True
@@ -58,6 +68,7 @@ Section compare.
 
   #[local] Ltac invert H := inversion H; subst; clear H.
 
+  (** The stack's lists, concatenated. *)
   Fixpoint flatten_stack (stack : list (option (list A))) :=
     match stack with
     | [] => []
@@ -169,6 +180,7 @@ Section compare.
       + apply IHl.
   Qed.
 
+  (** [sort] sorts. *)
   Theorem LocallySorted_sort : forall l, Sorted (sort l).
   Proof.
     intro; apply Sorted_iter_merge. constructor.
@@ -179,6 +191,7 @@ Section compare.
     intro; eapply Sorted_LocallySorted_iff, LocallySorted_sort; auto.
   Qed.
 
+  (** [sort] permutes. *)
   Theorem Permuted_sort : forall l, Permutation l (sort l).
   Proof.
     intros; apply (Permuted_iter_merge l []).

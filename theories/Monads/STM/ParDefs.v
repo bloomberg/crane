@@ -5,18 +5,23 @@ From Stdlib Require Import Arith.PeanoNat Bool.Bool Classes.EquivDec.
 From ITree Require Import Basics.CategoryOps.
 
 
+(** Run two computations in parallel and pair their results. *)
 Inductive parE E : Type -> Type :=
 | Par : forall {A B} (t1 : itree (parE E +' E) A) (t2 : itree (parE E +' E) B), parE E (A * B).
 
+(** [t1] and [t2] in parallel. *)
 Definition par {E F} `{parE F -< E} {A B} (t1 : itree (parE F +' F) A) (t2 : itree (parE F +' F) B) : itree E (A * B) :=
   trigger (Par _ t1 t2).
 
+(** The state of a parallel computation: a tree of running branches,
+    each split waiting for both sides to join them through [k]. *)
 Inductive par_tree E R :=
 | Split {A B} (b : bool) (t1 : par_tree E A) (t2 : par_tree E B) (k : A * B -> itree (parE E +' E) R) : par_tree E R
 | LeftDone {A B} (a : A) (t2 : par_tree E B) (k : A * B -> itree (parE E +' E) R) : par_tree E R
 | RightDone {A B} (t1 : par_tree E A) (b : B) (k : A * B -> itree (parE E +' E) R) : par_tree E R
 | Leaf (t : itree (parE E +' E) R) : par_tree E R.
 
+(** A [par_tree] with one hole of type [T] (a zipper). *)
 Inductive par_tree_ctx E R : Type -> Type :=
 | MT : par_tree_ctx E R R
 | SplitR {A B T} (b : bool) (t1 : par_tree E A) (k : A * B -> itree (parE E +' E) T) (pk : par_tree_ctx E R T) : par_tree_ctx E R B
@@ -24,6 +29,7 @@ Inductive par_tree_ctx E R : Type -> Type :=
 | LeftDoneCtx {A B T} (a : A) (k : A * B -> itree (parE E +' E) T) (pk : par_tree_ctx E R T) : par_tree_ctx E R B
 | RightDoneCtx {A B T} (b : B) (k : A * B -> itree (parE E +' E) T) (pk : par_tree_ctx E R T) : par_tree_ctx E R A.
 
+(** Fill the hole of [pk] with [pt]. *)
 Fixpoint plug_par_tree_ctx {E R T} (pk : par_tree_ctx E R T) (pt : par_tree E T) : par_tree E R :=
   match pk, pt with
   | MT _ _, pt => pt
@@ -33,7 +39,8 @@ Fixpoint plug_par_tree_ctx {E R T} (pk : par_tree_ctx E R T) (pt : par_tree E T)
   | RightDoneCtx _ _ b k pk, pt => plug_par_tree_ctx pk (RightDone _ _ pt b k)
   end.
 
-(* needs to randomly select a leaf from the par tree, then observe it and put it back *)
+(** Run a [par_tree], stepping a leaf chosen by [scheduleE] each time:
+    select a leaf from the par tree, then observe it and put it back. *)
 CoFixpoint schedule_par {E R} (pt : par_tree E R) : itree (scheduleE +' E) R :=
   let fix find_leaf {T} (pt : par_tree E T) (pk : par_tree_ctx E R T)
     : itree (scheduleE +' E) (sigT (fun T => (par_tree_ctx E R T * itree (parE E +' E) T)%type)) :=
@@ -70,5 +77,6 @@ CoFixpoint schedule_par {E R} (pt : par_tree E R) : itree (scheduleE +' E) R :=
 
 
 
+(** [schedule_par] under the round-robin scheduler [h_rr]. *)
 Definition schedule_par_rr {E R} (pt : par_tree E R) : itree E R :=
   interp (case_ h_rr (id_ _)) (schedule_par pt).

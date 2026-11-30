@@ -1,7 +1,10 @@
+(** Lemmas on [has_post], and [with_post], which attaches a proved
+    postcondition to a tree's result. *)
 From ITree Require Import ITree Eq Props.HasPost.
 
 #[local] Open Scope itree_scope.
 
+(** [has_post] holds of the tree rebuilt from its observation. *)
 Lemma has_post_eta {E R} {P : R -> Prop} (t : itree E R) : has_post t P -> has_post (go (observe t)) P.
 Proof.
   intros.
@@ -9,6 +12,7 @@ Proof.
   assumption.
 Qed.
 
+(** A returned value satisfies the postcondition. *)
 Lemma has_post_inv_Ret {E R} {P : R -> Prop} (r : R) : has_post ((Ret r) : itree E R) P -> P r.
 Proof.
   intros.
@@ -16,6 +20,7 @@ Proof.
   apply H.
 Qed.
 
+(** [has_post] passes under a [Tau]. *)
 Lemma has_post_inv_Tau {E R} {P : R -> Prop} (t : itree E R) : has_post (Tau t) P -> has_post t P.
 Proof.
   intros.
@@ -23,6 +28,7 @@ Proof.
   apply H.
 Qed.
 
+(** [has_post] passes to every continuation of a [Vis]. *)
 Lemma has_post_inv_Vis {E R} {P : R -> Prop} {X} (e : E X) (k : X -> itree E R) : has_post (Vis e k) P -> forall x, has_post (k x) P.
 Proof.
   intros.
@@ -30,6 +36,7 @@ Proof.
   apply H.
 Qed.
 
+(** [t] with each result paired with the proof that it satisfies [P]. *)
 CoFixpoint with_post {E R} {P : R -> Prop} (t : itree E R) (pf : has_post t P) : itree E {x:R | P x} :=
   let ot := observe t in
   let pf' := has_post_eta _ pf in
@@ -53,6 +60,7 @@ Notation with_post_ P t pf :=
 
 
 
+(** One step of [with_post]. *)
 Lemma unfold_with_post {E R} (P : R -> Prop) (t : itree E R) (pf : has_post t P) :
   with_post t pf ≅ with_post_ P t pf.
 Proof.
@@ -65,6 +73,7 @@ Lemma with_post_proj1 {E R} {P : R -> Prop} (t : itree E R) (pf : has_post t P) 
 Proof.
 Abort.
 
+(** [has_post] is monotone in the postcondition. *)
 Lemma has_post_subrel : forall {E R} (t : itree E R) (P Q : R -> Prop),
   (forall x, P x -> Q x) ->
   has_post t P ->

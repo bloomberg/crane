@@ -1,4 +1,4 @@
-(* implements the single global lock STM algorithm *)
+(** Implements the single global lock STM algorithm. *)
 From Crane Require Import Monads.ITree Monads.STM.UniverseDefs Monads.STM.TransactionDefs Monads.STM.WriteLog Monads.STM.ForkDefs.
 From Crane.Utils Require Import HMap HAList.
 
@@ -10,15 +10,18 @@ From ITree Require Import Basics.Basics Basics.CategoryOps Events.State Events.F
 
 Import Basics.Monads.
 
+(** The one global lock: take it if free, or release it. *)
 Variant lockE : Type -> Type :=
 | TryLock : lockE bool
 | Unlock : lockE unit.
 
+(** Take the lock, trying until it is free. *)
 Definition spinlock {E} `{lockE -< E} : itree E unit :=
   ITree.iter (fun n => b <- trigger TryLock ;; if (b : bool) then Ret (inr tt) else Ret (inl (S n))) 0.
 
 (* TODO: generalize to any HMap *)
-(* implements transactions through a single global lock that is acquired before transaction execution *)
+(** Implements transactions through a single global lock that is acquired
+    before transaction execution; writes go to a log committed at the end. *)
 Definition single_global_lock {K} {V : K -> Type} `{EqDec K eq} {E} `{lockE -< E} `{tvarE V -< E}:
   transactionE (stmE V) ~> itree E :=
   fun _ e =>
@@ -39,6 +42,7 @@ Definition single_global_lock {K} {V : K -> Type} `{EqDec K eq} {E} `{lockE -< E
         end
     end.
 
+(** The lock as a [bool] state, [true] while held. *)
 Definition h_lock {E} : lockE ~> stateT bool (itree E) :=
   fun _ e l =>
     match e with
@@ -46,9 +50,12 @@ Definition h_lock {E} : lockE ~> stateT bool (itree E) :=
     | Unlock => Ret (false, tt)
     end.
 
+(** Pass an event through unchanged. *)
 Definition h_trigger {E F} `{E -< F}: Handler E F :=
   fun _ e => trigger e.
 
+(** Run a forking program of transactions under the single global lock,
+    round-robin, returning the final store and lock state. *)
 Definition run_single_lock_fork {K} `{EqDec K eq} {V : K -> Type}
   (t1 : itree (transactionE (stmE V) +' forkE) unit):
   itree void1 (halist (pkey K nat) (pkey_type V) * (bool * unit)) :=
