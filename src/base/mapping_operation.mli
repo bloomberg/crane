@@ -32,17 +32,25 @@ open Mapping_descriptor
 
 type purity = Pure | Effectful | Opaque
 
-(** How an argument or a result taken as a view is converted
-    ({!Cpp_passes.View_args}), each a term template of [%a0] in the
+(** The conversions of one view, each a term template of [%a0] in the
     operation's vocabulary: its [%tN] are the call's type arguments. *)
-type view_conversions = {
-  kind : Mapping_plan.view_kind;  (** the view the template is given *)
-  mapped : Names.GlobRef.t;  (** the mapped type the view is of *)
+type view_texts = {
   from_canonical : string;  (** the view of the canonical value [%a0] *)
   read_from_write : string option;  (** a writable view [%a0] narrowed to the read view *)
   materialise : string option;
       (** the canonical value copied out of the view [%a0], where the view
           is [MaterialiseView] *)
+}
+
+(** How an argument or a result taken as a view is converted
+    ({!Cpp_passes.View_args}): at a call whose type argument [%tN] is the
+    closed type of a [specialised] alternative, by its texts, the first that
+    applies ({!Mapping_plan.views_at}); by [texts] otherwise. *)
+type view_conversions = {
+  kind : Mapping_plan.view_kind;  (** the view the template is given *)
+  mapped : Names.GlobRef.t;  (** the mapped type the view is of *)
+  texts : view_texts;
+  specialised : (int * Mapping_plan.type_expr * view_texts) list;
 }
 
 type argument = {
@@ -76,6 +84,11 @@ type t = {
   instance : Names.GlobRef.t;
   source : Names.GlobRef.t;
   body : body;
+  local_initialiser : Mapping_term.t option;
+      (** the value of a local holding the fresh identity the operation
+          returns, in place of its canonical owner: the [LocalConstruction]
+          the identity's [LocalStorage] declares for the operation, compiled
+          as a structured body is *)
   arguments : argument list;  (** one per retained runtime binder, in order *)
   binder_count : int;  (** every binder of the operation's type *)
   call_slots : call_slot list;
@@ -104,6 +117,9 @@ val find : Names.GlobRef.t -> t
 
 (** The number of retained runtime arguments a call supplies. *)
 val arity : t -> int
+
+(** The conversions of [c] at a call at the type arguments [tys]. *)
+val texts_at : view_conversions -> 'p Cpp_ir.Type.t list -> view_texts
 
 (** Whether the operation keeps argument [a]: [Take],
     [OpaqueUse], or named by a [RetainsArgument] fact.  [Read],

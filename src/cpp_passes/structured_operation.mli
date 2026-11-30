@@ -29,3 +29,11 @@ val structured : Names.GlobRef.t -> bool
     instantiated by [instantiate], as [values] already are. *)
 val lower :
   Names.GlobRef.t -> instantiate:(expr -> expr) -> types:ty list -> yields:ty option -> values:expr list -> expr
+
+(** The initialiser of a local holding the fresh identity a call of [r] to
+    [values], at the type arguments [types], returns
+    ({!Base.Mapping_operation.local_initialiser}), lowered as {!lower}
+    lowers a body; [None] where [r] declares none.  Called before the
+    mapping's applications are instantiated: [values] are as lowering made
+    them. *)
+val lower_local : Names.GlobRef.t -> types:ty list -> values:expr list -> expr option

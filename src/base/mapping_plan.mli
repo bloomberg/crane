@@ -31,6 +31,7 @@ type type_expr =
   | Boxed of int * type_expr
       (** [BoxedComponent]: the type argument [i], or the box around it
           where the element recurses through the mapped type *)
+  | Reference of type_expr  (** [t&], a view type *)
 
 and argument = Type of type_expr | Value of string
 
@@ -87,6 +88,17 @@ type numerals = {
   converters : Names.GlobRef.t list;
 }
 
+(** A [LocalStorage] instance compiled: the type of the local, over the
+    head's type arguments, the spelling of its views ([%value] the local),
+    and the initialiser of each operation creating an identity that is
+    held so, a structured body in the operation's vocabulary
+    ({!Mapping_operation.local_initialiser} compiles it). *)
+type local = {
+  local_type : type_expr;
+  local_view : string;
+  constructions : (Names.GlobRef.t * Mapping_descriptor.Cpp.term) list;
+}
+
 type t = {
   instance : Names.GlobRef.t;
   head : Names.GlobRef.t;
@@ -109,8 +121,12 @@ type t = {
   release : release_plan;
   interface : interface;
   views : views;
+  specialised : (int * type_expr * views) list;
+      (** the views at a use whose type argument [i] is the closed type, the
+          first that applies, before [views] ([ViewsAt]) *)
   headers : string list;  (** the views' headers included *)
   numerals : numerals option;
+  local : local option;  (** where the head declares [LocalStorage] *)
 }
 
 (** Whether [g] heads a type with a [TypeMapping] instance. *)
@@ -157,10 +173,27 @@ val wrapper_text : t -> string option
 (** The [DrainWith] statement of [p]'s release plan, if any. *)
 val drain_text : t -> string option
 
-(** The view of kind [k] [p] declares, if any. *)
-val view : t -> view_kind -> view_plan option
+(** The views of [p] at a use at the type arguments [tys]: the first
+    [specialised] alternative whose type argument is known to be its type
+    (a mapped head standing for its canonical type), else [views].  A type
+    argument C++ only knows when it instantiates a template selects
+    [views]. *)
+val views_at : t -> 'p Cpp_ir.Type.t list -> views
 
+(** Whether the type argument [i] of [tys] is known to be the closed type
+    [e], a mapped head standing for its canonical type. *)
+val argument_is : 'p Cpp_ir.Type.t list -> int -> type_expr -> bool
+
+(** The view of kind [k] [p] declares at the type arguments [tys], if
+    any ({!views_at}). *)
+val view : t -> view_kind -> 'p Cpp_ir.Type.t list -> view_plan option
+
+(** Whether [p] declares a view of kind [k], the same at every use. *)
 val has_view : t -> view_kind -> bool
+
+(** The conversion of [p]'s writable view to its read view at the type
+    arguments [tys]. *)
+val read_from_write : t -> 'p Cpp_ir.Type.t list -> string option
 
 (** The type of [p]'s view [k] at the type arguments [tys]; an anomaly when
     [p] declares no such view. *)
@@ -168,8 +201,15 @@ val view_type : t -> view_kind -> 'p Cpp_ir.Type.t list -> 'p Cpp_ir.Type.t
 
 (** The type arguments a type of [p]'s view [k] was instantiated at, read
     back from it, as far as the view type names them ([Any] for the
-    others); [None] when it is not an instance of the view type. *)
+    others), trying each alternative ({!views_at}) whose view type it is an
+    instance of and which those arguments select; [None] when there is
+    none. *)
 val view_arguments : t -> view_kind -> 'p Cpp_ir.Type.t -> 'p Cpp_ir.Type.t list option
+
+(** Whether [ty] is a view type of a compiled plan that is a reference
+    ([std::vector<bool>&]): a value of it must be neither copied nor
+    rebound. *)
+val is_reference_view : 'p Cpp_ir.Type.t -> bool
 
 (** The canonical type in the legacy type-template vocabulary
     ([std::optional<%t0>]), for the readers that reason about a mapping's

@@ -366,7 +366,10 @@ Crane Extraction Implicit array_to_list [R].
     a local: [A x = v;], its views [&x]. *)
 #[global] Instance ref_local (R : Refs) (A : Type)
   : LocalStorage (@ref R A) :=
-  {| local_view := "&%value"; local_tag := tt |}%pstring.
+  {| local_cpp := Crane.Cpp.StoredComponent "contents";
+     local_view := "&%value";
+     local_constructions :=
+       [{| local_operation := Ref (@new_ref); local_initialiser := Crane.Cpp.Arg "v" |}] |}%pstring.
 
 (** [new_ref] is [std::make_shared], taking ownership of [v]. *)
 #[global] Instance new_ref_mapping : OperationMapping (Ref (@new_ref)) :=

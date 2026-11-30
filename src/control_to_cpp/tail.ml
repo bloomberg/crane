@@ -132,11 +132,21 @@ let lookup_tparam_fun_type tparams id =
       | _ -> None )
     tparams
 
+(** The storage a view parameter, passed as [mode] says and declared at
+    [ty], refers to, where the view is a reference to it
+    ([std::vector<bool>&]): such a view cannot be rebound, and a copy of it
+    copies the storage, so a loop variable holds a pointer to it. *)
+let reference_view_referent (mode : Cpp_ir.Param_mode.t) (ty : ty) =
+  match (mode.form, ty) with
+  | By_view _, Reference (Lvalue, t) -> Some t
+  | _ -> None
+
 (** Compute the shadow variable type for a tail-recursive loop.
 
     When [pointer_safe] is [true] and the parameter is a borrowed value-type
     ([const T&] where [T] is a value-type inductive), the shadow becomes
-    [const T*] (raw pointer).
+    [const T*] (raw pointer); a view that is a reference
+    ({!reference_view_referent}) becomes a pointer to what it refers to.
 
     A callable parameter arrives as a deduced template parameter (the caller's
     closure type), and a shadow exists only because the back edge reassigns it.
@@ -147,8 +157,9 @@ let lookup_tparam_fun_type tparams id =
 
     Otherwise the shadow inherits the parameter's type verbatim. *)
 let tail_shadow_type u ~tparams ~pointer_safe mode ty =
-  match (pointer_safe, borrowed_value_param_pointee u mode ty) with
-  | true, Some t -> Pointer (Const t)
+  match (pointer_safe, borrowed_value_param_pointee u mode ty, reference_view_referent mode ty) with
+  | _, _, Some t -> Pointer t
+  | true, Some t, _ -> Pointer (Const t)
   | _ ->
     ( match Option.bind (extract_fwd_ref_tvar ty) (lookup_tparam_fun_type tparams) with
     | Some arrow -> arrow
@@ -188,7 +199,8 @@ end
 let make_shadow u ~tparams ~pointer_safe name mode ty =
   let shadow_ty = tail_shadow_type u ~tparams ~pointer_safe mode ty in
   let hold : Shadow.hold =
-    if pointer_safe && Option.has_some (borrowed_value_param_pointee u mode ty) then Through_pointer
+    if Option.has_some (reference_view_referent mode ty) then Through_pointer
+    else if pointer_safe && Option.has_some (borrowed_value_param_pointee u mode ty) then Through_pointer
     else if Cpp_ir.Param_mode.is_receiver mode then Receiver
     else if mode.form = By_reference then In_place
     else Value

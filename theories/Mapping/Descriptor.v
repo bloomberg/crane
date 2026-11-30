@@ -14,6 +14,7 @@
     [Crane.Cpp], so its constructors carry that prefix:
     [Crane.Cpp.Name], [Crane.Cpp.Apply], [Crane.Cpp.SourceType],
     [Crane.Cpp.StoredComponent], [Crane.Cpp.Pointer], [Crane.Cpp.Const],
+    [Crane.Cpp.Reference],
     [Crane.Cpp.UnsafeVerbatim], [Crane.Cpp.TypeArg], [Crane.Cpp.ValueArg]
     (fully qualified: [Crane.Mapping.Descriptor.Crane.Cpp.Name], ...), and so
     does the grammar of an operation's body, [Crane.Cpp.Term]; a mapping file
@@ -66,7 +67,10 @@ Inductive IntType : Type :=
     where the element is an inductive recursive through the mapped type:
     a container C++ needs its element complete to name ([immer] containers)
     holds such an element boxed.  A constructor's [%stored(c)] is boxed the
-    same way; a view's and a projection's are not. *)
+    same way; a view's and a projection's are not.  [Reference t] is the
+    lvalue reference [t&]: only a view type may be one (a view that is the
+    owner's own storage, as [std::vector<bool>&]), and Crane neither copies
+    nor rebinds such a view. *)
 Inductive TypeExpr : Type :=
 | Name (qualified_name : string)
 | Apply (qualified_name : string) (arguments : list TypeArgument)
@@ -81,6 +85,7 @@ Inductive TypeExpr : Type :=
 | ResultType
 | TypeParameter (name : string)
 | BoxedComponent (name : string) (box : TypeExpr)
+| Reference (referent : TypeExpr)
 
 with TypeArgument : Type :=
 | TypeArg (type_argument : TypeExpr)
@@ -249,7 +254,13 @@ Record ViewSpec (T : Type) (mode : ViewMode) : Type := {
 }.
 
 (** No view, one read view, or a read view and a writable view with the
-    conversion narrowing the second to the first. *)
+    conversion narrowing the second to the first.  [ViewsAt c t specific
+    otherwise] are the views [specific] at a use where the C++ type of the
+    component [c] is [t], and [otherwise] at every other use, a use whose
+    component type C++ only knows when it instantiates a template
+    included: a container whose specialisation at one element type cannot
+    be viewed as the others are ([std::vector<bool>], which no
+    [std::span<bool>] views).  Both declare the same kinds of view. *)
 Inductive Views (T : Type) : Type :=
 | NoViews
 | ReadViews
@@ -257,9 +268,14 @@ Inductive Views (T : Type) : Type :=
 | ReadWriteViews
     (read_view : ViewSpec T ReadOnlyView)
     (write_view : ViewSpec T WritableView)
-    (read_from_write : string).
+    (read_from_write : string)
+| ViewsAt
+    (component : string)
+    (element : Crane.Cpp.TypeExpr)
+    (specific otherwise : Views T).
 Arguments ReadViews {T} read_view.
 Arguments ReadWriteViews {T} read_view write_view read_from_write.
+Arguments ViewsAt {T} component element specific otherwise.
 
 (** A component's type: a parameter of the mapped type, or the type of
     field [field] (from 0, after the parameters) of a constructor. *)
@@ -459,17 +475,34 @@ Class OperationMapping (source : Declaration) : Type := {
   operation_contract : OperationContract
 }.
 
+(** How [local_operation], an operation returning a fresh identity of a
+    type with [LocalStorage], initialises the local instead: a structured
+    body over the operation's arguments, as its [operation_cpp] would be,
+    yielding the local's value. *)
+Record LocalConstruction : Type := {
+  local_operation : Declaration;
+  local_initialiser : Crane.Cpp.Term
+}.
+
 (** A mapped identity type whose value may live in a local variable
     instead of its canonical owner, where it does not escape the function
     that creates it: every use is a view, none is stored, returned, passed
-    as the canonical value or named under a closure.  The local holds the
-    type's one component by value, initialised from the argument its
-    [ReturnFreshIdentity] operation initialises the component from once;
-    [local_view] spells either view of the local, [%value] being the local
-    lvalue.  [local_tag] is unused; it keeps the class a record. *)
+    as the canonical value or named under a closure that may outlive the
+    function.  The local is of type [local_cpp] (over the type's
+    components, as a canonical type is), what the canonical owner would
+    own; it is initialised by the [local_constructions] entry of the
+    operation creating the identity, and a creation by an operation with
+    no entry keeps the canonical owner.  [local_view] spells either view
+    of the local, [%value] being the local lvalue.
+
+    A reference held by a [std::shared_ptr<A>] lives in an [A] local
+    initialised from the value, its view [&%value]; an array held by a
+    [std::shared_ptr<std::vector<A>>] in a [std::vector<A>] local, its view
+    the vector itself, which converts to the [std::span] a callee takes. *)
 Class LocalStorage (T : Type) : Type := {
+  local_cpp : Crane.Cpp.TypeExpr;
   local_view : string;
-  local_tag : unit
+  local_constructions : list LocalConstruction
 }.
 
 (** The plugin finds these inductives by the names below and reads
@@ -511,6 +544,7 @@ Register NumeralEmitter as crane.mapping.NumeralEmitter.
 Register NumeralSpec as crane.mapping.NumeralSpec.
 Register TypeMapping as crane.mapping.TypeMapping.
 Register LocalStorage as crane.mapping.LocalStorage.
+Register LocalConstruction as crane.mapping.LocalConstruction.
 Register InputUse as crane.mapping.InputUse.
 Register ArgumentSpec as crane.mapping.ArgumentSpec.
 Register ComponentPath as crane.mapping.ComponentPath.

@@ -49,6 +49,7 @@ module Cpp = struct
     | Boxed_component of string * type_expr
         (** a component, held in the box where its element recurses through
             the mapped type *)
+    | Reference of type_expr  (** [t&]: only a view type is one *)
 
   and type_argument = Type_arg of type_expr | Value_arg of string
 
@@ -163,6 +164,17 @@ type views =
   | Read_views of view_spec
   | Read_write_views of view_spec * view_spec * string
       (** read view, writable view, [read_from_write] *)
+  | Views_at of string * Cpp.type_expr * views * views
+      (** [ViewsAt]: component, its C++ type, the views there, the views
+          elsewhere *)
+
+(** Whether [v] declares a read view and a writable view: the same at
+    every use, [ViewsAt]'s alternatives being validated alike. *)
+let rec view_kinds = function
+  | No_views -> (false, false)
+  | Read_views _ -> (true, false)
+  | Read_write_views _ -> (true, true)
+  | Views_at (_, _, _, otherwise) -> view_kinds otherwise
 
 type component_type =
   | Known_type of Constr.t
@@ -287,4 +299,15 @@ type operation_mapping = {
   operation_headers : string list;
   operation_cpp : construction;
   operation_contract : operation_contract;
+}
+
+(** [LocalConstruction]: how an operation creating a fresh identity
+    initialises a local instead. *)
+type local_construction = { local_operation : declaration; local_initialiser : Cpp.term }
+
+(** [LocalStorage T]. *)
+type local_storage = {
+  local_cpp : Cpp.type_expr;
+  local_view : string;
+  local_constructions : local_construction list;
 }

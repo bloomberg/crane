@@ -1396,6 +1396,12 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
     let decl = pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id ++ str ";" in
     prlist_with_sep fnl (fun x -> x)
       (decl :: List.map str (pp_block_statements ctx env fr ~result:(Pp.string_of_ppcmds (Id.print id))))
+  (* [T x = T(args);] is written [T x(args);], the same initialisation;
+     with no argument it would declare a function. *)
+  | Bind_variable
+      (id, Declare (ty, _), (Converting_construct (ty', (_ :: _ as ts)) | Mapped_operation (_, Converting_construct (ty', (_ :: _ as ts)))))
+    when Pp.string_of_ppcmds (pp_cpp_type ctx false [] ty) = Pp.string_of_ppcmds (pp_cpp_type ctx false [] ty') ->
+    pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id ++ str "(" ++ pp_list (pp_cpp_expr ctx env args) ts ++ str ");"
   | Bind_variable (id, Declare (ty, _), e) ->
     pp_cpp_type ctx false [] ty
     ++ str " "
@@ -1838,7 +1844,7 @@ and pp_block_statements ctx env (fr : foreign) ~result =
 
 (* A value argument spliced into a mapping's text: a string literal as the
    [std::string] it stands for. *)
-and pp_spliced ctx env ?(delimited = false) ~followed_by_dot (arg_expr : expr) =
+and pp_spliced ctx env ?(delimited = false) ~followed_by_dot ~followed_by_subscript (arg_expr : expr) =
   let arg = pp_cpp_expr ctx env [] arg_expr in
   let arg =
     match arg_expr with
@@ -1852,9 +1858,10 @@ and pp_spliced ctx env ?(delimited = false) ~followed_by_dot (arg_expr : expr) =
      appends: [%a0.first] applied to a scrutinee written [*a0] came out as
      [*a0.first], the [.first] attaching to the pointer rather than the
      pointee.  See the scrutinee piece for why only [*] and [&] need it. *)
-  if followed_by_dot then begin
+  if followed_by_dot || followed_by_subscript then begin
     check_leading_pointer_operator arg_expr arg;
-    if I.Written.spliced_in_parentheses arg_expr then str "(" ++ arg ++ str ")" else arg
+    let next = if followed_by_dot then "." else "[" in
+    if I.Written.parenthesised_before ~next arg_expr then str "(" ++ arg ++ str ")" else arg
   end
   (* A structured operation's body is an operand of the text it is spliced
      into, which nothing says binds looser than it. *)
@@ -1882,7 +1889,7 @@ and check_leading_pointer_operator e printed =
 and pp_foreign ?result ctx env vl (fr : foreign) =
   Base.Common.writes_custom fr.custom;
   let arg i = pp_cpp_type ctx false vl (Option.default I.Type.Any (List.nth_opt fr.types i)) in
-  let piece ~delimited ~followed_by_dot : I.Foreign.piece -> _ = function
+  let piece ~delimited ~followed_by_dot ~followed_by_subscript : I.Foreign.piece -> _ = function
     | (Text _ | Type_argument _ | Element _) as p -> pp_type_piece fr.custom arg p
     | Yields -> (
       match fr.yields with
@@ -1891,7 +1898,7 @@ and pp_foreign ?result ctx env vl (fr : foreign) =
         CErrors.anomaly Pp.(str "Custom syntax: %ret with no type the call yields in " ++ GlobRef.print fr.custom) )
     | Value i -> (
       match List.nth_opt fr.values i with
-      | Some e -> pp_spliced ctx env ~delimited ~followed_by_dot e
+      | Some e -> pp_spliced ctx env ~delimited ~followed_by_dot ~followed_by_subscript e
       | None -> CErrors.anomaly Pp.(str "Custom syntax: unbound term argument in " ++ GlobRef.print fr.custom) )
     | Result -> (
       match result with
@@ -1919,16 +1926,11 @@ and pp_foreign ?result ctx env vl (fr : foreign) =
     | [] -> acc
     | p :: rest ->
       let next = match rest with Text s :: _ -> Some s | [] -> None | _ -> Some "?" in
-      let followed_by_dot =
-        match next with
-        | Some s ->
-          let s = String.trim s in
-          String.length s > 0 && s.[0] = '.'
-        | None -> false
-      in
+      let followed_by_dot = match next with Some s -> I.Written.member_follows s | None -> false in
+      let followed_by_subscript = match next with Some s -> I.Written.subscript_follows s | None -> false in
       let delimited = opens prev && closes next in
       let prev' = match p with Text s -> Some s | _ -> Some "?" in
-      pieces prev' (acc ++ piece ~delimited ~followed_by_dot p) rest
+      pieces prev' (acc ++ piece ~delimited ~followed_by_dot ~followed_by_subscript p) rest
   in
   pieces None (mt ()) fr.pieces
 

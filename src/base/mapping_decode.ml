@@ -133,6 +133,7 @@ let rec type_expr cx c : Cpp.type_expr =
   | 11, [] -> Cpp.Result_type
   | 12, [s] -> Cpp.Type_parameter (string cx s)
   | 13, [s; t] -> Cpp.Boxed_component (string cx s, type_expr cx t)
+  | 14, [t] -> Cpp.Reference (type_expr cx t)
   | _ -> fail cx ~what:"a TypeExpr" c
 
 and int_type cx c : Cpp.int_type =
@@ -359,7 +360,7 @@ let view_spec view_mode cx c =
     {view_mode; view_headers; view_cpp; view_from_canonical; view_escape}
   | _ -> fail cx ~what:"a ViewSpec" c
 
-let views cx c =
+let rec views cx c =
   match constructor_of cx "Views" c with
   | 1, [] -> No_views
   | 2, [r] -> Read_views (view_spec Read_only_view cx r)
@@ -367,6 +368,11 @@ let views cx c =
     let r = view_spec Read_only_view cx r in
     let w = view_spec Writable_view cx w in
     Read_write_views (r, w, string cx s)
+  | 4, [n; t; a; b] ->
+    let n = string cx n in
+    let t = type_expr cx t in
+    let a = views cx a in
+    Views_at (n, t, a, views cx b)
   | _ -> fail cx ~what:"a Views" c
 
 let component_type cx c =
@@ -476,10 +482,20 @@ let type_mapping env sigma c =
       type_numerals }
   | _ -> fail cx ~what:"a TypeMapping" c
 
+let local_construction cx c =
+  match constructor_of cx "LocalConstruction" c with
+  | 1, [d; t] ->
+    let local_operation = declaration cx d in
+    {local_operation; local_initialiser = term cx t}
+  | _ -> fail cx ~what:"a LocalConstruction" c
+
 let local_storage env sigma c =
   let cx = {env; sigma} in
   match constructor_of cx "LocalStorage" c with
-  | 1, [v; _] -> string cx v
+  | 1, [t; v; cs] ->
+    let local_cpp = type_expr cx t in
+    let local_view = string cx v in
+    {local_cpp; local_view; local_constructions = list cx local_construction cs}
   | _ -> fail cx ~what:"a LocalStorage" c
 
 let input_use cx c =
@@ -617,6 +633,7 @@ let rec pr_type_expr env = function
   | Cpp.Result_type -> str "ResultType"
   | Cpp.Type_parameter s -> str "TypeParameter " ++ pr_string s
   | Cpp.Boxed_component (s, t) -> str "BoxedComponent " ++ pr_string s ++ str " (" ++ pr_type_expr env t ++ str ")"
+  | Cpp.Reference t -> str "Reference (" ++ pr_type_expr env t ++ str ")"
 
 and pr_type_argument env = function
   | Cpp.Type_arg t -> str "TypeArg (" ++ pr_type_expr env t ++ str ")"
@@ -689,12 +706,16 @@ let pr_view env v =
     ++ str "from_canonical " ++ pr_string v.view_from_canonical ++ str ";"
     ++ spc () ++ str "escape " ++ escape ++ str "}" )
 
-let pr_views env = function
+let rec pr_views env = function
   | No_views -> str "NoViews"
   | Read_views r -> str "ReadViews" ++ spc () ++ pr_view env r
   | Read_write_views (r, w, s) ->
     str "ReadWriteViews" ++ spc () ++ pr_view env r ++ spc () ++ pr_view env w
     ++ spc () ++ pr_string s
+  | Views_at (n, t, a, b) ->
+    hov 2
+      ( str "ViewsAt " ++ pr_string n ++ spc () ++ str "(" ++ pr_type_expr env t ++ str ")" ++ spc ()
+      ++ str "(" ++ pr_views env a ++ str ")" ++ spc () ++ str "(" ++ pr_views env b ++ str ")" )
 
 let pr_component env {component_name; component_type} =
   pr_string component_name ++ str " : "

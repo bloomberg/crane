@@ -1587,6 +1587,20 @@ and copy_const_captures (d : settled) : settled =
     match e with
     | Lambda l ->
       let free = Cpp_ir.Variables.free_in_expr e in
+      (* A view that is a reference is the owner's storage: a copy of it
+         would be another array, which the ownership plan never asks for
+         (a parameter a closure may outlive is not taken by view). *)
+      ( match l.capture with
+      | Written (By_copy _) when Base.Probe.checking () ->
+        List.iter
+          (fun x ->
+            match Id.Map.find_opt x consts with
+            | Some (_, Some ty) when Base.Mapping_plan.is_reference_view ty ->
+              Base.Probe.violation "reference view"
+                Pp.(str "a lambda copies " ++ Id.print x ++ str ", a view that is a reference.")
+            | _ -> ())
+          (List.sort_uniq Id.compare free)
+      | _ -> () );
       let capture : phase Capture.t =
         match l.capture with
         | Written (By_copy c) ->

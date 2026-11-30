@@ -18,6 +18,10 @@ type held =
   | Borrowed of Op.view_conversions * ty list
       (** a view an operation returned borrowed, with the call's type
           arguments its conversions are written over *)
+  | Pointer_to_view of Plan.view_kind * GlobRef.t * ty list
+      (** a pointer to the storage a view of the mapped head refers to,
+          where the view is a reference ({!Control_to_cpp.Tail}'s loop
+          variable for one): what it points to is the view *)
   | Unknown
 
 (* A conversion: a term template of [%a0] over [types], of the mapped head
@@ -79,8 +83,8 @@ let borrowed_call (e : expr) =
     match (Op.find r).result_view with Some c -> Some (c, tys) | None -> None )
   | _ -> None
 
-let plan_view g k =
-  match Plan.view (Plan.find g) k with
+let plan_view g k tys =
+  match Plan.view (Plan.find g) k tys with
   | Some v -> v
   | None -> CErrors.anomaly Pp.(str "View_args: a view the typed mapping does not declare.")
 
@@ -161,8 +165,24 @@ let declared_holdings params modes body =
         | None -> note x Unknown )
       | _ -> ( match mapped_type t with Some (r, tys) -> note x (Canonical (r, tys)) | None -> note x Unknown ))
     params;
+  let held_by x = match Id.Map.find_opt x !held with Some h when not (Id.Set.mem x !conflict) -> h | _ -> Unknown in
   let rec fs (s : stmt) =
     ( match s with
+    (* A copy of a view is the view; a pointer to the storage a reference
+       view refers to, or a copy of one, holds that view through it. *)
+    | Bind_variable (x, Declare (t, _), (Local y | Move (Local y)))
+      when (match (held_by y, t) with
+            | View _, (Reference _ | Pointer _) -> false
+            | View (k, g, _), t -> Option.has_some (Plan.view_arguments (Plan.find g) k t)
+            | Pointer_to_view _, Pointer _ -> true
+            | _ -> false) ->
+      note x (held_by y)
+    | Bind_variable (x, Declare (Pointer t, _), Unary (Address_of, Local y))
+      when (match held_by y with
+            | View (k, g, tys) -> (
+              match Plan.view_type (Plan.find g) k tys with Reference (_, t') -> t' = t | _ -> false )
+            | _ -> false) -> (
+      match held_by y with View (k, g, tys) -> note x (Pointer_to_view (k, g, tys)) | _ -> () )
     | Bind_variable (x, Declare (t, _), init) -> (
       match (mapped_type t, t, borrowed_call init, init) with
       | Some (r, tys), _, _, _ -> note x (Canonical (r, tys))
@@ -221,7 +241,7 @@ let read_back (p : Plan.t) (e : expr) : ty list =
              | Plan.Value _ -> [])
            args)
     | Pointer t -> List.map (fun (i, path) -> (i, `Pointee :: path)) (paths t)
-    | Const t -> paths t
+    | Const t | Reference t -> paths t
     | Name _ | Int _ | Verbatim _ -> []
   in
   let found = paths p.canonical in
@@ -248,10 +268,10 @@ let literal_view t (e : expr) : expr option =
     let rec closed : Plan.type_expr -> bool = function
       | Parameter _ | Boxed _ -> false
       | Name _ | Int _ | Verbatim _ -> true
-      | Pointer t | Const t -> closed t
+      | Pointer t | Const t | Reference t -> closed t
       | Apply (_, args) -> List.for_all (function Plan.Type t -> closed t | Plan.Value _ -> true) args
     in
-    match Plan.view (Plan.find (target_mapped t)) Plan.Read_view with
+    match Plan.view (Plan.find (target_mapped t)) Plan.Read_view [] with
     | Some v when closed v.view_type ->
       let text = Pstring.to_string s in
       let count : expr list = if String.contains text '\000' then [Literal (Int (String.length text))] else [] in
@@ -260,9 +280,13 @@ let literal_view t (e : expr) : expr option =
   | _ -> None
 
 let materialisable g =
-  match Plan.view (Plan.find g) Plan.Read_view with
-  | Some {escape = Materialise text; _} -> Some (fun types e -> apply {custom = g; text; types} e)
-  | Some {escape = Borrow_only; _} | None -> None
+  let p = Plan.find g in
+  let materialise (vs : Plan.views) =
+    match vs.read with Some {escape = Materialise text; _} -> Some text | Some {escape = Borrow_only; _} | None -> None
+  in
+  if List.for_all (fun vs -> Option.has_some (materialise vs)) (p.views :: List.map (fun (_, _, vs) -> vs) p.specialised)
+  then Some (fun types e -> apply {custom = g; text = Option.get (materialise (Plan.views_at p types)); types} e)
+  else None
 
 (* Whether the template [text] places its argument [%a0] more than once. *)
 let repeats_argument text = Cpp_ir.Foreign_template.arg_mentions text 0 > 1
@@ -456,11 +480,12 @@ let transform_body u params modes (body : stmt list) : stmt list =
     else apply c e
   in
   let holding x = match Id.Map.find_opt x held with Some h -> h | None -> Unknown in
-  let is_view = function View _ -> true | Canonical _ | Borrowed _ | Unknown -> false in
-  let is_canonical = function Canonical _ -> true | View _ | Borrowed _ | Unknown -> false in
+  let is_view = function View _ -> true | Canonical _ | Borrowed _ | Pointer_to_view _ | Unknown -> false in
+  let is_canonical = function Canonical _ -> true | View _ | Borrowed _ | Pointer_to_view _ | Unknown -> false in
   let holding_of (e : expr) =
     match e with
-    | Local x -> holding x
+    | Local x -> ( match holding x with Pointer_to_view _ -> Unknown | h -> h )
+    | Dereference (Local x) -> ( match holding x with Pointer_to_view (k, g, tys) -> View (k, g, tys) | _ -> Unknown )
     | _ -> (
       match borrowed_call e with
       | Some (c, tys) -> Borrowed (c, tys)
@@ -485,14 +510,14 @@ let transform_body u params modes (body : stmt list) : stmt list =
     in
     match h with
     | Borrowed (c, tys) -> (
-      match c.materialise with
+      match (Op.texts_at c tys).materialise with
       | Some text -> apply_once {custom = c.mapped; text; types = tys} e
       | None -> refuse c.mapped )
     | View (k, g, tys) -> (
-      match (plan_view g k).escape with
+      match (plan_view g k tys).escape with
       | Materialise text -> apply_once {custom = g; text; types = tys} e
       | Borrow_only -> refuse g )
-    | Canonical _ | Unknown -> e
+    | Canonical _ | Pointer_to_view _ | Unknown -> e
   in
   (* [e], which holds [h], narrowed to a view of kind [k] the target [t]
      takes, or [None] when it is no view.  A writable view is an operation's
@@ -518,10 +543,10 @@ let transform_body u params modes (body : stmt list) : stmt list =
     match h with
     | View (have, g, tys) ->
       narrowed have
-        (Option.map (fun text -> {custom = g; text; types = tys}) (Plan.find g).views.read_from_write)
+        (Option.map (fun text -> {custom = g; text; types = tys}) (Plan.read_from_write (Plan.find g) tys))
     | Borrowed (c, tys) ->
-      narrowed c.kind (Option.map (fun text -> {custom = c.mapped; text; types = tys}) c.read_from_write)
-    | Canonical _ | Unknown -> None
+      narrowed c.kind (Option.map (fun text -> {custom = c.mapped; text; types = tys}) (Op.texts_at c tys).read_from_write)
+    | Canonical _ | Pointer_to_view _ | Unknown -> None
   in
   (* The conversion of a canonical value [e] held as [h] to the view [t]
      takes.  Where the type [e] was declared at is not known (a structured
@@ -529,13 +554,15 @@ let transform_body u params modes (body : stmt list) : stmt list =
      [e]'s canonical type ({!read_back}). *)
   let from_canonical t (h : held) (e : expr) : conversion =
     match t with
-    | Op_view (r, c, tys) -> {custom = r; text = c.from_canonical; types = tys}
+    | Op_view (r, c, tys) -> {custom = r; text = (Op.texts_at c tys).from_canonical; types = tys}
     | Plan_view (k, g) -> (
-      let text = (plan_view g k).from_canonical in
+      let text tys = (plan_view g k tys).from_canonical in
       match h with
-      | Canonical (r, tys) when GlobRef.CanOrd.equal r g -> {custom = g; text; types = tys}
-      | _ when not (names_type_arguments text) -> {custom = g; text; types = []}
-      | _ -> {custom = g; text; types = read_back (Plan.find g) e} )
+      | Canonical (r, tys) when GlobRef.CanOrd.equal r g -> {custom = g; text = text tys; types = tys}
+      | _ ->
+        let tys = read_back (Plan.find g) e in
+        let text = text tys in
+        if names_type_arguments text then {custom = g; text; types = tys} else {custom = g; text; types = []} )
   in
   (* A copy of the canonical value, for a view that may not alias the
      caller's variable. *)
@@ -563,12 +590,14 @@ let transform_body u params modes (body : stmt list) : stmt list =
     in
     match (k, t) with
     | Plan.Read_view, Op_view (r, c, tys) -> (
+      let c = Op.texts_at c tys in
       match c.materialise with
       | Some text -> copied {custom = r; text = c.from_canonical; types = tys} text
       | None -> refuse () )
     | Plan.Read_view, Plan_view _ -> (
-      match (plan_view g k).escape with
-      | Materialise text -> copied (from_canonical t (holding_of e) e) text
+      let conv = from_canonical t (holding_of e) e in
+      match (plan_view g k conv.types).escape with
+      | Materialise text -> copied conv text
       | Borrow_only -> refuse () )
     | Plan.Write_view, _ -> refuse ()
   in

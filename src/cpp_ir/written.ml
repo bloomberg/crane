@@ -12,6 +12,18 @@
 open Names
 open Grammar
 
+(** Whether the text [s], following a value spliced into a mapping's text,
+    begins with a member access, [.] or [->]. *)
+let member_follows s =
+  let s = String.trim s in
+  String.length s > 0 && (s.[0] = '.' || (String.length s > 1 && String.sub s 0 2 = "->"))
+
+(** Whether the text [s], following a value spliced into a mapping's text,
+    begins with a subscript, [\[]. *)
+let subscript_follows s =
+  let s = String.trim s in
+  String.length s > 0 && s.[0] = '['
+
 (** The identifiers written in [s], as whole tokens. *)
 let identifiers_of_text s =
   let n = String.length s in
@@ -196,20 +208,23 @@ and foreign_written_with_leading_pointer_operator : type p. p Foreign.t -> bool 
     | Text "" :: rest -> first rest
     | Text s :: _ -> starts_with_pointer_operator s
     | Value i :: rest -> (
-      let followed_by_dot =
-        match rest with
-        | Text s :: _ ->
-          let s = String.trim s in
-          s <> "" && s.[0] = '.'
-        | _ -> false
-      in
+      let next = match rest with Text s :: _ -> s | _ -> "" in
       match List.nth_opt fr.values i with
       | Some (Literal (String _)) | None -> false
-      | Some e when followed_by_dot && spliced_in_parentheses e -> false
+      | Some e when parenthesised_before ~next e -> false
       | Some e -> written_with_leading_pointer_operator e )
     | _ -> false
   in
   first fr.pieces
+
+(** Whether a mapping's text parenthesises [e] where the text [next]
+    follows it: a member access binds tighter than any compound
+    expression or mapping's call, a subscript than a prefix operator. *)
+and parenthesised_before : type p. next:string -> p Expr.t -> bool =
+ fun ~next e ->
+  (member_follows next && spliced_in_parentheses e)
+  || subscript_follows next
+     && (match e with Binary _ | Unary _ -> true | _ -> written_with_leading_pointer_operator e)
 
 (** Whether a mapping's text parenthesises [e] where a member access
     follows it. *)

@@ -23,13 +23,8 @@ let structured r =
   Base.Table.is_mapped_operation r
   && match (Base.Mapping_operation.find r).body with Structured _ -> true | Text _ -> false
 
-let lower r ~(instantiate : expr -> expr) ~(types : ty list) ~(yields : ty option) ~(values : expr list) : expr =
+let lower_term r body ~(instantiate : expr -> expr) ~(types : ty list) ~(yields : ty option) ~(values : expr list) : expr =
   let op = Base.Mapping_operation.find r in
-  let body =
-    match op.body with
-    | Structured t -> t
-    | Text _ -> CErrors.anomaly Pp.(str "a text operation lowered as a structured one: " ++ GlobRef.print r)
-  in
   let values = Array.of_list values in
   let arg_type i = Option.bind (List.nth_opt op.arguments i) (fun (a : Base.Mapping_operation.argument) -> a.integer) in
   let arg_literal i = if i < Array.length values then literal_value values.(i) else None in
@@ -87,3 +82,13 @@ let lower r ~(instantiate : expr -> expr) ~(types : ty list) ~(yields : ty optio
     | Verbatim s -> Foreign_text s
   in
   Mapped_operation (r, go body)
+
+let lower r ~instantiate ~types ~yields ~values =
+  match (Base.Mapping_operation.find r).body with
+  | Structured t -> lower_term r t ~instantiate ~types ~yields ~values
+  | Text _ -> CErrors.anomaly Pp.(str "a text operation lowered as a structured one: " ++ GlobRef.print r)
+
+let lower_local r ~types ~values =
+  match (Base.Mapping_operation.find r).local_initialiser with
+  | Some t -> Some (lower_term r t ~instantiate:Fun.id ~types ~yields:None ~values)
+  | None -> None

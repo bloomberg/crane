@@ -50,11 +50,12 @@ let type_abi (p : Mapping_plan.t) =
       p.release,
       interface,
       p.views,
+      p.specialised,
       p.headers )
 
 let operation_abi (p : Mapping_operation.t) =
   let view (v : Mapping_operation.view_conversions) =
-    (v.kind, ref_string v.mapped, v.from_canonical, v.read_from_write, v.materialise)
+    (v.kind, ref_string v.mapped, v.texts, v.specialised)
   in
   digest
     ( Mapping_operation.text p,

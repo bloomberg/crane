@@ -133,7 +133,7 @@ let rec stored_names acc = function
     List.fold_left
       (fun acc -> function Cpp.Type_arg t -> stored_names acc t | Cpp.Value_arg _ -> acc)
       acc args
-  | Cpp.Pointer t | Cpp.Const t -> stored_names acc t
+  | Cpp.Pointer t | Cpp.Const t | Cpp.Reference t -> stored_names acc t
   | Cpp.Boxed_component (s, t) -> stored_names (s :: acc) t
   | Cpp.Name _ | Cpp.Source_type _ | Cpp.Unsafe_verbatim _ | Cpp.Int _ | Cpp.Bool | Cpp.Float64 | Cpp.Result_type | Cpp.Type_parameter _ -> acc
 
@@ -141,7 +141,7 @@ let rec has_verbatim = function
   | Cpp.Unsafe_verbatim _ -> true
   | Cpp.Apply (_, args) ->
     List.exists (function Cpp.Type_arg t -> has_verbatim t | Cpp.Value_arg _ -> false) args
-  | Cpp.Pointer t | Cpp.Const t | Cpp.Boxed_component (_, t) -> has_verbatim t
+  | Cpp.Pointer t | Cpp.Const t | Cpp.Reference t | Cpp.Boxed_component (_, t) -> has_verbatim t
   | Cpp.Name _ | Cpp.Source_type _ | Cpp.Stored_component _ | Cpp.Int _ | Cpp.Bool | Cpp.Float64 | Cpp.Result_type | Cpp.Type_parameter _ -> false
 
 let ends_with c s =
@@ -150,7 +150,16 @@ let ends_with c s =
 
 let top_level_reference = function
   | Cpp.Unsafe_verbatim s -> ends_with '&' s
+  | Cpp.Reference _ -> true
   | _ -> false
+
+(* Whether [t] holds a [Reference] below its top. *)
+let rec nested_reference = function
+  | Cpp.Apply (_, args) ->
+    List.exists (function Cpp.Type_arg t -> top_level_reference t || nested_reference t | Cpp.Value_arg _ -> false) args
+  | Cpp.Pointer t | Cpp.Const t | Cpp.Boxed_component (_, t) | Cpp.Reference t -> top_level_reference t || nested_reference t
+  | Cpp.Name _ | Cpp.Source_type _ | Cpp.Stored_component _ | Cpp.Unsafe_verbatim _ | Cpp.Int _ | Cpp.Bool | Cpp.Float64
+  | Cpp.Result_type | Cpp.Type_parameter _ -> false
 
 let rec raw_pointer = function
   | Cpp.Pointer _ -> true
@@ -207,7 +216,7 @@ let type_mapping env sigma ~instance ~source (m : type_mapping) =
   in
   (* Canonical type. *)
   List.iter (known "type_cpp") (List.rev (stored_names [] m.type_cpp));
-  if top_level_reference m.type_cpp then
+  if top_level_reference m.type_cpp || nested_reference m.type_cpp then
     failf
       "the canonical type is a C++ reference; a canonical type is a value \
        type, and Crane adds references where a parameter needs one";
@@ -234,8 +243,12 @@ let type_mapping env sigma ~instance ~source (m : type_mapping) =
   let view_templates = ["stored"; "t"; "tmp"] in
   let check_view label v =
     List.iter (known (label ^ " view_cpp")) (List.rev (stored_names [] v.view_cpp));
-    if top_level_reference v.view_cpp then
-      failf "the %s view type is a C++ reference; a view is passed by value" label;
+    (match v.view_cpp with
+    | Cpp.Unsafe_verbatim _ when top_level_reference v.view_cpp ->
+      failf "the %s view type is a C++ reference written as text; write it Reference" label
+    | _ -> ());
+    if nested_reference v.view_cpp then
+      failf "the %s view type holds a C++ reference below its top; only a view type itself may be one" label;
     if has_verbatim v.view_cpp then
       warn_unsafe (instance, "UnsafeVerbatim in the " ^ label ^ " view type");
     check_template (label ^ " view_from_canonical") ("value" :: view_templates)
@@ -245,9 +258,17 @@ let type_mapping env sigma ~instance ~source (m : type_mapping) =
       check_construction (label ^ " MaterialiseView") ("view" :: "ret" :: view_templates) k
     | Borrow_only -> ()
   in
-  (match m.type_views with
+  let rec check_views = function
   | No_views -> ()
   | Read_views r -> check_view "read" r
+  | Views_at (c, t, a, b) ->
+    known "ViewsAt" c;
+    if stored_names [] t <> [] || top_level_reference t || nested_reference t || has_verbatim t then
+      failf "ViewsAt names a component type that is not a closed value type";
+    if view_kinds a <> view_kinds b then
+      failf "the alternatives of ViewsAt declare different kinds of view";
+    check_views a;
+    check_views b
   | Read_write_views (r, w, conv) ->
     ( match m.type_access with
     | Read_only_value _ | Read_only_handle _ ->
@@ -262,7 +283,9 @@ let type_mapping env sigma ~instance ~source (m : type_mapping) =
     | Mutable_value _ | Mutable_handle _ | Explicit_access _ -> () );
     check_view "read" r;
     check_view "writable" w;
-    check_template "read_from_write" ("view" :: view_templates) conv);
+    check_template "read_from_write" ("view" :: view_templates) conv
+  in
+  check_views m.type_views;
   (* Lifetime. *)
   (match m.type_lifetime with
   | Native_raii when raw_pointer m.type_cpp ->
@@ -533,10 +556,10 @@ let operation_mapping env ~instance ~(source : declaration) cx (m : operation_ma
     | Return_value | Return_opaque -> ()
     | Return_borrowed (form, origin) -> (
       path "the borrowed result's origin" origin;
-      match (form, cx.result_mapping) with
-      | Read_view_borrow, Some {type_views = No_views; _} ->
+      match (form, Option.map (fun tm -> view_kinds tm.type_views) cx.result_mapping) with
+      | Read_view_borrow, Some (false, _) ->
         failf "the result is a ReadViewBorrow, but the result type declares no read view"
-      | Writable_view_borrow, Some {type_views = No_views | Read_views _; _} ->
+      | Writable_view_borrow, Some (_, false) ->
         failf
           "the result is a WritableViewBorrow, but the result type declares no \
            writable view"
@@ -575,14 +598,14 @@ let operation_mapping env ~instance ~(source : declaration) cx (m : operation_ma
           path "InvalidatesViews" p;
           (* An argument whose views the operation invalidates (it may
              reallocate) cannot be given to it as a view. *)
-          match (use_of p.path_argument, argument_mapping p.path_argument) with
-          | Read, Some {type_views = Read_views _ | Read_write_views _; _} ->
+          match (use_of p.path_argument, Option.map (fun tm -> view_kinds tm.type_views) (argument_mapping p.path_argument)) with
+          | Read, Some (true, _) ->
             failf
               "argument %s is declared Read, so it is given as its type's read view, but \
                InvalidatesViews names it: an operation that invalidates views \
                cannot work through one; declare it ReadCanonical, WriteCanonical or Replace"
               (quote p.path_argument)
-          | Write, Some {type_views = Read_write_views _; _} ->
+          | Write, Some (_, true) ->
             failf
               "argument %s is declared Write, so it is given as its type's writable view, but \
                InvalidatesViews names it: an operation that invalidates views \

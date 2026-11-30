@@ -31,8 +31,8 @@ let type_heads : GlobRef.t list GlobRef.Map.t ref = State.cell State.Extraction 
 let operation_heads : GlobRef.t list GlobRef.Map.t ref =
   State.cell State.Extraction GlobRef.Map.empty
 
-(* The [local_view] of each head with a [LocalStorage] instance. *)
-let local_heads : string GlobRef.Map.t ref = State.cell State.Extraction GlobRef.Map.empty
+(* The [LocalStorage] instance of each head with one. *)
+let local_heads : local_storage GlobRef.Map.t ref = State.cell State.Extraction GlobRef.Map.empty
 
 module Constr_table = Hashtbl.Make (struct
   type t = Constr.t

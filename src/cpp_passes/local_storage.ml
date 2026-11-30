@@ -17,29 +17,23 @@ let rec mapped_type (t : ty) =
   | Entity_application (r, tys, _) when Plan.is_type_head r -> Some (r, tys)
   | _ -> None
 
-(* The stored type and the view template of a local holding a value of the
-   declared type [t], where its mapping declares [LocalStorage]. *)
+(* The mapped head, the type of the local and the view template of a
+   local holding a value of the declared type [t], where its mapping
+   declares [LocalStorage]. *)
 let local_form (t : ty) =
   match mapped_type t with
-  | Some (g, tys) -> (
-    match (Base.Mapping_discovery.local_storage g, (Plan.find g).components) with
-    | Some view, [(_, pos)] -> Option.map (fun stored -> (g, stored, view)) (List.nth_opt tys pos)
-    | _ -> None )
+  | Some (g, tys) ->
+    Option.map (fun (l : Plan.local) -> (g, Plan.instantiate l.local_type tys, l.local_view)) (Plan.find g).local
   | None -> None
 
-(* The argument a fresh identity is initialised from, where [init] creates
-   one whose single component is set once from an argument. *)
-let initial_argument (init : expr) =
+(* The initialiser of a local holding the fresh identity [init] creates,
+   and the arguments [init] evaluates, where [init] is a call of an
+   operation declaring how ({!Structured_operation.lower_local}). *)
+let local_initialiser (init : expr) =
   match init with
-  | Call (_, Entity (r, _, Some {inline = Some _; _}), args) when Base.Table.is_mapped_operation r -> (
-    let op = Op.find r in
-    match op.result with
-    | Return_fresh_identity
-        [{initial_source_argument = Some a; initial_multiplicity = Initialise_once; _}] -> (
-      match List.find_opt (fun (x : Op.argument) -> x.name = a) op.arguments with
-      | Some x -> List.nth_opt args x.position
-      | None -> None )
-    | _ -> None )
+  | Call (_, Entity (r, tys, Some {inline = Some _; _}), args)
+    when Base.Table.is_mapped_operation r && Base.Table.inline_custom_arity r = Some (List.length args) ->
+    Option.map (fun e -> (e, args)) (Structured_operation.lower_local r ~types:tys ~values:args)
   | _ -> None
 
 (* Whether the conversion [custom] takes a view of a value of [g]: the
@@ -121,6 +115,44 @@ let respell g x view (ss : stmt list) =
   and rw () = Cpp_ir.Map.make ~expr:fe ~stmt:fs ~type_:Fun.id () in
   List.map fs ss
 
+(** Under [CRANE_CHECK_IR], the local [x] {!stmts} made of a value of [g]
+    is only ever lent to a call, for the call: every occurrence of [x] in
+    [ss] is the operand of its local view, which is an argument of a call
+    (or of an operation's statement block), outside every lambda that may
+    outlive its scope ({!borrows_scope}).  A view a callee takes is
+    borrow-only, so nothing the call returns or keeps holds it; the local
+    outlives every use. *)
+let check_lent g x (ss : stmt list) =
+  let bad = ref [] in
+  let report what = bad := what :: !bad in
+  let lent (e : expr) = match e with Foreign (Call, {custom; values = [Local y]; _}) -> Id.equal x y && GlobRef.CanOrd.equal custom g | _ -> false in
+  let escaping = ref false in
+  let rec fe (e : expr) : unit =
+    match e with
+    | Local y when Id.equal x y -> report "used other than through its view"
+    | Call (_, f, args) ->
+      fe f;
+      List.iter (fun a -> if lent a then (if !escaping then report "lent under a lambda that may outlive it") else fe a) args
+    | Foreign (Call, {values = [Local y]; _}) when Id.equal x y -> report "viewed other than as a call's argument"
+    | Lambda l ->
+      let saved = !escaping in
+      escaping := saved || not (borrows_scope l);
+      Cpp_ir.Children.expr v e;
+      escaping := saved
+    | _ -> Cpp_ir.Children.expr v e
+  and fs (s : stmt) : unit =
+    match s with
+    | Foreign_block fb ->
+      List.iter (fun a -> if lent a then (if !escaping then report "lent under a lambda that may outlive it") else fe a) fb.values
+    | _ -> Cpp_ir.Children.stmt v s
+  and v : Cpp_ir.Lowered.phase Cpp_ir.Children.visitor = {expr = fe; stmt = fs; type_ = ignore} in
+  List.iter fs ss;
+  List.iter
+    (fun what ->
+      Base.Probe.violation "local storage"
+        Pp.(str "the local " ++ Id.print x ++ str " of " ++ Printer.pr_global g ++ str " is " ++ str what ++ str "."))
+    (List.sort_uniq compare !bad)
+
 let traced = Option.has_some (Sys.getenv_opt "CRANE_TRACE_LOCAL_STORAGE")
 
 (** The position of the argument a mapped operation [r] only writes
@@ -191,13 +223,16 @@ let rec stmts fx (ss : stmt list) : stmt list =
   | [] -> []
   | (Bind_variable (x, Declare (t, b), init) as s) :: rest -> (
     let rest = stmts fx rest in
-    match (local_form t, initial_argument init) with
-    | Some (g, stored, view), Some arg when only_viewed g x rest -> (
+    match (local_form t, local_initialiser init) with
+    | Some (g, local, view), Some (value, args) when only_viewed g x rest -> (
       if traced then Printf.eprintf "local storage: %s\n%!" (Id.to_string x);
       match without_blind_writes fx x rest with
-      | Some rest when Effects.effect_free fx arg -> rest
-      | Some rest -> Expression arg :: rest
-      | None -> Bind_variable (x, Declare (stored, b), arg) :: respell g x view rest )
+      | Some rest ->
+        List.filter_map (fun a -> if Effects.effect_free fx a then None else Some (Expression a : stmt)) args @ rest
+      | None ->
+        let rest = respell g x view rest in
+        if Base.Probe.checking () then check_lent g x rest;
+        Bind_variable (x, Declare (local, b), value) :: rest )
     | _ -> fs fx s :: rest )
   | s :: rest ->
     let s = fs fx s in
