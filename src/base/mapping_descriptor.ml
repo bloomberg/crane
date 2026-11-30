@@ -98,6 +98,9 @@ module Cpp = struct
     | Let_in of string * term * term
     | Var of string
     | Verbatim of string
+    | Construct_result
+        (** the result type's [CanonicalConstructions] entry for the
+            operation, at the type a use yields *)
 end
 
 type construction = Expr of string | With_body of string * string | Structured of Cpp.term
@@ -289,13 +292,16 @@ type operation_mapping = {
   operation_contract : operation_contract;
 }
 
-(** [LocalConstruction]: how an operation creating a fresh identity
-    initialises a local instead. *)
-type local_construction = { local_operation : declaration; local_initialiser : Cpp.term }
+(** [OperationInitialiser]: how an operation creating a fresh value builds
+    it, over the operation's arguments. *)
+type operation_initialiser = { initialised_by : declaration; initialiser : Cpp.term }
 
 (** [LocalStorage T]. *)
 type local_storage = {
   local_cpp : Cpp.type_expr;
   local_view : string;
-  local_constructions : local_construction list;
+  local_constructions : operation_initialiser list;
 }
+
+(** [CanonicalConstructions T]. *)
+type canonical_constructions = { canonical_constructions : operation_initialiser list }

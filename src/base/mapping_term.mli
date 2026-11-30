@@ -60,6 +60,11 @@ type t =
   | Build of ty * t list
   | Enum_value of ty * string
   | Verbatim of string
+  | Construct_result of t list
+      (** the result type's construction for the operation
+          ([ConstructResult]), from every argument of the operation in
+          order, spelled at a use by the most specific
+          [CanonicalConstructions] instance at the type it yields *)
 
 (** The C++ function a saturating operator calls. *)
 val saturating_callee : saturating -> string
@@ -72,10 +77,14 @@ val type_of : arg_type:(int -> Cpp_ir.Integer_type.t option) -> t -> Cpp_ir.Inte
     reports the mapping's error.  A literal is in its type's range, a [Var]
     is bound by a [LetIn] around it, [Exact], [Wrap] and [Saturate] convert
     to an [Int], the text it writes (a callee, a member, a [Verbatim]) names
-    no template hole, and where it saturates [headers] lists [<numeric>]. *)
+    no template hole, and where it saturates [headers] lists [<numeric>].
+    [constructs] is the operation's arity where [body] may name
+    [ConstructResult] (an operation's body), [None] where it may not (an
+    initialiser). *)
 val resolve :
   fail:(Pp.t -> unit) ->
   headers:string list ->
+  constructs:int option ->
   arg:(string -> int) ->
   ty:(Cpp.type_expr -> ty) ->
   arg_type:(int -> Cpp_ir.Integer_type.t option) ->

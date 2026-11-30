@@ -23,7 +23,25 @@ let structured r =
   Base.Table.is_mapped_operation r
   && match (Base.Mapping_operation.find r).body with Structured _ -> true | Text _ -> false
 
-let lower_term r body ~(instantiate : expr -> expr) ~(types : ty list) ~(yields : ty option) ~(values : expr list) : expr =
+let rec mapped_type (t : ty) =
+  match t with
+  | Const t | In_namespace (_, t) -> mapped_type t
+  | Entity_application (r, tys, _) when Base.Mapping_plan.is_type_head r -> Some (r, tys)
+  | _ -> None
+
+(* Through a type mapped to one of its type arguments ([itree E R] to
+   [R]): the plan of that argument's type. *)
+let rec plan_of_type t =
+  match mapped_type t with
+  | Some (g, tys) -> (
+    let plan = Base.Mapping_plan.(at (find g) tys) in
+    match (plan.transparent, plan.canonical) with
+    | Some _, Parameter i -> Option.bind (List.nth_opt tys i) plan_of_type
+    | _ -> Some plan )
+  | None -> None
+
+let lower_term r body ~(instantiate : expr -> expr) ~(types : ty list) ~(result : ty option) ~(yields : ty option)
+    ~(values : expr list) : expr =
   let op = Base.Mapping_operation.find r in
   let values = Array.of_list values in
   let arg_type i = Option.bind (List.nth_opt op.arguments i) (fun (a : Base.Mapping_operation.argument) -> a.integer) in
@@ -31,7 +49,8 @@ let lower_term r body ~(instantiate : expr -> expr) ~(types : ty list) ~(yields 
   let fail d =
     CErrors.user_err Pp.(str "Crane: the operation mapping of" ++ spc () ++ Printer.pr_global r ++ str ":" ++ spc () ++ d)
   in
-  let body = T.fold ~fail ~arg_type ~arg_literal body in
+  let fold = T.fold ~fail ~arg_type ~arg_literal in
+  let body = fold body in
   let rec cpp_type : T.ty -> ty = function
     | Result -> (
       match yields with
@@ -80,12 +99,16 @@ let lower_term r body ~(instantiate : expr -> expr) ~(types : ty list) ~(yields 
     | Build (t, args) -> Converting_construct (cpp_type t, List.map go args)
     | Enum_value (t, x) -> Type_member (cpp_type t, Id.of_string_soft x)
     | Verbatim s -> Foreign_text s
+    | Construct_result _ -> (
+      match Option.bind result plan_of_type with
+      | Some plan -> go (fold (Base.Mapping_operation.construction op plan))
+      | None -> CErrors.anomaly Pp.(str "a structured operation constructs a result that is not a mapped type: " ++ GlobRef.print r) )
   in
   Mapped_operation (r, go body)
 
-let lower r ~instantiate ~types ~yields ~values =
+let lower r ~instantiate ~types ~result ~yields ~values =
   match (Base.Mapping_operation.find r).body with
-  | Structured t -> lower_term r t ~instantiate ~types ~yields ~values
+  | Structured t -> lower_term r t ~instantiate ~types ~result ~yields ~values
   | Text _ -> CErrors.anomaly Pp.(str "a text operation lowered as a structured one: " ++ GlobRef.print r)
 
 let lower_local r ~plan ~types ~values =
@@ -94,5 +117,5 @@ let lower_local r ~plan ~types ~values =
      to name, and the passes reading what an initialiser does see the
      argument itself. *)
   | Some (Arg i) -> List.nth_opt values i
-  | Some t -> Some (lower_term r t ~instantiate:Fun.id ~types ~yields:None ~values)
+  | Some t -> Some (lower_term r t ~instantiate:Fun.id ~types ~result:None ~yields:None ~values)
   | None -> None

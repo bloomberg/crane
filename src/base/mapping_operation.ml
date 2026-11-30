@@ -39,7 +39,7 @@ type t = {
   instance : GlobRef.t;
   source : GlobRef.t;
   body : body;
-  resolve_local : Cpp.term -> Mapping_term.t;
+  resolve_initialiser : Cpp.term -> Mapping_term.t;
   arguments : argument list;
   binder_count : int;
   call_slots : call_slot list;
@@ -405,31 +405,35 @@ let compile g =
     match m.operation_cpp with
     | Structured body ->
       let result_type = integer_of binders.result_type in
-      Structured (Mapping_term.fold ~fail ~arg_type (Mapping_term.resolve ~fail ~headers:m.operation_headers ~arg ~ty:term_type ~arg_type ~result_type body))
+      Structured
+        (Mapping_term.fold ~fail ~arg_type
+           (Mapping_term.resolve ~fail ~headers:m.operation_headers ~constructs:(Some (List.length arguments)) ~arg
+              ~ty:term_type ~arg_type ~result_type body))
     | Expr e -> Text (template e)
     | With_body ("", b) -> Text (template b)
     | With_body (i, b) -> Text ("%result = " ^ template i ^ "; " ^ template b)
   in
-  (* A local initialiser, compiled as the body is.  A call's arguments are
+  (* An initialiser, compiled as the body is.  A call's arguments are
      evaluated once where the body names them more than once
      ({!Cpp_passes.Shared_args}): the initialiser, written in their place,
      may name each once. *)
-  let resolve_local t =
+  let resolve_initialiser t =
     let t =
       Mapping_term.fold ~fail ~arg_type
-        (Mapping_term.resolve ~fail ~headers:m.operation_headers ~arg ~ty:term_type ~arg_type ~result_type:None t)
+        (Mapping_term.resolve ~fail ~headers:m.operation_headers ~constructs:None ~arg ~ty:term_type ~arg_type
+           ~result_type:None t)
     in
     List.iter
       (fun a ->
         if Mapping_term.splices t a.position > 1 then
-          fail (Pp.strbrk (Printf.sprintf "a local initialiser names argument \"%s\" more than once." a.name)))
+          fail (Pp.strbrk (Printf.sprintf "an initialiser names argument \"%s\" more than once." a.name)))
       arguments;
     t
   in
   { instance = resolved.operation_instance;
     source = g;
     body;
-    resolve_local;
+    resolve_initialiser;
     arguments;
     binder_count = List.length binders.binders;
     call_slots =
@@ -470,11 +474,29 @@ let selected alternatives tys =
 
 let texts_at c tys = Option.default c.texts (selected c.specialised tys)
 
-let local_initialiser p (plan : Mapping_plan.t) =
-  match plan.local with
-  | Some l ->
-    List.find_map (fun (r, t) -> if GlobRef.CanOrd.equal r p.source then Some (p.resolve_local t) else None) l.constructions
-  | None -> None
+let initialiser p (initialisers : Mapping_plan.initialisers) =
+  List.find_map (fun (r, t) -> if GlobRef.CanOrd.equal r p.source then Some (p.resolve_initialiser t) else None) initialisers
+
+let local_initialiser p (plan : Mapping_plan.t) = Option.bind plan.local (fun l -> initialiser p l.constructions)
+
+(* The construction stands for the [ConstructResult] node, which names
+   every argument once (the count {!Cpp_passes.Shared_args} reads). *)
+let construction p (plan : Mapping_plan.t) =
+  let fail d =
+    fail_operation p.source
+      Pp.(str "the CanonicalConstructions of" ++ spc () ++ Printer.pr_global plan.head ++ str ", at the result's type," ++ spc () ++ d)
+  in
+  match initialiser p plan.constructions with
+  | None ->
+    fail
+      (Pp.strbrk "declares no construction for the operation, whose body constructs its result (ConstructResult).")
+  | Some t ->
+    List.iter
+      (fun a ->
+        if Mapping_term.splices t a.position <> 1 then
+          fail (Pp.strbrk (Printf.sprintf "constructs the result without naming argument \"%s\" exactly once." a.name)))
+      p.arguments;
+    t
 
 let owns p a =
   match a.use with

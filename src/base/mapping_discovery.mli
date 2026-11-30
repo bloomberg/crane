@@ -41,8 +41,8 @@ type resolved_operation_mapping = {
 val discover : unit -> unit
 
 (** Whether a constant of this type is a mapping instance ([TypeMapping],
-    [OperationMapping] or [LocalStorage]), which extraction writes nothing
-    for. *)
+    [OperationMapping], [LocalStorage] or [CanonicalConstructions]), which
+    extraction writes nothing for. *)
 val is_mapping_instance_type : Constr.types -> bool
 
 (** Whether a [TypeMapping] or [OperationMapping] instance is recorded for
@@ -56,6 +56,11 @@ val has_type_mapping : Names.GlobRef.t -> bool
     variables), the most specific where several apply, as for
     {!resolve_type_mapping}. *)
 val resolve_local_storage : Environ.env -> Evd.evar_map -> EConstr.types -> local_storage option
+
+(** The [CanonicalConstructions] instance for a source type, chosen as
+    {!resolve_local_storage} chooses. *)
+val resolve_canonical_constructions :
+  Environ.env -> Evd.evar_map -> EConstr.types -> canonical_constructions option
 
 (** The instance [gr] applied to a fresh local variable for each of its
     binders: the environment declaring them, the evar map, the applied

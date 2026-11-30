@@ -287,17 +287,29 @@ The array and reference types are typed mappings:
 | `ST.new_ref v` | `std::make_shared<A>(v)` | takes `v`, fresh identity |
 | `ST.read_ref r` | `*r` | reads `r` |
 | `ST.write_ref r a` | `*r = a` | writes `r`, takes `a` |
-| `ST.new_array n def`, `ST.array_of_list elems` | `std::make_shared<std::vector<A>>(...)` | fresh identity |
+| `ST.new_array n def` | `std::make_shared<std::vector<A>>(n, def)` (`std::make_shared<std::valarray<bool>>(def, n)`) | takes `def`, fresh identity |
+| `ST.empty_array` | `std::make_shared<std::vector<A>>()` | fresh identity |
+| `ST.array_length arr` | `arr.size()` | reads `arr` |
 | `ST.read_array arr i` | `arr[i]` | reads `arr` |
 | `ST.write_array arr i v` | `arr[i] = v` | writes `arr`, takes `v` |
 | `ST.swap_array arr i j` | `std::swap(arr[i], arr[j])` | writes `arr` |
-| `ST.array_to_list arr` | the elements as a list | reads `arr` |
+
+The C++ creating an array is the array type's: `new_array` and `empty_array`
+construct their result (`ConstructResult`), which `ST.array_constructions`
+and `ST.bool_array_constructions` (`CanonicalConstructions`) spell for the
+element type at the use. `ST.array_to_list` and `ST.array_of_list` are
+ordinary definitions over these: `array_to_list` reads the elements from the
+last down, consing each on, and `array_of_list` fills an array of the list's
+length with its head and writes the rest; both extract to `while` loops
+(`ST.read_below`, `ST.write_from`, loopified wherever they are used).
+`array_of_list` is inlined where it is called, so that the container it makes
+is the one the array's mapping holds at the element type there.
 
 So a helper that reads and writes one array extracts as its own function
 taking `std::span<A>` (or `const std::shared_ptr<...>&` where it keeps the
 array) instead of being inlined into its caller. A reference used only
 through its views where it is created is a local (`A x = v;`), and so is
-such an array (`std::vector<A> arr(n, def);`), passed to a callee taking a
+such an array (`std::vector<A> arr(n, def);`, `std::vector<A> arr{};`), passed to a callee taking a
 span as it is. An array of `bool`s is a `std::valarray<bool>`
 (`ST.bool_array_mapping`, more specific than `ST.array_mapping`): a
 `std::vector<bool>` packs its elements into bits, which no `std::span<bool>`
@@ -359,7 +371,6 @@ Generated code includes these by name, so `theories/cpp` (or
 | `arena.h` | scoped arenas (`Set Crane Arena`) |
 | `persistent_array.h` | the copy-on-write array `PrimArray` maps to |
 | `shared_array.h` | `crane::shared_array<T>`, an immutable shared array; static blocks for baked constants |
-| `crane_st.h` | the ST array helpers: an array filled or built from a list, in any standard container; an array's elements as a list |
 | `crane_int63.h` | the `PrimInt63` primitives without an operator (carrying products and two-word divisions loop) |
 | `conslist.h` | `crane::list<T>`, a persistent cons list, available as a container mapping |
 | `aggregate.h` | a struct's fields as a pack (C++26) or counted bindings (C++20) |

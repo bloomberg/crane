@@ -368,10 +368,15 @@ arrays (`Monads/ST.v`, `Monads/Global.v`, through `Mapping.Cpp`'s
 #### Local storage
 
 ```coq
+Record OperationInitialiser : Type := {
+  initialised_by : Declaration;   (* Ref (@new_array) *)
+  initialiser : Crane.Cpp.Term    (* over the operation's arguments *)
+}.
+
 Class LocalStorage (T : Type) := {
   local_cpp : Crane.Cpp.TypeExpr;
-  local_view : string;                          (* %value: the local *)
-  local_constructions : list LocalConstruction  (* operation, Term *)
+  local_view : string;                             (* %value: the local *)
+  local_constructions : list OperationInitialiser
 }.
 ```
 
@@ -381,14 +386,42 @@ variable bound to a fresh identity is used only through its views in the
 function that creates it: never stored, returned, passed as the canonical
 value or captured by a closure that may outlive the statement. The
 identity must be created by an operation `local_constructions` lists; its
-`local_initialiser`, a structured body over the operation's arguments,
-initialises the local. Each view of the local is spelled `local_view`.
+`initialiser`, a structured body over the operation's arguments naming each
+at most once, initialises the local. Each view of the local is spelled `local_view`.
 ST references are locals `A x = v;` (view `&x`), ST and Global arrays
 locals `std::vector<A> arr(n, def);` or `std::valarray<bool> arr(def, n);`
 (`Mapping.Cpp`'s `local_array`), passed where a span is taken as they are.
 Like a `TypeMapping`, the instance chosen for a type is the most specific
 that applies. Under `CRANE_CHECK_IR` each such
 local is checked to be only lent to calls.
+
+#### Canonical constructions
+
+```coq
+Class CanonicalConstructions (T : Type) := {
+  canonical_constructions : list OperationInitialiser
+}.
+```
+
+An operation creating a value whose C++ depends on the type arguments of
+its mapped type writes its body as `Structured ConstructResult` (or a term
+containing it): "the result, constructed from the operation's arguments".
+At each use, Crane takes the type the use yields (through a type mapped to
+one of its arguments, such as `itree E R`), chooses the most specific
+`CanonicalConstructions` instance for it, as for a `TypeMapping`, and
+lowers that instance's `initialiser` for the operation in place of the
+node. The initialiser names every argument of the operation exactly once
+(a call evaluates its arguments once); a use whose type has no entry for
+the operation is an error, and an initialiser may not itself name
+`ConstructResult`.
+
+ST's and Global's `new_array` and `empty_array` are `ConstructResult`
+(`Mapping.Cpp`'s `new_shared_array`, `empty_shared_array`); the arrays'
+instances (`Mapping.Cpp`'s `shared_array_constructions`) spell them
+`std::make_shared<std::vector<A>>(n, def)` and
+`std::make_shared<std::vector<A>>()`, and for `bool`
+`std::make_shared<std::valarray<bool>>(def, n)`, whose constructor takes the
+value first.
 
 #### Constructors and matches
 
@@ -474,6 +507,7 @@ lambdas.
 | `EnumValue t c` | `t::c` |
 | `LetIn x v b`, `Var x` | `b` with `v` for `Var x` (substituted) |
 | `Verbatim s` | the C++ text `s`, which names no argument |
+| `ConstructResult` | the result built from every argument, as the result type's `CanonicalConstructions` says |
 
 Types (`TypeExpr`) add `Int t`, `Bool`, `Float64`, `ResultType` (the
 type a use yields, the text templates' `%ret`) and `TypeParameter "A"` (the

@@ -768,15 +768,19 @@ and instantiated_expr ~boxing (e : expr) : expr =
     when Base.Table.is_mapped_operation n
          && Base.Table.inline_custom_arity n = Some (List.length args)
          && Structured_operation.structured n ->
-    let yields = match res.yields with Typed t -> Some (instantiated_type ~boxing t) | _ -> None in
+    let result = match res.yields with Typed t -> Some t | _ -> None in
+    let yields = Option.map (instantiated_type ~boxing) result in
     let values = List.map (instantiated_expr ~boxing) args in
-    Structured_operation.lower n ~instantiate:(instantiated_expr ~boxing) ~types:(List.map (instantiated_type ~boxing) tys) ~yields ~values
+    Structured_operation.lower n ~instantiate:(instantiated_expr ~boxing) ~types:(List.map (instantiated_type ~boxing) tys) ~result ~yields ~values
   | Entity (n, tys, Some {inline = Some _; custom_yields})
     when Base.Table.is_mapped_operation n
          && Base.Table.inline_custom_arity n = Some 0
          && Structured_operation.structured n ->
     let yields = Option.map (instantiated_type ~boxing) custom_yields in
-    Structured_operation.lower n ~instantiate:(instantiated_expr ~boxing) ~types:(List.map (instantiated_type ~boxing) tys) ~yields ~values:[]
+    (* Named with no argument, an operation is the value of its result
+       type, whatever arrows its Core type had. *)
+    let result = Option.map (function (Function (_, t) : ty) -> t | t -> t) custom_yields in
+    Structured_operation.lower n ~instantiate:(instantiated_expr ~boxing) ~types:(List.map (instantiated_type ~boxing) tys) ~result ~yields ~values:[]
   | Call (res, Entity (n, tys, Some {inline = Some ({form = Templated; _} as tmpl); _}), args) ->
     let tokens = Cpp_ir.Foreign_template.term_template tmpl.text in
     (* An argument past the last one the text names is not its own: the

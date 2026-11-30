@@ -27,6 +27,7 @@ type t =
   | Build of ty * t list
   | Enum_value of ty * string
   | Verbatim of string
+  | Construct_result of t list
 
 (* {1 Types} *)
 
@@ -95,7 +96,7 @@ let failing fail fmt =
       assert false)
     fmt
 
-let resolve ~fail ~headers ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t =
+let resolve ~fail ~headers ~constructs ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t =
   let failf fmt = failing fail fmt in
   let plain = Mapping_validate.no_hole ~fail in
   (* [<numeric>] declares [std::saturate_cast] and [std::add_sat]. *)
@@ -183,6 +184,10 @@ let resolve ~fail ~headers ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t
     | Verbatim s ->
       plain "the Verbatim" s;
       Verbatim s
+    | Construct_result -> (
+      match constructs with
+      | Some n -> Construct_result (List.init n (fun i -> Arg i))
+      | None -> failf "an initialiser names ConstructResult, which only an operation's body can." )
   in
   go [] body
 
@@ -291,7 +296,7 @@ let rec fold ~fail ~arg_type ?(arg_literal = fun _ -> None) (e : t) : t =
     (* R2: a conversion to the type its operand has is its operand. *)
     | Plan (Int t'), None when k <> To_enum && type_of inner = Some t' -> inner
     | _ -> Convert (k, target, inner) )
-  | Arg _ | Lit _ | Bool_lit _ | String_lit _ | Verbatim _ | Enum_value _ -> e
+  | Arg _ | Lit _ | Bool_lit _ | String_lit _ | Verbatim _ | Enum_value _ | Construct_result _ -> e
   | Unop (o, a) -> (
     let a = fold a in
     match (o, a, literal a) with
@@ -363,7 +368,7 @@ let splices e i =
     | Unop (_, a) | Convert (_, _, a) | Member (a, _) -> count acc a
     | Binop (_, a, b) | Saturating (_, a, b) | Index (a, b) -> count (count acc a) b
     | Cond (c, a, b) -> count (count (count acc c) a) b
-    | Call (_, _, args) | Build (_, args) -> List.fold_left count acc args
+    | Call (_, _, args) | Build (_, args) | Construct_result args -> List.fold_left count acc args
     | Method (r, _, args) -> List.fold_left count (count acc r) args
   in
   count 0 e
@@ -392,6 +397,8 @@ let written_names e =
     | Method (r, _, args) -> List.fold_left go (go acc r) args
     | Build (t, args) -> List.fold_left go (ty t acc) args
     | Enum_value (t, _) -> ty t acc
+    (* What the result type's construction writes is the type's. *)
+    | Construct_result args -> List.fold_left go acc args
   in
   List.rev (go [] e)
 
@@ -421,6 +428,7 @@ let rec text (e : t) : string =
   | Build (t, args) -> type_text t ^ "(" ^ list args ^ ")"
   | Enum_value (t, x) -> type_text t ^ "::" ^ x
   | Verbatim s -> s
+  | Construct_result args -> "%ret(" ^ list args ^ ")"
 
 (* An operand of [o], parenthesised (by [text]) unless it is an operator
    binding tighter than [o], or as tight on the left. *)
@@ -436,7 +444,8 @@ and operand o ~right e =
    ({!Cpp_ir.Written.spliced_in_parentheses}). *)
 and receiver = function
   | Arg i -> Printf.sprintf "%%a%d" i
-  | (Unop _ | Binop _ | Saturating _ | Cond _ | Convert _ | Call _ | Method _ | Member _ | Index _ | Build _ | Enum_value _) as e ->
+  | (Unop _ | Binop _ | Saturating _ | Cond _ | Convert _ | Call _ | Method _ | Member _ | Index _ | Build _ | Enum_value _
+    | Construct_result _ ) as e ->
     text e
   | e -> "(" ^ text e ^ ")"
 

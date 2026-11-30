@@ -56,8 +56,10 @@ type numerals = {
 type local = {
   local_type : type_expr;
   local_view : string;
-  constructions : (GlobRef.t * Mapping_descriptor.Cpp.term) list;
+  constructions : initialisers;
 }
+
+and initialisers = (GlobRef.t * Mapping_descriptor.Cpp.term) list
 
 type t = {
   instance : GlobRef.t;
@@ -78,6 +80,7 @@ type t = {
   headers : string list;
   numerals : numerals option;
   local : local option;  (** where the head declares [LocalStorage] *)
+  constructions : initialisers;
 }
 
 and specialisation = { conditions : (int * type_expr) list; plan : t }
@@ -440,17 +443,25 @@ let compile ?(fixed = []) env sigma (r : Mapping_discovery.resolved_type_mapping
           converters = List.map (fun (d : declaration) -> d.reference) s.numeral_converters })
       m.type_numerals
   in
+  let initialisers = List.map (fun c -> (c.initialised_by.reference, c.initialiser)) in
+  let source = EConstr.of_constr r.type_source in
   let local =
     Option.map
       (fun (l : local_storage) ->
         { local_type = type_expr l.local_cpp;
           local_view = l.local_view;
-          constructions = List.map (fun c -> (c.local_operation.reference, c.local_initialiser)) l.local_constructions })
-      (Mapping_discovery.resolve_local_storage env sigma (EConstr.of_constr r.type_source))
+          constructions = initialisers l.local_constructions })
+      (Mapping_discovery.resolve_local_storage env sigma source)
+  in
+  let constructions =
+    match Mapping_discovery.resolve_canonical_constructions env sigma source with
+    | Some c -> initialisers c.canonical_constructions
+    | None -> []
   in
   { instance = r.type_instance;
     numerals;
     local;
+    constructions;
     head;
     canonical = type_expr m.type_cpp;
     type_arity = List.length (List.filter Fun.id kinds);

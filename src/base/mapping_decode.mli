@@ -25,6 +25,9 @@ val type_mapping : Environ.env -> Evd.evar_map -> EConstr.t -> type_mapping
 (** The dictionary of a [LocalStorage T] instance. *)
 val local_storage : Environ.env -> Evd.evar_map -> EConstr.t -> local_storage
 
+(** The dictionary of a [CanonicalConstructions T] instance. *)
+val canonical_constructions : Environ.env -> Evd.evar_map -> EConstr.t -> canonical_constructions
+
 (** The dictionary of an [OperationMapping (Ref d)] instance. *)
 val operation_mapping :
   Environ.env -> Evd.evar_map -> EConstr.t -> operation_mapping

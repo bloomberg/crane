@@ -116,6 +116,15 @@ Section Store.
 
 End Store.
 
+(** The first [S i] elements of [vs] are its first [i] and element [i]. *)
+Lemma firstn_nth_error_S {A} (vs : list A) i v :
+  nth_error vs i = Some v -> firstn (S i) vs = firstn i vs ++ [v].
+Proof.
+  revert vs. induction i as [|i IH]; intros [|w vs] Hv; cbn in Hv |- *; try discriminate.
+  - injection Hv as ->. reflexivity.
+  - f_equal. apply IH, Hv.
+Qed.
+
 Section Spec.
 
   Context {E : Type -> Type} `{exceptE Err -< E} {V : nat -> Type}.
@@ -191,39 +200,6 @@ Section Spec.
     - replace (key + S k) with (S key + k) by lia. apply IH. lia.
   Qed.
 
-  (** [fill_list] leaves the cells below [key] alone. *)
-  Lemma fill_list_below c (xs : list (V c)) : forall key m j c', j < key ->
-    lookup (j, c') (fill_list c key xs m) = lookup (j, c') m.
-  Proof.
-    induction xs as [|x xs IH]; intros key m j c' Hj; [ reflexivity |]. cbn [fill_list].
-    rewrite IH by lia. apply lookup_add_ne. intros [=]; lia.
-  Qed.
-
-  (** [fill_list] puts the [k]th element of [xs] at [key + k]. *)
-  Lemma fill_list_at c (xs : list (V c)) : forall key m k, k < length xs ->
-    lookup (key + k, c) (fill_list c key xs m) = nth_error xs k.
-  Proof.
-    induction xs as [|x xs IH]; intros key m k Hk; cbn [length] in Hk; [ lia |]. cbn [fill_list].
-    destruct k as [|k].
-    - rewrite Nat.add_0_r, fill_list_below by lia. apply lookup_add_eq.
-    - replace (key + S k) with (S key + k) by lia. apply IH. lia.
-  Qed.
-
-  (** [read_cells] over [seq s len] collects [vs] when the cells hold it. *)
-  Lemma read_cells_spec c b (m : mem V) : forall len s (vs : list (V c)),
-    length vs = len ->
-    (forall k, k < len -> lookup (b + (s + k), c) m = nth_error vs k) ->
-    read_cells c b (seq s len) m = Some vs.
-  Proof.
-    induction len as [|len IH]; intros s vs Hlen Hcells; destruct vs as [|v vs]; cbn in Hlen;
-      try lia; [ reflexivity |]. cbn [seq read_cells].
-    pose proof (Hcells 0 ltac:(lia)) as H0. rewrite Nat.add_0_r in H0. cbn [nth_error] in H0.
-    rewrite H0.
-    rewrite (IH (S s) vs) by (try lia; intros k Hk; replace (S s + k) with (s + S k) by lia;
-                              apply (Hcells (S k)); lia).
-    reflexivity.
-  Qed.
-
   (** A new array of [n] elements occupies [n] locations from some base, each
       holding [def]. *)
   Lemma new_array {A} `{Code V A} n (def : A) m (Q : mem V -> ST.ArrayLoc A -> Prop) :
@@ -235,16 +211,22 @@ Section Spec.
     - apply HQ. intros k Hk. cbn [read_at code code_ok]. apply fill_at. exact Hk.
   Qed.
 
-  (** An array from a list occupies [length xs] locations from some base,
-      holding [xs] in order. *)
-  Lemma array_of_list {A} `{Code V A} (xs : list A) m (Q : mem V -> ST.ArrayLoc A -> Prop) :
-    (forall base m', (forall k, k < length xs -> read_at (base + k) m' = nth_error xs k) ->
-       Q m' (ST.MkArrayLoc base (length xs))) ->
-    spec (ST.array_of_list (R := ST.model_refs) xs) m Q.
+  (** An empty array has no element; it takes no location. *)
+  Lemma empty_array {A} `{Code V A} m (Q : mem V -> ST.ArrayLoc A -> Prop) :
+    Q m (ST.MkArrayLoc (ST.fresh m) 0) ->
+    spec (ST.empty_array (R := ST.model_refs)) m Q.
   Proof.
-    destruct H0 as [c e]. subst A. intros HQ. eexists _, _. split.
-    - unfold ST.array_of_list. cbn [code code_ok]. rewrite interp_trigger. cbn. reflexivity.
-    - apply HQ. intros k Hk. cbn [read_at code code_ok]. apply fill_list_at. exact Hk.
+    destruct H0 as [c e]. subst A. intros HQ. exists m, (ST.MkArrayLoc (ST.fresh m) 0). split; [| exact HQ ].
+    unfold ST.empty_array. cbn [code code_ok]. rewrite interp_trigger. cbn. reflexivity.
+  Qed.
+
+  (** An array's length is the size it was made with; the store is left
+      alone. *)
+  Lemma array_length {A} `{Code V A} base n m (Q : mem V -> nat -> Prop) :
+    Q m n -> spec (ST.array_length (R := ST.model_refs) (ST.MkArrayLoc (A := A) base n)) m Q.
+  Proof.
+    destruct H0 as [c e]. subst A. intros HQ. exists m, n. split; [| exact HQ ].
+    unfold ST.array_length. cbn [code code_ok]. rewrite interp_trigger. cbn. reflexivity.
   Qed.
 
   (** Reading an element in range returns the value at [base + i]. *)
@@ -267,15 +249,63 @@ Section Spec.
     rewrite (proj2 (Nat.ltb_lt i n) Hi). reflexivity.
   Qed.
 
+  (** [write_from] writes [xs] from position [i] of an array large
+      enough, and no location outside them. *)
+  Lemma write_from {A} `{Code V A} base n (xs : list A) : forall i m (Q : mem V -> unit -> Prop),
+    i + length xs <= n ->
+    (forall m', (forall k, k < length xs -> read_at (base + i + k) m' = nth_error xs k) ->
+       (forall l, l < base + i \/ base + i + length xs <= l -> read_at (A := A) l m' = read_at l m) ->
+       Q m' tt) ->
+    spec (ST.write_from (R := ST.model_refs) (ST.MkArrayLoc base n) i xs) m Q.
+  Proof.
+    induction xs as [|x xs IH]; intros i m Q Hn HQ; cbn [ST.write_from].
+    - apply spec_ret, HQ; [ cbn; lia | reflexivity ].
+    - cbn [length] in Hn. apply spec_bind. eapply write_array; [ lia |].
+      apply IH; [ lia |]. intros m' Hcells Hframe. apply HQ.
+      + intros [|k] Hk; cbn [nth_error].
+        * rewrite Nat.add_0_r, Hframe by lia. apply read_at_write_at_eq.
+        * replace (base + i + S k) with (base + S i + k) by lia. apply Hcells. cbn [length] in Hk. lia.
+      + intros l Hl. cbn [length] in Hl. rewrite Hframe by lia. apply read_at_write_at_ne. lia.
+  Qed.
+
+  (** An array from a list occupies [length xs] locations from some base,
+      holding [xs] in order. *)
+  Lemma array_of_list {A} `{Code V A} (xs : list A) m (Q : mem V -> ST.ArrayLoc A -> Prop) :
+    (forall base m', (forall k, k < length xs -> read_at (base + k) m' = nth_error xs k) ->
+       Q m' (ST.MkArrayLoc base (length xs))) ->
+    spec (ST.array_of_list (R := ST.model_refs) xs) m Q.
+  Proof.
+    intros HQ. destruct xs as [|x xs]; cbn [ST.array_of_list].
+    - apply empty_array, HQ. cbn. lia.
+    - apply spec_bind, new_array. intros base m1 Hfill.
+      apply spec_bind. eapply write_from; [ lia |]. intros m' Hcells Hframe.
+      apply spec_ret, HQ. intros [|k] Hk; cbn [nth_error].
+      + rewrite Nat.add_0_r, Hframe by lia. rewrite <- (Nat.add_0_r base). apply Hfill. lia.
+      + replace (base + S k) with (base + 1 + k) by lia. apply Hcells. cbn [length] in Hk. lia.
+  Qed.
+
+  (** [read_below arr i acc] reads the first [i] elements of an array
+      whose cells hold [vs] in front of [acc]. *)
+  Lemma read_below {A} `{Code V A} base n (vs : list A) m :
+    length vs = n -> (forall k, k < n -> read_at (base + k) m = nth_error vs k) ->
+    forall i acc (Q : mem V -> list A -> Prop), i <= n -> Q m (firstn i vs ++ acc) ->
+    spec (ST.read_below (R := ST.model_refs) (ST.MkArrayLoc base n) i acc) m Q.
+  Proof.
+    intros Hlen Hcells. induction i as [|i IH]; intros acc Q Hi HQ; cbn [ST.read_below].
+    - apply spec_ret. exact HQ.
+    - destruct (nth_error vs i) as [v |] eqn:Hv; [| apply nth_error_None in Hv; lia ].
+      apply spec_bind. eapply read_array; [ lia | rewrite Hcells by lia; exact Hv |].
+      apply IH; [ lia |]. rewrite (firstn_nth_error_S vs i v Hv), <- app_assoc in HQ. exact HQ.
+  Qed.
+
   (** An array whose cells hold [vs] reads back as [vs]. *)
   Lemma array_to_list {A} `{Code V A} base n (vs : list A) m (Q : mem V -> list A -> Prop) :
     length vs = n -> (forall k, k < n -> read_at (base + k) m = nth_error vs k) -> Q m vs ->
     spec (ST.array_to_list (R := ST.model_refs) (ST.MkArrayLoc base n)) m Q.
   Proof.
-    destruct H0 as [c e]. subst A. cbn [read_at write_at code code_ok]. intros Hlen Hcells HQ. exists m, vs. split; [| exact HQ ].
-    unfold ST.array_to_list. cbn [code code_ok]. rewrite interp_trigger. cbn -[read_cells seq].
-    rewrite (read_cells_spec c base m n 0 vs Hlen) by (intros k Hk; apply Hcells; exact Hk).
-    reflexivity.
+    intros Hlen Hcells HQ. unfold ST.array_to_list.
+    apply spec_bind, array_length. eapply read_below; [ exact Hlen | exact Hcells | lia |].
+    rewrite app_nil_r, <- Hlen, firstn_all. exact HQ.
   Qed.
 
   (** Loop rule, with an invariant [I] on the elements still to visit, the

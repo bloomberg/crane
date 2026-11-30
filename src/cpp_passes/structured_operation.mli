@@ -22,13 +22,30 @@ type expr = Cpp_ir.Lowered.Expr.t
     call is lowered from. *)
 val structured : Names.GlobRef.t -> bool
 
+(** The typed-mapped head of [t] and its type arguments, through [const]
+    and a namespace; [None] where [t] is not a typed-mapped type. *)
+val mapped_type : ty -> (Names.GlobRef.t * ty list) option
+
+(** The plan of the typed-mapped type [t] at its type arguments
+    ({!Base.Mapping_plan.at}), looking through a type mapped to one of its
+    type arguments ([itree E R] to [R]). *)
+val plan_of_type : ty -> Base.Mapping_plan.t option
+
 (** The call of [r] to [values], at the type arguments [types], yielding
-    [yields].  An argument that is a Rocq string literal is given as the
+    [yields], the type [result] instantiated: the plan of [result] spells
+    a [ConstructResult] ({!Base.Mapping_operation.construction}).  An
+    argument that is a Rocq string literal is given as the
     string object it stands for ({!Deduced_literals.string_object}), as the
     body's operators and member accesses expect, built uninstantiated and
     instantiated by [instantiate], as [values] already are. *)
 val lower :
-  Names.GlobRef.t -> instantiate:(expr -> expr) -> types:ty list -> yields:ty option -> values:expr list -> expr
+  Names.GlobRef.t ->
+  instantiate:(expr -> expr) ->
+  types:ty list ->
+  result:ty option ->
+  yields:ty option ->
+  values:expr list ->
+  expr
 
 (** The initialiser of a local holding the fresh identity a call of [r] to
     [values], at the type arguments [types], returns, where [plan] -- the

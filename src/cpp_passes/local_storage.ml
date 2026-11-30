@@ -11,17 +11,11 @@ type expr = Cpp_ir.Lowered.Expr.t
 type stmt = Cpp_ir.Lowered.Stmt.t
 type ty = Cpp_ir.Lowered.Type.t
 
-let rec mapped_type (t : ty) =
-  match t with
-  | Const t | In_namespace (_, t) -> mapped_type t
-  | Entity_application (r, tys, _) when Plan.is_type_head r -> Some (r, tys)
-  | _ -> None
-
 (* The mapped head, its plan at the type arguments, the type of the local
    and the view template of a local holding a value of the declared type
    [t], where its mapping there declares [LocalStorage]. *)
 let local_form (t : ty) =
-  match mapped_type t with
+  match Structured_operation.mapped_type t with
   | Some (g, tys) ->
     let plan = Plan.at (Plan.find g) tys in
     Option.map (fun (l : Plan.local) -> (g, plan, Plan.instantiate l.local_type tys, l.local_view)) plan.local

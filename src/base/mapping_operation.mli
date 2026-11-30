@@ -84,9 +84,10 @@ type t = {
   instance : Names.GlobRef.t;
   source : Names.GlobRef.t;
   body : body;
-  resolve_local : Mapping_descriptor.Cpp.term -> Mapping_term.t;
-      (** a [LocalConstruction]'s initialiser compiled as a structured body
-          over the operation's arguments ({!local_initialiser}) *)
+  resolve_initialiser : Mapping_descriptor.Cpp.term -> Mapping_term.t;
+      (** an [OperationInitialiser]'s initialiser compiled as a structured
+          body over the operation's arguments, naming each at most once
+          ({!local_initialiser}, {!construction}) *)
   arguments : argument list;  (** one per retained runtime binder, in order *)
   binder_count : int;  (** every binder of the operation's type *)
   call_slots : call_slot list;
@@ -121,8 +122,14 @@ val texts_at : view_conversions -> 'p Cpp_ir.Type.t list -> view_texts
 
 (** The value of a local holding the fresh identity [p] returns, in place
     of its canonical owner, where [plan] -- the plan of the identity's type
-    at the call -- declares a [LocalConstruction] for [p]. *)
+    at the call -- declares an initialiser for [p] in its [LocalStorage]. *)
 val local_initialiser : t -> Mapping_plan.t -> Mapping_term.t option
+
+(** The canonical value [p]'s [ConstructResult] builds where [plan] is the
+    plan of the result's type at the use: the initialiser its
+    [CanonicalConstructions] declares for [p], which names every argument
+    exactly once; a user error where it declares none. *)
+val construction : t -> Mapping_plan.t -> Mapping_term.t
 
 (** Whether the operation keeps argument [a]: [Take],
     [OpaqueUse], or named by a [RetainsArgument] fact.  [Read],

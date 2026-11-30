@@ -34,7 +34,8 @@
     instance of every other's (each other's pattern, its holes evars,
     unifies with it, its holes held rigid) and none of whose patterns is an
     instance of its own -- [TypeMapping (array bool)] over
-    [TypeMapping (array A)], [LocalStorage] likewise.  Where none is, it is
+    [TypeMapping (array A)], [LocalStorage] and [CanonicalConstructions]
+    likewise.  Where none is, it is
     an error; instance priority is never consulted.  A [TypeMapping] for
     particular type arguments of a head must agree with the head's generic
     one on everything but its C++ spellings.
@@ -130,7 +131,12 @@ Inductive UnOp : Type :=
     as [Var x] in [b] (by substitution: [v] is written at each use).
     [Call f ts args] is [f<ts>(args)], [Method e m args] is [e.m(args)],
     [Build t args] is [t(args)], [EnumValue t c] is [t::c].  [Verbatim] is
-    C++ text naming no argument. *)
+    C++ text naming no argument.  [ConstructResult] is the value of the
+    result type that the type's [CanonicalConstructions] instance, the most
+    specific at the type a use yields, builds for this operation: an
+    operation creating a value whose C++ type depends on the type arguments
+    ([std::vector<A>], but [std::valarray<bool>]) leaves the spelling to the
+    type (only in an operation's body). *)
 Inductive Term : Type :=
 | Arg (name : string)
 | IntLit (t : IntType) (value : Z)
@@ -148,7 +154,8 @@ Inductive Term : Type :=
 | EnumValue (type_ : TypeExpr) (name : string)
 | LetIn (name : string) (value body : Term)
 | Var (name : string)
-| Verbatim (cpp : string).
+| Verbatim (cpp : string)
+| ConstructResult.
 
 End Cpp.
 End Crane.
@@ -469,13 +476,13 @@ Class OperationMapping (source : Declaration) : Type := {
   operation_contract : OperationContract
 }.
 
-(** How [local_operation], an operation returning a fresh identity of a
-    type with [LocalStorage], initialises the local instead: a structured
-    body over the operation's arguments, as its [operation_cpp] would be,
-    yielding the local's value. *)
-Record LocalConstruction : Type := {
-  local_operation : Declaration;
-  local_initialiser : Crane.Cpp.Term
+(** How [initialised_by], an operation returning a fresh value, builds
+    it: a structured body over the operation's arguments, named as in its
+    contract, as its [operation_cpp] would be, naming each at most once and
+    never [ConstructResult]. *)
+Record OperationInitialiser : Type := {
+  initialised_by : Declaration;
+  initialiser : Crane.Cpp.Term
 }.
 
 (** A mapped identity type whose value may live in a local variable
@@ -485,7 +492,7 @@ Record LocalConstruction : Type := {
     function.  The local is of type [local_cpp] (over the type's
     components, as a canonical type is), what the canonical owner would
     own; it is initialised by the [local_constructions] entry of the
-    operation creating the identity, and a creation by an operation with
+    operation creating the identity (an [OperationInitialiser]), and a creation by an operation with
     no entry keeps the canonical owner.  [local_view] spells either view
     of the local, [%value] being the local lvalue.
 
@@ -496,7 +503,26 @@ Record LocalConstruction : Type := {
 Class LocalStorage (T : Type) : Type := {
   local_cpp : Crane.Cpp.TypeExpr;
   local_view : string;
-  local_constructions : list LocalConstruction
+  local_constructions : list OperationInitialiser
+}.
+
+(** How the operations creating a value of a mapped type build its
+    canonical value, where the C++ depends on the type arguments the
+    instance applies to: an operation whose body is (or contains)
+    [ConstructResult] is lowered, at a use, to the entry for it of the most
+    specific instance at the type the use yields, which must name every
+    argument of the operation exactly once.  Selection is that of
+    [TypeMapping] (the file's header), so an instance for particular type
+    arguments ([array bool]) spells the construction of the canonical type
+    its [TypeMapping] chose for them.
+
+    An array of [n] copies of [d] is
+    [std::make_shared<std::vector<A>>(n, d)], but
+    [std::make_shared<std::valarray<bool>>(d, n)] for [bool]s: one
+    operation, its body [ConstructResult], with an entry in each of two
+    instances. *)
+Class CanonicalConstructions (T : Type) : Type := {
+  canonical_constructions : list OperationInitialiser
 }.
 
 (** The plugin finds these inductives by the names below and reads
@@ -538,7 +564,8 @@ Register NumeralEmitter as crane.mapping.NumeralEmitter.
 Register NumeralSpec as crane.mapping.NumeralSpec.
 Register TypeMapping as crane.mapping.TypeMapping.
 Register LocalStorage as crane.mapping.LocalStorage.
-Register LocalConstruction as crane.mapping.LocalConstruction.
+Register OperationInitialiser as crane.mapping.OperationInitialiser.
+Register CanonicalConstructions as crane.mapping.CanonicalConstructions.
 Register InputUse as crane.mapping.InputUse.
 Register ArgumentSpec as crane.mapping.ArgumentSpec.
 Register ComponentPath as crane.mapping.ComponentPath.

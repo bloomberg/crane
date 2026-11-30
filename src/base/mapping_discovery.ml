@@ -34,6 +34,9 @@ let operation_heads : GlobRef.t list GlobRef.Map.t ref =
 (* The [LocalStorage] instances of each head with some. *)
 let local_heads : GlobRef.t list GlobRef.Map.t ref = State.cell State.Extraction GlobRef.Map.empty
 
+(* The [CanonicalConstructions] instances of each head with some. *)
+let construction_heads : GlobRef.t list GlobRef.Map.t ref = State.cell State.Extraction GlobRef.Map.empty
+
 module Constr_table = Hashtbl.Make (struct
   type t = Constr.t
 
@@ -143,6 +146,7 @@ let discover () =
   type_heads := collect env sigma ~operation:false "TypeMapping";
   operation_heads := collect env sigma ~operation:true "OperationMapping";
   local_heads := collect env sigma ~operation:false "LocalStorage";
+  construction_heads := collect env sigma ~operation:false "CanonicalConstructions";
   if tracing () then
     List.iter
       (fun (what, heads) ->
@@ -318,15 +322,19 @@ let resolve_type_mapping env sigma ty =
                 type_source = EConstr.to_constr sigma source;
                 type_mapping = mapping } ) )
 
-let resolve_local_storage env sigma ty =
+(* The dictionary of the instance of the class [name], among [heads], for
+   the source type [ty], the most specific where several apply, as for
+   {!resolve_type_mapping}, read by [decode]. *)
+let resolve_for_type heads name decode env sigma ty =
   let ty = Evarutil.nf_evar sigma ty in
   match head_of sigma ty with
   | None -> None
   | Some h -> (
-    match GlobRef.Map.find_opt h !local_heads with
+    match GlobRef.Map.find_opt h !heads with
     | None | Some [] -> None
     | Some candidates -> (
-      let cls = Option.get (Mapping_decode.registered "LocalStorage") in
+      let cls = Option.get (Mapping_decode.registered name) in
+      let subject = Printer.pr_econstr_env env sigma ty in
       let matches sigma pat = Option.map (fun s -> (s, ())) (unify env sigma pat ty) in
       let chosen =
         match applicable env sigma cls candidates matches with
@@ -335,16 +343,20 @@ let resolve_local_storage env sigma ty =
         | l -> (
           match most_specific env sigma cls ~pattern:type_pattern l with
           | Some c -> Some c
-          | None -> ambiguous "local storage" (Printer.pr_econstr_env env sigma ty) l )
+          | None -> ambiguous name subject l )
       in
       match chosen with
       | None -> None
-      | Some (gr, sigma, dict, ()) ->
-        let dict = closed_dictionary env sigma "local storage" (Printer.pr_econstr_env env sigma ty) gr dict in
-        Some (Mapping_decode.local_storage env sigma dict) ) )
+      | Some (gr, sigma, dict, ()) -> Some (decode env sigma (closed_dictionary env sigma name subject gr dict)) ) )
+
+let resolve_local_storage = resolve_for_type local_heads "LocalStorage" Mapping_decode.local_storage
+
+let resolve_canonical_constructions =
+  resolve_for_type construction_heads "CanonicalConstructions" Mapping_decode.canonical_constructions
 
 (** Whether a constant of type [ty] is a mapping instance: its type is a
-    [TypeMapping], [OperationMapping] or [LocalStorage].  An instance
+    [TypeMapping], [OperationMapping], [LocalStorage] or
+    [CanonicalConstructions].  An instance
     is configuration, not program: extracting a module declaring one writes
     nothing for it. *)
 let is_mapping_instance_type ty =
@@ -356,7 +368,7 @@ let is_mapping_instance_type ty =
         match Mapping_decode.registered name with
         | Some (GlobRef.IndRef i) -> Ind.CanOrd.equal i ind
         | _ -> false)
-      ["TypeMapping"; "OperationMapping"; "LocalStorage"]
+      ["TypeMapping"; "OperationMapping"; "LocalStorage"; "CanonicalConstructions"]
   | _ -> false
 
 (** {1 Operation binders} *)

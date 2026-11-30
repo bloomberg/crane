@@ -117,10 +117,10 @@ Variant Event (V : T -> Type) : Type -> Type :=
   | ReadRef (idx : T) : ref (V idx) -> Event V (V idx)
   | WriteRef (idx : T) : ref (V idx) -> (V idx) -> Event V unit
   | NewArray (idx : T) (n : nat) (def : V idx) : Event V (array T (V idx))
-  | ArrayOfList (idx : T) (elems : list (V idx)) : Event V (array T (V idx))
   | ReadArray (idx : T) : array T (V idx) -> nat -> Event V (V idx)
   | WriteArray (idx : T) : array T (V idx) -> nat -> V idx -> Event V unit
-  | ArrayToList (idx : T) : array T (V idx) -> Event V (list (V idx))
+  | ArrayLength (idx : T) : array T (V idx) -> Event V nat
+  | EmptyArray (idx : T) : Event V (array T (V idx))
 .
 
 End EventDefine.
@@ -155,9 +155,9 @@ Section Construction.
   Definition new_array (idx : T) (n : nat) (def : V idx) : itree E (array T (V idx)) :=
     trigger (NewArray T V idx n def).
 
-  (** A fresh array at index [idx] holding [elems] in order. *)
-  Definition array_of_list (idx : T) (elems : list (V idx)) : itree E (array T (V idx)) :=
-    trigger (ArrayOfList T V idx elems).
+  (** A fresh array of no element at index [idx]. *)
+  Definition empty_array (idx : T) : itree E (array T (V idx)) :=
+    trigger (EmptyArray T V idx).
 
   (** Element [i] of [arr]; out of range fails. *)
   Definition read_array {idx : T} (arr : array T (V idx)) (i : nat) : itree E (V idx) :=
@@ -168,9 +168,9 @@ Section Construction.
     : itree E unit :=
     trigger (WriteArray T V idx arr i v).
 
-  (** The elements of [arr], in order. *)
-  Definition array_to_list {idx : T} (arr : array T (V idx)) : itree E (list (V idx)) :=
-    trigger (ArrayToList T V idx arr).
+  (** The number of elements of [arr], fixed when it was made. *)
+  Definition array_length {idx : T} (arr : array T (V idx)) : itree E nat :=
+    trigger (ArrayLength T V idx arr).
 
   (** Exchange the elements at positions [i] and [j] of [arr]. *)
   Definition swap_array {idx : T} (arr : array T (V idx)) (i j : nat) : itree E unit :=
@@ -178,6 +178,39 @@ Section Construction.
     vj <- read_array arr j;;
     write_array arr i vj;;
     write_array arr j vi.
+
+  (** The elements of [arr] below position [i], in order, in front of
+      [acc]: read from position [i - 1] down, each consed on, so the loop
+      builds the list in place. *)
+  Fixpoint read_below {idx : T} (arr : array T (V idx)) (i : nat) (acc : list (V idx))
+    : itree E (list (V idx)) :=
+    match i with
+    | O => Ret acc
+    | S i' => x <- read_array arr i';; read_below arr i' (x :: acc)
+    end.
+
+  (** The elements of [arr], in order. *)
+  Definition array_to_list {idx : T} (arr : array T (V idx)) : itree E (list (V idx)) :=
+    n <- array_length arr;;
+    read_below arr n nil.
+
+  (** Write [xs] into [arr] from position [i] on. *)
+  Fixpoint write_from {idx : T} (arr : array T (V idx)) (i : nat) (xs : list (V idx)) : itree E unit :=
+    match xs with
+    | nil => Ret tt
+    | x :: xs' => write_array arr i x;; write_from arr (S i) xs'
+    end.
+
+  (** A fresh array at index [idx] holding [elems] in order: filled with
+      the first element, the others then written over it. *)
+  Definition array_of_list (idx : T) (elems : list (V idx)) : itree E (array T (V idx)) :=
+    match elems with
+    | nil => empty_array idx
+    | x :: xs =>
+      arr <- new_array idx (S (List.length xs)) x;;
+      write_from arr 1 xs;;
+      Ret arr
+    end.
 
 
   (** A store key: a location paired with the index typing its value. *)
@@ -212,24 +245,6 @@ Section Construction.
     | S n' => fill idx v (suc key) n' (add (key, idx) v mem)
     end.
 
-  (** The cells from [key] on, at index [idx], holding [xs]. *)
-  Fixpoint fill_list (idx : T) (key : T) (xs : list (V idx)) (mem : M) : M :=
-    match xs with
-    | nil => mem
-    | x :: xs' => fill_list idx (suc key) xs' (add (key, idx) x mem)
-    end.
-
-  (** The cells [shift base k] at index [idx], for each [k] of [ks]. *)
-  Fixpoint read_cells (idx base : T) (ks : list nat) (mem : M) : option (list (V idx)) :=
-    match ks with
-    | nil => Some nil
-    | k :: ks' =>
-      match lookup (shift base k, idx) mem, read_cells idx base ks' mem with
-      | Some v, Some vs => Some (v :: vs)
-      | _, _ => None
-      end
-    end.
-
   (** The model: a new reference or array takes the locations from [fresh]
       on; a read of a missing key, or an array index out of range, fails
       with [Err]. *)
@@ -248,9 +263,6 @@ Section Construction.
     | WriteRef _ _ idx s v => Ret (add (ref_index (V idx) s, idx) v mem, tt)
     | NewArray _ _ idx n def =>
         let b := fresh mem in Ret (fill idx def b n mem, MkArray b n)
-    | ArrayOfList _ _ idx elems =>
-        let b := fresh mem in
-        Ret (fill_list idx b elems mem, MkArray b (List.length elems))
     | ReadArray _ _ idx a i =>
         let '(MkArray b n) := a in
         if Nat.ltb i n then
@@ -263,12 +275,8 @@ Section Construction.
         let '(MkArray b n) := a in
         if Nat.ltb i n then Ret (add (shift b i, idx) v mem, tt)
         else failwith "write_array: index out of range"
-    | ArrayToList _ _ idx a =>
-        let '(MkArray b n) := a in
-        match read_cells idx b (seq 0 n) mem with
-        | Some vs => Ret (mem, vs)
-        | None => failwith "array_to_list: no such cell"
-        end
+    | ArrayLength _ _ idx a => let '(MkArray _ n) := a in Ret (mem, n)
+    | EmptyArray _ _ idx => Ret (mem, MkArray (fresh mem) 0)
     end.
 
 
@@ -325,11 +333,23 @@ Crane Extraction Implicit new_ref [idx].
 Crane Extraction Implicit read_ref [idx].
 Crane Extraction Implicit write_ref [idx].
 Crane Extraction Implicit new_array [idx].
-Crane Extraction Implicit array_of_list [idx].
+Crane Extraction Implicit empty_array [idx].
 Crane Extraction Implicit read_array [idx].
 Crane Extraction Implicit write_array [idx].
-Crane Extraction Implicit array_to_list [idx].
+Crane Extraction Implicit array_length [idx].
 Crane Extraction Implicit swap_array [idx].
+Crane Extraction Implicit read_below [idx].
+Crane Extraction Implicit array_to_list [idx].
+Crane Extraction Implicit write_from [idx].
+Crane Extraction Implicit array_of_list [idx].
+
+(** The conversions between arrays and lists are loops in C++ wherever
+    they are used.  [array_of_list] is written where it is called, at the
+    element type there, so the array it makes is the container the array's
+    mapping holds at that type ([std::valarray] for [bool]s): a function
+    generic in the element type would spell the generic one. *)
+Crane Loopify read_below write_from.
+Crane Extraction Inline array_of_list.
 
 (** A reference is a mutable handle passed by const reference; copying it
     shares the cell. *)
@@ -393,34 +413,42 @@ Import Crane.Cpp.
     borrow-only: a generated function that only reads an array takes the
     read view, one that writes it the writable view. *)
 #[global] Instance array_mapping (T : Type) (A : Type) : TypeMapping (@array T A) :=
-  (shared_array "vector" "std::vector" A)%pstring.
+  shared_array vector_container A.
 
 (** An array of [bool]s is a [std::shared_ptr<std::valarray<bool>>]: a
     [std::vector<bool>] packs its elements into bits, which no
     [std::span<bool>] can view.  More specific than [array_mapping], it is
     the one chosen for [array bool]. *)
 #[global] Instance bool_array_mapping (T : Type) : TypeMapping (@array T bool) :=
-  (shared_array "valarray" "std::valarray" bool)%pstring.
+  shared_array valarray_container bool.
+
+(** [new_array] and [empty_array] build the [std::vector] with
+    [std::make_shared]. *)
+#[global] Instance array_constructions (T : Type) (A : Type) : CanonicalConstructions (@array T A) :=
+  shared_array_constructions vector_container (Ref (@new_array)) (Ref (@empty_array)).
+
+(** An array of [bool]s is built as the [std::valarray<bool>] it is. *)
+#[global] Instance bool_array_constructions (T : Type) : CanonicalConstructions (@array T bool) :=
+  shared_array_constructions valarray_container (Ref (@new_array)) (Ref (@empty_array)).
 
 (** An array used only through its views where it is created lives in a
     local [std::vector<A>], as ST's does. *)
 #[global] Instance array_local (T : Type) (A : Type) : LocalStorage (@array T A) :=
-  (local_array "std::vector" (Build (array_of "std::vector" "contents") [to_size (Arg "n"); Arg "def"])
-     (Ref (@new_array)) (Ref (@array_of_list)))%pstring.
+  local_array vector_container (Ref (@new_array)) (Ref (@empty_array)).
 
-(** A local array of [bool]s is a [std::valarray<bool>], built from the
-    value and then the count. *)
+(** A local array of [bool]s is a [std::valarray<bool>]. *)
 #[global] Instance bool_array_local (T : Type) : LocalStorage (@array T bool) :=
-  (local_array "std::valarray" (Build (array_of "std::valarray" "contents") [Arg "def"; to_size (Arg "n")])
-     (Ref (@new_array)) (Ref (@array_of_list)))%pstring.
+  local_array valarray_container (Ref (@new_array)) (Ref (@empty_array)).
 
-(** [new_array] builds an array of [n] copies of [def], in the container
-    the array's mapping holds ([new_shared_array]). *)
+(** [new_array] builds an array of [n] copies of [def], as the array's
+    type constructs it ([new_shared_array]). *)
 #[global] Instance new_array_mapping : OperationMapping (Ref (@new_array)) := new_shared_array.
 
-(** [array_of_list] copies the list's elements into a fresh array
-    ([shared_array_of_list]). *)
-#[global] Instance array_of_list_mapping : OperationMapping (Ref (@array_of_list)) := shared_array_of_list.
+(** [empty_array] builds an array of no element ([empty_shared_array]). *)
+#[global] Instance empty_array_mapping : OperationMapping (Ref (@empty_array)) := empty_shared_array.
+
+(** [array_length] is the size of the read view ([array_size]). *)
+#[global] Instance array_length_mapping : OperationMapping (Ref (@array_length)) := array_size.
 
 (** [read_array] is an unchecked index into the read view. *)
 #[global] Instance read_array_mapping : OperationMapping (Ref (@read_array)) :=
@@ -446,16 +474,6 @@ Import Crane.Cpp.
          ReturnValue
          [WritesComponent {| path_argument := "arr"; path_components := ["contents"] |} (Some "v");
           InvalidatesElementBorrows {| path_argument := "arr"; path_components := ["contents"] |}] |}%pstring.
-
-(** [array_to_list] builds a fresh list of the elements. *)
-#[global] Instance array_to_list_mapping : OperationMapping (Ref (@array_to_list)) :=
-  {| operation_headers := ["crane_st.h"];
-     operation_cpp := Structured (Call "crane::st::elems" [Apply "List" [TypeArg (StoredComponent "contents")]] [(Arg "arr")]);
-     operation_contract :=
-       PureOperation
-         [{| argument_name := "arr"; argument_use := Read |}]
-         ReturnValue
-         [ReadsComponent {| path_argument := "arr"; path_components := ["contents"] |}] |}%pstring.
 
 (** [swap_array] is [std::swap] of two elements in place. *)
 #[global] Instance swap_array_mapping : OperationMapping (Ref (@swap_array)) :=

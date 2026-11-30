@@ -351,9 +351,6 @@ Section HStep.
     | NewArray _ _ idx n def =>
         let b := Global.fresh ltu mem in
         Some (Global.fill ltu idx def b n mem, MkArray b n)
-    | ArrayOfList _ _ idx elems =>
-        let b := Global.fresh ltu mem in
-        Some (Global.fill_list ltu idx b elems mem, MkArray b (List.length elems))
     | ReadArray _ _ idx a i =>
         let '(MkArray b n) := a in
         if Nat.ltb i n then
@@ -366,12 +363,8 @@ Section HStep.
         let '(MkArray b n) := a in
         if Nat.ltb i n then Some (add (Global.shift ltu b i, idx) v mem, tt)
         else None
-    | ArrayToList _ _ idx a =>
-        let '(MkArray b n) := a in
-        match Global.read_cells ltu idx b (seq 0 n) mem with
-        | Some vs => Some (mem, vs)
-        | None => None
-        end
+    | ArrayLength _ _ idx a => let '(MkArray _ n) := a in Some (mem, n)
+    | EmptyArray _ _ idx => Some (mem, MkArray (Global.fresh ltu mem) 0)
     end.
 
   Context {E : Type -> Type} `{exceptE Err -< E} {EQD : EqDec T eq}.

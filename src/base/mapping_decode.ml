@@ -259,6 +259,7 @@ let rec term cx c : Cpp.term =
     Let_in (x, v, term cx b)
   | 16, [x] -> Var (string cx x)
   | 17, [s] -> Verbatim (string cx s)
+  | 18, [] -> Construct_result
   | _ -> fail cx ~what:"a Term" c
 
 let construction cx c =
@@ -476,12 +477,12 @@ let type_mapping env sigma c =
       type_numerals }
   | _ -> fail cx ~what:"a TypeMapping" c
 
-let local_construction cx c =
-  match constructor_of cx "LocalConstruction" c with
+let operation_initialiser cx c =
+  match constructor_of cx "OperationInitialiser" c with
   | 1, [d; t] ->
-    let local_operation = declaration cx d in
-    {local_operation; local_initialiser = term cx t}
-  | _ -> fail cx ~what:"a LocalConstruction" c
+    let initialised_by = declaration cx d in
+    {initialised_by; initialiser = term cx t}
+  | _ -> fail cx ~what:"an OperationInitialiser" c
 
 let local_storage env sigma c =
   let cx = {env; sigma} in
@@ -489,8 +490,14 @@ let local_storage env sigma c =
   | 1, [t; v; cs] ->
     let local_cpp = type_expr cx t in
     let local_view = string cx v in
-    {local_cpp; local_view; local_constructions = list cx local_construction cs}
+    {local_cpp; local_view; local_constructions = list cx operation_initialiser cs}
   | _ -> fail cx ~what:"a LocalStorage" c
+
+let canonical_constructions env sigma c =
+  let cx = {env; sigma} in
+  match constructor_of cx "CanonicalConstructions" c with
+  | 1, [cs] -> {canonical_constructions = list cx operation_initialiser cs}
+  | _ -> fail cx ~what:"a CanonicalConstructions" c
 
 let input_use cx c =
   match constructor_of cx "InputUse" c with

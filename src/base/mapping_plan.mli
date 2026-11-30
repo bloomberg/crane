@@ -97,13 +97,17 @@ type numerals = {
 (** A [LocalStorage] instance compiled: the type of the local, over the
     head's type arguments, the spelling of its views ([%value] the local),
     and the initialiser of each operation creating an identity that is
-    held so, a structured body in the operation's vocabulary
-    ({!Mapping_operation.local_initialiser} compiles it). *)
+    held so ({!initialisers}). *)
 type local = {
   local_type : type_expr;
   local_view : string;
-  constructions : (Names.GlobRef.t * Mapping_descriptor.Cpp.term) list;
+  constructions : initialisers;
 }
+
+(** An initialiser for each of some operations creating a value, a
+    structured body in the operation's vocabulary
+    ({!Mapping_operation.initialiser} compiles it). *)
+and initialisers = (Names.GlobRef.t * Mapping_descriptor.Cpp.term) list
 
 type t = {
   instance : Names.GlobRef.t;
@@ -134,6 +138,9 @@ type t = {
   headers : string list;  (** the views' headers included *)
   numerals : numerals option;
   local : local option;  (** where the head declares [LocalStorage] *)
+  constructions : initialisers;
+      (** the canonical value built by each operation whose body is
+          [ConstructResult], from the [CanonicalConstructions] instance *)
 }
 
 (** A [TypeMapping] instance for particular type arguments of a head with a
