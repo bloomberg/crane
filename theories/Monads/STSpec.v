@@ -34,6 +34,7 @@ From Crane Require Import
   Monads.ST
   Monads.STFacts
   Utils.HAList
+  Utils.ListLength
   Utils.HMap
 .
 
@@ -277,7 +278,7 @@ Section Spec.
   Proof.
     intros HQ. destruct xs as [|x xs]; cbn [ST.array_of_list].
     - apply empty_array, HQ. cbn. lia.
-    - apply spec_bind, new_array. intros base m1 Hfill.
+    - apply spec_bind, new_array. rewrite length_onto_spec. intros base m1 Hfill.
       apply spec_bind. eapply write_from; [ lia |]. intros m' Hcells Hframe.
       apply spec_ret, HQ. intros [|k] Hk; cbn [nth_error].
       + rewrite Nat.add_0_r, Hframe by lia. rewrite <- (Nat.add_0_r base). apply Hfill. lia.

@@ -37,6 +37,7 @@ From Crane Require Import
   Monads.Error
   Monads.ITree
   Utils.HAList
+  Utils.ListLength
   Utils.HMap
 .
 
@@ -168,7 +169,7 @@ Section Operations.
     match elems with
     | [] => empty_array
     | x :: xs =>
-      arr <- new_array (S (List.length xs)) x;;
+      arr <- new_array (length_onto 1 xs) x;;
       write_from arr 1 xs;;
       Ret arr
     end.
