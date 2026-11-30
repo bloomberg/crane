@@ -92,7 +92,11 @@ let decl (d : decl) : decl =
     let moved_in (e : expr) =
       let acc = ref [] in
       let rec go (e : expr) =
-        (match e with Move (Local y) -> acc := y :: !acc | _ -> ());
+        (match e with
+         | Move (Local y) -> acc := y :: !acc
+         (* A lambda takes what it captures by move where it is made. *)
+         | Lambda l -> acc := l.moved @ !acc
+         | _ -> ());
         Cpp_ir.Subterms.expr ~expr:go ~stmts:(fun _ -> ()) e
       in
       go e;

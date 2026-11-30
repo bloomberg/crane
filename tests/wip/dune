@@ -272,17 +272,6 @@
   (deps loopify_frame_save_captured_list.t.exe)
   (action (run ./loopify_frame_save_captured_list.t.exe))))
 
-(subdir single_use_beside_moving_lambda
- (rule
-  (targets single_use_beside_moving_lambda.t.exe)
-  (deps SingleUseBesideMovingLambda.vo single_use_beside_moving_lambda.t.cpp (source_tree .))
-  (action
-   (run %{project_root}/scripts/compile-std.sh %{project_root} single_use_beside_moving_lambda.t.exe single_use_beside_moving_lambda.t.cpp single_use_beside_moving_lambda.cpp)))
- (rule
-  (alias runtest)
-  (deps single_use_beside_moving_lambda.t.exe)
-  (action (run ./single_use_beside_moving_lambda.t.exe))))
-
 (subdir st_local_fix_return
  (rule
   (targets st_local_fix_return.t.exe)

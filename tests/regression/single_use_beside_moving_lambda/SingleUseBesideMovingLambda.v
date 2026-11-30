@@ -8,8 +8,8 @@
     of [a], captures it by move ([a = std::move(a)]): the two arguments are
     unsequenced, so the read may meet a moved-from pointer.  CRANE_CHECK_IR:
     "a is read after it is moved".  The pass looked for moves among the
-    statement's [std::move] operands only, not among what a lambda takes by
-    move.  New on branch no-crane-st, where [array_to_list] became a
+    statement's [std::move] operands only; what a lambda takes by move now
+    counts too.  New on branch no-crane-st, where [array_to_list] became a
     generated function's call. *)
 
 From Stdlib Require Import List.
