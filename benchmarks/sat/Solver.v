@@ -7,9 +7,9 @@
     program is polymorphic in the [ST.Refs] it is written against, so it
     can neither forge nor inspect one.  Crane erases the tree and compiles
     each access to a direct array access; the proofs read the same program
-    at [ST.model_refs], through [ST]'s model, where an access out of bounds
-    fails.  The entry point is [solve_dimacs], which also
-    parses the file.
+    at [ST.model_refs], through [ST]'s model, where an access out of
+    bounds fails.  The entry point is [solve_dimacs], which also parses
+    the file.
 
     Encoding: variable [v] has literals [2v] (positive) and [2v+1]
     (negative).  A variable's value is 0 (unassigned), 1 (true) or
