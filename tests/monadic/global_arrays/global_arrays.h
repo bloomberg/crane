@@ -1,13 +1,12 @@
 #pragma once
 /// @file
-/// Global arrays: every array operation of `Global`, extracted to direct
-/// accesses on a `std::vector`.
+/// Global arrays: every array operation of `ST`, in programs written for
+/// <tt>ST\.run_global</tt> and extracted to direct accesses on a `std::vector`.
 
 #include "crane_fn.h"
 #include "obj.h"
 #include "small_vector.h"
 #include <atomic>
-#include <concepts>
 #include <crane_itree.h>
 #include <cstdint>
 #include <memory>
@@ -21,15 +20,20 @@
 #include <variant>
 #include <vector>
 
-struct nat_ref_class;
 template <typename A> struct List;
-struct NatRef;
-/// How references are represented over a location type `T`: the model
-/// builds a reference from a location and reads the location back.
-template <typename I, typename T>
-concept RefClass = requires {
-  { I::make_ref(std::declval<T>()) } -> std::convertible_to<crane::obj>;
-  { I::ref_index(std::declval<crane::obj>()) } -> std::convertible_to<T>;
+enum class Refs;
+
+struct GlobalArrays {
+  /// Programs::squares at the C++ references.
+  static List<uint64_t> squares(uint64_t x0_);
+  /// Programs::sum_list at the C++ references.
+  static uint64_t sum_list(const List<uint64_t> &x0_);
+  /// Programs::swap_ends at the C++ references.
+  static List<uint64_t> swap_ends(const List<uint64_t> &x0_);
+  /// Programs::write_then_read at the C++ references.
+  static std::pair<uint64_t, uint64_t> write_then_read();
+  /// Programs::array_then_ref at the C++ references.
+  static uint64_t array_then_ref();
 };
 
 /// Polymorphic lists and some operations
@@ -169,59 +173,27 @@ public:
   }
 };
 
-/// A reference located at a natural number; `A` is a phantom type.
-struct NatRef {
-  // DATA
-  uint64_t a;
+/// The types a program sees: references and arrays holding values of a
+/// type.
+enum class Refs { BUILD_REFS };
 
-  // ACCESSORS
-  NatRef clone() const { return {a}; }
-
-  // CREATORS
-  static NatRef mknatref(uint64_t a) { return {a}; }
-
-  /// The location of a NatRef.
-  uint64_t nat_ref_index() const;
-};
-
-struct Global {
+struct ST {
   /// The elements of @p arr below position @p i, in order, in front of
   /// @p acc: read from position `i - 1` down, each consed on, so the loop
   /// builds the list in place.
-  ///
-  /// @tparam _tcI0 instance of class RefClass
-  template <typename _tcI0, typename T2, typename T3>
-    requires RefClass<_tcI0, T2>
+  template <typename T1 = void, typename T3>
   static List<T3> read_below(std::span<const T3> arr, uint64_t i,
                              const List<T3> &acc);
-  /// The elements of @p arr, in order.
-  ///
-  /// @tparam _tcI0 instance of class RefClass
-  template <typename _tcI0, typename T2, typename T3>
-    requires RefClass<_tcI0, T2>
+  /// A snapshot of the elements, in order; later writes do not change it.
+  template <typename T1 = void, typename T3>
   static List<T3> array_to_list(std::span<const T3> arr);
   /// Write @p xs into @p arr from position @p i on.
-  ///
-  /// @tparam _tcI0 instance of class RefClass
-  template <typename _tcI0, typename T2, typename T3>
-    requires RefClass<_tcI0, T2>
+  template <typename T1 = void, typename T3>
   static void write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs);
 };
 
-/// References located at natural numbers.
-struct nat_ref_class {
-  static crane::obj make_ref(uint64_t x) { return NatRef::mknatref(x); }
-
-  static uint64_t ref_index(crane::obj _p_a0) {
-    NatRef a0 = crane::any_cast<NatRef>(_p_a0);
-    return a0.nat_ref_index();
-  }
-};
-
-static_assert(RefClass<nat_ref_class, uint64_t>);
-
-struct GlobalArrays {
-  /// A global array of `nat`s, made at index `0`.
+struct Programs {
+  /// An array of `nat`s.
   using nat_array = std::shared_ptr<std::vector<uint64_t>>;
   /// Write `i * i` into each of the first @p k cells, last first.
   static void fill_squares(std::span<uint64_t> arr, uint64_t k);
@@ -241,10 +213,9 @@ struct GlobalArrays {
   static uint64_t array_then_ref();
 };
 
-template <typename _tcI0, typename T2, typename T3>
-  requires RefClass<_tcI0, T2>
-List<T3> Global::read_below(std::span<const T3> arr, uint64_t i,
-                            const List<T3> &acc) {
+template <typename T1, typename T3>
+List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
+                        const List<T3> &acc) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
   List<T3> _loop_acc = acc;
@@ -258,16 +229,14 @@ List<T3> Global::read_below(std::span<const T3> arr, uint64_t i,
   }
 }
 
-template <typename _tcI0, typename T2, typename T3>
-  requires RefClass<_tcI0, T2>
-List<T3> Global::array_to_list(std::span<const T3> arr) {
+template <typename T1, typename T3>
+List<T3> ST::array_to_list(std::span<const T3> arr) {
   uint64_t n = static_cast<uint64_t>(arr.size());
-  return Global::template read_below<_tcI0, T2, T3>(arr, n, List<T3>::nil());
+  return ST::template read_below<crane::obj, T3>(arr, n, List<T3>::nil());
 }
 
-template <typename _tcI0, typename T2, typename T3>
-  requires RefClass<_tcI0, T2>
-void Global::write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs) {
+template <typename T1, typename T3>
+void ST::write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
   const List<T3> *_loop_xs = &xs;
@@ -281,9 +250,4 @@ void Global::write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs) {
       i = (i + 1);
     }
   }
-}
-
-inline uint64_t NatRef::nat_ref_index() const {
-  const auto &[a] = *this;
-  return a;
 }
