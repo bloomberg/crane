@@ -51,6 +51,11 @@ Crane Extract Skip ITree.trigger.
 #[export] Instance translate_mapping : OperationMapping (Ref (@translate)) :=
   pass_through ["h"] "t" [].
 
+(** An erased tree is its result, so mapping [f] over it is applying [f] to
+    that result.  Reified mode keeps [ITree.map] skipped. *)
+#[export] Instance map_mapping : OperationMapping (Ref (@ITree.map)) :=
+  effect_cpp [] ["f"; "t"] (Expr "%arg(f)(%arg(t))").
+
 (** The ITree library defines [Ret] as a [Notation]. We shadow it with
     a [Definition] so Crane's monad registration can reference it as a
     global. Users still write [Ret x] — the Definition has the same

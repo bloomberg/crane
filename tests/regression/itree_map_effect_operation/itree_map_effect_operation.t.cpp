@@ -1,4 +1,4 @@
-// Crane bug (Ephyra round 37): ITree.map over a mapped effect operation.
+// Regression (Ephyra round 37): ITree.map over a mapped effect operation.
 #include <itree_map_effect_operation.h>
 
 #include <cassert>

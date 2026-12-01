@@ -1,9 +1,9 @@
-(** Crane bug (Ephyra round 37, pre-existing): a function whose array
-    parameter it never uses takes the array's read view, [std::span<const
-    uint64_t>], but nothing else in the unit touches an array, so the
-    header never includes [<span>].  Expected: the header includes what
-    the signatures it writes spell.  Actual: clang, no template named
-    [span] in namespace [std]. *)
+(** Regression (Ephyra round 37): a function whose array parameter it
+    never uses takes the array's read view, [std::span<const uint64_t>],
+    while nothing else in the unit touches an array.  The header used to
+    leave out [<span>] (clang: no template named [span] in namespace
+    [std]); a parameter declared at a mapping's view now brings in the
+    mapping's headers. *)
 From Crane Require Import Mapping.NatInt.
 From Crane Require Extraction.
 From ITree Require Import ITree Events.Exception.

@@ -1,4 +1,4 @@
-// Crane bug (Ephyra round 37): the header must include <span> for g1's
+// Regression (Ephyra round 37): the header must include <span> for g1's
 // array view parameter without the driver including it first.
 #include <st_unused_array_view_header.h>
 

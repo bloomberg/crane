@@ -1,8 +1,8 @@
-(** Crane bug (Ephyra round 37, pre-existing): [ITree.map f t] where [t] is
-    a mapped effect operation, [get_env], in tail position.  Expected: [f]
-    applied to the value the operation returns.  Actual: the call is
-    written without its callee, [return <void, std::optional<std::string>,
-    uint64_t>(...)] (clang: expected expression). *)
+(** Regression (Ephyra round 37): [ITree.map f t] where [t] is a mapped
+    effect operation, [get_env], in tail position.  [ITree.map] was skipped,
+    so the call was written without its callee ([return <void, ...>(...)],
+    clang: expected expression); an erased tree's [ITree.map] is now [f]
+    applied to the result. *)
 From Crane Require Import Mapping.NatInt.
 From Crane Require Extraction.
 From Corelib Require PrimString.

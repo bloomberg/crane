@@ -80,7 +80,6 @@ Crane Extract Skip Embeddable.
 Crane Extract Skip Embeddable_itree.
 Crane Extract Skip Embeddable_forall.
 
-Crane Extract Skip ITree.map.
 (** [iter] is not skipped: it is reached through [MonadIter], whose instance for
    trees the mode skips, so a skipped [iter] leaves a call with no callee at
    all -- [return <E, I, R>(...)].  The helper builds the same [Tau]-guarded

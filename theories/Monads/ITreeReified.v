@@ -40,6 +40,9 @@ Local Open Scope pstring_scope.
    surrounding signature says [T1].  Each is one deducing helper from
    [crane_itree.h], so the deduction lives in the header rather than being
    spelled out in C++ here. *)
+(** [ITree.map] has no reified spelling. *)
+Crane Extract Skip ITree.map.
+
 #[export] Instance itreeF_mapping (E : Type -> Type) (R T : Type) : TypeMapping (itreeF E R T) :=
   {| type_headers := ["crane_itree.h"];
      type_cpp := Crane.Cpp.Apply "itreeF_t" [Crane.Cpp.TypeArg (Crane.Cpp.SourceType R)];

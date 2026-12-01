@@ -1,11 +1,12 @@
 #pragma once
 /// @file
-/// Crane bug (Ephyra round 37, pre-existing): <tt>ITree\.map f t</tt> where `t`
-/// is
-/// a mapped effect operation, `get_env`, in tail position.  Expected: `f`
-/// applied to the value the operation returns.  Actual: the call is
-/// written without its callee, <tt>return \<void, std::optional\<std::string\>,
-/// uint64_t\>(\.\.\.)</tt> (clang: expected expression).
+/// Regression (Ephyra round 37): <tt>ITree\.map f t</tt> where `t` is a mapped
+/// effect operation, `get_env`, in tail position. <tt>ITree\.map</tt> was
+/// skipped,
+/// so the call was written without its callee (<tt>return \<void,
+/// \.\.\.\>(\.\.\.)</tt>,
+/// clang: expected expression); an erased tree's <tt>ITree\.map</tt> is now `f`
+/// applied to the result.
 
 #include <crane_itree.h>
 #include <cstdint>
@@ -14,6 +15,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 
 struct ITreeMapEffectOperation {
