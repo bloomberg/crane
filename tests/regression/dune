@@ -17177,3 +17177,14 @@
   (alias runtest)
   (deps content_free_class_lambda.t.exe)
   (action (run ./content_free_class_lambda.t.exe))))
+
+(subdir st_ref_param_moved_while_lent
+ (rule
+  (targets st_ref_param_moved_while_lent.t.exe)
+  (deps STRefParamMovedWhileLent.vo st_ref_param_moved_while_lent.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} st_ref_param_moved_while_lent.t.exe st_ref_param_moved_while_lent.t.cpp st_ref_param_moved_while_lent.cpp)))
+ (rule
+  (alias runtest)
+  (deps st_ref_param_moved_while_lent.t.exe)
+  (action (run ./st_ref_param_moved_while_lent.t.exe))))

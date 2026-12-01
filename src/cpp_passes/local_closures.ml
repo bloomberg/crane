@@ -513,6 +513,9 @@ let in_place_lambdas (stmts : stmt list) =
         let outer = V.free_in_body (s :: rest) in
         let assigned_rest = V.assigned rest in
         let assigned_body = V.assigned l.body and declared_body = V.declared l.body in
+        (* A parameter the body moves from is one it owns: [y], which the
+           scope only lends it, would be moved out from under the scope. *)
+        let moved_body = moved_from l.body in
         let invariant i (p, ty) =
           match (mapped_head ty, List.map (fun args -> named_variable (List.nth args i)) calls) with
           | Some _, Some y :: ys
@@ -520,6 +523,7 @@ let in_place_lambdas (stmts : stmt list) =
                  && V.mem y outer
                  && (not (IdSet.mem y assigned_rest))
                  && (not (IdSet.mem p assigned_body))
+                 && (not (IdSet.mem p moved_body))
                  && not (V.mem y declared_body) ->
             Some y
           | _ -> None
