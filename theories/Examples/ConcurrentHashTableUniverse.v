@@ -3,14 +3,15 @@
 (**
    Concurrent hash table built on the keyed STM of [Monads.STM].
 
-   Flavor-independent implementation: buckets are a list of [TVar]s at the
-   one key [tt], the hash a [nat], and [mk_buckets_length] proves the
-   bucket count. [Examples.ConcurrentHashTable] is the version over
-   [Monads.STMDefs] that the STM hash map tests extract.
+   Flavor-independent implementation: buckets are a list of TVars at the
+   one index [0], the hash a [nat], and [mk_buckets_length] proves the
+   bucket count. [Examples.ConcurrentHashTable] is the version over a
+   vector of buckets that the STM hash map tests extract.
 *)
 From Stdlib Require Import List Bool Nat.
 From Crane Require Extraction.
-From Crane Require Import Monads.ITree Monads.IODefs Monads.STM.
+From Crane Require Import Monads.ITree Monads.IODefs.
+From Crane Require Monads.STM.
 From Crane Require Import Utils.WithPost.
 From ITree Require Import Eq Props.HasPost.
 
@@ -29,12 +30,13 @@ Section key_val.
 
 Context {K V : Type}.
 
-(** Every bucket holds an association list, at the one key [tt]. *)
-Definition const_type : unit -> Type :=
+(** Every bucket holds an association list, at the one index [0]. *)
+Definition const_type : nat -> Type :=
   fun _ => list (K * V).
 
-#[local] Notation TVar := (TVar const_type).
-#[local] Notation stmE := (stmE const_type).
+(** A bucket: a TVar at index [0]. *)
+#[local] Notation bucket := (STM.tvar (T := nat) (const_type 0)).
+#[local] Notation stmE := (STM.stmE nat const_type).
 
 
 
@@ -74,14 +76,14 @@ Fixpoint assoc_remove
 Record CHT := {
   cht_eqb     : K -> K -> bool;
   cht_hash    : K -> nat;
-  cht_buckets : list (TVar (list (K * V)));
-  cht_fallback : TVar (list (K * V));
+  cht_buckets : list (bucket);
+  cht_fallback : bucket;
 }.
 
 (** The bucket of [k]: its hash modulo the bucket count, total through
     the fallback. *)
 Definition bucket_of (t : CHT) (k : K)
-  :  TVar (list (K * V)) :=
+  :  bucket :=
   let i := modulo (t.(cht_hash) k) (length t.(cht_buckets)) in
   nth i t.(cht_buckets) t.(cht_fallback).
 
@@ -90,26 +92,26 @@ Section STM.
 (** The value bound to [k]. *)
 Definition stm_get (t : CHT) (k : K) : itree stmE (option V) :=
   let b := bucket_of t k in
-  xs <- read_tvar b ;;
+  xs <- STM.read_tvar b ;;
   Ret (assoc_lookup t.(cht_eqb) k xs).
 
 (** Bind [k] to [v], replacing any old binding. *)
 Definition stm_put (t : CHT) (k : K) (v : V) : itree stmE unit :=
   let b := bucket_of t k in
-  xs <- read_tvar b ;;
+  xs <- STM.read_tvar b ;;
   let xs' := assoc_insert_or_replace t.(cht_eqb) k v xs in
-  write_tvar b xs' ;;
+  STM.write_tvar b xs' ;;
   Ret tt.
 
 (** Unbind [k], returning its old value; writes only if [k] was bound. *)
 Definition stm_delete (t : CHT) (k : K) : itree stmE (option V) :=
   let b := bucket_of t k in
-  xs <- read_tvar b ;;
+  xs <- STM.read_tvar b ;;
   let p := assoc_remove t.(cht_eqb) k xs in
   match fst p with
   | None => Ret (fst p)
   | _ =>
-    write_tvar b (snd p) ;;
+    STM.write_tvar b (snd p) ;;
     Ret (fst p)
   end.
 
@@ -117,11 +119,11 @@ Definition stm_delete (t : CHT) (k : K) : itree stmE (option V) :=
 Definition stm_update
            (t : CHT) (k : K) (f : option V -> V) : itree stmE V :=
   let b := bucket_of t k in
-  xs <- read_tvar b ;;
+  xs <- STM.read_tvar b ;;
   let ov := assoc_lookup t.(cht_eqb) k xs in
   let v  := f ov in
   let xs' := assoc_insert_or_replace t.(cht_eqb) k v xs in
-  write_tvar b xs' ;;
+  STM.write_tvar b xs' ;;
   Ret v.
 
 (** [k]'s value, or [dflt] where it is unbound. *)
@@ -139,18 +141,18 @@ Definition max : int -> int -> int := fun a b =>
 
 End STM.
 
-#[local] Notation runStmE := (runStmE const_type).
+#[local] Notation runStmE := (STM.runStmE nat const_type).
 
 (** Running transactions and IO events: building a table needs both. *)
 Definition runStmIOE := runStmE +' ioE.
 
 (** [num] fresh empty buckets. *)
-Definition mk_buckets (num : nat) : itree runStmIOE (list (TVar (list (K * V)))) :=
+Definition mk_buckets (num : nat) : itree runStmIOE (list (bucket)) :=
   (fix f buckets n :=
     match n with
     | 0 => Ret buckets
     | S n' =>
-        b <- atomically (new_tvar tt []) ;;
+        b <- STM.atomically (STM.new_tvar 0 []) ;;
         f (b :: buckets) n'
     end) [] num.
 
@@ -159,9 +161,9 @@ Lemma mk_buckets_length : forall n, has_post (mk_buckets n) (fun buckets => leng
 Proof.
   intros.
   unfold mk_buckets.
-  apply has_post_subrel with (P := fun buckets => length buckets = n + length ([] : list (TVar (const_type tt)))).
+  apply has_post_subrel with (P := fun buckets => length buckets = n + length ([] : list (bucket))).
   { intros. rewrite plus_n_O. apply H. }
-  generalize ([] : list (TVar (const_type tt))).
+  generalize ([] : list (bucket)).
   induction n.
   - intros. apply eutt_Ret. reflexivity.
   - intros.
@@ -177,31 +179,31 @@ Definition new_hash
   : itree runStmIOE CHT :=
   let n := max requested 1 in
   buckets <- mk_buckets (n - 1) ;;
-  fallback <- atomically (new_tvar tt []) ;;
+  fallback <- STM.atomically (STM.new_tvar 0 []) ;;
   Ret {| cht_eqb := eqb; cht_hash := hash;
          cht_buckets := fallback :: buckets;
          cht_fallback := fallback |}.
 
 (** [stm_put] as its own transaction. *)
 Definition put  (t : CHT) (k : K) (v : V) : itree runStmIOE unit :=
-  atomically (stm_put t k v).
+  STM.atomically (stm_put t k v).
 
 (** [stm_get] as its own transaction. *)
 Definition get  (t : CHT) (k : K) : itree runStmIOE (option V) :=
-  atomically (stm_get t k).
+  STM.atomically (stm_get t k).
 
 (** [stm_delete] as its own transaction. *)
 Definition hash_delete (t : CHT) (k : K) : itree runStmIOE (option V) :=
-  atomically (stm_delete t k).
+  STM.atomically (stm_delete t k).
 
 (** [stm_update] as its own transaction. *)
 Definition hash_update
            (t : CHT) (k : K) (f : option V -> V) : itree runStmIOE V :=
-  atomically (stm_update t k f).
+  STM.atomically (stm_update t k f).
 
 (** [stm_get_or] as its own transaction. *)
 Definition get_or (t : CHT) (k : K) (dflt : V) : itree runStmIOE V :=
-  atomically (stm_get_or t k dflt).
+  STM.atomically (stm_get_or t k dflt).
 
 End key_val.
 

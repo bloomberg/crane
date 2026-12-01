@@ -1,59 +1,44 @@
-From Crane Require Import Monads.ITree Monads.STM Utils.HMap.
+(** Write logs: a transaction's writes kept aside, keyed as the store is
+    ([Monads.Store]), and committed at the end. *)
+
+From Crane Require Import Monads.ITree Monads.Store Utils.HMap.
+From Crane Require Monads.STM.
 
 From ExtLib Require Import Structures.Reducible.
 
-From ITree Require Import Basics.Basics Events.FailFacts.
+From ITree Require Import Basics.Basics.
 
-Import Basics.Monads.
+Section WriteLog.
 
-(** Write every entry of the log [m] to its variable. *)
-Definition commit_log {K} (V : K -> Type) {M} `{Foldable M (sigT (pkey_type V))} {E} `{H : tvarE V -< E} : M -> itree E unit :=
-  fold (fun '(existT _ (k, n) v) acc => Vis (subevent (H := H) _ (WriteTVar (mk_tvar V n k) v)) (fun _ => acc)) (Ret tt).
+  Context {T : Type} `{STM.TVarClass T} {V : T -> Type}.
+  Context {M : Type} `{HMap (@idx_key T T) (idx_key_type V) M}.
+  Context {E : Type -> Type} `{HE : STM.Event T V -< E}.
 
-(** Run a variable event against the write log [m]: writes go to the log,
-    reads see the log first. *)
-Definition handle_tvar_log {K} {V : K -> Type} {M} `{HMap (pkey K nat) (pkey_type V) M} {E} `{H : tvarE V -< E}
-  (m : M) : forall {A}, tvarE V A -> itree E (A * M) :=
-  fun _ t =>
-    match t with
-    | NewTVar k v => Vis (subevent (H := H) _ (NewTVar k v)) (fun tv => Ret (tv, m))
-    | ReadTVar tv =>
-        (let '(mk_tvar _ n k) in TVar _ T := tv return TVar V T -> itree E (T * M) in
-          match lookup (k, n) m with
-          | Some v => fun _ => Ret (v, m)
-          | None => fun tv => Vis (subevent (H := H) _ (ReadTVar tv)) (fun v => Ret (v, m))
-          end) tv
-    | WriteTVar (mk_tvar _ n k) v => Ret (tt, add (k, n) v m)
-    end.
+  (** Write every entry of the log [m] to its TVar. *)
+  Definition commit_log `{Foldable M (sigT (@idx_key_type T T V))} : M -> itree E unit :=
+    fold (fun '(existT _ (loc, idx) v) acc =>
+            Vis (subevent (H := HE) _ (STM.WriteTVar T V idx (STM.make_tvar (V idx) loc) v))
+                (fun _ => acc))
+         (Ret tt).
 
-(** Run a transaction's events against a write log; [Retry] aborts it. *)
-Definition h_stm_write_log {K} {V : K -> Type} {M} `{HMap (pkey K nat) (pkey_type V) M} {E} `{tvarE V -< E}:
-  stmE V ~> stateT M (failT (itree E)) :=
-  fun _ e m =>
-    match e with
-    | inl1 Retry => Ret None
-    | inr1 e =>
-        '(a, m) <- handle_tvar_log m e ;;
-        Ret (Some (m, a))
-    end.
+  (** Run a TVar event against the write log [m]: writes go to the log,
+      reads see the log first, a new TVar is made at once. *)
+  Definition handle_tvar_log : forall X, STM.Event T V X -> M -> itree E (option (M * X)) :=
+    fun _ e m =>
+      match e with
+      | STM.NewTVar _ _ idx v =>
+          Vis (subevent (H := HE) _ (STM.NewTVar T V idx v)) (fun x => Ret (Some (m, x)))
+      | STM.ReadTVar _ _ idx x =>
+          match read_cell (STM.tvar_index (V idx) x) idx m with
+          | Some v => Ret (Some (m, v))
+          | None => Vis (subevent (H := HE) _ (STM.ReadTVar T V idx x)) (fun v => Ret (Some (m, v)))
+          end
+      | STM.WriteTVar _ _ idx x v => Ret (Some (write_cell (STM.tvar_index (V idx) x) idx v m, tt))
+      end.
 
-(** The store: every variable in the map [M] at its key and number, a new
-    one numbered past the largest. *)
-Definition handle_tvars {E} {K} (V : K -> Type) M
-  `{HMap (pkey K nat) (pkey_type V) M} `{Foldable M (sigT (@pkey_type K nat V))}:
-  tvarE V ~> stateT M (itree E) :=
-  fun _ t m =>
-    match t with
-    | NewTVar k v =>
-        let n := S (fold (fun '(existT _ (_, n) _) acc => max n acc) 0 m) in
-        Ret (add (k, n) v m, mk_tvar V n k)
-    | ReadTVar x =>
-        let '(mk_tvar _ n k) := x in
-        match lookup (k, n) m with
-        | Some v => Ret (m, v)
-        | None => ITree.spin (* error *)
-        end
-    | WriteTVar x v =>
-        (let '(mk_tvar _ n k) := x in
-         fun (v : V k) => Ret (add (k, n) v m, tt)) v
-    end.
+  (** Run a transaction against a write log from [m]: a retried [or_else]
+      branch leaves the log as it found it. *)
+  Definition run_write_log {A} (t : itree (STM.stmE T V) A) (m : M) : itree E (M * STM.outcome A) :=
+    STM.run_transaction handle_tvar_log (fun s _ => s) t m.
+
+End WriteLog.
