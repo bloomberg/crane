@@ -403,3 +403,14 @@
   (alias runtest)
   (deps st_ref_loop_helpers_mismatch.t.exe)
   (action (run ./st_ref_loop_helpers_mismatch.t.exe))))
+
+(subdir st_unused_array_view_header
+ (rule
+  (targets st_unused_array_view_header.t.exe)
+  (deps StUnusedArrayViewHeader.vo st_unused_array_view_header.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} st_unused_array_view_header.t.exe st_unused_array_view_header.t.cpp st_unused_array_view_header.cpp)))
+ (rule
+  (alias runtest)
+  (deps st_unused_array_view_header.t.exe)
+  (action (run ./st_unused_array_view_header.t.exe))))
