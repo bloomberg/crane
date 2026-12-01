@@ -11,10 +11,6 @@
 #include <utility>
 #include <variant>
 
-enum class Refs;
-/// The types a program sees: references and arrays holding values of a
-/// type.
-enum class Refs { BUILD_REFS };
 /// Two references read back their own initial values.
 std::pair<uint64_t, uint64_t> new_and_read_both_nat();
 /// A new reference reads back its initial value.

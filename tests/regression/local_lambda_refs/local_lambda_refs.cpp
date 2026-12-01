@@ -61,9 +61,8 @@ std::pair<List<uint64_t>, List<uint64_t>> fill_each() {
   };
   fill(UINT64_C(0), UINT64_C(3), a);
   fill(UINT64_C(0), UINT64_C(2), b);
-  List<uint64_t> xs = ST::template array_to_list<uint64_t, uint64_t>(a);
-  return std::make_pair(std::move(xs),
-                        ST::template array_to_list<uint64_t, uint64_t>(b));
+  List<uint64_t> xs = ST::template array_to_list<uint64_t>(a);
+  return std::make_pair(std::move(xs), ST::template array_to_list<uint64_t>(b));
 }
 
 uint64_t LocalLambdaRefs::nth(uint64_t n, const List<uint64_t> &l,

@@ -24,8 +24,6 @@
 #include <vector>
 
 template <typename A> struct List;
-template <typename Err> struct ExceptE;
-struct Err;
 
 struct ListDef {
   /// seq computes the sequence of @p len contiguous integers
@@ -220,41 +218,6 @@ public:
     }
     return std::move(*_root);
   }
-};
-
-/// Throw exceptions of type `Err`.
-template <typename Err> struct ExceptE {
-  // DATA
-  Err a0;
-
-  // ACCESSORS
-  ExceptE<Err> clone() const { return {a0}; }
-
-  template <typename CraneU> operator ExceptE<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const Err &>) {
-        return crane_convert<CraneU>(a0);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
-
-  // CREATORS
-  static ExceptE<Err> Throw_(Err a0) { return {std::move(a0)}; }
-};
-
-/// The payload of a runtime failure: its message.
-struct Err {
-  // DATA
-  std::string x;
-
-  // ACCESSORS
-  Err clone() const { return {x}; }
-
-  // CREATORS
-  static Err error(std::string x) { return {std::move(x)}; }
 };
 
 struct UnitAccumLocalFix {

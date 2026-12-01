@@ -31,9 +31,6 @@
 
 struct hashable_nat;
 template <typename A> struct List;
-template <typename Err> struct ExceptE;
-struct Err;
-enum class Refs;
 template <typename K, typename A> struct state;
 template <typename K, typename A> struct t;
 /// The value types of the program's store: code `0` holds buckets, code
@@ -230,41 +227,6 @@ public:
   }
 };
 
-/// Throw exceptions of type `Err`.
-template <typename Err> struct ExceptE {
-  // DATA
-  Err a0;
-
-  // ACCESSORS
-  ExceptE<Err> clone() const { return {a0}; }
-
-  template <typename CraneU> operator ExceptE<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const Err &>) {
-        return crane_convert<CraneU>(a0);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
-
-  // CREATORS
-  static ExceptE<Err> Throw_(Err a0) { return {std::move(a0)}; }
-};
-
-/// The payload of a runtime failure: its message.
-struct Err {
-  // DATA
-  std::string x;
-
-  // ACCESSORS
-  Err clone() const { return {x}; }
-
-  // CREATORS
-  static Err error(std::string x) { return {std::move(x)}; }
-};
-
 /// One bucket: the entries whose keys share a bucket, at most one per key.
 template <typename k, typename a> using bucket = List<std::pair<k, a>>;
 
@@ -311,20 +273,16 @@ struct hashable_nat {
 };
 
 static_assert(Hashable<hashable_nat, uint64_t>);
-/// The types a program sees: references and arrays holding values of a
-/// type.
-enum class Refs { BUILD_REFS };
 
 struct ST {
   /// The elements of @p arr below position @p i, in order, in front of
   /// @p acc: read from position `i - 1` down, each consed on, so the loop
   /// builds the list in place.
-  template <typename T1 = void, typename T3>
+  template <typename T3>
   static List<T3> read_below(std::span<const T3> arr, uint64_t i,
                              const List<T3> &acc);
   /// A snapshot of the elements, in order; later writes do not change it.
-  template <typename T1 = void, typename T3>
-  static List<T3> array_to_list(std::span<const T3> arr);
+  template <typename T3> static List<T3> array_to_list(std::span<const T3> arr);
   /// Left fold of a monadic step over a list, threading an accumulator: the
   /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
   /// equivalent `foldM` does not extract well.
@@ -361,24 +319,22 @@ template <typename K, typename A> struct t {
 
 struct STHashTable {
   /// An empty table of @p n buckets (at least one).
-  template <typename T1, typename T2, typename T3 = void>
-  static t<T1, T2> new_sized(uint64_t n);
+  template <typename T1, typename T2> static t<T1, T2> new_sized(uint64_t n);
   /// An empty table of `default_capacity` buckets.
-  template <typename T1, typename T2, typename T3 = void>
-  static t<T1, T2> new0();
+  template <typename T1, typename T2> static t<T1, T2> new0();
   /// The number of entries.
-  template <typename T1, typename T2, typename T3 = void>
+  template <typename T1, typename T2>
   static uint64_t size(const t<T1, T2> &tbl);
   /// The value bound to @p k, if any.
   ///
   /// @tparam _tcI0 instance of class Hashable
-  template <typename _tcI0, typename T1, typename T2, typename T3 = void>
+  template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static std::optional<T2> lookup(const t<T1, T2> &tbl, const T1 &k);
   /// Prepend `(k, v)` to its bucket in @p arr, of @p cap buckets.
   ///
   /// @tparam _tcI0 instance of class Hashable
-  template <typename _tcI0, typename T1, typename T2, typename T3 = void>
+  template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static void place(std::span<List<std::pair<T1, T2>>> arr, uint64_t cap,
                     const T1 &k, const T2 &v);
@@ -386,13 +342,13 @@ struct STHashTable {
   /// make that the table's state.
   ///
   /// @tparam _tcI0 instance of class Hashable
-  template <typename _tcI0, typename T1, typename T2, typename T3 = void>
+  template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static void grow(const t<T1, T2> &tbl, const state<T1, T2> &s);
   /// Record @p n entries in @p s, growing once they outnumber the buckets.
   ///
   /// @tparam _tcI0 instance of class Hashable
-  template <typename _tcI0, typename T1, typename T2, typename T3 = void>
+  template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static void set_count(const t<T1, T2> &tbl, const state<T1, T2> &s,
                         uint64_t n);
@@ -402,38 +358,37 @@ struct STHashTable {
   ///
   /// @tparam _tcI0 instance of class Hashable
   /// @tparam F2 callable for parameter @p f
-  template <typename _tcI0, typename T1, typename T2, typename T3 = void,
-            typename F2>
+  template <typename _tcI0, typename T1, typename T2, typename F2>
     requires Hashable<_tcI0, T1> &&
              std::is_invocable_r_v<std::optional<T2>, F2 &, std::optional<T2> &>
   static void alter(const t<T1, T2> &tbl, const T1 &k, F2 &&f);
   /// Bind @p k to @p v, replacing any earlier binding.
   ///
   /// @tparam _tcI0 instance of class Hashable
-  template <typename _tcI0, typename T1, typename T2, typename T3 = void>
+  template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static void insert(const t<T1, T2> &tbl, const T1 &k, const T2 &v);
   /// Unbind @p k; nothing happens if it is unbound.
   ///
   /// @tparam _tcI0 instance of class Hashable
-  template <typename _tcI0, typename T1, typename T2, typename T3 = void>
+  template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static void delete0(const t<T1, T2> &tbl, const T1 &k);
   /// Fold a monadic step over the entries, in an unspecified order.
-  template <typename T1, typename T2, typename T3 = void, typename T5>
+  template <typename T1, typename T2, typename T5>
   static T5 fold(std::type_identity_t<crane::fn<T5(T5, T1, T2)>> f, const T5 &z,
                  const t<T1, T2> &tbl);
   /// Run @p f on every entry, in an unspecified order.
-  template <typename T1, typename T2, typename T3 = void>
+  template <typename T1, typename T2>
   static void iter(const std::type_identity_t<crane::fn<void(T1, T2)>> &f,
                    const t<T1, T2> &tbl);
   /// The entries, in an unspecified order.
-  template <typename T1, typename T2, typename T3 = void>
+  template <typename T1, typename T2>
   static List<std::pair<T1, T2>> to_list(const t<T1, T2> &tbl);
   /// A new table holding @p kvs; a later binding of a key wins.
   ///
   /// @tparam _tcI0 instance of class Hashable
-  template <typename _tcI0, typename T1, typename T2, typename T3 = void>
+  template <typename _tcI0, typename T1, typename T2>
     requires Hashable<_tcI0, T1>
   static t<T1, T2> of_list(const List<std::pair<T1, T2>> &kvs);
 };
@@ -532,7 +487,7 @@ template <typename T1> bool HashTableDefs::present(const std::optional<T1> &o) {
   }
 }
 
-template <typename T1, typename T3>
+template <typename T3>
 List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
                         const List<T3> &acc) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -548,10 +503,9 @@ List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
   }
 }
 
-template <typename T1, typename T3>
-List<T3> ST::array_to_list(std::span<const T3> arr) {
+template <typename T3> List<T3> ST::array_to_list(std::span<const T3> arr) {
   uint64_t n = static_cast<uint64_t>(arr.size());
-  return ST::template read_below<crane::obj, T3>(arr, n, List<T3>::nil());
+  return ST::template read_below<T3>(arr, n, List<T3>::nil());
 }
 
 template <typename T2, typename T3, typename F2>
@@ -564,7 +518,7 @@ T3 ST::for_each_with(const List<T2> &xs, const T3 &v, F2 &&f) {
   }
 }
 
-template <typename T1, typename T2, typename T3>
+template <typename T1, typename T2>
 t<T1, T2> STHashTable::new_sized(uint64_t n) {
   uint64_t cap = std::max(n, UINT64_C(1));
   std::shared_ptr<std::vector<List<std::pair<T1, T2>>>> arr =
@@ -575,17 +529,17 @@ t<T1, T2> STHashTable::new_sized(uint64_t n) {
   return t<T1, T2>{std::move(r)};
 }
 
-template <typename T1, typename T2, typename T3> t<T1, T2> STHashTable::new0() {
-  return STHashTable::template new_sized<T1, T2, crane::obj>(
+template <typename T1, typename T2> t<T1, T2> STHashTable::new0() {
+  return STHashTable::template new_sized<T1, T2>(
       HashTableDefs::default_capacity);
 }
 
-template <typename T1, typename T2, typename T3>
+template <typename T1, typename T2>
 uint64_t STHashTable::size(const t<T1, T2> &tbl) {
   return (*tbl.cell.get()).count;
 }
 
-template <typename _tcI0, typename T1, typename T2, typename T3>
+template <typename _tcI0, typename T1, typename T2>
   requires Hashable<_tcI0, T1>
 std::optional<T2> STHashTable::lookup(const t<T1, T2> &tbl, const T1 &k) {
   state<T1, T2> s = *tbl.cell.get();
@@ -594,7 +548,7 @@ std::optional<T2> STHashTable::lookup(const t<T1, T2> &tbl, const T1 &k) {
              HashTableDefs::template index<_tcI0, T1>(k, s.capacity)]);
 }
 
-template <typename _tcI0, typename T1, typename T2, typename T3>
+template <typename _tcI0, typename T1, typename T2>
   requires Hashable<_tcI0, T1>
 void STHashTable::place(std::span<List<std::pair<T1, T2>>> arr, uint64_t cap,
                         const T1 &k, const T2 &v) {
@@ -602,7 +556,7 @@ void STHashTable::place(std::span<List<std::pair<T1, T2>>> arr, uint64_t cap,
   arr[i] = List<std::pair<T1, T2>>::cons(std::make_pair(k, v), arr[i]);
 }
 
-template <typename _tcI0, typename T1, typename T2, typename T3>
+template <typename _tcI0, typename T1, typename T2>
   requires Hashable<_tcI0, T1>
 void STHashTable::grow(const t<T1, T2> &tbl, const state<T1, T2> &s) {
   uint64_t cap = UINT64_C(2) * s.capacity;
@@ -610,16 +564,15 @@ void STHashTable::grow(const t<T1, T2> &tbl, const state<T1, T2> &s) {
       std::make_shared<std::vector<List<std::pair<T1, T2>>>>(
           static_cast<std::size_t>(cap), List<std::pair<T1, T2>>::nil());
   List<List<std::pair<T1, T2>>> bs =
-      ST::template array_to_list<crane::obj, bucket<T1, T2>>(
-          std::as_const(*s.buckets));
+      ST::template array_to_list<bucket<T1, T2>>(std::as_const(*s.buckets));
   ST::template for_each_with<bucket<T1, T2>, std::monostate>(
       std::move(bs), std::monostate{},
       [=](std::monostate, const List<std::pair<T1, T2>> &b) {
         return ST::template for_each_with<std::pair<T1, T2>, std::monostate>(
             b, std::monostate{},
             [=, arr = arr](std::monostate, const std::pair<T1, T2> &kv) {
-              STHashTable::template place<_tcI0, T1, T2, crane::obj>(
-                  *arr, cap, kv.first, kv.second);
+              STHashTable::template place<_tcI0, T1, T2>(*arr, cap, kv.first,
+                                                         kv.second);
               return std::monostate{};
             });
       });
@@ -628,13 +581,13 @@ void STHashTable::grow(const t<T1, T2> &tbl, const state<T1, T2> &s) {
   *_once1.get() = std::move(_once2);
 }
 
-template <typename _tcI0, typename T1, typename T2, typename T3>
+template <typename _tcI0, typename T1, typename T2>
   requires Hashable<_tcI0, T1>
 void STHashTable::set_count(const t<T1, T2> &tbl, const state<T1, T2> &s,
                             uint64_t n) {
   state<T1, T2> s_ = state<T1, T2>{s.buckets, s.capacity, n};
   if (s.capacity < n) {
-    STHashTable::template grow<_tcI0, T1, T2, crane::obj>(tbl, std::move(s_));
+    STHashTable::template grow<_tcI0, T1, T2>(tbl, std::move(s_));
   } else {
     auto _once1 = tbl.cell;
     auto _once2 = std::move(s_);
@@ -642,7 +595,7 @@ void STHashTable::set_count(const t<T1, T2> &tbl, const state<T1, T2> &s,
   }
 }
 
-template <typename _tcI0, typename T1, typename T2, typename T3, typename F2>
+template <typename _tcI0, typename T1, typename T2, typename F2>
   requires Hashable<_tcI0, T1> &&
            std::is_invocable_r_v<std::optional<T2>, F2 &, std::optional<T2> &>
 void STHashTable::alter(const t<T1, T2> &tbl, const T1 &k, F2 &&f) {
@@ -660,35 +613,33 @@ void STHashTable::alter(const t<T1, T2> &tbl, const T1 &k, F2 &&f) {
     if (HashTableDefs::template present<T2>(std::move(upd))) {
       return;
     }
-    STHashTable::template set_count<_tcI0, T1, T2, crane::obj>(
+    STHashTable::template set_count<_tcI0, T1, T2>(
         tbl, s, std::sub_sat<uint64_t>(s.count, UINT64_C(1)));
   } else if (HashTableDefs::template present<T2>(std::move(upd))) {
-    STHashTable::template set_count<_tcI0, T1, T2, crane::obj>(tbl, s,
-                                                               (s.count + 1));
+    STHashTable::template set_count<_tcI0, T1, T2>(tbl, s, (s.count + 1));
   }
 }
 
-template <typename _tcI0, typename T1, typename T2, typename T3>
+template <typename _tcI0, typename T1, typename T2>
   requires Hashable<_tcI0, T1>
 void STHashTable::insert(const t<T1, T2> &tbl, const T1 &k, const T2 &v) {
-  STHashTable::template alter<_tcI0, T1, T2, crane::obj>(
+  STHashTable::template alter<_tcI0, T1, T2>(
       tbl, k,
       [=, v = v](std::optional<T2>) { return std::make_optional<T2>(v); });
 }
 
-template <typename _tcI0, typename T1, typename T2, typename T3>
+template <typename _tcI0, typename T1, typename T2>
   requires Hashable<_tcI0, T1>
 void STHashTable::delete0(const t<T1, T2> &tbl, const T1 &k) {
-  STHashTable::template alter<_tcI0, T1, T2, crane::obj>(
+  STHashTable::template alter<_tcI0, T1, T2>(
       tbl, k, [](std::optional<T2>) { return std::optional<T2>(); });
 }
 
-template <typename T1, typename T2, typename T3, typename T5>
+template <typename T1, typename T2, typename T5>
 T5 STHashTable::fold(std::type_identity_t<crane::fn<T5(T5, T1, T2)>> f,
                      const T5 &z, const t<T1, T2> &tbl) {
-  List<List<std::pair<T1, T2>>> bs =
-      ST::template array_to_list<crane::obj, bucket<T1, T2>>(
-          std::as_const(*(*tbl.cell.get()).buckets));
+  List<List<std::pair<T1, T2>>> bs = ST::template array_to_list<bucket<T1, T2>>(
+      std::as_const(*(*tbl.cell.get()).buckets));
   return ST::template for_each_with<bucket<T1, T2>, T5>(
       std::move(bs), z,
       [=, f = std::move(f)](const T5 &acc, const List<std::pair<T1, T2>> &b) {
@@ -701,11 +652,11 @@ T5 STHashTable::fold(std::type_identity_t<crane::fn<T5(T5, T1, T2)>> f,
       });
 }
 
-template <typename T1, typename T2, typename T3>
+template <typename T1, typename T2>
 void STHashTable::iter(const std::type_identity_t<crane::fn<void(T1, T2)>> &f,
                        const t<T1, T2> &tbl) {
   {
-    STHashTable::template fold<T1, T2, crane::obj, std::monostate>(
+    STHashTable::template fold<T1, T2, std::monostate>(
         [=, f = f](std::monostate, const T1 &eta0_, const T2 &eta1_) {
           f(eta0_, eta1_);
           return std::monostate{};
@@ -715,22 +666,20 @@ void STHashTable::iter(const std::type_identity_t<crane::fn<void(T1, T2)>> &f,
   }
 }
 
-template <typename T1, typename T2, typename T3>
+template <typename T1, typename T2>
 List<std::pair<T1, T2>> STHashTable::to_list(const t<T1, T2> &tbl) {
-  List<List<std::pair<T1, T2>>> bs =
-      ST::template array_to_list<crane::obj, bucket<T1, T2>>(
-          std::as_const(*(*tbl.cell.get()).buckets));
+  List<List<std::pair<T1, T2>>> bs = ST::template array_to_list<bucket<T1, T2>>(
+      std::as_const(*(*tbl.cell.get()).buckets));
   return bs.template concat<std::pair<T1, T2>>();
 }
 
-template <typename _tcI0, typename T1, typename T2, typename T3>
+template <typename _tcI0, typename T1, typename T2>
   requires Hashable<_tcI0, T1>
 t<T1, T2> STHashTable::of_list(const List<std::pair<T1, T2>> &kvs) {
-  t<T1, T2> tbl = STHashTable::template new0<T1, T2, crane::obj>();
+  t<T1, T2> tbl = STHashTable::template new0<T1, T2>();
   ST::template for_each_with<std::pair<T1, T2>, std::monostate>(
       kvs, std::monostate{}, [=](std::monostate, const std::pair<T1, T2> &kv) {
-        STHashTable::template insert<_tcI0, T1, T2, crane::obj>(tbl, kv.first,
-                                                                kv.second);
+        STHashTable::template insert<_tcI0, T1, T2>(tbl, kv.first, kv.second);
         return std::monostate{};
       });
   return tbl;

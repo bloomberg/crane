@@ -42,7 +42,7 @@ LetFixWrapperMovesInvariantArray::mk_of_list(const List<uint64_t> &xs) {
     std::shared_ptr<std::vector<uint64_t>> arr =
         std::make_shared<std::vector<uint64_t>>(
             static_cast<std::size_t>(a1->length_onto(UINT64_C(1))), a0);
-    ST::template write_from<uint64_t, uint64_t>(*arr, UINT64_C(1), *a1);
+    ST::template write_from<uint64_t>(*arr, UINT64_C(1), *a1);
     return arr;
   }
 }
@@ -106,8 +106,7 @@ uint64_t LetFixWrapperMovesInvariantArray::st_1() {
   std::shared_ptr<std::vector<uint64_t>> _lc2_arr =
       std::make_shared<std::vector<uint64_t>>(
           static_cast<std::size_t>(_lc2_xs.length_onto(UINT64_C(1))), _lc2_x);
-  ST::template write_from<uint64_t, uint64_t>(*_lc2_arr, UINT64_C(1),
-                                              std::move(_lc2_xs));
+  ST::template write_from<uint64_t>(*_lc2_arr, UINT64_C(1), std::move(_lc2_xs));
   std::shared_ptr<std::vector<uint64_t>> _x1 = std::move(_lc2_arr);
   auto _once7 = z13 + 1;
   auto _once8 = z13 + 5;

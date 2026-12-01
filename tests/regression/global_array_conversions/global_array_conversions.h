@@ -26,9 +26,6 @@
 #include <vector>
 
 template <typename A> struct List;
-template <typename Err> struct ExceptE;
-struct Err;
-enum class Refs;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -129,57 +126,17 @@ public:
   }
 };
 
-/// Throw exceptions of type `Err`.
-template <typename Err> struct ExceptE {
-  // DATA
-  Err a0;
-
-  // ACCESSORS
-  ExceptE<Err> clone() const { return {a0}; }
-
-  template <typename CraneU> operator ExceptE<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const Err &>) {
-        return crane_convert<CraneU>(a0);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
-
-  // CREATORS
-  static ExceptE<Err> Throw_(Err a0) { return {std::move(a0)}; }
-};
-
-/// The payload of a runtime failure: its message.
-struct Err {
-  // DATA
-  std::string x;
-
-  // ACCESSORS
-  Err clone() const { return {x}; }
-
-  // CREATORS
-  static Err error(std::string x) { return {std::move(x)}; }
-};
-
-/// The types a program sees: references and arrays holding values of a
-/// type.
-enum class Refs { BUILD_REFS };
-
 struct ST {
   /// The elements of @p arr below position @p i, in order, in front of
   /// @p acc: read from position `i - 1` down, each consed on, so the loop
   /// builds the list in place.
-  template <typename T1 = void, typename T3>
+  template <typename T3>
   static List<T3> read_below(std::span<const T3> arr, uint64_t i,
                              const List<T3> &acc);
   /// A snapshot of the elements, in order; later writes do not change it.
-  template <typename T1 = void, typename T3>
-  static List<T3> array_to_list(std::span<const T3> arr);
+  template <typename T3> static List<T3> array_to_list(std::span<const T3> arr);
   /// Write @p xs into @p arr from position @p i on.
-  template <typename T1 = void, typename T3>
+  template <typename T3>
   static void write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs);
 };
 
@@ -220,7 +177,7 @@ struct GlobalArrayConversions {
   static std::pair<uint64_t, List<bool>> empty_bools();
 };
 
-template <typename T1, typename T3>
+template <typename T3>
 List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
                         const List<T3> &acc) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -236,13 +193,12 @@ List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
   }
 }
 
-template <typename T1, typename T3>
-List<T3> ST::array_to_list(std::span<const T3> arr) {
+template <typename T3> List<T3> ST::array_to_list(std::span<const T3> arr) {
   uint64_t n = static_cast<uint64_t>(arr.size());
-  return ST::template read_below<crane::obj, T3>(arr, n, List<T3>::nil());
+  return ST::template read_below<T3>(arr, n, List<T3>::nil());
 }
 
-template <typename T1, typename T3>
+template <typename T3>
 void ST::write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.

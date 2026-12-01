@@ -25,7 +25,6 @@
 #include <vector>
 
 template <typename A> struct List;
-enum class Refs;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -109,20 +108,15 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The types a program sees: references and arrays holding values of a
-/// type.
-enum class Refs { BUILD_REFS };
-
 struct ST {
   /// The elements of @p arr below position @p i, in order, in front of
   /// @p acc: read from position `i - 1` down, each consed on, so the loop
   /// builds the list in place.
-  template <typename T1 = void, typename T3>
+  template <typename T3>
   static List<T3> read_below(std::span<const T3> arr, uint64_t i,
                              const List<T3> &acc);
   /// A snapshot of the elements, in order; later writes do not change it.
-  template <typename T1 = void, typename T3>
-  static List<T3> array_to_list(std::span<const T3> arr);
+  template <typename T3> static List<T3> array_to_list(std::span<const T3> arr);
 };
 
 uint64_t bump_twice();
@@ -137,7 +131,7 @@ struct LocalLambdaRefs {
   static uint64_t nth(uint64_t n, const List<uint64_t> &l, uint64_t default0);
 };
 
-template <typename T1, typename T3>
+template <typename T3>
 List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
                         const List<T3> &acc) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -153,8 +147,7 @@ List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
   }
 }
 
-template <typename T1, typename T3>
-List<T3> ST::array_to_list(std::span<const T3> arr) {
+template <typename T3> List<T3> ST::array_to_list(std::span<const T3> arr) {
   uint64_t n = static_cast<uint64_t>(arr.size());
-  return ST::template read_below<crane::obj, T3>(arr, n, List<T3>::nil());
+  return ST::template read_below<T3>(arr, n, List<T3>::nil());
 }

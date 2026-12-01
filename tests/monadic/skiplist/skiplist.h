@@ -18,29 +18,29 @@ static_assert(crane::rc_is_atomic,
 struct Nat {};
 
 template <typename K, typename V> struct SkipList {
-  std::shared_ptr<SkipNode<K, V>> slHead;
-  uint64_t slMaxLevel;
-  stm::TVar<uint64_t> slLevel;
-  stm::TVar<uint64_t> slLength;
+  std::shared_ptr<SkipNode<K, V>> sl_head;
+  uint64_t sl_max_level;
+  stm::TVar<uint64_t> sl_level;
+  stm::TVar<uint64_t> sl_length;
 
   template <typename F0>
-  SkipPath<K, V> findPath(F0 &&ltK, const K &target) const {
-    uint64_t lvl = stm::readTVar(this->slLevel);
+  SkipPath<K, V> find_path(F0 &&lt_k, const K &target) const {
+    uint64_t lvl = stm::readTVar(this->sl_level);
     SkipPath<K, V> path = SkipPath<K, V>{};
-    return SkipList<int, int>::template findPath_aux<K, V>(
-        ltK, this->slHead, target, lvl, std::move(path));
+    return SkipList<int, int>::template find_path_aux<K, V>(
+        lt_k, this->sl_head, target, lvl, std::move(path));
   }
 
   template <typename F0, typename F1>
-  std::optional<V> lookup(F0 &&ltK, F1 &&eqK, const K &k) const {
-    SkipPath<K, V> path = this->findPath(ltK, k);
+  std::optional<V> lookup(F0 &&lt_k, F1 &&eq_k, const K &k) const {
+    SkipPath<K, V> path = this->find_path(lt_k, k);
     std::shared_ptr<SkipNode<K, V>> pred0 = path.get(UINT64_C(0));
     std::optional<std::shared_ptr<SkipNode<K, V>>> nextOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
             pred0->forward[UINT64_C(0)]));
     if (nextOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &node = *nextOpt;
-      if (eqK(node->key, k)) {
+      if (eq_k(node->key, k)) {
         return std::make_optional<V>(stm::readTVar<V>(node->value));
       }
       return std::optional<V>();
@@ -50,36 +50,36 @@ template <typename K, typename V> struct SkipList {
   }
 
   template <typename F0, typename F1>
-  void insert(F0 &&ltK, F1 &&eqK, const K &k, const V &v,
+  void insert(F0 &&lt_k, F1 &&eq_k, const K &k, const V &v,
               uint64_t newLevel) const {
-    SkipPath<K, V> path = this->findPath(ltK, k);
-    uint64_t curLvl = stm::readTVar(this->slLevel);
-    SkipList<int, int>::template extendPath<K, V>(path, this->slHead,
-                                                  (newLevel + 1), curLvl);
+    SkipPath<K, V> path = this->find_path(lt_k, k);
+    uint64_t curLvl = stm::readTVar(this->sl_level);
+    SkipList<int, int>::template extend_path<K, V>(path, this->sl_head,
+                                                   (newLevel + 1), curLvl);
     std::shared_ptr<SkipNode<K, V>> pred0 = path.get(UINT64_C(0));
     std::optional<std::shared_ptr<SkipNode<K, V>>> nextOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
             pred0->forward[UINT64_C(0)]));
     if (nextOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &existing = *nextOpt;
-      if (eqK(existing->key, k)) {
+      if (eq_k(existing->key, k)) {
         stm::writeTVar<V>(existing->value, v);
         return;
       }
-      SkipList<int, int>::template linkNode<K, V>(
-          std::move(path), this->slHead,
+      SkipList<int, int>::template link_node<K, V>(
+          std::move(path), this->sl_head,
           SkipNode<K, V>::create(k, v, newLevel));
       if (curLvl < newLevel) {
-        stm::writeTVar(this->slLevel, newLevel);
+        stm::writeTVar(this->sl_level, newLevel);
         return;
       }
       return;
     } else {
-      SkipList<int, int>::template linkNode<K, V>(
-          std::move(path), this->slHead,
+      SkipList<int, int>::template link_node<K, V>(
+          std::move(path), this->sl_head,
           SkipNode<K, V>::create(k, v, newLevel));
       if (curLvl < newLevel) {
-        stm::writeTVar(this->slLevel, newLevel);
+        stm::writeTVar(this->sl_level, newLevel);
         return;
       }
       return;
@@ -87,20 +87,19 @@ template <typename K, typename V> struct SkipList {
   }
 
   template <typename F0, typename F1>
-  void remove(F0 &&ltK, F1 &&eqK, const K &k) const {
-    SkipPath<K, V> path = this->findPath(ltK, k);
+  void remove(F0 &&lt_k, F1 &&eq_k, const K &k) const {
+    SkipPath<K, V> path = this->find_path(lt_k, k);
     std::shared_ptr<SkipNode<K, V>> pred0 = path.get(UINT64_C(0));
     std::optional<std::shared_ptr<SkipNode<K, V>>> nextOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
             pred0->forward[UINT64_C(0)]));
     if (nextOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &node = *nextOpt;
-      if (eqK(node->key, k)) {
-        uint64_t curLvl = stm::readTVar(this->slLevel);
-        SkipList<int, int>::template extendPath<K, V>(path, this->slHead,
-                                                      (node->level + 1),
-                                                      curLvl);
-        SkipList<int, int>::template unlinkNode<K, V>(std::move(path), node);
+      if (eq_k(node->key, k)) {
+        uint64_t curLvl = stm::readTVar(this->sl_level);
+        SkipList<int, int>::template extend_path<K, V>(
+            path, this->sl_head, (node->level + 1), curLvl);
+        SkipList<int, int>::template unlink_node<K, V>(std::move(path), node);
         return;
       }
       return;
@@ -112,7 +111,7 @@ template <typename K, typename V> struct SkipList {
   std::optional<std::pair<K, V>> minimum() const {
     std::optional<std::shared_ptr<SkipNode<K, V>>> firstOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
-            this->slHead->forward[UINT64_C(0)]));
+            this->sl_head->forward[UINT64_C(0)]));
     if (firstOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &node = *firstOpt;
       return std::make_optional<std::pair<K, V>>(
@@ -123,21 +122,21 @@ template <typename K, typename V> struct SkipList {
   }
 
   template <typename F0, typename F1>
-  bool memberFast(F0 &&ltK, F1 &&eqK, const K &k) const {
-    uint64_t lvl = stm::readTVar(this->slLevel);
-    return SkipList<int, int>::template findKey_aux<K, V>(ltK, eqK,
-                                                          this->slHead, k, lvl);
+  bool member_fast(F0 &&lt_k, F1 &&eq_k, const K &k) const {
+    uint64_t lvl = stm::readTVar(this->sl_level);
+    return SkipList<int, int>::template find_key_aux<K, V>(
+        lt_k, eq_k, this->sl_head, k, lvl);
   }
 
   template <typename F0, typename F1>
-  bool member(F0 &&ltK, F1 &&eqK, const K &k) const {
-    return this->memberFast(ltK, eqK, k);
+  bool member(F0 &&lt_k, F1 &&eq_k, const K &k) const {
+    return this->member_fast(lt_k, eq_k, k);
   }
 
-  bool isEmpty() const {
+  bool is_empty() const {
     std::optional<std::shared_ptr<SkipNode<K, V>>> firstOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
-            this->slHead->forward[UINT64_C(0)]));
+            this->sl_head->forward[UINT64_C(0)]));
     return [&]() -> bool {
       if (firstOpt.has_value()) {
         const std::shared_ptr<SkipNode<K, V>> &_x = *firstOpt;
@@ -151,40 +150,40 @@ template <typename K, typename V> struct SkipList {
   uint64_t length() const {
     return SkipList<int, int>::template length_aux<K, V>(
         10000u, ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
-                    this->slHead->forward[UINT64_C(0)])),
+                    this->sl_head->forward[UINT64_C(0)])),
         UINT64_C(0));
   }
 
   template <typename F0, typename F1>
-  bool exists_(F0 &&ltK, F1 &&eqK, const K &k) const {
-    return this->memberFast(ltK, eqK, k);
+  bool exists_(F0 &&lt_k, F1 &&eq_k, const K &k) const {
+    return this->member_fast(lt_k, eq_k, k);
   }
 
   std::optional<std::shared_ptr<SkipNode<K, V>>> front() const {
     return ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
-        this->slHead->forward[UINT64_C(0)]));
+        this->sl_head->forward[UINT64_C(0)]));
   }
 
   std::optional<std::shared_ptr<SkipNode<K, V>>> back() const {
     std::optional<std::shared_ptr<SkipNode<K, V>>> firstOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
-            this->slHead->forward[UINT64_C(0)]));
+            this->sl_head->forward[UINT64_C(0)]));
     if (firstOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &first = *firstOpt;
-      return SkipList<int, int>::template findLast_aux<K, V>(10000u, first);
+      return SkipList<int, int>::template find_last_aux<K, V>(10000u, first);
     } else {
       return std::optional<std::shared_ptr<SkipNode<K, V>>>();
     }
   }
 
-  std::optional<std::pair<K, V>> popFront() const {
+  std::optional<std::pair<K, V>> pop_front() const {
     std::optional<std::shared_ptr<SkipNode<K, V>>> firstOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
-            this->slHead->forward[UINT64_C(0)]));
+            this->sl_head->forward[UINT64_C(0)]));
     if (firstOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &node = *firstOpt;
-      SkipList<int, int>::template unlinkFirstFromHead<K, V>(this->slHead, node,
-                                                             node->level);
+      SkipList<int, int>::template unlink_first_from_head<K, V>(
+          this->sl_head, node, node->level);
       return std::make_optional<std::pair<K, V>>(
           std::make_pair(node->key, stm::readTVar<V>(node->value)));
     } else {
@@ -192,53 +191,53 @@ template <typename K, typename V> struct SkipList {
     }
   }
 
-  uint64_t removeAll() const {
-    uint64_t count = SkipList<int, int>::template removeAll_aux<K, V>(
-        10000u, this->slHead, UINT64_C(0));
-    stm::writeTVar(this->slLevel, UINT64_C(0));
+  uint64_t remove_all() const {
+    uint64_t count = SkipList<int, int>::template remove_all_aux<K, V>(
+        10000u, this->sl_head, UINT64_C(0));
+    stm::writeTVar(this->sl_level, UINT64_C(0));
     return count;
   }
 
   template <typename F0, typename F1>
-  void add(F0 &&ltK, F1 &&eqK, const K &k, const V &v,
+  void add(F0 &&lt_k, F1 &&eq_k, const K &k, const V &v,
            uint64_t newLevel) const {
-    this->insert(ltK, eqK, k, v, newLevel);
+    this->insert(lt_k, eq_k, k, v, newLevel);
   }
 
   template <typename F0, typename F1>
-  bool addUnique(F0 &&ltK, F1 &&eqK, const K &k, const V &v,
-                 uint64_t newLevel) const {
-    SkipPath<K, V> path = this->findPath(ltK, k);
-    uint64_t curLvl = stm::readTVar(this->slLevel);
-    SkipList<int, int>::template extendPath<K, V>(path, this->slHead,
-                                                  (newLevel + 1), curLvl);
+  bool add_unique(F0 &&lt_k, F1 &&eq_k, const K &k, const V &v,
+                  uint64_t newLevel) const {
+    SkipPath<K, V> path = this->find_path(lt_k, k);
+    uint64_t curLvl = stm::readTVar(this->sl_level);
+    SkipList<int, int>::template extend_path<K, V>(path, this->sl_head,
+                                                   (newLevel + 1), curLvl);
     std::shared_ptr<SkipNode<K, V>> pred0 = path.get(UINT64_C(0));
     std::optional<std::shared_ptr<SkipNode<K, V>>> nextOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
             pred0->forward[UINT64_C(0)]));
     if (nextOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &existing = *nextOpt;
-      if (eqK(existing->key, k)) {
+      if (eq_k(existing->key, k)) {
         return false;
       }
-      SkipList<int, int>::template linkNode<K, V>(
-          std::move(path), this->slHead,
+      SkipList<int, int>::template link_node<K, V>(
+          std::move(path), this->sl_head,
           SkipNode<K, V>::create(k, v, newLevel));
       [&]() -> void {
         if (curLvl < newLevel) {
-          stm::writeTVar(this->slLevel, newLevel);
+          stm::writeTVar(this->sl_level, newLevel);
           return;
         }
         return;
       }();
       return true;
     } else {
-      SkipList<int, int>::template linkNode<K, V>(
-          std::move(path), this->slHead,
+      SkipList<int, int>::template link_node<K, V>(
+          std::move(path), this->sl_head,
           SkipNode<K, V>::create(k, v, newLevel));
       [&]() -> void {
         if (curLvl < newLevel) {
-          stm::writeTVar(this->slLevel, newLevel);
+          stm::writeTVar(this->sl_level, newLevel);
           return;
         }
         return;
@@ -248,16 +247,16 @@ template <typename K, typename V> struct SkipList {
   }
 
   template <typename F0, typename F1>
-  std::optional<std::shared_ptr<SkipNode<K, V>>> find(F0 &&ltK, F1 &&eqK,
+  std::optional<std::shared_ptr<SkipNode<K, V>>> find(F0 &&lt_k, F1 &&eq_k,
                                                       const K &k) const {
-    SkipPath<K, V> path = this->findPath(ltK, k);
+    SkipPath<K, V> path = this->find_path(lt_k, k);
     std::shared_ptr<SkipNode<K, V>> pred0 = path.get(UINT64_C(0));
     std::optional<std::shared_ptr<SkipNode<K, V>>> nextOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
             pred0->forward[UINT64_C(0)]));
     if (nextOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &node = *nextOpt;
-      if (eqK(node->key, k)) {
+      if (eq_k(node->key, k)) {
         return std::make_optional<std::shared_ptr<SkipNode<K, V>>>(node);
       }
       return std::optional<std::shared_ptr<SkipNode<K, V>>>();
@@ -268,17 +267,17 @@ template <typename K, typename V> struct SkipList {
 
   template <typename F0>
   std::optional<std::shared_ptr<SkipNode<K, V>>>
-  previous(F0 &&eqK, const std::shared_ptr<SkipNode<K, V>> &pair) const {
+  previous(F0 &&eq_k, const std::shared_ptr<SkipNode<K, V>> &pair) const {
     std::optional<std::shared_ptr<SkipNode<K, V>>> firstOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
-            this->slHead->forward[UINT64_C(0)]));
+            this->sl_head->forward[UINT64_C(0)]));
     if (firstOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &first = *firstOpt;
-      if (eqK(first->key, pair->key)) {
+      if (eq_k(first->key, pair->key)) {
         return std::optional<std::shared_ptr<SkipNode<K, V>>>();
       }
-      return SkipList<int, int>::template findPrev_aux<K, V>(
-          eqK, 10000u, first, this->slHead, pair->key);
+      return SkipList<int, int>::template find_prev_aux<K, V>(
+          eq_k, 10000u, first, this->sl_head, pair->key);
     } else {
       return std::optional<std::shared_ptr<SkipNode<K, V>>>();
     }
@@ -286,8 +285,8 @@ template <typename K, typename V> struct SkipList {
 
   template <typename F0>
   std::optional<std::shared_ptr<SkipNode<K, V>>>
-  findLowerBound(F0 &&ltK, const K &k) const {
-    SkipPath<K, V> path = this->findPath(ltK, k);
+  find_lower_bound(F0 &&lt_k, const K &k) const {
+    SkipPath<K, V> path = this->find_path(lt_k, k);
     std::shared_ptr<SkipNode<K, V>> pred0 = path.get(UINT64_C(0));
     std::optional<std::shared_ptr<SkipNode<K, V>>> nextOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
@@ -302,15 +301,15 @@ template <typename K, typename V> struct SkipList {
 
   template <typename F0, typename F1>
   std::optional<std::shared_ptr<SkipNode<K, V>>>
-  findUpperBound(F0 &&ltK, F1 &&eqK, const K &k) const {
-    SkipPath<K, V> path = this->findPath(ltK, k);
+  find_upper_bound(F0 &&lt_k, F1 &&eq_k, const K &k) const {
+    SkipPath<K, V> path = this->find_path(lt_k, k);
     std::shared_ptr<SkipNode<K, V>> pred0 = path.get(UINT64_C(0));
     std::optional<std::shared_ptr<SkipNode<K, V>>> nextOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
             pred0->forward[UINT64_C(0)]));
     if (nextOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &node = *nextOpt;
-      if (eqK(node->key, k)) {
+      if (eq_k(node->key, k)) {
         return ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
             node->forward[UINT64_C(0)]));
       }
@@ -321,22 +320,21 @@ template <typename K, typename V> struct SkipList {
   }
 
   template <typename F0, typename F1>
-  bool removePair(F0 &&ltK, F1 &&eqK,
-                  const std::shared_ptr<SkipNode<K, V>> &pair) const {
+  bool remove_pair(F0 &&lt_k, F1 &&eq_k,
+                   const std::shared_ptr<SkipNode<K, V>> &pair) const {
     K k = pair->key;
-    SkipPath<K, V> path = this->findPath(ltK, k);
-    uint64_t curLvl = stm::readTVar(this->slLevel);
+    SkipPath<K, V> path = this->find_path(lt_k, k);
+    uint64_t curLvl = stm::readTVar(this->sl_level);
     std::shared_ptr<SkipNode<K, V>> pred0 = path.get(UINT64_C(0));
     std::optional<std::shared_ptr<SkipNode<K, V>>> nextOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
             pred0->forward[UINT64_C(0)]));
     if (nextOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &node = *nextOpt;
-      if (eqK(node->key, std::move(k))) {
-        SkipList<int, int>::template extendPath<K, V>(path, this->slHead,
-                                                      (node->level + 1),
-                                                      curLvl);
-        SkipList<int, int>::template unlinkNode<K, V>(std::move(path), node);
+      if (eq_k(node->key, std::move(k))) {
+        SkipList<int, int>::template extend_path<K, V>(
+            path, this->sl_head, (node->level + 1), curLvl);
+        SkipList<int, int>::template unlink_node<K, V>(std::move(path), node);
         return true;
       }
       return false;
@@ -347,19 +345,19 @@ template <typename K, typename V> struct SkipList {
 
   template <typename F0, typename F1>
   std::pair<std::shared_ptr<SkipNode<K, V>>, bool>
-  bde_add(F0 &&ltK, F1 &&eqK, const K &key0, const V &data0,
+  bde_add(F0 &&lt_k, F1 &&eq_k, const K &key0, const V &data0,
           uint64_t level) const {
-    SkipPath<K, V> path = this->findPath(ltK, key0);
-    uint64_t curLvl = stm::readTVar(this->slLevel);
-    SkipList<int, int>::template extendPath<K, V>(path, this->slHead,
-                                                  (level + 1), curLvl);
+    SkipPath<K, V> path = this->find_path(lt_k, key0);
+    uint64_t curLvl = stm::readTVar(this->sl_level);
+    SkipList<int, int>::template extend_path<K, V>(path, this->sl_head,
+                                                   (level + 1), curLvl);
     std::optional<std::shared_ptr<SkipNode<K, V>>> curFront =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
-            this->slHead->forward[UINT64_C(0)]));
+            this->sl_head->forward[UINT64_C(0)]));
     bool isNewFront;
     if (curFront.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &frontNode = *curFront;
-      isNewFront = ltK(key0, frontNode->key);
+      isNewFront = lt_k(key0, frontNode->key);
     } else {
       isNewFront = true;
     }
@@ -369,17 +367,17 @@ template <typename K, typename V> struct SkipList {
             pred0->forward[UINT64_C(0)]));
     if (nextOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &existing = *nextOpt;
-      if (eqK(existing->key, key0)) {
+      if (eq_k(existing->key, key0)) {
         stm::writeTVar<V>(existing->value, data0);
         return std::make_pair(existing, false);
       } else {
         std::shared_ptr<SkipNode<K, V>> newN =
             SkipNode<K, V>::create(key0, data0, level);
-        SkipList<int, int>::template linkNode<K, V>(std::move(path),
-                                                    this->slHead, newN);
+        SkipList<int, int>::template link_node<K, V>(std::move(path),
+                                                     this->sl_head, newN);
         [&]() -> void {
           if (curLvl < level) {
-            stm::writeTVar(this->slLevel, level);
+            stm::writeTVar(this->sl_level, level);
             return;
           }
           return;
@@ -389,11 +387,11 @@ template <typename K, typename V> struct SkipList {
     } else {
       std::shared_ptr<SkipNode<K, V>> newN =
           SkipNode<K, V>::create(key0, data0, level);
-      SkipList<int, int>::template linkNode<K, V>(std::move(path), this->slHead,
-                                                  newN);
+      SkipList<int, int>::template link_node<K, V>(std::move(path),
+                                                   this->sl_head, newN);
       [&]() -> void {
         if (curLvl < level) {
-          stm::writeTVar(this->slLevel, level);
+          stm::writeTVar(this->sl_level, level);
           return;
         }
         return;
@@ -404,19 +402,19 @@ template <typename K, typename V> struct SkipList {
 
   template <typename F0, typename F1>
   std::pair<std::pair<uint64_t, std::optional<std::shared_ptr<SkipNode<K, V>>>>,
-            bool> bde_addUnique(F0 &&ltK, F1 &&eqK, const K &key0,
-                                const V &data0, uint64_t level) const {
-    SkipPath<K, V> path = this->findPath(ltK, key0);
-    uint64_t curLvl = stm::readTVar(this->slLevel);
-    SkipList<int, int>::template extendPath<K, V>(path, this->slHead,
-                                                  (level + 1), curLvl);
+            bool> bde_add_unique(F0 &&lt_k, F1 &&eq_k, const K &key0,
+                                 const V &data0, uint64_t level) const {
+    SkipPath<K, V> path = this->find_path(lt_k, key0);
+    uint64_t curLvl = stm::readTVar(this->sl_level);
+    SkipList<int, int>::template extend_path<K, V>(path, this->sl_head,
+                                                   (level + 1), curLvl);
     std::optional<std::shared_ptr<SkipNode<K, V>>> curFront =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
-            this->slHead->forward[UINT64_C(0)]));
+            this->sl_head->forward[UINT64_C(0)]));
     bool isNewFront;
     if (curFront.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &frontNode = *curFront;
-      isNewFront = ltK(key0, frontNode->key);
+      isNewFront = lt_k(key0, frontNode->key);
     } else {
       isNewFront = true;
     }
@@ -426,25 +424,25 @@ template <typename K, typename V> struct SkipList {
             pred0->forward[UINT64_C(0)]));
     if (nextOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &existing = *nextOpt;
-      if (eqK(existing->key, key0)) {
+      if (eq_k(existing->key, key0)) {
         return std::make_pair(
-            std::make_pair(SkipList<int, int>::e_DUPLICATE,
+            std::make_pair(SkipList<int, int>::e_duplicate,
                            std::optional<std::shared_ptr<SkipNode<K, V>>>()),
             false);
       } else {
         std::shared_ptr<SkipNode<K, V>> newN =
             SkipNode<K, V>::create(key0, data0, level);
-        SkipList<int, int>::template linkNode<K, V>(std::move(path),
-                                                    this->slHead, newN);
+        SkipList<int, int>::template link_node<K, V>(std::move(path),
+                                                     this->sl_head, newN);
         [&]() -> void {
           if (curLvl < level) {
-            stm::writeTVar(this->slLevel, level);
+            stm::writeTVar(this->sl_level, level);
             return;
           }
           return;
         }();
         return std::make_pair(
-            std::make_pair(SkipList<int, int>::e_SUCCESS,
+            std::make_pair(SkipList<int, int>::e_success,
                            std::make_optional<std::shared_ptr<SkipNode<K, V>>>(
                                std::move(newN))),
             isNewFront);
@@ -452,17 +450,17 @@ template <typename K, typename V> struct SkipList {
     } else {
       std::shared_ptr<SkipNode<K, V>> newN =
           SkipNode<K, V>::create(key0, data0, level);
-      SkipList<int, int>::template linkNode<K, V>(std::move(path), this->slHead,
-                                                  newN);
+      SkipList<int, int>::template link_node<K, V>(std::move(path),
+                                                   this->sl_head, newN);
       [&]() -> void {
         if (curLvl < level) {
-          stm::writeTVar(this->slLevel, level);
+          stm::writeTVar(this->sl_level, level);
           return;
         }
         return;
       }();
       return std::make_pair(std::make_pair(
-          SkipList<int, int>::e_SUCCESS,
+          SkipList<int, int>::e_success,
           std::make_optional<std::shared_ptr<SkipNode<K, V>>>(std::move(newN))),
                             isNewFront);
     }
@@ -470,23 +468,23 @@ template <typename K, typename V> struct SkipList {
 
   template <typename F0, typename F1>
   std::pair<uint64_t, std::optional<std::shared_ptr<SkipNode<K, V>>>>
-  bde_find(F0 &&ltK, F1 &&eqK, const K &key0) const {
-    SkipPath<K, V> path = this->findPath(ltK, key0);
+  bde_find(F0 &&lt_k, F1 &&eq_k, const K &key0) const {
+    SkipPath<K, V> path = this->find_path(lt_k, key0);
     std::shared_ptr<SkipNode<K, V>> pred0 = path.get(UINT64_C(0));
     std::optional<std::shared_ptr<SkipNode<K, V>>> nextOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
             pred0->forward[UINT64_C(0)]));
     if (nextOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &node = *nextOpt;
-      if (eqK(node->key, key0)) {
+      if (eq_k(node->key, key0)) {
         return std::make_pair(
-            SkipList<int, int>::e_SUCCESS,
+            SkipList<int, int>::e_success,
             std::make_optional<std::shared_ptr<SkipNode<K, V>>>(node));
       }
-      return std::make_pair(SkipList<int, int>::e_NOT_FOUND,
+      return std::make_pair(SkipList<int, int>::e_not_found,
                             std::optional<std::shared_ptr<SkipNode<K, V>>>());
     } else {
-      return std::make_pair(SkipList<int, int>::e_NOT_FOUND,
+      return std::make_pair(SkipList<int, int>::e_not_found,
                             std::optional<std::shared_ptr<SkipNode<K, V>>>());
     }
   }
@@ -495,14 +493,14 @@ template <typename K, typename V> struct SkipList {
   bde_front() const {
     std::optional<std::shared_ptr<SkipNode<K, V>>> frontOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
-            this->slHead->forward[UINT64_C(0)]));
+            this->sl_head->forward[UINT64_C(0)]));
     if (frontOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &node = *frontOpt;
       return std::make_pair(
-          SkipList<int, int>::e_SUCCESS,
+          SkipList<int, int>::e_success,
           std::make_optional<std::shared_ptr<SkipNode<K, V>>>(node));
     } else {
-      return std::make_pair(SkipList<int, int>::e_NOT_FOUND,
+      return std::make_pair(SkipList<int, int>::e_not_found,
                             std::optional<std::shared_ptr<SkipNode<K, V>>>());
     }
   }
@@ -513,106 +511,106 @@ template <typename K, typename V> struct SkipList {
     if (backOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &node = *backOpt;
       return std::make_pair(
-          SkipList<int, int>::e_SUCCESS,
+          SkipList<int, int>::e_success,
           std::make_optional<std::shared_ptr<SkipNode<K, V>>>(node));
     } else {
-      return std::make_pair(SkipList<int, int>::e_NOT_FOUND,
+      return std::make_pair(SkipList<int, int>::e_not_found,
                             std::optional<std::shared_ptr<SkipNode<K, V>>>());
     }
   }
 
   std::pair<uint64_t, std::optional<std::shared_ptr<SkipNode<K, V>>>>
-  bde_popFront() const {
+  bde_pop_front() const {
     std::optional<std::shared_ptr<SkipNode<K, V>>> firstOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
-            this->slHead->forward[UINT64_C(0)]));
+            this->sl_head->forward[UINT64_C(0)]));
     if (firstOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &node = *firstOpt;
-      SkipList<int, int>::template unlinkFirstFromHead<K, V>(this->slHead, node,
-                                                             node->level);
+      SkipList<int, int>::template unlink_first_from_head<K, V>(
+          this->sl_head, node, node->level);
       return std::make_pair(
-          SkipList<int, int>::e_SUCCESS,
+          SkipList<int, int>::e_success,
           std::make_optional<std::shared_ptr<SkipNode<K, V>>>(node));
     } else {
-      return std::make_pair(SkipList<int, int>::e_NOT_FOUND,
+      return std::make_pair(SkipList<int, int>::e_not_found,
                             std::optional<std::shared_ptr<SkipNode<K, V>>>());
     }
   }
 
   template <typename F0, typename F1>
-  uint64_t bde_remove(F0 &&ltK, F1 &&eqK,
+  uint64_t bde_remove(F0 &&lt_k, F1 &&eq_k,
                       const std::shared_ptr<SkipNode<K, V>> &pair) const {
-    bool result = this->removePair(ltK, eqK, pair);
+    bool result = this->remove_pair(lt_k, eq_k, pair);
     if (result) {
-      return SkipList<int, int>::e_SUCCESS;
+      return SkipList<int, int>::e_success;
     }
-    return SkipList<int, int>::e_NOT_FOUND;
+    return SkipList<int, int>::e_not_found;
   }
 
-  uint64_t bde_removeAll() const { return this->removeAll(); }
+  uint64_t bde_remove_all() const { return this->remove_all(); }
 
   template <typename F0, typename F1>
-  bool bde_exists(F0 &&ltK, F1 &&eqK, const K &key0) const {
-    return this->memberFast(ltK, eqK, key0);
+  bool bde_exists(F0 &&lt_k, F1 &&eq_k, const K &key0) const {
+    return this->member_fast(lt_k, eq_k, key0);
   }
 
-  bool bde_isEmpty() const { return this->isEmpty(); }
+  bool bde_is_empty() const { return this->is_empty(); }
 
   uint64_t bde_length() const { return this->length(); }
 
   template <typename F0>
   std::pair<uint64_t, std::optional<std::shared_ptr<SkipNode<K, V>>>>
-  bde_previous(F0 &&eqK, const std::shared_ptr<SkipNode<K, V>> &pair) const {
+  bde_previous(F0 &&eq_k, const std::shared_ptr<SkipNode<K, V>> &pair) const {
     std::optional<std::shared_ptr<SkipNode<K, V>>> prevOpt =
-        this->previous(eqK, pair);
+        this->previous(eq_k, pair);
     if (prevOpt.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &node = *prevOpt;
       return std::make_pair(
-          SkipList<int, int>::e_SUCCESS,
+          SkipList<int, int>::e_success,
           std::make_optional<std::shared_ptr<SkipNode<K, V>>>(node));
     } else {
-      return std::make_pair(SkipList<int, int>::e_NOT_FOUND,
+      return std::make_pair(SkipList<int, int>::e_not_found,
                             std::optional<std::shared_ptr<SkipNode<K, V>>>());
     }
   }
 
   template <typename F0>
   std::pair<uint64_t, std::optional<std::shared_ptr<SkipNode<K, V>>>>
-  bde_findLowerBound(F0 &&ltK, const K &key0) const {
+  bde_find_lower_bound(F0 &&lt_k, const K &key0) const {
     std::optional<std::shared_ptr<SkipNode<K, V>>> result =
-        this->findLowerBound(ltK, key0);
+        this->find_lower_bound(lt_k, key0);
     if (result.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &node = *result;
       return std::make_pair(
-          SkipList<int, int>::e_SUCCESS,
+          SkipList<int, int>::e_success,
           std::make_optional<std::shared_ptr<SkipNode<K, V>>>(node));
     } else {
-      return std::make_pair(SkipList<int, int>::e_NOT_FOUND,
+      return std::make_pair(SkipList<int, int>::e_not_found,
                             std::optional<std::shared_ptr<SkipNode<K, V>>>());
     }
   }
 
   template <typename F0, typename F1>
   std::pair<uint64_t, std::optional<std::shared_ptr<SkipNode<K, V>>>>
-  bde_findUpperBound(F0 &&ltK, F1 &&eqK, const K &key0) const {
+  bde_find_upper_bound(F0 &&lt_k, F1 &&eq_k, const K &key0) const {
     std::optional<std::shared_ptr<SkipNode<K, V>>> result =
-        this->findUpperBound(ltK, eqK, key0);
+        this->find_upper_bound(lt_k, eq_k, key0);
     if (result.has_value()) {
       const std::shared_ptr<SkipNode<K, V>> &node = *result;
       return std::make_pair(
-          SkipList<int, int>::e_SUCCESS,
+          SkipList<int, int>::e_success,
           std::make_optional<std::shared_ptr<SkipNode<K, V>>>(node));
     } else {
-      return std::make_pair(SkipList<int, int>::e_NOT_FOUND,
+      return std::make_pair(SkipList<int, int>::e_not_found,
                             std::optional<std::shared_ptr<SkipNode<K, V>>>());
     }
   }
 
   template <typename T1, typename T2, typename F0>
   static std::shared_ptr<SkipNode<T1, T2>>
-  findPred_go(F0 &&ltK, uint64_t fuel,
-              const std::shared_ptr<SkipNode<T1, T2>> &curr, const T1 &target,
-              uint64_t level) {
+  find_pred_go(F0 &&lt_k, uint64_t fuel,
+               const std::shared_ptr<SkipNode<T1, T2>> &curr, const T1 &target,
+               uint64_t level) {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
     std::shared_ptr<SkipNode<T1, T2>> _loop_curr = curr;
@@ -626,7 +624,7 @@ template <typename K, typename V> struct SkipList {
               _loop_curr->forward[level]));
       if (nextOpt.has_value()) {
         const std::shared_ptr<SkipNode<T1, T2>> &next0 = *nextOpt;
-        if (ltK(next0->key, target)) {
+        if (lt_k(next0->key, target)) {
           _loop_curr = next0;
           fuel = fuel_;
         } else {
@@ -640,23 +638,24 @@ template <typename K, typename V> struct SkipList {
 
   template <typename T1, typename T2, typename F0>
   static std::shared_ptr<SkipNode<T1, T2>>
-  findPred(F0 &&ltK, const std::shared_ptr<SkipNode<T1, T2>> &curr,
-           const T1 &target, uint64_t level) {
-    return SkipList<int, int>::template findPred_go<T1, T2>(ltK, 10000u, curr,
-                                                            target, level);
+  find_pred(F0 &&lt_k, const std::shared_ptr<SkipNode<T1, T2>> &curr,
+            const T1 &target, uint64_t level) {
+    return SkipList<int, int>::template find_pred_go<T1, T2>(lt_k, 10000u, curr,
+                                                             target, level);
   }
 
   template <typename T1, typename T2, typename F0>
   static SkipPath<T1, T2>
-  findPath_aux(F0 &&ltK, const std::shared_ptr<SkipNode<T1, T2>> &curr,
-               const T1 &target, uint64_t level, const SkipPath<T1, T2> &path) {
+  find_path_aux(F0 &&lt_k, const std::shared_ptr<SkipNode<T1, T2>> &curr,
+                const T1 &target, uint64_t level,
+                const SkipPath<T1, T2> &path) {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
     std::shared_ptr<SkipNode<T1, T2>> _loop_curr = curr;
     while (true) {
       std::shared_ptr<SkipNode<T1, T2>> pred =
-          SkipList<int, int>::template findPred<T1, T2>(ltK, _loop_curr, target,
-                                                        level);
+          SkipList<int, int>::template find_pred<T1, T2>(lt_k, _loop_curr,
+                                                         target, level);
       path.set(level, pred);
       if (level <= 0) {
         return path;
@@ -668,31 +667,29 @@ template <typename K, typename V> struct SkipList {
   }
 
   template <typename T1, typename T2>
-  static void linkAtLevel(const std::shared_ptr<SkipNode<T1, T2>> &pred,
-                          const std::shared_ptr<SkipNode<T1, T2>> &newNode,
-                          uint64_t level) {
+  static void link_at_level(const std::shared_ptr<SkipNode<T1, T2>> &pred,
+                            const std::shared_ptr<SkipNode<T1, T2>> &new_node,
+                            uint64_t level) {
     std::optional<std::shared_ptr<SkipNode<T1, T2>>> oldNext = ptr_to_opt(
         stm::readTVar<std::shared_ptr<SkipNode<T1, T2>>>(pred->forward[level]));
     stm::writeTVar<std::shared_ptr<SkipNode<T1, T2>>>(
         pred->forward[level],
         opt_to_ptr(
-            std::make_optional<std::shared_ptr<SkipNode<T1, T2>>>(newNode)));
-    stm::writeTVar<std::shared_ptr<SkipNode<T1, T2>>>(newNode->forward[level],
+            std::make_optional<std::shared_ptr<SkipNode<T1, T2>>>(new_node)));
+    stm::writeTVar<std::shared_ptr<SkipNode<T1, T2>>>(new_node->forward[level],
                                                       opt_to_ptr(oldNext));
   }
 
   template <typename T1, typename T2>
-  static void
-  linkNode_aux(const SkipPath<T1, T2> &path,
-               const std::shared_ptr<SkipNode<T1, T2>> &,
-               const std::shared_ptr<SkipNode<T1, T2>> &newNode,
-               uint64_t level) {
+  static void link_node_aux(
+      const SkipPath<T1, T2> &path, const std::shared_ptr<SkipNode<T1, T2>> &,
+      const std::shared_ptr<SkipNode<T1, T2>> &new_node, uint64_t level) {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
     while (true) {
       std::shared_ptr<SkipNode<T1, T2>> pred = path.get(level);
-      SkipList<int, int>::template linkAtLevel<T1, T2>(std::move(pred), newNode,
-                                                       level);
+      SkipList<int, int>::template link_at_level<T1, T2>(std::move(pred),
+                                                         new_node, level);
       if (level <= 0) {
         return;
       }
@@ -702,9 +699,9 @@ template <typename K, typename V> struct SkipList {
   }
 
   template <typename T1, typename T2>
-  static void extendPath_aux(const SkipPath<T1, T2> &path,
-                             const std::shared_ptr<SkipNode<T1, T2>> &head,
-                             uint64_t level, uint64_t maxLevel) {
+  static void extend_path_aux(const SkipPath<T1, T2> &path,
+                              const std::shared_ptr<SkipNode<T1, T2>> &head,
+                              uint64_t level, uint64_t maxLevel) {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
     while (true) {
@@ -723,28 +720,29 @@ template <typename K, typename V> struct SkipList {
   }
 
   template <typename T1, typename T2>
-  static void extendPath(const SkipPath<T1, T2> &path,
-                         const std::shared_ptr<SkipNode<T1, T2>> &head,
-                         uint64_t needed, uint64_t currentMax) {
+  static void extend_path(const SkipPath<T1, T2> &path,
+                          const std::shared_ptr<SkipNode<T1, T2>> &head,
+                          uint64_t needed, uint64_t currentMax) {
     if (needed <= ((currentMax + 1))) {
       return;
     }
-    SkipList<int, int>::template extendPath_aux<T1, T2>(
+    SkipList<int, int>::template extend_path_aux<T1, T2>(
         path, head, std::sub_sat(needed, UINT64_C(1)), currentMax + 1);
   }
 
   template <typename T1, typename T2>
-  static void linkNode(const SkipPath<T1, T2> &path,
-                       const std::shared_ptr<SkipNode<T1, T2>> &head,
-                       const std::shared_ptr<SkipNode<T1, T2>> &newNode) {
-    uint64_t lvl = newNode->level;
-    SkipList<int, int>::template linkNode_aux<T1, T2>(path, head, newNode, lvl);
+  static void link_node(const SkipPath<T1, T2> &path,
+                        const std::shared_ptr<SkipNode<T1, T2>> &head,
+                        const std::shared_ptr<SkipNode<T1, T2>> &new_node) {
+    uint64_t lvl = new_node->level;
+    SkipList<int, int>::template link_node_aux<T1, T2>(path, head, new_node,
+                                                       lvl);
   }
 
   template <typename T1, typename T2>
-  static void unlinkAtLevel(const std::shared_ptr<SkipNode<T1, T2>> &pred,
-                            const std::shared_ptr<SkipNode<T1, T2>> &target,
-                            uint64_t level) {
+  static void unlink_at_level(const std::shared_ptr<SkipNode<T1, T2>> &pred,
+                              const std::shared_ptr<SkipNode<T1, T2>> &target,
+                              uint64_t level) {
     std::optional<std::shared_ptr<SkipNode<T1, T2>>> targetNext =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<T1, T2>>>(
             target->forward[level]));
@@ -753,15 +751,15 @@ template <typename K, typename V> struct SkipList {
   }
 
   template <typename T1, typename T2>
-  static void unlinkNode_aux(const SkipPath<T1, T2> &path,
-                             const std::shared_ptr<SkipNode<T1, T2>> &target,
-                             uint64_t level) {
+  static void unlink_node_aux(const SkipPath<T1, T2> &path,
+                              const std::shared_ptr<SkipNode<T1, T2>> &target,
+                              uint64_t level) {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
     while (true) {
       std::shared_ptr<SkipNode<T1, T2>> pred = path.get(level);
-      SkipList<int, int>::template unlinkAtLevel<T1, T2>(std::move(pred),
-                                                         target, level);
+      SkipList<int, int>::template unlink_at_level<T1, T2>(std::move(pred),
+                                                           target, level);
       if (level <= 0) {
         return;
       }
@@ -771,30 +769,30 @@ template <typename K, typename V> struct SkipList {
   }
 
   template <typename T1, typename T2>
-  static void unlinkNode(const SkipPath<T1, T2> &path,
-                         const std::shared_ptr<SkipNode<T1, T2>> &target) {
+  static void unlink_node(const SkipPath<T1, T2> &path,
+                          const std::shared_ptr<SkipNode<T1, T2>> &target) {
     uint64_t lvl = target->level;
-    SkipList<int, int>::template unlinkNode_aux<T1, T2>(path, target, lvl);
+    SkipList<int, int>::template unlink_node_aux<T1, T2>(path, target, lvl);
   }
 
   template <typename T1, typename T2, typename F0, typename F1>
-  static bool findKey_aux(F0 &&ltK, F1 &&eqK,
-                          const std::shared_ptr<SkipNode<T1, T2>> &curr,
-                          const T1 &target, uint64_t level) {
+  static bool find_key_aux(F0 &&lt_k, F1 &&eq_k,
+                           const std::shared_ptr<SkipNode<T1, T2>> &curr,
+                           const T1 &target, uint64_t level) {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
     std::shared_ptr<SkipNode<T1, T2>> _loop_curr = curr;
     while (true) {
       std::shared_ptr<SkipNode<T1, T2>> pred =
-          SkipList<int, int>::template findPred<T1, T2>(ltK, _loop_curr, target,
-                                                        level);
+          SkipList<int, int>::template find_pred<T1, T2>(lt_k, _loop_curr,
+                                                         target, level);
       if (level <= 0) {
         std::optional<std::shared_ptr<SkipNode<T1, T2>>> nextOpt =
             ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<T1, T2>>>(
                 pred->forward[UINT64_C(0)]));
         if (nextOpt.has_value()) {
           const std::shared_ptr<SkipNode<T1, T2>> &node = *nextOpt;
-          return eqK(node->key, target);
+          return eq_k(node->key, target);
         } else {
           return false;
         }
@@ -835,7 +833,7 @@ template <typename K, typename V> struct SkipList {
 
   template <typename T1, typename T2>
   static std::optional<std::shared_ptr<SkipNode<T1, T2>>>
-  findLast_aux(uint64_t fuel, const std::shared_ptr<SkipNode<T1, T2>> &curr) {
+  find_last_aux(uint64_t fuel, const std::shared_ptr<SkipNode<T1, T2>> &curr) {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
     std::shared_ptr<SkipNode<T1, T2>> _loop_curr = curr;
@@ -858,9 +856,10 @@ template <typename K, typename V> struct SkipList {
   }
 
   template <typename T1, typename T2>
-  static void unlinkFirstFromHead(const std::shared_ptr<SkipNode<T1, T2>> &head,
-                                  const std::shared_ptr<SkipNode<T1, T2>> &node,
-                                  uint64_t lvl) {
+  static void
+  unlink_first_from_head(const std::shared_ptr<SkipNode<T1, T2>> &head,
+                         const std::shared_ptr<SkipNode<T1, T2>> &node,
+                         uint64_t lvl) {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
     while (true) {
@@ -878,16 +877,17 @@ template <typename K, typename V> struct SkipList {
 
   template <typename T1, typename T2>
   static void
-  unlinkNodeAtAllLevels(const std::shared_ptr<SkipNode<T1, T2>> &head,
-                        const std::shared_ptr<SkipNode<T1, T2>> &node,
-                        uint64_t lvl) {
-    SkipList<int, int>::template unlinkFirstFromHead<T1, T2>(head, node, lvl);
+  unlink_node_at_all_levels(const std::shared_ptr<SkipNode<T1, T2>> &head,
+                            const std::shared_ptr<SkipNode<T1, T2>> &node,
+                            uint64_t lvl) {
+    SkipList<int, int>::template unlink_first_from_head<T1, T2>(head, node,
+                                                                lvl);
   }
 
   template <typename T1, typename T2>
-  static uint64_t removeAll_aux(uint64_t fuel,
-                                const std::shared_ptr<SkipNode<T1, T2>> &head,
-                                uint64_t acc) {
+  static uint64_t remove_all_aux(uint64_t fuel,
+                                 const std::shared_ptr<SkipNode<T1, T2>> &head,
+                                 uint64_t acc) {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
     while (true) {
@@ -900,8 +900,8 @@ template <typename K, typename V> struct SkipList {
               head->forward[UINT64_C(0)]));
       if (firstOpt.has_value()) {
         const std::shared_ptr<SkipNode<T1, T2>> &node = *firstOpt;
-        SkipList<int, int>::template unlinkNodeAtAllLevels<T1, T2>(head, node,
-                                                                   node->level);
+        SkipList<int, int>::template unlink_node_at_all_levels<T1, T2>(
+            head, node, node->level);
         acc = (acc + 1);
         fuel = fuel_;
       } else {
@@ -919,9 +919,9 @@ template <typename K, typename V> struct SkipList {
 
   template <typename T1, typename T2, typename F0>
   static std::optional<std::shared_ptr<SkipNode<T1, T2>>>
-  findPrev_aux(F0 &&eqK, uint64_t fuel,
-               const std::shared_ptr<SkipNode<T1, T2>> &curr,
-               const std::shared_ptr<SkipNode<T1, T2>> &, const T1 &target) {
+  find_prev_aux(F0 &&eq_k, uint64_t fuel,
+                const std::shared_ptr<SkipNode<T1, T2>> &curr,
+                const std::shared_ptr<SkipNode<T1, T2>> &, const T1 &target) {
     // Loop replaces the tail recursion: each recursive call updates the loop
     // variables.
     std::shared_ptr<SkipNode<T1, T2>> _loop_curr = curr;
@@ -935,7 +935,7 @@ template <typename K, typename V> struct SkipList {
               _loop_curr->forward[UINT64_C(0)]));
       if (nextOpt.has_value()) {
         const std::shared_ptr<SkipNode<T1, T2>> &next0 = *nextOpt;
-        if (eqK(next0->key, target)) {
+        if (eq_k(next0->key, target)) {
           return std::make_optional<std::shared_ptr<SkipNode<T1, T2>>>(
               _loop_curr);
         }
@@ -958,10 +958,10 @@ template <typename K, typename V> struct SkipList {
     return stm::readTVar<T2>(pair->value);
   }
 
-  static constexpr uint64_t e_SUCCESS = 0;
-  static constexpr uint64_t e_NOT_FOUND = 1;
-  static constexpr uint64_t e_DUPLICATE = 2;
-  static constexpr uint64_t e_INVALID = 3;
+  static constexpr uint64_t e_success = 0;
+  static constexpr uint64_t e_not_found = 1;
+  static constexpr uint64_t e_duplicate = 2;
+  static constexpr uint64_t e_invalid = 3;
 
   template <typename T1, typename T2>
   static std::pair<uint64_t, std::optional<std::shared_ptr<SkipNode<T1, T2>>>>
@@ -971,10 +971,10 @@ template <typename K, typename V> struct SkipList {
     if (nextOpt.has_value()) {
       const std::shared_ptr<SkipNode<T1, T2>> &node = *nextOpt;
       return std::make_pair(
-          SkipList<int, int>::e_SUCCESS,
+          SkipList<int, int>::e_success,
           std::make_optional<std::shared_ptr<SkipNode<T1, T2>>>(node));
     } else {
-      return std::make_pair(SkipList<int, int>::e_NOT_FOUND,
+      return std::make_pair(SkipList<int, int>::e_not_found,
                             std::optional<std::shared_ptr<SkipNode<T1, T2>>>());
     }
   }
@@ -990,41 +990,41 @@ template <typename K, typename V> struct SkipList {
   }
 
   template <typename T1, typename T2>
-  static SkipList<T1, T2> createIO(const T1 &dummyKey, const T2 &dummyVal) {
+  static SkipList<T1, T2> create_io(const T1 &dummyKey, const T2 &dummyVal) {
     return stm::atomically([&] {
       return SkipList<int, int>::template create<T1, T2>(dummyKey, dummyVal);
     });
   }
 };
 
-struct skiplist_test {
+struct SkipListTest {
   static bool nat_lt(uint64_t x0_, uint64_t x1_);
   static bool nat_eq(uint64_t x0_, uint64_t x1_);
   static bool stm_test_insert_lookup();
   static bool stm_test_delete();
   static bool stm_test_update();
   static bool stm_test_minimum();
-  static bool stm_test_length_isEmpty();
+  static bool stm_test_length_is_empty();
   static bool stm_test_front_back();
-  static bool stm_test_popFront();
-  static bool stm_test_addUnique();
+  static bool stm_test_pop_front();
+  static bool stm_test_add_unique();
   static bool stm_test_find();
   static bool stm_test_navigation();
   static bool stm_test_bounds();
-  static bool stm_test_removeAll();
+  static bool stm_test_remove_all();
   static bool stm_test_bde_api();
   static bool test_insert_lookup();
   static bool test_delete();
   static bool test_update();
   static bool test_minimum();
-  static bool test_length_isEmpty();
+  static bool test_length_is_empty();
   static bool test_front_back();
-  static bool test_popFront();
-  static bool test_addUnique();
+  static bool test_pop_front();
+  static bool test_add_unique();
   static bool test_find();
   static bool test_navigation();
   static bool test_bounds();
-  static bool test_removeAll();
+  static bool test_remove_all();
   static bool test_bde_api();
   static uint64_t run_tests();
 };

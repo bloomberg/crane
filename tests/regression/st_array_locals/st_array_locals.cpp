@@ -73,7 +73,7 @@ STArrayLocals::reversed_sum(const List<uint64_t> &xs) {
       std::shared_ptr<std::vector<uint64_t>> arr =
           std::make_shared<std::vector<uint64_t>>(
               static_cast<std::size_t>(a1->length_onto(UINT64_C(1))), a0);
-      ST::template write_from<uint64_t, uint64_t>(*arr, UINT64_C(1), *a1);
+      ST::template write_from<uint64_t>(*arr, UINT64_C(1), *a1);
       return arr;
     }
   }();
@@ -81,7 +81,7 @@ STArrayLocals::reversed_sum(const List<uint64_t> &xs) {
             (*arr)[std::sub_sat<uint64_t>(xs.length(), UINT64_C(1))]);
   uint64_t s = sum_from(std::as_const(*arr), UINT64_C(0), xs.length());
   return std::make_pair(
-      s, ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*arr)));
+      s, ST::template array_to_list<uint64_t>(std::as_const(*arr)));
 }
 
 std::shared_ptr<std::vector<uint64_t>> STArrayLocals::make_filled(uint64_t n,
@@ -94,7 +94,7 @@ List<uint64_t> STArrayLocals::escaped(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> arr = make_filled(n, UINT64_C(7));
   (*arr)[UINT64_C(0)] = UINT64_C(1);
   std::swap((*arr)[0], (*arr)[std::sub_sat(n, UINT64_C(1))]);
-  return ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*arr));
+  return ST::template array_to_list<uint64_t>(std::as_const(*arr));
 }
 
 uint64_t STArrayLocals::aliased(uint64_t n) {
@@ -128,7 +128,7 @@ std::pair<uint64_t, uint64_t> STArrayLocals::nested(uint64_t n) {
   std::shared_ptr<std::vector<std::shared_ptr<std::vector<uint64_t>>>> _lc1_arr =
       std::make_shared<std::vector<std::shared_ptr<std::vector<uint64_t>>>>(
           static_cast<std::size_t>(_lc1_xs.length_onto(UINT64_C(1))), inner0);
-  ST::template write_from<void, std::shared_ptr<std::vector<uint64_t>>>(
+  ST::template write_from<std::shared_ptr<std::vector<uint64_t>>>(
       *_lc1_arr, UINT64_C(1), std::move(_lc1_xs));
   std::shared_ptr<std::vector<std::shared_ptr<std::vector<uint64_t>>>> outer =
       std::move(_lc1_arr);

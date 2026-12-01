@@ -23,7 +23,6 @@
 #include <vector>
 
 template <typename A> struct List;
-enum class Refs;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -107,20 +106,15 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The types a program sees: references and arrays holding values of a
-/// type.
-enum class Refs { BUILD_REFS };
-
 struct ST {
   /// The elements of @p arr below position @p i, in order, in front of
   /// @p acc: read from position `i - 1` down, each consed on, so the loop
   /// builds the list in place.
-  template <typename T1 = void, typename T3>
+  template <typename T3>
   static List<T3> read_below(std::span<const T3> arr, uint64_t i,
                              const List<T3> &acc);
   /// A snapshot of the elements, in order; later writes do not change it.
-  template <typename T1 = void, typename T3>
-  static List<T3> array_to_list(std::span<const T3> arr);
+  template <typename T3> static List<T3> array_to_list(std::span<const T3> arr);
 };
 
 struct Programs {
@@ -132,7 +126,7 @@ struct Programs {
   static List<List<T1>> lists_notation(uint64_t n, const T1 &x, const T1 &y) {
     std::vector<List<T1>> arr(static_cast<std::size_t>(n), List<T1>::nil());
     arr[UINT64_C(1)] = List<T1>::cons(x, List<T1>::cons(y, List<T1>::nil()));
-    return ST::template array_to_list<void, List<T1>>(arr);
+    return ST::template array_to_list<List<T1>>(arr);
   }
 
   /// The same over the global definition.
@@ -168,7 +162,7 @@ struct GlobalIndexedValueType {
   static uint64_t number();
 };
 
-template <typename T1, typename T3>
+template <typename T3>
 List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
                         const List<T3> &acc) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -184,8 +178,7 @@ List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
   }
 }
 
-template <typename T1, typename T3>
-List<T3> ST::array_to_list(std::span<const T3> arr) {
+template <typename T3> List<T3> ST::array_to_list(std::span<const T3> arr) {
   uint64_t n = static_cast<uint64_t>(arr.size());
-  return ST::template read_below<crane::obj, T3>(arr, n, List<T3>::nil());
+  return ST::template read_below<T3>(arr, n, List<T3>::nil());
 }

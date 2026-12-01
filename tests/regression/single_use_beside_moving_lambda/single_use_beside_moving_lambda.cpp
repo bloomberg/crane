@@ -16,7 +16,7 @@ uint64_t SingleUseBesideMovingLambda::obs_list(const List<bool> &l) {
 uint64_t SingleUseBesideMovingLambda::count(uint64_t k) {
   std::shared_ptr<std::valarray<bool>> a =
       std::make_shared<std::valarray<bool>>(true, 3uz);
-  List<bool> l = ST::template array_to_list<bool, bool>(std::as_const(*a));
+  List<bool> l = ST::template array_to_list<bool>(std::as_const(*a));
   return ST::template for_each_with<uint64_t, uint64_t>(
       ListDef::seq(UINT64_C(0), UINT64_C(3)),
       std::sub_sat(obs_list(std::move(l)), k),

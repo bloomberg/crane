@@ -28,9 +28,6 @@
 #include <vector>
 
 template <typename A> struct List;
-template <typename Err> struct ExceptE;
-struct Err;
-enum class Refs;
 
 struct ListDef {
   /// seq computes the sequence of @p len contiguous integers
@@ -159,48 +156,9 @@ public:
   }
 };
 
-/// Throw exceptions of type `Err`.
-template <typename Err> struct ExceptE {
-  // DATA
-  Err a0;
-
-  // ACCESSORS
-  ExceptE<Err> clone() const { return {a0}; }
-
-  template <typename CraneU> operator ExceptE<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const Err &>) {
-        return crane_convert<CraneU>(a0);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
-
-  // CREATORS
-  static ExceptE<Err> Throw_(Err a0) { return {std::move(a0)}; }
-};
-
-/// The payload of a runtime failure: its message.
-struct Err {
-  // DATA
-  std::string x;
-
-  // ACCESSORS
-  Err clone() const { return {x}; }
-
-  // CREATORS
-  static Err error(std::string x) { return {std::move(x)}; }
-};
-
-/// The types a program sees: references and arrays holding values of a
-/// type.
-enum class Refs { BUILD_REFS };
-
 struct ST {
   /// Write @p xs into @p arr from position @p i on.
-  template <typename T1 = void, typename T3>
+  template <typename T3>
   static void write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs);
   /// Left fold of a monadic step over a list, threading an accumulator: the
   /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
@@ -225,7 +183,7 @@ struct LetFixWrapperMovesInvariantArray {
       Refs::BUILD_REFS);
 };
 
-template <typename T1, typename T3>
+template <typename T3>
 void ST::write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.

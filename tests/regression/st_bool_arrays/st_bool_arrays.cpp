@@ -134,9 +134,9 @@ STBoolArrays::bools(uint64_t n) {
   (*c)[UINT64_C(6)] = true;
   std::swap((*c)[0], (*c)[6]);
   uint64_t k = count_true(a, UINT64_C(0), n);
-  List<bool> la = ST::template array_to_list<bool, bool>(a);
+  List<bool> la = ST::template array_to_list<bool>(a);
   return std::make_pair(std::make_pair(
-      std::move(la), ST::template array_to_list<bool, bool>(std::as_const(*b))),
+      std::move(la), ST::template array_to_list<bool>(std::as_const(*b))),
                         k);
 }
 
@@ -147,7 +147,7 @@ STBoolArrays::nats(uint64_t n) {
   ping_pong_nat(a, b, UINT64_C(3));
   std::vector<uint64_t> c(3uz, n);
   uint64_t x = first<uint64_t>(c);
-  List<uint64_t> la = ST::template array_to_list<uint64_t, uint64_t>(a);
+  List<uint64_t> la = ST::template array_to_list<uint64_t>(a);
   return std::make_pair(std::make_pair(x, std::move(la)),
-                        ST::template array_to_list<uint64_t, uint64_t>(b));
+                        ST::template array_to_list<uint64_t>(b));
 }

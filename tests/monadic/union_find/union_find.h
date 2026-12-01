@@ -54,7 +54,6 @@ enum class Comparison;
 struct Positive;
 struct Z;
 template <typename X> struct Compare;
-enum class Refs;
 struct Op;
 
 struct Datatypes {
@@ -471,10 +470,6 @@ struct BinInt {
   static Z max(Z n, Z m);
   static bool eq_dec(const Z &x, const Z &y);
 };
-
-/// The types a program sees: references and arrays holding values of a
-/// type.
-enum class Refs { BUILD_REFS };
 
 template <OrderedType X> struct Coq_Raw {
   using MX = OrderedTypeFacts<X>;

@@ -34,7 +34,6 @@ static_assert(crane::rc_is_atomic,
               "it chose CRANE_NON_ATOMIC_RC");
 
 template <typename A> struct List;
-enum class TVars;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -117,9 +116,6 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 };
-
-/// The type a program sees: TVars holding values of a type.
-enum class TVars { BUILD_TVARS };
 
 template <typename K, typename V> struct CHT {
   crane::fn<bool(K, K)> cht_eqb;

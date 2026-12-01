@@ -4,7 +4,7 @@ List<List<uint64_t>> Programs::lists_concrete(uint64_t n) {
   std::vector<List<uint64_t>> arr(static_cast<std::size_t>(n),
                                   List<uint64_t>::nil());
   arr[UINT64_C(0)] = List<uint64_t>::cons(UINT64_C(7), List<uint64_t>::nil());
-  return ST::template array_to_list<void, List<uint64_t>>(arr);
+  return ST::template array_to_list<List<uint64_t>>(arr);
 }
 
 List<List<uint64_t>> Programs::via_notation(uint64_t n) {

@@ -106,13 +106,13 @@ List<uint64_t> STQuicksort::quicksort_ST_mine(const List<uint64_t> &xs) {
         std::shared_ptr<std::vector<uint64_t>> arr =
             std::make_shared<std::vector<uint64_t>>(
                 static_cast<std::size_t>(a3->length_onto(UINT64_C(1))), a2);
-        ST::template write_from<uint64_t, uint64_t>(*arr, UINT64_C(1), *a3);
+        ST::template write_from<uint64_t>(*arr, UINT64_C(1), *a3);
         return arr;
       }
     }();
     quicksort_ST(*arr, UINT64_C(0),
                  std::sub_sat<uint64_t>(xs.length(), UINT64_C(1)));
-    return ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*arr));
+    return ST::template array_to_list<uint64_t>(std::as_const(*arr));
   }
 }
 

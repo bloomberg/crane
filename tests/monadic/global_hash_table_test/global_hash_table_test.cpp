@@ -93,11 +93,10 @@ fold_iter(const List<std::pair<uint64_t, uint64_t>> &kvs) {
   t<uint64_t, uint64_t> tbl =
       STHashTable::template of_list<hashable_nat, uint64_t, uint64_t>(kvs);
   uint64_t s = STHashTable::template size<uint64_t, uint64_t>(tbl);
-  uint64_t total =
-      STHashTable::template fold<uint64_t, uint64_t, void, uint64_t>(
-          [](uint64_t acc, uint64_t, uint64_t v) { return acc + v; },
-          UINT64_C(0),
-          tbl);
+  uint64_t total = STHashTable::template fold<uint64_t, uint64_t, uint64_t>(
+      [](uint64_t acc, uint64_t, uint64_t v) { return acc + v; },
+      UINT64_C(0),
+      tbl);
   t<uint64_t, uint64_t> copy = STHashTable::template new0<uint64_t, uint64_t>();
   STHashTable::template iter<uint64_t, uint64_t>(
       [=](uint64_t k, uint64_t v) {

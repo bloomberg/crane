@@ -10,13 +10,13 @@ Programs::nat_round_trip(const List<uint64_t> &xs) {
       std::shared_ptr<std::vector<uint64_t>> arr =
           std::make_shared<std::vector<uint64_t>>(
               static_cast<std::size_t>(a1->length_onto(UINT64_C(1))), a0);
-      ST::template write_from<uint64_t, uint64_t>(*arr, UINT64_C(1), *a1);
+      ST::template write_from<uint64_t>(*arr, UINT64_C(1), *a1);
       return arr;
     }
   }();
   uint64_t n = static_cast<uint64_t>(std::as_const(*arr).size());
   return std::make_pair(
-      n, ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*arr)));
+      n, ST::template array_to_list<uint64_t>(std::as_const(*arr)));
 }
 
 std::pair<uint64_t, List<bool>>
@@ -29,13 +29,13 @@ Programs::bool_round_trip(const List<bool> &bs) {
       std::shared_ptr<std::valarray<bool>> arr =
           std::make_shared<std::valarray<bool>>(
               a0, static_cast<std::size_t>(a1->length_onto(UINT64_C(1))));
-      ST::template write_from<bool, bool>(*arr, UINT64_C(1), *a1);
+      ST::template write_from<bool>(*arr, UINT64_C(1), *a1);
       return arr;
     }
   }();
   uint64_t n = static_cast<uint64_t>(std::as_const(*arr).size());
-  return std::make_pair(
-      n, ST::template array_to_list<bool, bool>(std::as_const(*arr)));
+  return std::make_pair(n,
+                        ST::template array_to_list<bool>(std::as_const(*arr)));
 }
 
 std::shared_ptr<std::valarray<bool>> Programs::bools_of(const List<bool> &bs) {
@@ -46,7 +46,7 @@ std::shared_ptr<std::valarray<bool>> Programs::bools_of(const List<bool> &bs) {
     std::shared_ptr<std::valarray<bool>> arr =
         std::make_shared<std::valarray<bool>>(
             a0, static_cast<std::size_t>(a1->length_onto(UINT64_C(1))));
-    ST::template write_from<bool, bool>(*arr, UINT64_C(1), *a1);
+    ST::template write_from<bool>(*arr, UINT64_C(1), *a1);
     return arr;
   }
 }
@@ -67,20 +67,20 @@ List<bool> Programs::negate_last(const List<bool> &bs) {
     (*arr)[i] = !(b);
     return;
   }();
-  return ST::template array_to_list<bool, bool>(std::as_const(*arr));
+  return ST::template array_to_list<bool>(std::as_const(*arr));
 }
 
 std::pair<uint64_t, List<uint64_t>> Programs::empty_nats() {
   std::shared_ptr<std::vector<uint64_t>> a = no_nats();
   uint64_t n = static_cast<uint64_t>(std::as_const(*a).size());
-  return std::make_pair(
-      n, ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*a)));
+  return std::make_pair(n,
+                        ST::template array_to_list<uint64_t>(std::as_const(*a)));
 }
 
 std::pair<uint64_t, List<bool>> Programs::empty_bools() {
   std::valarray<bool> a = std::valarray<bool>();
   uint64_t n = static_cast<uint64_t>(a.size());
-  return std::make_pair(n, ST::template array_to_list<bool, bool>(a));
+  return std::make_pair(n, ST::template array_to_list<bool>(a));
 }
 
 std::pair<uint64_t, List<uint64_t>>

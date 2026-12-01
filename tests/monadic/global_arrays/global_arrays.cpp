@@ -12,7 +12,7 @@ void Programs::fill_squares(std::span<uint64_t> arr, uint64_t k) {
 List<uint64_t> Programs::squares(uint64_t n) {
   std::vector<uint64_t> arr(static_cast<std::size_t>(n), UINT64_C(0));
   fill_squares(arr, n);
-  return ST::template array_to_list<uint64_t, uint64_t>(arr);
+  return ST::template array_to_list<uint64_t>(arr);
 }
 
 uint64_t Programs::sum_cells(std::span<const uint64_t> arr, uint64_t k,
@@ -34,7 +34,7 @@ uint64_t Programs::sum_list(const List<uint64_t> &xs) {
       std::shared_ptr<std::vector<uint64_t>> arr =
           std::make_shared<std::vector<uint64_t>>(
               static_cast<std::size_t>(a1->length_onto(UINT64_C(1))), a0);
-      ST::template write_from<uint64_t, uint64_t>(*arr, UINT64_C(1), *a1);
+      ST::template write_from<uint64_t>(*arr, UINT64_C(1), *a1);
       return arr;
     }
   }();
@@ -50,13 +50,13 @@ List<uint64_t> Programs::swap_ends(const List<uint64_t> &xs) {
       std::shared_ptr<std::vector<uint64_t>> arr =
           std::make_shared<std::vector<uint64_t>>(
               static_cast<std::size_t>(a1->length_onto(UINT64_C(1))), a0);
-      ST::template write_from<uint64_t, uint64_t>(*arr, UINT64_C(1), *a1);
+      ST::template write_from<uint64_t>(*arr, UINT64_C(1), *a1);
       return arr;
     }
   }();
   std::swap((*arr)[0],
             (*arr)[std::sub_sat<uint64_t>(xs.length(), UINT64_C(1))]);
-  return ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*arr));
+  return ST::template array_to_list<uint64_t>(std::as_const(*arr));
 }
 
 std::pair<uint64_t, uint64_t> Programs::write_then_read() {

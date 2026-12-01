@@ -21,10 +21,6 @@
 #include <string_view>
 #include <utility>
 
-enum class Refs;
-/// The types a program sees: references and arrays holding values of a
-/// type.
-enum class Refs { BUILD_REFS };
 /// The loop `h` allocates a reference from `acc` that nothing reads.
 uint64_t st_1();
 

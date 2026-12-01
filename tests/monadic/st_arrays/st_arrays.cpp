@@ -15,12 +15,11 @@ std::pair<std::pair<uint64_t, uint64_t>, List<uint64_t>> array_simp_list() {
   std::shared_ptr<std::vector<uint64_t>> _lc1_arr =
       std::make_shared<std::vector<uint64_t>>(
           static_cast<std::size_t>(_lc1_xs.length_onto(UINT64_C(1))), _lc1_x);
-  ST::template write_from<uint64_t, uint64_t>(*_lc1_arr, UINT64_C(1),
-                                              std::move(_lc1_xs));
+  ST::template write_from<uint64_t>(*_lc1_arr, UINT64_C(1), std::move(_lc1_xs));
   std::shared_ptr<std::vector<uint64_t>> arr = std::move(_lc1_arr);
   uint64_t elem = std::as_const(*arr)[0];
   List<uint64_t> lst =
-      ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*arr));
+      ST::template array_to_list<uint64_t>(std::as_const(*arr));
   return std::make_pair(std::make_pair(elem, lst.length()), lst);
 }
 
@@ -33,13 +32,13 @@ List<uint64_t> swap_first_and_last_list(const List<uint64_t> &xs) {
       std::shared_ptr<std::vector<uint64_t>> arr =
           std::make_shared<std::vector<uint64_t>>(
               static_cast<std::size_t>(a1->length_onto(UINT64_C(1))), a0);
-      ST::template write_from<uint64_t, uint64_t>(*arr, UINT64_C(1), *a1);
+      ST::template write_from<uint64_t>(*arr, UINT64_C(1), *a1);
       return arr;
     }
   }();
   std::swap((*arr)[0],
             (*arr)[std::sub_sat<uint64_t>(xs.length(), UINT64_C(1))]);
-  return ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*arr));
+  return ST::template array_to_list<uint64_t>(std::as_const(*arr));
 }
 
 uint64_t STArrays::array_simp_fixed_init() { return ::array_simp_fixed_init(); }

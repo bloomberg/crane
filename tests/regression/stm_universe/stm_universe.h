@@ -28,7 +28,6 @@ static_assert(crane::rc_is_atomic,
               "it chose CRANE_NON_ATOMIC_RC");
 
 template <typename A> struct List;
-enum class TVars;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -140,14 +139,11 @@ public:
   }
 };
 
-/// The type a program sees: TVars holding values of a type.
-enum class TVars { BUILD_TVARS };
-
 struct STM {
   /// Apply @p f to the value of @p x in place.
   ///
   /// @tparam F1 callable for parameter @p f
-  template <typename T1 = void, typename T3, typename F1>
+  template <typename T3, typename F1>
     requires std::is_invocable_r_v<T3, F1 &, T3 &&>
   static void modify_tvar(const stm::TVar<T3> &x, F1 &&f);
 };
@@ -160,12 +156,12 @@ struct STMUniverse {
   static void stm_enqueue(const stm::TVar<List<uint64_t>> &q, uint64_t x);
   static uint64_t stm_dequeue(const stm::TVar<List<uint64_t>> &q);
   static std::optional<uint64_t>
-  stm_tryDequeue(const stm::TVar<List<uint64_t>> &q);
+  stm_try_dequeue(const stm::TVar<List<uint64_t>> &q);
   static uint64_t io_queue_roundtrip(uint64_t x, uint64_t y);
-  static uint64_t stm_orElse_retry_example();
+  static uint64_t stm_or_else_retry_example();
 };
 
-template <typename T1, typename T3, typename F1>
+template <typename T3, typename F1>
   requires std::is_invocable_r_v<T3, F1 &, T3 &&>
 void STM::modify_tvar(const stm::TVar<T3> &x, F1 &&f) {
   T3 v = stm::readTVar(x);

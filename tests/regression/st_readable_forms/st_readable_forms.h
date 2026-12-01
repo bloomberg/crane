@@ -30,7 +30,6 @@
 #include <vector>
 
 template <typename A> struct List;
-enum class Refs;
 
 struct ListDef {
   /// seq computes the sequence of @p len contiguous integers
@@ -122,10 +121,6 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 };
-
-/// The types a program sees: references and arrays holding values of a
-/// type.
-enum class Refs { BUILD_REFS };
 
 struct ST {
   /// Left fold of a monadic step over a list, threading an accumulator: the

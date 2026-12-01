@@ -17,7 +17,7 @@ uint64_t STMTest::increment(uint64_t x) {
   stm::TVar<uint64_t> c =
       stm::atomically([&] { return stm::newTVar<uint64_t>(x); });
   stm::atomically([&] {
-    return STM::template modify_tvar<void, uint64_t>(
+    return STM::template modify_tvar<uint64_t>(
         c, [](uint64_t x0) { return (x0 + 1); });
   });
   return stm::atomically([&] { return stm::readTVar(c); });
@@ -50,8 +50,8 @@ uint64_t STMTest::stm_dequeue(const stm::TVar<List<uint64_t>> &q) {
   }
 }
 
-uint64_t STMTest::stm_tryDequeue(const stm::TVar<List<uint64_t>> &q,
-                                 uint64_t dflt) {
+uint64_t STMTest::stm_try_dequeue(const stm::TVar<List<uint64_t>> &q,
+                                  uint64_t dflt) {
   return stm::orElse<uint64_t>(stm_dequeue(q), dflt);
 }
 
@@ -68,12 +68,12 @@ uint64_t STMTest::io_queue_roundtrip(uint64_t x, uint64_t y) {
   return stm::atomically([&] { return stm_dequeue(std::move(q)); });
 }
 
-uint64_t STMTest::stm_orElse_retry_example() {
+uint64_t STMTest::stm_or_else_retry_example() {
   stm::TVar<List<uint64_t>> q =
       stm::newTVar<List<uint64_t>>(List<uint64_t>::nil());
   return stm::orElse<uint64_t>(stm_dequeue(std::move(q)), UINT64_C(42));
 }
 
-uint64_t STMTest::io_orElse_retry_example() {
-  return stm::atomically([&] { return stm_orElse_retry_example(); });
+uint64_t STMTest::io_or_else_retry_example() {
+  return stm::atomically([&] { return stm_or_else_retry_example(); });
 }

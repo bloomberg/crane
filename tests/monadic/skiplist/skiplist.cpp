@@ -1,10 +1,10 @@
 #include "skiplist.h"
 
-bool skiplist_test::nat_lt(uint64_t x0_, uint64_t x1_) { return x0_ < x1_; }
+bool SkipListTest::nat_lt(uint64_t x0_, uint64_t x1_) { return x0_ < x1_; }
 
-bool skiplist_test::nat_eq(uint64_t x0_, uint64_t x1_) { return x0_ == x1_; }
+bool SkipListTest::nat_eq(uint64_t x0_, uint64_t x1_) { return x0_ == x1_; }
 
-bool skiplist_test::stm_test_insert_lookup() {
+bool SkipListTest::stm_test_insert_lookup() {
   SkipList<uint64_t, uint64_t> sl =
       SkipList<int, int>::template create<uint64_t, uint64_t>(UINT64_C(0),
                                                               UINT64_C(0));
@@ -55,7 +55,7 @@ bool skiplist_test::stm_test_insert_lookup() {
   return (c1 && (c2 && (c3 && (c4 && c5))));
 }
 
-bool skiplist_test::stm_test_delete() {
+bool SkipListTest::stm_test_delete() {
   SkipList<uint64_t, uint64_t> sl =
       SkipList<int, int>::template create<uint64_t, uint64_t>(UINT64_C(0),
                                                               UINT64_C(0));
@@ -90,7 +90,7 @@ bool skiplist_test::stm_test_delete() {
   return (c1 && (c2 && c3));
 }
 
-bool skiplist_test::stm_test_update() {
+bool SkipListTest::stm_test_update() {
   SkipList<uint64_t, uint64_t> sl =
       SkipList<int, int>::template create<uint64_t, uint64_t>(UINT64_C(0),
                                                               UINT64_C(0));
@@ -107,7 +107,7 @@ bool skiplist_test::stm_test_update() {
   }();
 }
 
-bool skiplist_test::stm_test_minimum() {
+bool SkipListTest::stm_test_minimum() {
   SkipList<uint64_t, uint64_t> sl =
       SkipList<int, int>::template create<uint64_t, uint64_t>(UINT64_C(0),
                                                               UINT64_C(0));
@@ -126,15 +126,15 @@ bool skiplist_test::stm_test_minimum() {
   }();
 }
 
-bool skiplist_test::stm_test_length_isEmpty() {
+bool SkipListTest::stm_test_length_is_empty() {
   SkipList<uint64_t, uint64_t> sl =
       SkipList<int, int>::template create<uint64_t, uint64_t>(UINT64_C(0),
                                                               UINT64_C(0));
-  bool empty1 = sl.isEmpty();
+  bool empty1 = sl.is_empty();
   uint64_t len1 = sl.length();
   sl.insert(nat_lt, nat_eq, UINT64_C(5), UINT64_C(50), UINT64_C(0));
   sl.insert(nat_lt, nat_eq, UINT64_C(3), UINT64_C(30), UINT64_C(0));
-  bool empty2 = sl.isEmpty();
+  bool empty2 = sl.is_empty();
   uint64_t len2 = sl.length();
   bool c2 = len1 == 0;
   bool c3 = !(empty2);
@@ -142,7 +142,7 @@ bool skiplist_test::stm_test_length_isEmpty() {
   return (empty1 && (c2 && (c3 && c4)));
 }
 
-bool skiplist_test::stm_test_front_back() {
+bool SkipListTest::stm_test_front_back() {
   SkipList<uint64_t, uint64_t> sl =
       SkipList<int, int>::template create<uint64_t, uint64_t>(UINT64_C(0),
                                                               UINT64_C(0));
@@ -170,15 +170,15 @@ bool skiplist_test::stm_test_front_back() {
   return (c1 && c2);
 }
 
-bool skiplist_test::stm_test_popFront() {
+bool SkipListTest::stm_test_pop_front() {
   SkipList<uint64_t, uint64_t> sl =
       SkipList<int, int>::template create<uint64_t, uint64_t>(UINT64_C(0),
                                                               UINT64_C(0));
   sl.insert(nat_lt, nat_eq, UINT64_C(5), UINT64_C(50), UINT64_C(0));
   sl.insert(nat_lt, nat_eq, UINT64_C(3), UINT64_C(30), UINT64_C(0));
   sl.insert(nat_lt, nat_eq, UINT64_C(7), UINT64_C(70), UINT64_C(0));
-  std::optional<std::pair<uint64_t, uint64_t>> pop1 = sl.popFront();
-  std::optional<std::pair<uint64_t, uint64_t>> pop2 = sl.popFront();
+  std::optional<std::pair<uint64_t, uint64_t>> pop1 = sl.pop_front();
+  std::optional<std::pair<uint64_t, uint64_t>> pop2 = sl.pop_front();
   uint64_t len = sl.length();
   bool c1;
   if (pop1.has_value()) {
@@ -200,15 +200,15 @@ bool skiplist_test::stm_test_popFront() {
   return (c1 && (c2 && c3));
 }
 
-bool skiplist_test::stm_test_addUnique() {
+bool SkipListTest::stm_test_add_unique() {
   SkipList<uint64_t, uint64_t> sl =
       SkipList<int, int>::template create<uint64_t, uint64_t>(UINT64_C(0),
                                                               UINT64_C(0));
   bool r1 =
-      sl.addUnique(nat_lt, nat_eq, UINT64_C(5), UINT64_C(50), UINT64_C(0));
-  bool r2 = sl.addUnique(nat_lt, nat_eq, UINT64_C(5), 500u, UINT64_C(0));
+      sl.add_unique(nat_lt, nat_eq, UINT64_C(5), UINT64_C(50), UINT64_C(0));
+  bool r2 = sl.add_unique(nat_lt, nat_eq, UINT64_C(5), 500u, UINT64_C(0));
   bool r3 =
-      sl.addUnique(nat_lt, nat_eq, UINT64_C(3), UINT64_C(30), UINT64_C(0));
+      sl.add_unique(nat_lt, nat_eq, UINT64_C(3), UINT64_C(30), UINT64_C(0));
   std::optional<uint64_t> v5 = sl.lookup(nat_lt, nat_eq, UINT64_C(5));
   uint64_t len = sl.length();
   bool c2 = !(r2);
@@ -223,7 +223,7 @@ bool skiplist_test::stm_test_addUnique() {
   return (r1 && (c2 && (r3 && (c4 && c5))));
 }
 
-bool skiplist_test::stm_test_find() {
+bool SkipListTest::stm_test_find() {
   SkipList<uint64_t, uint64_t> sl =
       SkipList<int, int>::template create<uint64_t, uint64_t>(UINT64_C(0),
                                                               UINT64_C(0));
@@ -251,7 +251,7 @@ bool skiplist_test::stm_test_find() {
   return (c1 && c2);
 }
 
-bool skiplist_test::stm_test_navigation() {
+bool SkipListTest::stm_test_navigation() {
   SkipList<uint64_t, uint64_t> sl =
       SkipList<int, int>::template create<uint64_t, uint64_t>(UINT64_C(0),
                                                               UINT64_C(0));
@@ -288,7 +288,7 @@ bool skiplist_test::stm_test_navigation() {
   }
 }
 
-bool skiplist_test::stm_test_bounds() {
+bool SkipListTest::stm_test_bounds() {
   SkipList<uint64_t, uint64_t> sl =
       SkipList<int, int>::template create<uint64_t, uint64_t>(UINT64_C(0),
                                                               UINT64_C(0));
@@ -296,11 +296,11 @@ bool skiplist_test::stm_test_bounds() {
   sl.insert(nat_lt, nat_eq, UINT64_C(4), UINT64_C(40), UINT64_C(0));
   sl.insert(nat_lt, nat_eq, UINT64_C(6), UINT64_C(60), UINT64_C(0));
   std::optional<std::shared_ptr<SkipNode<uint64_t, uint64_t>>> lb3 =
-      sl.findLowerBound(nat_lt, UINT64_C(3));
+      sl.find_lower_bound(nat_lt, UINT64_C(3));
   std::optional<std::shared_ptr<SkipNode<uint64_t, uint64_t>>> lb4 =
-      sl.findLowerBound(nat_lt, UINT64_C(4));
+      sl.find_lower_bound(nat_lt, UINT64_C(4));
   std::optional<std::shared_ptr<SkipNode<uint64_t, uint64_t>>> ub4 =
-      sl.findUpperBound(nat_lt, nat_eq, UINT64_C(4));
+      sl.find_upper_bound(nat_lt, nat_eq, UINT64_C(4));
   bool c1;
   if (lb3.has_value()) {
     const std::shared_ptr<SkipNode<uint64_t, uint64_t>> &p = *lb3;
@@ -325,22 +325,22 @@ bool skiplist_test::stm_test_bounds() {
   return (c1 && (c2 && c3));
 }
 
-bool skiplist_test::stm_test_removeAll() {
+bool SkipListTest::stm_test_remove_all() {
   SkipList<uint64_t, uint64_t> sl =
       SkipList<int, int>::template create<uint64_t, uint64_t>(UINT64_C(0),
                                                               UINT64_C(0));
   sl.insert(nat_lt, nat_eq, UINT64_C(5), UINT64_C(50), UINT64_C(0));
   sl.insert(nat_lt, nat_eq, UINT64_C(3), UINT64_C(30), UINT64_C(0));
   sl.insert(nat_lt, nat_eq, UINT64_C(7), UINT64_C(70), UINT64_C(0));
-  uint64_t count = sl.removeAll();
-  bool empty = sl.isEmpty();
+  uint64_t count = sl.remove_all();
+  bool empty = sl.is_empty();
   uint64_t len = sl.length();
   bool c1 = count == 3;
   bool c3 = len == 0;
   return (c1 && (empty && c3));
 }
 
-bool skiplist_test::stm_test_bde_api() {
+bool SkipListTest::stm_test_bde_api() {
   SkipList<uint64_t, uint64_t> sl =
       SkipList<int, int>::template create<uint64_t, uint64_t>(UINT64_C(0),
                                                               UINT64_C(0));
@@ -352,15 +352,15 @@ bool skiplist_test::stm_test_bde_api() {
       sl.bde_add(nat_lt, nat_eq, UINT64_C(7), UINT64_C(70), UINT64_C(0));
   bool c3 = !(front3);
   auto [status1, _] = sl.bde_find(nat_lt, nat_eq, UINT64_C(5));
-  bool c4 = status1 == SkipList<int, int>::e_SUCCESS;
+  bool c4 = status1 == SkipList<int, int>::e_success;
   auto [status2, _] = sl.bde_find(nat_lt, nat_eq, UINT64_C(9));
-  bool c5 = status2 == SkipList<int, int>::e_NOT_FOUND;
+  bool c5 = status2 == SkipList<int, int>::e_not_found;
   auto [p, _] =
-      sl.bde_addUnique(nat_lt, nat_eq, UINT64_C(5), 500u, UINT64_C(0));
+      sl.bde_add_unique(nat_lt, nat_eq, UINT64_C(5), 500u, UINT64_C(0));
   auto [status3, _] = std::move(p);
-  bool c6 = status3 == SkipList<int, int>::e_DUPLICATE;
+  bool c6 = status3 == SkipList<int, int>::e_duplicate;
   auto [status4, frontItem] = sl.bde_front();
-  bool c7 = status4 == SkipList<int, int>::e_SUCCESS;
+  bool c7 = status4 == SkipList<int, int>::e_success;
   bool c8;
   if (frontItem.has_value()) {
     const std::shared_ptr<SkipNode<uint64_t, uint64_t>> &p0 = *frontItem;
@@ -369,7 +369,7 @@ bool skiplist_test::stm_test_bde_api() {
     c8 = false;
   }
   auto [status5, backItem] = sl.bde_back();
-  bool c9 = status5 == SkipList<int, int>::e_SUCCESS;
+  bool c9 = status5 == SkipList<int, int>::e_success;
   bool c10;
   if (backItem.has_value()) {
     const std::shared_ptr<SkipNode<uint64_t, uint64_t>> &p0 = *backItem;
@@ -382,71 +382,71 @@ bool skiplist_test::stm_test_bde_api() {
       (front2 && (c3 && (c4 && (c5 && (c6 && (c7 && (c8 && (c9 && c10)))))))));
 }
 
-bool skiplist_test::test_insert_lookup() {
+bool SkipListTest::test_insert_lookup() {
   return stm::atomically([&] { return stm_test_insert_lookup(); });
 }
 
-bool skiplist_test::test_delete() {
+bool SkipListTest::test_delete() {
   return stm::atomically([&] { return stm_test_delete(); });
 }
 
-bool skiplist_test::test_update() {
+bool SkipListTest::test_update() {
   return stm::atomically([&] { return stm_test_update(); });
 }
 
-bool skiplist_test::test_minimum() {
+bool SkipListTest::test_minimum() {
   return stm::atomically([&] { return stm_test_minimum(); });
 }
 
-bool skiplist_test::test_length_isEmpty() {
-  return stm::atomically([&] { return stm_test_length_isEmpty(); });
+bool SkipListTest::test_length_is_empty() {
+  return stm::atomically([&] { return stm_test_length_is_empty(); });
 }
 
-bool skiplist_test::test_front_back() {
+bool SkipListTest::test_front_back() {
   return stm::atomically([&] { return stm_test_front_back(); });
 }
 
-bool skiplist_test::test_popFront() {
-  return stm::atomically([&] { return stm_test_popFront(); });
+bool SkipListTest::test_pop_front() {
+  return stm::atomically([&] { return stm_test_pop_front(); });
 }
 
-bool skiplist_test::test_addUnique() {
-  return stm::atomically([&] { return stm_test_addUnique(); });
+bool SkipListTest::test_add_unique() {
+  return stm::atomically([&] { return stm_test_add_unique(); });
 }
 
-bool skiplist_test::test_find() {
+bool SkipListTest::test_find() {
   return stm::atomically([&] { return stm_test_find(); });
 }
 
-bool skiplist_test::test_navigation() {
+bool SkipListTest::test_navigation() {
   return stm::atomically([&] { return stm_test_navigation(); });
 }
 
-bool skiplist_test::test_bounds() {
+bool SkipListTest::test_bounds() {
   return stm::atomically([&] { return stm_test_bounds(); });
 }
 
-bool skiplist_test::test_removeAll() {
-  return stm::atomically([&] { return stm_test_removeAll(); });
+bool SkipListTest::test_remove_all() {
+  return stm::atomically([&] { return stm_test_remove_all(); });
 }
 
-bool skiplist_test::test_bde_api() {
+bool SkipListTest::test_bde_api() {
   return stm::atomically([&] { return stm_test_bde_api(); });
 }
 
-uint64_t skiplist_test::run_tests() {
+uint64_t SkipListTest::run_tests() {
   bool r1 = test_insert_lookup();
   bool r2 = test_delete();
   bool r3 = test_update();
   bool r4 = test_minimum();
-  bool r5 = test_length_isEmpty();
+  bool r5 = test_length_is_empty();
   bool r6 = test_front_back();
-  bool r7 = test_popFront();
-  bool r8 = test_addUnique();
+  bool r7 = test_pop_front();
+  bool r8 = test_add_unique();
   bool r9 = test_find();
   bool r10 = test_navigation();
   bool r11 = test_bounds();
-  bool r12 = test_removeAll();
+  bool r12 = test_remove_all();
   bool r13 = test_bde_api();
   uint64_t passed =
       (r1 ? UINT64_C(1) : UINT64_C(0)) + (r2 ? UINT64_C(1) : UINT64_C(0)) +

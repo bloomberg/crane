@@ -33,9 +33,6 @@
 template <typename A> struct List;
 struct Positive;
 struct Z;
-template <typename Err> struct ExceptE;
-struct Err;
-enum class Refs;
 
 /// Implementation of `NAxiomsSig` by `nat`
 struct Nat {};
@@ -367,44 +364,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Throw exceptions of type `Err`.
-template <typename Err> struct ExceptE {
-  // DATA
-  Err a0;
-
-  // ACCESSORS
-  ExceptE<Err> clone() const { return {a0}; }
-
-  template <typename CraneU> operator ExceptE<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const Err &>) {
-        return crane_convert<CraneU>(a0);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
-
-  // CREATORS
-  static ExceptE<Err> Throw_(Err a0) { return {std::move(a0)}; }
-};
-
 struct ListDef {
   template <typename T1>
   static T1 nth(uint64_t n, const List<T1> &l, T1 default0);
-};
-
-/// The payload of a runtime failure: its message.
-struct Err {
-  // DATA
-  std::string x;
-
-  // ACCESSORS
-  Err clone() const { return {x}; }
-
-  // CREATORS
-  static Err error(std::string x) { return {std::move(x)}; }
 };
 
 struct Pos {
@@ -455,10 +417,6 @@ struct Pos {
 
   static uint64_t to_nat(const Positive &x);
 };
-
-/// The types a program sees: references and arrays holding values of a
-/// type.
-enum class Refs { BUILD_REFS };
 
 struct BinInt {
   /// From `Z` to `nat` by rounding negative numbers to 0

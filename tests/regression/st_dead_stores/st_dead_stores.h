@@ -19,10 +19,6 @@
 #include <string_view>
 #include <variant>
 
-enum class Refs;
-/// The types a program sees: references and arrays holding values of a
-/// type.
-enum class Refs { BUILD_REFS };
 /// A loop helper writes `r` three times; nothing reads it.
 uint64_t written_only();
 /// The loop parameter `acc` only initialises a reference nothing reads.

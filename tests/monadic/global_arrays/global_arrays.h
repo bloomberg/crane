@@ -21,7 +21,6 @@
 #include <vector>
 
 template <typename A> struct List;
-enum class Refs;
 
 struct GlobalArrays {
   /// Programs::squares at the C++ references.
@@ -173,22 +172,17 @@ public:
   }
 };
 
-/// The types a program sees: references and arrays holding values of a
-/// type.
-enum class Refs { BUILD_REFS };
-
 struct ST {
   /// The elements of @p arr below position @p i, in order, in front of
   /// @p acc: read from position `i - 1` down, each consed on, so the loop
   /// builds the list in place.
-  template <typename T1 = void, typename T3>
+  template <typename T3>
   static List<T3> read_below(std::span<const T3> arr, uint64_t i,
                              const List<T3> &acc);
   /// A snapshot of the elements, in order; later writes do not change it.
-  template <typename T1 = void, typename T3>
-  static List<T3> array_to_list(std::span<const T3> arr);
+  template <typename T3> static List<T3> array_to_list(std::span<const T3> arr);
   /// Write @p xs into @p arr from position @p i on.
-  template <typename T1 = void, typename T3>
+  template <typename T3>
   static void write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs);
 };
 
@@ -213,7 +207,7 @@ struct Programs {
   static uint64_t array_then_ref();
 };
 
-template <typename T1, typename T3>
+template <typename T3>
 List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
                         const List<T3> &acc) {
   // Loop replaces the tail recursion: each recursive call updates the loop
@@ -229,13 +223,12 @@ List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
   }
 }
 
-template <typename T1, typename T3>
-List<T3> ST::array_to_list(std::span<const T3> arr) {
+template <typename T3> List<T3> ST::array_to_list(std::span<const T3> arr) {
   uint64_t n = static_cast<uint64_t>(arr.size());
-  return ST::template read_below<crane::obj, T3>(arr, n, List<T3>::nil());
+  return ST::template read_below<T3>(arr, n, List<T3>::nil());
 }
 
-template <typename T1, typename T3>
+template <typename T3>
 void ST::write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.

@@ -75,8 +75,8 @@ std::pair<uint64_t, List<uint64_t>> run(uint64_t n, const Stmt &s) {
       std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
                                               UINT64_C(0));
   uint64_t steps = exec(vars, s);
-  return std::make_pair(steps, ST::template array_to_list<uint64_t, uint64_t>(
-                                   std::as_const(*vars)));
+  return std::make_pair(
+      steps, ST::template array_to_list<uint64_t>(std::as_const(*vars)));
 }
 
 Stmt factorial(uint64_t k) {

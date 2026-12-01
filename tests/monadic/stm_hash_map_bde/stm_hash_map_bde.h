@@ -46,7 +46,6 @@ template <class T, class U>
 concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 
 template <typename t_A> struct List;
-enum class TVars;
 
 /// Polymorphic lists and some operations
 template <typename t_A> struct List {
@@ -131,9 +130,6 @@ public:
   // ACCESSORS
   const variant_t &v() const { return d_v_; }
 };
-
-/// The type a program sees: TVars holding values of a type.
-enum class TVars { e_BUILD_TVARS };
 
 template <typename K, typename V> struct CHT {
   crane::fn<bool(K, K)> cht_eqb;

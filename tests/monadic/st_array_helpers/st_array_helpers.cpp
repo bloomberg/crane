@@ -92,14 +92,14 @@ List<uint64_t> STArrayHelpers::helpers_list(const List<uint64_t> &xs) {
       std::shared_ptr<std::vector<uint64_t>> arr =
           std::make_shared<std::vector<uint64_t>>(
               static_cast<std::size_t>(a1->length_onto(UINT64_C(1))), a0);
-      ST::template write_from<uint64_t, uint64_t>(*arr, UINT64_C(1), *a1);
+      ST::template write_from<uint64_t>(*arr, UINT64_C(1), *a1);
       return arr;
     }
   }();
   bump(*arr, UINT64_C(1));
   outer(*arr);
   swap_ends(*arr, std::sub_sat<uint64_t>(xs.length(), UINT64_C(1)));
-  return ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*arr));
+  return ST::template array_to_list<uint64_t>(std::as_const(*arr));
 }
 
 std::pair<List<uint64_t>, List<uint64_t>>
@@ -113,10 +113,9 @@ STArrayHelpers::keep_list(uint64_t n) {
       write_then_pick(keep(arr), other);
   (*picked)[UINT64_C(0)] = UINT64_C(8);
   List<uint64_t> elems =
-      ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*arr));
-  return std::make_pair(
-      std::move(elems),
-      ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*other)));
+      ST::template array_to_list<uint64_t>(std::as_const(*arr));
+  return std::make_pair(std::move(elems), ST::template array_to_list<uint64_t>(
+                                              std::as_const(*other)));
 }
 
 std::pair<uint64_t, List<uint64_t>> STArrayHelpers::refill_list(uint64_t n) {
@@ -124,22 +123,22 @@ std::pair<uint64_t, List<uint64_t>> STArrayHelpers::refill_list(uint64_t n) {
       std::make_shared<std::vector<uint64_t>>(3uz, UINT64_C(1));
   write_and_refill(arr, n);
   uint64_t first = peek(std::as_const(*arr), UINT64_C(0));
-  return std::make_pair(first, ST::template array_to_list<uint64_t, uint64_t>(
-                                   std::as_const(*arr)));
+  return std::make_pair(
+      first, ST::template array_to_list<uint64_t>(std::as_const(*arr)));
 }
 
 std::pair<uint64_t, List<uint64_t>> STArrayHelpers::loops_list(uint64_t n) {
   std::vector<uint64_t> arr(static_cast<std::size_t>(n), UINT64_C(2));
   zero_from(arr, UINT64_C(1), UINT64_C(2));
   uint64_t s = sum_from(arr, UINT64_C(0), n);
-  return std::make_pair(s, ST::template array_to_list<uint64_t, uint64_t>(arr));
+  return std::make_pair(s, ST::template array_to_list<uint64_t>(arr));
 }
 
 List<uint64_t> STArrayHelpers::regrow_list(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> arr =
       std::make_shared<std::vector<uint64_t>>(2uz, UINT64_C(5));
   regrow_then_write(arr, n);
-  return ST::template array_to_list<uint64_t, uint64_t>(std::as_const(*arr));
+  return ST::template array_to_list<uint64_t>(std::as_const(*arr));
 }
 
 List<bool> STArrayHelpers::flip_list(const List<bool> &bs) {
@@ -151,18 +150,18 @@ List<bool> STArrayHelpers::flip_list(const List<bool> &bs) {
       std::shared_ptr<std::valarray<bool>> arr =
           std::make_shared<std::valarray<bool>>(
               a0, static_cast<std::size_t>(a1->length_onto(UINT64_C(1))));
-      ST::template write_from<bool, bool>(*arr, UINT64_C(1), *a1);
+      ST::template write_from<bool>(*arr, UINT64_C(1), *a1);
       return arr;
     }
   }();
   flip(*arr, UINT64_C(0));
   flip(*arr, UINT64_C(2));
-  return ST::template array_to_list<bool, bool>(std::as_const(*arr));
+  return ST::template array_to_list<bool>(std::as_const(*arr));
 }
 
 std::pair<bool, List<bool>> STArrayHelpers::bools_filled(uint64_t n) {
   std::valarray<bool> arr(false, static_cast<std::size_t>(n));
   flip(arr, UINT64_C(1));
   bool b = arr[1];
-  return std::make_pair(b, ST::template array_to_list<bool, bool>(arr));
+  return std::make_pair(b, ST::template array_to_list<bool>(arr));
 }
