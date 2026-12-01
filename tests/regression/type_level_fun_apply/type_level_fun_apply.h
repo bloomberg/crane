@@ -14,7 +14,6 @@
 #include "obj.h"
 #include "small_vector.h"
 #include <atomic>
-#include <functional>
 #include <memory>
 #include <utility>
 #include <variant>
@@ -174,10 +173,11 @@ struct TypeLevelFunApply {
   }
 
   using sem = crane::obj;
-  static sem app(const ty &_x, const ty &_x0, sem f, sem x);
+  static sem app(const ty &_x, const ty &_x0,
+                 const crane::fn<crane::obj(crane::obj)> &f, sem x0_);
   static inline const Nat test = crane::any_cast<Nat>(app(
       ty::tnat(),
       ty::tnat(),
-      crane_erase_fn([](Nat n) { return n; }),
+      crane_erase_fn<crane::obj>([](const auto &n) { return n; }),
       Nat::s(Nat::s(Nat::s(Nat::o())))));
 };

@@ -1,7 +1,6 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
 #include "obj.h"
 #include <cstdint>
 #include <utility>
@@ -14,16 +13,11 @@ struct TypeLevelFixpointRecordField {
 
   struct holder {
     uint64_t lvl;
-    ty val;
+    std::pair<std::pair<uint64_t, uint64_t>, std::pair<uint64_t, uint64_t>> val;
   };
 
   static inline const uint64_t go =
-      crane_any_cast<std::pair<uint64_t, uint64_t>>(crane_any_cast<std::pair<
-          std::pair<uint64_t, uint64_t>, std::pair<uint64_t, uint64_t>>>(
-          std::make_pair(crane::obj(
-              std::make_pair(crane::obj(UINT64_C(1)), crane::obj(UINT64_C(2)))),
-                         crane::obj(std::make_pair(crane::obj(UINT64_C(3)),
-                                                   crane::obj(UINT64_C(4))))))
-                                                        .first)
-          .first;
+      std::make_pair(std::make_pair(UINT64_C(1), UINT64_C(2)),
+                     std::make_pair(UINT64_C(3), UINT64_C(4)))
+          .first.first;
 };

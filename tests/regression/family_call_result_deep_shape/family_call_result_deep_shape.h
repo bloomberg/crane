@@ -277,7 +277,7 @@ struct FamilyCallResultDeepShape {
 
   using den = crane::obj;
   static uint64_t sz(const ty &t, den n);
-  static den mk(uint64_t n);
+  static List<std::pair<uint64_t, uint64_t>> mk(uint64_t n);
   static inline const uint64_t result =
       sz(ty::tlist(ty::tpair(ty::tnat(), ty::tnat())), mk(UINT64_C(3)));
 };
