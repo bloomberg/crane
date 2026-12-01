@@ -1,17 +1,25 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** Local mutable state: references and arrays in the [itree] of a program,
-    run by [run].
+(** Mutable state: references and arrays in the [itree] of a program, run
+    by [run] or [run_global].
 
     A program is written against an abstract [Refs], the type of
-    references and the type of arrays and nothing more, and [run] takes it
-    polymorphic in them: [forall R : Refs, itree (Event R V +' E) A].
+    references and the type of arrays and nothing more, and both runners
+    take it polymorphic in them: [forall R : Refs, itree (Event R V +' E) A].
     Inside the program a reference is of an abstract type, so the program
-    cannot look into one, forge one, or return one from the run.  [run]
-    interprets the program with [model_refs], where a reference is a
-    location in a store; extraction maps the reference and array types of
-    every [Refs] to C++, a [std::shared_ptr] and a shared [std::vector].
+    cannot look into one, forge one, or return one from the run: [Refs]
+    has no operation, and only the model, [model_refs], knows that a
+    reference is a location.  Extraction maps the reference and array
+    types of every [Refs] to C++, a [std::shared_ptr] and a shared
+    [std::vector].
+
+    [run] is a local region: in C++ ([run_cpp]) the program has no effect
+    but the store and failure, and running it is a value.  [run_global]
+    is the store of a whole program: in C++ ([run_global_cpp]) its other
+    effects [E] (IO, say) stay in the tree.  In the model the two are the
+    same, the events of the store interpreted into a state threaded
+    through the events of [E] ([interp]).
 
     Values of different types share the store through codes: [V c] is the
     type of the values stored at code [c], and a value of type [A] is stored
@@ -291,6 +299,19 @@ Definition run_dependent {V : Refs -> nat -> Type} {E : Type -> Type} `{exceptE 
   {A : Type} (f : forall R : Refs, itree (Event R (V R) +' E) A) : itree E A :=
   ITree.map snd (interp _ (f model_refs) (@empty _ _ _ (hmap (V model_refs)))).
 
+(** The store of a whole program, whose other effects [E] remain: in the
+    model it is [run], from the empty store; in C++ it is [run_global_cpp]. *)
+Definition run_global {V : nat -> Type} {E : Type -> Type} `{exceptE Err -< E} {A : Type}
+  (f : forall R : Refs, itree (Event R V +' E) A) : itree E A :=
+  run f.
+
+(** [run_global] for value types that mention the references and arrays,
+    as [run_dependent] is for [run]. *)
+Definition run_global_dependent {V : Refs -> nat -> Type} {E : Type -> Type}
+  `{exceptE Err -< E} {A : Type} (f : forall R : Refs, itree (Event R (V R) +' E) A)
+  : itree E A :=
+  run_dependent f.
+
 (** * Extraction *)
 
 From Crane Require Import Mapping.Descriptor Mapping.Cpp.
@@ -305,6 +326,11 @@ Axiom cpp_refs : Refs.
 Axiom run_cpp : forall {V : nat -> Type} {A : Type},
   itree (Event cpp_refs V +' exceptE Err) A -> A.
 
+(** Runs a whole program in C++: its store events happen where they are
+    written, so what is left is the program with its other effects. *)
+Axiom run_global_cpp : forall {V : nat -> Type} {E : Type -> Type} {A : Type},
+  itree (Event cpp_refs V +' E) A -> itree E A.
+
 (** The events and the codes have no C++: the operations are mapped
     directly and take no code. *)
 Crane Extract Skip Event.
@@ -315,6 +341,9 @@ Crane Extract Skip code_const.
 
 (** [run_cpp t] is just [t]: its effects already happened. *)
 #[global] Instance run_cpp_mapping : OperationMapping (Ref (@run_cpp)) := pass_through [] "t" [].
+(** [run_global_cpp t] is just [t], whose remaining effects run as it does. *)
+#[global] Instance run_global_cpp_mapping : OperationMapping (Ref (@run_global_cpp)) :=
+  pass_through [] "t" [].
 (** [Refs] holds only types, so it is a one-constructor enum in C++. *)
 #[global] Instance cpp_refs_mapping : OperationMapping (Ref cpp_refs) :=
   pure [] [] (Verbatim "Refs::BUILD_REFS").

@@ -115,6 +115,33 @@ Section Store.
     apply fresh_gt in Hlk. lia.
   Qed.
 
+  (** Every cell from [ST.fresh] on is unbound, whatever its code. *)
+  Lemma lookup_fresh_none (m : mem V) (l c : nat) :
+    ST.fresh m <= l -> lookup (l, c) m = None.
+  Proof.
+    intros Hl. destruct (lookup (l, c) m) as [w |] eqn:Hlk; [| reflexivity ].
+    apply fresh_gt in Hlk. lia.
+  Qed.
+
+  (** [ST.fill] leaves every cell it does not fill alone. *)
+  Lemma lookup_fill_out c (v : V c) (b n : nat) (m : mem V) (l j : nat) :
+    ~ (b <= l < b + n /\ j = c) ->
+    lookup (l, j) (ST.fill c v b n m) = lookup (l, j) m.
+  Proof.
+    revert b m. induction n as [|n IH]; intros b m Hn; cbn [ST.fill]; [reflexivity|].
+    rewrite IH by lia. apply lookup_add_ne. intros Hk. injection Hk as -> ->. lia.
+  Qed.
+
+  (** Every cell [ST.fill] fills holds the fill value. *)
+  Lemma lookup_fill_in c (v : V c) (b n : nat) (m : mem V) (l : nat) :
+    b <= l < b + n -> lookup (l, c) (ST.fill c v b n m) = Some v.
+  Proof.
+    revert b m. induction n as [|n IH]; intros b m Hn; cbn [ST.fill]; [lia|].
+    destruct (Nat.eq_dec l b) as [->|Hne].
+    - rewrite lookup_fill_out by lia. apply lookup_add_eq.
+    - apply IH. lia.
+  Qed.
+
 End Store.
 
 (** The first [S i] elements of [vs] are its first [i] and element [i]. *)
