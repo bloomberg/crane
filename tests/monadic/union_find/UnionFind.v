@@ -92,7 +92,7 @@ Section Imperative.
 
   (** The operations take the array as a section variable rather than as an
       argument of the recursion: see [UnionFind] below. *)
-  Section Operations.
+  Section OperationsFuel.
 
     Context (n : nat) (a : ST.array node).
 
@@ -133,13 +133,60 @@ Section Imperative.
           bs <- run_ST ops';;
           Ret (b :: bs)
       end.
-
-  End Operations.
+  End OperationsFuel.
 
   (** Answers to the [Same] queries of [ops], on [n] elements. *)
-  Definition union_find_ST (n : nat) (ops : list op) : itree E0 (list bool) :=
+  Definition union_find_ST_fuel (n : nat) (ops : list op) : itree E0 (list bool) :=
     a <- make_ST n;;
     run_ST n a ops.
+
+  Section OperationsRec.
+
+    Context (n : nat) (a : ST.array node).
+
+    Definition find_ST_body (x : nat) : itree ((callE nat nat) +' E0) nat :=
+      '(p, k) <- ST.read_array a x;;
+      if p =? x then Ret x
+      else
+        r <- call p;;
+        ST.write_array a x (r, k);;
+        Ret r.
+
+    Definition find_ST_rec (x : nat) : itree E0 nat :=
+        Eval unfold find_ST_body in (rec find_ST_body x).
+
+    Definition union_ST_rec (x y : nat) : itree E0 unit :=
+      rx <- find_ST_rec x;;
+      ry <- find_ST_rec y;;
+      if rx =? ry then Ret tt
+      else
+        '(_, kx) <- ST.read_array a rx;;
+        '(_, ky) <- ST.read_array a ry;;
+        if kx <? ky then ST.write_array a rx (ry, kx)
+        else if ky <? kx then ST.write_array a ry (rx, ky)
+        else (ST.write_array a ry (rx, ky);; ST.write_array a rx (rx, S kx))
+      .
+
+    Definition same_ST_rec (x y : nat) : itree E0 bool :=
+      rx <- find_ST_rec x;;
+      ry <- find_ST_rec y;;
+      Ret (rx =? ry).
+
+    Fixpoint run_ST_rec (ops : list op) : itree E0 (list bool) :=
+      match ops with
+      | [] => Ret []
+      | Union x y :: ops' => union_ST_rec x y;; run_ST_rec ops'
+      | Same x y :: ops' =>
+          b <- same_ST_rec x y;;
+          bs <- run_ST_rec ops';;
+          Ret (b :: bs)
+      end.
+
+  End OperationsRec.
+
+  Definition union_find_ST_rec (n : nat) (ops : list op) : itree E0 (list bool) :=
+    a <- make_ST n;;
+    run_ST_rec a ops.
 
 End Imperative.
 
@@ -154,6 +201,7 @@ Definition get (s : uf) (x : nat) : node :=
   | Some nd => nd
   | None => (x, 0)
   end.
+
 
 Fixpoint find_fun (fuel : nat) (s : uf) (x : nat) : nat * uf :=
   match fuel with
@@ -200,7 +248,9 @@ Module UnionFind.
       [union_ST], [same_ST] and [run_ST] take the array, a
       [std::shared_ptr<std::vector<node>>], by const reference, and write
       its elements through it. *)
-  Definition union_find_ST := @union_find_ST ST.cpp_refs.
+  Definition union_find_ST_fuel := @union_find_ST_fuel ST.cpp_refs.
+
+  Definition union_find_ST_rec := @union_find_ST_rec ST.cpp_refs.
 
   Definition union_find_fun := Eval unfold union_find_fun in union_find_fun.
 

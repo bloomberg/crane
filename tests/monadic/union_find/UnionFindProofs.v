@@ -390,14 +390,14 @@ Proof.
 Qed.
 
 (** The imperative union-find computes the pure one. *)
-Theorem union_find_fun_eq_union_find_ST : forall (n : nat) (ops : list op),
+Theorem union_find_fun_eq_union_find_ST_fuel : forall (n : nat) (ops : list op),
     Forall (op_ok n) ops ->
-    Ret (union_find_fun n ops) ≈ ST.run (fun R => union_find_ST (R := R) n ops).
+    Ret (union_find_fun n ops) ≈ ST.run (fun R => union_find_ST_fuel (R := R) n ops).
 Proof.
   intros n ops Hok.
-  destruct (run (fun R => union_find_ST (R := R) n ops)
+  destruct (run (fun R => union_find_ST_fuel (R := R) n ops)
               (fun bs => bs = union_find_fun n ops)) as (bs & Hrun & ->).
-  - unfold union_find_ST. apply spec_bind.
+  - unfold union_find_ST_fuel. apply spec_bind.
     eapply spec_weaken; [| apply make_sim ].
     intros m a (base & -> & Hrep). apply run_sim; auto. intros x Hx. exact Hx.
   - symmetry. exact Hrun.
@@ -407,5 +407,5 @@ Qed.
 Example union_find_small :
   let ops := [Union 0 1; Union 2 3; Same 0 1; Same 1 2; Union 1 3; Same 0 2; Same 3 4] in
   union_find_fun 5 ops = [true; false; true; false]
-  /\ burn 200 (ST.run (fun R => union_find_ST (R := R) 5 ops)) = Ret [true; false; true; false].
+  /\ burn 200 (ST.run (fun R => union_find_ST_fuel (R := R) 5 ops)) = Ret [true; false; true; false].
 Proof. split; lazy; reflexivity. Qed.
