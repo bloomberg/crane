@@ -1,7 +1,10 @@
 #include "global_state.h"
 
 #include <iostream>
+#include <sstream>
+#include <string>
 #include <variant>
+#include <vector>
 
 namespace {
 
@@ -25,7 +28,7 @@ void aSsErT(bool condition, const char *message, int line) {
 int main() {
   // Test 1: newAndReadBoth returns (5, 6)
   {
-    auto result = GlobalStateTests::new_and_read_both_nat<GlobalStateTests::nat_stref, GlobalStateTests::nat_idx>();
+    auto result = GlobalStateTests::new_and_read_both_nat();
     ASSERT(result.first == 5);
     ASSERT(result.second == 6);
     std::cout << "Test 1 (new_and_read_both_nat): (" << result.first << ", "
@@ -34,8 +37,7 @@ int main() {
 
   // Test 2: fib_Glob 5 returns 5
   {
-    auto result =
-        GlobalStateTests::fib_Glob<GlobalStateTests::nat_stref, GlobalStateTests::nat_idx>(5);
+    auto result = GlobalStateTests::fib_Glob(5);
     ASSERT(result == 5);
     std::cout << "Test 8 (fib_Glob 5): " << result << " PASSED" << std::endl;
   }
@@ -50,18 +52,18 @@ int main() {
   // Test 4: counter run four times returns 4
   auto ctr = GlobalStateTests::counter();
   {
-    (void)GlobalStateTests::counter_next_mine(ctr); 
-    (void)GlobalStateTests::counter_next_mine(ctr);
-    (void)GlobalStateTests::counter_next_mine(ctr);
-    (void)GlobalStateTests::counter_next_mine(ctr);
-    auto result = GlobalStateTests::counter_next_mine(ctr);
+    (void)GlobalStateTests::counter_next_mine(ctr.get()); 
+    (void)GlobalStateTests::counter_next_mine(ctr.get());
+    (void)GlobalStateTests::counter_next_mine(ctr.get());
+    (void)GlobalStateTests::counter_next_mine(ctr.get());
+    auto result = GlobalStateTests::counter_next_mine(ctr.get());
     ASSERT(result == 4);
     std::cout << "Test 4 (counter repeated 4 is 4): " << result << " PASSED" << std::endl;
   }
 
   // Test 5: gensym returns "foo5" 
   {
-    auto result = GlobalStateTests::gensym(ctr, "foo");
+    auto result = GlobalStateTests::gensym(ctr.get(), "foo");
     std::cout << "Test 5 (gensym(ctr,foo) is foo5): " << result << " PASSED" << std::endl;
     ASSERT(result == "foo5");
   }
@@ -70,11 +72,29 @@ int main() {
   {
     auto c1 = GlobalStateTests::counter();
     auto c2 = GlobalStateTests::counter();
-    (void)GlobalStateTests::counter_next_mine(c1);
-    (void)GlobalStateTests::counter_next_mine(c1);
-    auto result = GlobalStateTests::counter_next_mine(c2);
+    (void)GlobalStateTests::counter_next_mine(c1.get());
+    (void)GlobalStateTests::counter_next_mine(c1.get());
+    auto result = GlobalStateTests::counter_next_mine(c2.get());
     ASSERT(result == 0);
     std::cout << "Test 6 (fresh counter starts at 0): " << result << std::endl;
+  }
+
+  // Test 7: names from a store counter, printed as made (store and console)
+  {
+    std::ostringstream out;
+    std::streambuf *old = std::cout.rdbuf(out.rdbuf());
+    auto names = GlobalStateTests::gensyms_io("g", 3);
+    std::cout.rdbuf(old);
+    std::vector<std::string> got;
+    for (const List<std::string> *cur = &names;
+         auto *c = std::get_if<List<std::string>::Cons>(&cur->v());
+         cur = c->l.get())
+      got.push_back(c->a);
+    ASSERT((got == std::vector<std::string>{"g0", "g1", "g2"}));
+    ASSERT(out.str() == "g0\ng1\ng2\n");
+    std::cout << "Test 7 (gensyms_io g 3 printed g0 g1 g2): "
+              << (out.str() == "g0\ng1\ng2\n" ? "PASSED" : "FAILED")
+              << std::endl;
   }
 
   if (testStatus == 0) {

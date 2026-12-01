@@ -4,13 +4,11 @@
 #include "crane_fn.h"
 #include "obj.h"
 #include "small_vector.h"
-#include <algorithm>
 #include <atomic>
-#include <concepts>
 #include <crane_itree.h>
 #include <cstdint>
+#include <iostream>
 #include <memory>
-#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -19,35 +17,7 @@
 #include <variant>
 
 template <typename A> struct List;
-struct NatRef;
-/// Index types, after Haskell's <tt>Data\.Ix</tt>
-/// (https://hackage.haskell.org/package/base-4.18.1.0/docs/Data-Ix.html\#t:Ix):
-/// every range is given by inclusive bounds `l` and `u`; `ltu` orders them.
-template <typename I, typename T>
-concept Ix = requires {
-  {
-    I::range(std::declval<T>(), std::declval<T>())
-  } -> std::convertible_to<List<T>>;
-  {
-    I::index(std::declval<T>(), std::declval<T>(), std::declval<T>())
-  } -> std::convertible_to<std::optional<uint64_t>>;
-  {
-    I::rangeSize(std::declval<T>(), std::declval<T>())
-  } -> std::convertible_to<uint64_t>;
-  { I::toNat(std::declval<T>()) } -> std::convertible_to<uint64_t>;
-  { I::fromNat(std::declval<uint64_t>()) } -> std::convertible_to<T>;
-  { I::suc(std::declval<T>()) } -> std::convertible_to<T>;
-  { I::sub(std::declval<T>(), std::declval<T>()) } -> std::convertible_to<T>;
-  { I::max(std::declval<T>(), std::declval<T>()) } -> std::convertible_to<T>;
-  { I::zero() } -> std::convertible_to<T>;
-};
-/// How references are represented over a location type `T`: the model
-/// builds a reference from a location and reads the location back.
-template <typename I, typename T>
-concept RefClass = requires {
-  { I::make_ref(std::declval<T>()) } -> std::convertible_to<crane::obj>;
-  { I::ref_index(std::declval<crane::obj>()) } -> std::convertible_to<T>;
-};
+enum class Refs;
 
 struct ListDef {
   /// seq computes the sequence of @p len contiguous integers
@@ -138,116 +108,132 @@ public:
 
   // ACCESSORS
   const variant_t &v() const { return v_; }
+
+  List<A> rev() const {
+    const List<A> *_self = this;
+
+    // Explicit stack replaces the non-tail recursion of rev: _call frames are
+    // pending calls, _after frames resume a caller.
+    struct _call {
+      const List<A> *_self;
+    };
+
+    struct _after_rev_in_Cons {
+      A a0;
+    };
+
+    using _frame = std::variant<_call, _after_rev_in_Cons>;
+    List<A> _result{};
+    crane::small_vector<_frame> _stack;
+    _stack.emplace_back(_call{_self});
+    while (!_stack.empty()) {
+      _frame &_popped = _stack.back();
+      if (std::holds_alternative<_call>(_popped)) {
+        auto _f = std::move(std::get<_call>(_popped));
+        _stack.pop_back();
+        const List<A> *_self = _f._self;
+        auto &&_sv = *_self;
+        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+          _result = List<A>::nil();
+        } else {
+          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_rev_in_Cons{a0});
+          _stack.emplace_back(_call{crane_raw(a1)});
+        }
+      } else {
+        auto _f = std::move(std::get<_after_rev_in_Cons>(_popped));
+        _stack.pop_back();
+        _result = _result.app(List<A>::cons(std::move(_f.a0), List<A>::nil()));
+      }
+    }
+    return _result;
+  }
+
+  /// Concatenation of two lists
+  List<A> app(List<A> m) const {
+    // Builds the result front to back: _write points at the empty tail the next
+    // cell fills.
+    std::optional<List<A>> _root{};
+    std::shared_ptr<List<A>> *_write = nullptr;
+    const List<A> *_loop_self = this;
+    while (true) {
+      auto &&_sv = *_loop_self;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        auto _value = std::move(m);
+        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
+      } else {
+        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a0, nullptr);
+        List<A> &_node =
+            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                    : _root.emplace(std::move(_cell)));
+        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
+        _loop_self = crane_raw(a1);
+        continue;
+      }
+    }
+    return std::move(*_root);
+  }
 };
 
-/// A reference located at a natural number; `A` is a phantom type.
-struct NatRef {
-  // DATA
-  uint64_t a;
+/// The types a program sees: references and arrays holding values of a
+/// type.
+enum class Refs { BUILD_REFS };
 
-  // ACCESSORS
-  NatRef clone() const { return {a}; }
+struct ST {
+  /// Left fold of a monadic step over a list, threading an accumulator: the
+  /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
+  /// equivalent `foldM` does not extract well.
+  template <typename T2, typename T3, typename F2>
+  static T3 for_each_with(const List<T2> &xs, const T3 &v, F2 &&f);
+};
 
-  // CREATORS
-  static NatRef mknatref(uint64_t a) { return {a}; }
-
-  /// The location of a NatRef.
-  uint64_t nat_ref_index() const;
+struct GlobalStateExamples {
+  /// Two references, read back.
+  static std::pair<uint64_t, uint64_t> new_and_read_both_nat();
+  /// A counter from `0`: a reference the caller keeps.
+  static std::shared_ptr<uint64_t> start_counter();
+  /// The counter's value, then one more in it.
+  static uint64_t counter_next(uint64_t *ctr);
+  /// A fresh name, @p prefix then the counter's value, printed as made.
+  static std::string gensym_io(uint64_t *ctr, const std::string &prefix);
+  /// @p n fresh names from a new counter, in order.
+  static List<std::string> gensyms_io(std::string prefix, uint64_t n);
 };
 
 struct GlobalStateTests {
-  struct nat_idx {
-    static List<uint64_t> range(uint64_t fp, uint64_t sp) {
-      return ListDef::seq(fp, std::sub_sat(1 + sp, fp));
-    }
-
-    constexpr static std::optional<uint64_t> index(uint64_t fp, uint64_t sp,
-                                                   uint64_t i) {
-      if (((fp <= i) && (i <= sp))) {
-        return std::make_optional<uint64_t>(std::sub_sat(i, fp));
-      }
-      return std::optional<uint64_t>();
-    }
-
-    constexpr static uint64_t rangeSize(uint64_t fp, uint64_t sp) {
-      return std::sub_sat(1 + sp, fp);
-    }
-
-    constexpr static uint64_t toNat(uint64_t n) { return n; }
-
-    constexpr static uint64_t fromNat(uint64_t n) { return n; }
-
-    constexpr static uint64_t suc(uint64_t x) { return (x + 1); }
-
-    constexpr static uint64_t sub(uint64_t a0, uint64_t a1) {
-      return std::sub_sat(a0, a1);
-    }
-
-    constexpr static uint64_t max(uint64_t a0, uint64_t a1) {
-      return std::max(a0, a1);
-    }
-
-    constexpr static uint64_t zero() { return 0; }
-  };
-
-  static_assert(Ix<nat_idx, uint64_t>);
-
-  struct nat_stref {
-    static crane::obj make_ref(uint64_t x) { return NatRef::mknatref(x); }
-
-    static uint64_t ref_index(crane::obj _p_a0) {
-      NatRef a0 = crane::any_cast<NatRef>(_p_a0);
-      return a0.nat_ref_index();
-    }
-  };
-
-  static_assert(RefClass<nat_stref, uint64_t>);
-
-  /// @tparam _tcI0 instance of class RefClass
-  /// @tparam _tcI1 instance of class Ix
-  template <typename _tcI0, typename _tcI1>
-    requires RefClass<_tcI0, uint64_t> && Ix<_tcI1, uint64_t>
-  static std::pair<uint64_t, uint64_t> new_and_read_both_nat() {
-    std::shared_ptr<uint64_t> r1 = std::make_shared<uint64_t>(UINT64_C(5));
-    std::shared_ptr<uint64_t> r2 = std::make_shared<uint64_t>(UINT64_C(6));
-    uint64_t x1 = *r1;
-    uint64_t x2 = *r2;
-    return std::make_pair(x1, x2);
-  }
-
-  /// @tparam _tcI0 instance of class RefClass
-  /// @tparam _tcI1 instance of class Ix
-  template <typename _tcI0, typename _tcI1>
-    requires RefClass<_tcI0, uint64_t> && Ix<_tcI1, uint64_t>
-  static uint64_t fib_Glob(uint64_t n) {
-    if (n < 2) {
-      return n;
-    }
-    std::shared_ptr<uint64_t> x = std::make_shared<uint64_t>(UINT64_C(0));
-    std::shared_ptr<uint64_t> y = std::make_shared<uint64_t>(UINT64_C(1));
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    while (true) {
-      if (n <= 0) {
-        return *x;
-      }
-      uint64_t k_ = n - 1;
-      uint64_t x_ = *x;
-      uint64_t y_ = *y;
-      *x = y_;
-      *y = (x_ + y_);
-      n = k_;
-    }
-  }
-
+  /// <tt>GlobalStateExamples\.new_and_read_both_nat</tt> at the C++ references.
+  static std::pair<uint64_t, uint64_t> new_and_read_both_nat();
+  /// <tt>GlobalStateExamples\.fib_Glob</tt>, unfolded so it extracts here.
+  static uint64_t fib_Glob(uint64_t n);
+  /// <tt>GlobalStateExamples\.fib_fun</tt>, unfolded so it extracts here.
   static uint64_t fib_fun(uint64_t n);
+  /// A new counter, which the C++ caller keeps across programs.
   static std::shared_ptr<uint64_t> counter();
-  static uint64_t counter_next_mine(const std::shared_ptr<uint64_t> &ctr);
-  static std::string gensym(const std::shared_ptr<uint64_t> &counter0,
-                            const std::string &prefix);
+  /// <tt>GlobalStateExamples\.counter_next</tt> at the C++ references.
+  static uint64_t counter_next_mine(uint64_t *x0_);
+  /// A fresh name from GlobalStateTests::counter.
+  static std::string gensym(uint64_t *counter0, const std::string &prefix);
+  /// <tt>GlobalStateExamples\.gensyms_io</tt>: the store runs in place
+  /// (<tt>ST\.run_global_cpp</tt>), the console stays an effect of the program.
+  static List<std::string> gensyms_io(std::string prefix, uint64_t n);
 };
 
-inline uint64_t NatRef::nat_ref_index() const {
-  const auto &[a] = *this;
-  return a;
+template <typename T2, typename T3, typename F2>
+T3 ST::for_each_with(const List<T2> &xs, const T3 &v, F2 &&f) {
+  // Loop replaces the tail recursion: each recursive call updates the loop
+  // variables.
+  T3 _loop_v = v;
+  const List<T2> *_loop_xs = &xs;
+  while (true) {
+    if (std::holds_alternative<typename List<T2>::Nil>(_loop_xs->v())) {
+      return _loop_v;
+    } else {
+      const auto &[a0, a1] = std::get<typename List<T2>::Cons>(_loop_xs->v());
+      _loop_v = f(_loop_v, a0);
+      _loop_xs = crane_raw(a1);
+    }
+  }
 }

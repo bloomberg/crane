@@ -1,218 +1,165 @@
-(* Equational theory and Derive proofs for the ST monad *)
+(** The programs of [GlobalStateExamples] in [ST]'s model: a reference
+    program simplified to its result, Fibonacci computed and proved equal
+    to the pure definition, and a name printed by a program that mixes the
+    store with the console. *)
 
 From Stdlib Require Import
   Arith.PeanoNat
-  Arith.Compare_dec
-  Arith.Peano_dec
-  Classes.EquivDec
   Lia
   List
-  RelationClasses
-  Setoid
-  Strings.String
-  Sorting.Permutation
-  Sorting.Sorted
+  PrimString
 .
-From Equations Require Import Equations.
-
 
 From ExtLib Require Import
-  CmpDec
-  Data.List
-  Data.Monads.EitherMonad
-  Data.Pair
   Structures.Functor
-  Structures.Traversable
-  Structures.Reducible
   Structures.Monad
 .
 
-From Paco Require Import paco.
-
 From ITree Require Import
-  Basics.HeterogeneousRelations
-  Eq.Paco2
   Events.Exception
-  Events.FailFacts
-  Events.MapDefault
-  Events.MapDefaultFacts
-  Events.State
-  Events.StateFacts
   ITree
   ITreeFacts
 .
+
+From Crane Require Monads.ST.
+From Crane Require Import
+  Mapping.NatInt
+  Monads.Error
+  Monads.IO
+  Monads.ITree
+  Monads.MonadFacts
+  Monads.STFacts
+  Monads.STSpec
+  Utils.HMap
+.
+
+From Corelib Require Derive.
+From CraneTestsMonadic.global_state Require Import GlobalStateExamples.
 
 Import Monads.
 Import ListNotations.
 Local Open Scope monad_scope.
 
-From Corelib Require Derive.
-From CraneTestsMonadic.global_state Require Import GlobalStateExamples.
+(** Nats only for these examples. *)
+Notation V := (fun _ : nat => nat).
 
-From Crane Require Monads.Global.
-From Crane Require Import
-  Monads.Error
-  Monads.ITree
-  Monads.Indices
-  Monads.MonadFacts
-  Monads.GlobalFacts
-  Utils.HMap
-.
-
-Section NatProgramProofs.
-
-
-  Let T := nat.
-  Let ltu := Nat.le.
-  Existing Instance nat_ix_correct.
-  Existing Instance Global.nat_ref_class.
-  Context {S : Type}.
-  
-  (* only integer typed values here *)
-  Let V : T -> Type := fun _ => nat.
-
-  Let E0 := (Global.Event T V) +' exceptE Err.
-
-
-  Transparent HAList.halist_lookup HAList.halist_add HAList.HMap_halist HAList.hmap_ok_halist.
-
-  Derive (tree_simplified : itree (exceptE Err) (HAList.halist (Global.idx_key T) (Global.idx_key_type (fun _ : T => nat)) * nat)) in
-    ( Global.run tree_simp_nat 
-        ≈
-      tree_simplified
-    ) as tree_simplification.
-  Proof using Type.
-    unfold Global.run.
-    unfold tree_simp_nat.
-    etransitivity.
-    eapply (eutt_eq_bind_interp ltu ltac:(refine_prod)).
-    - unfold Global.new_ref.
-      eapply interp_trigger.
-    - intros u lmem'.
-      unfold Global.read_ref.
-      eapply interp_trigger.
-    - repeat setoid_rewrite bind_Ret_l. cbn.
-      unfold tree_simplified.
-      reflexivity.
-  Defined.
-
-  Lemma fib_10 :
-    burn 100 (Global.run (fib_Glob 10))
-    = Ret ([existT (fun k : Global.idx_key nat => Global.idx_key_type (fun _ : nat => nat) k) (2, 1) 89;
-           existT (fun k : Global.idx_key nat => Global.idx_key_type (fun _ : nat => nat) k) (1, 0) 55],
-          55).
-  Proof using Type. lazy. reflexivity. Qed.
-
-  (* TODO: duplicates functional proof work from STFunctionalTests.v *)
-  (* Fibonacci function proofs. *)
-
-
-  (* The subcomputation within fib, extracted out so that it can be reasoned about.
-     a and b are the starting memory cells, and k is the number of iterations of fibonacci to run.
-   *)
-  Fixpoint fib_seq (a b k : nat) : nat :=
-    match k with
-    | 0 => a
-    | Datatypes.S k' => fib_seq b (a + b) k'
-    end.
-
-  Lemma fib_seq_add : forall n a b c d,
-    fib_seq a b n + fib_seq c d n = fib_seq (a+c) (b+d) n.
-  Proof using Type. induction n; intros; simpl; [lia | rewrite IHn; f_equal; lia]. Qed.
-
-  Lemma fib_fun_eq_seq : forall n, fib_fun n = fib_seq 0 1 n.
-  Proof.
-    enough (forall n, fib_fun n = fib_seq 0 1 n /\ fib_fun (Datatypes.S n) = fib_seq 0 1 (Datatypes.S n))
-      as H by (intro n; exact (proj1 (H n))).
-    induction n as [|n [IH1 IH2]]; [split; reflexivity |].
-    split; [exact IH2 |].
-    change (fib_fun (Datatypes.S (Datatypes.S n))) with (fib_fun (Datatypes.S n) + fib_fun n).
-    rewrite IH1, IH2.
-    change (fib_seq 0 1 (Datatypes.S (Datatypes.S n))) with (fib_seq 1 2 n).
-    change (fib_seq 0 1 (Datatypes.S n)) with (fib_seq 1 1 n).
-    apply fib_seq_add.
-  Qed.
-
-  Opaque add lookup Global.ref_index zero suc.
-  Lemma fib_loop_correct :
-    forall k (a b : nat) (m : mem) (x y : Global.ref nat),
-    lookup (Global.ref_index nat x, idx_x) m = Some a ->
-    lookup (Global.ref_index nat y, idx_y) m = Some b ->
-    fmap snd (Global.interp ltu nat (fib_loop k x y) m)
-    ≈ ITreeDefinition.Ret (fib_seq a b k).
-  Proof.
-    induction k; intros a b m x y hx hy.
-    - simpl fib_loop.
-      etransitivity.
-      { eapply eutt_fmap.
-        unfold Global.read_ref. rewrite interp_trigger. cbn. rewrite hx. reflexivity. }
-      setoid_rewrite map_ret. cbn. reflexivity.
-    - simpl fib_loop.
-      etransitivity.
-      { eapply eutt_fmap.
-        eapply (eutt_eq_bind_interp ltu ltac:(refine_arg)).
-        + unfold Global.read_ref. rewrite interp_trigger. cbn. rewrite hx. reflexivity.
-        + intros u lmem'. eapply (eutt_eq_bind_interp ltu ltac:(refine_arg)).
-          * unfold Global.read_ref. rewrite interp_trigger. cbn.
-            change lmem' with (fst (lmem', u)). reflexivity.
-          * intros u0 lmem'0. eapply (eutt_eq_bind_interp ltu ltac:(refine_arg)).
-            -- unfold Global.write_ref. rewrite interp_trigger. cbn.
-               change u0 with (snd (lmem'0, u0)).
-               change lmem'0 with (fst (lmem'0, u0)).
-               change lmem' with (fst (lmem', u)). reflexivity.
-            -- intros u1 lmem'1. eapply (eutt_eq_bind_interp ltu ltac:(refine_arg)).
-               ++ unfold Global.write_ref. rewrite interp_trigger. cbn.
-                  change u with (snd (lmem', u)).
-                  change u0 with (snd (lmem'0, u0)).
-                  change lmem'1 with (fst (lmem'1, u1)).
-                  change lmem' with (fst (lmem', u)). reflexivity.
-               ++ intros u2 lmem'2.
-                  change lmem'2 with (fst (lmem'2, u2)). reflexivity. }
-      setoid_rewrite map_bind. repeat setoid_rewrite bind_Ret_l. cbn [fst snd].
-      rewrite hy. cbn [fst snd].
-      repeat setoid_rewrite bind_Ret_l. cbn [fst snd].
-      apply IHk.
-      + etransitivity; [apply hmap_lookup_add_ne; intros [=] |].
-        rewrite mapsto_lookup. apply mapsto_add_eq. Unshelve. all: try typeclasses eauto.
-      + rewrite mapsto_lookup. apply mapsto_add_eq. Unshelve. all: try typeclasses eauto.
-  Qed.
-
-  Lemma fib_Glob_full_correct : forall n,
-    fmap snd (Global.interp ltu nat
-      (x <- Global.new_ref idx_x 0;; y <- Global.new_ref idx_y 1;; fib_loop n x y)
-      HMap.empty)
-    ≈ Ret (fib_seq 0 1 n).
-  Proof.
-    intro n.
-    etransitivity.
-    { eapply eutt_fmap.
-      eapply (eutt_eq_bind_interp ltu ltac:(refine_prod)).
-      + unfold Global.new_ref. rewrite interp_trigger. cbn. reflexivity.
-      + intros u lmem'.
-        eapply (eutt_eq_bind_interp ltu ltac:(refine_prod)).
-        * unfold Global.new_ref. rewrite interp_trigger. cbn.
-          change lmem' with (fst (lmem', u)). reflexivity.
-        * intros ? ?. reflexivity. }
-    setoid_rewrite map_bind. repeat setoid_rewrite bind_Ret_l. cbn [fst snd].
-    apply fib_loop_correct.
-    + etransitivity; [apply hmap_lookup_add_ne; intros [=] |].
-      rewrite mapsto_lookup. apply mapsto_add_eq. Unshelve. all: try typeclasses eauto.
-    + rewrite mapsto_lookup. apply mapsto_add_eq. Unshelve. all: try typeclasses eauto.
-  Qed.
-
-End NatProgramProofs.
-
-Lemma fib_ST_eq_fib_fun : forall (n : nat),
-    Ret (fib_fun n) ≈ fmap snd (Global.run (fib_Glob n)).
+(** [tree_simp_nat] reads back what it wrote: its run is a value, found
+    by rewriting one event at a time ([STFacts]). *)
+Derive tree_simplified
+  in (ST.run_global (E := exceptE Err) (fun R => tree_simp_nat (R := R)) ≈ tree_simplified)
+  as tree_simplification.
 Proof.
-  intros n. unfold Global.run, fib_Glob.
-  destruct (Nat.ltb n 2) eqn:Hn.
-  - apply Nat.ltb_lt in Hn. symmetry.
-    etransitivity.
-    { eapply eutt_fmap. change_to_monad. rewrite interp_monad_ret. reflexivity. }
-    setoid_rewrite map_ret. cbn. apply eqit_Ret.
-    destruct n as [|[|n]]; try lia; reflexivity.
-  - apply Nat.ltb_ge in Hn. symmetry.
-    rewrite fib_fun_eq_seq.
-    exact (@fib_Glob_full_correct n).
+  rewrite run_global_run. unfold ST.run, tree_simp_nat.
+  rewrite interp_bind. cbn [ST.new_ref ST.read_ref ST.code_ok ST.code ST.code_const].
+  rewrite interp_trigger. cbn. setoid_rewrite bind_ret_l. cbn.
+  rewrite interp_trigger. cbn. setoid_rewrite map_ret. cbn.
+  subst tree_simplified. reflexivity.
+Qed.
+
+(** The simplified program is [Ret 5]. *)
+Lemma tree_simplified_ret : tree_simplified = Ret 5.
+Proof. reflexivity. Qed.
+
+(** [fib_Glob 10] computes to [55] in the model. *)
+Lemma fib_10 :
+  burn 100 (ST.run_global (E := exceptE Err) (fun R => fib_Glob (R := R) 10)) = Ret 55.
+Proof. vm_compute. reflexivity. Qed.
+
+(** [k] steps of [(a, b) := (b, a + b)], returning [a]. *)
+Fixpoint fib_seq (a b k : nat) : nat :=
+  match k with
+  | 0 => a
+  | Datatypes.S k' => fib_seq b (a + b) k'
+  end.
+
+(** [fib_seq] is linear in its two seeds. *)
+Lemma fib_seq_add : forall n a b c d,
+  fib_seq a b n + fib_seq c d n = fib_seq (a + c) (b + d) n.
+Proof. induction n; intros; simpl; [lia | rewrite IHn; f_equal; lia]. Qed.
+
+(** The doubly recursive definition is the iteration from [(0, 1)]. *)
+Lemma fib_fun_eq_seq : forall n, fib_fun n = fib_seq 0 1 n.
+Proof.
+  enough (forall n, fib_fun n = fib_seq 0 1 n
+                    /\ fib_fun (Datatypes.S n) = fib_seq 0 1 (Datatypes.S n))
+    as H by (intro n; exact (proj1 (H n))).
+  induction n as [|n [IH1 IH2]]; [split; reflexivity |].
+  split; [exact IH2 |].
+  change (fib_fun (Datatypes.S (Datatypes.S n))) with (fib_fun (Datatypes.S n) + fib_fun n).
+  rewrite IH1, IH2. apply (fib_seq_add n 1 1 0 1).
+Qed.
+
+(** [fib_loop] computes [fib_seq] when [x] and [y] are different
+    locations, holding [a] and [b]. *)
+Lemma fib_loop_spec :
+  forall k (a b : nat) (m : ST.mem V) (x y : nat),
+  x <> y -> read_at x m = Some a -> read_at y m = Some b ->
+  spec (E := exceptE Err) (fib_loop (R := ST.model_refs) k x y) m
+    (fun _ r => r = fib_seq a b k).
+Proof.
+  induction k as [|k IH]; intros a b m x y Hxy hx hy; cbn [fib_loop].
+  - eapply read_ref; [ exact hx | reflexivity ].
+  - apply spec_bind. eapply read_ref; [ exact hx |]. cbv beta.
+    apply spec_bind. eapply read_ref; [ exact hy |]. cbv beta.
+    apply spec_bind, write_ref. cbv beta.
+    apply spec_bind, write_ref. cbv beta.
+    apply IH; [ exact Hxy | | ].
+    + rewrite read_at_write_at_ne by exact Hxy. apply read_at_write_at_eq.
+    + apply read_at_write_at_eq.
+Qed.
+
+(** The store program computes the pure Fibonacci function. *)
+Lemma fib_Glob_eq_fib_fun : forall (n : nat),
+    Ret (fib_fun n) ≈ ST.run_global (fun R => fib_Glob (R := R) n).
+Proof.
+  intros n. rewrite run_global_run.
+  destruct (run (fun R => fib_Glob (R := R) n) (fun r => r = fib_fun n))
+    as (r & Hrun & ->); [| symmetry; exact Hrun ].
+  unfold fib_Glob. destruct (Nat.ltb_spec n 2) as [Hn | Hn].
+  - apply spec_ret. destruct n as [|[|n]]; [ reflexivity | reflexivity | lia ].
+  - apply spec_bind, new_ref. cbv beta.
+    apply spec_bind, new_ref. cbv beta.
+    set (m1 := write_at _ 0 _).
+    (* the second location is past the first, which is in use *)
+    assert (Hfresh : ST.fresh (V := V) HMap.empty <> ST.fresh m1).
+    { intros Heq. assert (Hin : read_at (V := V) (ST.fresh HMap.empty) m1 = Some 0)
+        by apply read_at_write_at_eq.
+      rewrite Heq, read_at_fresh in Hin by lia. discriminate. }
+    eapply spec_weaken; [| apply fib_loop_spec; [ exact Hfresh | | ] ].
+    + intros _ r ->. symmetry. apply fib_fun_eq_seq.
+    + rewrite read_at_write_at_ne by exact Hfresh. apply read_at_write_at_eq.
+    + apply read_at_write_at_eq.
+Qed.
+
+(** The name [gensym_io] makes from a new counter. *)
+Definition g0 : string := PrimString.cat "g" (string_of_nat 0).
+
+(** Store and console together: in the model the store events are gone
+    and the console event stays, so one name from a new counter is
+    printing [g0] and returning it. *)
+Lemma gensym_io_model :
+  ST.run_global (E := consoleE +' exceptE Err)
+    (fun R => ctr <- start_counter (R := R);; gensym_io (R := R) ctr "g")
+  ≈ (print_endline g0;; Ret g0).
+Proof.
+  rewrite run_global_run. unfold ST.run, gensym_io, start_counter, counter_next.
+  unfold Crane.Monads.ITree.Ret, g0.
+  rewrite interp_bind. cbn [ST.new_ref ST.read_ref ST.write_ref ST.code_ok ST.code ST.code_const].
+  rewrite interp_trigger. cbn. setoid_rewrite bind_ret_l.
+  rewrite interp_bind, interp_bind, interp_trigger. cbn. setoid_rewrite bind_ret_l.
+  rewrite interp_bind, interp_trigger. cbn. setoid_rewrite bind_ret_l.
+  rewrite interp_ret. setoid_rewrite bind_ret_l. cbn.
+  rewrite interp_bind. unfold print_endline, embed, Embeddable_itree, trigger.
+  (* the console event is the right summand of the program's effects *)
+  change (@subevent consoleE (ST.Event ST.model_refs V +' (consoleE +' exceptE Err)) _ unit
+            (PrintEndline ?s))
+    with (@inr1 (ST.Event ST.model_refs V) (consoleE +' exceptE Err) unit
+            (inl1 (PrintEndline s))).
+  rewrite interp_vis_inr.
+  unfold ITree.map. rewrite !bind_vis. apply eqit_Vis. intros [].
+  (* the store's [Ret]s are Crane's [Ret], unfolded before each rewrite *)
+  rewrite tau_eutt, interp_ret, !bind_ret_l. unfold Crane.Monads.ITree.Ret.
+  rewrite bind_bind, bind_ret_l. cbn [fst snd].
+  rewrite interp_ret. unfold Crane.Monads.ITree.Ret.
+  rewrite bind_ret_l. reflexivity.
 Qed.
