@@ -15,7 +15,7 @@ Import ListNotations.
 From Crane Require Import Extraction.
 From Crane Require Import Mapping.NatInt.
 From Corelib Require Import PrimString PrimInt63.
-From Crane Require Import Mapping.Std Monads.ITree Monads.IO Monads.STM.
+From Crane Require Import Mapping.Std Monads.ITree Monads.IO Monads.STMStd.
 
 Module StmTvarOfFunction.
 

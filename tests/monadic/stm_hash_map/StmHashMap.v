@@ -4,7 +4,7 @@ From Crane Require Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.
 From Stdlib Require List.
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt External.Vector Monads.ITree Monads.IO Monads.STM.
+From Crane Require Import Mapping.Std Mapping.NatInt External.Vector Monads.ITree Monads.IO Monads.STMStd.
 From Crane Require Import Examples.ConcurrentHashTable.
 Import Crane.Mapping.Descriptor Crane.Mapping.Cpp.
 Import PrimString.PStringNotations.

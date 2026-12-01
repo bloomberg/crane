@@ -2,7 +2,7 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 From Corelib Require Import PrimInt63.
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO Monads.STM.
+From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO Monads.STMStd.
 
 From Stdlib Require Import List Arith.
 
