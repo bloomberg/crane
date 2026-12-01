@@ -3,8 +3,9 @@
 /// A function generic in an <tt>ST\.Refs</tt> `R` before the record it takes is
 /// generated as a method of the record; a call to it from another such
 /// method took the wrong argument as its receiver: `slot t k` called
-/// `slot` on `k`, passing the record, the dropped `R` counted as an
-/// argument when the receiver's position was read.  Expected: 7.
+/// `slot` on `k`, passing the record.  The receiver's position among the
+/// C++ arguments counted the dropped `R`; it now skips every binder a
+/// declaration drops.  Expected: 7.
 
 #include "fn.h"
 #include <cstdint>
@@ -24,7 +25,7 @@ struct MethodReceiverAfterRefs {
     void bump(const K &k) const {
       uint64_t v = *this->cell.get();
       auto _once1 = this->cell;
-      auto _once2 = v + k.slot(*this);
+      auto _once2 = v + this->slot(k);
       *_once1.get() = _once2;
     }
 

@@ -436,12 +436,14 @@ let find_best_inductive ind_refs ty =
 (** {2 Internal: registration helpers} *)
 
 (** Does an argument of this type reach C++ as a parameter?  An erased one
-    does not, a [void] one has nothing to pass, and an instance is either a
-    template parameter or skipped outright -- the three the method's own
-    parameter list filters out. *)
+    does not, one a declaration drops has nothing to pass -- [void], [unit],
+    or a content-free singleton such as the [ST.Refs] a program is
+    polymorphic in ({!Base.Type_util.declaration_drops_binder}) -- and an
+    instance is either a template parameter or skipped outright: the ones the
+    method's own parameter list filters out. *)
 let arg_reaches_cpp d =
   (not (Base.Core_util.is_erased_type d))
-  && (not (Base.Type_util.core_type_is_void d))
+  && (not (Base.Type_util.declaration_drops_binder d))
   && not (Base.Type_util.core_type_is_instance d)
 
 (** Number of value parameters in a curried Core type: the arrows whose domain

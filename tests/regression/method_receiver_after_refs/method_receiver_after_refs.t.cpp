@@ -1,4 +1,4 @@
-// A method of a record generic in an ST.Refs before the record calls
+// Regression: a method of a record generic in an ST.Refs before the record calls
 // another method of it: the record is the receiver, the key the argument.
 #include <method_receiver_after_refs.h>
 
