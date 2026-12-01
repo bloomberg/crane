@@ -57,6 +57,7 @@ From Crane Require Import
   Monads.ITree
   Monads.Error
   Monads.Indices
+  Monads.Store
   Utils.HAList
   Utils.ListLength
   Utils.HMap
@@ -214,37 +215,9 @@ Section Construction.
     end.
 
 
-  (** A store key: a location paired with the index typing its value. *)
-  Definition pkey (J K : Type) := (J * K)%type.
-  (** The type of the value stored at a key: [V] of its index. *)
-  Definition pkey_type {J K} (V : K -> Type) (pk : pkey J K) := V (snd pk).
-  (** Keys whose locations are of type [T]. *)
-  Definition idx_key := pkey T.
-  (** The type of the value stored at an [idx_key]. *)
-  Definition idx_key_type {K} (V : K -> Type) (ik : idx_key K) := V (snd ik).
-
   Context {M : Type}.
-  Context `{HMap (idx_key T) (idx_key_type V) M}.
-  Context `{Foldable M (sigT (idx_key_type V))}.
-
-  (** The location a new reference or array starts at: one past the
-      largest location in use. *)
-  Definition fresh (mem : M) : T :=
-    suc (fold (fun '(existT _ (n, _) _) (acc : T) => max n acc) zero mem).
-
-  (** The location of element [i] of an array starting at [base]. *)
-  Fixpoint shift (base : T) (i : nat) : T :=
-    match i with
-    | O => base
-    | S i' => suc (shift base i')
-    end.
-
-  (** [n] cells from [key] on, at index [idx], each holding [v]. *)
-  Fixpoint fill (idx : T) (v : V idx) (key : T) (n : nat) (mem : M) : M :=
-    match n with
-    | O => mem
-    | S n' => fill idx v (suc key) n' (add (key, idx) v mem)
-    end.
+  Context `{HMap (@idx_key T T) (idx_key_type V) M}.
+  Context `{Foldable M (sigT (@idx_key_type T T V))}.
 
   (** The model: a new reference or array takes the locations from [fresh]
       on; a read of a missing key, or an array index out of range, fails
@@ -254,30 +227,30 @@ Section Construction.
     fun _ e mem =>
     match e with
     | NewRef _ _ idx v =>
-        let n := fresh mem
-        in Ret (add (n, idx) v mem, make_ref (V idx) n)
+        let n := Store.fresh ltu mem
+        in Ret (write_cell n idx v mem, make_ref (V idx) n)
     | ReadRef _ _ idx s =>
-        match lookup (ref_index (V idx) s, idx) mem with
+        match read_cell (ref_index (V idx) s) idx mem with
         | Some v => Ret (mem, v)
         | None => failwith "Lookup failed!"
         end
-    | WriteRef _ _ idx s v => Ret (add (ref_index (V idx) s, idx) v mem, tt)
+    | WriteRef _ _ idx s v => Ret (write_cell (ref_index (V idx) s) idx v mem, tt)
     | NewArray _ _ idx n def =>
-        let b := fresh mem in Ret (fill idx def b n mem, MkArray b n)
+        let b := Store.fresh ltu mem in Ret (Store.fill ltu idx def b n mem, MkArray b n)
     | ReadArray _ _ idx a i =>
         let '(MkArray b n) := a in
         if Nat.ltb i n then
-          match lookup (shift b i, idx) mem with
+          match read_cell (Store.shift ltu b i) idx mem with
           | Some v => Ret (mem, v)
           | None => failwith "read_array: no such cell"
           end
         else failwith "read_array: index out of range"
     | WriteArray _ _ idx a i v =>
         let '(MkArray b n) := a in
-        if Nat.ltb i n then Ret (add (shift b i, idx) v mem, tt)
+        if Nat.ltb i n then Ret (write_cell (Store.shift ltu b i) idx v mem, tt)
         else failwith "write_array: index out of range"
     | ArrayLength _ _ idx a => let '(MkArray _ n) := a in Ret (mem, n)
-    | EmptyArray _ _ idx => Ret (mem, MkArray (fresh mem) 0)
+    | EmptyArray _ _ idx => Ret (mem, MkArray (Store.fresh ltu mem) 0)
     end.
 
 
@@ -290,14 +263,6 @@ Section Construction.
     | inr1 e0 => fun st : M => r <- trigger e0;; Ret (st, r)
     end.
 
-  (** The default store: an association list keyed by index. *)
-  #[global] Instance hmap_from_idx :
-    HMap T V (halist T V) := @HMap_halist T V eq_equivalence _.
-
-  (** The association-list store satisfies the [HMap] laws. *)
-  #[global] Instance map_idx_correct :
-    HMapOk hmap_from_idx := hmap_ok_halist T V.
-
   (** Interpret the global-state events of a tree into a state monad over
       the store. *)
   Definition interp
@@ -305,6 +270,17 @@ Section Construction.
     interp_state handle_leave_rest.
 
 End Construction.
+
+(** The store model is [Monads.Store]'s; its names stay available here. *)
+Notation pkey := Store.pkey (only parsing).
+Notation pkey_type := Store.pkey_type (only parsing).
+Notation idx_key := Store.idx_key (only parsing).
+Notation idx_key_type := Store.idx_key_type (only parsing).
+Notation fresh := Store.fresh (only parsing).
+Notation shift := Store.shift (only parsing).
+Notation fill := Store.fill (only parsing).
+Notation hmap_from_idx := Store.hmap_from_idx (only parsing).
+Notation map_idx_correct := Store.map_idx_correct (only parsing).
 
 
 (** Run a program from the empty store, returning the final store and the
