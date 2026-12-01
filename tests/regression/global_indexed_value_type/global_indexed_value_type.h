@@ -1,16 +1,15 @@
 #pragma once
 /// @file
-/// A `Global` store whose value type is chosen by the index: index `0`
-/// holds lists, every other index numbers.  At a known index the value
-/// type `V 0` reduces to `list X`, so an array made there is an array of
-/// lists, whether `V` is a notation (a `match` in the type) or a global
+/// A store whose value type is chosen by the code: code `0` holds lists,
+/// every other code numbers.  At a known code the value type `V 0`
+/// reduces to `list X`, so an array made there is an array of lists,
+/// whether `V` is a notation (a `match` in the type) or a global
 /// definition (unfolded first), and whether the element type is generic
-/// or concrete.
+/// or concrete.  The programs are written for <tt>ST\.run_global</tt>.
 
 #include "crane_fn.h"
 #include "obj.h"
 #include <atomic>
-#include <concepts>
 #include <crane_itree.h>
 #include <cstdint>
 #include <memory>
@@ -23,16 +22,8 @@
 #include <variant>
 #include <vector>
 
-struct nat_ref_class;
 template <typename A> struct List;
-struct NatRef;
-/// How references are represented over a location type `T`: the model
-/// builds a reference from a location and reads the location back.
-template <typename I, typename T>
-concept RefClass = requires {
-  { I::make_ref(std::declval<T>()) } -> std::convertible_to<crane::obj>;
-  { I::ref_index(std::declval<crane::obj>()) } -> std::convertible_to<T>;
-};
+enum class Refs;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -116,55 +107,23 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// A reference located at a natural number; `A` is a phantom type.
-struct NatRef {
-  // DATA
-  uint64_t a;
+/// The types a program sees: references and arrays holding values of a
+/// type.
+enum class Refs { BUILD_REFS };
 
-  // ACCESSORS
-  NatRef clone() const { return {a}; }
-
-  // CREATORS
-  static NatRef mknatref(uint64_t a) { return {a}; }
-
-  /// The location of a NatRef.
-  uint64_t nat_ref_index() const {
-    const auto &[a] = *this;
-    return a;
-  }
-};
-
-struct Global {
+struct ST {
   /// The elements of @p arr below position @p i, in order, in front of
   /// @p acc: read from position `i - 1` down, each consed on, so the loop
   /// builds the list in place.
-  ///
-  /// @tparam _tcI0 instance of class RefClass
-  template <typename _tcI0, typename T2, typename T3>
-    requires RefClass<_tcI0, T2>
+  template <typename T1 = void, typename T3>
   static List<T3> read_below(std::span<const T3> arr, uint64_t i,
                              const List<T3> &acc);
-  /// The elements of @p arr, in order.
-  ///
-  /// @tparam _tcI0 instance of class RefClass
-  template <typename _tcI0, typename T2, typename T3>
-    requires RefClass<_tcI0, T2>
+  /// A snapshot of the elements, in order; later writes do not change it.
+  template <typename T1 = void, typename T3>
   static List<T3> array_to_list(std::span<const T3> arr);
 };
 
-/// References located at natural numbers.
-struct nat_ref_class {
-  static crane::obj make_ref(uint64_t x) { return NatRef::mknatref(x); }
-
-  static uint64_t ref_index(crane::obj _p_a0) {
-    NatRef a0 = crane::any_cast<NatRef>(_p_a0);
-    return a0.nat_ref_index();
-  }
-};
-
-static_assert(RefClass<nat_ref_class, uint64_t>);
-
-struct GlobalIndexedValueType {
+struct Programs {
   /// The value types as a global definition.
   template <typename x = void> using VD = crane::obj;
 
@@ -173,8 +132,7 @@ struct GlobalIndexedValueType {
   static List<List<T1>> lists_notation(uint64_t n, const T1 &x, const T1 &y) {
     std::vector<List<T1>> arr(static_cast<std::size_t>(n), List<T1>::nil());
     arr[UINT64_C(1)] = List<T1>::cons(x, List<T1>::cons(y, List<T1>::nil()));
-    return Global::template array_to_list<nat_ref_class, uint64_t, List<T1>>(
-        arr);
+    return ST::template array_to_list<void, List<T1>>(arr);
   }
 
   /// The same over the global definition.
@@ -183,23 +141,36 @@ struct GlobalIndexedValueType {
     return lists_notation<T1>(n, x, y);
   }
 
-  /// A reference at index `1` holds an `X`.
+  /// A reference at code `1` holds an `X`.
   template <typename T1> static T1 number_definition(T1 x) {
-    std::shared_ptr<T1> r = std::make_shared<T1>(std::move(x));
-    return *r;
+    T1 r = std::move(x);
+    return r;
   }
 
   /// At a concrete element type.
   static List<List<uint64_t>> lists_concrete(uint64_t n);
+  /// Programs::lists_notation at `nat`.
   static List<List<uint64_t>> via_notation(uint64_t n);
+  /// Programs::lists_definition at `nat`.
   static List<List<uint64_t>> via_definition(uint64_t n);
+  /// Programs::number_definition at `nat`.
   static uint64_t number();
 };
 
-template <typename _tcI0, typename T2, typename T3>
-  requires RefClass<_tcI0, T2>
-List<T3> Global::read_below(std::span<const T3> arr, uint64_t i,
-                            const List<T3> &acc) {
+struct GlobalIndexedValueType {
+  /// Programs::lists_concrete at the C++ references.
+  static List<List<uint64_t>> lists_concrete(uint64_t x0_);
+  /// Programs::via_notation at the C++ references.
+  static List<List<uint64_t>> via_notation(uint64_t x0_);
+  /// Programs::via_definition at the C++ references.
+  static List<List<uint64_t>> via_definition(uint64_t x0_);
+  /// Programs::number at the C++ references.
+  static uint64_t number();
+};
+
+template <typename T1, typename T3>
+List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
+                        const List<T3> &acc) {
   // Loop replaces the tail recursion: each recursive call updates the loop
   // variables.
   List<T3> _loop_acc = acc;
@@ -213,9 +184,8 @@ List<T3> Global::read_below(std::span<const T3> arr, uint64_t i,
   }
 }
 
-template <typename _tcI0, typename T2, typename T3>
-  requires RefClass<_tcI0, T2>
-List<T3> Global::array_to_list(std::span<const T3> arr) {
+template <typename T1, typename T3>
+List<T3> ST::array_to_list(std::span<const T3> arr) {
   uint64_t n = static_cast<uint64_t>(arr.size());
-  return Global::template read_below<_tcI0, T2, T3>(arr, n, List<T3>::nil());
+  return ST::template read_below<crane::obj, T3>(arr, n, List<T3>::nil());
 }
