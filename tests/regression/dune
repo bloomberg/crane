@@ -12765,7 +12765,7 @@
 (subdir stm_tvar_of_function
  (rule
   (targets stm_tvar_of_function.t.exe)
-  (deps StmTvarOfFunction.vo stm_tvar_of_function.t.cpp (source_tree .))
+  (deps STMTvarOfFunction.vo stm_tvar_of_function.t.cpp (source_tree .))
   (action
    (run %{project_root}/scripts/compile-std.sh %{project_root} stm_tvar_of_function.t.exe stm_tvar_of_function.t.cpp stm_tvar_of_function.cpp)))
  (rule
@@ -12776,7 +12776,7 @@
 (subdir nonatomic_rc_stm_shared
  (rule
   (targets nonatomic_rc_stm_shared.t.exe)
-  (deps NonatomicRcStmShared.vo nonatomic_rc_stm_shared.t.cpp (source_tree .))
+  (deps NonatomicRcSTMShared.vo nonatomic_rc_stm_shared.t.cpp (source_tree .))
   (action
    (run %{project_root}/scripts/compile-std.sh %{project_root} nonatomic_rc_stm_shared.t.exe nonatomic_rc_stm_shared.t.cpp nonatomic_rc_stm_shared.cpp)))
  (rule
@@ -17133,3 +17133,25 @@
   (alias runtest)
   (deps itree_map_effect_operation.t.exe)
   (action (run ./itree_map_effect_operation.t.exe))))
+
+(subdir inline_skipped_instance_let
+ (rule
+  (targets inline_skipped_instance_let.t.exe)
+  (deps InlineSkippedInstanceLet.vo inline_skipped_instance_let.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} inline_skipped_instance_let.t.exe inline_skipped_instance_let.t.cpp inline_skipped_instance_let.cpp)))
+ (rule
+  (alias runtest)
+  (deps inline_skipped_instance_let.t.exe)
+  (action (run ./inline_skipped_instance_let.t.exe))))
+
+(subdir stm_universe
+ (rule
+  (targets stm_universe.t.exe)
+  (deps STMUniverse.vo stm_universe.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} stm_universe.t.exe stm_universe.t.cpp stm_universe.cpp)))
+ (rule
+  (alias runtest)
+  (deps stm_universe.t.exe)
+  (action (run ./stm_universe.t.exe))))

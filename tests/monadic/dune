@@ -198,7 +198,7 @@
 (subdir stm_hash_map_bde
  (rule
   (targets stm_hash_map_bde.t.exe)
-  (deps StmHashMap.vo stm_hash_map_bde.t.cpp (source_tree .))
+  (deps STMHashMap.vo stm_hash_map_bde.t.cpp (source_tree .))
   (action
    (run %{project_root}/scripts/compile-bde.sh %{project_root} stm_hash_map_bde.t.exe stm_hash_map_bde.t.cpp stm_hash_map_bde.cpp)))
  (rule
@@ -209,7 +209,7 @@
 (subdir stm_hash_map
  (rule
   (targets stm_hash_map.t.exe)
-  (deps StmHashMap.vo stm_hash_map.t.cpp (source_tree .))
+  (deps STMHashMap.vo stm_hash_map.t.cpp (source_tree .))
   (action
    (run %{project_root}/scripts/compile-std.sh %{project_root} stm_hash_map.t.exe stm_hash_map.t.cpp stm_hash_map.cpp)))
  (rule
@@ -220,7 +220,7 @@
 (subdir stm
  (rule
   (targets stm.t.exe)
-  (deps STMtest.vo stm.t.cpp (source_tree .))
+  (deps STMTest.vo stm.t.cpp (source_tree .))
   (action
    (run %{project_root}/scripts/compile-std.sh %{project_root} stm.t.exe stm.t.cpp stm.cpp)))
  (rule

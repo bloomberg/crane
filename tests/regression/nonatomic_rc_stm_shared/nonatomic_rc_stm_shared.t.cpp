@@ -14,7 +14,7 @@ static_assert(crane::rc_is_atomic);
 int main() {
   constexpr int threads = 8;
   constexpr int pushes = 500;
-  auto box = NonatomicRcStmShared::make();
+  auto box = NonatomicRcSTMShared::make();
   std::vector<std::thread> workers;
   for (int t = 0; t < threads; ++t) {
     // Every push reads the variable, copying the list's head while other
@@ -23,13 +23,13 @@ int main() {
     // for thousands of frames under AddressSanitizer.
     workers.emplace_back([box, t] {
       for (int i = 0; i < pushes; ++i) {
-        NonatomicRcStmShared::push(box, t * pushes + i);
+        NonatomicRcSTMShared::push(box, t * pushes + i);
       }
     });
   }
   for (auto &w : workers) {
     w.join();
   }
-  assert(NonatomicRcStmShared::size(box) == threads * pushes);
+  assert(NonatomicRcSTMShared::size(box) == threads * pushes);
   return 0;
 }

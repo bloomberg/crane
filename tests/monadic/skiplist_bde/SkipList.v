@@ -21,7 +21,8 @@ From Corelib Require PrimString.
 From Stdlib Require List.
 From Stdlib Require Import List Bool Arith Program.Wf Lia.
 From Crane Require Extraction.
-From Crane Require Import Mapping.BDE Mapping.NatIntBDE Monads.ITree Monads.IOBDE Monads.STMBDE.
+From Crane Require Import Mapping.BDE Mapping.NatIntBDE Monads.ITree Monads.IOBDE.
+From Crane Require Monads.STM.
 From Corelib Require Import PrimInt63.
 Import Crane.Mapping.Descriptor Crane.Mapping.Cpp.
 Import PrimString.PStringNotations.
@@ -30,6 +31,14 @@ Local Open Scope pstring_scope.
 
 Import ListNotations.
 Set Implicit Arguments.
+
+(** The skip list's own TVars hold numbers (its level and length), at
+    index [0]; its nodes are axiomatised below. *)
+Notation TV := (fun _ : nat => nat).
+(** The events of a transaction. *)
+Notation stmE := (STM.stmE nat TV).
+(** The events of a program that runs transactions. *)
+Notation stmIO := (STM.runStmE nat TV).
 
 (* ========================================================================= *)
 (*                              Configuration                                *)
@@ -226,8 +235,8 @@ Definition Pair (K V : Type) := NodeRef K V.
 Record SkipList (K V : Type) := mkSkipList {
   slHead     : NodeRef K V;      (* Sentinel head node *)
   slMaxLevel : nat;              (* Maximum allowed levels *)
-  slLevel    : TVar nat;         (* Current highest level in use *)
-  slLength   : TVar nat          (* Number of elements in the list *)
+  slLevel    : STM.tvar (TV 0);         (* Current highest level in use *)
+  slLength   : STM.tvar (TV 0)          (* Number of elements in the list *)
 }.
 
 Arguments mkSkipList {K V} _ _ _ _.
@@ -258,7 +267,7 @@ Fixpoint findPath_aux (curr : NodeRef K V) (target : K) (level : nat)
   end.
 
 Definition findPath (sl : SkipList K V) (target : K) : itree stmE (Path K V) :=
-  lvl <- read_tvar (slLevel sl) ;;
+  lvl <- STM.read_tvar (slLevel sl) ;;
   path <- emptyPath ;;
   findPath_aux (slHead sl) target lvl path.
 
@@ -330,7 +339,7 @@ Definition linkNode (path : Path K V) (head : NodeRef K V) (newNode : NodeRef K 
 
 Definition insert (k : K) (v : V) (sl : SkipList K V) (newLevel : nat) : itree stmE unit :=
   path <- findPath sl k ;;
-  curLvl <- read_tvar (slLevel sl) ;;
+  curLvl <- STM.read_tvar (slLevel sl) ;;
   (* Extend path with head for levels above current slLevel *)
   extendPath path (slHead sl) (S newLevel) curLvl ;;
   pred0 <- getPath path 0 ;;
@@ -343,14 +352,14 @@ Definition insert (k : K) (v : V) (sl : SkipList K V) (newLevel : nat) : itree s
         newN <- newNode k v newLevel ;;
         linkNode path (slHead sl) newN ;;
         (if Nat.ltb curLvl newLevel then
-          write_tvar (slLevel sl) newLevel
+          STM.write_tvar (slLevel sl) newLevel
         else
           Ret tt)
   | None =>
       newN <- newNode k v newLevel ;;
       linkNode path (slHead sl) newN ;;
       (if Nat.ltb curLvl newLevel then
-        write_tvar (slLevel sl) newLevel
+        STM.write_tvar (slLevel sl) newLevel
       else
         Ret tt)
   end.
@@ -383,7 +392,7 @@ Definition remove (k : K) (sl : SkipList K V) : itree stmE unit :=
   match nextOpt with
   | Some node =>
       if eqK (getKey node) k then
-        curLvl <- read_tvar (slLevel sl) ;;
+        curLvl <- STM.read_tvar (slLevel sl) ;;
         (* Extend path for the target node's level *)
         extendPath path (slHead sl) (S (getLevel node)) curLvl ;;
         unlinkNode path node
@@ -423,13 +432,13 @@ Fixpoint findKey_aux (curr : NodeRef K V) (target : K) (level : nat) : itree stm
   end.
 
 Definition memberFast (k : K) (sl : SkipList K V) : itree stmE bool :=
-  lvl <- read_tvar (slLevel sl) ;;
+  lvl <- STM.read_tvar (slLevel sl) ;;
   findKey_aux (slHead sl) k lvl.
 
 (* Original member using lookup - kept for compatibility *)
 (* Note: Inlined body to avoid extraction bug with simple function aliases *)
 Definition member (k : K) (sl : SkipList K V) : itree stmE bool :=
-  lvl <- read_tvar (slLevel sl) ;;
+  lvl <- STM.read_tvar (slLevel sl) ;;
   findKey_aux (slHead sl) k lvl.
 
 (* ========================================================================= *)
@@ -466,7 +475,7 @@ Definition length (sl : SkipList K V) : itree stmE nat :=
 (* ------------------------------------------------------------------------ *)
 
 Definition exists_ (k : K) (sl : SkipList K V) : itree stmE bool :=
-  lvl <- read_tvar (slLevel sl) ;;
+  lvl <- STM.read_tvar (slLevel sl) ;;
   findKey_aux (slHead sl) k lvl.
 
 (* ------------------------------------------------------------------------ *)
@@ -553,7 +562,7 @@ Fixpoint removeAll_aux (fuel : nat) (head : NodeRef K V) (acc : nat) : itree stm
 
 Definition removeAll (sl : SkipList K V) : itree stmE nat :=
   count <- removeAll_aux findPredFuel (slHead sl) 0 ;;
-  write_tvar (slLevel sl) 0 ;;
+  STM.write_tvar (slLevel sl) 0 ;;
   Ret count.
 
 (* ------------------------------------------------------------------------ *)
@@ -563,7 +572,7 @@ Definition removeAll (sl : SkipList K V) : itree stmE nat :=
 (* add - Add key/data pair to the list (allows duplicates) - renamed from insert *)
 Definition add (k : K) (v : V) (sl : SkipList K V) (newLevel : nat) : itree stmE unit :=
   path <- findPath sl k ;;
-  curLvl <- read_tvar (slLevel sl) ;;
+  curLvl <- STM.read_tvar (slLevel sl) ;;
   extendPath path (slHead sl) (S newLevel) curLvl ;;
   pred0 <- getPath path 0 ;;
   nextOpt <- readNext pred0 0 ;;
@@ -575,14 +584,14 @@ Definition add (k : K) (v : V) (sl : SkipList K V) (newLevel : nat) : itree stmE
         newN <- newNode k v newLevel ;;
         linkNode path (slHead sl) newN ;;
         (if Nat.ltb curLvl newLevel then
-          write_tvar (slLevel sl) newLevel
+          STM.write_tvar (slLevel sl) newLevel
         else
           Ret tt)
   | None =>
       newN <- newNode k v newLevel ;;
       linkNode path (slHead sl) newN ;;
       (if Nat.ltb curLvl newLevel then
-        write_tvar (slLevel sl) newLevel
+        STM.write_tvar (slLevel sl) newLevel
       else
         Ret tt)
   end.
@@ -590,7 +599,7 @@ Definition add (k : K) (v : V) (sl : SkipList K V) (newLevel : nat) : itree stmE
 (* addUnique - Add only if key doesn't already exist. Returns true on success. *)
 Definition addUnique (k : K) (v : V) (sl : SkipList K V) (newLevel : nat) : itree stmE bool :=
   path <- findPath sl k ;;
-  curLvl <- read_tvar (slLevel sl) ;;
+  curLvl <- STM.read_tvar (slLevel sl) ;;
   extendPath path (slHead sl) (S newLevel) curLvl ;;
   pred0 <- getPath path 0 ;;
   nextOpt <- readNext pred0 0 ;;
@@ -602,7 +611,7 @@ Definition addUnique (k : K) (v : V) (sl : SkipList K V) (newLevel : nat) : itre
         newN <- newNode k v newLevel ;;
         linkNode path (slHead sl) newN ;;
         (if Nat.ltb curLvl newLevel then
-          write_tvar (slLevel sl) newLevel
+          STM.write_tvar (slLevel sl) newLevel
         else
           Ret tt) ;;
         Ret true
@@ -610,7 +619,7 @@ Definition addUnique (k : K) (v : V) (sl : SkipList K V) (newLevel : nat) : itre
       newN <- newNode k v newLevel ;;
       linkNode path (slHead sl) newN ;;
       (if Nat.ltb curLvl newLevel then
-        write_tvar (slLevel sl) newLevel
+        STM.write_tvar (slLevel sl) newLevel
       else
         Ret tt) ;;
       Ret true
@@ -711,7 +720,7 @@ Definition findUpperBound (k : K) (sl : SkipList K V) : itree stmE (option (Pair
 Definition removePair (pair : Pair K V) (sl : SkipList K V) : itree stmE bool :=
   let k := getKey pair in
   path <- findPath sl k ;;
-  curLvl <- read_tvar (slLevel sl) ;;
+  curLvl <- STM.read_tvar (slLevel sl) ;;
   pred0 <- getPath path 0 ;;
   nextOpt <- readNext pred0 0 ;;
   match nextOpt with
@@ -768,7 +777,7 @@ Variable eqK : K -> K -> bool.
 Definition bde_add (key : K) (data : V) (sl : SkipList K V) (level : nat)
   : itree stmE (Pair K V * bool) :=
   path <- findPath ltK sl key ;;
-  curLvl <- read_tvar (slLevel sl) ;;
+  curLvl <- STM.read_tvar (slLevel sl) ;;
   extendPath path (slHead sl) (S level) curLvl ;;
   (* Check if this will be at front *)
   curFront <- readNext (slHead sl) 0 ;;
@@ -787,7 +796,7 @@ Definition bde_add (key : K) (data : V) (sl : SkipList K V) (level : nat)
         newN <- newNode key data level ;;
         linkNode path (slHead sl) newN ;;
         (if Nat.ltb curLvl level then
-          write_tvar (slLevel sl) level
+          STM.write_tvar (slLevel sl) level
         else
           Ret tt) ;;
         Ret (newN, isNewFront)
@@ -795,7 +804,7 @@ Definition bde_add (key : K) (data : V) (sl : SkipList K V) (level : nat)
       newN <- newNode key data level ;;
       linkNode path (slHead sl) newN ;;
       (if Nat.ltb curLvl level then
-        write_tvar (slLevel sl) level
+        STM.write_tvar (slLevel sl) level
       else
         Ret tt) ;;
       Ret (newN, isNewFront)
@@ -811,7 +820,7 @@ Definition bde_add (key : K) (data : V) (sl : SkipList K V) (level : nat)
 Definition bde_addUnique (key : K) (data : V) (sl : SkipList K V) (level : nat)
   : itree stmE (nat * option (Pair K V) * bool) :=
   path <- findPath ltK sl key ;;
-  curLvl <- read_tvar (slLevel sl) ;;
+  curLvl <- STM.read_tvar (slLevel sl) ;;
   extendPath path (slHead sl) (S level) curLvl ;;
   curFront <- readNext (slHead sl) 0 ;;
   let isNewFront := match curFront with
@@ -828,7 +837,7 @@ Definition bde_addUnique (key : K) (data : V) (sl : SkipList K V) (level : nat)
         newN <- newNode key data level ;;
         linkNode path (slHead sl) newN ;;
         (if Nat.ltb curLvl level then
-          write_tvar (slLevel sl) level
+          STM.write_tvar (slLevel sl) level
         else
           Ret tt) ;;
         Ret (e_SUCCESS, Some newN, isNewFront)
@@ -836,7 +845,7 @@ Definition bde_addUnique (key : K) (data : V) (sl : SkipList K V) (level : nat)
       newN <- newNode key data level ;;
       linkNode path (slHead sl) newN ;;
       (if Nat.ltb curLvl level then
-        write_tvar (slLevel sl) level
+        STM.write_tvar (slLevel sl) level
       else
         Ret tt) ;;
       Ret (e_SUCCESS, Some newN, isNewFront)
@@ -921,7 +930,7 @@ Definition bde_removeAll (sl : SkipList K V) : itree stmE nat :=
 (* ------------------------------------------------------------------------ *)
 
 Definition bde_exists (key : K) (sl : SkipList K V) : itree stmE bool :=
-  lvl <- read_tvar (slLevel sl) ;;
+  lvl <- STM.read_tvar (slLevel sl) ;;
   findKey_aux ltK eqK (slHead sl) key lvl.
 
 (* ------------------------------------------------------------------------ *)
@@ -994,12 +1003,12 @@ End BDECompatible.
 
 Definition create {K V : Type} (dummyKey : K) (dummyVal : V) : itree stmE (SkipList K V) :=
   headNode <- newNode dummyKey dummyVal (maxLevels - 1) ;;
-  lvlTV <- new_tvar 0 ;;
-  lenTV <- new_tvar 0 ;;
+  lvlTV <- STM.new_tvar 0 0 ;;
+  lenTV <- STM.new_tvar 0 0 ;;
   Ret (mkSkipList headNode maxLevels lvlTV lenTV).
 
-Definition createIO {K V : Type} (dummyKey : K) (dummyVal : V) : itree ioE (SkipList K V) :=
-  atomically (create dummyKey dummyVal).
+Definition createIO {K V : Type} (dummyKey : K) (dummyVal : V) : itree stmIO (SkipList K V) :=
+  STM.atomically (create dummyKey dummyVal).
 
 End SkipList.
 
@@ -1262,46 +1271,46 @@ Definition stm_test_bde_api : itree stmE bool :=
   Ret (andb c1 (andb c2 (andb c3 (andb c4 (andb c5 (andb c6 (andb c7 (andb c8 (andb c9 c10))))))))).
 
 (* IO wrappers *)
-Definition test_insert_lookup : itree ioE bool :=
-  atomically stm_test_insert_lookup.
+Definition test_insert_lookup : itree stmIO bool :=
+  STM.atomically stm_test_insert_lookup.
 
-Definition test_delete : itree ioE bool :=
-  atomically stm_test_delete.
+Definition test_delete : itree stmIO bool :=
+  STM.atomically stm_test_delete.
 
-Definition test_update : itree ioE bool :=
-  atomically stm_test_update.
+Definition test_update : itree stmIO bool :=
+  STM.atomically stm_test_update.
 
-Definition test_minimum : itree ioE bool :=
-  atomically stm_test_minimum.
+Definition test_minimum : itree stmIO bool :=
+  STM.atomically stm_test_minimum.
 
-Definition test_length_isEmpty : itree ioE bool :=
-  atomically stm_test_length_isEmpty.
+Definition test_length_isEmpty : itree stmIO bool :=
+  STM.atomically stm_test_length_isEmpty.
 
-Definition test_front_back : itree ioE bool :=
-  atomically stm_test_front_back.
+Definition test_front_back : itree stmIO bool :=
+  STM.atomically stm_test_front_back.
 
-Definition test_popFront : itree ioE bool :=
-  atomically stm_test_popFront.
+Definition test_popFront : itree stmIO bool :=
+  STM.atomically stm_test_popFront.
 
-Definition test_addUnique : itree ioE bool :=
-  atomically stm_test_addUnique.
+Definition test_addUnique : itree stmIO bool :=
+  STM.atomically stm_test_addUnique.
 
-Definition test_find : itree ioE bool :=
-  atomically stm_test_find.
+Definition test_find : itree stmIO bool :=
+  STM.atomically stm_test_find.
 
-Definition test_navigation : itree ioE bool :=
-  atomically stm_test_navigation.
+Definition test_navigation : itree stmIO bool :=
+  STM.atomically stm_test_navigation.
 
-Definition test_bounds : itree ioE bool :=
-  atomically stm_test_bounds.
+Definition test_bounds : itree stmIO bool :=
+  STM.atomically stm_test_bounds.
 
-Definition test_removeAll : itree ioE bool :=
-  atomically stm_test_removeAll.
+Definition test_removeAll : itree stmIO bool :=
+  STM.atomically stm_test_removeAll.
 
-Definition test_bde_api : itree ioE bool :=
-  atomically stm_test_bde_api.
+Definition test_bde_api : itree stmIO bool :=
+  STM.atomically stm_test_bde_api.
 
-Definition run_tests : itree ioE nat :=
+Definition run_tests : itree stmIO nat :=
   r1 <- test_insert_lookup ;;
   r2 <- test_delete ;;
   r3 <- test_update ;;

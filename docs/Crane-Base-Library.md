@@ -223,13 +223,29 @@ Console (`consoleE`): `print`, `print_endline`, `get_line`. Files (`fileE`):
 `read`, `write_file`, `append_file`, `file_exists`, `remove_file`. Shared
 definitions in `IODefs.v`.
 
-### `Monads/STM.v` / `Monads/STMBDE.v`
+### `Monads/STM.v`
 
 Software transactional memory, implemented by `stm_adapter.h` over
-`crane-stm/`. `TVar A`, `new_tvar`, `read_tvar`, `write_tvar`,
-`atomically : itree stmE A -> itree ioE A`, `or_else`, `retry`, `check`,
-`modify_tvar`, and `get_stm`, `is_empty_stm` over vectors. Shared definitions
-in `STMDefs.v`.
+`crane-stm/` (one module for both flavours: the runtime spells its functions
+alike). It follows `ST`: a program is written against an abstract
+`STM.TVars`, a class holding only the type `STM.tvar` of TVars, and the
+runner takes it polymorphic in them,
+`STM.run : (forall R : STM.TVars, itree (STM.runStmE R V +' E) A) -> itree E A`,
+so a program cannot forge a TVar, take one apart or return one from the run.
+Values of different types share the TVars through `ST`'s codes: a TVar
+holding `A` is stored at the code an `ST.Code V A` instance gives it
+(`ST.code_const` where all TVars hold one type), so no operation takes a code.
+A transaction is an `itree (STM.stmE R V) A`: `STM.new_tvar a`,
+`STM.read_tvar`, `STM.write_tvar`, `STM.modify_tvar`, `STM.retry`,
+`STM.or_else`, `STM.check`; a program runs one with `STM.atomically` (an
+`STM.runStmE R V` event) and makes a TVar outside any with `STM.new_tvar_io`.
+A TVar is `stm::TVar<A>`; the class and the codes take no C++ argument, and
+`STM.run_cpp` runs a program at `STM.cpp_tvars` in place. Require it
+qualified. `STM.run` is the reference model over `ST`'s store (`ST.mem`),
+TVars at `STM.model_tvars` being locations; `Monads/STM/` holds models of
+concurrent transactions (write log, single global lock, atomic transactions,
+TL2), all giving `retry` and `or_else` the meaning of `STM.run_transaction`,
+with computed serializability tests (`STMTests.v`).
 
 ### `Monads/Thread.v` / `Monads/ThreadBDE.v`
 

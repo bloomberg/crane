@@ -72,6 +72,15 @@ and gen_stmts_scoped cx (slot : Slot.slot) env (k : Destination.t) ast : Cpp_ir.
     and funs = Core.Recursion.Group.bodies rec_group
     and occ = rec_group.occurrence in
     Local_functions.gen_let_fix cx (Slot.at ~ret ~slot ()) env k ~let_ty ~x ~ids ~funs ~occ ~fix_term ~b ~let_occ
+  | Core.Expr.Let {binder = x; binder_type = t; body = b; _} when Base.Type_util.core_ret_is_skipped t ->
+    (* A let of a type with no spelling -- the [E -< F] instance an inlined
+       definition was applied to -- declares nothing: its value is
+       infrastructure, and every read of it is an instance argument, erased
+       at the call ({!Core_plan.Query.binder_is_instance}). *)
+    let x' = cpp_id_of_id (id_of_binder_name x) in
+    let ids_renamed, env' = push_vars' [(x', t)] env in
+    Binders.push_binders cx env [(fst (List.hd ids_renamed), t)];
+    gen_stmts cx (Slot.at ~ret ~slot ()) env' k b
   | Core.Expr.Let {binder = x; binder_type = t; value = (Core.Expr.Lambda _ as a); body = b; occurrence = let_occ} ->
     Local_functions.gen_let_lambda cx (Slot.at ~ret ~slot ()) env k ~x ~t ~a ~b ~let_occ
   | Core.Expr.Let {binder = x; binder_type = t; value = a; body = b; occurrence = let_occ} ->
