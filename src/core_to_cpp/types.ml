@@ -683,6 +683,19 @@ let stores_written_variable kn i nparams =
       in
       Array.exists (List.exists (written ~under:false)) p.constructor_argument_types )
 
+(* [core_ty] without the parameters its declaration writes no C++ parameter
+   for: one of a type with no spelling (a skipped class, [ST.Code]) or one
+   every declaration drops ({!Base.Type_util.declaration_drops_binder}: the
+   [ST.Refs] or [STM.TVars] a program is polymorphic in).  A variable only
+   such a parameter names is spelled nowhere. *)
+let rec without_unwritten_parameters (core_ty : Core.Type.t) : Core.Type.t =
+  match resolve_meta core_ty with
+  | Arrow {parameter; result}
+    when Base.Type_util.core_ret_is_skipped parameter || Base.Type_util.declaration_drops_binder parameter ->
+    without_unwritten_parameters result
+  | Arrow {parameter; result} -> Arrow {parameter; result = without_unwritten_parameters result}
+  | t -> t
+
 (** Whether [id]'s declaration declares a template parameter for its scheme
     variable of index [i]: one its declared type spells
     ({!Base.Type_util.spelled_tvars_indexed}), but a result standing only at
@@ -695,6 +708,7 @@ let declares_tvar cx id =
   | _ when Base.Table.is_custom id || Base.Table.is_mapped_operation id -> fun _ -> true
   | None -> fun _ -> true
   | Some core_ty ->
+    let core_ty = without_unwritten_parameters core_ty in
     let cty = cpp_ir_of_core_type cx (empty_env ()) [] (type_simpl core_ty) in
     let declared = IntSet.of_list (List.map fst (Base.Type_util.spelled_tvars_indexed cty)) in
     (* A result that is a variable the arguments carry only as an index is

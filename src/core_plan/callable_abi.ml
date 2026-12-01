@@ -37,9 +37,14 @@ type write_policy =
 let quantified_params ty =
   List.filter_map
     (fun (i, d) ->
-      match Base.Core_util.core_resolve d with
-      | Core.Type.Forall q -> Some (i, q)
-      | _ -> None )
+      (* A parameter no declaration writes is no quantified parameter: the
+         [ReSum] dictionary of an event row, which unfolds to a [forall]
+         but has no spelling ({!Base.Type_util.is_skipped_core_type}). *)
+      if Base.Type_util.is_skipped_core_type d then None
+      else
+        match Base.Core_util.core_resolve d with
+        | Core.Type.Forall q -> Some (i, q)
+        | _ -> None )
     (List.mapi (fun i d -> (i, d)) (Base.Type_util.core_domains ty))
 
 let quantified_tvars ty =
