@@ -1,14 +1,15 @@
 #pragma once
 /// @file
 /// A term of a class that holds only types -- the <tt>ST\.Refs</tt> or
-/// <tt>STM\.TVars</tt> a program is polymorphic in -- is erased as a proof is:
-/// its
-/// binder is no C++ parameter of a declaration, a lambda or a function
-/// type, and `fun R => st_prog R 3` is the program itself, as a type
-/// abstraction is. A function value of type <tt>forall R : ST\.Refs,
-/// \.\.\.</tt> (a
-/// lambda, a partial application, a stored one, one passed on) needs no
-/// argument for it.  Expected: 8 13 8 13 5 6.
+/// <tt>STM\.TVars</tt> a program is polymorphic in -- is no C++ value: its
+/// binder
+/// is no parameter of a declaration, a lambda or a function type, and no
+/// call passes it.  `fun R => st_prog R 3` is a closure of no parameters,
+/// `crane::fn<uint64_t()>` stored, run where it is called: a lambda, a
+/// partial application, a stored one, one passed on, one applied to the
+/// library's <tt>ST\.cpp_refs</tt> or to a bound class value. Expected: 8 13 8
+/// 13
+/// 5 6 7 18.
 
 #include "fn.h"
 #include "shared_block.h"

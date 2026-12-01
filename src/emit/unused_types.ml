@@ -26,14 +26,6 @@ let candidate : _ Core.Module.Structure_item.at -> (Base.Entity_id.t * GlobRef.t
 
 let type_entity i = Option.map fst (candidate i)
 
-(* The type of a binder nothing writes
-   ({!Base.Type_util.content_free_class}): the [ST.Refs] or [STM.TVars] a
-   program is polymorphic in, however it is qualified. *)
-let rec dropped_binder : _ Cpp_ir.Type.t -> bool = function
-  | Instance (_, r) | Entity_application (r, [], []) -> Base.Type_util.content_free_class r
-  | In_namespace (_, t) | Const t -> dropped_binder t
-  | _ -> false
-
 let decide ~prunable ~roots s (p : P.t) =
   let candidates =
     List.concat_map (fun (mp, sel) -> if prunable mp then List.filter_map (fun (_, i) -> candidate i) sel else []) s
@@ -82,7 +74,7 @@ let decide ~prunable ~roots s (p : P.t) =
      concept constraining a template parameter names its class, a type
      constructor the carrier alias written for it names its arguments. *)
   and declaration (d : P.declaration) =
-    Cpp_ir.Globrefs.iter ~everywhere:true ~dropped_binder global d.finished in
+    Cpp_ir.Globrefs.iter ~everywhere:true global d.finished in
   List.iter global roots;
   List.iter
     (fun (d : P.declaration) -> match owner d.id with Some e when is_candidate e -> () | _ -> declaration d)

@@ -29,15 +29,12 @@ let written_types (f : 'p Foreign.t) : 'p Type.t list =
     whose head alone is written, nor in the arguments of an application
     whose head is erased -- unless [everywhere], which also notes what such
     a type holds: a type constructor a carrier alias is synthesised from
-    names its arguments too.  Nor at a binder no C++ declares: a type
-    [dropped_binder] holds of, as the instance a template parameter would
-    stand for, a function type's parameter, or an entity's type argument.
-    Nor in a mapping's type arguments its text does not write. *)
-let iter ?(everywhere = false) ?(dropped_binder = fun _ -> false) (note : Names.GlobRef.t -> unit)
+    names its arguments too.  Nor in a mapping's type arguments its text
+    does not write. *)
+let iter ?(everywhere = false) (note : Names.GlobRef.t -> unit)
     (d : 'p Decl.t) =
   let rec visitor = {Children.expr = (fun e -> expr e); stmt = (fun s -> stmt s); type_ = (fun t -> ty t)}
-  and ty t = match t with Instance _ when dropped_binder t -> () | _ -> written_type t
-  and written_type t =
+  and ty t =
     ( match t with
     | Entity_application (r, _, args) ->
       note r;
@@ -52,7 +49,7 @@ let iter ?(everywhere = false) ?(dropped_binder = fun _ -> false) (note : Names.
     match t with
     | Foreign _ -> ()
     | Function (doms, cod) ->
-      List.iter (fun d -> if not (dropped_binder d) then ty d) doms;
+      List.iter ty doms;
       ty cod
     | Type_constructor _ when not everywhere -> ()
     | Apply (h, ts) when not everywhere ->
@@ -81,8 +78,6 @@ let iter ?(everywhere = false) ?(dropped_binder = fun _ -> false) (note : Names.
     | Foreign (_, f) ->
       List.iter ty (written_types f);
       List.iter expr f.values
-    | Entity (r, ts, custom) when List.exists dropped_binder ts ->
-      Children.expr visitor (Entity (r, List.filter (fun t -> not (dropped_binder t)) ts, custom))
     | _ -> Children.expr visitor e
   and stmt s =
     (match s with Switch {enum = r; _} -> note r | _ -> ());
