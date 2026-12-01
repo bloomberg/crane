@@ -19,8 +19,8 @@ uint64_t DenValueNotDeepErased::size(const DenValueNotDeepErased::ty &t,
   }
 }
 
-List<uint64_t> DenValueNotDeepErased::mk(uint64_t n) {
-  return ListDef::seq(UINT64_C(0), n);
+DenValueNotDeepErased::den DenValueNotDeepErased::mk(uint64_t n) {
+  return crane_deep_box(ListDef::seq(UINT64_C(0), n));
 }
 
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {

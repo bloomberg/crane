@@ -100,7 +100,7 @@ struct FamilyCallResultMappedList {
 
   using den = crane::obj;
   static uint64_t size(const ty &t, den n);
-  static std::deque<uint64_t> mk(uint64_t n);
+  static den mk(uint64_t n);
   static inline const uint64_t result =
       size(ty::tlist(ty::tnat()), mk(UINT64_C(4)));
 };

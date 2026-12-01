@@ -19,6 +19,7 @@ ValueFamilyOverMappedContainer::sz(const ValueFamilyOverMappedContainer::ty &t,
   }
 }
 
-std::optional<uint64_t> ValueFamilyOverMappedContainer::mk(uint64_t n) {
-  return std::make_optional<uint64_t>(n);
+ValueFamilyOverMappedContainer::den
+ValueFamilyOverMappedContainer::mk(uint64_t n) {
+  return std::make_optional<crane::obj>(crane::obj(n));
 }

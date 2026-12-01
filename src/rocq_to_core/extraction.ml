@@ -792,13 +792,15 @@ let type_constant_reduct env sg (kn, u) args =
 
 (** Whether the body of the type constant [kn], under its parameters, is a
     [match] on one of them that is a value: of an informative type that is no
-    class (a class's dictionary is how [Global.ref] reaches its carrier); or
-    a fixpoint recursing structurally on a value ([fix den (t : ty) := match
-    t with ...], a universe of codes).  A property of [kn] alone, answered
-    once per extraction. *)
+    class (a class's dictionary is how [Global.ref] reaches its carrier); or,
+    where [fixpoints], a fixpoint recursing structurally on a value ([fix
+    den (t : ty) := match t with ...], a universe of codes).  A property of
+    [kn] alone, answered once per extraction. *)
 let matches_on_value =
-  let memo = Base.State.cell Base.State.Extraction Cmap.empty in
-  fun env sg kn ->
+  let memo_case = Base.State.cell Base.State.Extraction Cmap.empty in
+  let memo_fix = Base.State.cell Base.State.Extraction Cmap.empty in
+  fun ~fixpoints env sg kn ->
+    let memo = if fixpoints then memo_fix else memo_case in
     let is_value env t = flag_of_type env sg t = (Info, Default) && not (class_head sg t || class_head sg (whd_all env sg t)) in
     (* The domain of the [k]th binder of the arrow [t], in its context. *)
     let rec nth_domain env k t =
@@ -816,7 +818,7 @@ let matches_on_value =
           | Rel k when k <= params ->
             is_value env (EConstr.Vars.lift k (Context.Rel.Declaration.get_type (EConstr.lookup_rel k env)))
           | _ -> false )
-        | Fix ((recs, i), (_, types, _)) -> (
+        | Fix ((recs, i), (_, types, _)) when fixpoints -> (
           match nth_domain env recs.(i) types.(i) with Some (env, d) -> is_value env d | None -> false )
         | _ -> false )
     in
@@ -837,14 +839,18 @@ let matches_on_value =
     has no type indexed by a value, so the application kept whole would
     stand for whatever [c]'s body erases to, unrelated to the [list nat] a
     term at the type has.  One whose reduction is stuck on the value -- [V
-    n] at a variable [n] -- is kept.  A mapped constant keeps its mapping,
-    but a skipped one has no spelling to keep: it reduces too. *)
+    n] at a variable [n] -- is kept.  A mapped constant keeps its mapping.
+    A skipped one has no spelling to keep, nor an erased alias to stand
+    for: it reduces too, even where it is a fixpoint over a value (a
+    universe of codes), which an unskipped family is not -- its alias
+    ([crane::obj]) is what its other readers are written against. *)
 let value_indexed_reduct env sg kn args reduct =
   let r = GlobRef.ConstRef kn in
+  let skipped = Base.Table.has_no_spelling r in
   if
     lang () != Cpp || args = []
-    || (Base.Table.is_custom r && not (Base.Table.has_no_spelling r))
-    || not (matches_on_value env sg kn)
+    || (Base.Table.is_custom r && not skipped)
+    || not (matches_on_value ~fixpoints:skipped env sg kn)
   then None
   else match Lazy.force reduct with Reduced t -> Some t | Itself | Stuck _ -> None
 

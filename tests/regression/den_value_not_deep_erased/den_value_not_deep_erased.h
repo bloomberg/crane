@@ -207,16 +207,16 @@ struct DenValueNotDeepErased {
 
   using den = crane::obj;
   static uint64_t size(const ty &t, den n);
-  static List<uint64_t> mk(uint64_t n);
+  static den mk(uint64_t n);
   static inline const uint64_t from_call =
       size(ty::tlist(ty::tnat()), mk(UINT64_C(4)));
-  static inline const List<List<uint64_t>> nested = List<List<uint64_t>>::cons(
-      List<uint64_t>::cons(
+  static inline const den nested = List<crane::obj>::cons(
+      List<crane::obj>::cons(
           UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-      List<List<uint64_t>>::cons(
-          List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()),
-          List<List<uint64_t>>::nil()));
+          List<crane::obj>::cons(UINT64_C(2), List<crane::obj>::nil())),
+      List<crane::obj>::cons(
+          List<crane::obj>::cons(UINT64_C(3), List<crane::obj>::nil()),
+          List<crane::obj>::nil()));
   static inline const uint64_t from_nested =
       size(ty::tlist(ty::tlist(ty::tnat())), nested);
 };

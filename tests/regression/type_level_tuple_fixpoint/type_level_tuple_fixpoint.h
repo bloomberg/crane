@@ -2,6 +2,7 @@
 /// @file
 
 #include "crane_fn.h"
+#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <utility>
@@ -70,16 +71,24 @@ public:
 };
 
 struct TypeLevelTupleFixpoint {
-  static inline const std::pair<Nat,
-                                std::pair<Nat,
-                                          std::pair<Nat, std::monostate>>> mk3 =
-      std::make_pair(Nat::s(Nat::o()),
-                     std::make_pair(
-                         Nat::s(Nat::s(Nat::o())),
-                         std::make_pair(Nat::s(Nat::s(Nat::s(Nat::o()))),
-                                        std::monostate{})));
-  static Nat fst3(
-      const std::pair<Nat,
-                      std::pair<Nat, std::pair<Nat, std::monostate>>> &x0_);
+  /// A `Fixpoint` returning a `Type` built from tuples.  `tup 3` is a concrete
+  /// nested `std::pair` at every use site, but Crane erases it to `std::any`
+  /// and
+  /// then reads through it:
+  ///
+  /// error: no viable conversion from returned value of type 'std::any'
+  /// to function return type 'Nat'
+  ///
+  /// Unlike `type_level_fixpoint_call`, the computed type is a *tuple*, not a
+  /// function type.
+  using tup = crane::obj;
+  static inline const tup mk3 = std::make_pair(
+      crane::obj(Nat::s(Nat::o())), crane::obj(std::make_pair(
+                                        crane::obj(Nat::s(Nat::s(Nat::o()))),
+                                        crane::obj(std::make_pair(
+                                            crane::obj(Nat::s(
+                                                Nat::s(Nat::s(Nat::o())))),
+                                            crane::obj(std::monostate{}))))));
+  static Nat fst3(tup t);
   static inline const Nat run = fst3(mk3);
 };
