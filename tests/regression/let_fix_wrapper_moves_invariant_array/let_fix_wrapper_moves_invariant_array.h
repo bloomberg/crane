@@ -7,7 +7,9 @@
 /// invariant array, is `h1_impl(h1_impl, k2, acc3, std::move(a0))`, so the
 /// second call passes a moved-from `std::shared_ptr` and dereferences
 /// null: UBSan "reference binding to null pointer of type
-/// 'std::vector\<unsigned long long\>'", a crash without it.
+/// 'std::vector\<unsigned long long\>'", a crash without it.  Fixed with
+/// `st_ref_param_moved_while_lent`: `Local_closures` no longer replaces a
+/// parameter the wrapper moves from by the variable its calls pass.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -179,8 +181,7 @@ struct LetFixWrapperMovesInvariantArray {
   static std::shared_ptr<std::vector<uint64_t>>
   mk_of_list(const List<uint64_t> &xs);
   static uint64_t st_1();
-  static inline const uint64_t t_1 = [](const auto &) { return st_1(); }(
-      Refs::BUILD_REFS);
+  static inline const uint64_t t_1 = st_1();
 };
 
 template <typename T3>

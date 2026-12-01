@@ -71,12 +71,12 @@ uint64_t LetFixWrapperMovesInvariantArray::st_1() {
       return _once4 % UINT64_C(1000);
     }
   };
-  auto h1 = [&](uint64_t k2,
-                uint64_t acc3) -> uint64_t {
-    return h1_impl(h1_impl, k2, acc3, std::move(a0));
+  auto h1 = [&](uint64_t k2, uint64_t acc3,
+                std::shared_ptr<std::vector<uint64_t>> q4) -> uint64_t {
+    return h1_impl(h1_impl, k2, acc3, std::move(q4));
   };
-  uint64_t y11 = h1(UINT64_C(5), UINT64_C(0));
-  uint64_t y12 = h1(UINT64_C(2), y11);
+  uint64_t y11 = h1(UINT64_C(5), UINT64_C(0), a0);
+  uint64_t y12 = h1(UINT64_C(2), y11, a0);
   uint64_t z13 = [&]() -> uint64_t {
     if (std::sub_sat(UINT64_C(0), y12) % 3 == (y11 + y12) % 1000 % 3) {
       std::shared_ptr<std::vector<uint64_t>> _x1 =

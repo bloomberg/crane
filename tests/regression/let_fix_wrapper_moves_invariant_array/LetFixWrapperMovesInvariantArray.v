@@ -8,7 +8,9 @@
     invariant array, is [h1_impl(h1_impl, k2, acc3, std::move(a0))], so the
     second call passes a moved-from [std::shared_ptr] and dereferences
     null: UBSan "reference binding to null pointer of type
-    'std::vector<unsigned long long>'", a crash without it. *)
+    'std::vector<unsigned long long>'", a crash without it.  Fixed with
+    [st_ref_param_moved_while_lent]: [Local_closures] no longer replaces a
+    parameter the wrapper moves from by the variable its calls pass. *)
 
 From Crane Require Import Mapping.NatInt.
 From Crane Require Extraction.
@@ -34,7 +36,7 @@ From Crane Require Import Mapping.Descriptor.
 From Corelib Require PrimString.
 Import PrimString.PStringNotations.
 #[global] Instance eval_st_mapping : OperationMapping (Ref eval_st) :=
-  {| operation_headers := nil; operation_cpp := Expr "%arg(f)(Refs::BUILD_REFS)"%pstring;
+  {| operation_headers := nil; operation_cpp := Expr "%arg(f)()"%pstring;
      operation_contract := PureOperation (cons {| argument_name := "f"%pstring; argument_use := ReadCanonical |} nil) ReturnValue nil |}.
 Definition obs_t (v : T) : nat := v mod 1000.
 Definition obs_list (l : list T) : nat := fold_left (fun s v => (s * 7 + obs_t v) mod 1000) l 0.
