@@ -1627,8 +1627,7 @@ struct StNestedFixMismatch {
   static uint64_t g1(const uint64_t *_x1, std::span<uint64_t> q, uint64_t acc,
                      uint64_t _x2);
   static uint64_t st_2();
-  static inline const uint64_t t_2 = [](const auto &) { return st_2(); }(
-      Refs::BUILD_REFS);
+  static inline const uint64_t t_2 = st_2();
 };
 
 template <typename T1>

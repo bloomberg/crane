@@ -103,7 +103,7 @@ From Crane Require Import Mapping.Descriptor.
 From Corelib Require PrimString.
 Import PrimString.PStringNotations.
 #[global] Instance eval_st_mapping : OperationMapping (Ref eval_st) :=
-  {| operation_headers := nil; operation_cpp := Expr "%arg(f)(Refs::BUILD_REFS)"%pstring;
+  {| operation_headers := nil; operation_cpp := Expr "%arg(f)()"%pstring;
      operation_contract := PureOperation (cons {| argument_name := "f"%pstring; argument_use := ReadCanonical |} nil) ReturnValue nil |}.
 Definition g1 {R : ST.Refs} (w : Wit) (p : ST.ref T) (q : ST.array T) (acc i : nat) : itree (E0 R) nat :=
   let x1 := (((6 - acc) + (9 - acc)) mod 1000) in

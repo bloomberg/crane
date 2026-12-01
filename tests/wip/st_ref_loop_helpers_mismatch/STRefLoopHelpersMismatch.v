@@ -108,7 +108,7 @@ From Crane Require Import Mapping.Descriptor.
 From Corelib Require PrimString.
 Import PrimString.PStringNotations.
 #[global] Instance eval_st_mapping : OperationMapping (Ref eval_st) :=
-  {| operation_headers := nil; operation_cpp := Expr "%arg(f)(Refs::BUILD_REFS)"%pstring;
+  {| operation_headers := nil; operation_cpp := Expr "%arg(f)()"%pstring;
      operation_contract := PureOperation (cons {| argument_name := "f"%pstring; argument_use := ReadCanonical |} nil) ReturnValue nil |}.
 Definition obs_t (v : T) : nat := v mod 1000.
 Definition obs_list (l : list T) : nat := fold_left (fun s v => (s * 7 + obs_t v) mod 1000) l 0.

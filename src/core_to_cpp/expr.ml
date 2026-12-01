@@ -67,8 +67,12 @@ let unit_parameter_adapter cx x (cglob : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered
     match callee_core_type cx x with
     | None -> None
     | Some ty ->
+      (* A domain no function type writes ({!Base.Type_util.unwritten_binder})
+         is no parameter of the slot either. *)
       let doms =
-        List.filter (fun d -> not (Base.Table.is_typeclass_type d)) (Base.Type_util.core_value_domains ty)
+        List.filter
+          (fun d -> not (Base.Table.is_typeclass_type d || Base.Type_util.unwritten_binder d))
+          (Base.Type_util.core_value_domains ty)
       in
       if not (List.exists Base.Type_util.declaration_drops_binder doms) then None
       else

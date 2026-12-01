@@ -1620,8 +1620,7 @@ struct STRefLoopHelpersMismatch {
   pick_arr(bool b, std::shared_ptr<std::vector<uint64_t>> x,
            std::shared_ptr<std::vector<uint64_t>> y);
   static uint64_t st_1();
-  static inline const uint64_t t_1 = [](const auto &) { return st_1(); }(
-      Refs::BUILD_REFS);
+  static inline const uint64_t t_1 = st_1();
 };
 
 template <typename T1>
