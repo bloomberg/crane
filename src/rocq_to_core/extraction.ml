@@ -792,11 +792,20 @@ let type_constant_reduct env sg (kn, u) args =
 
 (** Whether the body of the type constant [kn], under its parameters, is a
     [match] on one of them that is a value: of an informative type that is no
-    class (a class's dictionary is how [Global.ref] reaches its carrier).  A
-    property of [kn] alone, answered once per extraction. *)
+    class (a class's dictionary is how [Global.ref] reaches its carrier); or
+    a fixpoint recursing structurally on a value ([fix den (t : ty) := match
+    t with ...], a universe of codes).  A property of [kn] alone, answered
+    once per extraction. *)
 let matches_on_value =
   let memo = Base.State.cell Base.State.Extraction Cmap.empty in
   fun env sg kn ->
+    let is_value env t = flag_of_type env sg t = (Info, Default) && not (class_head sg t || class_head sg (whd_all env sg t)) in
+    (* The domain of the [k]th binder of the arrow [t], in its context. *)
+    let rec nth_domain env k t =
+      match EConstr.kind sg (whd_all env sg t) with
+      | Prod (x, d, c) -> if k = 0 then Some (env, d) else nth_domain (push_rel_assum (x, d) env) (k - 1) c
+      | _ -> None
+    in
     let rec on_value env params c =
       match EConstr.kind sg c with
       | Lambda (x, t, d) -> on_value (push_rel_assum (x, t) env) (params + 1) d
@@ -805,9 +814,10 @@ let matches_on_value =
         | Case (_, _, _, _, _, scrut, _) -> (
           match EConstr.kind sg (whd_all env sg scrut) with
           | Rel k when k <= params ->
-            let t = EConstr.Vars.lift k (Context.Rel.Declaration.get_type (EConstr.lookup_rel k env)) in
-            flag_of_type env sg t = (Info, Default) && not (class_head sg t || class_head sg (whd_all env sg t))
+            is_value env (EConstr.Vars.lift k (Context.Rel.Declaration.get_type (EConstr.lookup_rel k env)))
           | _ -> false )
+        | Fix ((recs, i), (_, types, _)) -> (
+          match nth_domain env recs.(i) types.(i) with Some (env, d) -> is_value env d | None -> false )
         | _ -> false )
     in
     match Cmap.find_opt kn !memo with
@@ -827,9 +837,14 @@ let matches_on_value =
     has no type indexed by a value, so the application kept whole would
     stand for whatever [c]'s body erases to, unrelated to the [list nat] a
     term at the type has.  One whose reduction is stuck on the value -- [V
-    n] at a variable [n] -- is kept. *)
+    n] at a variable [n] -- is kept.  A mapped constant keeps its mapping,
+    but a skipped one has no spelling to keep: it reduces too. *)
 let value_indexed_reduct env sg kn args reduct =
-  if lang () != Cpp || args = [] || Base.Table.is_custom (GlobRef.ConstRef kn) || not (matches_on_value env sg kn)
+  let r = GlobRef.ConstRef kn in
+  if
+    lang () != Cpp || args = []
+    || (Base.Table.is_custom r && not (Base.Table.has_no_spelling r))
+    || not (matches_on_value env sg kn)
   then None
   else match Lazy.force reduct with Reduced t -> Some t | Itself | Stuck _ -> None
 

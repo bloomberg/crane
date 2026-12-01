@@ -17122,3 +17122,14 @@
   (alias runtest)
   (deps inline_skipped_instance_let.t.exe)
   (action (run ./inline_skipped_instance_let.t.exe))))
+
+(subdir stm_universe
+ (rule
+  (targets stm_universe.t.exe)
+  (deps STMUniverse.vo stm_universe.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} stm_universe.t.exe stm_universe.t.cpp stm_universe.cpp)))
+ (rule
+  (alias runtest)
+  (deps stm_universe.t.exe)
+  (action (run ./stm_universe.t.exe))))

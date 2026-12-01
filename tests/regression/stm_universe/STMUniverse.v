@@ -4,11 +4,10 @@
     (her [tests/monadic/stm/STMtest.v] on [justine/stm]): one transaction
     per step, the value types given by a small type universe [D].  TVars
     are [Monads.STM]'s, at [nat] locations and indices: index [0] holds
-    [D Nat], every other [D (List Nat)].  Expected: 4, 5, 5, 6, 7.
-    Actual: the typed-fit check rejects [basic_read], a [D] value put in an
-    [itree] slot: [D Nat] is not reduced to [nat], since [D] is a fixpoint
-    (Crane reduces a value-indexed family defined by a [match] only) and is
-    skipped (a skipped family is not reduced either). *)
+    [D Nat], every other [D (List Nat)], which reduce to [nat] and
+    [list nat] at the TVars' types: a value-indexed family defined by a
+    fixpoint reduces at a closed index, skipped or not.  Expected: 4, 5,
+    5, 6, 7. *)
 
 From Corelib Require Import PrimInt63.
 From Crane Require Extraction.

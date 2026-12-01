@@ -5,7 +5,10 @@
 /// transaction
 /// per step, the value types given by a small type universe `D`.  TVars
 /// are <tt>Monads\.STM</tt>'s, at `nat` locations and indices: index `0` holds
-/// `D Nat`, every other `D (List Nat)`.  Expected: 4, 5, 5, 6, 7.
+/// `D Nat`, every other `D (List Nat)`, which reduce to `nat` and
+/// `list nat` at the TVars' types: a value-indexed family defined by a
+/// fixpoint reduces at a closed index, skipped or not.  Expected: 4, 5,
+/// 5, 6, 7.
 
 #include "crane_fn.h"
 #include "obj.h"
