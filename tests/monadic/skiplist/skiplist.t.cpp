@@ -228,7 +228,7 @@ bool test_concurrent_producer_consumer() {
       try {
         auto result = stm::atomically(
             [&]() -> std::optional<std::pair<uint64_t, uint64_t>> {
-              return sl.popFront();
+              return sl.pop_front();
             });
         if (result.has_value()) {
           consumed.fetch_add(1, std::memory_order_release);
@@ -257,8 +257,8 @@ bool test_concurrent_producer_consumer() {
   }
 
   // List should be empty
-  bool isEmpty = stm::atomically([&] { return sl.isEmpty(); });
-  if (!isEmpty) {
+  bool is_empty = stm::atomically([&] { return sl.is_empty(); });
+  if (!is_empty) {
     std::cerr << "List should be empty after consuming all items" << std::endl;
     return false;
   }
@@ -328,16 +328,16 @@ bool test_concurrent_mixed_operations() {
 
   // Verify list is in consistent state
   uint64_t len = stm::atomically([&] { return sl.length(); });
-  bool isEmpty = stm::atomically([&] { return sl.isEmpty(); });
+  bool is_empty = stm::atomically([&] { return sl.is_empty(); });
 
   // Basic sanity checks
-  if (len > 0 && isEmpty) {
-    std::cerr << "Inconsistent state: length=" << len << " but isEmpty=true"
+  if (len > 0 && is_empty) {
+    std::cerr << "Inconsistent state: length=" << len << " but is_empty=true"
               << std::endl;
     return false;
   }
-  if (len == 0 && !isEmpty) {
-    std::cerr << "Inconsistent state: length=0 but isEmpty=false" << std::endl;
+  if (len == 0 && !is_empty) {
+    std::cerr << "Inconsistent state: length=0 but is_empty=false" << std::endl;
     return false;
   }
 
@@ -349,68 +349,68 @@ int main(int argc, char *argv[]) {
   unsigned int total = 17; // 13 original + 4 concurrent tests
 
   // Original tests
-  bool r1 = skiplist_test::test_insert_lookup();
+  bool r1 = SkipListTest::test_insert_lookup();
   std::cout << "test_insert_lookup: " << (r1 ? "PASS" : "FAIL") << std::endl;
   if (r1)
     passed++;
 
-  bool r2 = skiplist_test::test_delete();
+  bool r2 = SkipListTest::test_delete();
   std::cout << "test_delete: " << (r2 ? "PASS" : "FAIL") << std::endl;
   if (r2)
     passed++;
 
-  bool r3 = skiplist_test::test_update();
+  bool r3 = SkipListTest::test_update();
   std::cout << "test_update: " << (r3 ? "PASS" : "FAIL") << std::endl;
   if (r3)
     passed++;
 
-  bool r4 = skiplist_test::test_minimum();
+  bool r4 = SkipListTest::test_minimum();
   std::cout << "test_minimum: " << (r4 ? "PASS" : "FAIL") << std::endl;
   if (r4)
     passed++;
 
   // BDE-compatible operation tests
-  bool r5 = skiplist_test::test_length_isEmpty();
-  std::cout << "test_length_isEmpty: " << (r5 ? "PASS" : "FAIL") << std::endl;
+  bool r5 = SkipListTest::test_length_is_empty();
+  std::cout << "test_length_is_empty: " << (r5 ? "PASS" : "FAIL") << std::endl;
   if (r5)
     passed++;
 
-  bool r6 = skiplist_test::test_front_back();
+  bool r6 = SkipListTest::test_front_back();
   std::cout << "test_front_back: " << (r6 ? "PASS" : "FAIL") << std::endl;
   if (r6)
     passed++;
 
-  bool r7 = skiplist_test::test_popFront();
-  std::cout << "test_popFront: " << (r7 ? "PASS" : "FAIL") << std::endl;
+  bool r7 = SkipListTest::test_pop_front();
+  std::cout << "test_pop_front: " << (r7 ? "PASS" : "FAIL") << std::endl;
   if (r7)
     passed++;
 
-  bool r8 = skiplist_test::test_addUnique();
-  std::cout << "test_addUnique: " << (r8 ? "PASS" : "FAIL") << std::endl;
+  bool r8 = SkipListTest::test_add_unique();
+  std::cout << "test_add_unique: " << (r8 ? "PASS" : "FAIL") << std::endl;
   if (r8)
     passed++;
 
-  bool r9 = skiplist_test::test_find();
+  bool r9 = SkipListTest::test_find();
   std::cout << "test_find: " << (r9 ? "PASS" : "FAIL") << std::endl;
   if (r9)
     passed++;
 
-  bool r10 = skiplist_test::test_navigation();
+  bool r10 = SkipListTest::test_navigation();
   std::cout << "test_navigation: " << (r10 ? "PASS" : "FAIL") << std::endl;
   if (r10)
     passed++;
 
-  bool r11 = skiplist_test::test_bounds();
+  bool r11 = SkipListTest::test_bounds();
   std::cout << "test_bounds: " << (r11 ? "PASS" : "FAIL") << std::endl;
   if (r11)
     passed++;
 
-  bool r12 = skiplist_test::test_removeAll();
-  std::cout << "test_removeAll: " << (r12 ? "PASS" : "FAIL") << std::endl;
+  bool r12 = SkipListTest::test_remove_all();
+  std::cout << "test_remove_all: " << (r12 ? "PASS" : "FAIL") << std::endl;
   if (r12)
     passed++;
 
-  bool r13 = skiplist_test::test_bde_api();
+  bool r13 = SkipListTest::test_bde_api();
   std::cout << "test_bde_api: " << (r13 ? "PASS" : "FAIL") << std::endl;
   if (r13)
     passed++;
@@ -579,7 +579,7 @@ int main(int argc, char *argv[]) {
 
       auto start = timer();
       for (int i = 0; i < SMALL_N; i++) {
-        stm::atomically([&] { sl.popFront(); });
+        stm::atomically([&] { sl.pop_front(); });
       }
       std::cout << std::left << std::setw(30)
                 << "PopFront (1000 ops):" << std::right << std::setw(10)
@@ -731,7 +731,7 @@ int main(int argc, char *argv[]) {
         while (!done || consumed < SMALL_N) {
           auto result = stm::atomically(
               [&]() -> std::optional<std::pair<uint64_t, uint64_t>> {
-                return sl.popFront();
+                return sl.pop_front();
               });
           if (result.has_value()) {
             consumed++;

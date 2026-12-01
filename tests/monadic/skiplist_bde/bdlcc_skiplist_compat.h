@@ -217,7 +217,7 @@ class SkipList {
         return atomic([&]() -> int {
             unsigned int level = randomLevel();
             auto         result =
-                         d_impl.bde_addUnique(keyLt, keyEq, key, data, level);
+                         d_impl.bde_add_unique(keyLt, keyEq, key, data, level);
             auto status = result.first.first;
             if (newFrontFlag && status == e_SUCCESS) {
                 *newFrontFlag = result.second;
@@ -236,7 +236,7 @@ class SkipList {
         return atomic([&]() -> int {
             unsigned int level = randomLevel();
             auto         addResult =
-                         d_impl.bde_addUnique(keyLt, keyEq, key, data, level);
+                         d_impl.bde_add_unique(keyLt, keyEq, key, data, level);
             auto status = addResult.first.first;
             if (status == e_SUCCESS && result &&
                 addResult.first.second.has_value()) {
@@ -286,7 +286,7 @@ class SkipList {
     int popFront(PairHandle *item = nullptr)
     {
         return atomic([&]() -> int {
-            auto result = d_impl.bde_popFront();
+            auto result = d_impl.bde_pop_front();
             if (result.first == e_SUCCESS && item &&
                 result.second.has_value()) {
                 *item = PairHandle(this, wrapNode(*result.second));
@@ -310,7 +310,7 @@ class SkipList {
     int removeAll()
     {
         return atomic([&]() -> int {
-            return static_cast<int>(d_impl.bde_removeAll());
+            return static_cast<int>(d_impl.bde_remove_all());
         });
     }
 
@@ -358,7 +358,7 @@ class SkipList {
     bool isEmpty() const
     {
         return atomic([&]() -> bool {
-            return d_impl.bde_isEmpty();
+            return d_impl.bde_is_empty();
         });
     }
 
@@ -397,7 +397,7 @@ class SkipList {
     int findLowerBound(PairHandle *item, const KEY& key) const
     {
         return atomic([&]() -> int {
-            auto result = d_impl.bde_findLowerBound(keyLt, key);
+            auto result = d_impl.bde_find_lower_bound(keyLt, key);
             if (result.first == e_SUCCESS && item &&
                 result.second.has_value()) {
                 *item = PairHandle(const_cast<SkipList *>(this),
@@ -416,7 +416,7 @@ class SkipList {
     int findUpperBound(PairHandle *item, const KEY& key) const
     {
         return atomic([&]() -> int {
-            auto result = d_impl.bde_findUpperBound(keyLt, keyEq, key);
+            auto result = d_impl.bde_find_upper_bound(keyLt, keyEq, key);
             if (result.first == e_SUCCESS && item &&
                 result.second.has_value()) {
                 *item = PairHandle(const_cast<SkipList *>(this),
