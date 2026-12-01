@@ -48,7 +48,7 @@ Fail Definition store_tvar : itree stmIO nat :=
   STM.atomically (STM.read_tvar c).
 
 (* A guarded read that retries if a predicate fails *)
-Definition readOrRetry {W : nat -> Type} {A : Type} `{ST.Code W A} (tv : STM.tvar A) (ok : A -> bool)
+Definition read_or_retry {W : nat -> Type} {A : Type} `{ST.Code W A} (tv : STM.tvar A) (ok : A -> bool)
   : itree (STM.stmE R W) A :=
   x <- STM.read_tvar tv ;;
   if ok x then Ret x else STM.retry.
@@ -94,8 +94,8 @@ Definition stm_dequeue (q : STM.tvar (list nat)) : itree stmE nat :=
   | y :: ys => STM.write_tvar q ys ;; Ret y
   end.
 
-(* tryDequeue with default, using or_else to avoid blocking *)
-Definition stm_tryDequeue (q : STM.tvar (list nat)) (dflt : nat) : itree stmE nat :=
+(* try_dequeue with default, using or_else to avoid blocking *)
+Definition stm_try_dequeue (q : STM.tvar (list nat)) (dflt : nat) : itree stmE nat :=
   STM.or_else (stm_dequeue q) (Ret dflt).
 
 (* smoke test: enqueue then dequeue must return the enqueued element *)
@@ -106,12 +106,12 @@ Definition io_queue_roundtrip (x y : nat) : itree stmIO nat :=
 
 (* 5) or_else + retry behavior *)
 (* First branch retries on empty; second returns a constant 42 *)
-Definition stm_orElse_retry_example (_ : unit) : itree stmE nat :=
+Definition stm_or_else_retry_example (_ : unit) : itree stmE nat :=
   q <- STM.new_tvar (@nil nat) ;;
   STM.or_else (stm_dequeue q) (Ret 42).
 
-Definition io_orElse_retry_example : itree stmIO nat :=
-  STM.atomically (stm_orElse_retry_example tt).
+Definition io_or_else_retry_example : itree stmIO nat :=
+  STM.atomically (stm_or_else_retry_example tt).
 
 End Programs.
 

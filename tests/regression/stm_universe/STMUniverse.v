@@ -101,8 +101,8 @@ Definition stm_dequeue (q : STM.tvar (list nat)) : itree stmE nat :=
   | y :: ys => STM.write_tvar q ys ;; Ret y
   end.
 
-(* tryDequeue with default, using or_else to avoid blocking *)
-Definition stm_tryDequeue (q : STM.tvar (list nat)) : itree stmE (option nat) :=
+(* try_dequeue with default, using or_else to avoid blocking *)
+Definition stm_try_dequeue (q : STM.tvar (list nat)) : itree stmE (option nat) :=
   STM.or_else (v <- stm_dequeue q ;; Ret (Some v)) (Ret None).
 
 (* smoke test: enqueue then dequeue must return the enqueued element *)
@@ -113,7 +113,7 @@ Definition io_queue_roundtrip (x y : nat) : itree stmIO nat :=
 
 (* 5) or_else + retry behavior *)
 (* First branch retries on empty; second returns a constant 42 *)
-Definition stm_orElse_retry_example (_ : unit) : itree stmE nat :=
+Definition stm_or_else_retry_example (_ : unit) : itree stmE nat :=
   q <- STM.new_tvar (@nil nat) ;;
   STM.or_else (stm_dequeue q) (Ret 42).
 
@@ -142,7 +142,7 @@ Proof. vm_compute. reflexivity. Qed.
 Example io_queue_roundtrip_model : in_model (fun R => STMUniverse.io_queue_roundtrip 7 8) = Some 7.
 Proof. vm_compute. reflexivity. Qed.
 Example try_dequeue_model :
-  in_model (fun R => STM.atomically (q <- STM.new_tvar (@nil nat) ;; STMUniverse.stm_tryDequeue q)) = Some None.
+  in_model (fun R => STM.atomically (q <- STM.new_tvar (@nil nat) ;; STMUniverse.stm_try_dequeue q)) = Some None.
 Proof. vm_compute. reflexivity. Qed.
 
 Crane Extraction "stm_universe" STMUniverse.
