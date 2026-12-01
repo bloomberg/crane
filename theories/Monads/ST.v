@@ -6,7 +6,7 @@
 
     A program is written against an abstract [Refs], the type of
     references and the type of arrays and nothing more, and both runners
-    take it polymorphic in them: [forall R : Refs, itree (Event R V +' E) A].
+    take it polymorphic in them: [forall R : Refs, itree (stE R V +' E) A].
     Inside the program a reference is of an abstract type, so the program
     cannot look into one, forge one, or return one from the run: [Refs]
     has no operation, and only the model, [model_refs], knows that a
@@ -74,21 +74,21 @@ Arguments code_ok V A {Code}.
 
 (** The primitive effects, each naming the code [c] of the values it
     touches; programs use the code-free operations below instead. *)
-Variant Event (R : Refs) (V : nat -> Type) : Type -> Type :=
-| NewRef (c : nat) (v : V c) : Event R V (@ref R (V c))
-| ReadRef (c : nat) (r : @ref R (V c)) : Event R V (V c)
-| WriteRef (c : nat) (r : @ref R (V c)) (v : V c) : Event R V unit
-| NewArray (c : nat) (n : nat) (def : V c) : Event R V (@array R (V c))
-| ReadArray (c : nat) (arr : @array R (V c)) (i : nat) : Event R V (V c)
-| WriteArray (c : nat) (arr : @array R (V c)) (i : nat) (v : V c) : Event R V unit
-| ArrayLength (c : nat) (arr : @array R (V c)) : Event R V nat
-| EmptyArray (c : nat) : Event R V (@array R (V c)).
+Variant stE (R : Refs) (V : nat -> Type) : Type -> Type :=
+| NewRef (c : nat) (v : V c) : stE R V (@ref R (V c))
+| ReadRef (c : nat) (r : @ref R (V c)) : stE R V (V c)
+| WriteRef (c : nat) (r : @ref R (V c)) (v : V c) : stE R V unit
+| NewArray (c : nat) (n : nat) (def : V c) : stE R V (@array R (V c))
+| ReadArray (c : nat) (arr : @array R (V c)) (i : nat) : stE R V (V c)
+| WriteArray (c : nat) (arr : @array R (V c)) (i : nat) (v : V c) : stE R V unit
+| ArrayLength (c : nat) (arr : @array R (V c)) : stE R V nat
+| EmptyArray (c : nat) : stE R V (@array R (V c)).
 
 Section Operations.
 
   (** The operations work in any effect type [E] that includes the store
       events. *)
-  Context {R : Refs} {V : nat -> Type} {E : Type -> Type} `{Event R V -< E}.
+  Context {R : Refs} {V : nat -> Type} {E : Type -> Type} `{stE R V -< E}.
 
   (** A fresh reference holding [v].  Each operation stores [A] at
       [code V A], casting through [code_ok]. *)
@@ -244,7 +244,7 @@ Section Model.
 
   (** One event as a store transformer; a missing cell or an index out of
       range raises [Err] through [failwith]. *)
-  Definition handle : Event model_refs V ~> stateT (mem V) (itree E) :=
+  Definition handle : stE model_refs V ~> stateT (mem V) (itree E) :=
     fun _ e m =>
     match e with
     | NewRef _ _ c v => let l := fresh m in Ret (add (l, c) v m, l)
@@ -274,7 +274,7 @@ Section Model.
 
   (** [handle] on store events; every other event is passed through with
       the store unchanged. *)
-  Definition handle_leave_rest : (Event model_refs V +' E) ~> stateT (mem V) (itree E) :=
+  Definition handle_leave_rest : (stE model_refs V +' E) ~> stateT (mem V) (itree E) :=
     fun _ e m =>
     match e with
     | inl1 e0 => handle _ e0 m
@@ -282,7 +282,7 @@ Section Model.
     end.
 
   (** A whole program as a store transformer. *)
-  Definition interp : itree (Event model_refs V +' E) ~> stateT (mem V) (itree E) :=
+  Definition interp : itree (stE model_refs V +' E) ~> stateT (mem V) (itree E) :=
     interp_state handle_leave_rest.
 
 End Model.
@@ -290,25 +290,25 @@ End Model.
 (** A program polymorphic in its references and arrays, run from the empty
     store. *)
 Definition run {V : nat -> Type} {E : Type -> Type} `{exceptE Err -< E} {A : Type}
-  (f : forall R : Refs, itree (Event R V +' E) A) : itree E A :=
+  (f : forall R : Refs, itree (stE R V +' E) A) : itree E A :=
   ITree.map snd (interp _ (f model_refs) (@empty _ _ _ (hmap V))).
 
 (** [run] for a store whose value types mention the references and arrays
     themselves, such as a reference to an array: [V] takes the [Refs]. *)
 Definition run_dependent {V : Refs -> nat -> Type} {E : Type -> Type} `{exceptE Err -< E}
-  {A : Type} (f : forall R : Refs, itree (Event R (V R) +' E) A) : itree E A :=
+  {A : Type} (f : forall R : Refs, itree (stE R (V R) +' E) A) : itree E A :=
   ITree.map snd (interp _ (f model_refs) (@empty _ _ _ (hmap (V model_refs)))).
 
 (** The store of a whole program, whose other effects [E] remain: in the
     model it is [run], from the empty store; in C++ it is [run_global_cpp]. *)
 Definition run_global {V : nat -> Type} {E : Type -> Type} `{exceptE Err -< E} {A : Type}
-  (f : forall R : Refs, itree (Event R V +' E) A) : itree E A :=
+  (f : forall R : Refs, itree (stE R V +' E) A) : itree E A :=
   run f.
 
 (** [run_global] for value types that mention the references and arrays,
     as [run_dependent] is for [run]. *)
 Definition run_global_dependent {V : Refs -> nat -> Type} {E : Type -> Type}
-  `{exceptE Err -< E} {A : Type} (f : forall R : Refs, itree (Event R (V R) +' E) A)
+  `{exceptE Err -< E} {A : Type} (f : forall R : Refs, itree (stE R (V R) +' E) A)
   : itree E A :=
   run_dependent f.
 
@@ -324,16 +324,16 @@ Axiom cpp_refs : Refs.
 (** Runs a program in C++: the extracted program performs its effects
     where it is written, so running it is calling it. *)
 Axiom run_cpp : forall {V : nat -> Type} {A : Type},
-  itree (Event cpp_refs V +' exceptE Err) A -> A.
+  itree (stE cpp_refs V +' exceptE Err) A -> A.
 
 (** Runs a whole program in C++: its store events happen where they are
     written, so what is left is the program with its other effects. *)
 Axiom run_global_cpp : forall {V : nat -> Type} {E : Type -> Type} {A : Type},
-  itree (Event cpp_refs V +' E) A -> itree E A.
+  itree (stE cpp_refs V +' E) A -> itree E A.
 
 (** The events and the codes have no C++: the operations are mapped
     directly and take no code. *)
-Crane Extract Skip Event.
+Crane Extract Skip stE.
 Crane Extract Skip Code.
 Crane Extract Skip code.
 Crane Extract Skip code_ok.

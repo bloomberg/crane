@@ -27,7 +27,7 @@ Local Open Scope monad_scope.
 Module STBoolArrays.
 
   (** Effects of a program whose store holds only [bool]s. *)
-  Notation BoolE := (ST.Event ST.cpp_refs (fun _ : nat => bool) +' exceptE Err).
+  Notation BoolE := (ST.stE ST.cpp_refs (fun _ : nat => bool) +' exceptE Err).
   (** An array of [bool]s at the C++ references. *)
   Notation BoolArray := (@ST.array ST.cpp_refs bool).
 
@@ -61,7 +61,7 @@ Module STBoolArrays.
 
   (** [ping_pong] over arrays of [nat]s, viewed by [std::span]. *)
   Fixpoint ping_pong_nat (a b : @ST.array ST.cpp_refs nat) (n : nat)
-    : itree (ST.Event ST.cpp_refs (fun _ : nat => nat) +' exceptE Err) unit :=
+    : itree (ST.stE ST.cpp_refs (fun _ : nat => nat) +' exceptE Err) unit :=
     match n with
     | O => ST.write_array a 0 1
     | S m => ST.write_array a n 1;; ping_pong_nat b a m
@@ -77,7 +77,7 @@ Module STBoolArrays.
     ST.write_array alias 1 true.
 
   (** The first cell, generic in the element type. *)
-  Definition first {A : Type} {E : Type -> Type} `{ST.Event ST.cpp_refs (fun _ : nat => A) -< E}
+  Definition first {A : Type} {E : Type -> Type} `{ST.stE ST.cpp_refs (fun _ : nat => A) -< E}
     (arr : @ST.array ST.cpp_refs A) : itree E A :=
     ST.read_array arr 0.
 

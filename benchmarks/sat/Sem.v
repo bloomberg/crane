@@ -229,7 +229,7 @@ End Rel.
 
 (** * Interpreting one layer of [ST] events
 
-    A tree over [ST.Event ST.model_refs V +' F] has a layered semantics over
+    A tree over [ST.stE ST.model_refs V +' F] has a layered semantics over
     some state [Hp] that splits as the [ST] store and a state [S] for the
     rest ([join]): [ST] events act on the store as [hstep] says, the
     other events as a semantics of [F] says, and no [ST] event may be
@@ -244,19 +244,19 @@ Section Layer.
   Context {S Hp : Type}.
   Context (stepF : forall {X : Type}, S -> F X -> X -> S -> Prop).
   Context (allowF : forall {X : Type}, F X -> Prop).
-  Context (stepG : forall {X : Type}, Hp -> (ST.Event ST.model_refs V +' F) X -> X -> Hp -> Prop).
-  Context (allowG : forall {X : Type}, (ST.Event ST.model_refs V +' F) X -> Prop).
+  Context (stepG : forall {X : Type}, Hp -> (ST.stE ST.model_refs V +' F) X -> X -> Hp -> Prop).
+  Context (allowG : forall {X : Type}, (ST.stE ST.model_refs V +' F) X -> Prop).
   Context (join : M -> S -> Hp).
   Arguments stepF {X}. Arguments allowF {X}. Arguments stepG {X}. Arguments allowG {X}.
 
   (** An [ST] event with a step is one [hstep] answers. *)
-  Hypothesis layer_inl_step : forall X (e : ST.Event ST.model_refs V X) m s x h',
+  Hypothesis layer_inl_step : forall X (e : ST.stE ST.model_refs V X) m s x h',
     stepG (join m s) (inl1 e) x h' -> STFacts.hstep e m <> None.
   (** [hstep]'s answer is a step. *)
-  Hypothesis layer_inl_hstep : forall X (e : ST.Event ST.model_refs V X) m s m' x,
+  Hypothesis layer_inl_hstep : forall X (e : ST.stE ST.model_refs V X) m s m' x,
     STFacts.hstep e m = Some (m', x) -> stepG (join m s) (inl1 e) x (join m' s).
   (** No [ST] event is a sanctioned exit. *)
-  Hypothesis layer_inl_allow : forall X (e : ST.Event ST.model_refs V X), ~ allowG (inl1 e).
+  Hypothesis layer_inl_allow : forall X (e : ST.stE ST.model_refs V X), ~ allowG (inl1 e).
   (** Another event with a step has a step of [F]. *)
   Hypothesis layer_inr_step : forall X (f : F X) m s x h',
     stepG (join m s) (inr1 f) x h' -> exists s', stepF s f x s'.
@@ -267,7 +267,7 @@ Section Layer.
   Hypothesis layer_inr_allow : forall X (f : F X), allowG (inr1 f) -> allowF f.
 
   (** [ST.interp] only looks at the head of the tree. *)
-  Lemma interp_observe {R} (t t' : itree (ST.Event ST.model_refs V +' F) R) (m : M) :
+  Lemma interp_observe {R} (t t' : itree (ST.stE ST.model_refs V +' F) R) (m : M) :
     observe t = observe t' -> ST.interp R t m ≅ ST.interp R t' m.
   Proof.
     intros Ho. rewrite (STFacts.interp_unfold t), (STFacts.interp_unfold t'), Ho.
@@ -277,7 +277,7 @@ Section Layer.
   (** The head of a tree bisimilar to the interpretation of a safe tree:
       an answer, a silent step to the interpretation of another safe tree,
       or an event of [F] passed through. *)
-  Lemma layer_cases {R} (t0 : itree (ST.Event ST.model_refs V +' F) R) m0 s Q w :
+  Lemma layer_cases {R} (t0 : itree (ST.stE ST.model_refs V +' F) R) m0 s Q w :
     rsafe (@stepG) (@allowG) t0 Q (join m0 s) -> w ≅ ST.interp R t0 m0 ->
     (exists r, observe t0 = RetF r /\ observe w = RetF (m0, r)) \/
     (exists t1 m1 w1, observe w = TauF w1 /\ w1 ≅ ST.interp R t1 m1 /\
@@ -339,7 +339,7 @@ Section Layer.
   Qed.
 
   (** Interpreting the [ST] events of a safe tree gives a safe tree. *)
-  Theorem rsafe_interp {R} (t : itree (ST.Event ST.model_refs V +' F) R) (Q : R -> Hp -> Prop) m s :
+  Theorem rsafe_interp {R} (t : itree (ST.stE ST.model_refs V +' F) R) (Q : R -> Hp -> Prop) m s :
     rsafe (@stepG) (@allowG) t Q (join m s) ->
     rsafe (@stepF) (@allowF) (ST.interp R t m)
       (fun p s1 => Q (snd p) (join (fst p) s1)) s.
@@ -363,7 +363,7 @@ Definition is_out_of_fuel {X} (e : exceptE Err X) : Prop :=
   match e with Throw err => err = Error "out of fuel"%pstring end.
 
 (** The events left once the [Vn] events are interpreted. *)
-Notation Ea := (ST.Event ST.model_refs Solver.Va +' exceptE Err).
+Notation Ea := (ST.stE ST.model_refs Solver.Va +' exceptE Err).
 
 (** A [Va] event steps as [hstep] says; an exception has no step. *)
 Definition step_a {X} (m : Ma) (e : Ea X) (x : X) (m' : Ma) : Prop :=
@@ -453,7 +453,7 @@ Proof. apply safe_bind, safe_out_of_fuel. Qed.
 
 (** A [Vn] event, answered: safe if [hstep] answers on the first store, and
     each answer satisfies [Q]. *)
-Lemma safe_trigger_n {X} (e : ST.Event ST.model_refs Solver.Vn X) (Q : X -> heap -> Prop) mn ma :
+Lemma safe_trigger_n {X} (e : ST.stE ST.model_refs Solver.Vn X) (Q : X -> heap -> Prop) mn ma :
   (exists x m', STFacts.hstep e (mn) = Some (m', x)) ->
   (forall x m', STFacts.hstep e (mn) = Some (m', x) -> Q x (m', ma)) ->
   safe (ITree.trigger (inl1 e)) Q (mn, ma).
@@ -465,7 +465,7 @@ Qed.
 
 (** A [Va] event, answered: safe if [hstep] answers on the second store,
     and each answer satisfies [Q]. *)
-Lemma safe_trigger_a {X} (e : ST.Event ST.model_refs Solver.Va X) (Q : X -> heap -> Prop) mn ma :
+Lemma safe_trigger_a {X} (e : ST.stE ST.model_refs Solver.Va X) (Q : X -> heap -> Prop) mn ma :
   (exists x m', STFacts.hstep e (ma) = Some (m', x)) ->
   (forall x m', STFacts.hstep e (ma) = Some (m', x) -> Q x (mn, m')) ->
   safe (ITree.trigger (inr1 (inl1 e))) Q (mn, ma).

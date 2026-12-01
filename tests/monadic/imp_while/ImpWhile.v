@@ -50,7 +50,7 @@ Section Imp.
 
   Context {R : ST.Refs}.
   Notation V := (fun _ : nat => nat).
-  Notation E0 := (ST.Event R V +' exceptE Err).
+  Notation E0 := (ST.stE R V +' exceptE Err).
   Notation E1 := (callE stmt nat +' E0).
 
   (** The value of [e], the variables read from [vars]. *)

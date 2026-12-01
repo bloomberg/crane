@@ -54,7 +54,7 @@ Notation Va := (fun _ : nat => narr).
 
 (** The solver's effects: [nat] cells, array cells, and failure.  Both
     stores are over the [ST.Refs] in scope, found by instance search. *)
-Notation E := (ST.Event _ Vn +' ST.Event _ Va +' exceptE Err).
+Notation E := (ST.stE _ Vn +' ST.stE _ Va +' exceptE Err).
 
 (** The program is written against abstract references and arrays. *)
 Section Program.

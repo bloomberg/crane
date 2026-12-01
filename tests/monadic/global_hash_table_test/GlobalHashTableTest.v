@@ -61,7 +61,7 @@ Section Programs.
   Context {R : ST.Refs}.
 
   (** The store of tables and counters, and failure. *)
-  Notation E0 := (ST.Event R (store R) +' exceptE Err).
+  Notation E0 := (ST.stE R (store R) +' exceptE Err).
 
   (** A table from [nat] to [nat]. *)
   Notation table := (STHashTable.t R nat nat).

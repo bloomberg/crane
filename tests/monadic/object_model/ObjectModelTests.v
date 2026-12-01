@@ -34,7 +34,7 @@ Section Classes.
 
   Context {R : ST.Refs}.
   Notation V := (fun _ : nat => Z).
-  Notation E0 := (ST.Event R V +' exceptE Err).
+  Notation E0 := (ST.stE R V +' exceptE Err).
 
   Local Notation "x :== y" := (ST.write_ref x y) (at level 0).
   Local Notation "! x" := (ST.read_ref x) (at level 50).

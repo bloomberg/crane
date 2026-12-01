@@ -9,7 +9,7 @@ From ITree Require Import Basics.Basics.
 Section WriteLog.
 
   Context {V : nat -> Type}.
-  Context {E : Type -> Type} `{HE : STM.Event STM.model_tvars V -< E}.
+  Context {E : Type -> Type} `{HE : STM.tvarE STM.model_tvars V -< E}.
 
   (** Write every entry of the log [m] to its TVar. *)
   Definition commit_log (m : ST.mem V) : itree E unit :=
@@ -22,7 +22,7 @@ Section WriteLog.
   (** Run a TVar event against the write log [m]: writes go to the log,
       reads see the log first, a new TVar is made at once. *)
   Definition handle_tvar_log
-    : forall X, STM.Event STM.model_tvars V X -> ST.mem V -> itree E (option (ST.mem V * X)) :=
+    : forall X, STM.tvarE STM.model_tvars V X -> ST.mem V -> itree E (option (ST.mem V * X)) :=
     fun _ e m =>
       match e with
       | STM.NewTVar _ _ c v =>

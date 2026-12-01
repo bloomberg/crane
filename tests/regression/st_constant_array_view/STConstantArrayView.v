@@ -28,7 +28,7 @@ Local Open Scope monad_scope.
 Module STConstantArrayView.
 
   (** Effects of a program whose store holds only [nat]s. *)
-  Notation NatE := (ST.Event ST.cpp_refs (fun _ : nat => nat) +' exceptE Err).
+  Notation NatE := (ST.stE ST.cpp_refs (fun _ : nat => nat) +' exceptE Err).
 
   (** A fresh array of [n] threes, returned. *)
   Definition make (n : nat) : itree NatE (@ST.array ST.cpp_refs nat) := ST.new_array n 3.

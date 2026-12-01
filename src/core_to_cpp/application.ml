@@ -710,7 +710,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
     (* The [i]th regular parameter is declared where the call's roles put it
        ({!Core_plan.Elaborated_call.regular_param}): an instance need not
        lead -- a section's [{R : ST.Refs}] comes before the definition's
-       [`{ST.Event R V -< E}]. *)
+       [`{ST.stE R V -< E}]. *)
     let passed (l : Cpp_ir.Lowered.Expr.t list) =
       if Base.Table.is_custom id || Base.Table.is_projection id then l
       else

@@ -27,7 +27,7 @@ Definition spinlock {E} `{lockE -< E} : itree E unit :=
     before transaction execution; writes go to a log committed at the
     end. *)
 Definition single_global_lock {V : nat -> Type}
-  {E} `{lockE -< E} `{STM.Event STM.model_tvars V -< E} :
+  {E} `{lockE -< E} `{STM.tvarE STM.model_tvars V -< E} :
   transactionE (STM.stmE STM.model_tvars V) ~> itree E :=
   fun _ e =>
     match e with
@@ -58,10 +58,10 @@ Definition handle_lock {E} : lockE ~> stateT bool (itree E) :=
 Definition run_single_lock {V : nat -> Type}
   (t1 : itree (transactionE (STM.stmE STM.model_tvars V) +' forkE) unit) :
   itree (exceptE Err) (ST.mem V * (bool * unit)) :=
-  let t2 : itree (forkE +' lockE +' STM.Event STM.model_tvars V) unit :=
+  let t2 : itree (forkE +' lockE +' STM.tvarE STM.model_tvars V) unit :=
     interp (case_ single_global_lock handle_trigger) t1 in
   let t3 := schedule_rr [t2] in
-  let t4 : stateT bool (itree (STM.Event STM.model_tvars V)) unit :=
+  let t4 : stateT bool (itree (STM.tvarE STM.model_tvars V)) unit :=
     interp (case_ handle_lock pure_state) t3 in
   let t5 : stateT _ (itree (exceptE Err)) _ :=
     interp_state (fun _ e => STM.handle _ e) (t4 false) in

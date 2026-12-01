@@ -37,14 +37,14 @@ Section Quicksort.
   (** The store holds only [nat]s. *)
   Notation V := (fun _ : nat => nat).
   (** Effects of a program over that store. *)
-  Notation E0 := (ST.Event R V +' exceptE Err).
+  Notation E0 := (ST.stE R V +' exceptE Err).
 
   (** The Lomuto scan of [arr[i..hi-1]] against the pivot value [pv]: an
       element [<= pv] is swapped to [s], the next free slot of the small
       region [lo..s-1].  Returns the final [s], with its bounds.  It
       recurses on the accessibility of [hi - i], which is erased; the
       proofs are left as holes and closed below the definition. *)
-  #[refine] Fixpoint lomuto_scan {E' : Type -> Type} `{ST.Event R V -< E'}
+  #[refine] Fixpoint lomuto_scan {E' : Type -> Type} `{ST.stE R V -< E'}
     (arr : ST.array nat) (pv lo hi i s : nat)
     (Hs : lo <= s <= i) (Hi : i <= hi) (acc : Acc lt (hi - i)) {struct acc}
     : itree E' {p : nat | lo <= p <= hi} :=
@@ -63,7 +63,7 @@ Section Quicksort.
 
   (** Lomuto partition of [arr[lo..hi]] around [arr[pividx]]; returns the
       final position of the pivot, within [lo..hi]. *)
-  #[refine] Definition partition {E' : Type -> Type} `{ST.Event R V -< E'}
+  #[refine] Definition partition {E' : Type -> Type} `{ST.stE R V -< E'}
     (arr : ST.array nat) (lo hi pividx : nat) (Hlo : lo <= hi)
     : itree E' {p : nat | lo <= p <= hi} :=
     pv <- ST.read_array (E := E') (V := V) arr pividx;;
@@ -77,7 +77,7 @@ Section Quicksort.
       effectful [partition], so the recursion is not structural: it is on
       the accessibility of [hi - lo], which [partition]'s bounds decrease.
       The proofs are erased; no counter runs. *)
-  #[refine] Fixpoint quicksort_ST {E' : Type -> Type} `{ST.Event R V -< E'}
+  #[refine] Fixpoint quicksort_ST {E' : Type -> Type} `{ST.stE R V -< E'}
     (arr : ST.array nat) (lo hi : nat) (acc : Acc lt (hi - lo)) {struct acc} : itree E' unit :=
     match Sumbool.sumbool_of_bool (Nat.ltb lo hi) with
     | left Hlt =>

@@ -20,7 +20,7 @@ Local Open Scope monad_scope.
 
 Section S.
   Context {R : ST.Refs}.
-  Notation E0 := (ST.Event R (fun _ : nat => nat) +' exceptE Err).
+  Notation E0 := (ST.stE R (fun _ : nat => nat) +' exceptE Err).
 
   Definition bump_twice : itree E0 nat :=
     r <- ST.new_ref 0;;

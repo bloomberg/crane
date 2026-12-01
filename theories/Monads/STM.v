@@ -15,8 +15,8 @@
     instance gives [A], so no operation takes a code argument.
 
     A transaction is an [itree (stmE R V)]: it makes, reads and writes
-    TVars ([Event]), and abandons itself ([retry]) or falls back to another
-    transaction ([or_else]) ([Control]).  [atomically] runs a transaction
+    TVars ([tvarE]), and abandons itself ([retry]) or falls back to another
+    transaction ([or_else]) ([controlE]).  [atomically] runs a transaction
     as one step of the program ([runStmE]).  [run] interprets a program,
     one transaction after another, over [ST]'s store ([ST.mem]); the
     models under [Monads/STM/] (write log, single global lock, atomic
@@ -60,20 +60,20 @@ Class TVars : Type := {
 
 (** The TVar operations of a transaction, each naming the code [c] of the
     values it touches; programs use the code-free operations below. *)
-Variant Event (R : TVars) (V : nat -> Type) : Type -> Type :=
-| NewTVar (c : nat) (v : V c) : Event R V (@tvar R (V c))
-| ReadTVar (c : nat) (x : @tvar R (V c)) : Event R V (V c)
-| WriteTVar (c : nat) (x : @tvar R (V c)) (v : V c) : Event R V unit.
+Variant tvarE (R : TVars) (V : nat -> Type) : Type -> Type :=
+| NewTVar (c : nat) (v : V c) : tvarE R V (@tvar R (V c))
+| ReadTVar (c : nat) (x : @tvar R (V c)) : tvarE R V (V c)
+| WriteTVar (c : nat) (x : @tvar R (V c)) (v : V c) : tvarE R V unit.
 
 (** Transaction control: [Retry] abandons the transaction, to be rerun
     once a TVar it read changes; [OrElse t1 t2] runs [t1], and [t2] in its
     place if [t1] retries. *)
-Inductive Control (R : TVars) (V : nat -> Type) : Type -> Type :=
-| Retry : Control R V void
-| OrElse {A : Type} (t1 t2 : itree (Control R V +' Event R V) A) : Control R V A.
+Inductive controlE (R : TVars) (V : nat -> Type) : Type -> Type :=
+| Retry : controlE R V void
+| OrElse {A : Type} (t1 t2 : itree (controlE R V +' tvarE R V) A) : controlE R V A.
 
 (** The events of a transaction body. *)
-Definition stmE (R : TVars) (V : nat -> Type) : Type -> Type := Control R V +' Event R V.
+Definition stmE (R : TVars) (V : nat -> Type) : Type -> Type := controlE R V +' tvarE R V.
 
 (** Running transactions in a program: [Atomically t] runs [t] as one
     atomic step; [NewTVarIO c v] makes a TVar outside any transaction
@@ -87,11 +87,11 @@ Arguments OrElse {R V A} t1 t2.
 Arguments Atomically {R V A} t.
 
 (** A transaction body performs TVar operations. *)
-#[global] Instance event_in_stmE {R : TVars} {V : nat -> Type} : Event R V -< stmE R V :=
+#[global] Instance tvar_in_stmE {R : TVars} {V : nat -> Type} : tvarE R V -< stmE R V :=
   fun _ e => inr1 e.
 
 (** A transaction body performs transaction control. *)
-#[global] Instance control_in_stmE {R : TVars} {V : nat -> Type} : Control R V -< stmE R V :=
+#[global] Instance control_in_stmE {R : TVars} {V : nat -> Type} : controlE R V -< stmE R V :=
   fun _ e => inl1 e.
 
 Section Operations.
@@ -102,42 +102,42 @@ Section Operations.
 
   (** A fresh TVar holding [a].  Each operation stores [A] at
       [ST.code V A], casting through [ST.code_ok]. *)
-  Definition new_tvar `{Event R V -< E} {A : Type} `{ST.Code V A} (a : A) : itree E (tvar A) :=
+  Definition new_tvar `{tvarE R V -< E} {A : Type} `{ST.Code V A} (a : A) : itree E (tvar A) :=
     match ST.code_ok V A in _ = X return X -> itree E (tvar X) with
     | eq_refl => fun a => trigger (NewTVar R V (ST.code V A) a)
     end a.
 
   (** The value of [x] in this transaction. *)
-  Definition read_tvar `{Event R V -< E} {A : Type} `{ST.Code V A} (x : tvar A) : itree E A :=
+  Definition read_tvar `{tvarE R V -< E} {A : Type} `{ST.Code V A} (x : tvar A) : itree E A :=
     match ST.code_ok V A in _ = X return tvar X -> itree E X with
     | eq_refl => fun x => trigger (ReadTVar R V (ST.code V A) x)
     end x.
 
   (** Set [x] to [v] in this transaction. *)
-  Definition write_tvar `{Event R V -< E} {A : Type} `{ST.Code V A} (x : tvar A) (v : A)
+  Definition write_tvar `{tvarE R V -< E} {A : Type} `{ST.Code V A} (x : tvar A) (v : A)
     : itree E unit :=
     match ST.code_ok V A in _ = X return tvar X -> X -> itree E unit with
     | eq_refl => fun x v => trigger (WriteTVar R V (ST.code V A) x v)
     end x v.
 
   (** Apply [f] to the value of [x] in place. *)
-  Definition modify_tvar `{Event R V -< E} {A : Type} `{ST.Code V A} (x : tvar A) (f : A -> A)
+  Definition modify_tvar `{tvarE R V -< E} {A : Type} `{ST.Code V A} (x : tvar A) (f : A -> A)
     : itree E unit :=
     v <- read_tvar x ;;
     write_tvar x (f v).
 
   (** Abandon the transaction, to be rerun once a TVar it read changes. *)
-  Definition retry `{Control R V -< E} {A : Type} : itree E A :=
+  Definition retry `{controlE R V -< E} {A : Type} : itree E A :=
     trigger (@Retry R V) >>= fun x : void => match x with end.
 
   (** Run [t1], and [t2] in its place if [t1] retries; [t1]'s writes are
       then undone. *)
-  Definition or_else `{Control R V -< E} {A : Type} (t1 t2 : itree (stmE R V) A) : itree E A :=
+  Definition or_else `{controlE R V -< E} {A : Type} (t1 t2 : itree (stmE R V) A) : itree E A :=
     trigger (OrElse t1 t2).
 
   (** Proceed if [b] holds, else [retry]: a guard that waits for a
       condition. *)
-  Definition check `{Control R V -< E} (b : bool) : itree E unit :=
+  Definition check `{controlE R V -< E} (b : bool) : itree E unit :=
     if b then Ret tt else retry.
 
   Context `{runStmE R V -< E}.
@@ -175,7 +175,7 @@ Section Transaction.
   Context {S : Type} {E : Type -> Type}.
 
   (** A model's TVar operation against the state: [None] aborts. *)
-  Context (handle_tvar : forall X, Event R V X -> S -> itree E (option (S * X))).
+  Context (handle_tvar : forall X, tvarE R V X -> S -> itree E (option (S * X))).
 
   (** The state [t2] of an [OrElse t1 t2] starts from, given the state
       before [t1] and the state [t1] retried in: [t1]'s writes are undone,
@@ -207,7 +207,7 @@ Section Transaction.
           | None => Ret (inr (s, Aborted))
           end
       | VisF (inl1 c) k =>
-          match c in Control _ _ X return (X -> itree (stmE R V) A) -> _ with
+          match c in controlE _ _ X return (X -> itree (stmE R V) A) -> _ with
           | Retry => fun _ => Ret (inr (s, Retried))
           | OrElse t1 t2 => fun k =>
               '(s1, o1) <- trigger (inl1 (Call t1 s)) ;;
@@ -251,9 +251,9 @@ Section Model.
 
   (** One TVar operation against the store: a new TVar takes the location
       [ST.fresh]; [None] where a read finds no cell. *)
-  Definition step_tvar {X : Type} (e : Event model_tvars V X) (m : ST.mem V)
+  Definition step_tvar {X : Type} (e : tvarE model_tvars V X) (m : ST.mem V)
     : option (ST.mem V * X) :=
-    match e in Event _ _ X return option (ST.mem V * X) with
+    match e in tvarE _ _ X return option (ST.mem V * X) with
     | NewTVar _ _ c v => let l := ST.fresh m in Some (add (l, c) v m, l)
     | ReadTVar _ _ c l =>
         match lookup (l, c) m with
@@ -266,7 +266,7 @@ Section Model.
   Context {E : Type -> Type} `{exceptE Err -< E}.
 
   (** [step_tvar] as a handler: a read of a missing cell fails with [Err]. *)
-  Definition handle : Event model_tvars V ~> Monads.stateT (ST.mem V) (itree E) :=
+  Definition handle : tvarE model_tvars V ~> Monads.stateT (ST.mem V) (itree E) :=
     fun _ e m =>
       match step_tvar e m with
       | Some p => Ret p
@@ -323,11 +323,11 @@ Axiom cpp_tvars : TVars.
 Axiom run_cpp : forall {V : nat -> Type} {E : Type -> Type} {A : Type},
   itree (runStmE cpp_tvars V +' E) A -> itree E A.
 
-Crane Extract Skip Event.
-Crane Extract Skip Control.
+Crane Extract Skip tvarE.
+Crane Extract Skip controlE.
 Crane Extract Skip runStmE.
 Crane Extract Skip stmE.
-Crane Extract Skip event_in_stmE.
+Crane Extract Skip tvar_in_stmE.
 Crane Extract Skip control_in_stmE.
 
 (** [run_cpp t] is just [t], whose other effects run as it does. *)

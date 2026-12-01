@@ -25,7 +25,7 @@ Local Open Scope monad_scope.
 Module STArrayOfListSharedVariant.
 
   (** Effects of a program whose store holds only [nat]s. *)
-  Notation NatE := (ST.Event ST.cpp_refs (fun _ : nat => nat) +' exceptE Err).
+  Notation NatE := (ST.stE ST.cpp_refs (fun _ : nat => nat) +' exceptE Err).
 
   (** The sum of an array made from [xs], and its elements read back. *)
   Definition sum_of (xs : list nat) : nat * list nat :=

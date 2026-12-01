@@ -21,7 +21,7 @@ Local Open Scope monad_scope.
 
 Module GlobalStateTests.
   (** The store and failure at the C++ references. *)
-  Notation E0 := (ST.Event ST.cpp_refs (fun _ : nat => nat) +' exceptE Err).
+  Notation E0 := (ST.stE ST.cpp_refs (fun _ : nat => nat) +' exceptE Err).
 
   (** [GlobalStateExamples.new_and_read_both_nat] at the C++ references. *)
   Definition new_and_read_both_nat := @new_and_read_both_nat ST.cpp_refs.

@@ -25,7 +25,7 @@ Section Pairs.
   (** The program is polymorphic in [R], as [ST.run] requires. *)
   Context {R : ST.Refs}.
   (** Effects of a program whose store holds only pairs. *)
-  Notation E0 := (ST.Event R (fun _ : nat => prod nat nat) +' exceptE Err).
+  Notation E0 := (ST.stE R (fun _ : nat => prod nat nat) +' exceptE Err).
 
   (** One part of a pair from a reference plus one from an array. *)
   Definition pair_parts : itree E0 nat :=
@@ -40,7 +40,7 @@ Section Nats.
   (** The programs are polymorphic in [R], as [ST.run] requires. *)
   Context {R : ST.Refs}.
   (** Effects of a program whose store holds only [nat]s. *)
-  Notation E0 := (ST.Event R (fun _ : nat => nat) +' exceptE Err).
+  Notation E0 := (ST.stE R (fun _ : nat => nat) +' exceptE Err).
 
   (** The [n]th Fibonacci number by [n] parallel updates of two references. *)
   Definition fib_step (n : nat) : itree E0 nat :=

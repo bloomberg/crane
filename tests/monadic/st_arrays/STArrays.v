@@ -30,7 +30,7 @@ Section NatArrays.
   (** The programs are polymorphic in [R], as [ST.run] requires. *)
   Context {R : ST.Refs}.
   (** Effects of a program whose store holds only [nat]s. *)
-  Notation E0 := (ST.Event R (fun _ : nat => nat) +' exceptE Err).
+  Notation E0 := (ST.stE R (fun _ : nat => nat) +' exceptE Err).
 
   (** Reads cell [1] of six fives. *)
   Definition array_simp_fixed_init : itree E0 nat :=

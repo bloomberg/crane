@@ -27,7 +27,7 @@ Section Fibonacci.
   (** The programs are polymorphic in [R], as [ST.run] requires. *)
   Context {R : ST.Refs}.
   (** Effects of a program whose store holds only [nat]s. *)
-  Notation E0 := (ST.Event R (fun _ : nat => nat) +' exceptE Err).
+  Notation E0 := (ST.stE R (fun _ : nat => nat) +' exceptE Err).
 
   (** Run [k] steps of [(x, y) := (y, x + y)] and return [x]. *)
   Fixpoint fib_loop (k : nat) (x y : ST.ref nat) : itree E0 nat :=

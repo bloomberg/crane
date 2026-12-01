@@ -18,7 +18,7 @@ Local Open Scope monad_scope.
 Module ContentFreeClassLambda.
 
 Notation V := (fun _ : nat => nat).
-Notation SE R := (ST.Event R V +' exceptE Err).
+Notation SE R := (ST.stE R V +' exceptE Err).
 Notation TE R := (STM.runStmE R V +' exceptE Err).
 
 (** An ST program: [n + 5] through a reference. *)

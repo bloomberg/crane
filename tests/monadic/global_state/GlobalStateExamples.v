@@ -34,9 +34,9 @@ Section NatExampleTrees.
   (** Nats only for this example. *)
   Notation V := (fun _ : nat => nat).
   (** The store and failure. *)
-  Notation E0 := (ST.Event R V +' exceptE Err).
+  Notation E0 := (ST.stE R V +' exceptE Err).
   (** The store, the console and failure. *)
-  Notation E1 := (ST.Event R V +' consoleE +' exceptE Err).
+  Notation E1 := (ST.stE R V +' consoleE +' exceptE Err).
 
   (** Two references, read back. *)
   Definition new_and_read_both_nat : itree E0 (nat * nat) :=
@@ -105,12 +105,12 @@ Section NatExampleTrees.
       fib_loop n x y.
 
   (** A counter from [0]: a reference the caller keeps. *)
-  Definition start_counter {E : Type -> Type} `{ST.Event R V -< E}
+  Definition start_counter {E : Type -> Type} `{ST.stE R V -< E}
     : itree E (ST.ref nat) :=
     ST.new_ref 0.
 
   (** The counter's value, then one more in it. *)
-  Definition counter_next {E : Type -> Type} `{ST.Event R V -< E} (ctr : ST.ref nat)
+  Definition counter_next {E : Type -> Type} `{ST.stE R V -< E} (ctr : ST.ref nat)
     : itree E nat :=
     a <- ST.read_ref ctr;;
     ST.write_ref ctr (a + 1);;

@@ -35,7 +35,7 @@ Section Interp.
 
   Context {V : nat -> Type} {E : Type -> Type} `{exceptE Err -< E}.
   (** The effects of a program in the model. *)
-  Notation E' := (ST.Event ST.model_refs V +' E).
+  Notation E' := (ST.stE ST.model_refs V +' E).
 
   (** [Ret] leaves the store alone, up to strong bisimulation. *)
   Lemma interp_ret {R} (r : R) (m : mem V) :
@@ -78,9 +78,9 @@ Section HStep.
   Context {V : nat -> Type}.
 
   (** One event against the store, as [ST.handle] performs it. *)
-  Definition hstep {A : Type} (e : ST.Event ST.model_refs V A) (m : mem V)
+  Definition hstep {A : Type} (e : ST.stE ST.model_refs V A) (m : mem V)
     : option (mem V * A) :=
-    match e in ST.Event _ _ X return option (mem V * X) with
+    match e in ST.stE _ _ X return option (mem V * X) with
     | NewRef _ _ c v => let l := ST.fresh m in Some (add (l, c) v m, l)
     | ReadRef _ _ c l =>
       match lookup (l, c) m with
@@ -108,7 +108,7 @@ Section HStep.
   Context {E : Type -> Type} `{exceptE Err -< E}.
 
   (** Where [hstep] answers, [ST.handle] returns that answer at once. *)
-  Lemma handle_hstep_some {A} (e : ST.Event ST.model_refs V A) (m : mem V) (p : mem V * A) :
+  Lemma handle_hstep_some {A} (e : ST.stE ST.model_refs V A) (m : mem V) (p : mem V * A) :
     hstep e m = Some p -> ST.handle (E := E) A e m = Ret p.
   Proof.
     destruct e; cbn;
@@ -119,7 +119,7 @@ Section HStep.
   Qed.
 
   (** Where [hstep] has no answer, [ST.handle] fails. *)
-  Lemma handle_hstep_none {A} (e : ST.Event ST.model_refs V A) (m : mem V) :
+  Lemma handle_hstep_none {A} (e : ST.stE ST.model_refs V A) (m : mem V) :
     hstep e m = None -> exists s, ST.handle (E := E) A e m = failwith s.
   Proof.
     destruct e; cbn;
@@ -137,7 +137,7 @@ Section Unfold.
 
   Context {V : nat -> Type} {E : Type -> Type} `{exceptE Err -< E}.
   (** The effects of a program in the model. *)
-  Notation E' := (ST.Event ST.model_refs V +' E).
+  Notation E' := (ST.stE ST.model_refs V +' E).
 
   (** One step of [ST.interp]. *)
   Lemma interp_unfold {R} (t : itree E' R) (m : mem V) :
@@ -161,7 +161,7 @@ Section Unfold.
 
   (** A store event [hstep] answers becomes a silent step into the
       continuation, on the new store. *)
-  Lemma interp_vis_inl {X R} (e : ST.Event ST.model_refs V X)
+  Lemma interp_vis_inl {X R} (e : ST.stE ST.model_refs V X)
     (k : X -> itree E' R) (m m' : mem V) (x : X) :
     hstep e m = Some (m', x) ->
     ST.interp R (Vis (inl1 e) k) m ≅ Tau (ST.interp R (k x) m').
@@ -186,7 +186,7 @@ Section Run.
 
   (** [ST.run] returns what the program returns, interpreted in the model
       from the empty store. *)
-  Lemma run_ret {A} (f : forall R : ST.Refs, itree (ST.Event R V +' E) A) (m : mem V) (r : A) :
+  Lemma run_ret {A} (f : forall R : ST.Refs, itree (ST.stE R V +' E) A) (m : mem V) (r : A) :
     ST.interp _ (f ST.model_refs) (@HMap.empty _ _ _ (ST.hmap V)) ≈ Ret (m, r) ->
     ST.run f ≈ Ret r.
   Proof.
@@ -196,7 +196,7 @@ Section Run.
 
   (** [ST.run_global] is [ST.run] in the model, so the facts about one are
       facts about the other. *)
-  Lemma run_global_run {A} (f : forall R : ST.Refs, itree (ST.Event R V +' E) A) :
+  Lemma run_global_run {A} (f : forall R : ST.Refs, itree (ST.stE R V +' E) A) :
     ST.run_global f = ST.run f.
   Proof. reflexivity. Qed.
 

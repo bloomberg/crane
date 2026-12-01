@@ -94,7 +94,7 @@ Definition twice {A : Type} (f : A -> A) (x : A) : A := f (f x).
 Definition nth_or {A : Type} (l : list A) (n : nat) (d : A) : A := nth n l d.
 
 Notation T := nat.
-Notation E0 R := (ST.Event R (fun _ : nat => T) +' exceptE Err).
+Notation E0 R := (ST.stE R (fun _ : nat => T) +' exceptE Err).
 (* a record holding only a proof: one value, nothing at run time *)
 Record Wit : Type := mkWit { wit_ok : 0 = 0 }.
 Definition eval_st (f : forall R : ST.Refs, itree (E0 R) nat) : nat :=

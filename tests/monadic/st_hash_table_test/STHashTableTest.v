@@ -28,7 +28,7 @@ Section Programs.
   (** The programs are polymorphic in [R], as [ST.run_dependent] requires. *)
   Context {R : ST.Refs}.
   (** The store holds tables from [nat] to [nat] only. *)
-  Notation E0 := (ST.Event R (STHashTable.store nat nat R) +' exceptE Err).
+  Notation E0 := (ST.stE R (STHashTable.store nat nat R) +' exceptE Err).
   (** A table from [nat] to [nat]. *)
   Notation table := (STHashTable.t R nat nat).
 

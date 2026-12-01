@@ -14,7 +14,7 @@ Local Open Scope monad_scope.
 
 Module STRefParamMovedWhileLent.
 
-Notation E0 R := (ST.Event R (fun _ : nat => nat) +' exceptE Err).
+Notation E0 R := (ST.stE R (fun _ : nat => nat) +' exceptE Err).
 
 (** [h2] swaps the references it threads, and [h9], nested in it, writes
     through one of them. *)

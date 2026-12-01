@@ -24,7 +24,7 @@ Section S.
   (** The program is polymorphic in [R], as [ST.run] requires. *)
   Context {R : ST.Refs}.
   (** Effects of a program whose store holds only pairs. *)
-  Notation E0 := (ST.Event R (fun _ : nat => (nat * nat)%type) +' exceptE Err).
+  Notation E0 := (ST.stE R (fun _ : nat => (nat * nat)%type) +' exceptE Err).
 
   (** The loop [h] allocates a reference from [acc] that nothing reads. *)
   Definition st_1 : itree E0 nat :=

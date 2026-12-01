@@ -26,7 +26,7 @@ Section S.
   (** The programs are polymorphic in [R], as [ST.run] requires. *)
   Context {R : ST.Refs}.
   (** Effects of a program whose store holds only [nat]s. *)
-  Notation E0 := (ST.Event R (fun _ : nat => nat) +' exceptE Err).
+  Notation E0 := (ST.stE R (fun _ : nat => nat) +' exceptE Err).
 
   (** A loop helper writes [r] three times; nothing reads it. *)
   Definition written_only : itree E0 nat :=

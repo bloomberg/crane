@@ -66,7 +66,7 @@ Section Transactions.
       write log first, and a read of a cell locked or newer than [rv]
       aborts the run. *)
   Definition handle_tvar_tl2 (rv : nat)
-    : forall X, STM.Event STM.model_tvars V X -> tl2_state -> itree E (option (tl2_state * X)) :=
+    : forall X, STM.tvarE STM.model_tvars V X -> tl2_state -> itree E (option (tl2_state * X)) :=
     fun _ e '(rs, ws) =>
       match e with
       | STM.NewTVar _ _ c v =>

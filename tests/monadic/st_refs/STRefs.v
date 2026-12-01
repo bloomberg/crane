@@ -26,7 +26,7 @@ Section NatRefs.
   (** The programs are polymorphic in [R], as [ST.run] requires. *)
   Context {R : ST.Refs}.
   (** Effects of a program whose store holds only [nat]s. *)
-  Notation E0 := (ST.Event R (fun _ : nat => nat) +' exceptE Err).
+  Notation E0 := (ST.stE R (fun _ : nat => nat) +' exceptE Err).
 
   (** Two references read back their own initial values. *)
   Definition new_and_read_both_nat : itree E0 (nat * nat) :=
@@ -75,7 +75,7 @@ Section BoolRefs.
   (** The programs are polymorphic in [R], as [ST.run] requires. *)
   Context {R : ST.Refs}.
   (** Effects of a program whose store holds only [bool]s. *)
-  Notation E0 := (ST.Event R (fun _ : nat => bool) +' exceptE Err).
+  Notation E0 := (ST.stE R (fun _ : nat => bool) +' exceptE Err).
 
   (** Two [bool] references read back their own initial values. *)
   Definition new_and_read_both_bool : itree E0 (bool * bool) :=

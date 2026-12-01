@@ -129,7 +129,7 @@ Section QuicksortProofs.
   (** The store holds only [nat]s. *)
   Notation V := (fun _ : nat => nat).
   (** Effects of a program in the model. *)
-  Notation E0 := (ST.Event ST.model_refs V +' exceptE Err).
+  Notation E0 := (ST.stE ST.model_refs V +' exceptE Err).
 
   Transparent HAList.halist_lookup HAList.halist_add HAList.HMap_halist HAList.hmap_ok_halist.
 

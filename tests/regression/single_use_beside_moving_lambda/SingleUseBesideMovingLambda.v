@@ -27,7 +27,7 @@ Local Open Scope monad_scope.
 Module SingleUseBesideMovingLambda.
 
   (** Effects of a program whose store holds only [bool]s. *)
-  Notation E0 := (ST.Event ST.cpp_refs (fun _ : nat => bool) +' exceptE Err).
+  Notation E0 := (ST.stE ST.cpp_refs (fun _ : nat => bool) +' exceptE Err).
 
   (** A bool as a number. *)
   Definition obs (v : bool) : nat := if v then 1 else 0.

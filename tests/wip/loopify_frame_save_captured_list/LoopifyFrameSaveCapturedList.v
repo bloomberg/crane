@@ -25,7 +25,7 @@ Local Open Scope monad_scope.
 Module LoopifyFrameSaveCapturedList.
 
   (** Effects of a program whose store holds only [nat]s. *)
-  Notation E0 := (ST.Event ST.cpp_refs (fun _ : nat => nat) +' exceptE Err).
+  Notation E0 := (ST.stE ST.cpp_refs (fun _ : nat => nat) +' exceptE Err).
 
   (** [k] turns, each making a one-element list that an inner loop reads,
       then recursing before the list is read again. *)

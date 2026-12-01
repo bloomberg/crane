@@ -11,7 +11,7 @@ Import Monads. Import ListNotations. Local Open Scope monad_scope.
 
 Section S.
   Context {R : ST.Refs}.
-  Notation E0 := (ST.Event R (fun _ : nat => nat) +' exceptE Err).
+  Notation E0 := (ST.stE R (fun _ : nat => nat) +' exceptE Err).
 
   (** [ST.for_each_with] at [B := unit], unfolded below into a local fixpoint. *)
   Definition fill (n : nat) : itree E0 nat :=
@@ -26,14 +26,14 @@ Module UnitAccumLocalFix.
 
   (** [ST.for_each_with] at [B := unit] as a top-level [Fixpoint]. *)
   Fixpoint each_unit (xs : list nat) (u : unit)
-    (f : unit -> nat -> itree (ST.Event ST.cpp_refs (fun _ : nat => nat) +' exceptE Err) unit)
-    : itree (ST.Event ST.cpp_refs (fun _ : nat => nat) +' exceptE Err) unit :=
+    (f : unit -> nat -> itree (ST.stE ST.cpp_refs (fun _ : nat => nat) +' exceptE Err) unit)
+    : itree (ST.stE ST.cpp_refs (fun _ : nat => nat) +' exceptE Err) unit :=
     match xs with
     | nil => Ret u
     | i :: t => u' <- f u i;; each_unit t u' f
     end.
 
-  Definition fill_top (n : nat) : itree (ST.Event ST.cpp_refs (fun _ : nat => nat) +' exceptE Err) nat :=
+  Definition fill_top (n : nat) : itree (ST.stE ST.cpp_refs (fun _ : nat => nat) +' exceptE Err) nat :=
     a <- ST.new_array n 0;;
     each_unit (seq 0 n) tt (fun _ i => ST.write_array a i (i * 3));;
     ST.read_array a (n - 1).

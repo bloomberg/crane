@@ -68,7 +68,7 @@ Section Imperative.
   Context {R : ST.Refs}.
 
   Notation V := (fun _ : nat => node).
-  Notation E0 := (ST.Event R V +' exceptE Err).
+  Notation E0 := (ST.stE R V +' exceptE Err).
 
   (** Makes each element from [i] up to [n - 1] a root of rank 0.  It
       recurses on the accessibility of [n - i], which is erased, and is a

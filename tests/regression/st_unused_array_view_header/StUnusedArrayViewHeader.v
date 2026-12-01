@@ -16,7 +16,7 @@ Module StUnusedArrayViewHeader.
 
 (** Reads [p]; [q] is not used. *)
 Definition g1 {R : ST.Refs} (p : ST.ref nat) (q : ST.array nat) (i : nat)
-  : itree (ST.Event R (fun _ : nat => nat) +' exceptE Err) nat :=
+  : itree (ST.stE R (fun _ : nat => nat) +' exceptE Err) nat :=
   x <- ST.read_ref p;; Ret (x + i).
 
 End StUnusedArrayViewHeader.

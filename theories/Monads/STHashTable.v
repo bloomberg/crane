@@ -75,7 +75,7 @@ Section Operations.
   (** [K] and [A] come first: in C++ they are the leading template
       parameters, which a call to [new] spells out. *)
   Context {K A : Type} {R : ST.Refs} {V : nat -> Type} {E : Type -> Type}.
-  Context `{ST.Event R V -< E} `{Hashable K}.
+  Context `{ST.stE R V -< E} `{Hashable K}.
   Context {CB : ST.Code V (bucket K A)} {CS : ST.Code V (state R K A)}.
 
   (** An empty table of [n] buckets (at least one). *)

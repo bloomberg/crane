@@ -26,7 +26,7 @@ Context {R : ST.Refs}.
 Notation V := (fun _ : nat => nat).
 
 (** The program's effects: the store of [nat]s, and errors. *)
-Notation E0 := (ST.Event R V +' exceptE Err).
+Notation E0 := (ST.stE R V +' exceptE Err).
 
 (** An array of [nat]s. *)
 Definition nat_array : Type := ST.array nat.

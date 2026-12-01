@@ -23,9 +23,9 @@ Local Open Scope monad_scope.
 Module STArrayConversions.
 
   (** Effects of a program whose store holds only [nat]s. *)
-  Notation NatE := (ST.Event ST.cpp_refs (fun _ : nat => nat) +' exceptE Err).
+  Notation NatE := (ST.stE ST.cpp_refs (fun _ : nat => nat) +' exceptE Err).
   (** Effects of a program whose store holds only [bool]s. *)
-  Notation BoolE := (ST.Event ST.cpp_refs (fun _ : nat => bool) +' exceptE Err).
+  Notation BoolE := (ST.stE ST.cpp_refs (fun _ : nat => bool) +' exceptE Err).
 
   (** The length of the array made from [xs], and its elements. *)
   Definition nat_round_trip (xs : list nat) : nat * list nat :=

@@ -52,9 +52,9 @@ Local Open Scope monad_scope.
 Module STArrayHelpers.
 
   (** Effects of a program whose store holds only [nat]s. *)
-  Notation NatE := (ST.Event ST.cpp_refs (fun _ : nat => nat) +' exceptE Err).
+  Notation NatE := (ST.stE ST.cpp_refs (fun _ : nat => nat) +' exceptE Err).
   (** Effects of a program whose store holds only [bool]s. *)
-  Notation BoolE := (ST.Event ST.cpp_refs (fun _ : nat => bool) +' exceptE Err).
+  Notation BoolE := (ST.stE ST.cpp_refs (fun _ : nat => bool) +' exceptE Err).
   (** An array of [nat]s at the C++ references. *)
   Notation NatArray := (@ST.array ST.cpp_refs nat).
   (** An array of [bool]s at the C++ references. *)

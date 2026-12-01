@@ -20,7 +20,7 @@ Section Programs.
 Context {R : STM.TVars}.
 
 (** Read [x] and write back its successor: two uses of the instance. *)
-Definition bump {E} `{STM.Event R V -< E} (x : STM.tvar nat) : itree E unit :=
+Definition bump {E} `{STM.tvarE R V -< E} (x : STM.tvar nat) : itree E unit :=
   v <- STM.read_tvar x ;;
   STM.write_tvar x (S v).
 

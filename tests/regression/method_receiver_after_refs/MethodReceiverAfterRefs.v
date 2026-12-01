@@ -28,16 +28,16 @@ Notation V := (fun _ : nat => nat).
 Definition slot {R K} (t : Tab R K) (k : K) : nat := key_of t k.
 
 (** Add the number of [k] to the counter. *)
-Definition bump {R K} (t : Tab R K) (k : K) : itree (ST.Event R V) unit :=
+Definition bump {R K} (t : Tab R K) (k : K) : itree (ST.stE R V) unit :=
   v <- ST.read_ref (cell t) ;;
   ST.write_ref (cell t) (v + slot t k).
 
 (** The counter. *)
-Definition count {R K} (t : Tab R K) : itree (ST.Event R V) nat :=
+Definition count {R K} (t : Tab R K) : itree (ST.stE R V) nat :=
   ST.read_ref (cell t).
 
 (** A table numbering keys by [f], its counter at [0]. *)
-Definition make {R K} (f : K -> nat) : itree (ST.Event R V) (Tab R K) :=
+Definition make {R K} (f : K -> nat) : itree (ST.stE R V) (Tab R K) :=
   c <- ST.new_ref 0 ;;
   Ret (mk_tab f c).
 

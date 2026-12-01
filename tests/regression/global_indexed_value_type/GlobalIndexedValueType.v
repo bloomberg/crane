@@ -47,21 +47,21 @@ Section Generic.
   Context {R : ST.Refs} {X : Type} {E : Type -> Type}.
 
   (** [n] empty lists, the second then set to [[x; y]], read back. *)
-  Definition lists_notation `{ST.Event R (VN X) -< E} (n : nat) (x y : X)
+  Definition lists_notation `{ST.stE R (VN X) -< E} (n : nat) (x y : X)
     : itree E (list (list X)) :=
     arr <- ST.new_array (V := VN X) n [];;
     ST.write_array (V := VN X) arr 1 [x; y];;
     ST.array_to_list (V := VN X) arr.
 
   (** The same over the global definition. *)
-  Definition lists_definition `{ST.Event R (VD X) -< E} (n : nat) (x y : X)
+  Definition lists_definition `{ST.stE R (VD X) -< E} (n : nat) (x y : X)
     : itree E (list (list X)) :=
     arr <- ST.new_array (V := VD X) n [];;
     ST.write_array (V := VD X) arr 1 [x; y];;
     ST.array_to_list (V := VD X) arr.
 
   (** A reference at code [1] holds an [X]. *)
-  Definition number_definition `{ST.Event R (VD X) -< E} (x : X) : itree E X :=
+  Definition number_definition `{ST.stE R (VD X) -< E} (x : X) : itree E X :=
     r <- ST.new_ref (V := VD X) x;;
     ST.read_ref (V := VD X) r.
 
@@ -74,20 +74,20 @@ Section Concrete.
 
   (** At a concrete element type. *)
   Definition lists_concrete (n : nat)
-    : itree (ST.Event R (VD nat) +' exceptE Err) (list (list nat)) :=
+    : itree (ST.stE R (VD nat) +' exceptE Err) (list (list nat)) :=
     arr <- ST.new_array (V := VD nat) n [];;
     ST.write_array (V := VD nat) arr 0 [7];;
     ST.array_to_list (V := VD nat) arr.
 
   (** [lists_notation] at [nat]. *)
   Definition via_notation (n : nat) :=
-    @lists_notation R nat (ST.Event R (fun i => match i with O => list nat | S _ => nat end)
+    @lists_notation R nat (ST.stE R (fun i => match i with O => list nat | S _ => nat end)
       +' exceptE Err) _ n 1 2.
   (** [lists_definition] at [nat]. *)
   Definition via_definition (n : nat) :=
-    @lists_definition R nat (ST.Event R (VD nat) +' exceptE Err) _ n 3 4.
+    @lists_definition R nat (ST.stE R (VD nat) +' exceptE Err) _ n 3 4.
   (** [number_definition] at [nat]. *)
-  Definition number := @number_definition R nat (ST.Event R (VD nat) +' exceptE Err) _ 9.
+  Definition number := @number_definition R nat (ST.stE R (VD nat) +' exceptE Err) _ 9.
 
 End Concrete.
 

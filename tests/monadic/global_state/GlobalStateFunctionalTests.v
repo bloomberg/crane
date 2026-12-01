@@ -151,9 +151,9 @@ Proof.
   rewrite interp_ret. setoid_rewrite bind_ret_l. cbn.
   rewrite interp_bind. unfold print_endline, embed, Embeddable_itree, trigger.
   (* the console event is the right summand of the program's effects *)
-  change (@subevent consoleE (ST.Event ST.model_refs V +' (consoleE +' exceptE Err)) _ unit
+  change (@subevent consoleE (ST.stE ST.model_refs V +' (consoleE +' exceptE Err)) _ unit
             (PrintEndline ?s))
-    with (@inr1 (ST.Event ST.model_refs V) (consoleE +' exceptE Err) unit
+    with (@inr1 (ST.stE ST.model_refs V) (consoleE +' exceptE Err) unit
             (inl1 (PrintEndline s))).
   rewrite interp_vis_inr.
   unfold ITree.map. rewrite !bind_vis. apply eqit_Vis. intros [].

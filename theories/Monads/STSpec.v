@@ -157,7 +157,7 @@ Section Spec.
 
   Context {E : Type -> Type} `{exceptE Err -< E} {V : nat -> Type}.
   (** The effects of a program in the model. *)
-  Notation E' := (ST.Event ST.model_refs V +' E).
+  Notation E' := (ST.stE ST.model_refs V +' E).
 
   (** [t] run from [m] returns, without raising, a final store and result
       satisfying [Q]. *)
@@ -357,7 +357,7 @@ Section Run.
 
   (** A program specified in the model from the empty store computes,
       under [ST.run], a result its specification describes. *)
-  Lemma run {A} (f : forall R : ST.Refs, itree (ST.Event R V +' E) A) (Q : A -> Prop) :
+  Lemma run {A} (f : forall R : ST.Refs, itree (ST.stE R V +' E) A) (Q : A -> Prop) :
     spec (f ST.model_refs) (@HMap.empty _ _ _ (ST.hmap V)) (fun _ v => Q v) ->
     exists v, ST.run f ≈ Ret v /\ Q v.
   Proof.

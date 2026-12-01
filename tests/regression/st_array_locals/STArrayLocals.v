@@ -24,7 +24,7 @@ Local Open Scope monad_scope.
 Module STArrayLocals.
 
   (** Effects of a program whose store holds only [nat]s. *)
-  Notation NatE := (ST.Event ST.cpp_refs (fun _ : nat => nat) +' exceptE Err).
+  Notation NatE := (ST.stE ST.cpp_refs (fun _ : nat => nat) +' exceptE Err).
   (** An array of [nat]s at the C++ references. *)
   Notation NatArray := (@ST.array ST.cpp_refs nat).
 
@@ -89,7 +89,7 @@ Module STArrayLocals.
   #[local] Instance array_code : ST.Code NestV NatArray := {| ST.code := 1; ST.code_ok := eq_refl |}.
 
   (** Effects of a program storing [nat]s and arrays of them. *)
-  Notation NestE := (ST.Event ST.cpp_refs NestV +' exceptE Err).
+  Notation NestE := (ST.stE ST.cpp_refs NestV +' exceptE Err).
 
   (** An array of two arrays: the inner ones are stored, so shared; the
       outer one is a local.  A write through the inner array read back

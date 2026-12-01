@@ -32,9 +32,9 @@ Section Programs.
   (** Every code holds [bool]s. *)
   Notation BoolV := (fun _ : nat => bool).
   (** Effects over a store of [nat]s. *)
-  Notation NatE := (ST.Event R NatV +' exceptE Err).
+  Notation NatE := (ST.stE R NatV +' exceptE Err).
   (** Effects over a store of [bool]s. *)
-  Notation BoolE := (ST.Event R BoolV +' exceptE Err).
+  Notation BoolE := (ST.stE R BoolV +' exceptE Err).
 
   (** The length of the array made from [xs], and its elements. *)
   Definition nat_round_trip (xs : list nat) : itree NatE (nat * list nat) :=
