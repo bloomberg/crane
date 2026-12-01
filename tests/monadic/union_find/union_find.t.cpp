@@ -77,16 +77,22 @@ std::vector<bool> reference(uint64_t n, const std::vector<Step> &steps) {
 // and against [reference].
 void check(const char *name, uint64_t n, const std::vector<Step> &steps) {
   List<Op> ops = to_ops(steps);
-  std::vector<bool> st = to_vector(UnionFind::union_find_ST(n, ops));
+  std::vector<bool> st_fuel = to_vector(UnionFind::union_find_ST_fuel(n, ops));
+  std::vector<bool> st_rec = to_vector(UnionFind::union_find_ST_rec(n, ops));
   std::vector<bool> fun = to_vector(UnionFind::union_find_fun(n, ops));
   std::vector<bool> ref = reference(n, steps);
-  ASSERT(st == fun);
-  ASSERT(st == ref);
-  uint64_t yes = 0;
-  for (bool b : st) yes += b;
+  ASSERT(st_fuel == fun);
+  ASSERT(st_fuel == ref);
+  ASSERT(st_rec == fun);
+  ASSERT(st_rec == ref);
+  uint64_t yes_fuel = 0;
+  uint64_t yes_rec = 0;
+  for (bool b : st_fuel) yes_fuel += b;
+  for (bool b : st_rec) yes_rec += b;
   std::cout << name << ": n = " << n << ", " << steps.size()
-            << " operations, " << st.size() << " queries, " << yes
-            << " connected" << (st == fun && st == ref ? " PASSED" : " FAILED")
+            << " operations fuel, " << st_fuel.size() << " queries, " << yes_fuel
+            << " operations rec , " << st_rec.size() << " queries, " << yes_rec
+            << " connected" << (st_fuel == fun && st_fuel == ref && st_rec == fun && st_rec == ref ? " PASSED" : " FAILED")
             << std::endl;
 }
 
@@ -103,7 +109,7 @@ int main() {
     List<Op> ops = to_ops(steps);
     std::vector<bool> expected = {true,  false, true, false,
                                   true,  false, true, true};
-    ASSERT(to_vector(UnionFind::union_find_ST(10, ops)) == expected);
+    ASSERT(to_vector(UnionFind::union_find_ST_rec(10, ops)) == expected);
     ASSERT(to_vector(UnionFind::union_find_fun(10, ops)) == expected);
     check("small", 10, steps);
   }

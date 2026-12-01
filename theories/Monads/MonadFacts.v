@@ -142,6 +142,22 @@ Section EquationalTheory.
     (ITree.bind t1 k1) ≈ (ITree.bind t2 k2).
   Proof. apply eutt_eq_bind'. Qed.
 
+  Lemma eutt_eq_if {U}
+    (test : bool)
+    (t1 t2 t1' t2' : itree E U)
+    :
+    t1 ≈ t1' ->
+    t2 ≈ t2' ->
+    (if test
+    then t1
+    else t2)
+    ≈
+    (if test then t1' else t2').
+  Proof.
+    intros t1_eq t2_eq.
+    destruct test; assumption.
+  Qed.
+
 
 (** Crane's [Ret] is the monad's [ret], definitionally. *)
 Lemma Ret_is_ret {R : Type} (x : R) : ((Ret x) : itree E R)  = ret x.
