@@ -98,6 +98,15 @@ int main() {
     ASSERT((sorted(kvs) == std::vector<Entry>{{1, 22}, {2, 40}, {30, 10}}));
     std::cout << "fold_iter: size " << s << ", total " << total << std::endl;
   }
+  // a table and a counter in one store
+  {
+    auto [d, s] =
+        GlobalHashTableTest::distinct_and_size(of_vector({3, 0, 1, 3, 0, 3, 7}));
+    ASSERT(d == 4);
+    ASSERT(s == 4);
+    std::cout << "distinct_and_size: " << d << " new keys, size " << s
+              << std::endl;
+  }
 
   if (testStatus == 0) {
     std::cout << "All global_hash_table_test tests passed!" << std::endl;
