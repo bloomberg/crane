@@ -1,9 +1,9 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** The flavour-free half of the mutable hash tables of [STHashTable] and
-    [GlobalHashTable], after Haskell's [hashtables] package: the
-    [Hashable] class of keys and the pure operations on one bucket.
+(** The pure half of the mutable hash tables of [STHashTable], after
+    Haskell's [hashtables] package: the [Hashable] class of keys and the
+    pure operations on one bucket.
 
     A table is separate chaining: an array of buckets, each an association
     list holding at most one entry per key.  A key's bucket is its [hash]

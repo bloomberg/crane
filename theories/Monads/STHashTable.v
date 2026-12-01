@@ -1,16 +1,18 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** Mutable hash tables in local state ([ST]), after Haskell's
-    [Data.HashTable.ST.Basic]: a table holds an [ST] reference to its
-    [state], an [ST] array of buckets (separate chaining, see
-    [HashTableDefs]) with its size and entry count.  A table doubles its
-    buckets when it holds more entries than buckets.
+(** Mutable hash tables in [ST]'s store, after Haskell's
+    [Data.HashTable.ST.Basic] and [Data.HashTable.IO]: a table holds an
+    [ST] reference to its [state], an [ST] array of buckets (separate
+    chaining, see [HashTableDefs]) with its size and entry count.  A table
+    doubles its buckets when it holds more entries than buckets.
 
     The store holds the buckets and the state, so a program's value types
     [V] need a [Code] for each; [store] is the [V] of a program whose only
     store is one kind of table.  The state mentions the array type, so [V]
-    depends on the [Refs]: run such a program with [ST.run_dependent]. *)
+    depends on the [Refs]: run such a program with [ST.run_dependent] as a
+    local region, or with [ST.run_global_dependent] as the store of a whole
+    program whose other effects remain. *)
 
 From Stdlib Require Import
   Arith.PeanoNat
