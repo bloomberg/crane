@@ -145,23 +145,23 @@ Section NatProgramProofs.
     - simpl fib_loop.
       etransitivity.
       { eapply eutt_fmap.
-        unfold Global.read_ref. rewrite interp_trigger. cbn. rewrite hx. reflexivity. }
+        unfold Global.read_ref. rewrite interp_trigger. cbn; unfold Store.read_cell, Store.write_cell. rewrite hx. reflexivity. }
       setoid_rewrite map_ret. cbn. reflexivity.
     - simpl fib_loop.
       etransitivity.
       { eapply eutt_fmap.
         eapply (eutt_eq_bind_interp ltu ltac:(refine_arg)).
-        + unfold Global.read_ref. rewrite interp_trigger. cbn. rewrite hx. reflexivity.
+        + unfold Global.read_ref. rewrite interp_trigger. cbn; unfold Store.read_cell, Store.write_cell. rewrite hx. reflexivity.
         + intros u lmem'. eapply (eutt_eq_bind_interp ltu ltac:(refine_arg)).
-          * unfold Global.read_ref. rewrite interp_trigger. cbn.
+          * unfold Global.read_ref. rewrite interp_trigger. cbn; unfold Store.read_cell, Store.write_cell.
             change lmem' with (fst (lmem', u)). reflexivity.
           * intros u0 lmem'0. eapply (eutt_eq_bind_interp ltu ltac:(refine_arg)).
-            -- unfold Global.write_ref. rewrite interp_trigger. cbn.
+            -- unfold Global.write_ref. rewrite interp_trigger. cbn; unfold Store.read_cell, Store.write_cell.
                change u0 with (snd (lmem'0, u0)).
                change lmem'0 with (fst (lmem'0, u0)).
                change lmem' with (fst (lmem', u)). reflexivity.
             -- intros u1 lmem'1. eapply (eutt_eq_bind_interp ltu ltac:(refine_arg)).
-               ++ unfold Global.write_ref. rewrite interp_trigger. cbn.
+               ++ unfold Global.write_ref. rewrite interp_trigger. cbn; unfold Store.read_cell, Store.write_cell.
                   change u with (snd (lmem', u)).
                   change u0 with (snd (lmem'0, u0)).
                   change lmem'1 with (fst (lmem'1, u1)).
@@ -187,10 +187,10 @@ Section NatProgramProofs.
     etransitivity.
     { eapply eutt_fmap.
       eapply (eutt_eq_bind_interp ltu ltac:(refine_prod)).
-      + unfold Global.new_ref. rewrite interp_trigger. cbn. reflexivity.
+      + unfold Global.new_ref. rewrite interp_trigger. cbn; unfold Store.read_cell, Store.write_cell. reflexivity.
       + intros u lmem'.
         eapply (eutt_eq_bind_interp ltu ltac:(refine_prod)).
-        * unfold Global.new_ref. rewrite interp_trigger. cbn.
+        * unfold Global.new_ref. rewrite interp_trigger. cbn; unfold Store.read_cell, Store.write_cell.
           change lmem' with (fst (lmem', u)). reflexivity.
         * intros ? ?. reflexivity. }
     setoid_rewrite map_bind. repeat setoid_rewrite bind_Ret_l. cbn [fst snd].
