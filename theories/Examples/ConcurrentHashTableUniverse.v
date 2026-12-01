@@ -1,7 +1,7 @@
 (* Copyright 2025 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (**
-   Concurrent hash table built on the keyed STM of [Monads.STM.UniverseDefs].
+   Concurrent hash table built on the keyed STM of [Monads.STM].
 
    Flavor-independent implementation: buckets are a list of [TVar]s at the
    one key [tt], the hash a [nat], and [mk_buckets_length] proves the
@@ -10,7 +10,7 @@
 *)
 From Stdlib Require Import List Bool Nat.
 From Crane Require Extraction.
-From Crane Require Import Monads.ITree Monads.IODefs Monads.STM.UniverseDefs.
+From Crane Require Import Monads.ITree Monads.IODefs Monads.STM.
 From Crane Require Import Utils.WithPost.
 From ITree Require Import Eq Props.HasPost.
 

@@ -1,7 +1,7 @@
 (* Copyright 2025 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (** Justine Frank's STM tests over the keyed [TVar] of
-    [Monads.STM.UniverseDefs] (her [tests/monadic/stm/STMtest.v] on
+    [Monads.STM] (her [tests/monadic/stm/STMtest.v] on
     [justine/stm]): one transaction per step, at keys of a small type
     universe [D].  Expected: extraction, then 4, 5, 5, 6, 7.  Actual: the
     typed-fit check rejects [basic_read], a [D] value put in an [itree]
@@ -10,7 +10,7 @@
 
 From Corelib Require Import PrimInt63.
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO Monads.STM.UniverseDefs.
+From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO Monads.STM.
 
 From Stdlib Require Import List Arith Classes.EquivDec.
 

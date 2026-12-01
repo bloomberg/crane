@@ -5,7 +5,7 @@
 
    A [TVar V A] holds a value of type [V k] for a key [k], so a model can
    keep every variable in one heterogeneous map and compute with it; the
-   STM models in this directory interpret these events. Extraction maps
+   STM models in [Monads/STM/] interpret these events. Extraction maps
    them to [stm_adapter.h], as [Monads.STM] maps [Monads.STMDefs].
 *)
 From Corelib Require Import PrimString.

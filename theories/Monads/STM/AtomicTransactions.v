@@ -1,4 +1,4 @@
-From Crane.Monads Require Import ITree STM.UniverseDefs STM.Atomic STM.TransactionDefs STM.ForkDefs STM.WriteLog.
+From Crane.Monads Require Import ITree STM STM.Atomic STM.TransactionDefs STM.ForkDefs STM.WriteLog.
 From Crane.Utils Require Import HMap HAList.
 
 From Stdlib Require Import List Classes.EquivDec.

@@ -1,4 +1,4 @@
-From Crane Require Import Monads.ITree Monads.STM.UniverseDefs Utils.HMap.
+From Crane Require Import Monads.ITree Monads.STM Utils.HMap.
 
 From ExtLib Require Import Structures.Reducible.
 
