@@ -10,7 +10,7 @@ let () =
   let budget = 1 lsl 58 in
   let t0 = Unix.gettimeofday () in
   let r =
-    try Solver_ml.Solver.solve_dimacs big budget bytes (Array.length bytes)
+    try Solver_ml.Solver.solve_dimacs Solver_ml.Build_Refs big budget bytes (Array.length bytes)
     with Sat_rt.Out_of_fuel -> 2 in
   let secs = Unix.gettimeofday () -. t0 in
   let names = [| "UNSAT"; "SAT"; "UNKNOWN"; "BADMODEL"; "INVALID"; "?"; "?"; "?" |] in

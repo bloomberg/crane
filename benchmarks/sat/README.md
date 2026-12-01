@@ -1,9 +1,11 @@
 # SAT benchmark: a verified imperative ITree program, Crane C++ vs OCaml
 
 A CDCL SAT solver written in Rocq as an ITree program over Crane's
-`Global` arrays and references (`theories/Monads/Global.v`), extracted by
+`ST` arrays and references (`theories/Monads/ST.v`), extracted by
 Crane to C++ and by stock extraction to OCaml, timed on DIMACS instances,
-and proved sound against `Global`'s model.
+and proved sound against `ST`'s model (`ST.model_refs`): the program is
+polymorphic in the `ST.Refs` it is written against, so it cannot forge or
+inspect a reference.
 
 ## Layout
 
@@ -11,14 +13,14 @@ and proved sound against `Global`'s model.
 |---|---|
 | `Solver.v` | the solver, module `Solver`; entry point `Solver.solve_dimacs` |
 | `SolverCrane.v` | Crane extraction (`Set Crane Loopify`) to `out/SatBench/solver.{h,cpp}` |
-| `SolverOcaml.v`, `sat_rt.ml` | stock OCaml extraction to `out/solver_ml.ml`: the tree erased (`itree E R` is `R`, `bind` is application), `Global` arrays as OCaml arrays, the arena reference as an OCaml reference, `nat` as `int` |
+| `SolverOcaml.v`, `sat_rt.ml` | stock OCaml extraction to `out/solver_ml.ml`: the tree erased (`itree E R` is `R`, `bind` is application), `ST` arrays as OCaml arrays, the arena reference as an OCaml reference, `nat` as `int` |
 | `solver_main.cpp`, `solver_main.ml` | drivers: read the file's bytes, call `solve_dimacs`, print `names[r mod 8]`, `r / 8` (conflicts) and the time of that call |
 | `Cnf.v` | formulas in the solver's encoding: `lit_true`, `satisfies`, `lits_below` |
 | `DimacsSpec.v` | the accepted DIMACS language, `dimacs bs F`; `Solver.parse` proved sound, complete and deterministic against it |
 | `Abstract.v` | the abstract solver state the proofs reason about |
-| `Sem.v` | relational semantics of the solver's effects through `Global`'s handler; `safe`, its rules, and the bridge to `Global.interp` |
+| `Sem.v` | relational semantics of the solver's effects through `ST`'s handler (`STFacts.hstep`); `safe`, its rules, and the bridge to `ST.interp` |
 | `Inv.v` | invariants of the abstract state (trail, levels, reasons, watches, first-UIP analysis, capacities) and their preservation |
-| `Repr.v` | which abstract state a pair of `Global` stores holds; one rule per kind of write |
+| `Repr.v` | which abstract state a pair of `ST` stores holds; one rule per kind of write |
 | `SolverSpec.v` | one `safe` specification per solver function, from `lit_value` to `search` |
 | `SolverMain.v` | loading, model check, `run`, and the top-level theorem `solve_dimacs_correct` with its model-level corollary `solve_dimacs_model` |
 | `build.sh` | dune-extract and check the proofs, compile into `build/` |
@@ -42,8 +44,8 @@ python3 summarize.py
 
 - Encoding: variable `v` has literals `2v` and `2v+1`; a value is 0
   (unassigned), 1 (true) or 2 (false).
-- State (`Solver.state`), all `Global` arrays of `nat` unless noted:
-  - the clause arena, in a `Global.ref`: one record `[len; lits...]` per
+- State (`Solver.state`), all `ST` arrays of `nat` unless noted:
+  - the clause arena, in an `ST.ref`: one record `[len; lits...]` per
     clause, a clause named by its offset; it moves to storage twice as
     large when a learnt clause does not fit;
   - per literal, a watch list of clause offsets (`wdata`, an array of
@@ -75,12 +77,12 @@ python3 summarize.py
 
 ## What is proved
 
-`SolverMain.solve_dimacs_correct`: from any pair of `Global` stores in
+`SolverMain.solve_dimacs_correct`: from any pair of `ST` stores in
 which `bytes` holds the file `bs`, `solve_dimacs` is `safe` (`Sem.v`): no
-reachable configuration performs an access `Global`'s handler rejects, the
+reachable configuration performs an access `ST`'s handler rejects, the
 program's only failure is "out of fuel", and every finished run returns
 `r` with `answer bs r`.  `solve_dimacs_model` restates this for the
-two-layer `Global.interp` itself: every run of the model either fails with
+two-layer `ST.interp` itself: every run of the model either fails with
 `Error "out of fuel"` or returns `r` such that
 
 - `r mod 8 = 4` exactly when `bs` is not a DIMACS CNF file

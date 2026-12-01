@@ -1,5 +1,5 @@
 (** The representation relation: which abstract state ([Abstract.astate])
-    a pair of [Global] stores holds for the solver's handles [s].
+    a pair of [ST] stores holds for the solver's handles [s].
 
     The [nat] store [mn] holds the twelve [nat] arrays of [s], the current
     arena and one storage array per watch list; the array store [ma] holds
@@ -16,7 +16,7 @@
     push, a clause written into the arena) use [rep] with the contents
     visible. *)
 From ITree Require Import ITree ITreeFacts.
-From Crane Require Import Monads.Global Monads.GlobalFacts.
+From Crane Require Monads.ST.
 From Stdlib Require Import List PeanoNat Lia.
 Require Import Solver Abstract Inv Sem.
 Import ListNotations.
@@ -207,7 +207,7 @@ Lemma in_cells_own (own : list narr) (b : narr) y : In b own -> In y (cells b) -
 Proof. intros Hb Hy. apply in_concat. exists (cells b). split; [now apply in_map | exact Hy]. Qed.
 
 (** Element [k] of [b] is a cell of [b]. *)
-Lemma cell_in {A} (b : Global.array nat A) k : k < asize b -> In (abase b + k) (cells b).
+Lemma cell_in {A} (b : ST.ArrayLoc A) k : k < asize b -> In (abase b + k) (cells b).
 Proof. intros Hk. apply in_cells. lia. Qed.
 
 (** A write to one owned array keeps every owned array's contents but its own. *)
@@ -265,7 +265,7 @@ Record conc (s : state) (nv : nat) (mn : Mn) (ma : Ma) (a : narr) (ws : list nar
   c_ref : refp ma (arena s) a;
   c_wd : arr ma (wdata s) ws;
   c_wdn : length ws = 2 * nv;
-  c_vsep : ~ In (Global.ref_index narr (arena s)) (cells (wdata s));
+  c_vsep : ~ In (arena s) (cells (wdata s));
   c_arrs : Forall2 (arr mn) (own s a ws) cs;
   c_sep : NoDup (concat (map cells (own s a ws)))
 }.
@@ -774,7 +774,7 @@ Proof. intros C. exact (conc_arr _ _ _ _ _ _ _ _ _ C (own_fld s a ws f)). Qed.
 (** A read of a field other than the reasons, within its contents. *)
 Lemma rd_fld {U} f i x (k : nat -> itree E U) Q mn ma st :
   repr s nv mn ma st -> f <> FRsn -> nth_error (fv st f) i = Some x -> safe (k x) Q (mn, ma) ->
-  safe (ITree.bind (Global.read_array (E := E) (V := Vn) (idx := 0) (floc s f) i) k) Q (mn, ma).
+  safe (ITree.bind (ST.read_array (E := E) (V := Vn) (floc s f) i) k) Q (mn, ma).
 Proof.
   intros R Hf Hx Hk. drep R. eapply safe_read_n_bind; [exact (rep_fld _ _ _ _ _ f C) | | exact Hk].
   destruct f; try congruence;
@@ -786,7 +786,7 @@ Qed.
 (** A read of [misc]. *)
 Lemma rd_misc {U} i (k : nat -> itree E U) Q mn ma st :
   repr s nv mn ma st -> i < NMISC -> safe (k (nth i (fv st FMisc) 0)) Q (mn, ma) ->
-  safe (ITree.bind (Global.read_array (E := E) (V := Vn) (idx := 0) (misc s) i) k) Q (mn, ma).
+  safe (ITree.bind (ST.read_array (E := E) (V := Vn) (misc s) i) k) Q (mn, ma).
 Proof.
   intros R Hi Hk. apply (rd_fld FMisc i (nth i (fv st FMisc) 0) k Q mn ma st R ltac:(discriminate)); [|exact Hk].
   apply nth_error_nth'. destruct R as (? & ? & ? & _ & A). rewrite (a_miscn _ _ _ A). exact Hi.
@@ -795,7 +795,7 @@ Qed.
 (** A read of a reason: the clause offset + 1 of the clause it names. *)
 Lemma rd_rsn {U} i r (k : nat -> itree E U) Q mn ma st :
   repr s nv mn ma st -> nth_error (rsn st) i = Some r -> safe (k (tr_rsn (db st) r)) Q (mn, ma) ->
-  safe (ITree.bind (Global.read_array (E := E) (V := Vn) (idx := 0) (reason s) i) k) Q (mn, ma).
+  safe (ITree.bind (ST.read_array (E := E) (V := Vn) (reason s) i) k) Q (mn, ma).
 Proof.
   intros R Hr Hk. drep R. eapply safe_read_n_bind; [exact (rep_fld _ _ _ _ _ FRsn C) | | exact Hk].
   rewrite (a_rsn _ _ _ A), nth_error_map, Hr. reflexivity.
@@ -804,7 +804,7 @@ Qed.
 (** A read of a watch list's length. *)
 Lemma rd_wlen {U} l (k : nat -> itree E U) Q mn ma st :
   repr s nv mn ma st -> l < 2 * nv -> safe (k (length (nth l (wl st) []))) Q (mn, ma) ->
-  safe (ITree.bind (Global.read_array (E := E) (V := Vn) (idx := 0) (wlen s) l) k) Q (mn, ma).
+  safe (ITree.bind (ST.read_array (E := E) (V := Vn) (wlen s) l) k) Q (mn, ma).
 Proof.
   intros R Hl Hk. drep R. eapply safe_read_n_bind; [exact (conc_arr _ _ _ _ _ _ _ 10 _ C eq_refl) | | exact Hk].
   rewrite <- (a_wl _ _ _ A l Hl). apply nth_error_nth'. rewrite (a_wln _ _ _ A). exact Hl.
@@ -813,7 +813,7 @@ Qed.
 (** A read of a watch list's storage handle. *)
 Lemma rd_wdata {U} l (k : narr -> itree E U) Q mn ma st :
   repr s nv mn ma st -> l < 2 * nv -> (forall w, wd s ma l w -> safe (k w) Q (mn, ma)) ->
-  safe (ITree.bind (Global.read_array (E := E) (V := Va) (idx := 0) (wdata s) l) k) Q (mn, ma).
+  safe (ITree.bind (ST.read_array (E := E) (V := Va) (wdata s) l) k) Q (mn, ma).
 Proof.
   intros R Hl Hk. drep R. pose proof (c_wd _ _ _ _ _ _ _ C) as Hw.
   destruct (nth_error ws l) as [w|] eqn:Ew; [|apply nth_error_None in Ew; rewrite (c_wdn _ _ _ _ _ _ _ C) in Ew; lia].
@@ -832,7 +832,7 @@ Qed.
 Lemma rd_ws {U} l w i ci (k : nat -> itree E U) Q mn ma st :
   repr s nv mn ma st -> wd s ma l w -> nth_error (nth l (wl st) []) i = Some ci ->
   safe (k (off (db st) ci)) Q (mn, ma) ->
-  safe (ITree.bind (Global.read_array (E := E) (V := Vn) (idx := 0) w i) k) Q (mn, ma).
+  safe (ITree.bind (ST.read_array (E := E) (V := Vn) w i) k) Q (mn, ma).
 Proof.
   intros R Hw Hi Hk. drep R. destruct (wd_rep _ _ _ _ _ _ _ _ (conj C A) Hw) as [Ew Hl].
   eapply safe_read_n_bind; [exact (conc_arr _ _ _ _ _ _ _ (13 + l) _ C Ew) | | exact Hk].
@@ -842,7 +842,7 @@ Qed.
 (** A read of the arena reference. *)
 Lemma rd_ref {U} (k : narr -> itree E U) Q mn ma st :
   repr s nv mn ma st -> (forall a, refp ma (arena s) a -> safe (k a) Q (mn, ma)) ->
-  safe (ITree.bind (Global.read_ref (E := E) (V := Va) (idx := 0) (arena s)) k) Q (mn, ma).
+  safe (ITree.bind (ST.read_ref (E := E) (V := Va) (arena s)) k) Q (mn, ma).
 Proof.
   intros R Hk. drep R. pose proof (c_ref _ _ _ _ _ _ _ C) as Hr.
   eapply safe_read_ref_bind; [exact Hr |]. now apply Hk.
@@ -855,7 +855,7 @@ Proof. intros [C _] H. exact (refp_inj (V := Solver.Va) _ _ _ _ H (c_ref _ _ _ _
 (** A read from the arena, within the clauses. *)
 Lemma rd_ar {U} a i x (k : nat -> itree E U) Q mn ma st :
   repr s nv mn ma st -> refp ma (arena s) a -> nth_error (enc (db st)) i = Some x -> safe (k x) Q (mn, ma) ->
-  safe (ITree.bind (Global.read_array (E := E) (V := Vn) (idx := 0) a i) k) Q (mn, ma).
+  safe (ITree.bind (ST.read_array (E := E) (V := Vn) a i) k) Q (mn, ma).
 Proof.
   intros R Ha Hx Hk. drep R. rewrite (ref_rep _ _ _ _ _ _ _ (conj C A) Ha).
   eapply safe_read_n_bind; [exact (conc_arr _ _ _ _ _ _ _ 12 _ C eq_refl) | | exact Hk].
@@ -870,7 +870,7 @@ Proof. intros C A. exists a, ws, cs. split; assumption. Qed.
 Lemma wr_plain {U} f i x (k : unit -> itree E U) Q mn ma st :
   repr s nv mn ma st -> plain f -> (f = FMisc -> kept i) -> i < length (fv st f) ->
   (forall mn', repr s nv mn' ma (fset st f (lset (fv st f) i x)) -> safe (k tt) Q (mn', ma)) ->
-  safe (ITree.bind (Global.write_array (E := E) (V := Vn) (idx := 0) (floc s f) i x) k) Q (mn, ma).
+  safe (ITree.bind (ST.write_array (E := E) (V := Vn) (floc s f) i x) k) Q (mn, ma).
 Proof.
   intros R Hf Hm Hi Hk. drep R. pose proof (a_fld _ _ _ A f Hf) as E.
   eapply safe_write_n_bind; [exact (rep_fld _ _ _ _ _ f C) | rewrite E; exact Hi |].
@@ -883,7 +883,7 @@ Qed.
 Lemma wr_rsn {U} i r x (k : unit -> itree E U) Q mn ma st :
   repr s nv mn ma st -> i < length (rsn st) -> x = tr_rsn (db st) r ->
   (forall mn', repr s nv mn' ma (fset st FRsn (lset (rsn st) i r)) -> safe (k tt) Q (mn', ma)) ->
-  safe (ITree.bind (Global.write_array (E := E) (V := Vn) (idx := 0) (reason s) i x) k) Q (mn, ma).
+  safe (ITree.bind (ST.write_array (E := E) (V := Vn) (reason s) i x) k) Q (mn, ma).
 Proof.
   intros R Hi -> Hk. drep R. pose proof (a_rsn _ _ _ A) as E.
   assert (Hi' : i < length (cfld cs FRsn)) by (rewrite E, length_map; exact Hi).
@@ -897,7 +897,7 @@ Qed.
 Lemma wr_seq {U} f i x (k : unit -> itree E U) Q mn ma st :
   repr s nv mn ma st -> seqf f -> i < length (fv st f) ->
   (forall mn', repr s nv mn' ma (fset st f (lset (fv st f) i x)) -> safe (k tt) Q (mn', ma)) ->
-  safe (ITree.bind (Global.write_array (E := E) (V := Vn) (idx := 0) (floc s f) i x) k) Q (mn, ma).
+  safe (ITree.bind (ST.write_array (E := E) (V := Vn) (floc s f) i x) k) Q (mn, ma).
 Proof.
   intros R Hf Hi Hk. drep R. destruct (abs_seq _ _ _ _ A Hf) as (Hp & _).
   assert (Hi' : i < length (cfld cs f)) by (pose proof (pre_length _ _ Hp); lia).
@@ -930,7 +930,7 @@ Lemma wr_len {U} f n (k : unit -> itree E U) Q mn ma st :
   (forall mn' C, pre (fv st f) C -> length C = capf nv f ->
      repr s nv mn' ma (fset (fset st FMisc (lset (fv st FMisc) (slot f) n)) f (firstn n C)) ->
      safe (k tt) Q (mn', ma)) ->
-  safe (ITree.bind (Global.write_array (E := E) (V := Vn) (idx := 0) (misc s) (slot f) n) k) Q (mn, ma).
+  safe (ITree.bind (ST.write_array (E := E) (V := Vn) (misc s) (slot f) n) k) Q (mn, ma).
 Proof.
   intros R Hf Hn Hk. drep R. destruct (abs_seq _ _ _ _ A Hf) as (Hp & Hc & _).
   destruct (len_step _ _ _ _ _ _ f n C A Hf Hn) as (Hs & C1 & A1).
@@ -943,7 +943,7 @@ Lemma wr_shrink {U} f n (k : unit -> itree E U) Q mn ma st :
   repr s nv mn ma st -> seqf f -> n <= length (fv st f) ->
   (forall mn', repr s nv mn' ma (fset (fset st FMisc (lset (fv st FMisc) (slot f) n)) f (firstn n (fv st f))) ->
      safe (k tt) Q (mn', ma)) ->
-  safe (ITree.bind (Global.write_array (E := E) (V := Vn) (idx := 0) (misc s) (slot f) n) k) Q (mn, ma).
+  safe (ITree.bind (ST.write_array (E := E) (V := Vn) (misc s) (slot f) n) k) Q (mn, ma).
 Proof.
   intros R Hf Hn Hk. assert (Hc : n <= capf nv f).
   { destruct R as (? & ? & cs & _ & A). destruct (abs_seq _ _ _ _ A Hf) as (Hp & Hc & _).
@@ -958,8 +958,8 @@ Lemma wr_push {U} f x (k : unit -> itree E U) Q mn ma st :
   (forall mn', repr s nv mn' ma
        (fset (fset st FMisc (lset (fv st FMisc) (slot f) (length (fv st f) + 1))) f (fv st f ++ [x])) ->
      safe (k tt) Q (mn', ma)) ->
-  safe (ITree.bind (Global.write_array (E := E) (V := Vn) (idx := 0) (floc s f) (length (fv st f)) x)
-          (fun _ => ITree.bind (Global.write_array (E := E) (V := Vn) (idx := 0) (misc s) (slot f)
+  safe (ITree.bind (ST.write_array (E := E) (V := Vn) (floc s f) (length (fv st f)) x)
+          (fun _ => ITree.bind (ST.write_array (E := E) (V := Vn) (misc s) (slot f)
                                   (length (fv st f) + 1)) k)) Q (mn, ma).
 Proof.
   intros R Hf Hl Hk. drep R. destruct (abs_seq _ _ _ _ A Hf) as (Hp & Hc & _).
@@ -984,8 +984,8 @@ Lemma wr_push_end f x Q mn ma st :
   (forall mn', repr s nv mn' ma
        (fset (fset st FMisc (lset (fv st FMisc) (slot f) (length (fv st f) + 1))) f (fv st f ++ [x])) ->
      Q tt (mn', ma)) ->
-  safe (ITree.bind (Global.write_array (E := E) (V := Vn) (idx := 0) (floc s f) (length (fv st f)) x)
-          (fun _ => Global.write_array (E := E) (V := Vn) (idx := 0) (misc s) (slot f)
+  safe (ITree.bind (ST.write_array (E := E) (V := Vn) (floc s f) (length (fv st f)) x)
+          (fun _ => ST.write_array (E := E) (V := Vn) (misc s) (slot f)
                       (length (fv st f) + 1))) Q (mn, ma).
 Proof.
   intros R Hf Hl HQ. apply safe_unbind2. apply wr_push; auto. intros mn' R'. apply safe_ret. auto.
@@ -997,7 +997,7 @@ Lemma wr_ws {U} l w i ci x (k : unit -> itree E U) Q mn ma st :
   repr s nv mn ma st -> wd s ma l w -> i < length (nth l (wl st) []) -> x = off (db st) ci ->
   (forall mn', repr s nv mn' ma (wset st (lset (wl st) l (lset (nth l (wl st) []) i ci))) ->
      safe (k tt) Q (mn', ma)) ->
-  safe (ITree.bind (Global.write_array (E := E) (V := Vn) (idx := 0) w i x) k) Q (mn, ma).
+  safe (ITree.bind (ST.write_array (E := E) (V := Vn) w i x) k) Q (mn, ma).
 Proof.
   intros R Hw Hi -> Hk. drep R. destruct (wd_rep _ _ _ _ _ _ _ _ (conj C A) Hw) as [Ew Hl].
   assert (Hi' : i < length (cws cs l)).
@@ -1013,7 +1013,7 @@ Lemma wr_wlen {U} l n (k : unit -> itree E U) Q mn ma st :
   repr s nv mn ma st -> l < 2 * nv -> n <= length (nth l (wl st) []) ->
   (forall mn', repr s nv mn' ma (wset st (lset (wl st) l (firstn n (nth l (wl st) [])))) ->
      safe (k tt) Q (mn', ma)) ->
-  safe (ITree.bind (Global.write_array (E := E) (V := Vn) (idx := 0) (wlen s) l n) k) Q (mn, ma).
+  safe (ITree.bind (ST.write_array (E := E) (V := Vn) (wlen s) l n) k) Q (mn, ma).
 Proof.
   intros R Hl Hn Hk. drep R.
   assert (Hl' : l < length (cwl cs)) by (rewrite (a_wln _ _ _ A); exact Hl).
@@ -1028,7 +1028,7 @@ Lemma wr_ar {U} a ci cl j i x (k : unit -> itree E U) Q mn ma st :
   repr s nv mn ma st -> refp ma (arena s) a -> nth_error (db st) ci = Some cl -> j < length cl ->
   i = off (db st) ci + 1 + j ->
   (forall mn', repr s nv mn' ma (dset st (lset (db st) ci (lset cl j x))) -> safe (k tt) Q (mn', ma)) ->
-  safe (ITree.bind (Global.write_array (E := E) (V := Vn) (idx := 0) a i x) k) Q (mn, ma).
+  safe (ITree.bind (ST.write_array (E := E) (V := Vn) a i x) k) Q (mn, ma).
 Proof.
   intros R Ha Hc Hj -> Hk. drep R. rewrite (ref_rep _ _ _ _ _ _ _ (conj C A) Ha).
   assert (Hi : off (db st) ci + 1 + j < length (car cs)).

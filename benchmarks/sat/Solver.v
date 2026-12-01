@@ -1,12 +1,14 @@
-(** A CDCL SAT solver over [Global] arrays and references
-    (theories/Monads/Global.v): two-watched-literal propagation, first-UIP
+(** A CDCL SAT solver over [ST] arrays and references
+    (theories/Monads/ST.v): two-watched-literal propagation, first-UIP
     learning with non-chronological backjumping, phase saving,
     recency-ordered decisions and geometric restarts.
 
-    Every piece of mutable state is a [Global] array or reference.  Crane
-    erases the tree and compiles each access to a direct array access; the
-    proofs read the same program through [Global]'s model, where an access
-    out of bounds fails.  The entry point is [solve_dimacs], which also
+    Every piece of mutable state is an [ST] array or reference, and the
+    program is polymorphic in the [ST.Refs] it is written against, so it
+    can neither forge nor inspect one.  Crane erases the tree and compiles
+    each access to a direct array access; the proofs read the same program
+    at [ST.model_refs], through [ST]'s model, where an access out of bounds
+    fails.  The entry point is [solve_dimacs], which also
     parses the file.
 
     Encoding: variable [v] has literals [2v] (positive) and [2v+1]
@@ -16,8 +18,8 @@ From Stdlib Require Import PeanoNat Bool List PrimString.
 Import ListNotations.
 Local Open Scope bool_scope.
 From ITree Require Import ITree Events.Exception.
-From Crane Require Monads.Global.
-From Crane Require Import Monads.ITree Monads.Error Monads.Indices.
+From Crane Require Monads.ST.
+From Crane Require Import Monads.ITree Monads.Error.
 
 Module Solver.
 
@@ -45,13 +47,18 @@ Definition lit_of (v a : nat) : nat := if Nat.eqb a 1 then 2 * v else 2 * v + 1.
 (** Cells holding [nat]s.  [Vn] and [Va] are notations, not definitions,
     so that [Vn 0] reduces to [nat] where Crane reads it. *)
 Notation Vn := (fun _ : nat => nat).
-(** A fixed-size array of [nat]s. *)
-Definition narr : Type := Global.array nat (Vn 0).
+(** A fixed-size array of [nat]s, over the references and arrays [R]. *)
+Definition narr {R : ST.Refs} : Type := @ST.array R nat.
 (** Cells holding [nat] arrays: the arena reference and the watch lists. *)
 Notation Va := (fun _ : nat => narr).
 
-(** The solver's effects: [nat] cells, array cells, and failure. *)
-Notation E := (Global.Event nat Vn +' Global.Event nat Va +' exceptE Err).
+(** The solver's effects: [nat] cells, array cells, and failure.  Both
+    stores are over the [ST.Refs] in scope, found by instance search. *)
+Notation E := (ST.Event _ Vn +' ST.Event _ Va +' exceptE Err).
+
+(** The program is written against abstract references and arrays. *)
+Section Program.
+Context {R : ST.Refs}.
 
 (** Give up: a loop ran out of fuel.  No answer comes back; the driver
     reports UNKNOWN. *)
@@ -59,8 +66,8 @@ Definition out_of_fuel {A} : itree E A := failwith "out of fuel"%pstring.
 
 (** Handles to every array, made once by [new_state]. *)
 Record state := mk_state {
-  arena : Global.ref (Va 0);       (** the clause arena *)
-  wdata : Global.array nat (Va 0); (** per literal: its watch list's storage *)
+  arena : ST.ref narr;             (** the clause arena *)
+  wdata : ST.array narr;           (** per literal: its watch list's storage *)
   wlen : narr;                     (** per literal: its watch list's length *)
   wcap : narr;                     (** per literal: its watch list's capacity *)
   assigns : narr;                  (** per variable: 0, 1 or 2 *)
@@ -105,8 +112,8 @@ Fixpoint copy (src dst : narr) (i n : nat) : itree E unit :=
   match n with
   | O => Ret tt
   | S n' =>
-    x <- Global.read_array src i ;;
-    Global.write_array dst i x ;;
+    x <- ST.read_array src i ;;
+    ST.write_array dst i x ;;
     copy src dst (i + 1) n'
   end.
 
@@ -117,13 +124,13 @@ Variable s : state.
 (** * Counters and assignments *)
 
 (** Read [misc] slot [k]. *)
-Definition get (k : nat) : itree E nat := Global.read_array (misc s) k.
+Definition get (k : nat) : itree E nat := ST.read_array (misc s) k.
 (** Write [misc] slot [k]. *)
-Definition put (k x : nat) : itree E unit := Global.write_array (misc s) k x.
+Definition put (k x : nat) : itree E unit := ST.write_array (misc s) k x.
 
 (** The value of a literal: 0 unassigned, 1 true, 2 false. *)
 Definition lit_value (l : nat) : itree E nat :=
-  a <- Global.read_array (assigns s) (lvar l) ;;
+  a <- ST.read_array (assigns s) (lvar l) ;;
   Ret (if Nat.eqb a 0 then 0
        else if Nat.eqb (Nat.modulo l 2) 0 then a else 3 - a).
 
@@ -134,12 +141,12 @@ Definition decision_level : itree E nat := get TLLEN.
     current level, and push it on the trail. *)
 Definition enqueue (l r : nat) : itree E unit :=
   let v := lvar l in
-  Global.write_array (assigns s) v (if Nat.eqb (Nat.modulo l 2) 0 then 1 else 2) ;;
+  ST.write_array (assigns s) v (if Nat.eqb (Nat.modulo l 2) 0 then 1 else 2) ;;
   dl <- decision_level ;;
-  Global.write_array (level s) v dl ;;
-  Global.write_array (reason s) v r ;;
+  ST.write_array (level s) v dl ;;
+  ST.write_array (reason s) v r ;;
   tl <- get TLEN ;;
-  Global.write_array (trail s) tl l ;;
+  ST.write_array (trail s) tl l ;;
   put TLEN (tl + 1).
 
 (** * Watch lists *)
@@ -147,23 +154,23 @@ Definition enqueue (l r : nat) : itree E unit :=
 (** Append clause [co] to the watch list of [l], moving the list to
     storage twice as large (+ 4) when it is full. *)
 Definition watch (l co : nat) : itree E unit :=
-  n <- Global.read_array (wlen s) l ;;
-  cap <- Global.read_array (wcap s) l ;;
-  w <- Global.read_array (wdata s) l ;;
-  (if Nat.ltb n cap then Global.write_array w n co
+  n <- ST.read_array (wlen s) l ;;
+  cap <- ST.read_array (wcap s) l ;;
+  w <- ST.read_array (wdata s) l ;;
+  (if Nat.ltb n cap then ST.write_array w n co
    else
      let cap' := 2 * cap + 4 in
-     w' <- Global.new_array 0 cap' 0 ;;
+     w' <- ST.new_array cap' 0 ;;
      copy w w' 0 n ;;
-     Global.write_array w' n co ;;
-     Global.write_array (wdata s) l w' ;;
-     Global.write_array (wcap s) l cap') ;;
-  Global.write_array (wlen s) l (n + 1).
+     ST.write_array w' n co ;;
+     ST.write_array (wdata s) l w' ;;
+     ST.write_array (wcap s) l cap') ;;
+  ST.write_array (wlen s) l (n + 1).
 
 (** Watch the first two literals of clause [co] of arena [a]. *)
 Definition attach (a : narr) (co : nat) : itree E unit :=
-  c0 <- Global.read_array a (co + 1) ;;
-  c1 <- Global.read_array a (co + 2) ;;
+  c0 <- ST.read_array a (co + 1) ;;
+  c1 <- ST.read_array a (co + 2) ;;
   watch c0 co ;;
   watch c1 co.
 
@@ -175,7 +182,7 @@ Fixpoint find_watch (a : narr) (co k m : nat) : itree E nat :=
   match m with
   | O => Ret 0
   | S m' =>
-    l <- Global.read_array a (co + 1 + k) ;;
+    l <- ST.read_array a (co + 1 + k) ;;
     v <- lit_value l ;;
     if Nat.eqb v 2 then find_watch a co (k + 1) m' else Ret (k + 1)
   end.
@@ -184,10 +191,10 @@ Fixpoint find_watch (a : narr) (co k m : nat) : itree E nat :=
     down to [j], and cut the list after them. *)
 Fixpoint copy_rest (fl : nat) (ws : narr) (i j m : nat) : itree E unit :=
   match m with
-  | O => Global.write_array (wlen s) fl j
+  | O => ST.write_array (wlen s) fl j
   | S m' =>
-    x <- Global.read_array ws i ;;
-    Global.write_array ws j x ;;
+    x <- ST.read_array ws i ;;
+    ST.write_array ws j x ;;
     copy_rest fl ws (i + 1) (j + 1) m'
   end.
 
@@ -198,26 +205,26 @@ Fixpoint copy_rest (fl : nat) (ws : narr) (i j m : nat) : itree E unit :=
     none).  No clause is added meanwhile, so the arena [a] stays current. *)
 Fixpoint prop_watch (a : narr) (fl : nat) (ws : narr) (i j m : nat) : itree E nat :=
   match m with
-  | O => Global.write_array (wlen s) fl j ;; Ret 0
+  | O => ST.write_array (wlen s) fl j ;; Ret 0
   | S m' =>
-    co <- Global.read_array ws i ;;
+    co <- ST.read_array ws i ;;
     (* Put [fl] second, so that the first literal is the other watch. *)
-    c0 <- Global.read_array a (co + 1) ;;
+    c0 <- ST.read_array a (co + 1) ;;
     (if Nat.eqb c0 fl
-     then c1 <- Global.read_array a (co + 2) ;;
-          Global.write_array a (co + 1) c1 ;;
-          Global.write_array a (co + 2) fl
+     then c1 <- ST.read_array a (co + 2) ;;
+          ST.write_array a (co + 1) c1 ;;
+          ST.write_array a (co + 2) fl
      else Ret tt) ;;
-    first <- Global.read_array a (co + 1) ;;
+    first <- ST.read_array a (co + 1) ;;
     fv <- lit_value first ;;
     if Nat.eqb fv 1 then
-      Global.write_array ws j co ;;
+      ST.write_array ws j co ;;
       prop_watch a fl ws (i + 1) (j + 1) m'
     else
-      len <- Global.read_array a co ;;
+      len <- ST.read_array a co ;;
       k1 <- find_watch a co 2 (len - 2) ;;
       if Nat.eqb k1 0 then
-        Global.write_array ws j co ;;
+        ST.write_array ws j co ;;
         if Nat.eqb fv 2 then
           copy_rest fl ws (i + 1) (j + 1) m' ;;
           Ret (co + 1)
@@ -226,9 +233,9 @@ Fixpoint prop_watch (a : narr) (fl : nat) (ws : narr) (i j m : nat) : itree E na
           prop_watch a fl ws (i + 1) (j + 1) m'
       else
         let k := k1 - 1 in
-        ck <- Global.read_array a (co + 1 + k) ;;
-        Global.write_array a (co + 2) ck ;;
-        Global.write_array a (co + 1 + k) fl ;;
+        ck <- ST.read_array a (co + 1 + k) ;;
+        ST.write_array a (co + 2) ck ;;
+        ST.write_array a (co + 1 + k) fl ;;
         watch ck co ;;
         prop_watch a fl ws (i + 1) j m'
   end.
@@ -243,12 +250,12 @@ Fixpoint propagate (fuel : nat) : itree E nat :=
     tl <- get TLEN ;;
     if Nat.leb tl qh then Ret 0
     else
-      p <- Global.read_array (trail s) qh ;;
+      p <- ST.read_array (trail s) qh ;;
       put QHEAD (qh + 1) ;;
       let fl := lneg p in
-      ws <- Global.read_array (wdata s) fl ;;
-      n <- Global.read_array (wlen s) fl ;;
-      a <- Global.read_ref (arena s) ;;
+      ws <- ST.read_array (wdata s) fl ;;
+      n <- ST.read_array (wlen s) fl ;;
+      a <- ST.read_ref (arena s) ;;
       confl <- prop_watch a fl ws 0 0 n ;;
       if Nat.eqb confl 0 then propagate f else Ret confl
   end.
@@ -261,12 +268,12 @@ Fixpoint unassign (i m : nat) : itree E unit :=
   match m with
   | O => Ret tt
   | S m' =>
-    l <- Global.read_array (trail s) (i - 1) ;;
+    l <- ST.read_array (trail s) (i - 1) ;;
     let v := lvar l in
-    a <- Global.read_array (assigns s) v ;;
-    Global.write_array (phase s) v a ;;
-    Global.write_array (assigns s) v 0 ;;
-    Global.write_array (reason s) v 0 ;;
+    a <- ST.read_array (assigns s) v ;;
+    ST.write_array (phase s) v a ;;
+    ST.write_array (assigns s) v 0 ;;
+    ST.write_array (reason s) v 0 ;;
     unassign (i - 1) m'
   end.
 
@@ -275,7 +282,7 @@ Definition backtrack (lvl : nat) : itree E unit :=
   dl <- decision_level ;;
   if Nat.leb dl lvl then Ret tt
   else
-    lim <- Global.read_array (trail_lim s) lvl ;;
+    lim <- ST.read_array (trail_lim s) lvl ;;
     tl <- get TLEN ;;
     unassign tl (tl - lim) ;;
     put TLEN lim ;;
@@ -288,7 +295,7 @@ Definition backtrack (lvl : nat) : itree E unit :=
     never holds more than [nvars + 1] literals. *)
 Definition push_learnt (q : nat) : itree E unit :=
   n <- get LLEN ;;
-  Global.write_array (learnt s) n q ;;
+  ST.write_array (learnt s) n q ;;
   put LLEN (n + 1).
 
 (** Mark the [m] literals of clause [co] from position [j] on, stamping
@@ -298,13 +305,13 @@ Fixpoint analyze_lits (a : narr) (co j m dl pathC now : nat) : itree E nat :=
   match m with
   | O => Ret pathC
   | S m' =>
-    q <- Global.read_array a (co + 1 + j) ;;
+    q <- ST.read_array a (co + 1 + j) ;;
     let v := lvar q in
-    sv <- Global.read_array (seen s) v ;;
-    lv <- Global.read_array (level s) v ;;
+    sv <- ST.read_array (seen s) v ;;
+    lv <- ST.read_array (level s) v ;;
     if Nat.eqb sv 0 && Nat.ltb 0 lv then
-      Global.write_array (seen s) v 1 ;;
-      Global.write_array (stamp s) v now ;;
+      ST.write_array (seen s) v 1 ;;
+      ST.write_array (stamp s) v now ;;
       if Nat.leb dl lv then analyze_lits a co (j + 1) m' dl (pathC + 1) now
       else push_learnt q ;; analyze_lits a co (j + 1) m' dl pathC now
     else analyze_lits a co (j + 1) m' dl pathC now
@@ -315,8 +322,8 @@ Fixpoint next_seen (fuel i : nat) : itree E nat :=
   match fuel with
   | O => out_of_fuel
   | S f =>
-    l <- Global.read_array (trail s) i ;;
-    sv <- Global.read_array (seen s) (lvar l) ;;
+    l <- ST.read_array (trail s) i ;;
+    sv <- ST.read_array (seen s) (lvar l) ;;
     if Nat.eqb sv 0 then next_seen f (i - 1) else Ret i
   end.
 
@@ -330,13 +337,13 @@ Fixpoint analyze_loop (fuel : nat) (a : narr) (confl start index pathC dl now : 
   match fuel with
   | O => out_of_fuel
   | S f =>
-    len <- Global.read_array a confl ;;
+    len <- ST.read_array a confl ;;
     pathC' <- analyze_lits a confl start (len - start) dl pathC now ;;
     idx <- next_seen fuel index ;;
-    p <- Global.read_array (trail s) idx ;;
+    p <- ST.read_array (trail s) idx ;;
     let v := lvar p in
-    r <- Global.read_array (reason s) v ;;
-    Global.write_array (seen s) v 0 ;;
+    r <- ST.read_array (reason s) v ;;
+    ST.write_array (seen s) v 0 ;;
     if Nat.leb pathC' 1 then Ret p
     else analyze_loop f a (r - 1) 1 (idx - 1) (pathC' - 1) dl now
   end.
@@ -348,13 +355,13 @@ Fixpoint analyze_loop (fuel : nat) (a : narr) (confl start index pathC dl now : 
 Fixpoint finish_learnt (i m best bestlv : nat) : itree E nat :=
   match m with
   | O =>
-    (if Nat.ltb 1 best then Global.swap_array (learnt s) 1 best else Ret tt) ;;
+    (if Nat.ltb 1 best then ST.swap_array (learnt s) 1 best else Ret tt) ;;
     Ret bestlv
   | S m' =>
-    q <- Global.read_array (learnt s) i ;;
+    q <- ST.read_array (learnt s) i ;;
     let v := lvar q in
-    Global.write_array (seen s) v 0 ;;
-    lv <- Global.read_array (level s) v ;;
+    ST.write_array (seen s) v 0 ;;
+    lv <- ST.read_array (level s) v ;;
     if Nat.ltb bestlv lv then finish_learnt (i + 1) m' i lv
     else finish_learnt (i + 1) m' best bestlv
   end.
@@ -365,15 +372,15 @@ Fixpoint finish_learnt (i m best bestlv : nat) : itree E nat :=
     to storage twice as large, or just large enough if that is more.  The
     arena, and the offset the next clause goes at. *)
 Definition reserve (need : nat) : itree E (narr * nat) :=
-  a <- Global.read_ref (arena s) ;;
+  a <- ST.read_ref (arena s) ;;
   n <- get ALEN ;;
   cap <- get ACAP ;;
   if Nat.leb (n + need) cap then Ret (a, n)
   else
     let cap' := Nat.max (2 * cap) (n + need) in
-    a' <- Global.new_array 0 cap' 0 ;;
+    a' <- ST.new_array cap' 0 ;;
     copy a a' 0 n ;;
-    Global.write_ref (arena s) a' ;;
+    ST.write_ref (arena s) a' ;;
     put ACAP cap' ;;
     Ret (a', n).
 
@@ -383,8 +390,8 @@ Fixpoint store_learnt (a : narr) (co i m : nat) : itree E unit :=
   match m with
   | O => Ret tt
   | S m' =>
-    q <- Global.read_array (learnt s) i ;;
-    Global.write_array a (co + 1 + i) q ;;
+    q <- ST.read_array (learnt s) i ;;
+    ST.write_array a (co + 1 + i) q ;;
     store_learnt a co (i + 1) m'
   end.
 
@@ -395,17 +402,17 @@ Definition learn (fuel confl : nat) : itree E unit :=
   now <- get CONFLICTS ;;
   put LLEN 1 ;;
   tl <- get TLEN ;;
-  a <- Global.read_ref (arena s) ;;
+  a <- ST.read_ref (arena s) ;;
   p <- analyze_loop fuel a confl 0 (tl - 1) 0 dl now ;;
   let uip := lneg p in
-  Global.write_array (learnt s) 0 uip ;;
+  ST.write_array (learnt s) 0 uip ;;
   len <- get LLEN ;;
   bt <- finish_learnt 1 (len - 1) 0 0 ;;
   backtrack bt ;;
   if Nat.eqb len 1 then enqueue uip 0
   else
     '(a', co) <- reserve (1 + len) ;;
-    Global.write_array a' co len ;;
+    ST.write_array a' co len ;;
     store_learnt a' co 0 len ;;
     put ALEN (co + 1 + len) ;;
     attach a' co ;;
@@ -420,9 +427,9 @@ Fixpoint pick (v m best beststamp : nat) : itree E nat :=
   match m with
   | O => Ret best
   | S m' =>
-    a <- Global.read_array (assigns s) v ;;
+    a <- ST.read_array (assigns s) v ;;
     if Nat.eqb a 0 then
-      st <- Global.read_array (stamp s) v ;;
+      st <- ST.read_array (stamp s) v ;;
       if Nat.eqb best 0 || Nat.ltb beststamp st
       then pick (v + 1) m' (v + 1) st
       else pick (v + 1) m' best beststamp
@@ -431,10 +438,10 @@ Fixpoint pick (v m best beststamp : nat) : itree E nat :=
 
 (** Open a decision level and assign [v] its saved phase. *)
 Definition decide (v : nat) : itree E unit :=
-  ph <- Global.read_array (phase s) v ;;
+  ph <- ST.read_array (phase s) v ;;
   tl <- get TLEN ;;
   dl <- get TLLEN ;;
-  Global.write_array (trail_lim s) dl tl ;;
+  ST.write_array (trail_lim s) dl tl ;;
   put TLLEN (dl + 1) ;;
   enqueue (lit_of v ph) 0.
 
@@ -478,7 +485,7 @@ Fixpoint search (fuel budget nvars : nat) : itree E nat :=
 Fixpoint store_lits (a : narr) (c : list nat) (pos : nat) : itree E unit :=
   match c with
   | [] => Ret tt
-  | l :: c' => Global.write_array a pos l ;; store_lits a c' (pos + 1)
+  | l :: c' => ST.write_array a pos l ;; store_lits a c' (pos + 1)
   end.
 
 (** Load the clauses [F] into arena [a] from offset [pos] on, where there
@@ -490,7 +497,7 @@ Fixpoint load (a : narr) (F : list (list nat)) (pos : nat) : itree E bool :=
   | [] => Ret true
   | c :: F' =>
     let len := tlen c 0 in
-    Global.write_array a pos len ;;
+    ST.write_array a pos len ;;
     store_lits a c (pos + 1) ;;
     put ALEN (pos + 1 + len) ;;
     match c with
@@ -525,24 +532,24 @@ End Ops.
 (** A fresh state over [nvars] variables with an arena of size [cap]:
     nothing assigned, every phase false, every watch list empty. *)
 Definition new_state (nvars cap : nat) : itree E state :=
-  a <- Global.new_array 0 cap 0 ;;
-  ar <- Global.new_ref 0 a ;;
-  empty <- Global.new_array 0 0 0 ;;
-  wd <- Global.new_array 0 (2 * nvars) empty ;;
-  wl <- Global.new_array 0 (2 * nvars) 0 ;;
-  wc <- Global.new_array 0 (2 * nvars) 0 ;;
-  asg <- Global.new_array 0 nvars 0 ;;
-  lvl <- Global.new_array 0 nvars 0 ;;
-  rsn <- Global.new_array 0 nvars 0 ;;
-  ph <- Global.new_array 0 nvars 2 ;;
-  st <- Global.new_array 0 nvars 0 ;;
-  sn <- Global.new_array 0 nvars 0 ;;
-  tr <- Global.new_array 0 nvars 0 ;;
-  tlim <- Global.new_array 0 nvars 0 ;;
-  lr <- Global.new_array 0 (nvars + 1) 0 ;;
-  m <- Global.new_array 0 NMISC 0 ;;
-  Global.write_array m RLIMIT 100 ;;
-  Global.write_array m ACAP cap ;;
+  a <- ST.new_array cap 0 ;;
+  ar <- ST.new_ref a ;;
+  empty <- ST.new_array 0 0 ;;
+  wd <- ST.new_array (2 * nvars) empty ;;
+  wl <- ST.new_array (2 * nvars) 0 ;;
+  wc <- ST.new_array (2 * nvars) 0 ;;
+  asg <- ST.new_array nvars 0 ;;
+  lvl <- ST.new_array nvars 0 ;;
+  rsn <- ST.new_array nvars 0 ;;
+  ph <- ST.new_array nvars 2 ;;
+  st <- ST.new_array nvars 0 ;;
+  sn <- ST.new_array nvars 0 ;;
+  tr <- ST.new_array nvars 0 ;;
+  tlim <- ST.new_array nvars 0 ;;
+  lr <- ST.new_array (nvars + 1) 0 ;;
+  m <- ST.new_array NMISC 0 ;;
+  ST.write_array m RLIMIT 100 ;;
+  ST.write_array m ACAP cap ;;
   Ret (mk_state ar wd wl wc asg lvl rsn ph st sn tr tlim lr m).
 
 (** The arena size the clauses [F] take: per clause, its length and then
@@ -556,7 +563,7 @@ Definition cnf_size (F : list (list nat)) : nat :=
     unsatisfiable, 2 out of budget. *)
 Definition run (fuel budget nvars : nat) (F : list (list nat)) : itree E nat :=
   s <- new_state nvars (cnf_size F) ;;
-  a <- Global.read_ref (arena s) ;;
+  a <- ST.read_ref (arena s) ;;
   ok <- load s a F 0 ;;
   code <-
     (if ok then
@@ -708,7 +715,7 @@ Definition parse (bs : list nat) : option (nat * list (list nat)) :=
 Fixpoint read_bytes (bytes : narr) (i : nat) (acc : list nat) : itree E (list nat) :=
   match i with
   | O => Ret acc
-  | S i' => b <- Global.read_array bytes i' ;; read_bytes bytes i' (b :: acc)
+  | S i' => b <- ST.read_array bytes i' ;; read_bytes bytes i' (b :: acc)
   end.
 
 (** Solve the DIMACS file whose [nbytes] bytes are in [bytes]:
@@ -721,5 +728,7 @@ Definition solve_dimacs (fuel budget : nat) (bytes : narr) (nbytes : nat) : itre
   | None => Ret 4
   | Some (nvars, F) => run fuel budget nvars F
   end.
+
+End Program.
 
 End Solver.

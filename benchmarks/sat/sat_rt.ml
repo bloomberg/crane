@@ -1,5 +1,5 @@
 (* What the OCaml extraction of the solver (SolverOcaml.v) runs on: the
-   erased tree and Global arrays as OCaml arrays.  The other Global
+   erased tree and ST arrays as OCaml arrays.  The other ST
    operations are inlined there; accesses are unchecked under -unsafe, as
    in the C++. *)
 
@@ -11,8 +11,8 @@ type ('e, 'r) t = 'r
 let go _ = assert false
 let observe _ = assert false
 
-(* A Global array over locations ['t] of ['a]s. *)
-type ('t, 'a) array = 'a Stdlib.Array.t
+(* An ST array of ['a]s. *)
+type 'a array = 'a Stdlib.Array.t
 
 (* Exchange two elements of [a]. *)
 let swap a i j =

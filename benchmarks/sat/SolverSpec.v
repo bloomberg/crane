@@ -10,7 +10,7 @@
     continuation form: [(forall r mn' ma' st', post -> Q r (mn', ma')) ->
     safe (f ...) Q (mn, ma)], so that [safe_bind] composes them. *)
 From ITree Require Import ITree ITreeFacts.
-From Crane Require Import Monads.Global Monads.GlobalFacts.
+From Crane Require Monads.ST.
 From Stdlib Require Import List PeanoNat Lia Bool Permutation.
 Require Import Solver Cnf Abstract Inv Sem Repr.
 Import ListNotations.
@@ -105,7 +105,7 @@ Proof. intros H. symmetry. now apply nth_error_nth. Qed.
 Lemma rd_cl {U} a ci cl j x i (k : nat -> itree E U) Q mn ma st :
   R mn ma st -> refp ma (arena s) a -> nth_error (db st) ci = Some cl -> nth_error cl j = Some x ->
   i = off (db st) ci + 1 + j -> safe (k x) Q (mn, ma) ->
-  safe (ITree.bind (Global.read_array (E := E) (V := Vn) (idx := 0) a i) k) Q (mn, ma).
+  safe (ITree.bind (ST.read_array (E := E) (V := Vn) a i) k) Q (mn, ma).
 Proof.
   intros Hr Ha Hc Hx -> Hk. eapply rd_ar; [exact Hr | exact Ha | | exact Hk].
   rewrite enc_at_lit with (cl := cl); [exact Hx | exact Hc | apply nth_error_Some; congruence].
@@ -115,7 +115,7 @@ Qed.
 Lemma rd_clen {U} a ci cl i (k : nat -> itree E U) Q mn ma st :
   R mn ma st -> refp ma (arena s) a -> nth_error (db st) ci = Some cl -> i = off (db st) ci ->
   safe (k (length cl)) Q (mn, ma) ->
-  safe (ITree.bind (Global.read_array (E := E) (V := Vn) (idx := 0) a i) k) Q (mn, ma).
+  safe (ITree.bind (ST.read_array (E := E) (V := Vn) a i) k) Q (mn, ma).
 Proof.
   intros Hr Ha Hc -> Hk. eapply rd_ar; [exact Hr | exact Ha | | exact Hk]. now apply enc_at_len.
 Qed.
@@ -184,7 +184,7 @@ Proof.
             nth_error (cws cs1 l) (length L) = Some (off (db st) ci) ->
             (forall a', refp ma (arena s) a' -> refp ma1 (arena s) a') ->
             (forall l' w', l' <> l -> wd s ma l' w' -> wd s ma1 l' w') ->
-            safe (Global.write_array (E := E) (V := Vn) (idx := 0) (wlen s) l (length L + 1)) Q (mn1, ma1)).
+            safe (ST.write_array (E := E) (V := Vn) (wlen s) l (length L + 1)) Q (mn1, ma1)).
   { intros mn1 ma1 ws1 cs1 C1 A1 Hl1 Hn Hr1 Hd1.
     assert (Hl' : l < length (cwl cs1)) by (rewrite (a_wln _ _ _ A1); exact Hl).
     eapply safe_write_n; [exact (conc_arr _ _ _ _ _ _ _ 10 _ C1 eq_refl) | exact Hl' |].
@@ -1013,7 +1013,7 @@ Proof.
     apply safe_seq with (P := fun _ h1 => exists mn1 t', h1 = (mn1, ma) /\
       R mn1 ma (fset stc FLrn (a0 :: t')) /\ Permutation t t').
     + destruct (Nat.ltb_spec 1 best).
-      * destruct Hbest as [[-> _] | [Hb _]]; [lia|]. unfold Global.swap_array.
+      * destruct Hbest as [[-> _] | [Hb _]]; [lia|]. unfold ST.swap_array.
         assert (H1 : nth_error (lrn stc) 1 = Some (nth 1 (lrn stc) 0)) by (apply nth_error_nth'; rewrite EL; cbn in *; lia).
         assert (Hb' : nth_error (lrn stc) best = Some (nth best (lrn stc) 0)) by (apply nth_error_nth'; rewrite EL; cbn in *; lia).
         eapply (rd_fld s nv FLrn 1); [exact Hr | discriminate | exact H1 |].

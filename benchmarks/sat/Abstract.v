@@ -1,6 +1,6 @@
 (** The abstract solver state the proofs reason about.
 
-    [Repr.repr] relates a pair of [Global] stores to an [astate]:
+    [Repr.repr] relates a pair of [ST] stores to an [astate]:
     - [db] is the clause database in arena order; clause [k] sits at the
       arena offset [off db k] (the arena holds [enc db], then spare room);
     - [wl] is, per literal, its watch list as clause {i indices};

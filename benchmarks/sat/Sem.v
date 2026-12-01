@@ -1,13 +1,15 @@
 (** What the solver's events mean, and how to reason about the trees that
     perform them.
 
-    [Solver.E] has three kinds of event: [Global] events on [nat] cells
-    ([Vn]), [Global] events on array cells ([Va]), and exceptions.  A heap
-    is a pair of [Global] stores, the [Vn] one and the [Va] one, of the
-    store type [Global.run] uses.  [step] gives the events a relational
-    semantics through [GlobalFacts.hstep], the function version of
-    [Global.handle]: a [Vn] event acts on the first store, a [Va] event on
-    the second, exactly as the handler would, and an exception has no step.
+    The proofs read the solver at [ST.model_refs], [ST]'s model, where a
+    reference is a location and an array its first location and size.
+    [Solver.E] has three kinds of event: [ST] events on [nat] cells
+    ([Vn]), [ST] events on array cells ([Va]), and exceptions.  A heap
+    is a pair of [ST] stores ([ST.mem]), the [Vn] one and the [Va] one.
+    [step] gives the events a relational semantics through [STFacts.hstep],
+    the function version of [ST.handle]: a [Vn] event acts on the first
+    store, a [Va] event on the second, exactly as the handler would, and an
+    exception has no step.
 
     [safe t Q h] says that no configuration [t] reaches from [h] is stuck:
     each is finished with an answer satisfying [Q], or about to step, or
@@ -18,19 +20,22 @@
     walk programs with.
 
     [safe_model] is the bridge: from a safe tree, the two-layer run of
-    [Global.interp] (first the [Vn] events, then the [Va] events) never
+    [ST.interp] (first the [Vn] events, then the [Va] events) never
     fails except with "out of fuel", and every answer it returns satisfies
     [Q] on the final stores.  It is an instance, used twice, of the
-    generic [rsafe_interp]: interpreting the [Global] events of a tree that
+    generic [rsafe_interp]: interpreting the [ST] events of a tree that
     is safe under a layered semantics gives a tree safe under the semantics
     of the remaining events. *)
 From Stdlib Require Import PrimString List PeanoNat Lia Eqdep Classes.EquivDec.
-From ExtLib Require Import Structures.Reducible.
 From ITree Require Import ITree ITreeFacts Events.Exception.
-From Crane Require Import Monads.ITree Monads.Error Monads.Indices Monads.Global
-  Monads.GlobalFacts Utils.HAList Utils.HMap.
+From Crane Require Import Monads.ITree Monads.Error Monads.MonadFacts Utils.HAList Utils.HMap.
+From Crane Require Monads.ST Monads.STFacts Monads.STSpec.
 Require Import Solver Abstract.
 Import ListNotations.
+
+(** The solver is read in [ST]'s model: its references and arrays are
+    [ST.model_refs]'s, locations. *)
+#[export] Existing Instance ST.model_refs.
 
 (** * Relational semantics of an effect
 
@@ -222,37 +227,36 @@ Section Rel.
 
 End Rel.
 
-(** * Interpreting one layer of [Global] events
+(** * Interpreting one layer of [ST] events
 
-    A tree over [Global.Event T V +' F] has a layered semantics over some
-    state [Hp] that splits as the [Global] store and a state [S] for the
-    rest ([join]): [Global] events act on the store as [hstep] says, the
-    other events as a semantics of [F] says, and no [Global] event may be
-    performed without a step.  Then [Global.interp] of a safe tree is safe
+    A tree over [ST.Event ST.model_refs V +' F] has a layered semantics over
+    some state [Hp] that splits as the [ST] store and a state [S] for the
+    rest ([join]): [ST] events act on the store as [hstep] says, the
+    other events as a semantics of [F] says, and no [ST] event may be
+    performed without a step.  Then [ST.interp] of a safe tree is safe
     under the semantics of [F], its answer's store joined back in. *)
 Section Layer.
 
-  Context {T : Type} (ltu : T -> T -> Prop) `{Ix T ltu} {EQD : EqDec T eq}.
-  Context `{Global.RefClass T} {V : T -> Type}.
-  Context {M : Type} `{HMap (@idx_key T T) (idx_key_type V) M}.
-  Context `{Foldable M (sigT (@idx_key_type T T V))}.
+  Context {V : nat -> Type}.
+  (** The store of the layer. *)
+  Notation M := (ST.mem V).
   Context {F : Type -> Type} `{exceptE Err -< F}.
   Context {S Hp : Type}.
   Context (stepF : forall {X : Type}, S -> F X -> X -> S -> Prop).
   Context (allowF : forall {X : Type}, F X -> Prop).
-  Context (stepG : forall {X : Type}, Hp -> (Global.Event T V +' F) X -> X -> Hp -> Prop).
-  Context (allowG : forall {X : Type}, (Global.Event T V +' F) X -> Prop).
+  Context (stepG : forall {X : Type}, Hp -> (ST.Event ST.model_refs V +' F) X -> X -> Hp -> Prop).
+  Context (allowG : forall {X : Type}, (ST.Event ST.model_refs V +' F) X -> Prop).
   Context (join : M -> S -> Hp).
   Arguments stepF {X}. Arguments allowF {X}. Arguments stepG {X}. Arguments allowG {X}.
 
-  (** A [Global] event with a step is one [hstep] answers. *)
-  Hypothesis layer_inl_step : forall X (e : Global.Event T V X) m s x h',
-    stepG (join m s) (inl1 e) x h' -> hstep ltu e m <> None.
+  (** An [ST] event with a step is one [hstep] answers. *)
+  Hypothesis layer_inl_step : forall X (e : ST.Event ST.model_refs V X) m s x h',
+    stepG (join m s) (inl1 e) x h' -> STFacts.hstep e m <> None.
   (** [hstep]'s answer is a step. *)
-  Hypothesis layer_inl_hstep : forall X (e : Global.Event T V X) m s m' x,
-    hstep ltu e m = Some (m', x) -> stepG (join m s) (inl1 e) x (join m' s).
-  (** No [Global] event is a sanctioned exit. *)
-  Hypothesis layer_inl_allow : forall X (e : Global.Event T V X), ~ allowG (inl1 e).
+  Hypothesis layer_inl_hstep : forall X (e : ST.Event ST.model_refs V X) m s m' x,
+    STFacts.hstep e m = Some (m', x) -> stepG (join m s) (inl1 e) x (join m' s).
+  (** No [ST] event is a sanctioned exit. *)
+  Hypothesis layer_inl_allow : forall X (e : ST.Event ST.model_refs V X), ~ allowG (inl1 e).
   (** Another event with a step has a step of [F]. *)
   Hypothesis layer_inr_step : forall X (f : F X) m s x h',
     stepG (join m s) (inr1 f) x h' -> exists s', stepF s f x s'.
@@ -262,49 +266,49 @@ Section Layer.
   (** The sanctioned exits among the other events are those of [F]. *)
   Hypothesis layer_inr_allow : forall X (f : F X), allowG (inr1 f) -> allowF f.
 
-  (** [Global.interp] only looks at the head of the tree. *)
-  Lemma interp_observe {R} (t t' : itree (Global.Event T V +' F) R) (m : M) :
-    observe t = observe t' -> Global.interp ltu R t m ≅ Global.interp ltu R t' m.
+  (** [ST.interp] only looks at the head of the tree. *)
+  Lemma interp_observe {R} (t t' : itree (ST.Event ST.model_refs V +' F) R) (m : M) :
+    observe t = observe t' -> ST.interp R t m ≅ ST.interp R t' m.
   Proof.
-    intros Ho. rewrite (interp_unfold_any ltu t), (interp_unfold_any ltu t'), Ho.
+    intros Ho. rewrite (STFacts.interp_unfold t), (STFacts.interp_unfold t'), Ho.
     reflexivity.
   Qed.
 
   (** The head of a tree bisimilar to the interpretation of a safe tree:
       an answer, a silent step to the interpretation of another safe tree,
       or an event of [F] passed through. *)
-  Lemma layer_cases {R} (t0 : itree (Global.Event T V +' F) R) m0 s Q w :
-    rsafe (@stepG) (@allowG) t0 Q (join m0 s) -> w ≅ Global.interp ltu R t0 m0 ->
+  Lemma layer_cases {R} (t0 : itree (ST.Event ST.model_refs V +' F) R) m0 s Q w :
+    rsafe (@stepG) (@allowG) t0 Q (join m0 s) -> w ≅ ST.interp R t0 m0 ->
     (exists r, observe t0 = RetF r /\ observe w = RetF (m0, r)) \/
-    (exists t1 m1 w1, observe w = TauF w1 /\ w1 ≅ Global.interp ltu R t1 m1 /\
+    (exists t1 m1 w1, observe w = TauF w1 /\ w1 ≅ ST.interp R t1 m1 /\
                       rsafe (@stepG) (@allowG) t1 Q (join m1 s)) \/
     (exists X (f : F X) k k0, observe t0 = VisF (inr1 f) k /\ observe w = VisF f k0 /\
-                              forall x, k0 x ≅ Tau (Global.interp ltu R (k x) m0)).
+                              forall x, k0 x ≅ Tau (ST.interp R (k x) m0)).
   Proof.
     intros Hs Hw.
-    assert (Hi : Global.interp ltu R t0 m0 ≅ Global.interp ltu R (go (observe t0)) m0)
+    assert (Hi : ST.interp R t0 m0 ≅ ST.interp R (go (observe t0)) m0)
       by (apply interp_observe; reflexivity).
     destruct (observe t0) as [r|t1|X [e|f] k] eqn:Ho.
     - left. exists r. split; [reflexivity|]. apply eqitree_inv_Ret_r.
-      rewrite Hw, Hi. apply interp_ret_any.
+      rewrite Hw, Hi. apply STFacts.interp_ret.
     - right; left.
-      destruct (eqitree_inv_Tau_r w (Global.interp ltu R t1 m0)) as (w1 & Hwo & Hw1).
-      { rewrite Hw, Hi. apply interp_tau_any. }
+      destruct (eqitree_inv_Tau_r w (ST.interp R t1 m0)) as (w1 & Hwo & Hw1).
+      { rewrite Hw, Hi. apply STFacts.interp_tau. }
       exists t1, m0, w1. split; [exact Hwo | split; [exact Hw1 |]].
       eapply rsafe_tau_inv; eauto.
     - right; left.
       pose proof (rsafe_ok _ _ _ _ _ Hs) as Hok. unfold rok in Hok. rewrite Ho in Hok.
       destruct Hok as [Ha | (x & h' & Hst)]; [destruct (layer_inl_allow _ _ Ha)|].
-      destruct (hstep ltu e m0) as [[m1 x1]|] eqn:Hh;
+      destruct (STFacts.hstep e m0) as [[m1 x1]|] eqn:Hh;
         [| destruct (layer_inl_step _ _ _ _ _ _ Hst Hh)].
-      destruct (eqitree_inv_Tau_r w (Global.interp ltu R (k x1) m1)) as (w1 & Hwo & Hw1).
-      { rewrite Hw, Hi. apply interp_vis_inl, Hh. }
+      destruct (eqitree_inv_Tau_r w (ST.interp R (k x1) m1)) as (w1 & Hwo & Hw1).
+      { rewrite Hw, Hi. apply STFacts.interp_vis_inl, Hh. }
       exists (k x1), m1, w1. split; [exact Hwo | split; [exact Hw1 |]].
       eapply rsafe_vis_inv; [exact Ho | apply layer_inl_hstep, Hh | exact Hs].
     - right; right.
-      destruct (eqitree_inv_Vis_r w f (fun x => Tau (Global.interp ltu R (k x) m0)))
+      destruct (eqitree_inv_Vis_r w f (fun x => Tau (ST.interp R (k x) m0)))
         as (k0 & Hwo & Hk0).
-      { rewrite Hw, Hi. apply interp_vis_inr. }
+      { rewrite Hw, Hi. apply STFacts.interp_vis_inr. }
       exists X, f, k, k0. auto.
   Qed.
 
@@ -312,7 +316,7 @@ Section Layer.
   Lemma layer_reach {R} (Q : R -> Hp -> Prop) s s' w u :
     rreach (@stepF) s w s' u ->
     forall t0 m0, rsafe (@stepG) (@allowG) t0 Q (join m0 s) ->
-    w ≅ Global.interp ltu R t0 m0 ->
+    w ≅ ST.interp R t0 m0 ->
     rok (@stepF) (@allowF) (fun p s1 => Q (snd p) (join (fst p) s1)) s' u.
   Proof.
     induction 1 as [s w | s w w' s' u Ho Hr IH | s w X e k' x s1 s' u Ho Hst Hr IH];
@@ -331,13 +335,13 @@ Section Layer.
     - rewrite Hwo in Ho. injection Ho as -> He Hk'. apply inj_pair2 in He, Hk'. subst.
       apply (IH (Tau (k x)) m0).
       + apply rsafe_tau. eapply rsafe_vis_inv; [exact Ht | apply layer_inr_stepF, Hst | exact Hs].
-      + rewrite Hk. symmetry. apply interp_tau_any.
+      + rewrite Hk. symmetry. apply STFacts.interp_tau.
   Qed.
 
-  (** Interpreting the [Global] events of a safe tree gives a safe tree. *)
-  Theorem rsafe_interp {R} (t : itree (Global.Event T V +' F) R) (Q : R -> Hp -> Prop) m s :
+  (** Interpreting the [ST] events of a safe tree gives a safe tree. *)
+  Theorem rsafe_interp {R} (t : itree (ST.Event ST.model_refs V +' F) R) (Q : R -> Hp -> Prop) m s :
     rsafe (@stepG) (@allowG) t Q (join m s) ->
-    rsafe (@stepF) (@allowF) (Global.interp ltu R t m)
+    rsafe (@stepF) (@allowF) (ST.interp R t m)
       (fun p s1 => Q (snd p) (join (fst p) s1)) s.
   Proof. intros Hs s' u Hr. eapply layer_reach; [exact Hr | exact Hs | reflexivity]. Qed.
 
@@ -345,8 +349,8 @@ End Layer.
 
 (** * The solver's heap and events *)
 
-(** The store [Global.run] uses for cells typed by [V]. *)
-Notation store V := (halist (@idx_key nat nat) (@idx_key_type nat nat V)).
+(** The store [ST.interp] uses for cells typed by [V]. *)
+Notation store V := (ST.mem V).
 (** The store of [nat] cells. *)
 Notation Mn := (store Solver.Vn).
 (** The store of array cells. *)
@@ -359,12 +363,12 @@ Definition is_out_of_fuel {X} (e : exceptE Err X) : Prop :=
   match e with Throw err => err = Error "out of fuel"%pstring end.
 
 (** The events left once the [Vn] events are interpreted. *)
-Notation Ea := (Global.Event nat Solver.Va +' exceptE Err).
+Notation Ea := (ST.Event ST.model_refs Solver.Va +' exceptE Err).
 
 (** A [Va] event steps as [hstep] says; an exception has no step. *)
 Definition step_a {X} (m : Ma) (e : Ea X) (x : X) (m' : Ma) : Prop :=
   match e with
-  | inl1 e => hstep Nat.le e m = Some (m', x)
+  | inl1 e => STFacts.hstep e m = Some (m', x)
   | inr1 _ => False
   end.
 
@@ -379,7 +383,7 @@ Definition allow_a {X} (e : Ea X) : Prop :=
     rest act as [step_a] on the second. *)
 Definition step {X} (h : heap) (e : Solver.E X) (x : X) (h' : heap) : Prop :=
   match e with
-  | inl1 e => hstep Nat.le e (fst h) = Some (fst h', x) /\ snd h' = snd h
+  | inl1 e => STFacts.hstep e (fst h) = Some (fst h', x) /\ snd h' = snd h
   | inr1 f => fst h' = fst h /\ step_a (snd h) f x (snd h')
   end.
 
@@ -449,9 +453,9 @@ Proof. apply safe_bind, safe_out_of_fuel. Qed.
 
 (** A [Vn] event, answered: safe if [hstep] answers on the first store, and
     each answer satisfies [Q]. *)
-Lemma safe_trigger_n {X} (e : Global.Event nat Solver.Vn X) (Q : X -> heap -> Prop) mn ma :
-  (exists x m', hstep Nat.le e (mn) = Some (m', x)) ->
-  (forall x m', hstep Nat.le e (mn) = Some (m', x) -> Q x (m', ma)) ->
+Lemma safe_trigger_n {X} (e : ST.Event ST.model_refs Solver.Vn X) (Q : X -> heap -> Prop) mn ma :
+  (exists x m', STFacts.hstep e (mn) = Some (m', x)) ->
+  (forall x m', STFacts.hstep e (mn) = Some (m', x) -> Q x (m', ma)) ->
   safe (ITree.trigger (inl1 e)) Q (mn, ma).
 Proof.
   intros (x & m' & Hs) HQ. apply rsafe_trigger.
@@ -461,9 +465,9 @@ Qed.
 
 (** A [Va] event, answered: safe if [hstep] answers on the second store,
     and each answer satisfies [Q]. *)
-Lemma safe_trigger_a {X} (e : Global.Event nat Solver.Va X) (Q : X -> heap -> Prop) mn ma :
-  (exists x m', hstep Nat.le e (ma) = Some (m', x)) ->
-  (forall x m', hstep Nat.le e (ma) = Some (m', x) -> Q x (mn, m')) ->
+Lemma safe_trigger_a {X} (e : ST.Event ST.model_refs Solver.Va X) (Q : X -> heap -> Prop) mn ma :
+  (exists x m', STFacts.hstep e (ma) = Some (m', x)) ->
+  (forall x m', STFacts.hstep e (ma) = Some (m', x) -> Q x (mn, m')) ->
   safe (ITree.trigger (inr1 (inl1 e))) Q (mn, ma).
 Proof.
   intros (x & m' & Hs) HQ. apply rsafe_trigger.
@@ -474,11 +478,11 @@ Qed.
 (** * Arrays and references in a store *)
 
 (** The location of an array's element [0]. *)
-Definition abase {A} (a : Global.array nat A) : nat := let '(MkArray b _) := a in b.
+Definition abase {A} (a : ST.ArrayLoc A) : nat := let '(ST.MkArrayLoc b _) := a in b.
 (** The number of elements of an array. *)
-Definition asize {A} (a : Global.array nat A) : nat := let '(MkArray _ n) := a in n.
+Definition asize {A} (a : ST.ArrayLoc A) : nat := let '(ST.MkArrayLoc _ n) := a in n.
 (** The locations of an array's elements, in order. *)
-Definition cells {A} (a : Global.array nat A) : list nat := seq (abase a) (asize a).
+Definition cells {A} (a : ST.ArrayLoc A) : list nat := seq (abase a) (asize a).
 
 Section Store.
 
@@ -487,39 +491,39 @@ Section Store.
 
   (** Array [a] holds [xs] in [m]: [xs] has [a]'s size, and cell
       [abase a + i] holds element [i]. *)
-  Definition arr (m : store V) (a : Global.array nat (V 0)) (xs : list (V 0)) : Prop :=
+  Definition arr (m : store V) (a : ST.ArrayLoc (V 0)) (xs : list (V 0)) : Prop :=
     length xs = asize a /\
     forall i, i < asize a -> lookup (abase a + i, 0) m = nth_error xs i.
 
   (** Reference [r] holds [v] in [m]. *)
-  Definition refp (m : store V) (r : @Global.ref nat _ (V 0)) (v : V 0) : Prop :=
-    lookup (Global.ref_index (V 0) r, 0) m = Some v.
+  Definition refp (m : store V) (r : ST.ref (V 0)) (v : V 0) : Prop :=
+    lookup (r, 0) m = Some v.
 
   (** [m] after writing [x] to element [i] of [a]. *)
-  Definition awrite (m : store V) (a : Global.array nat (V 0)) (i : nat) (x : V 0) : store V :=
-    add (Global.shift Nat.le (abase a) i, 0) x m.
+  Definition awrite (m : store V) (a : ST.ArrayLoc (V 0)) (i : nat) (x : V 0) : store V :=
+    add (abase a + i, 0) x m.
 
   (** The array [new_array] makes in [m]: [n] elements from [fresh m]. *)
-  Definition afresh (m : store V) (n : nat) : Global.array nat (V 0) :=
-    MkArray (Global.fresh Nat.le m) n.
+  Definition afresh (m : store V) (n : nat) : ST.ArrayLoc (V 0) :=
+    ST.MkArrayLoc (ST.fresh m) n.
 
   (** [m] after [new_array] of [n] copies of [x]. *)
   Definition anew (m : store V) (n : nat) (x : V 0) : store V :=
-    Global.fill (V := V) Nat.le 0 x (Global.fresh Nat.le m) n m.
+    ST.fill (V := V) 0 x (ST.fresh m) n m.
 
   (** The reference [new_ref] makes in [m]: at [fresh m]. *)
-  Definition rfresh (m : store V) : @Global.ref nat _ (V 0) :=
-    Global.make_ref (V 0) (Global.fresh Nat.le m).
+  Definition rfresh (m : store V) : ST.ref (V 0) :=
+    ST.fresh m.
 
   (** [m] after [new_ref] of [v]. *)
-  Definition rnew (m : store V) (v : V 0) : store V := add (Global.fresh Nat.le m, 0) v m.
+  Definition rnew (m : store V) (v : V 0) : store V := add (ST.fresh m, 0) v m.
 
   (** [m] after writing [v] to [r]. *)
-  Definition rwrite (m : store V) (r : @Global.ref nat _ (V 0)) (v : V 0) : store V :=
-    add (Global.ref_index (V 0) r, 0) v m.
+  Definition rwrite (m : store V) (r : ST.ref (V 0)) (v : V 0) : store V :=
+    add (r, 0) v m.
 
   (** A location is a cell of [a] exactly when it lies in [a]'s range. *)
-  Lemma in_cells {A} (a : Global.array nat A) l : In l (cells a) <-> abase a <= l < abase a + asize a.
+  Lemma in_cells {A} (a : ST.ArrayLoc A) l : In l (cells a) <-> abase a <= l < abase a + asize a.
   Proof. apply in_seq. Qed.
 
   (** The size of an array is the length of its contents. *)
@@ -548,35 +552,35 @@ Section Store.
 
   (** Every cell of an array the store holds lies below [fresh]. *)
   Lemma arr_cells_lt_fresh m a xs l :
-    arr m a xs -> In l (cells a) -> l < Global.fresh Nat.le m.
+    arr m a xs -> In l (cells a) -> l < ST.fresh m.
   Proof.
     intros Ha Hl. apply in_cells in Hl.
     destruct (nth_error xs (l - abase a)) as [x|] eqn:Hx.
     - pose proof (arr_lookup _ _ _ _ _ Ha Hx) as Hk.
       replace (abase a + (l - abase a)) with l in Hk by lia.
-      exact (lookup_lt_fresh _ _ _ Hk).
+      exact (STSpec.fresh_gt _ _ _ _ Hk).
     - apply nth_error_None in Hx. rewrite (arr_length _ _ _ Ha) in Hx. lia.
   Qed.
 
   (** A reference the store holds lies below [fresh]. *)
-  Lemma refp_lt_fresh m r v : refp m r v -> Global.ref_index (V 0) r < Global.fresh Nat.le m.
-  Proof. intros Hr. exact (lookup_lt_fresh _ _ _ Hr). Qed.
+  Lemma refp_lt_fresh m r v : refp m r v -> r < ST.fresh m.
+  Proof. intros Hr. exact (STSpec.fresh_gt _ _ _ _ Hr). Qed.
 
   (** The written element now holds [x]. *)
   Lemma arr_awrite_same m a i x xs :
     arr m a xs -> i < length xs -> arr (awrite m a i x) a (lset xs i x).
   Proof.
     intros [Hl Hc] Hi. split; [now rewrite lset_length|]. intros j Hj.
-    unfold awrite. rewrite shift_nat. destruct (Nat.eq_dec j i) as [->|Hne].
-    - rewrite lookup_add_eq, nth_error_lset_eq; auto.
-    - rewrite lookup_add_neq by (intros Hk; injection Hk; lia).
+    unfold awrite. destruct (Nat.eq_dec j i) as [->|Hne].
+    - rewrite hmap_lookup_add_eq, nth_error_lset_eq; auto.
+    - rewrite hmap_lookup_add_ne by (intros Hk; injection Hk; lia).
       rewrite nth_error_lset_neq by lia. auto.
   Qed.
 
   (** A write leaves every other cell alone. *)
   Lemma lookup_awrite_other m a i x l j :
     (l, j) <> (abase a + i, 0) -> lookup (l, j) (awrite m a i x) = lookup (l, j) m.
-  Proof. intros Hk. unfold awrite. rewrite shift_nat. apply lookup_add_neq. auto. Qed.
+  Proof. intros Hk. unfold awrite. apply hmap_lookup_add_ne. auto. Qed.
 
   (** A write leaves an array not holding the written cell alone. *)
   Lemma arr_awrite_other m a i x b ys :
@@ -589,7 +593,7 @@ Section Store.
 
   (** A write leaves a reference at another location alone. *)
   Lemma refp_awrite m a i x r v :
-    refp m r v -> Global.ref_index (V 0) r <> abase a + i -> refp (awrite m a i x) r v.
+    refp m r v -> r <> abase a + i -> refp (awrite m a i x) r v.
   Proof.
     unfold refp. intros Hr Hn. rewrite lookup_awrite_other; auto. intros Hk. injection Hk. auto.
   Qed.
@@ -599,26 +603,26 @@ Section Store.
   Proof. reflexivity. Qed.
 
   (** The new array starts at [fresh]. *)
-  Lemma abase_afresh m n : abase (afresh m n) = Global.fresh Nat.le m.
+  Lemma abase_afresh m n : abase (afresh m n) = ST.fresh m.
   Proof. reflexivity. Qed.
 
   (** The new array holds [n] copies of [x]. *)
   Lemma arr_anew m n x : arr (anew m n x) (afresh m n) (repeat x n).
   Proof.
     split; [apply repeat_length|]. intros i Hi. cbn [abase asize afresh] in *.
-    unfold anew. rewrite lookup_fill_in by lia. now rewrite nth_error_repeat.
+    unfold anew. rewrite STSpec.lookup_fill_in by lia. now rewrite nth_error_repeat.
   Qed.
 
   (** Outside the new array's cells the store is unchanged. *)
   Lemma lookup_anew_out m n x l j :
     ~ In l (cells (afresh m n)) -> lookup (l, j) (anew m n x) = lookup (l, j) m.
   Proof.
-    intros Hn. unfold anew. apply lookup_fill_out. intros [Hl _]. apply Hn, in_cells. exact Hl.
+    intros Hn. unfold anew. apply STSpec.lookup_fill_out. intros [Hl _]. apply Hn, in_cells. exact Hl.
   Qed.
 
   (** The new array's cells were unbound. *)
   Lemma afresh_unbound m n l j : In l (cells (afresh m n)) -> lookup (l, j) m = None.
-  Proof. intros Hl. apply in_cells in Hl. apply lookup_fresh_none. cbn [abase asize afresh] in Hl. lia. Qed.
+  Proof. intros Hl. apply in_cells in Hl. apply STSpec.lookup_fresh_none. cbn [abase asize afresh] in Hl. lia. Qed.
 
   (** The new array shares no cell with an array the store holds. *)
   Lemma afresh_disjoint m n b ys l :
@@ -645,23 +649,23 @@ Section Store.
 
   (** The reference just written holds [v]. *)
   Lemma refp_rwrite_same m r v : refp (rwrite m r v) r v.
-  Proof. exact (lookup_add_eq _ _ _). Qed.
+  Proof. exact (hmap_lookup_add_eq _ _ _). Qed.
 
   (** Writing [r] leaves every other location alone. *)
   Lemma lookup_rwrite_other m r v l j :
-    (l, j) <> (Global.ref_index (V 0) r, 0) -> lookup (l, j) (rwrite m r v) = lookup (l, j) m.
-  Proof. intros Hk. apply lookup_add_neq. auto. Qed.
+    (l, j) <> (r, 0) -> lookup (l, j) (rwrite m r v) = lookup (l, j) m.
+  Proof. intros Hk. apply hmap_lookup_add_ne. auto. Qed.
 
   (** Writing [r] leaves a reference at another location alone. *)
   Lemma refp_rwrite_other m r v r' w :
-    Global.ref_index (V 0) r' <> Global.ref_index (V 0) r -> refp m r' w -> refp (rwrite m r v) r' w.
+    r' <> r -> refp m r' w -> refp (rwrite m r v) r' w.
   Proof.
     unfold refp. intros Hn Hr. rewrite lookup_rwrite_other; auto. intros Hk. injection Hk. auto.
   Qed.
 
   (** Writing [r] leaves an array not holding [r]'s location alone. *)
   Lemma arr_rwrite m r v a xs :
-    arr m a xs -> ~ In (Global.ref_index (V 0) r) (cells a) -> arr (rwrite m r v) a xs.
+    arr m a xs -> ~ In (r) (cells a) -> arr (rwrite m r v) a xs.
   Proof.
     intros [Hl Hc] Hn. split; [exact Hl|]. intros i Hi.
     rewrite lookup_rwrite_other; auto. intros Hk. apply (f_equal fst) in Hk. cbn [fst] in Hk.
@@ -670,16 +674,16 @@ Section Store.
 
   (** The new reference holds [v]. *)
   Lemma refp_rnew m v : refp (rnew m v) (rfresh m) v.
-  Proof. exact (lookup_add_eq _ _ _). Qed.
+  Proof. exact (hmap_lookup_add_eq _ _ _). Qed.
 
   (** The new reference's location was unbound. *)
-  Lemma rfresh_unbound m j : lookup (Global.ref_index (V 0) (rfresh m), j) m = None.
-  Proof. apply lookup_fresh_none. reflexivity. Qed.
+  Lemma rfresh_unbound m j : lookup (rfresh m, j) m = None.
+  Proof. apply STSpec.lookup_fresh_none. reflexivity. Qed.
 
   (** [new_ref] leaves every location below [fresh] alone. *)
   Lemma lookup_rnew_old m v l j :
-    l < Global.fresh Nat.le m -> lookup (l, j) (rnew m v) = lookup (l, j) m.
-  Proof. intros Hl. apply lookup_add_neq. intros Hk. apply (f_equal fst) in Hk. cbn [fst] in Hk. lia. Qed.
+    l < ST.fresh m -> lookup (l, j) (rnew m v) = lookup (l, j) m.
+  Proof. intros Hl. apply hmap_lookup_add_ne. intros Hk. apply (f_equal fst) in Hk. cbn [fst] in Hk. lia. Qed.
 
   (** [new_ref] leaves every array the store holds alone. *)
   Lemma arr_rnew m v a xs : arr m a xs -> arr (rnew m v) a xs.
@@ -709,49 +713,49 @@ End Store.
     [h] at every step, so unification time doubles per statement. *)
 
 (** Element [i] of a [nat] array. *)
-Lemma safe_read_n (a : Solver.narr) i xs x (Q : nat -> heap -> Prop) mn ma :
+Lemma safe_read_n (a : Solver.narr) i (xs : list nat) x (Q : nat -> heap -> Prop) mn ma :
   arr (mn) a xs -> nth_error xs i = Some x -> Q x (mn, ma) ->
-  safe (Global.read_array (E := Solver.E) (V := Solver.Vn) (idx := 0) a i) Q (mn, ma).
+  safe (ST.read_array (E := Solver.E) (V := Solver.Vn) a i) Q (mn, ma).
 Proof.
   intros Ha Hx HQ. pose proof (arr_lookup _ _ _ _ _ Ha Hx) as Hk.
   pose proof (arr_length _ _ _ Ha) as Hl. assert (Hi : i < length xs) by (apply nth_error_Some; congruence).
-  destruct a as [b n]. cbn [abase asize] in Hk, Hl. rewrite Hl in Hi. rewrite <- shift_nat in Hk.
-  apply (safe_trigger_n (ReadArray nat Solver.Vn 0 (MkArray b n) i)); cbn [hstep];
+  destruct a as [b n]. cbn [abase asize] in Hk, Hl. rewrite Hl in Hi.
+  apply (safe_trigger_n (ST.ReadArray ST.model_refs Solver.Vn 0 (ST.MkArrayLoc b n) i)); cbn [STFacts.hstep];
     rewrite (proj2 (Nat.ltb_lt i n) Hi), Hk.
   - eexists _, _. reflexivity.
   - intros y m' Hs. injection Hs as <- <-. exact HQ.
 Qed.
 
 (** [safe_read_n] in front of the rest of a sequence. *)
-Lemma safe_read_n_bind {U} (a : Solver.narr) i xs x (k : nat -> itree Solver.E U) Q mn ma :
+Lemma safe_read_n_bind {U} (a : Solver.narr) i (xs : list nat) x (k : nat -> itree Solver.E U) Q mn ma :
   arr (mn) a xs -> nth_error xs i = Some x -> safe (k x) Q (mn, ma) ->
-  safe (ITree.bind (Global.read_array (E := Solver.E) (V := Solver.Vn) (idx := 0) a i) k) Q (mn, ma).
+  safe (ITree.bind (ST.read_array (E := Solver.E) (V := Solver.Vn) a i) k) Q (mn, ma).
 Proof. intros Ha Hx Hk. apply safe_bind. exact (safe_read_n a i xs x _ mn ma Ha Hx Hk). Qed.
 
 (** Write element [i] of a [nat] array. *)
-Lemma safe_write_n (a : Solver.narr) i (x : nat) xs (Q : unit -> heap -> Prop) mn ma :
+Lemma safe_write_n (a : Solver.narr) i (x : nat) (xs : list nat) (Q : unit -> heap -> Prop) mn ma :
   arr (mn) a xs -> i < length xs -> Q tt (awrite (mn) a i x, ma) ->
-  safe (Global.write_array (E := Solver.E) (V := Solver.Vn) (idx := 0) a i x) Q (mn, ma).
+  safe (ST.write_array (E := Solver.E) (V := Solver.Vn) a i x) Q (mn, ma).
 Proof.
   intros Ha Hi HQ. rewrite (arr_length _ _ _ Ha) in Hi. destruct a as [b n]. cbn [asize] in Hi.
-  apply (safe_trigger_n (WriteArray nat Solver.Vn 0 (MkArray b n) i x)); cbn [hstep];
+  apply (safe_trigger_n (ST.WriteArray ST.model_refs Solver.Vn 0 (ST.MkArrayLoc b n) i x)); cbn [STFacts.hstep];
     rewrite (proj2 (Nat.ltb_lt i n) Hi).
   - eexists _, _. reflexivity.
   - intros [] m' Hs. injection Hs as <-. exact HQ.
 Qed.
 
 (** [safe_write_n] in front of the rest of a sequence. *)
-Lemma safe_write_n_bind {U} (a : Solver.narr) i (x : nat) xs (k : unit -> itree Solver.E U) Q mn ma :
+Lemma safe_write_n_bind {U} (a : Solver.narr) i (x : nat) (xs : list nat) (k : unit -> itree Solver.E U) Q mn ma :
   arr (mn) a xs -> i < length xs -> safe (k tt) Q (awrite (mn) a i x, ma) ->
-  safe (ITree.bind (Global.write_array (E := Solver.E) (V := Solver.Vn) (idx := 0) a i x) k) Q (mn, ma).
+  safe (ITree.bind (ST.write_array (E := Solver.E) (V := Solver.Vn) a i x) k) Q (mn, ma).
 Proof. intros Ha Hi Hk. apply safe_bind. exact (safe_write_n a i x xs _ mn ma Ha Hi Hk). Qed.
 
 (** A new [nat] array: [afresh], in the store [anew]. *)
 Lemma safe_new_n n (x : nat) (Q : Solver.narr -> heap -> Prop) mn ma :
   Q (afresh (mn) n) (anew (mn) n x, ma) ->
-  safe (Global.new_array (E := Solver.E) (V := Solver.Vn) 0 n x) Q (mn, ma).
+  safe (ST.new_array (E := Solver.E) (V := Solver.Vn) n x) Q (mn, ma).
 Proof.
-  intros HQ. apply (safe_trigger_n (NewArray nat Solver.Vn 0 n x)); cbn [hstep].
+  intros HQ. apply (safe_trigger_n (ST.NewArray ST.model_refs Solver.Vn 0 n x)); cbn [STFacts.hstep].
   - eexists _, _. reflexivity.
   - intros a m' Hs. injection Hs as <- <-. exact HQ.
 Qed.
@@ -759,16 +763,16 @@ Qed.
 (** [safe_new_n] in front of the rest of a sequence. *)
 Lemma safe_new_n_bind {U} n (x : nat) (k : Solver.narr -> itree Solver.E U) Q mn ma :
   safe (k (afresh (mn) n)) Q (anew (mn) n x, ma) ->
-  safe (ITree.bind (Global.new_array (E := Solver.E) (V := Solver.Vn) 0 n x) k) Q (mn, ma).
+  safe (ITree.bind (ST.new_array (E := Solver.E) (V := Solver.Vn) n x) k) Q (mn, ma).
 Proof. intros Hk. apply safe_bind. exact (safe_new_n n x _ mn ma Hk). Qed.
 
 (** Exchange elements [i] and [j] of a [nat] array. *)
-Lemma safe_swap_n (a : Solver.narr) i j xi xj xs (Q : unit -> heap -> Prop) mn ma :
+Lemma safe_swap_n (a : Solver.narr) i j xi xj (xs : list nat) (Q : unit -> heap -> Prop) mn ma :
   arr (mn) a xs -> nth_error xs i = Some xi -> nth_error xs j = Some xj ->
   Q tt (awrite (awrite (mn) a i xj) a j xi, ma) ->
-  safe (Global.swap_array (E := Solver.E) (V := Solver.Vn) (idx := 0) a i j) Q (mn, ma).
+  safe (ST.swap_array (E := Solver.E) (V := Solver.Vn) a i j) Q (mn, ma).
 Proof.
-  intros Ha Hi Hj HQ. unfold Global.swap_array.
+  intros Ha Hi Hj HQ. unfold ST.swap_array.
   assert (Hil : i < length xs) by (apply nth_error_Some; congruence).
   assert (Hjl : j < length xs) by (apply nth_error_Some; congruence).
   apply (safe_read_n_bind a i xs xi); auto.
@@ -781,122 +785,122 @@ Proof.
 Qed.
 
 (** [safe_swap_n] in front of the rest of a sequence. *)
-Lemma safe_swap_n_bind {U} (a : Solver.narr) i j xi xj xs (k : unit -> itree Solver.E U) Q mn ma :
+Lemma safe_swap_n_bind {U} (a : Solver.narr) i j xi xj (xs : list nat) (k : unit -> itree Solver.E U) Q mn ma :
   arr (mn) a xs -> nth_error xs i = Some xi -> nth_error xs j = Some xj ->
   safe (k tt) Q (awrite (awrite (mn) a i xj) a j xi, ma) ->
-  safe (ITree.bind (Global.swap_array (E := Solver.E) (V := Solver.Vn) (idx := 0) a i j) k) Q (mn, ma).
+  safe (ITree.bind (ST.swap_array (E := Solver.E) (V := Solver.Vn) a i j) k) Q (mn, ma).
 Proof. intros Ha Hi Hj Hk. apply safe_bind. exact (safe_swap_n a i j xi xj xs _ mn ma Ha Hi Hj Hk). Qed.
 
 (** Element [i] of the array of arrays. *)
-Lemma safe_read_a (a : Global.array nat Solver.narr) i xs x (Q : Solver.narr -> heap -> Prop) mn ma :
+Lemma safe_read_a (a : ST.ArrayLoc Solver.narr) i (xs : list Solver.narr) x (Q : Solver.narr -> heap -> Prop) mn ma :
   arr (ma) a xs -> nth_error xs i = Some x -> Q x (mn, ma) ->
-  safe (Global.read_array (E := Solver.E) (V := Solver.Va) (idx := 0) a i) Q (mn, ma).
+  safe (ST.read_array (E := Solver.E) (V := Solver.Va) a i) Q (mn, ma).
 Proof.
   intros Ha Hx HQ. pose proof (arr_lookup _ _ _ _ _ Ha Hx) as Hk.
   pose proof (arr_length _ _ _ Ha) as Hl. assert (Hi : i < length xs) by (apply nth_error_Some; congruence).
-  destruct a as [b n]. cbn [abase asize] in Hk, Hl. rewrite Hl in Hi. rewrite <- shift_nat in Hk.
-  apply (safe_trigger_a (ReadArray nat Solver.Va 0 (MkArray b n) i)); cbn [hstep];
+  destruct a as [b n]. cbn [abase asize] in Hk, Hl. rewrite Hl in Hi.
+  apply (safe_trigger_a (ST.ReadArray ST.model_refs Solver.Va 0 (ST.MkArrayLoc b n) i)); cbn [STFacts.hstep];
     rewrite (proj2 (Nat.ltb_lt i n) Hi), Hk.
   - eexists _, _. reflexivity.
   - intros y m' Hs. injection Hs as <- <-. exact HQ.
 Qed.
 
 (** [safe_read_a] in front of the rest of a sequence. *)
-Lemma safe_read_a_bind {U} (a : Global.array nat Solver.narr) i xs x
+Lemma safe_read_a_bind {U} (a : ST.ArrayLoc Solver.narr) i (xs : list Solver.narr) x
     (k : Solver.narr -> itree Solver.E U) Q mn ma :
   arr (ma) a xs -> nth_error xs i = Some x -> safe (k x) Q (mn, ma) ->
-  safe (ITree.bind (Global.read_array (E := Solver.E) (V := Solver.Va) (idx := 0) a i) k) Q (mn, ma).
+  safe (ITree.bind (ST.read_array (E := Solver.E) (V := Solver.Va) a i) k) Q (mn, ma).
 Proof. intros Ha Hx Hk. apply safe_bind. exact (safe_read_a a i xs x _ mn ma Ha Hx Hk). Qed.
 
 (** Write element [i] of the array of arrays. *)
-Lemma safe_write_a (a : Global.array nat Solver.narr) i (x : Solver.narr) xs
+Lemma safe_write_a (a : ST.ArrayLoc Solver.narr) i (x : Solver.narr) xs
     (Q : unit -> heap -> Prop) mn ma :
   arr (ma) a xs -> i < length xs -> Q tt (mn, awrite (ma) a i x) ->
-  safe (Global.write_array (E := Solver.E) (V := Solver.Va) (idx := 0) a i x) Q (mn, ma).
+  safe (ST.write_array (E := Solver.E) (V := Solver.Va) a i x) Q (mn, ma).
 Proof.
   intros Ha Hi HQ. assert (Hi' : i < asize a) by (rewrite <- (arr_length _ _ _ Ha); exact Hi).
   clear Hi. destruct a as [b n]. cbn [asize] in Hi'.
-  apply (safe_trigger_a (WriteArray nat Solver.Va 0 (MkArray b n) i x)); cbn [hstep];
+  apply (safe_trigger_a (ST.WriteArray ST.model_refs Solver.Va 0 (ST.MkArrayLoc b n) i x)); cbn [STFacts.hstep];
     rewrite (proj2 (Nat.ltb_lt i n) Hi').
   - eexists _, _. reflexivity.
   - intros [] m' Hs. injection Hs as <-. exact HQ.
 Qed.
 
 (** [safe_write_a] in front of the rest of a sequence. *)
-Lemma safe_write_a_bind {U} (a : Global.array nat Solver.narr) i (x : Solver.narr) xs
+Lemma safe_write_a_bind {U} (a : ST.ArrayLoc Solver.narr) i (x : Solver.narr) xs
     (k : unit -> itree Solver.E U) Q mn ma :
   arr (ma) a xs -> i < length xs -> safe (k tt) Q (mn, awrite (ma) a i x) ->
-  safe (ITree.bind (Global.write_array (E := Solver.E) (V := Solver.Va) (idx := 0) a i x) k) Q (mn, ma).
+  safe (ITree.bind (ST.write_array (E := Solver.E) (V := Solver.Va) a i x) k) Q (mn, ma).
 Proof. intros Ha Hi Hk. apply safe_bind. exact (safe_write_a a i x xs _ mn ma Ha Hi Hk). Qed.
 
 (** A new array of arrays: [afresh], in the store [anew]. *)
-Lemma safe_new_a n (x : Solver.narr) (Q : Global.array nat Solver.narr -> heap -> Prop) mn ma :
+Lemma safe_new_a n (x : Solver.narr) (Q : ST.ArrayLoc Solver.narr -> heap -> Prop) mn ma :
   Q (afresh (ma) n) (mn, anew (ma) n x) ->
-  safe (Global.new_array (E := Solver.E) (V := Solver.Va) 0 n x) Q (mn, ma).
+  safe (ST.new_array (E := Solver.E) (V := Solver.Va) n x) Q (mn, ma).
 Proof.
-  intros HQ. apply (safe_trigger_a (NewArray nat Solver.Va 0 n x)); cbn [hstep].
+  intros HQ. apply (safe_trigger_a (ST.NewArray ST.model_refs Solver.Va 0 n x)); cbn [STFacts.hstep].
   - eexists _, _. reflexivity.
   - intros a m' Hs. injection Hs as <- <-. exact HQ.
 Qed.
 
 (** [safe_new_a] in front of the rest of a sequence. *)
-Lemma safe_new_a_bind {U} n (x : Solver.narr) (k : Global.array nat Solver.narr -> itree Solver.E U) Q mn ma :
+Lemma safe_new_a_bind {U} n (x : Solver.narr) (k : ST.ArrayLoc Solver.narr -> itree Solver.E U) Q mn ma :
   safe (k (afresh (ma) n)) Q (mn, anew (ma) n x) ->
-  safe (ITree.bind (Global.new_array (E := Solver.E) (V := Solver.Va) 0 n x) k) Q (mn, ma).
+  safe (ITree.bind (ST.new_array (E := Solver.E) (V := Solver.Va) n x) k) Q (mn, ma).
 Proof. intros Hk. apply safe_bind. exact (safe_new_a n x _ mn ma Hk). Qed.
 
 (** A new reference to an array: [rfresh], in the store [rnew]. *)
-Lemma safe_new_ref (v : Solver.narr) (Q : @Global.ref nat _ Solver.narr -> heap -> Prop) mn ma :
+Lemma safe_new_ref (v : Solver.narr) (Q : ST.ref Solver.narr -> heap -> Prop) mn ma :
   Q (rfresh (ma)) (mn, rnew (ma) v) ->
-  safe (Global.new_ref (E := Solver.E) (V := Solver.Va) 0 v) Q (mn, ma).
+  safe (ST.new_ref (E := Solver.E) (V := Solver.Va) v) Q (mn, ma).
 Proof.
-  intros HQ. apply (safe_trigger_a (NewRef nat Solver.Va 0 v)); cbn [hstep].
+  intros HQ. apply (safe_trigger_a (ST.NewRef ST.model_refs Solver.Va 0 v)); cbn [STFacts.hstep].
   - eexists _, _. reflexivity.
   - intros r m' Hs. injection Hs as <- <-. exact HQ.
 Qed.
 
 (** [safe_new_ref] in front of the rest of a sequence. *)
-Lemma safe_new_ref_bind {U} (v : Solver.narr) (k : @Global.ref nat _ Solver.narr -> itree Solver.E U) Q mn ma :
+Lemma safe_new_ref_bind {U} (v : Solver.narr) (k : ST.ref Solver.narr -> itree Solver.E U) Q mn ma :
   safe (k (rfresh (ma))) Q (mn, rnew (ma) v) ->
-  safe (ITree.bind (Global.new_ref (E := Solver.E) (V := Solver.Va) 0 v) k) Q (mn, ma).
+  safe (ITree.bind (ST.new_ref (E := Solver.E) (V := Solver.Va) v) k) Q (mn, ma).
 Proof. intros Hk. apply safe_bind. exact (safe_new_ref v _ mn ma Hk). Qed.
 
 (** Read a live reference. *)
-Lemma safe_read_ref (r : @Global.ref nat _ Solver.narr) v (Q : Solver.narr -> heap -> Prop) mn ma :
+Lemma safe_read_ref (r : ST.ref Solver.narr) v (Q : Solver.narr -> heap -> Prop) mn ma :
   refp (ma) r v -> Q v (mn, ma) ->
-  safe (Global.read_ref (E := Solver.E) (V := Solver.Va) (idx := 0) r) Q (mn, ma).
+  safe (ST.read_ref (E := Solver.E) (V := Solver.Va) r) Q (mn, ma).
 Proof.
-  intros Hr HQ. apply (safe_trigger_a (ReadRef nat Solver.Va 0 r)); cbn [hstep];
+  intros Hr HQ. apply (safe_trigger_a (ST.ReadRef ST.model_refs Solver.Va 0 r)); cbn [STFacts.hstep];
     unfold refp in Hr; rewrite Hr.
   - eexists _, _. reflexivity.
   - intros y m' Hs. injection Hs as <- <-. exact HQ.
 Qed.
 
 (** [safe_read_ref] in front of the rest of a sequence. *)
-Lemma safe_read_ref_bind {U} (r : @Global.ref nat _ Solver.narr) v
+Lemma safe_read_ref_bind {U} (r : ST.ref Solver.narr) v
     (k : Solver.narr -> itree Solver.E U) Q mn ma :
   refp (ma) r v -> safe (k v) Q (mn, ma) ->
-  safe (ITree.bind (Global.read_ref (E := Solver.E) (V := Solver.Va) (idx := 0) r) k) Q (mn, ma).
+  safe (ITree.bind (ST.read_ref (E := Solver.E) (V := Solver.Va) r) k) Q (mn, ma).
 Proof. intros Hr Hk. apply safe_bind. exact (safe_read_ref r v _ mn ma Hr Hk). Qed.
 
 (** Write a reference. *)
-Lemma safe_write_ref (r : @Global.ref nat _ Solver.narr) (v : Solver.narr) (Q : unit -> heap -> Prop) mn ma :
+Lemma safe_write_ref (r : ST.ref Solver.narr) (v : Solver.narr) (Q : unit -> heap -> Prop) mn ma :
   Q tt (mn, rwrite (ma) r v) ->
-  safe (Global.write_ref (E := Solver.E) (V := Solver.Va) (idx := 0) r v) Q (mn, ma).
+  safe (ST.write_ref (E := Solver.E) (V := Solver.Va) r v) Q (mn, ma).
 Proof.
-  intros HQ. apply (safe_trigger_a (WriteRef nat Solver.Va 0 r v)); cbn [hstep].
+  intros HQ. apply (safe_trigger_a (ST.WriteRef ST.model_refs Solver.Va 0 r v)); cbn [STFacts.hstep].
   - eexists _, _. reflexivity.
   - intros [] m' Hs. injection Hs as <-. exact HQ.
 Qed.
 
 (** [safe_write_ref] in front of the rest of a sequence. *)
-Lemma safe_write_ref_bind {U} (r : @Global.ref nat _ Solver.narr) (v : Solver.narr)
+Lemma safe_write_ref_bind {U} (r : ST.ref Solver.narr) (v : Solver.narr)
     (k : unit -> itree Solver.E U) Q mn ma :
   safe (k tt) Q (mn, rwrite (ma) r v) ->
-  safe (ITree.bind (Global.write_ref (E := Solver.E) (V := Solver.Va) (idx := 0) r v) k) Q (mn, ma).
+  safe (ITree.bind (ST.write_ref (E := Solver.E) (V := Solver.Va) r v) k) Q (mn, ma).
 Proof. intros Hk. apply safe_bind. exact (safe_write_ref r v _ mn ma Hk). Qed.
 
-(** * The bridge to [Global]'s model *)
+(** * The bridge to [ST]'s model *)
 
 (** [taus t u]: [t] gets to [u] by finitely many silent steps. *)
 Inductive taus {F R} : itree F R -> itree F R -> Prop :=
@@ -927,39 +931,45 @@ Proof.
   destruct (observe u); auto. destruct Hs as [Ha | (x & h & [])]. exact Ha.
 Qed.
 
-(** A safe tree's two-layer run under [Global]'s model, from stores [mn]
+(** A safe tree's two-layer run under [ST]'s model, from stores [mn]
     and [ma], fails only with "out of fuel", and its answers satisfy [Q]
     on the final stores. *)
 Theorem safe_model {R} (t : itree Solver.E R) (Q : R -> heap -> Prop) (mn : Mn) (ma : Ma) :
   safe t Q (mn, ma) ->
   model_safe (fun '(ma', (mn', r)) => Q r (mn', ma'))
-    (Global.interp Nat.le _ (Global.interp Nat.le R t mn) ma).
+    (ST.interp _ (ST.interp R t mn) ma).
 Proof.
   intros Hs.
-  assert (H1 : rsafe (@step_a) (@allow_a) (Global.interp Nat.le R t mn)
+  assert (H1 : rsafe (@step_a) (@allow_a) (ST.interp R t mn)
                  (fun p s1 => Q (snd p) (fst p, s1)) ma).
-  { apply (rsafe_interp Nat.le (@step_a) (@allow_a) (@step) (@allow) pair);
+  { apply (rsafe_interp (@step_a) (@allow_a) (@step) (@allow) pair);
       [| | intros X e Ha; exact Ha | | | intros X f Ha; exact Ha | exact Hs].
     - intros X e m s x h' [Hh _] Hn. cbn [fst] in Hh. rewrite Hn in Hh. discriminate.
     - intros X e m s m' x Hh. split; [exact Hh | reflexivity].
     - intros X f m s x h' [_ Hst]. eauto.
     - intros X f m s x s' Hst. split; [reflexivity | exact Hst]. }
-  assert (H2 := rsafe_interp Nat.le (@step_e) (@is_out_of_fuel) (@step_a) (@allow_a)
+  assert (H2 := rsafe_interp (@step_e) (@is_out_of_fuel) (@step_a) (@allow_a)
                   (fun m _ => m) ltac:(intros X e m s x h' Hh Hn; unfold step_a in Hh; rewrite Hn in Hh; discriminate)
                   ltac:(intros X e m s m' x Hh; exact Hh)
                   ltac:(intros X e Ha; exact Ha)
                   ltac:(intros X f m s x h' [])
                   ltac:(intros X f m s x s' [])
                   ltac:(intros X f Ha; exact Ha)
-                  (Global.interp Nat.le R t mn) _ ma tt H1).
+                  (ST.interp R t mn) _ ma tt H1).
   apply rsafe_model_safe. eapply rsafe_conseq; [exact H2|].
   intros [ma' [mn' r]] []. cbn. auto.
 Qed.
 
-(** [safe_model] from the empty stores, as [Global.run] runs. *)
+(** The two-layer run of a solver program from the empty stores: the
+    [Vn] events, then the [Va] events, each in [ST]'s model, as [ST.run]
+    runs one layer. *)
+Definition run2 {R} (t : itree Solver.E R) : itree (exceptE Err) (Ma * (Mn * R)) :=
+  ST.interp _ (ST.interp R t HMap.empty) HMap.empty.
+
+(** [safe_model] from the empty stores. *)
 Corollary safe_run {R} (t : itree Solver.E R) (Q : R -> heap -> Prop) :
-  safe t Q ([], []) ->
-  model_safe (fun '(ma', (mn', r)) => Q r (mn', ma')) (Global.run (Global.run t)).
+  safe t Q (HMap.empty, HMap.empty) ->
+  model_safe (fun '(ma', (mn', r)) => Q r (mn', ma')) (run2 t).
 Proof. apply safe_model. Qed.
 
 (** Safety for a family of postconditions at once: [t] is safe for [Q0],

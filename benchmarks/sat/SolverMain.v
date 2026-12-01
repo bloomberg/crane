@@ -8,9 +8,9 @@
     DIMACS CNF file ([DimacsSpec.dimacs]), and whenever it says SAT or
     UNSAT it is right about the formula the file spells.  Termination is
     not claimed; the step budget makes the answer 2 ("unknown") instead.
-    [solve_dimacs_model] reads the same through [Global.interp]. *)
+    [solve_dimacs_model] reads the same through [ST.interp]. *)
 From ITree Require Import ITree ITreeFacts.
-From Crane Require Import Monads.Global Monads.GlobalFacts Monads.Indices.
+From Crane Require Monads.ST.
 From Stdlib Require Import List PeanoNat Lia Bool.
 Require Import Solver Cnf DimacsSpec Abstract Inv Sem Repr SolverSpec.
 Import ListNotations.
@@ -96,7 +96,7 @@ Proof.
 Qed.
 
 (** The empty array placeholder: no cells. *)
-Definition e0 : narr := MkArray 0 0.
+Definition e0 : narr := ST.MkArrayLoc 0 0.
 
 (** Arrays held with contents [C] and pairwise disjoint. *)
 Definition held (m : Mn) (L : list narr) (C : list (list nat)) : Prop :=
@@ -158,7 +158,7 @@ Proof.
   eapply safe_new_a_bind. set (ma1 := rnew ma a) in *. set (wd := afresh ma1 (2 * nv)).
   pose proof (arr_anew (V := Solver.Va) ma1 (2 * nv) empty) as Hwd. fold wd in Hwd.
   pose proof (refp_anew (V := Solver.Va) ma1 (2 * nv) empty _ _ Hr1) as Hr2.
-  assert (Hv : ~ In (Global.ref_index narr ar) (cells wd)).
+  assert (Hv : ~ In (ar) (cells wd)).
   { intros Hin. apply in_cells in Hin. pose proof (refp_lt_fresh (V := Solver.Va) _ _ _ Hr1) as X.
     unfold wd in Hin. cbn [abase asize afresh] in Hin. lia. }
   alloc 10. alloc 11. alloc 0. alloc 1. alloc 2. alloc 3. alloc 4. alloc 5. alloc 6. alloc 7.
@@ -498,10 +498,10 @@ Proof.
 Qed.
 
 (** The same through the model: every run of the two-layer
-    [Global.interp] of [solve_dimacs] either throws "out of fuel" or
+    [ST.interp] of [solve_dimacs] either throws "out of fuel" or
     returns an answer satisfying [answer bs]; no access ever fails. *)
 Corollary solve_dimacs_model fuel budget bytes bs (mn : Mn) (ma : Ma) :
   arr mn bytes bs ->
   model_safe (fun '(_, (_, r)) => answer bs r)
-    (Global.interp Nat.le _ (Global.interp Nat.le _ (Solver.solve_dimacs fuel budget bytes (length bs)) mn) ma).
+    (ST.interp _ (ST.interp _ (Solver.solve_dimacs fuel budget bytes (length bs)) mn) ma).
 Proof. intros Hb. exact (safe_model _ _ mn ma (solve_dimacs_correct fuel budget bytes bs mn ma Hb)). Qed.
