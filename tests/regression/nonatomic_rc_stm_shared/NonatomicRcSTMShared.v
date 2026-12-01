@@ -31,16 +31,22 @@ Fixpoint len (l : lst) : nat :=
 
 (** Every TVar holds a list. *)
 Notation V := (fun _ : nat => lst).
+
+Section Programs.
+Context {R : STM.TVars}.
+
 (** The events of a program: running transactions. *)
-Notation stmIO := (STM.runStmE nat V).
+Notation stmIO := (STM.runStmE R V).
 
-Definition make : itree stmIO (STM.tvar (V 0)) := STM.atomically (STM.new_tvar 0 Nil).
+Definition make : itree stmIO (STM.tvar lst) := STM.atomically (STM.new_tvar Nil).
 
-Definition push (t : STM.tvar (V 0)) (n : nat) : itree stmIO unit :=
+Definition push (t : STM.tvar lst) (n : nat) : itree stmIO unit :=
   STM.atomically (l <- STM.read_tvar t ;; STM.write_tvar t (Cons n l)).
 
-Definition size (t : STM.tvar (V 0)) : itree stmIO nat :=
+Definition size (t : STM.tvar lst) : itree stmIO nat :=
   STM.atomically (l <- STM.read_tvar t ;; Ret (len l)).
+
+End Programs.
 
 End NonatomicRcSTMShared.
 

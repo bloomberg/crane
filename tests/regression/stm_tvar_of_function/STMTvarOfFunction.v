@@ -26,12 +26,18 @@ Open Scope itree_scope.
 (** Every TVar holds a function on numbers. *)
 Notation V := (fun _ : nat => nat -> nat).
 
-Definition fntv : itree (STM.stmE nat V) nat := a <- STM.new_tvar 0 (fun x : nat => x) ;; f <- STM.read_tvar a ;; Ret (f 1).
-Definition created : itree (STM.runStmE nat V) nat := STM.atomically fntv.
+Section Programs.
+Context {R : STM.TVars}.
 
-Definition fnw : itree (STM.stmE nat V) nat :=
-  a <- STM.new_tvar 0 S ;; STM.write_tvar a (fun x => x + 2) ;; f <- STM.read_tvar a ;; Ret (f 1).
-Definition written : itree (STM.runStmE nat V) nat := STM.atomically fnw.
+Definition fntv : itree (STM.stmE R V) nat :=
+  a <- STM.new_tvar (fun x : nat => x) ;; f <- STM.read_tvar a ;; Ret (f 1).
+Definition created : itree (STM.runStmE R V) nat := STM.atomically fntv.
+
+Definition fnw : itree (STM.stmE R V) nat :=
+  a <- STM.new_tvar S ;; STM.write_tvar a (fun x => x + 2) ;; f <- STM.read_tvar a ;; Ret (f 1).
+Definition written : itree (STM.runStmE R V) nat := STM.atomically fnw.
+
+End Programs.
 
 End STMTvarOfFunction.
 

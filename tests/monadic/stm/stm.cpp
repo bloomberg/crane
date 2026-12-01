@@ -17,7 +17,7 @@ uint64_t STMTest::increment(uint64_t x) {
   stm::TVar<uint64_t> c =
       stm::atomically([&] { return stm::newTVar<uint64_t>(x); });
   stm::atomically([&] {
-    return STM::template modify_tvar<uint64_t, uint64_t>(
+    return STM::template modify_tvar<void, uint64_t>(
         c, [](uint64_t x0) { return (x0 + 1); });
   });
   return stm::atomically([&] { return stm::readTVar(c); });

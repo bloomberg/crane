@@ -32,13 +32,16 @@ Local Open Scope pstring_scope.
 Import ListNotations.
 Set Implicit Arguments.
 
-(** The skip list's own TVars hold numbers (its level and length), at
-    index [0]; its nodes are axiomatised below. *)
+(** The skip list's own TVars hold numbers (its level and length); its
+    nodes are axiomatised below.  It is a C++-only test whose nodes have no
+    model, so it is written at the C++ TVars, [STM.cpp_tvars], rather than
+    polymorphic in them. *)
 Notation TV := (fun _ : nat => nat).
+#[local] Existing Instance STM.cpp_tvars.
 (** The events of a transaction. *)
-Notation stmE := (STM.stmE nat TV).
+Notation stmE := (STM.stmE STM.cpp_tvars TV).
 (** The events of a program that runs transactions. *)
-Notation stmIO := (STM.runStmE nat TV).
+Notation stmIO := (STM.runStmE STM.cpp_tvars TV).
 
 (* ========================================================================= *)
 (*                              Configuration                                *)
@@ -235,8 +238,8 @@ Definition Pair (K V : Type) := NodeRef K V.
 Record SkipList (K V : Type) := mkSkipList {
   slHead     : NodeRef K V;      (* Sentinel head node *)
   slMaxLevel : nat;              (* Maximum allowed levels *)
-  slLevel    : STM.tvar (TV 0);         (* Current highest level in use *)
-  slLength   : STM.tvar (TV 0)          (* Number of elements in the list *)
+  slLevel    : STM.tvar nat;            (* Current highest level in use *)
+  slLength   : STM.tvar nat             (* Number of elements in the list *)
 }.
 
 Arguments mkSkipList {K V} _ _ _ _.
@@ -1002,8 +1005,8 @@ End BDECompatible.
 
 Definition create {K V : Type} (dummyKey : K) (dummyVal : V) : itree stmE (SkipList K V) :=
   headNode <- newNode dummyKey dummyVal (maxLevels - 1) ;;
-  lvlTV <- STM.new_tvar 0 0 ;;
-  lenTV <- STM.new_tvar 0 0 ;;
+  lvlTV <- STM.new_tvar 0 ;;
+  lenTV <- STM.new_tvar 0 ;;
   Ret (mkSkipList headNode maxLevels lvlTV lenTV).
 
 Definition createIO {K V : Type} (dummyKey : K) (dummyVal : V) : itree stmIO (SkipList K V) :=

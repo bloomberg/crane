@@ -1,14 +1,15 @@
 #pragma once
 /// @file
-/// Justine Frank's STM tests over the keyed TVars of her universe pattern
-/// (her <tt>tests/monadic/stm/STMtest\.v</tt> on `justine/stm`): one
-/// transaction
-/// per step, the value types given by a small type universe `D`.  TVars
-/// are <tt>Monads\.STM</tt>'s, at `nat` locations and indices: index `0` holds
-/// `D Nat`, every other `D (List Nat)`, which reduce to `nat` and
-/// `list nat` at the TVars' types: a value-indexed family defined by a
-/// fixpoint reduces at a closed index, skipped or not.  Expected: 4, 5,
-/// 5, 6, 7.
+/// Justine Frank's STM tests over the TVars of her universe pattern (her
+/// <tt>tests/monadic/stm/STMtest\.v</tt> on `justine/stm`), on the unified
+/// pattern: one transaction per step, the value types given by a small
+/// type universe `D` through <tt>ST\.Code</tt> instances, the programs
+/// polymorphic
+/// in their <tt>STM\.TVars</tt>.  Code `0` holds `D Nat`, every other code
+/// `D (List Nat)`, which reduce to `nat` and `list nat` at the TVars'
+/// types: a value-indexed family defined by a fixpoint reduces at a closed
+/// index, skipped or not.  The same programs run in the reference model,
+/// <tt>STM\.run</tt>, by `vm_compute`, and in C++.  Expected: 4, 5, 5, 6, 7.
 
 #include "crane_fn.h"
 #include "obj.h"
@@ -27,6 +28,7 @@ static_assert(crane::rc_is_atomic,
               "it chose CRANE_NON_ATOMIC_RC");
 
 template <typename A> struct List;
+enum class TVars;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -138,13 +140,16 @@ public:
   }
 };
 
+/// The type a program sees: TVars holding values of a type.
+enum class TVars { BUILD_TVARS };
+
 struct STM {
   /// Apply @p f to the value of @p x in place.
   ///
   /// @tparam F1 callable for parameter @p f
-  template <typename T1 = void, typename T2, typename F1>
-    requires std::is_invocable_r_v<T2, F1 &, T2 &&>
-  static void modify_tvar(const stm::TVar<T2> &x, F1 &&f);
+  template <typename T1 = void, typename T3, typename F1>
+    requires std::is_invocable_r_v<T3, F1 &, T3 &&>
+  static void modify_tvar(const stm::TVar<T3> &x, F1 &&f);
 };
 
 struct STMUniverse {
@@ -160,9 +165,9 @@ struct STMUniverse {
   static uint64_t stm_orElse_retry_example();
 };
 
-template <typename T1, typename T2, typename F1>
-  requires std::is_invocable_r_v<T2, F1 &, T2 &&>
-void STM::modify_tvar(const stm::TVar<T2> &x, F1 &&f) {
-  T2 v = stm::readTVar(x);
+template <typename T1, typename T3, typename F1>
+  requires std::is_invocable_r_v<T3, F1 &, T3 &&>
+void STM::modify_tvar(const stm::TVar<T3> &x, F1 &&f) {
+  T3 v = stm::readTVar(x);
   stm::writeTVar(x, f(std::move(v)));
 }

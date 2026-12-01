@@ -16,17 +16,22 @@ Module InlineSkippedInstanceLet.
 (** Every TVar holds a number. *)
 Notation V := (fun _ : nat => nat).
 
+Section Programs.
+Context {R : STM.TVars}.
+
 (** Read [x] and write back its successor: two uses of the instance. *)
-Definition bump {E} `{STM.Event nat V -< E} (x : STM.tvar (V 0)) : itree E unit :=
+Definition bump {E} `{STM.Event R V -< E} (x : STM.tvar nat) : itree E unit :=
   v <- STM.read_tvar x ;;
   STM.write_tvar x (S v).
-Crane Extraction Inline bump.
 
 (** [x + 1], through a TVar. *)
-Definition increment (x : nat) : itree (STM.runStmE nat V) nat :=
-  c <- STM.atomically (STM.new_tvar 0 x) ;;
+Definition increment (x : nat) : itree (STM.runStmE R V) nat :=
+  c <- STM.atomically (STM.new_tvar x) ;;
   STM.atomically (bump c) ;;
   STM.atomically (STM.read_tvar c).
+
+End Programs.
+Crane Extraction Inline bump.
 
 End InlineSkippedInstanceLet.
 

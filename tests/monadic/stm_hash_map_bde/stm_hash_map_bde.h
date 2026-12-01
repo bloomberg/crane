@@ -5,10 +5,12 @@
 /// Flavor-independent implementation: import a flavour's vector mappings
 /// (<tt>External\.Vector</tt> or <tt>External\.VectorBDE</tt>) before
 /// extraction. Every
-/// bucket is a TVar at index `0` of <tt>Monads\.STM</tt>, holding an
-/// association
-/// list; the vector of buckets never changes once built, so a bucket is
-/// picked outside the transaction that reads it.  The CHT::max function
+/// bucket is a TVar of <tt>Monads\.STM</tt> holding an association list, the
+/// one
+/// value type of the table's TVars; the vector of buckets never changes
+/// once built, so a bucket is picked outside the transaction that reads
+/// it. A table and its operations are polymorphic in the <tt>STM\.TVars</tt>.
+/// The CHT::max function
 /// needs a flavor-specific operation mapping, an
 /// <tt>OperationMapping (Ref CHT\.max)</tt> calling `std::max` or `bsl::max`.
 
@@ -44,6 +46,7 @@ template <class T, class U>
 concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 
 template <typename t_A> struct List;
+enum class TVars;
 
 /// Polymorphic lists and some operations
 template <typename t_A> struct List {
@@ -128,6 +131,9 @@ public:
   // ACCESSORS
   const variant_t &v() const { return d_v_; }
 };
+
+/// The type a program sees: TVars holding values of a type.
+enum class TVars { e_BUILD_TVARS };
 
 template <typename K, typename V> struct CHT {
   crane::fn<bool(K, K)> cht_eqb;
