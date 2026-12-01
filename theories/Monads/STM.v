@@ -103,6 +103,14 @@ Section EventDefine.
 
 End EventDefine.
 
+(** A transaction body performs TVar operations. *)
+#[global] Instance event_in_stmE {T} `{TVarClass T} {V : T -> Type} : Event T V -< stmE T V :=
+  fun _ e => inr1 e.
+
+(** A transaction body performs transaction control. *)
+#[global] Instance control_in_stmE {T} `{TVarClass T} {V : T -> Type} : Control T V -< stmE T V :=
+  fun _ e => inl1 e.
+
 Arguments Retry {T _ V}.
 Arguments OrElse {T _ V A} t1 t2.
 Arguments Atomically {T _ V A} t.
@@ -112,41 +120,41 @@ Section Operations.
   Context {T : Type}.
   Context `{TVarClass T}.
   Context {V : T -> Type}.
+  Context {E : Type -> Type}.
 
   (** A fresh TVar at index [idx] holding [v].  The index is explicit
       because it cannot be inferred from [v]'s type. *)
-  Definition new_tvar (idx : T) (v : V idx) : itree (stmE T V) (tvar (V idx)) :=
-    trigger (inr1 (NewTVar T V idx v)).
+  Definition new_tvar `{Event T V -< E} (idx : T) (v : V idx) : itree E (tvar (V idx)) :=
+    trigger (NewTVar T V idx v).
 
   (** The value of [x] in this transaction. *)
-  Definition read_tvar {idx : T} (x : tvar (V idx)) : itree (stmE T V) (V idx) :=
-    trigger (inr1 (ReadTVar T V idx x)).
+  Definition read_tvar `{Event T V -< E} {idx : T} (x : tvar (V idx)) : itree E (V idx) :=
+    trigger (ReadTVar T V idx x).
 
   (** Set [x] to [v] in this transaction. *)
-  Definition write_tvar {idx : T} (x : tvar (V idx)) (v : V idx) : itree (stmE T V) unit :=
-    trigger (inr1 (WriteTVar T V idx x v)).
+  Definition write_tvar `{Event T V -< E} {idx : T} (x : tvar (V idx)) (v : V idx) : itree E unit :=
+    trigger (WriteTVar T V idx x v).
 
   (** Abandon the transaction, to be rerun once a TVar it read changes. *)
-  Definition retry {A : Type} : itree (stmE T V) A :=
-    trigger (inl1 Retry) >>= fun x : void => match x with end.
+  Definition retry `{Control T V -< E} {A : Type} : itree E A :=
+    trigger (@Retry T _ V) >>= fun x : void => match x with end.
 
   (** Run [t1], and [t2] in its place if [t1] retries; [t1]'s writes are
       then undone. *)
-  Definition or_else {A : Type} (t1 t2 : itree (stmE T V) A) : itree (stmE T V) A :=
-    trigger (inl1 (OrElse t1 t2)).
+  Definition or_else `{Control T V -< E} {A : Type} (t1 t2 : itree (stmE T V) A) : itree E A :=
+    trigger (OrElse t1 t2).
 
   (** Proceed if [b] holds, else [retry]: a guard that waits for a
       condition. *)
-  Definition check (b : bool) : itree (stmE T V) unit :=
+  Definition check `{Control T V -< E} (b : bool) : itree E unit :=
     if b then Ret tt else retry.
 
   (** Apply [f] to the value of [x] in place. *)
-  Definition modify_tvar {idx : T} (x : tvar (V idx)) (f : V idx -> V idx)
-    : itree (stmE T V) unit :=
+  Definition modify_tvar `{Event T V -< E} {idx : T} (x : tvar (V idx)) (f : V idx -> V idx)
+    : itree E unit :=
     v <- read_tvar x ;;
     write_tvar x (f v).
 
-  Context {E : Type -> Type}.
   Context `{runStmE T V -< E}.
 
   (** Run [t] as one atomic step of the program. *)
@@ -336,6 +344,12 @@ Crane Extract Skip Event.
 Crane Extract Skip Control.
 Crane Extract Skip runStmE.
 Crane Extract Skip stmE.
+Crane Extract Skip event_in_stmE.
+Crane Extract Skip control_in_stmE.
+(** The class only types a program's TVars: no C++ is written for it, its
+    instances or its model operations. *)
+Crane Extract Skip TVarClass.
+Crane Extract Skip nat_tvar_class.
 Crane Extract Skip make_tvar.
 Crane Extract Skip tvar_index.
 
@@ -347,9 +361,6 @@ Crane Extraction Implicit write_tvar [idx].
 Crane Extraction Implicit modify_tvar [idx].
 Crane Extraction Implicit new_tvar_io [idx].
 
-(** [check] and [modify_tvar] are written where they are used, so they
-    take no template argument for the class or the index. *)
-Crane Extraction Inline check modify_tvar.
 
 (** A TVar is [stm::TVar<A>], a reference-counted handle: copies share one
     variable. *)

@@ -24,7 +24,7 @@ static_assert(crane::rc_is_atomic,
               "this unit runs on several threads, but a header included before "
               "it chose CRANE_NON_ATOMIC_RC");
 
-struct NonatomicRcStmShared {
+struct NonatomicRcSTMShared {
   struct lst {
     // TYPES
     struct Nil {};

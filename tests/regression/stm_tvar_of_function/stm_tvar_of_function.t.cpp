@@ -4,7 +4,7 @@
 #include <cassert>
 
 int main() {
-  assert(StmTvarOfFunction::created() == 1);
-  assert(StmTvarOfFunction::written() == 3);
+  assert(STMTvarOfFunction::created() == 1);
+  assert(STMTvarOfFunction::written() == 3);
   return 0;
 }

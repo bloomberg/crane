@@ -1,26 +1,26 @@
 #include "nonatomic_rc_stm_shared.h"
 
-uint64_t NonatomicRcStmShared::len(const NonatomicRcStmShared::lst &l) {
-  if (std::holds_alternative<typename NonatomicRcStmShared::lst::Nil>(l.v())) {
+uint64_t NonatomicRcSTMShared::len(const NonatomicRcSTMShared::lst &l) {
+  if (std::holds_alternative<typename NonatomicRcSTMShared::lst::Nil>(l.v())) {
     return 0;
   } else {
     const auto &[_, a1] =
-        std::get<typename NonatomicRcStmShared::lst::Cons>(l.v());
+        std::get<typename NonatomicRcSTMShared::lst::Cons>(l.v());
     return (len(*a1) + 1);
   }
 }
 
-stm::TVar<NonatomicRcStmShared::lst> NonatomicRcStmShared::make() {
+stm::TVar<NonatomicRcSTMShared::lst> NonatomicRcSTMShared::make() {
   return stm::atomically(
-      [&] { return stm::newTVar<NonatomicRcStmShared::lst>(lst::nil()); });
+      [&] { return stm::newTVar<NonatomicRcSTMShared::lst>(lst::nil()); });
 }
 
-void NonatomicRcStmShared::push(const stm::TVar<NonatomicRcStmShared::lst> &t,
+void NonatomicRcSTMShared::push(const stm::TVar<NonatomicRcSTMShared::lst> &t,
                                 uint64_t n) {
   {
     stm::atomically([&] {
       return [&]() {
-        NonatomicRcStmShared::lst l = stm::readTVar(t);
+        NonatomicRcSTMShared::lst l = stm::readTVar(t);
         stm::writeTVar(t, lst::cons(n, std::move(l)));
         return std::monostate{};
       }();
@@ -29,10 +29,10 @@ void NonatomicRcStmShared::push(const stm::TVar<NonatomicRcStmShared::lst> &t,
 }
 
 uint64_t
-NonatomicRcStmShared::size(const stm::TVar<NonatomicRcStmShared::lst> &t) {
+NonatomicRcSTMShared::size(const stm::TVar<NonatomicRcSTMShared::lst> &t) {
   return stm::atomically([&] {
     return [&]() {
-      NonatomicRcStmShared::lst l = stm::readTVar(t);
+      NonatomicRcSTMShared::lst l = stm::readTVar(t);
       return len(std::move(l));
     }();
   });

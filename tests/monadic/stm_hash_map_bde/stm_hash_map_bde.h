@@ -2,11 +2,14 @@
 /// @file
 /// Concurrent hash table built on STM and vector effects.
 ///
-/// Flavor-independent implementation. Import a flavor file
-/// (<tt>Monads\.STM</tt>
-/// or <tt>Monads\.STMBDE</tt>) before extraction to supply the C++ inline
-/// customs.
-/// The CHT::max function needs a flavor-specific operation mapping, an
+/// Flavor-independent implementation: import a flavour's vector mappings
+/// (<tt>External\.Vector</tt> or <tt>External\.VectorBDE</tt>) before
+/// extraction. Every
+/// bucket is a TVar at index `0` of <tt>Monads\.STM</tt>, holding an
+/// association
+/// list; the vector of buckets never changes once built, so a bucket is
+/// picked outside the transaction that reads it.  The CHT::max function
+/// needs a flavor-specific operation mapping, an
 /// <tt>OperationMapping (Ref CHT\.max)</tt> calling `std::max` or `bsl::max`.
 
 #include "crane_fn.h"
@@ -141,25 +144,26 @@ template <typename K, typename V> struct CHT {
     return this->cht_buckets.at(i);
   }
 
-  /// The value bound to @p k.
-  bsl::optional<V> stm_get(const K &k) const {
-    stm::TVar<List<bsl::pair<K, V>>> b = this->bucket_of(k);
+  /// The value bound to @p k in its bucket @p b.
+  bsl::optional<V> stm_get(const stm::TVar<List<bsl::pair<K, V>>> &b,
+                           const K &k) const {
     List<bsl::pair<K, V>> xs = stm::readTVar(b);
     return CHT<int, int>::template assoc_lookup<K, V>(this->cht_eqb, k,
                                                       bsl::move(xs));
   }
 
-  /// Bind @p k to @p v, replacing any old binding.
-  void stm_put(const K &k, const V &v) const {
-    stm::TVar<List<bsl::pair<K, V>>> b = this->bucket_of(k);
+  /// Bind @p k to @p v in its bucket @p b, replacing any old binding.
+  void stm_put(const stm::TVar<List<bsl::pair<K, V>>> &b, const K &k,
+               const V &v) const {
     List<bsl::pair<K, V>> xs = stm::readTVar(b);
     stm::writeTVar(b, CHT<int, int>::template assoc_insert_or_replace<K, V>(
                           this->cht_eqb, k, v, bsl::move(xs)));
   }
 
-  /// Unbind @p k, returning its old value; writes only if @p k was bound.
-  bsl::optional<V> stm_delete(const K &k) const {
-    stm::TVar<List<bsl::pair<K, V>>> b = this->bucket_of(k);
+  /// Unbind @p k in its bucket @p b, returning its old value; writes only if
+  /// @p k was bound.
+  bsl::optional<V> stm_delete(const stm::TVar<List<bsl::pair<K, V>>> &b,
+                              const K &k) const {
     List<bsl::pair<K, V>> xs = stm::readTVar(b);
     bsl::pair<bsl::optional<V>, List<bsl::pair<K, V>>> p =
         CHT<int, int>::template assoc_remove<K, V>(this->cht_eqb, k,
@@ -174,13 +178,14 @@ template <typename K, typename V> struct CHT {
     }
   }
 
-  /// Rebind @p k to @p f of its old value, returning the new one.
+  /// Rebind @p k to @p f of its old value in its bucket @p b, returning the
+  /// new one.
   ///
-  /// @tparam F1 callable for parameter @p f
-  template <typename F1>
-    requires bsl::is_invocable_r_v<V, F1 &, bsl::optional<V> &&>
-  V stm_update(const K &k, F1 &&f) const {
-    stm::TVar<List<bsl::pair<K, V>>> b = this->bucket_of(k);
+  /// @tparam F2 callable for parameter @p f
+  template <typename F2>
+    requires bsl::is_invocable_r_v<V, F2 &, bsl::optional<V> &&>
+  V stm_update(const stm::TVar<List<bsl::pair<K, V>>> &b, const K &k,
+               F2 &&f) const {
     List<bsl::pair<K, V>> xs = stm::readTVar(b);
     V v = f(CHT<int, int>::template assoc_lookup<K, V>(this->cht_eqb, k, xs));
     stm::writeTVar(b, CHT<int, int>::template assoc_insert_or_replace<K, V>(
@@ -188,9 +193,10 @@ template <typename K, typename V> struct CHT {
     return v;
   }
 
-  /// @p k's value, or @p dflt where it is unbound.
-  V stm_get_or(const K &k, const V &dflt) const {
-    bsl::optional<V> v = this->stm_get(k);
+  /// @p k's value in its bucket @p b, or @p dflt where it is unbound.
+  V stm_get_or(const stm::TVar<List<bsl::pair<K, V>>> &b, const K &k,
+               const V &dflt) const {
+    bsl::optional<V> v = this->stm_get(b, k);
     if (v.has_value()) {
       const V &x = *v;
       return x;
@@ -201,27 +207,35 @@ template <typename K, typename V> struct CHT {
 
   /// CHT::stm_put as its own transaction.
   void put(const K &k, const V &v) const {
-    return stm::atomically([&] { return this->stm_put(k, v); });
+    stm::TVar<List<bsl::pair<K, V>>> b = this->bucket_of(k);
+    return stm::atomically([&] { return this->stm_put(bsl::move(b), k, v); });
   }
 
   /// CHT::stm_get as its own transaction.
   bsl::optional<V> get(const K &k) const {
-    return stm::atomically([&] { return this->stm_get(k); });
+    stm::TVar<List<bsl::pair<K, V>>> b = this->bucket_of(k);
+    return stm::atomically([&] { return this->stm_get(bsl::move(b), k); });
   }
 
   /// CHT::stm_delete as its own transaction.
   bsl::optional<V> hash_delete(const K &k) const {
-    return stm::atomically([&] { return this->stm_delete(k); });
+    stm::TVar<List<bsl::pair<K, V>>> b = this->bucket_of(k);
+    return stm::atomically([&] { return this->stm_delete(bsl::move(b), k); });
   }
 
   /// CHT::stm_update as its own transaction.
   template <typename F1> V hash_update(const K &k, F1 &&f) const {
-    return stm::atomically([&] { return this->stm_update(k, f); });
+    stm::TVar<List<bsl::pair<K, V>>> b = this->bucket_of(k);
+    return stm::atomically([&] {
+      return this->stm_update(bsl::move(b), k, f);
+    });
   }
 
   /// CHT::stm_get_or as its own transaction.
   V get_or(const K &k, const V &dflt) const {
-    return stm::atomically([&] { return this->stm_get_or(k, dflt); });
+    stm::TVar<List<bsl::pair<K, V>>> b = this->bucket_of(k);
+    return stm::atomically(
+        [&] { return this->stm_get_or(bsl::move(b), k, dflt); });
   }
 
   /// The value of the first pair whose key is @p eqb-equal to @p k.
@@ -287,7 +301,7 @@ template <typename K, typename V> struct CHT {
     }
   }
 
-  /// A vector of @p num buckets, each a fresh empty `TVar`.
+  /// A vector of @p num buckets, each a fresh empty TVar.
   template <typename T1, typename T2>
   static bsl::vector<stm::TVar<List<bsl::pair<T1, T2>>>>
   mk_buckets(int64_t num) {

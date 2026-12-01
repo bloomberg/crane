@@ -16,10 +16,11 @@
 From Crane Require Import Extraction.
 From Crane Require Import Mapping.NatInt.
 From Corelib Require Import PrimString PrimInt63.
-From Crane Require Import Mapping.Std Monads.ITree Monads.IO Monads.STMStd.
+From Crane Require Import Mapping.Std Monads.ITree.
+From Crane Require Monads.STM.
 Set Crane NonAtomicRc.
 
-Module NonatomicRcStmShared.
+Module NonatomicRcSTMShared.
 
 Open Scope itree_scope.
 
@@ -28,14 +29,19 @@ Inductive lst : Set := Nil : lst | Cons : nat -> lst -> lst.
 Fixpoint len (l : lst) : nat :=
   match l with Nil => 0 | Cons _ r => S (len r) end.
 
-Definition make : itree ioE (TVar lst) := atomically (new_tvar Nil).
+(** Every TVar holds a list. *)
+Notation V := (fun _ : nat => lst).
+(** The events of a program: running transactions. *)
+Notation stmIO := (STM.runStmE nat V).
 
-Definition push (t : TVar lst) (n : nat) : itree ioE unit :=
-  atomically (l <- read_tvar t ;; write_tvar t (Cons n l)).
+Definition make : itree stmIO (STM.tvar (V 0)) := STM.atomically (STM.new_tvar 0 Nil).
 
-Definition size (t : TVar lst) : itree ioE nat :=
-  atomically (l <- read_tvar t ;; Ret (len l)).
+Definition push (t : STM.tvar (V 0)) (n : nat) : itree stmIO unit :=
+  STM.atomically (l <- STM.read_tvar t ;; STM.write_tvar t (Cons n l)).
 
-End NonatomicRcStmShared.
+Definition size (t : STM.tvar (V 0)) : itree stmIO nat :=
+  STM.atomically (l <- STM.read_tvar t ;; Ret (len l)).
 
-Crane Extraction "nonatomic_rc_stm_shared" NonatomicRcStmShared.
+End NonatomicRcSTMShared.
+
+Crane Extraction "nonatomic_rc_stm_shared" NonatomicRcSTMShared.

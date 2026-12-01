@@ -223,13 +223,21 @@ Console (`consoleE`): `print`, `print_endline`, `get_line`. Files (`fileE`):
 `read`, `write_file`, `append_file`, `file_exists`, `remove_file`. Shared
 definitions in `IODefs.v`.
 
-### `Monads/STM.v` / `Monads/STMBDE.v`
+### `Monads/STM.v`
 
 Software transactional memory, implemented by `stm_adapter.h` over
-`crane-stm/`. `TVar A`, `new_tvar`, `read_tvar`, `write_tvar`,
-`atomically : itree stmE A -> itree ioE A`, `or_else`, `retry`, `check`,
-`modify_tvar`, and `get_stm`, `is_empty_stm` over vectors. Shared definitions
-in `STMDefs.v`.
+`crane-stm/` (one module for both flavours: the runtime spells its functions
+alike). TVars live as long as the program and are built as `Global`'s
+references: a TVar made at index `idx` holds a `V idx` at a location of type
+`T` (`STM.TVarClass`, `STM.nat_tvar_class`). A transaction is an
+`itree (STM.stmE T V) A`: `STM.new_tvar idx v`, `STM.read_tvar`,
+`STM.write_tvar`, `STM.modify_tvar`, `STM.retry`, `STM.or_else`, `STM.check`;
+a program runs one with `STM.atomically` (an `STM.runStmE T V` event) and makes
+a TVar outside any with `STM.new_tvar_io`. A TVar is `stm::TVar<A>`; the index
+takes no C++ argument. Require it qualified, as `Global`. `STM.run` is the
+reference model over `Monads.Store`; `Monads/STM/` holds models of concurrent
+transactions (write log, single global lock, atomic transactions, TL2) with
+computed serializability tests (`STMTests.v`).
 
 ### `Monads/Thread.v` / `Monads/ThreadBDE.v`
 
@@ -324,7 +332,8 @@ recursion recurses on an accessibility proof, which is erased
 
 A global-state event family, its references mapped as ST references
 (`std::shared_ptr<A>`), with its reasoning facts in
-`GlobalFacts.v`, and `Err`, the error type of runtime errors raised
+`GlobalFacts.v`; its store model is `Store.v` (laws in `StoreFacts.v`),
+shared with `STM`'s models; and `Err`, the error type of runtime errors raised
 through ITree's exception events. Require `Global` qualified as `ST`
 (`Global.new_ref`, `{H : Global.RefClass T}`).
 

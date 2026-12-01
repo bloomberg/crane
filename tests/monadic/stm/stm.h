@@ -129,16 +129,16 @@ public:
   }
 };
 
-struct STMDefs {
-  /// Apply @p f to the value of @p a in place.
+struct STM {
+  /// Apply @p f to the value of @p x in place.
   ///
   /// @tparam F1 callable for parameter @p f
-  template <typename T1, typename F1>
-    requires std::is_invocable_r_v<T1, F1 &, T1 &&>
-  static void modify_tvar(const stm::TVar<T1> &a, F1 &&f);
+  template <typename T1 = void, typename T2, typename F1>
+    requires std::is_invocable_r_v<T2, F1 &, T2 &&>
+  static void modify_tvar(const stm::TVar<T2> &x, F1 &&f);
 };
 
-struct stmtest {
+struct STMTest {
   template <typename T1, typename F1>
   static T1 readOrRetry(const stm::TVar<T1> &tv, F1 &&ok) {
     T1 x = stm::readTVar(tv);
@@ -161,9 +161,9 @@ struct stmtest {
   static uint64_t io_orElse_retry_example();
 };
 
-template <typename T1, typename F1>
-  requires std::is_invocable_r_v<T1, F1 &, T1 &&>
-void STMDefs::modify_tvar(const stm::TVar<T1> &a, F1 &&f) {
-  T1 val = stm::readTVar(a);
-  stm::writeTVar(a, f(std::move(val)));
+template <typename T1, typename T2, typename F1>
+  requires std::is_invocable_r_v<T2, F1 &, T2 &&>
+void STM::modify_tvar(const stm::TVar<T2> &x, F1 &&f) {
+  T2 v = stm::readTVar(x);
+  stm::writeTVar(x, f(std::move(v)));
 }

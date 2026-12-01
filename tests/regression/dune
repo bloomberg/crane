@@ -12765,7 +12765,7 @@
 (subdir stm_tvar_of_function
  (rule
   (targets stm_tvar_of_function.t.exe)
-  (deps StmTvarOfFunction.vo stm_tvar_of_function.t.cpp (source_tree .))
+  (deps STMTvarOfFunction.vo stm_tvar_of_function.t.cpp (source_tree .))
   (action
    (run %{project_root}/scripts/compile-std.sh %{project_root} stm_tvar_of_function.t.exe stm_tvar_of_function.t.cpp stm_tvar_of_function.cpp)))
  (rule
@@ -12776,7 +12776,7 @@
 (subdir nonatomic_rc_stm_shared
  (rule
   (targets nonatomic_rc_stm_shared.t.exe)
-  (deps NonatomicRcStmShared.vo nonatomic_rc_stm_shared.t.cpp (source_tree .))
+  (deps NonatomicRcSTMShared.vo nonatomic_rc_stm_shared.t.cpp (source_tree .))
   (action
    (run %{project_root}/scripts/compile-std.sh %{project_root} nonatomic_rc_stm_shared.t.exe nonatomic_rc_stm_shared.t.cpp nonatomic_rc_stm_shared.cpp)))
  (rule

@@ -1,6 +1,6 @@
 #include "stm_tvar_of_function.h"
 
-uint64_t StmTvarOfFunction::fntv() {
+uint64_t STMTvarOfFunction::fntv() {
   stm::TVar<crane::fn<uint64_t(uint64_t)>> a =
       stm::newTVar<crane::fn<uint64_t(uint64_t)>>(
           crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x; }));
@@ -8,11 +8,11 @@ uint64_t StmTvarOfFunction::fntv() {
   return f(UINT64_C(1));
 }
 
-uint64_t StmTvarOfFunction::created() {
+uint64_t STMTvarOfFunction::created() {
   return stm::atomically([&] { return fntv(); });
 }
 
-uint64_t StmTvarOfFunction::fnw() {
+uint64_t STMTvarOfFunction::fnw() {
   stm::TVar<crane::fn<uint64_t(uint64_t)>> a =
       stm::newTVar<crane::fn<uint64_t(uint64_t)>>(
           crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return (x + 1); }));
@@ -22,6 +22,6 @@ uint64_t StmTvarOfFunction::fnw() {
   return f(UINT64_C(1));
 }
 
-uint64_t StmTvarOfFunction::written() {
+uint64_t STMTvarOfFunction::written() {
   return stm::atomically([&] { return fnw(); });
 }
