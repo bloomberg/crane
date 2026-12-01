@@ -15,7 +15,7 @@ Variant scheduleE : Type -> Type :=
 | Schedule (n : nat) : scheduleE {m : nat | m < n}.
 
 (** The round-robin scheduler: always thread 0. *)
-Definition h_rr {E} : scheduleE ~> itree E :=
+Definition handle_rr {E} : scheduleE ~> itree E :=
   fun _ e =>
     match e with
     | Schedule n =>

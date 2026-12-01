@@ -1,10 +1,19 @@
 # STM notes and TODOs
 
-## Switch from universe pattern to axiomitized defs
+## Universe pattern or axiomatised TVars
 
-Currently things are written with a universe pattern in order to have a computable implementation of TVar reads/writes.
-This change from the initial interface is being reverted in favor of a propositional interpretation of TVar reads and writes, the new files can be found in `*Axiom.v`.
-Switching back to axiomitied TVars is mainly being done for encapsulation purposes, as having them as axioms prevents any uses from inspecting the way that they are constructed making them truly opaque.
+`Monads.STM` keeps the universe pattern, as `Monads.Global` does: a TVar
+made at index `idx` holds a `V idx` at a location of type `T`, so the models
+compute with every TVar in one heterogeneous store (`Monads.Store`). A
+program cannot inspect a TVar's location: `STM.make_tvar` and
+`STM.tvar_index` belong to the models, and extraction skips them.
 
-`WriteLogAxiom.v` needs to be updated to store the corresponding natural number for the TVar to get computational equality.
-Alternatively the use of write logs can be dropped in favor of giving semantics for a global transaction store with unique transaction IDs that can either be committed or aborted. The start of this method can be found in `AtomicTransactionsAxiom.v`.
+The axiomatised track (`wip/*Axiom.v`, `wip/STMDefsAxiom.v`) makes TVars
+opaque by axioms instead. It is parked pending Justine's decision; see
+`wip/README.md`. Its notes:
+
+`WriteLogAxiom.v` needs to be updated to store the corresponding natural
+number for the TVar to get computational equality. Alternatively the use of
+write logs can be dropped in favor of giving semantics for a global
+transaction store with unique transaction IDs that can either be committed or
+aborted. The start of this method can be found in `AtomicTransactionsAxiom.v`.

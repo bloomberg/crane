@@ -77,6 +77,6 @@ CoFixpoint schedule_par {E R} (pt : par_tree E R) : itree (scheduleE +' E) R :=
 
 
 
-(** [schedule_par] under the round-robin scheduler [h_rr]. *)
+(** [schedule_par] under the round-robin scheduler [handle_rr]. *)
 Definition schedule_par_rr {E R} (pt : par_tree E R) : itree E R :=
-  interp (case_ h_rr (id_ _)) (schedule_par pt).
+  interp (case_ handle_rr (id_ _)) (schedule_par pt).

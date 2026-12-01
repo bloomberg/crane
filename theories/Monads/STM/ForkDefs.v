@@ -42,6 +42,6 @@ CoFixpoint schedule {E} (l : list (itree (forkE +' E) unit)) : itree (scheduleE 
           end)
   end.
 
-(** [schedule] under the round-robin scheduler [h_rr]. *)
+(** [schedule] under the round-robin scheduler [handle_rr]. *)
 Definition schedule_rr {E} (l : list (itree (forkE +' E) unit)) : itree E unit :=
-  interp (case_ h_rr (id_ _)) (schedule l).
+  interp (case_ handle_rr (id_ _)) (schedule l).

@@ -12,7 +12,7 @@ Variant atomicE E : Type -> Type :=
 Arguments Atomic {E} {A} (_).
 
 (** Handle [Atomic t] by running [t] in place. *)
-Definition h_atomic {E F} `{E -< F} : atomicE E ~> itree F :=
+Definition handle_atomic {E F} `{E -< F} : atomicE E ~> itree F :=
   fun _ e =>
     match e with
     | Atomic t => translate subevent t
@@ -20,6 +20,6 @@ Definition h_atomic {E F} `{E -< F} : atomicE E ~> itree F :=
 
 (** Run every [Atomic] block of a computation in place. *)
 Definition run_atomic {E F} `{E -< F} : itree (atomicE E +' F) ~> itree F :=
-  interp (case_ h_atomic (id_ _)).
+  interp (case_ handle_atomic (id_ _)).
 
 Arguments run_atomic {E F H T} (t).
