@@ -257,7 +257,9 @@ Each has a `*Defs.v` file with the shared definitions.
 
 ### `Monads/ST.v`
 
-A Haskell-style `ST` monad for local mutable state, distinct from STM.
+A Haskell-style `ST` monad for mutable state, distinct from STM: the one
+library of references and arrays, run locally (`ST.run`) or as the store of a
+whole program (`ST.run_global`).
 `STFacts.v`, `STSpec.v` and `STArrayFacts.v` hold the
 reasoning principles (not extracted). Require it qualified,
 `From Crane Require Monads.ST.`, and write `ST.new_ref`, `ST.ref A`: importing
@@ -268,9 +270,16 @@ A program is written against an abstract `ST.Refs` (the type of references
 and of arrays, nothing more) and `ST.run` takes it polymorphic in it,
 `forall R : ST.Refs, itree (ST.Event R V +' E) A`: inside the program a
 reference is of an abstract type, so it cannot be inspected, forged or
-returned from the run. `ST.run` interprets the program in a model where a
-reference is a location; extraction instantiates it at `ST.cpp_refs` and runs
-it with `ST.run_cpp`, the identity. Values of different types share the store
+returned from the run; only the model, `ST.model_refs`, knows that a
+reference is a location. `ST.run` interprets the program in that model;
+extraction instantiates it at `ST.cpp_refs` and runs it with `ST.run_cpp`, the
+identity, to a value. `ST.run_global` has the same type and, in the model, is
+`ST.run`: the store events interpreted into a state threaded through the
+program's other events `E` (IO, say), which stay. Its C++ counterpart,
+`ST.run_global_cpp : itree (ST.Event ST.cpp_refs V +' E) A -> itree E A`, is
+the identity too, keeping those effects. `ST.run_dependent` and
+`ST.run_global_dependent` take value types that mention the `Refs` (an array
+of references, say). Values of different types share the store
 through codes, `V : nat -> Type`; a `Code V A` instance gives `A` its code
 (`code_const` does where every value has one type), so no operation takes
 one.
@@ -320,13 +329,10 @@ Recursive `ST` code is an ordinary `Fixpoint`; one that is not structural
 recursion recurses on an accessibility proof, which is erased
 (`tests/monadic/st_quicksort`).
 
-### `Monads/Global.v`, `Monads/Error.v`
+### `Monads/Error.v`
 
-A global-state event family, its references mapped as ST references
-(`std::shared_ptr<A>`), with its reasoning facts in
-`GlobalFacts.v`, and `Err`, the error type of runtime errors raised
-through ITree's exception events. Require `Global` qualified as `ST`
-(`Global.new_ref`, `{H : Global.RefClass T}`).
+`Err`, the error type of runtime errors raised through ITree's exception
+events.
 
 ---
 

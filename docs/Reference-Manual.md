@@ -359,8 +359,8 @@ refuses `InvalidatesViews` on an argument given as a view.
 
 The standard string mapping (`Mapping/Std.v`) declares a
 `std::string_view` read view materialised as `std::string`, so a generated
-function that only reads a string takes `std::string_view`. ST and Global
-arrays (`Monads/ST.v`, `Monads/Global.v`, through `Mapping.Cpp`'s
+function that only reads a string takes `std::string_view`. ST arrays
+(`Monads/ST.v`, through `Mapping.Cpp`'s
 `span_views`) declare `std::span<const T>` and `std::span<T>` views,
 `BorrowOnly`, over a `std::vector<T>` or, for `bool`, a
 `std::valarray<bool>` (a more specific mapping, below).
@@ -388,7 +388,7 @@ value or captured by a closure that may outlive the statement. The
 identity must be created by an operation `local_constructions` lists; its
 `initialiser`, a structured body over the operation's arguments naming each
 at most once, initialises the local. Each view of the local is spelled `local_view`.
-ST references are locals `A x = v;` (view `&x`), ST and Global arrays
+ST references are locals `A x = v;` (view `&x`), ST arrays
 locals `std::vector<A> arr(n, def);` or `std::valarray<bool> arr(def, n);`
 (`Mapping.Cpp`'s `local_array`), passed where a span is taken as they are.
 Like a `TypeMapping`, the instance chosen for a type is the most specific
@@ -415,7 +415,7 @@ node. The initialiser names every argument of the operation exactly once
 the operation is an error, and an initialiser may not itself name
 `ConstructResult`.
 
-ST's and Global's `new_array` and `empty_array` are `ConstructResult`
+ST's `new_array` and `empty_array` are `ConstructResult`
 (`Mapping.Cpp`'s `new_shared_array`, `empty_shared_array`); the arrays'
 instances (`Mapping.Cpp`'s `shared_array_constructions`) spell them
 `std::make_shared<std::vector<A>>(n, def)` and
