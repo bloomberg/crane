@@ -26,12 +26,11 @@ let candidate : _ Core.Module.Structure_item.at -> (Base.Entity_id.t * GlobRef.t
 
 let type_entity i = Option.map fst (candidate i)
 
-(* The type of a binder every declaration drops
-   ({!Base.Type_util.declaration_drops_binder}): a class (not [unit], whose
-   values a callable's type still spells) that holds only types ({!Base.Table.is_content_free_singleton}), the [ST.Refs] or
-   [STM.TVars] a program is polymorphic in, however it is qualified. *)
+(* The type of a binder nothing writes
+   ({!Base.Type_util.content_free_class}): the [ST.Refs] or [STM.TVars] a
+   program is polymorphic in, however it is qualified. *)
 let rec dropped_binder : _ Cpp_ir.Type.t -> bool = function
-  | Instance (_, r) | Entity_application (r, [], []) -> Typeclasses.is_class r && Base.Table.is_content_free_singleton r
+  | Instance (_, r) | Entity_application (r, [], []) -> Base.Type_util.content_free_class r
   | In_namespace (_, t) | Const t -> dropped_binder t
   | _ -> false
 

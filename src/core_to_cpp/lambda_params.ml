@@ -237,7 +237,9 @@ let binder_matched_at body =
     no type ([Core.Type.Axiom]) is one erasure took the type from -- [IFun]'s
     [forall T] -- and unused it is erased like a dummy.  The count of binders
     the term writes and the parameter list it is written with are both read
-    off this, so they cannot disagree. *)
+    off this, so they cannot disagree.  An unwritten binder
+    ({!Base.Type_util.unwritten_binder}: the [ST.Refs] a program is
+    polymorphic in) is never one, whatever the body or the slot says. *)
 let lambda_binder_emitted cx env ~(expected_ty : Cpp_ir.Lowered.Type.t option) ~body binders i ty =
   let slot_value_doms =
     let rec alias_ref (t : Cpp_ir.Lowered.Type.t) =
@@ -272,9 +274,10 @@ let lambda_binder_emitted cx env ~(expected_ty : Cpp_ir.Lowered.Type.t option) ~
       | None -> true )
     | _ -> false
   in
-  slot_keeps binders i
-  || (is_runtime_binder_type ty && ty <> Core.Type.Axiom)
-  || Base.Core_util.ast_occurs (i + 1) body
+  (not (Base.Type_util.unwritten_binder ty))
+  && (slot_keeps binders i
+     || (is_runtime_binder_type ty && ty <> Core.Type.Axiom)
+     || Base.Core_util.ast_occurs (i + 1) body)
 
 (** The C++ type a lambda declares its parameter [(id, ty, owned)] at
     ({!Lambda.gen_lambda}), how it is passed, and the substitution its body is

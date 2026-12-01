@@ -114,12 +114,14 @@ val core_domains : 'p Core.Type.at -> 'p Core.Type.at list
     not a parameter at run time: extraction erased it, its type being a type
     ([Type_binder]), a proof ([Proof]) or an argument declared implicit
     ([Implicit], from [Crane Extraction Implicit]), so every argument list
-    drops it; or its type is [void], so it takes no C++ parameter. *)
+    drops it; or its type is [void] ([Void]) or a class holding only types
+    ([Content_free], {!content_free_class}), so it takes no C++ parameter. *)
 type erasure =
   | Type_binder
   | Proof
   | Implicit of Names.GlobRef.t * int
   | Void
+  | Content_free
 
 (** What a binder is at run time.  Every site asking whether a binder is a
     run-time parameter reads {!binder_role}, or one of the predicates below
@@ -238,15 +240,26 @@ val core_type_is_void : 'p Core.Type.at -> bool
     {!binder_role} is [Runtime]. *)
 val is_runtime_binder_type : 'p Core.Type.at -> bool
 
-(** Whether a binder of the type is erased for being [void] ([Erased Void]):
-    an argument list keeps it, a C++ signature does not. *)
-val void_binder : 'p Core.Type.at -> bool
+(** Whether [r] is a type class whose one instance holds only types, the
+    [ST.Refs] or [STM.TVars] a program is polymorphic in: no lambda,
+    function type or call writes a value of it.  [unit] is not one. *)
+val content_free_class : Names.GlobRef.t -> bool
+
+(** Whether a Core type is a {!content_free_class}. *)
+val core_type_is_content_free_class : 'p Core.Type.at -> bool
+
+(** Whether a binder of the type is erased for being [void] or a
+    {!content_free_class} ([Erased Void], [Erased Content_free]): an
+    argument list in Core keeps it; no C++ signature, function type or call
+    writes it. *)
+val unwritten_binder : 'p Core.Type.at -> bool
 
 (** Whether a Core type is unit. *)
 val core_type_is_unit : 'p Core.Type.at -> bool
 
 (** Whether a function declaration's parameter of the type is left out of its
-    C++ signature: a [void] one ({!void_binder}) or a [unit] one.  A callable
+    C++ signature: an unwritten one ({!unwritten_binder}), a [unit] one, or
+    one of a content-free singleton.  A callable
     value's parameter is kept. *)
 val declaration_drops_binder : Core.Type.t -> bool
 

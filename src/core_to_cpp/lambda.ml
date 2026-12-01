@@ -282,6 +282,14 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
   let filtered_args =
     List.map (fun (id, ty, _) -> (id, ty)) filtered_args_with_owned
   in
+  (* Whether every binder is a type or a proof, so that no closure is
+     written: the body is the value.  A binder that survives extraction but
+     is written nowhere ({!Base.Type_util.unwritten_binder}: the [ST.Refs] a
+     program is polymorphic in) leaves a closure of no parameters instead:
+     the program runs where it is called, not where it is written. *)
+  let binderless =
+    filtered_args = [] && not (List.exists (fun (_, ty) -> Base.Type_util.unwritten_binder ty) args)
+  in
   (* A lambda standing for a rank-2 argument -- [fun _ e => ...] for a
      parameter of type [forall X, E X -> M X] -- is handed a type the caller
      has not chosen yet.  Extraction leaves that type as [Core.Type.Unknown], which
@@ -465,8 +473,8 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
          an absurd case under [fun (e : p = q) => ...] passed where a [nat]
          is wanted throws from a [uint64_t] thunk. *)
       let binderless_result =
-        match (filtered_args, carrier, Option.map (Types.unfold_cpp_typedef cx env) expected_ty) with
-        | [], None, Some t when t <> Void -> Some t
+        match (binderless, carrier, Option.map (Types.unfold_cpp_typedef cx env) expected_ty) with
+        | true, None, Some t when t <> Void -> Some t
         | _ -> None
       in
       let with_lam_return_type f =
@@ -739,9 +747,9 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
       | None -> Cpp_ir.Typed.v ~ty:body_result e )
     | _ -> Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated e
   in
-  typed @@ ( match filtered_args with
-  | [] ->
-    (* All lambda params are dummy (type abstractions). Skip the lambda
+  typed @@ ( match binderless with
+  | true ->
+    (* All lambda params are dummy (type abstractions) ({!binderless}). Skip the lambda
        wrapper and generate the body expression directly. However, when the
        body is a reference to a template function (detectable by having
        Core.Type.Erased-typed leading params in its Core type), we must wrap it in a
@@ -966,7 +974,7 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
         f
       else
         Cpp_ir.Build.call f [] )
-  | _ ->
+  | false ->
     let core_arity =
       match slot.Slot.expected_core_ty with
       | Some ty -> count_core_value_arrows ty

@@ -116,7 +116,7 @@ let local_passing cx ~closures funs =
     List.rev
       (List.mapi
          (fun i (_, ty) ->
-           if void_binder ty then None
+           if unwritten_binder ty then None
            else Some (if closures || List.nth flags i then Cpp_ir.Param_mode.Owned else Cpp_ir.Param_mode.Borrowed) )
          lam_ids )
   in
@@ -504,7 +504,7 @@ let gen_fix cx (slot : Slot.slot) env ?(all_fix_ids = []) ?(by_value = false) ?l
   let renamed_n =
     fst (List.nth renamed_fix_ids
            (n_lam_params + (n_fix_funs - 1 - fix_idx))) in
-  let ids = List.filter (fun (_, ty) -> not (void_binder ty)) binders in
+  let ids = List.filter (fun (_, ty) -> not (unwritten_binder ty)) binders in
   (* The parameters the body owns, passed by value in the generated lambda.
      After push_vars'(binders @ fix_names), binders[0] is db 1, ...,
      binders[k-1] db k -- a binder of no runtime value, which the lambda
@@ -520,7 +520,7 @@ let gen_fix cx (slot : Slot.slot) env ?(all_fix_ids = []) ?(by_value = false) ?l
       ~owned:(fun i ->
         let flag l = Option.default false (List.nth_opt l i) in
         let ty = snd (List.nth binders i) in
-        (not (void_binder ty)) && (by_value || flag fix_owned_base || (flag fix_sub_esc && is_prod_core_type ty)) )
+        (not (unwritten_binder ty)) && (by_value || flag fix_owned_base || (flag fix_sub_esc && is_prod_core_type ty)) )
       ~ty:(fun i -> snd (List.nth binders i))
   in
   (* The body returns the fixpoint's own codomain, not the enclosing
@@ -1379,7 +1379,7 @@ let gen_applied_fix cx (slot : Slot.slot) env (k : Destination.t) ~x ~ids ~funs 
       let escapes = closures_group cx ~n_outer ~occ ~cofix ids funs = Closures in
       let partial =
         List.compare_length_with args
-          (List.length (List.filter (fun (_, ty) -> not (void_binder ty)) (fst (collect_lams funs.(x)))))
+          (List.length (List.filter (fun (_, ty) -> not (unwritten_binder ty)) (fst (collect_lams funs.(x)))))
         < 0
       in
       let funs_compiled =

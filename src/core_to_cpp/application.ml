@@ -1217,19 +1217,25 @@ let eta_fun cx (slot : Slot.slot) env f args :
            [e : F T] at a family [F] erased because it is applied to a section
            variable -- since the application of an erased family is still a
            type of values; it takes the box its type erased to. *)
+        (* A parameter no function type writes ({!Base.Type_util.unwritten_binder})
+           has no place in [dom] either. *)
         let missing_args =
           let from_dom =
             get_eta_args dom
               (List.filteri
                  (fun i _ ->
-                   subst_index_of_orig
-                     (Core_plan.Elaborated_call.regular_param call i)
-                   <> None )
+                   let o = Core_plan.Elaborated_call.regular_param call i in
+                   subst_index_of_orig o <> None
+                   && not
+                        (match Core_plan.Param_pos.nth fn_param_core_tys_orig o with
+                         | Some t -> Base.Type_util.unwritten_binder t
+                         | None -> false ) )
                  args )
           in
           let rec in_declared_order params from_dom =
             match params with
             | [] -> from_dom
+            | (_, t) :: rest when Base.Type_util.unwritten_binder t -> in_declared_order rest from_dom
             | (o, t) :: rest ->
               let applies_a_variable =
                 match resolve_meta t with Core.Type.Variable_app _ -> true | _ -> false
@@ -1859,14 +1865,16 @@ let eta_fun cx (slot : Slot.slot) env f args :
     (* Non-global callee (e.g., a local variable from Core.Expr.Bound_variable). Filter out Core.Expr.Erased_value
        args — these are erased type/prop parameters that have no runtime
        representation. Unlike the Core.Expr.Global case above, there is no use to
-       instantiate here; we only need to drop value-level dummies. *)
+       instantiate here; we only need to drop value-level dummies -- and an
+       argument no call writes ({!Base.Type_util.unwritten_binder}: the
+       [ST.Refs] a program is applied to), as no callable value's
+       signature takes it. *)
+    let unwritten (x : Core.Expr.t) =
+      match Typed_checks.core_type_of cx x with Some t -> Base.Type_util.unwritten_binder t | None -> false
+    in
+    let applied_to_unwritten = List.exists unwritten args in
     let args =
-      List.filter
-        (fun x ->
-          match x with
-          | Core.Expr.Erased_value _ -> false
-          | _ -> true )
-        args
+      List.filter (fun (x : Core.Expr.t) -> match x with Erased_value _ -> false | _ -> not (unwritten x)) args
     in
     (* A class-typed argument is not a value: the concept is met by a type, and
        the method the callee projects declares it as a template parameter.  It
@@ -1931,13 +1939,13 @@ let eta_fun cx (slot : Slot.slot) env f args :
             | _ -> None ) )
     in
     let callee_param_tys =
-      (* Erased and class-typed domains take no argument slot, so neither
-         takes a place in the list this indexes [args] by. *)
+      (* Erased, class-typed and unwritten domains take no argument slot, so
+         none takes a place in the list this indexes [args] by. *)
       let rec extract_params = function
         | Core.Type.Arrow {parameter = t; result = rest} ->
           ( match resolve_meta t with
           | Core.Type.Erased _ -> extract_params rest
-          | t when Base.Table.is_typeclass_type t -> extract_params rest
+          | t when Base.Table.is_typeclass_type t || Base.Type_util.unwritten_binder t -> extract_params rest
           | t -> t :: extract_params rest )
         | Core.Type.Meta {contents = Some t} -> extract_params t
         | _ -> []
@@ -2247,9 +2255,9 @@ let eta_fun cx (slot : Slot.slot) env f args :
     in
     let n_args = List.length args in
     (* Lifting every argument onto the template list still leaves a call. *)
-    if n_args = 0 && tc_args = [] then
+    if n_args = 0 && tc_args = [] && not applied_to_unwritten then
       (* All args were erased (Core.Expr.Erased_value): no function call, just the
-         expression itself.  This arises when erased proof arguments
+         expression itself.  (An unwritten one leaves a call of no arguments.)  This arises when erased proof arguments
          (e.g. [le n 0] in [Function]-generated [_rect] bodies) are
          applied to a local variable — the proofs are filtered out,
          leaving an empty arg list.  Generating [f()] would be wrong

@@ -168,11 +168,15 @@ let rec cpp_ir_of_core_type cx
       let voidify_cod c : Cpp_ir.Lowered.Type.t =
         if result_is_index_only_tvar core_t then Any else voidify_cod c
       in
+      (* A domain no C++ signature writes ({!Base.Type_util.unwritten_binder}:
+         [void], the [ST.Refs] a program is polymorphic in) is no parameter:
+         [Refs -> itree E nat] is a function of nothing. *)
+      let doms = if Base.Type_util.unwritten_binder t1 then [] else [t1c] in
       match
         t2c
       with
-      | Function (l, t) -> Function (t1c :: l, voidify_cod t)
-      | _ -> Function (t1c :: [], voidify_cod t2c) )
+      | Function (l, t) -> Function (doms @ l, voidify_cod t)
+      | _ -> Function (doms, voidify_cod t2c) )
   | Core.Type.Global_app {head = g; _} when is_void g -> Void
   (* PROMOTED TYPE VARIABLES: Handle references to record fields that were
      "promoted" from value-level fields to type-level parameters.

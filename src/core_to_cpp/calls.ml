@@ -68,14 +68,18 @@ let check_planned_arity abi (live : Cpp_ir.Lowered.Type.t) =
       let doms = match live with Function (d, _) -> d | _ -> [] in
       let dicts, values = List.partition Base.Type_util.is_typeclass_type_cpp doms in
       let values = List.filter (fun t -> not (is_skipped_cpp_type t)) values in
-      (* A declared [unit] parameter is left out ({!Base.Type_util.declaration_drops_binder}). *)
+      (* A declared [unit] parameter is left out ({!Base.Type_util.declaration_drops_binder});
+         an unwritten one ({!Base.Type_util.unwritten_binder}) is not in [live] to begin with. *)
       let dropped =
         let r = Core_plan.Callable_abi.callee abi in
         match find_type_opt r with
         | Some ty when not (Base.Table.is_custom r || Base.Table.is_projection r) ->
           List.length
             (List.filter
-               (fun d -> Base.Type_util.declaration_drops_binder d && not (Base.Table.is_typeclass_type d))
+               (fun d ->
+                 Base.Type_util.declaration_drops_binder d
+                 && (not (Base.Type_util.unwritten_binder d))
+                 && not (Base.Table.is_typeclass_type d) )
                (Base.Type_util.core_value_domains ty) )
         | Some _ | None -> 0
       in

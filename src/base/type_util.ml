@@ -179,13 +179,15 @@ let type_monad t = monad_heading resolve_meta t
     not a parameter at run time.  Extraction erases a binder whose type is a
     type, a proof, or an argument declared implicit ([Crane Extraction
     Implicit]); every argument list drops it, an [Core.Expr.Erased_value] standing for its
-    argument.  A binder of [void] type survives extraction but takes no C++
+    argument.  A binder of [void] type, or of a class holding only types
+    ({!content_free_class}), survives extraction but takes no C++
     parameter. *)
 type erasure =
   | Type_binder
   | Proof
   | Implicit of GlobRef.t * int
   | Void
+  | Content_free
 
 (** What a binder is at run time: a parameter, or erased for the
     {!erasure} given.  See {!binder_role}. *)
@@ -416,23 +418,41 @@ let core_type_is_void (ty : _ Core.Type.at) : bool =
   | Core.Type.Global_app {head = r; _} -> is_void r
   | _ -> false
 
+(** Whether [r] is a type class whose one instance holds only types
+    ({!Table.is_content_free_singleton}): the [ST.Refs] or [STM.TVars] a
+    program is polymorphic in, which only types its references.  Its value
+    says nothing, so no lambda, function type or call writes it.  Not
+    [unit], a data type whose values a callable's type still spells. *)
+let content_free_class r = Typeclasses.is_class r && Table.is_content_free_singleton r
+
+(** Whether [ty] is a {!content_free_class}. *)
+let core_type_is_content_free_class (ty : _ Core.Type.at) : bool =
+  match resolve_meta ty with
+  | Core.Type.Global_app {head = r; _} -> content_free_class r
+  | _ -> false
+
 (** The role of a binder of type [ty]: the one classification every site
     asking whether a binder is a run-time parameter reads. *)
 let binder_role (ty : _ Core.Type.at) : binder_role =
   match extraction_erasure ty with
   | Some e -> Erased e
-  | None -> if core_type_is_void ty then Erased Void else Runtime
+  | None ->
+    if core_type_is_void ty then Erased Void
+    else if core_type_is_content_free_class ty then Erased Content_free
+    else Runtime
 
 (** Whether a binder of type [ty] is a parameter at run time
     ({!binder_role}). *)
 let is_runtime_binder_type (ty : _ Core.Type.at) : bool =
   match binder_role ty with Runtime -> true | Erased _ -> false
 
-(** Whether a binder of type [ty] is erased for being [void]: it survives
-    extraction, and an argument list keeps it, but a C++ signature does
-    not. *)
-let void_binder (ty : _ Core.Type.at) : bool =
-  match binder_role ty with Erased Void -> true | Runtime | Erased _ -> false
+(** Whether a binder of type [ty] survives extraction, an argument list in
+    Core keeping it, but no C++ signature, function type or call writes it:
+    it is [void] or a {!content_free_class}. *)
+let unwritten_binder (ty : _ Core.Type.at) : bool =
+  match binder_role ty with
+  | Erased (Void | Content_free) -> true
+  | Runtime | Erased (Type_binder | Proof | Implicit _) -> false
 
 (** Check if a Core type is Rocq's [unit] type. *)
 let core_type_is_unit (ty : _ Core.Type.at) : bool =
@@ -442,7 +462,7 @@ let core_type_is_unit (ty : _ Core.Type.at) : bool =
 
 (** Whether a function declaration's parameter of type [ty] is left out of
     its C++ signature, a call by name passing nothing for it: a [void] one
-    ({!void_binder}), or one whose one value is known without being passed --
+    ({!unwritten_binder}), or one whose one value is known without being passed --
     [unit], or an inductive of one constructor that carries nothing once its
     types are erased ({!Table.is_content_free_singleton}): the [ST.Refs] an ST
     program is polymorphic in, which only types its references.  A callable
@@ -450,7 +470,7 @@ let core_type_is_unit (ty : _ Core.Type.at) : bool =
     polymorphic slot [A -> B] instantiated at [A := unit] calls it with a
     value. *)
 let declaration_drops_binder (ty : Core.Type.t) : bool =
-  void_binder ty || core_type_is_unit ty
+  unwritten_binder ty || core_type_is_unit ty
   ||
   match resolve_meta ty with
   | Core.Type.Global_app {head = r; _} -> Table.is_content_free_singleton r

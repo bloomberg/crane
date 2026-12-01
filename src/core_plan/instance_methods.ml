@@ -428,7 +428,7 @@ let prepare_method ?(freshen = true) ({class_ref; type_args; tvar_count = instan
                carried no information. *)
             match extraction_erasure bty with
             | Some (Proof | Implicit _) -> true
-            | Some (Type_binder | Void) | None -> false
+            | Some (Type_binder | Void | Content_free) | None -> false
           in
           let bty = if erased_value && not (erased_by_extraction ty) then ty else bty in
           Core.Expr.Lambda {parameter = id; parameter_type = bty; body = retype rest b}
