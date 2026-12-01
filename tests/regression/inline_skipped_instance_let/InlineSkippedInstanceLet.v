@@ -4,8 +4,9 @@
 (** Inlining a definition generic in its event family, at a family whose
     [E -< F] instance is a constant applied to type arguments (not an
     atom), and whose instance parameter it reads twice: the instance is
-    bound by a [let] at a type with no spelling, printed [auto h0 = ;].
-    Expected: [bump] inlined into [increment], the instance erased; 5. *)
+    bound by a [let] at a type with no spelling, which was printed
+    [auto h = ;].  Such a let declares nothing now: [bump] is inlined into
+    [increment], the instance erased; 5. *)
 
 From Crane Require Import Extraction Mapping.NatInt Monads.ITree.
 From Crane Require Monads.STM.

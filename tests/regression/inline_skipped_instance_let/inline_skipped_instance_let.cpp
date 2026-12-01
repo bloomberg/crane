@@ -10,7 +10,6 @@ uint64_t InlineSkippedInstanceLet::increment(uint64_t x) {
       stm::atomically([&] { return stm::newTVar<uint64_t>(x); });
   stm::atomically([&] {
     return [&]() {
-      auto h = ;
       uint64_t v = stm::readTVar(c);
       stm::writeTVar(c, (v + 1));
       return std::monostate{};
