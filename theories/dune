@@ -3,7 +3,7 @@
  (name Crane)
  (package rocq-crane)
  (plugins rocq-crane.plugin)
- (theories Stdlib ITree ExtLib Paco))
+ (theories Stdlib ITree ExtLib Paco Coinduction RelationAlgebra))
 
 ; The runtime headers' digest, which Crane.Extraction requires: see
 ; scripts/runtime-headers-digest.sh.

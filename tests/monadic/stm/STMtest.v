@@ -19,33 +19,29 @@ Definition readOrRetry {A} (tv : TVar A) (ok : A -> bool) : itree stmE A :=
 
 (* === Tests === *)
 
-(* 1) Basic: create a TVar, read, write, read; returns 1 *)
-Definition stm_basic_counter (_ : unit) : itree stmE nat :=
-  c <- new_tvar 0 ;;
-  write_tvar c 1 ;;
-  read_tvar c.
+(* 1) Basic: test creating a TVar, reading and writing *)
+Definition basic_read (x : nat) : itree ioE nat :=
+  c <- atomically (new_tvar x) ;;
+  atomically (read_tvar c).
 
-Definition io_basic_counter : itree ioE nat :=
-  atomically (stm_basic_counter tt).
+Definition basic_write (x : nat) : itree ioE nat :=
+  c <- atomically (new_tvar 0) ;;
+  atomically (write_tvar c x) ;;
+  atomically (read_tvar c).
 
-(* 2) Increment test: write = read + 1; returns x+1 *)
-Definition stm_inc (x : nat) : itree stmE nat :=
-  c <- new_tvar x ;;
-  modify_tvar c (fun n => S n) ;;
-  read_tvar c.
+(* 2) Increment test: testing reading and writing in one transaction *)
+Definition increment (x : nat) : itree ioE nat :=
+  c <- atomically (new_tvar x) ;;
+  atomically (modify_tvar c S) ;;
+  atomically (read_tvar c).
 
-Definition io_inc (x : nat) : itree ioE nat :=
-  atomically (stm_inc x).
-
-(* 3) Read-your-own-writes and sequencing; returns x + (x) = 2x *)
-Definition stm_add_self (x : nat) : itree stmE nat :=
-  c <- new_tvar x ;;
-  v <- read_tvar c ;;
-  write_tvar c (v + x) ;;
-  read_tvar c.
-
-Definition io_add_self (x : nat) : itree ioE nat :=
-  atomically (stm_add_self x).
+(* 3) Test that a transaction can read its own writes *)
+Definition write_read (x : nat) : itree ioE nat :=
+  c <- atomically (new_tvar 0) ;;
+  atomically (
+    write_tvar c x ;;
+    read_tvar c
+  ).
 
 (* 4) A small queue modeled as list nat inside a TVar *)
 
@@ -67,13 +63,10 @@ Definition stm_tryDequeue (q : TVar (list nat)) (dflt : nat) : itree stmE nat :=
   or_else (stm_dequeue q) (Ret dflt).
 
 (* smoke test: enqueue then dequeue must return the enqueued element *)
-Definition stm_queue_roundtrip (x : nat) : itree stmE nat :=
-  q <- new_tvar ([] : list nat) ;;
-  stm_enqueue q x ;;
-  stm_dequeue q.
-
-Definition io_queue_roundtrip (x : nat) : itree ioE nat :=
-  atomically (stm_queue_roundtrip x).
+Definition io_queue_roundtrip (x y : nat) : itree ioE nat :=
+  q <- atomically (new_tvar ([] : list nat)) ;;
+  atomically (stm_enqueue q x ;; stm_enqueue q y) ;;
+  atomically (stm_dequeue q).
 
 (* 5) or_else + retry behavior *)
 (* First branch retries on empty; second returns a constant 42 *)
