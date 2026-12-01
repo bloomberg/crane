@@ -231,7 +231,7 @@
 (subdir stm_universe
  (rule
   (targets stm_universe.t.exe)
-  (deps StmUniverse.vo stm_universe.t.cpp (source_tree .))
+  (deps STMUniverse.vo stm_universe.t.cpp (source_tree .))
   (action
    (run %{project_root}/scripts/compile-std.sh %{project_root} stm_universe.t.exe stm_universe.t.cpp stm_universe.cpp)))
  (rule

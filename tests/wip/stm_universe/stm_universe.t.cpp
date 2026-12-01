@@ -34,11 +34,11 @@ void aSsErT(bool condition, const char *message, int line) {
 #define ASSERT(X) aSsErT(!(X), #X, __LINE__);
 
 int main() {
-  ASSERT(StmUniverse::basic_read(4) == 4);
-  ASSERT(StmUniverse::basic_write(5) == 5);
-  ASSERT(StmUniverse::increment(4) == 5);
-  ASSERT(StmUniverse::write_read(6) == 6);
-  ASSERT(StmUniverse::io_queue_roundtrip(7, 8) == 7);
+  ASSERT(STMUniverse::basic_read(4) == 4);
+  ASSERT(STMUniverse::basic_write(5) == 5);
+  ASSERT(STMUniverse::increment(4) == 5);
+  ASSERT(STMUniverse::write_read(6) == 6);
+  ASSERT(STMUniverse::io_queue_roundtrip(7, 8) == 7);
   if (testStatus == 0) {
     std::cout << "All stm_universe tests passed!" << std::endl;
   }
