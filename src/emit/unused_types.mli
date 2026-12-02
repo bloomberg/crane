@@ -10,8 +10,7 @@
     trace of them in C++.  Written anyway, they cost the reader a definition
     and the includes it pulls.
 
-    The rule: a type declaration (an inductive or a record; a type alias,
-    which a promoted member may name by its name alone, is always written) at
+    The rule: a type declaration (an inductive, a record, a type alias) at
     the top level of a library the unit does not extract -- [prunable], not
     the file being compiled nor a file holding what the extraction command
     names -- is written only if the finished program names it: one of its
@@ -19,7 +18,10 @@
     declaration that is written, the declarations of types already found
     written included (a type named only in another type's field), or by
     what is written besides the program ([roots]: the eponymous record
-    fields' types).  An inductive named by another kernel name than any
+    fields' types).  A type alias may be named by its name alone, which
+    no global records -- by a promoted member, a member of a type, or the
+    text of a mapping -- so one whose name any finished declaration holds
+    there is written too.  An inductive named by another kernel name than any
     candidate's (the copy a module [Include]s) keeps every candidate of its
     name.  What the extracted modules and the file being compiled
     declare is the unit's API, which a hand-written driver may use, and is
@@ -27,7 +29,7 @@
     of its program ({!Cpp_passes.Unit_program}), after erasure. *)
 
 (** The entity a top-level item is generated as, where it is a type
-    declaration a unit may leave unwritten: an inductive. *)
+    declaration a unit may leave unwritten: an inductive or a type alias. *)
 val type_entity : _ Core.Module.Structure_item.at -> Base.Entity_id.t option
 
 (** The top-level type declarations of [s] that [prunable] admits and the

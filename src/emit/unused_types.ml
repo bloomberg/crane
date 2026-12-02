@@ -22,7 +22,51 @@ let candidate : _ Core.Module.Structure_item.at -> (Base.Entity_id.t * GlobRef.t
     Some
       ( Base.Entity_id.of_ref (GlobRef.IndRef (kn, 0)),
         List.concat (Array.to_list (Array.mapi packet ind.packets)) @ projections )
+  | Declaration (Type_alias {entity = r; _}) -> Some (Base.Entity_id.of_ref r, [r])
   | _ -> None
+
+(* Every identifier [d] may name a type by alone, outside its globals: a
+   promoted member, a local type, a member of a type, and each word of the
+   C++ text a mapping or a name written verbatim holds. *)
+let names_written_alone (d : Cpp_ir.Resolved.Decl.t) =
+  let found = ref CString.Set.empty in
+  let add_word w = found := CString.Set.add w !found in
+  let add id = add_word (Id.to_string id) in
+  let words s =
+    let word = Buffer.create 16 in
+    let flush () =
+      if Buffer.length word > 0 then begin
+        add_word (Buffer.contents word);
+        Buffer.clear word
+      end
+    in
+    String.iter
+      (fun c ->
+        match c with
+        | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' -> Buffer.add_char word c
+        | _ -> flush () )
+      s;
+    flush ()
+  in
+  let piece (p : Cpp_ir.Foreign.piece) = match p with Text s -> words s | _ -> () in
+  let rec visitor = {Cpp_ir.Children.expr = (fun e -> expr e); stmt = (fun s -> Cpp_ir.Children.stmt visitor s); type_ = (fun t -> ty t)}
+  and ty (t : Cpp_ir.Resolved.Type.t) =
+    ( match t with
+    | Promoted_member id | Named (id, _) | Member (_, id) -> add id
+    | External (s, _) -> words s
+    | Foreign f -> List.iter piece f.pieces
+    | _ -> () );
+    Cpp_ir.Children.type_children ty t
+  and expr (e : Cpp_ir.Resolved.Expr.t) =
+    ( match e with
+    | Foreign_text s -> words s
+    | Foreign (_, f) -> List.iter piece f.pieces
+    | Type_member (_, id) -> add id
+    | _ -> () );
+    Cpp_ir.Children.expr visitor e
+  in
+  Cpp_ir.Children.decl visitor d;
+  !found
 
 let type_entity i = Option.map fst (candidate i)
 
@@ -79,8 +123,22 @@ let decide ~prunable ~roots s (p : P.t) =
   List.iter
     (fun (d : P.declaration) -> match owner d.id with Some e when is_candidate e -> () | _ -> declaration d)
     (P.declarations p);
+  (* An alias may be named by its name alone ({!names_written_alone}),
+     which no global records: one whose name anything holds is kept. *)
+  let alone =
+    lazy
+      (List.fold_left
+         (fun s (d : P.declaration) -> CString.Set.union s (names_written_alone d.finished))
+         CString.Set.empty (P.declarations p) )
+  in
+  let named_alone e =
+    match Base.Entity_id.to_ref e with
+    | GlobRef.IndRef _ -> false
+    | r -> CString.Set.mem (Base.Common.pp_global_name Base.Common.Type r) (Lazy.force alone)
+  in
   List.fold_left
-    (fun unused (e, _) -> if Base.Entity_id.Set.mem e !written then unused else Base.Entity_id.Set.add e unused)
+    (fun unused (e, _) ->
+      if Base.Entity_id.Set.mem e !written || named_alone e then unused else Base.Entity_id.Set.add e unused)
     Base.Entity_id.Set.empty candidates
 
 let without unused s =
