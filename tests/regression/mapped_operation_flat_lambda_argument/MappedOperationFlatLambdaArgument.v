@@ -1,11 +1,9 @@
-(** Crane bug (Ephyra round 40, pre-existing): [twice] at a function type
-    whose argument is a function, [A := (nat -> nat) -> nat -> nat], applied
-    to a text operation mapping ([mb_get]) whose two arguments the text
-    takes as [auto].  The [Just] payload is a curried
-    [fn<fn<nat(nat)>(fn<nat(nat)>)>]; the default [d] is lowered as a flat
-    two-argument lambda [fn<nat(fn<nat(nat)>, nat)>], so the mapping's
-    [_m.has_value() ? *_m : _d] has incompatible operand types.  Without
-    [twice] it works.  Expected: [t = 10]. *)
+(** Ephyra round 40: [twice] whose [f] is the text operation mapping
+    [mb_get] applied to a curried [Just] payload and a default, both of type
+    [(nat -> nat) -> nat -> nat].  The default is built at the grouping the
+    call writes the payload at, curried, so the mapping's
+    [_m.has_value() ? *_m : _d] has one operand type; the closure handed to
+    [twice] takes one argument, as [f]'s slot does.  Expected: [t = 10]. *)
 From Crane Require Import Mapping.NatInt Mapping.Std.
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Descriptor.

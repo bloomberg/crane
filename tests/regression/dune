@@ -17309,3 +17309,25 @@
   (alias runtest)
   (deps frame_save_closure_captured_ref.t.exe)
   (action (run ./frame_save_closure_captured_ref.t.exe))))
+
+(subdir mapped_operation_flat_lambda_argument
+ (rule
+  (targets mapped_operation_flat_lambda_argument.t.exe)
+  (deps MappedOperationFlatLambdaArgument.vo mapped_operation_flat_lambda_argument.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} mapped_operation_flat_lambda_argument.t.exe mapped_operation_flat_lambda_argument.t.cpp mapped_operation_flat_lambda_argument.cpp)))
+ (rule
+  (alias runtest)
+  (deps mapped_operation_flat_lambda_argument.t.exe)
+  (action (run ./mapped_operation_flat_lambda_argument.t.exe))))
+
+(subdir twice_curried_slot_flat_args
+ (rule
+  (targets twice_curried_slot_flat_args.t.exe)
+  (deps TwiceCurriedSlotFlatArgs.vo twice_curried_slot_flat_args.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} twice_curried_slot_flat_args.t.exe twice_curried_slot_flat_args.t.cpp twice_curried_slot_flat_args.cpp)))
+ (rule
+  (alias runtest)
+  (deps twice_curried_slot_flat_args.t.exe)
+  (action (run ./twice_curried_slot_flat_args.t.exe))))

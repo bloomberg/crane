@@ -426,16 +426,14 @@ let region cx ~ret body =
       (* The parameter at the call's grouping, where it is that grouping of
          [e]; [e] otherwise ({!Calls.argument_position}). *)
       let grouped i (e : Cpp_ir.Lowered.Type.t option) =
-        if Base.Table.is_custom use.callee then e
-        else
-          let grouping = Lazy.force grouping in
-          match (Option.bind (orig_param i) (Calls.grouped_parameter cx env grouping), e) with
-          | Some s, Some e
-            when s <> e
-                 && Cpp_ir.Types.same_arrows s
-                      (Cpp_ir.Types.substitute (fun j -> Core.Scheme.Var.assoc_tvar j grouping) e) ->
-            Some s
-          | _ -> e
+        let grouping = Lazy.force grouping in
+        match (Option.bind (orig_param i) (Calls.grouped_parameter cx env grouping), e) with
+        | Some s, Some e
+          when s <> e
+               && Cpp_ir.Types.same_arrows s
+                    (Cpp_ir.Types.substitute (fun j -> Core.Scheme.Var.assoc_tvar j grouping) e) ->
+          Some s
+        | _ -> e
       in
       List.iter
         (fun a ->
