@@ -503,7 +503,12 @@ function, `finish : check_control:control_check -> Unit_plan.Context.t ->
 Cpp_ir.Lowered.Decl.t -> Cpp_ir.Resolved.Decl.t`, so no intermediate state is
 nameable. `Cpp_passes.Unit_program.finish` runs it exactly once per
 declaration id, inside `Emit.Files.generate_ahead`, then installs the
-program. The passes, in order:
+program. With every declaration finished it decides one unit-wide fact: the
+structs keep their conversions between instantiations (a
+`from_instantiation` constructor, an `is_conversion` operator) only where
+the unit writes the erased type, a conversion, a box, or a construction of
+a generated type at type arguments from one value (`converted`). The
+passes, in order:
 
 1. Before the seam: `control` (a check: under `CRANE_CHECK_IR` what was
    emitted must be what control lowering recorded), `coercions` (expands
