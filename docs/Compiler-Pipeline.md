@@ -513,7 +513,9 @@ program. With every declaration finished it decides one unit-wide fact: the
 structs keep their conversions between instantiations (a
 `from_instantiation` constructor, an `is_conversion` operator) only where
 the unit writes the erased type, a conversion, a box, or a construction of
-a generated type at type arguments from one value (`converted`). The
+a generated type at type arguments from one value (`converted`). Likewise
+a list-shaped inductive's struct keeps its list factory `of` only where the
+unit builds a list with it (`List_literal`, from `list_literals`). The
 passes, in order:
 
 1. Before the seam: `control` (a check: under `CRANE_CHECK_IR` what was
@@ -534,7 +536,9 @@ passes, in order:
    `lent_moves` (no `std::move` of an argument passed to a `const`
    reference parameter), `borrowed_reads` (a local copied out of storage
    a variable owns, read through a view, is a `const` reference to it while
-   nothing that may have an effect runs), `loop_shape` (a `while (true)`
+   nothing that may have an effect runs), `list_literals` (a chain of a
+   list-shaped inductive's constructors ending in its empty one, at least
+   three elements free of variables, is `T::of({a, b, c})`), `loop_shape` (a `while (true)`
    opening with its exit, a `return` or the loop's one `break`, tests where it
    starts; a loop variable's next value is computed where it is assigned),
    `trailing_returns`, `return_choices` (`if (c) return a; return b;`

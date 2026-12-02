@@ -492,6 +492,8 @@ let standard_headers =
     ("vector", ["vector"]);
     ("valarray", ["valarray"]);
     ("span", ["span"]);
+    ("initializer_list", ["initializer_list"]);
+    ("ranges", ["ranges"; "views"]);
     ("deque", ["deque"]);
     ("array", ["array"]);
     ("map", ["map"]);

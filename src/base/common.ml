@@ -484,13 +484,18 @@ let sibling_collision_renames : (ModPath.t, string) Hashtbl.t =
 
 let () = register_cleanup (fun () -> Hashtbl.clear sibling_collision_renames)
 
+(** The factory a list-shaped inductive's struct declares to build a value
+    from its elements ({!Core_plan.List_shape}). *)
+let list_factory = Id.of_string "of"
+
 (** The members every inductive's C++ struct declares for itself: the variant
-    alias, its accessors and the deep copy.  Anything else that ends up inside
-    that struct -- a constructor's factory ({!Core_to_cpp.Naming.factory_name_of_ctor})
-    or a methodified constant ({!reserve_methodified}) -- has to keep clear of
-    them, so this set is the one place the names are written down. *)
+    alias, its accessors, the deep copy and the list factory.  Anything else
+    that ends up inside that struct -- a constructor's factory
+    ({!Core_to_cpp.Naming.factory_name_of_ctor}) or a methodified constant
+    ({!reserve_methodified}) -- has to keep clear of them, so this set is the
+    one place the names are written down. *)
 let inductive_generated_members =
-  Id.Set.of_list (List.map Id.of_string ["v"; "v_"; "v_mut"; "clone"; "variant_t"])
+  Id.Set.of_list (list_factory :: List.map Id.of_string ["v"; "v_"; "v_mut"; "clone"; "variant_t"])
 
 
 (* The constants emitted as members of an inductive's struct rather than as

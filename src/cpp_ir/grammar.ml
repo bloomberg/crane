@@ -787,6 +787,12 @@ and Expr : sig
     | In_place : 'p t  (** [std::in_place] *)
     | In_place_index : int -> 'p t  (** [std::in_place_index<i>] *)
     | Braced : 'p t list -> 'p t  (** a braced initialiser, [{a, b}] *)
+    | List_literal : GlobRef.t * 'p t * 'p Type.t option * 'p t list -> 'p t
+        (** [T::of({a, b})]: a value of the list-shaped inductive, the
+            global ({!Core_plan.List_shape}), built by its list factory, the
+            callee, from its elements in the order its constructors are
+            written; and the type the factory takes each element at, where
+            it is known *)
     | Variant_get : 'p Type.t * 'p t option -> 'p t
         (** [std::get<T>(e)], or bare [std::get<T>] with no operand *)
     | Holds_alternative : 'p Type.t -> 'p t

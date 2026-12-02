@@ -1086,6 +1086,9 @@ let propagate_copies (d : settled) : settled = Copies.decl d
 (** {!Depth.flatten}, at the settled phase. *)
 let flatten_depth (d : settled) : settled = Depth.flatten d
 
+(** Lists built by their list factory ({!List_literals.decl}). *)
+let build_list_literals (d : settled) : settled = List_literals.decl d
+
 (** Single uses inlined ({!Single_uses.decl}). *)
 let inline_single_uses (d : settled) : settled = Single_uses.decl d
 

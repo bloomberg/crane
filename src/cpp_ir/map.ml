@@ -240,6 +240,9 @@ let expr : type p. p t -> p Expr.t -> p Expr.t =
   | Convertible_to t -> Convertible_to (ty t)
   | Abort (s, t) -> Abort (s, ty t)
   | Braced es -> Braced (list ex es)
+  | List_literal (r, f, t, es) ->
+    let f = ex f in
+    List_literal (r, f, opt ty t, list ex es)
   | Variant_get (t, e) ->
     let e = opt ex e in
     Variant_get (ty t, e)

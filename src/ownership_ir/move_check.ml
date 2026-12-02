@@ -165,7 +165,7 @@ let rec expr report aliases (e : expr) : effect_ =
     check_after report r l;
     union l r
   (* A braced initialiser evaluates its elements in order. *)
-  | _, (Aggregate {values = es; _} | Local_aggregate {values = es; _} | Braced es) ->
+  | _, (Aggregate {values = es; _} | Local_aggregate {values = es; _} | Braced es | List_literal (_, _, _, es)) ->
     List.fold_left
       (fun before e ->
         let e = expr e in
