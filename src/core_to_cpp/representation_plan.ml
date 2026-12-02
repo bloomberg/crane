@@ -235,7 +235,15 @@ let region cx ~ret body =
   let reified = ctx.input.itree_mode = Reified in
   let parameters ?slot_ty ~body ids scope = push_parameters cx ?slot_ty ~ns ~tvars:type_vars ~reified ~body ids scope in
   let is_lambda a = match strip_magic a with Core.Expr.Lambda _ -> true | _ -> false in
-  let is_global_call a = match strip_magic a with Core.Expr.Apply {callee = Core.Expr.Global _; _} -> true | _ -> false in
+  (* A call of a global, perhaps under [let]s, which a reduced call binds
+     its arguments by: generated where the enclosing call's position says,
+     the [let]s inside the lambda computing it. *)
+  let rec is_global_call a =
+    match strip_magic a with
+    | Core.Expr.Apply {callee = Core.Expr.Global _; _} -> true
+    | Core.Expr.Let {body; _} -> is_global_call body
+    | _ -> false
+  in
   (* A lambda stored in a constructor's field is written against [slot]
      where the constructor's lowering says what it is, otherwise against the
      field's type: its Core type converted. *)
@@ -438,7 +446,7 @@ let region cx ~ret body =
       List.iter
         (fun a ->
           match (strip_magic a, regular_index a) with
-          | Core.Expr.Apply {callee = Core.Expr.Global _; _}, Some i ->
+          | a', Some i when is_global_call a' ->
             let pos =
               match param_core_ty i with
               | Some t -> (
@@ -518,7 +526,7 @@ let region cx ~ret body =
       let ty =
         if x <> Core.Binder_name.Anonymous && reads_boxed_component cx scope a then
           Core.Type.Erased Core.Erasure_reason.Type_argument else ty in
-      walk (push cx Binder_kind.Let [(x, ty)] scope) body
+      walk ?pos (push cx Binder_kind.Let [(x, ty)] scope) body
     (* Any other lambda's binders at the types they are annotated with.
        Lowering also declares a parameter by the C++ slot the lambda fills --
        [const auto &], or [std::any] where the slot's domain is a box --
