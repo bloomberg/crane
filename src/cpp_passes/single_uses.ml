@@ -148,9 +148,11 @@ let decl (d : decl) : decl =
       (* A variable declared at the return type, returned at once: the
          value initialises the result as it did the variable.  Not a
          variable moved from, which [return std::move(z);] would keep from
-         being the result itself. *)
+         being the result itself, nor a mapping's block assigning the
+         variable. *)
       | (Bind_variable (x, b, init), _) :: ((Return (Some (Local y | Move (Local y))) : stmt), after) :: rest
-        when Id.equal x y && returned_as returns b && (match init with Move (Local _) -> false | _ -> true) ->
+        when Id.equal x y && returned_as returns b
+             && (match init with Move (Local _) | Foreign (Statements, _) -> false | _ -> true) ->
         after_each returns (((Return (Some init) : stmt), after) :: rest)
       | (Bind_variable (x, b, init) as d, _) :: (s, after) :: rest when movable init && fits b init -> (
         let after_s = Lazy.force after in

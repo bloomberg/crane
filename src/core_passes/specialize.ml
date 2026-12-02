@@ -164,6 +164,18 @@ let self_calls_at (use : Core.Global_use.extracted) b =
   in
   go b
 
+(* Whether [e] holds a local fixpoint: a step reaching one is not taken
+   (frame_box_pointer_scope: the application of the local fixpoint it
+   exposed was lowered without a type). *)
+let holds_fixpoint e =
+  let exception Found in
+  let rec go e =
+    match e with
+    | Core.Expr.Fixpoint _ | Core.Expr.Cofixpoint _ -> raise_notrace Found
+    | e -> ignore (Base.Core_util.ast_map (fun e -> go e; e) e)
+  in
+  match go e with () -> false | exception Found -> true
+
 (* The arguments of the call [use args] to a fixpoint whose body matches on
    one of its parameters first, each [Some] where it is a constructor and
    the parameter the one matched: there the call reduces by one step of the
@@ -222,7 +234,7 @@ and unfold ~iota defs left shrunk fuel use args =
       | None -> None
       | Some e ->
         let e' = settle ~iota defs left (fuel - 1) e in
-        if Base.Core_util.ast_size e' < Base.Core_util.ast_size (Core.Expr.Apply {callee = Core.Expr.Global use;
+        if (not (iota && holds_fixpoint e')) && Base.Core_util.ast_size e' < Base.Core_util.ast_size (Core.Expr.Apply {callee = Core.Expr.Global use;
                                                                   arguments = args}) then (
           shrunk := true;
           Some e' )
