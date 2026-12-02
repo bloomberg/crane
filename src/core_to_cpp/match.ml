@@ -350,78 +350,80 @@ let gen_match_branch cx (slot : Slot.slot) env (typ : Core.Type.t) rty cname ids
       rev_ids
   in
   let field_bindings_arr = Array.of_list field_bindings in
-  let rec expr_has_lambda (e : Cpp_ir.Lowered.Expr.t) =
+  let rec expr_captures x (e : Cpp_ir.Lowered.Expr.t) =
     match e with
     | Call (_, Lambda {body = body; _}, _) ->
       (* IIFE: lambda is invoked immediately, so reference captures are safe.
          Only check the lambda body for nested non-IIFE lambdas. *)
-      List.exists stmt_has_lambda body
+      List.exists (stmt_captures x) body
     | Lambda {capture = Stored; _} ->
-      (* [=] value-capture: non-coinductive self-ref fields (shared_ptr) need
-         pre-extraction into a value binding before the lambda is entered. *)
-      true
+      (* [=] value-capture: a non-coinductive self-ref field (shared_ptr)
+         it reads needs pre-extraction into a value binding before the
+         lambda is entered. *)
+      Cpp_ir.Variables.mentions x e
     | Lambda {body = body; capture = Runs_in_place; _} ->
       (* [&] ref-capture: shared_ptr fields are captured by reference — fine.
          Check the body for nested [=] lambdas that would need pre-extraction. *)
-      List.exists stmt_has_lambda body
+      List.exists (stmt_captures x) body
     (* Only a requires expression's constrained expressions, not the
        constraints on them. *)
-    | Requires r -> List.exists (fun (e', _) -> expr_has_lambda e') r.constraints
+    | Requires r -> List.exists (fun (e', _) -> expr_captures x e') r.constraints
     | e ->
       let found = ref false in
       Cpp_ir.Children.expr
-        { expr = (fun e' -> if expr_has_lambda e' then found := true);
-          stmt = (fun s -> if stmt_has_lambda s then found := true);
+        { expr = (fun e' -> if expr_captures x e' then found := true);
+          stmt = (fun s -> if stmt_captures x s then found := true);
           type_ = ignore }
         e;
       !found
-  and stmt_has_lambda (s : Cpp_ir.Lowered.Stmt.t) =
+  and stmt_captures x (s : Cpp_ir.Lowered.Stmt.t) =
     match s with
-    | Return (Some e) | Expression e -> expr_has_lambda e
-    | Bind_variable (_, _, e) -> expr_has_lambda e
+    | Return (Some e) | Expression e -> expr_captures x e
+    | Bind_variable (_, _, e) -> expr_captures x e
     | If {condition = c; then_ = t; else_ = f} ->
-      expr_has_lambda c || List.exists stmt_has_lambda t
-      || List.exists stmt_has_lambda f
+      expr_captures x c || List.exists (stmt_captures x) t
+      || List.exists (stmt_captures x) f
     | Switch {scrutinee = scrut; branches = branches; default = default; _} ->
-      expr_has_lambda scrut
-      || List.exists (fun (_, body) -> List.exists stmt_has_lambda body) branches
+      expr_captures x scrut
+      || List.exists (fun (_, body) -> List.exists (stmt_captures x) body) branches
       || (match default with
-          | Some body -> List.exists stmt_has_lambda body
+          | Some body -> List.exists (stmt_captures x) body
           | None -> false)
     | Match (scrut, branches, default) ->
-      expr_has_lambda scrut.expr
+      expr_captures x scrut.expr
       || List.exists
-        (fun (br : Cpp_ir.Lowered.phase Cpp_ir.Grammar.Match.branch) -> List.exists stmt_has_lambda br.body)
+        (fun (br : Cpp_ir.Lowered.phase Cpp_ir.Grammar.Match.branch) -> List.exists (stmt_captures x) br.body)
         branches
       || (match default with
-          | Some body -> List.exists stmt_has_lambda body
+          | Some body -> List.exists (stmt_captures x) body
           | None -> false)
     | Custom_match m ->
-      expr_has_lambda m.scrutinee
+      expr_captures x m.scrutinee
       || List.exists
-           (fun (b : Cpp_ir.Lowered.phase Cpp_ir.Grammar.Custom_match.branch) -> List.exists stmt_has_lambda b.body)
+           (fun (b : Cpp_ir.Lowered.phase Cpp_ir.Grammar.Custom_match.branch) -> List.exists (stmt_captures x) b.body)
            m.branches
-    | Assign (obj, e) -> expr_has_lambda obj || expr_has_lambda e
-    | While (c, body) -> expr_has_lambda c || List.exists stmt_has_lambda body
-    | Block body -> List.exists stmt_has_lambda body
-    | Foreign_block b -> List.exists expr_has_lambda b.values
+    | Assign (obj, e) -> expr_captures x obj || expr_captures x e
+    | While (c, body) -> expr_captures x c || List.exists (stmt_captures x) body
+    | Block body -> List.exists (stmt_captures x) body
+    | Foreign_block b -> List.exists (expr_captures x) b.values
     | _ -> false
   in
-  let branch_has_lambda = List.exists stmt_has_lambda body_stmts in
   (* True when the enclosing function returns a coinductive type and will
      wrap each branch result in a [lazy_] thunk via [cofix_wrap].  The
      thunk is a [Lambda] that captures by [=], so non-coinductive
      self-ref (shared_ptr) fields bound in the branch need pre-extraction
      before the lambda to ensure they are captured as value types.
-     This flag triggers pre-extraction even when [branch_has_lambda] is
-     false (because the lambda is added externally by [inline_iife]). *)
+     This flag triggers pre-extraction even when no lambda of the branch
+     captures the field (because the lambda is added externally by [inline_iife]). *)
   let return_type_is_coinductive =
     match ret with
     | Some (Entity_application (r, _, _)) -> Base.Table.is_coinductive r
     | _ -> false
   in
-  let branch_needs_sptr_preextract =
-    branch_has_lambda || return_type_is_coinductive
+  (* Whether the field bound to [var_name] is pre-extracted: a lambda of the
+     branch captures it by value, or the branch is wrapped in a thunk. *)
+  let needs_sptr_preextract =
+    fun var_name -> return_type_is_coinductive || List.exists (stmt_captures var_name) body_stmts
   in
     (* Substitute pattern variable references with the structured-binding
      names.  For non-coinductive self-ref fields (stored as shared_ptr),
@@ -445,7 +447,7 @@ let gen_match_branch cx (slot : Slot.slot) env (typ : Core.Type.t) rty cname ids
           let subst_expr : Cpp_ir.Lowered.Expr.t =
             if read = Read_unboxed then
               Cpp_ir.Build.call (Runtime Cpp_ir.Crane_rt.Unbox_field) [Local binding_name]
-            else if is_uptr_field && branch_needs_sptr_preextract then
+            else if is_uptr_field && needs_sptr_preextract var_name then
               Local (Base.Generated_name.suffixed binding_name "value")
             else if is_uptr_field then
               (* field_ty = Shared_pointer storage_inner.  Deref the outer
@@ -496,13 +498,13 @@ let gen_match_branch cx (slot : Slot.slot) env (typ : Core.Type.t) rty cname ids
   in
   let uptr_value_bindings =
     List.filter_map
-      (fun (i, (_var_name, core_ty)) ->
+      (fun (i, (var_name, core_ty)) ->
         if dummies_arr.(i) then
           let (binding_name, field_ty, read, _, _) =
             field_bindings_arr.(i)
           in
           let is_uptr_field = read = Read_through_pointer in
-          if is_uptr_field && branch_needs_sptr_preextract then
+          if is_uptr_field && needs_sptr_preextract var_name then
             let bare_ty =
               Types.cpp_of_core cx env core_ty
             in

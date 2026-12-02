@@ -1881,8 +1881,13 @@ let frame_field_read = function
     unless the body declares or reads that name already, which a pointer
     the body dereferences into a local of its own name is: then it is told
     apart by a suffix.  One the body does not read is the placeholder [_]
-    where [placeholder] says the target has it. *)
-let unpack_frame ~placeholder ~(fields : (Id.t * ty) list) body : (Id.t list * stmt list) option =
+    where [placeholder] says the target has it.
+
+    A first binding that only dereferences pointer fields -- [const T &x =
+    *_f.x;] -- reads the frame in place instead, before the frame is popped
+    (the pointee is not the frame's): it is returned apart, still reading
+    [_f], and the names are [None] where the rest reads no field. *)
+let unpack_frame ~placeholder ~(fields : (Id.t * ty) list) body : (stmt list * Id.t list option * stmt list) option =
   let field_type field = List.assoc_opt field fields in
   let as_is field (b : binding) =
     match (b, field_type field) with
@@ -1904,7 +1909,31 @@ let unpack_frame ~placeholder ~(fields : (Id.t * ty) list) body : (Id.t list * s
     | rest -> (named, List.rev_append kept rest)
   in
   let named, rest = prefix [] [] body in
-  let taken = ref (Id.Set.union (Id.Set.of_list (free_vars_body rest)) (Id.Set.of_list (Cpp_ir.Variables.declared rest))) in
+  let pointer_read = function
+    | Bind_variable (_, (Declare _ | Declare_deduced _), Dereference e) -> (
+      match frame_field_read e with
+      | Some field when (match field_type field with Some (Pointer _) -> true | _ -> false) -> Some field
+      | _ -> None )
+    | _ -> None
+  in
+  let rec hoist acc = function
+    | s :: rest when pointer_read s <> None -> hoist (s :: acc) rest
+    | rest -> (List.rev acc, rest)
+  in
+  let candidates, rest = hoist [] rest in
+  (* Only a pointer the rest does not read again: one it does is bound by
+     name, and the dereference reads that. *)
+  let hoisted, kept =
+    List.partition
+      (fun s -> not (body_exists (fun e -> frame_field_read e = pointer_read s) rest))
+      candidates
+  in
+  let rest = kept @ rest in
+  let taken =
+    ref
+      (Id.Set.of_list
+         (free_vars_body rest @ Cpp_ir.Variables.declared rest @ Cpp_ir.Variables.declared hoisted))
+  in
   List.iter (fun (_, x) -> taken := Id.Set.add x !taken) named;
   let read field = body_exists (fun e -> frame_field_read e = Some field) rest in
   let fresh field ty =
@@ -1945,7 +1974,8 @@ let unpack_frame ~placeholder ~(fields : (Id.t * ty) list) body : (Id.t list * s
     | None -> map_expr fe fs Fun.id e
   and fs s = map_stmt fe fs Fun.id s in
   let rest = List.map fs rest in
-  if List.exists (Id.equal id_f) (free_vars_body rest) then None else Some (names, rest)
+  let names = if List.exists (fun (field, _) -> List.mem_assoc field named || read field) fields then Some names else None in
+  if List.exists (Id.equal id_f) (free_vars_body rest) then None else Some (hoisted, names, rest)
 
 (** Build one branch of the frame-dispatch [Match].
 
@@ -1954,7 +1984,9 @@ let unpack_frame ~placeholder ~(fields : (Id.t * ty) list) body : (Id.t list * s
     that [Named] would add).  The branch moves the frame struct out of the
     stack's top into a structured binding naming its fields
     ({!unpack_frame}) -- or, where the handler reads it whole, into [_f] --
-    and pops the emptied top before anything else, so the handler's pushes
+    after the references it dereferences pointer fields into, read off the
+    top in place, and pops the emptied top before anything else, so the
+    handler's pushes
     land above the frames below it.  Moving the struct out of the top in
     place saves moving the whole variant, a jump-table call where an
     alternative is not trivially movable.
@@ -1968,13 +2000,17 @@ let make_frame_branch ~unit ~fields frame_name body : branch =
   let body = own_moved_bindings body in
   let placeholder = (Unit_plan.Cpp_state.std_names_of unit).placeholder in
   let branch var body : branch = {ctor_type; var; field_bindings = []; extra_conditions = []; body} in
-  match (fields, unpack_frame ~placeholder ~fields body) with
-  | [], Some (_, body) -> branch None (pop_frame :: body)
-  | _ :: _, Some (names, body) ->
-    branch None
-      ( Structured_binding (Owned (List.map snd fields), names, Move (Variant_get (ctor_type, Some (Local id_frame))))
-      :: pop_frame :: body )
-  | _, None -> branch (Some id_f) (pop_frame :: body)
+  let top = Variant_get (ctor_type, Some (Local id_frame)) in
+  let rec in_place e = match e with Local f when Id.equal f id_f -> top | e -> map_expr in_place Fun.id Fun.id e in
+  match unpack_frame ~placeholder ~fields body with
+  | Some (hoisted, names, body) ->
+    let binding =
+      match names with
+      | Some names -> [Structured_binding (Owned (List.map snd fields), names, Move top)]
+      | None -> []
+    in
+    branch None (List.map (map_stmt in_place Fun.id Fun.id) hoisted @ binding @ (pop_frame :: body))
+  | None -> branch (Some id_f) (pop_frame :: body)
 
 (** The scrutinee of the frame-dispatch match: [_popped], a reference to the
     stack's top, owned (each branch moves its frame struct out of it before

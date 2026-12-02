@@ -243,7 +243,9 @@ val lower_pointer_slots : Unit_plan.Context.t -> settled -> settled
 (** [mark_unused_bindings decl] records, for each field a match branch binds,
     whether the branch's finished body or conditions read it; one that is not
     read is written as the placeholder [_].  A branch that reads none of its
-    fields binds none, nor the alternative.  Before {!name_scrutinees}, which
+    fields binds none, nor the alternative.  A match marked owned none of
+    whose branches moves out of, assigns or takes apart what it binds
+    borrows instead: its fields are [const] views.  Before {!name_scrutinees}, which
     holds no scrutinee for a lone exhaustive branch that binds nothing. *)
 val mark_unused_bindings : settled -> settled
 
