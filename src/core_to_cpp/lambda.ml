@@ -187,7 +187,7 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
       else
         let fresh =
           List.init k (fun i ->
-              ( Core.Binder_name.Generated (Id.of_string (Printf.sprintf "_eta%d" (k - 1 - i))),
+              ( Core.Binder_name.Generated (Id.of_string "x"),
                 Core.Type.Unknown ) )
         in
         (* The body applied to the binders, [rels] their indices where it

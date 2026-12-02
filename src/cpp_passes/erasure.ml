@@ -2259,3 +2259,6 @@ let writes_unspellable_binder (d : settled) =
     Map.stmt (rw ()) s
   and rw () = rewriter ~expr:fe ~stmt:fs ~type_:same_type () in
   match ignore (Map.decl (rw ()) d) with () -> false | exception Found -> true
+
+(** Template parameters named for the reader ({!Template_names.decl}). *)
+let name_template_params (d : settled) : settled = Template_names.decl d

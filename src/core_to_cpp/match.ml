@@ -102,10 +102,11 @@ let iife_return ?own (ret : Cpp_ir.Lowered.Type.t option) : Destination.t =
     required so that [[=]]-capturing closures copy the struct value rather
     than a raw pointer that could dangle after the match scope ends.
 
-    {b [match_i] suffix generation.}  [match_i] is the match-level counter
-    (0 for the outermost match).  Nested matches increment the counter so
-    binding names get suffixed (field [d_a0] binds [d_a00] at level 1, [d_a01] at level 2) to avoid shadowing
-    outer bindings.
+    {b Binding names.}  A field bound to a pattern variable takes that
+    variable's name.  [match_i] is the match-level counter (0 for the
+    outermost match): an unread field is named after its struct field,
+    suffixed in nested matches (field [d_a0] binds [d_a00] at level 1,
+    [d_a01] at level 2) to avoid shadowing outer bindings.
 
     {b [dummies] mask.}  A [bool list] parallel to [ids]: [true] means the
     pattern variable is actually used (gets a binding); [false] means it is
@@ -146,9 +147,9 @@ let gen_match_branch cx (slot : Slot.slot) env (typ : Core.Type.t) rty cname ids
   let is_param_boxed_at_def = Base.Type_util.Ctor_fields.param_boxed fields in
   (* Compute structured binding names BEFORE the body, so that inner nested
      matches see these names in their avoid set and won't produce shadowing
-     C++ variable names (e.g. two nested [Char] branches both naming [t0]).
-     For match_i=0 the binding name equals the struct field name (e.g. [d_a0]);
-     for deeper nesting a numeric suffix prevents collisions
+     C++ variable names.  A field the branch reads is bound under its pattern
+     variable's name, already fresh in [env].  Any other is named after the
+     struct field (e.g. [d_a0]), with a numeric suffix for deeper nesting
      (e.g. [d_a00] at level 1, [d_a01] at level 2). *)
   let suffix =
     if match_i = 0 then "" else string_of_int (match_i - 1)
@@ -159,6 +160,7 @@ let gen_match_branch cx (slot : Slot.slot) env (typ : Core.Type.t) rty cname ids
   let binding_names_arr =
     let avoid = ref outer_avoid in
     Array.init (List.length rev_ids) (fun i ->
+      if dummies_arr.(i) then fst (List.nth rev_ids i) else
       let field_id = lookup_ctor_bind_name ~owner:ind_ref ctor_struct_name i in
       let base = Id.of_string (Id.to_string field_id ^ suffix) in
       let name =

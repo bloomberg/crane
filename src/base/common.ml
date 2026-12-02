@@ -17,7 +17,6 @@ open Pp
 open Util
 open Names
 open ModPath
-open Namegen
 open Nameops
 open Table
 
@@ -257,14 +256,30 @@ type env = Id.t list * Id.Set.t
 
 (** {2 Generic renaming for local variable names} *)
 
+(** Get/set the set of reserved keywords. *)
+let set_keywords, get_keywords =
+  let k = ref Id.Set.empty in
+  (( := ) k, fun () -> !k)
+
+(** Whether C++ refuses [s] as a name of Crane's choosing: a keyword, a name
+    the runtime headers already own, or a macro the preprocessor would expand.
+    Ask this of the spelling about to be emitted -- a constructor's factory
+    method is lowercased and an enum constant uppercased before they get here,
+    and each case-form is a different name to the preprocessor. *)
+let is_reserved_cpp_name s = Id.Set.mem (Id.of_string s) (get_keywords ())
+
 (** Find a fresh name for [id] by incrementing subscript until no collision.
-    Also strips prime characters (converted to underscores) before searching.
+    Also strips prime characters (converted to underscores) before searching;
+    a reserved name ({!is_reserved_cpp_name}) is first tried with a trailing
+    underscore, [default] as [default_].
     @param id    The identifier to rename
     @param avoid Set of identifiers already in use
     @return A fresh identifier not in [avoid], derived from [id] *)
-let rec rename_id id avoid =
+let rename_id id avoid =
+  let rec fresh id = if Id.Set.mem id avoid then fresh (increment_subscript id) else id in
   let id = cpp_id_of_id id in
-  if Id.Set.mem id avoid then rename_id (increment_subscript id) avoid else id
+  let s = Id.to_string id in
+  fresh (if is_reserved_cpp_name s then Id.of_string (s ^ "_") else id)
 
 (** The C++ identifier a Rocq constructor is emitted under: constructors become
     PascalCase nested structs, so [Foo] and [foo] compete for the same C++
@@ -319,7 +334,8 @@ let rename_vars avoid ids =
 let rename_vars' avoid pairs =
   rename_vars_gen (fun (id, _) -> id) (fun id' (_, ty) -> (id', ty)) avoid pairs
 
-(** Rename type variables to fresh lowercase names.
+(** Rename type variables to fresh capitalised names, the spelling of a
+    struct's template parameters.
     @param avoid Set of identifiers already in scope
     @param l     List of type-variable identifiers to rename
     @return The renamed identifier list (avoid set is not returned) *)
@@ -327,7 +343,7 @@ let rename_tvars avoid l =
   let rec rename avoid = function
     | [] -> ([], avoid)
     | id :: idl ->
-      let id = rename_id (lowercase_id id) avoid in
+      let id = rename_id (Id.of_string (String.capitalize_ascii (ascii_of_id id))) avoid in
       let idl, avoid = rename (Id.Set.add id avoid) idl in
       (id :: idl, avoid)
   in
@@ -377,18 +393,6 @@ type phase =
   | Emit
 
 let phase_name = function Plan -> "planning" | Emit -> "emission"
-
-(** Get/set the set of reserved keywords. *)
-let set_keywords, get_keywords =
-  let k = ref Id.Set.empty in
-  (( := ) k, fun () -> !k)
-
-(** Whether C++ refuses [s] as a name of Crane's choosing: a keyword, a name
-    the runtime headers already own, or a macro the preprocessor would expand.
-    Ask this of the spelling about to be emitted -- a constructor's factory
-    method is lowercased and an enum constant uppercased before they get here,
-    and each case-form is a different name to the preprocessor. *)
-let is_reserved_cpp_name s = Id.Set.mem (Id.of_string s) (get_keywords ())
 
 (** Get/set the names refused only at global scope. *)
 let set_global_scope_keywords, get_global_scope_keywords =
@@ -1112,7 +1116,7 @@ let ref_renaming_fun (k, r) =
             globs
         | _ -> globs
       in
-      let id = next_ident_away (cpp_id_of_id idg) globs in
+      let id = rename_id idg globs in
       Id.to_string id
     | _ ->
       (* Only the module being extracted puts its declarations at global

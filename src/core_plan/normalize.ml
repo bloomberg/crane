@@ -448,6 +448,24 @@ let decl cx ~effects ~splices ~methods = function
     Core.Decl.Value {entity = r; body = body cx ~effects ~splices ~globals:[] ty b; type_ = ty}
   | d -> d
 
+(* The names the last [n] parameters of the global [body] applies have in
+   its Rocq type, innermost first, where [body] is a global, applied or not,
+   and its type has [n] products: a wrapper's parameters are the ones of the
+   function it wraps. *)
+let callee_parameter_names n (body : Core.Expr.t) =
+  let callee =
+    match body with
+    | Global g | Apply {callee = Global g; _} -> Some (Core.Global_use.callee g)
+    | _ -> None
+  in
+  match callee with
+  | Some (GlobRef.ConstRef c as r) when Environ.mem_constant c (Global.env ()) ->
+    let env = Global.env () in
+    let prods, _ = Reduction.whd_decompose_prod env (fst (Typeops.type_of_global_in_context env r)) in
+    if List.length prods < n then None
+    else Some (List.map Context.Rel.Declaration.get_name (Util.List.firstn n prods))
+  | _ -> None
+
 (* A definition of type [ty] as it is generated: binding a parameter at each
    of its type's arrows ({!Base.Type_util.eta_parameters}), the body it writes
    applied to the ones it does not, at each that extraction did not erase. *)
@@ -460,6 +478,15 @@ let eta_body ty b =
     match Base.Type_util.eta_parameters ty params with
     | [] -> b
     | missing ->
+      let missing =
+        match callee_parameter_names (List.length missing) body with
+        | Some names ->
+          List.map2
+            (fun name ((x : Core.Binder_name.t), t) ->
+              match name with Name.Name id -> (Core.Binder_name.Source id, t) | Name.Anonymous -> (x, t))
+            names missing
+        | None -> missing
+      in
       let args =
         List.rev
           (List.filter_map

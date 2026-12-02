@@ -119,7 +119,7 @@ val cpp_id_of_id : Id.t -> Id.t
     the names and [avoid] extended with them. *)
 val rename_vars : Id.Set.t -> Id.t list -> env
 
-(** Rename type variables to fresh names, first letter uncapitalised, each
+(** Rename type variables to fresh names, first letter capitalised, each
     avoiding [avoid] and the ones before it. *)
 val rename_tvars : Id.Set.t -> Id.t list -> Id.t list
 
@@ -299,6 +299,10 @@ val inductive_generated_members : Id.Set.t
     that its C++ name avoids {!inductive_generated_members} and [ind]'s factory
     methods.  Must be called before [r] is named. *)
 val reserve_methodified : ind:GlobRef.t -> GlobRef.t -> unit
+
+(** Whether [r] is emitted as a member of an inductive's struct
+    ({!reserve_methodified}). *)
+val is_methodified_ref : GlobRef.t -> bool
 
 (** The C++ names a structure declares as members of its struct, as
     {!inside} takes them. *)

@@ -268,6 +268,10 @@ val decide_captures : settled -> settled
     not of where it is written. *)
 val invoke_capturing_initialisers : settled -> settled
 
+(** [name_template_params decl]: [decl]'s template parameters named for
+    the reader ({!Template_names.decl}). *)
+val name_template_params : settled -> settled
+
 (** [instantiate_type u ty] instantiates the mappings [ty] applies, as
     {!instantiate_foreign} does a declaration's: for a type written outside
     every declaration, a record's field -- and writes each pointer in its
