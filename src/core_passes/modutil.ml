@@ -466,8 +466,8 @@ let decl_of_term r a t =
 type unfolding =
   | Everywhere of Core.Expr.extracted
   | Where_specialised of Core.Expr.extracted * Core.Type.extracted
-      (** its body, unfolded only at a use {!specialises_result}, and its
-          result type *)
+      (** its body and its type: at a use {!specialises_result}, a
+          definition of its own at the use's type arguments is called *)
 
 (* The C++ type of [t] where it is a mapped type applied to nothing, as the
    condition of a [TypeMapping] for particular arguments reads it;
@@ -525,32 +525,108 @@ let rec may_respell (t : Core.Type.extracted) =
   | Core.Type.Variable_app {arguments; _} -> List.exists may_respell arguments
   | _ -> false
 
-(** The body [s] unfolds [use] to, if any. *)
-let unfolding_of s (use : Core.Global_use.extracted) =
+(** The definitions made of definitions at the type arguments of their uses
+    ({!specialised}), in the module where each is first used: where they
+    are declared, and the definitions a declaration of the module, being
+    optimised, called for and are not yet declared. *)
+type specialisations = {
+  module_ : ModPath.t;
+  taken : Label.Set.t ref;  (** the labels of the module, those made included *)
+  made : (string * GlobRef.t) list ref;  (** by callee and type *)
+  pending : (Label.t * Core.Module.Structure_item.extracted) list ref;
+}
+
+(* The name of the definition of [r] at the type arguments [use] wrote:
+   [r]'s, then the head of each argument, once. *)
+let specialised_label sp r (use : Core.Global_use.extracted) =
+  let rec head (t : Core.Type.extracted) =
+    match t with
+    | Core.Type.Meta {contents = Some t} -> head t
+    | Core.Type.Global_app {head = g; _} -> [Id.to_string (safe_basename_of_global g)]
+    | _ -> []
+  in
+  let heads =
+    List.fold_left
+      (fun acc h -> if List.mem h acc then acc else acc @ [h])
+      [] (List.concat_map (fun (_, t) -> head t) (Core.Global_use.written_evidence use))
+  in
+  let base = String.concat "_" (Id.to_string (safe_basename_of_global r) :: heads) in
+  let rec fresh n =
+    let l = Label.make (if n = 0 then base else base ^ string_of_int n) in
+    if Label.Set.mem l !(sp.taken) then fresh (n + 1) else l
+  in
+  fresh 0
+
+(* The use [use] of the definition [r := b : t] as a use of a definition of
+   its own at [use]'s type arguments, declared before the declaration being
+   optimised the first time the module asks for it; [None] where those
+   leave a variable of the type open, which a declaration of the module
+   could not quantify. *)
+let specialised sp r b t (use : Core.Global_use.extracted) =
+  let t' = instantiate_written ~reader:"specialised" use t in
+  let rec open_ (t : Core.Type.extracted) =
+    match t with
+    | Core.Type.Variable _ | Core.Type.Variable_app _ | Core.Type.Meta {contents = None} -> true
+    | Core.Type.Meta {contents = Some t} -> open_ t
+    | Core.Type.Arrow {parameter; result} -> open_ parameter || open_ result
+    | Core.Type.Global_app {type_arguments; _} -> List.exists open_ type_arguments
+    | _ -> false
+  in
+  if open_ t' then None
+  else
+    let key = Pp.string_of_ppcmds (GlobRef.print r) ^ " : " ^ debug_core_type t' in
+    let r' =
+      match List.assoc_opt key !(sp.made) with
+      | Some r' -> r'
+      | None ->
+        let l = specialised_label sp r use in
+        let r' = GlobRef.ConstRef (Constant.make2 sp.module_ l) in
+        let body = instantiate_body ~reader:"specialised" use (freshen_metas b) in
+        add_type r' t';
+        sp.taken := Label.Set.add l !(sp.taken);
+        sp.made := (key, r') :: !(sp.made);
+        sp.pending := (l, Core.Module.Structure_item.Declaration (decl_of_term r' body t')) :: !(sp.pending);
+        r'
+    in
+    Some (Core.Expr.Global (Core.Global_use.monomorphic r'))
+
+(** The body [s] unfolds [use] to, if any: a definition specialised at
+    [use]'s type arguments is called instead. *)
+let unfolding_of sp s (use : Core.Global_use.extracted) =
   match Core.Ref.User.Map.find_opt use.callee s with
   | Some (Everywhere b) -> Some b
-  | Some (Where_specialised (b, t)) when specialises_result use t -> Some b
+  | Some (Where_specialised (b, t)) when specialises_result use (result_type t) -> (
+    match specialised sp use.callee b t use with Some g -> Some g | None -> Some b )
   | _ -> None
+
+(* The definitions [sp] made for the declaration just optimised, in the
+   order they were asked for. *)
+let take_pending sp =
+  let made = List.rev !(sp.pending) in
+  sp.pending := [];
+  made
 
 (** [optim_se] applies the [normalize] function everywhere and does the inlining
     of code. The inlined functions are kept for the moment in order to preserve
     the global interface, later [depcheck_se] will get rid of them if possible
 *)
-let[@tail_mod_cons] rec optim_se top to_appear s = function
+let rec optim_se sp top to_appear s = function
   | [] -> []
   | (l, Core.Module.Structure_item.Declaration (Core.Decl.Value {entity = r; body = a; type_ = t})) :: lse ->
-    let a = normalize (ast_glob_subst (unfolding_of !s) a) in
+    let a = normalize (ast_glob_subst (unfolding_of sp !s) a) in
     if inline r a then s := Core.Ref.User.Map.add r (Everywhere a) !s
     else if not (to_keep r || is_custom r) && may_respell (result_type t) then
-      s := Core.Ref.User.Map.add r (Where_specialised (a, result_type t)) !s;
+      s := Core.Ref.User.Map.add r (Where_specialised (a, t)) !s;
     let d = decl_of_term r a t in
-    (l, Core.Module.Structure_item.Declaration d) :: optim_se top to_appear s lse
+    let made = take_pending sp in
+    made @ ((l, Core.Module.Structure_item.Declaration d) :: optim_se sp top to_appear s lse)
   | (l, Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group fds)) :: lse ->
     let fds =
       Core.Nonempty.map
-        (Core.Recursion.Definition.map_body (fun b -> normalize (ast_glob_subst (unfolding_of !s) b)))
+        (Core.Recursion.Definition.map_body (fun b -> normalize (ast_glob_subst (unfolding_of sp !s) b)))
         fds
     in
+    let made = take_pending sp in
     (* This fake body ensures that no fixpoint will be auto-inlined: a
        fixpoint never is. *)
     let fake_body =
@@ -564,15 +640,19 @@ let[@tail_mod_cons] rec optim_se top to_appear s = function
           s := Core.Ref.User.Map.add fd.entity (Everywhere (fixpoint_of_group fds i)) !s )
       (Core.Nonempty.to_list fds);
     let fds = Core.Nonempty.map (Core.Recursion.Definition.map_body dump_unused_vars) fds in
-    (l, Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group fds)) :: optim_se top to_appear s lse
+    made @ ((l, Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group fds)) :: optim_se sp top to_appear s lse)
   | (l, Core.Module.Structure_item.Module (m : _ Core.Module.at)) :: lse ->
     let m = {m with Core.Module.expr = optim_me to_appear s m.expr} in
-    (l, Core.Module.Structure_item.Module m) :: optim_se top to_appear s lse
-  | se :: lse -> se :: optim_se top to_appear s lse
+    (l, Core.Module.Structure_item.Module m) :: optim_se sp top to_appear s lse
+  | se :: lse -> se :: optim_se sp top to_appear s lse
+
+(* The specialisations of a module of path [mp] holding [lse]. *)
+and specialisations_of mp lse =
+  {module_ = mp; taken = ref (Label.Set.of_list (List.map fst lse)); made = ref []; pending = ref []}
 
 and optim_me to_appear s = function
   | Core.Module.Expr.Structure {path = msid; items = lse} ->
-    Core.Module.Expr.Structure {path = msid; items = optim_se false to_appear s lse}
+    Core.Module.Expr.Structure {path = msid; items = optim_se (specialisations_of msid lse) false to_appear s lse}
   | Core.Module.Expr.Path mp as me -> me
   | Core.Module.Expr.Apply {functor_ = me; argument = me'} ->
     Core.Module.Expr.Apply {functor_ = optim_me to_appear s me; argument = optim_me to_appear s me'}
@@ -716,7 +796,7 @@ let optimize_struct to_appear struc =
   let subst = ref (Core.Ref.User.Map.empty : unfolding Core.Ref.User.Map.t) in
   let opt_struc =
     List.map
-      (fun (mp, lse) -> (mp, optim_se true (fst to_appear) subst lse))
+      (fun (mp, lse) -> (mp, optim_se (specialisations_of mp lse) true (fst to_appear) subst lse))
       struc
   in
   let mini_struc = prune to_appear opt_struc in

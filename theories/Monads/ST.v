@@ -379,8 +379,9 @@ Crane Extraction Implicit array_of_list [R].
 
 (** The conversions between arrays and lists are loops in C++.  A use of
     [array_of_list] at an element type whose array has a mapping of its own
-    ([std::valarray] for [bool]s) is unfolded, so that the array it makes is
-    that container: the generic function makes the generic one. *)
+    ([std::valarray] for [bool]s) calls a definition of its own at that
+    type ([array_of_list_bool]), so that the array it makes is that
+    container: the generic function makes the generic one. *)
 Crane Loopify read_below write_from.
 
 (** A reference is a [std::shared_ptr<A>], viewed as [const A*] or [A*]:

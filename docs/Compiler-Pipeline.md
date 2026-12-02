@@ -140,8 +140,11 @@ obtain a `normalized program`, which every backend entry point takes, is
 - **optimize** runs the `core` pass list: `rank_storage` (a quantified
   value stored where C++ cannot make it polymorphic, boxed explicitly as a
   `Core.Type.Boxed_quantifier`), `modutil` (beta/iota, inlining,
-  pruning), `known_constructors` (a match on a variable an enclosing
-  match took apart takes the branch known to apply), `shared_variants`, `dedup`, `specialize`, `knot` (well-founded
+  pruning; a use of a definition at type arguments that change its
+  result's mapping calls a definition of its own at them,
+  `array_of_list_bool`), `known_constructors` (a match on a variable an enclosing
+  match took apart takes the branch known to apply), `shared_variants`, `dedup`, `specialize` (also a fixpoint called on a constructor in the
+  parameter it matches reduced, `[n] ++ r` to `n :: r`), `knot` (well-founded
   recursion tied directly), `fix_shape`, `prune` (the dead-code elimination
   of `modutil` again, for what the passes after it stopped naming: the
   functional of a well-founded recursion `knot` tied), `fresh_occurrences`,
@@ -538,7 +541,8 @@ passes, in order:
    opening with its exit, a `return` or the loop's one `break`, tests where it
    starts; a loop variable's next value is computed where it is assigned),
    `trailing_returns`, `return_choices` (`if (c) return a; return b;`
-   written `return c ? a : b;` for two small prvalues of one type),
+   written `return c ? a : b;` for two small prvalues of one type, and
+   `return c;` for `true` and `false`),
    `contextual_spelling`, `qualifiers`, `pointer_slots`, `unused_bindings`,
    `scrutinees`, `capture_scrutinees`, `narrow_captures`, `captures`,
    `initialisers`, `increments` (`x = x + 1;` written `++x;`),
