@@ -1,11 +1,12 @@
-(** Crane bug (Ephyra round 40, pre-existing): a non-tail recursion Loopify
-    makes a frame machine, whose frame keeps a reference [r] that a local
-    loop helper [h11] captures and runs before the recursive call.  The
-    frame copies [r] into [_after_h5{r}] where its last use could move it:
-    the ownership plan does not move it (the closure captures it), the C++
-    reading would, and CRANE_CHECK_IR fails extraction: "a frame save the
-    plan decides keeps a local the C++ reading would move".  The C++ is
-    correct, only a copy.  Expected: [t = 4]. *)
+(** A non-tail recursion Loopify makes a frame machine, whose frame keeps a
+    reference [r] that a local loop helper [h11] captures and runs before
+    the recursive call (Ephyra round 40, pre-existing).  The ownership plan
+    withheld [r] for the whole body of [h11]'s let, so the frame copied [r]
+    into [_after_h5{r}] while the C++ reading would move it, and
+    CRANE_CHECK_IR failed extraction: "a frame save the plan decides keeps a
+    local the C++ reading would move".  Fixed: past the bind whose
+    continuation does not name [h11], [r] is owned again, and the frame
+    moves it.  Expected: [t = 4]. *)
 
 From Stdlib Require Import PrimString.
 From ITree Require Import ITree Events.Exception.

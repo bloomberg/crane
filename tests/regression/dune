@@ -17298,3 +17298,14 @@
   (alias runtest)
   (deps eta_global_curried_slot_param.t.exe)
   (action (run ./eta_global_curried_slot_param.t.exe))))
+
+(subdir frame_save_closure_captured_ref
+ (rule
+  (targets frame_save_closure_captured_ref.t.exe)
+  (deps FrameSaveClosureCapturedRef.vo frame_save_closure_captured_ref.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} frame_save_closure_captured_ref.t.exe frame_save_closure_captured_ref.t.cpp frame_save_closure_captured_ref.cpp)))
+ (rule
+  (alias runtest)
+  (deps frame_save_closure_captured_ref.t.exe)
+  (action (run ./frame_save_closure_captured_ref.t.exe))))

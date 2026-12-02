@@ -508,6 +508,32 @@ let borrowed_by r =
 
 let sequential_bind effects use = Core_plan.Effects.lookup effects use = Some {operation = Bind; mode = Sequential}
 
+(* The binds generated as sequencing in the tail of [t], [d] binders deep, by
+   their occurrence, whose continuation does not name the variable at
+   [level]: through lets and the continuations of such binds, each run
+   once, after everything before it.  A local fixpoint let-bound at [level]
+   with [t] its body is not called once one of them has run its action:
+   generated in place, it is named only by the calls it makes; generated
+   otherwise, it holds copies of what it reads. *)
+let rec outlived ~effects level d t =
+  match t with
+  | Core.Expr.Coerce {value = t; _}
+  | Core.Expr.Boxed_value {value = t; _}
+  | Core.Expr.Lambda_group_barrier {value = t; _}
+  | Core.Expr.Type_lambda {body = t; _}
+  | Core.Expr.Instantiate {value = t; _} ->
+    outlived ~effects level d t
+  | Core.Expr.Let {body = b; _} -> outlived ~effects level (d + 1) b
+  | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = (_ :: _ :: _ as args)}
+    when sequential_bind effects use -> (
+    let _, k = Base.Common.last_two args in
+    match Base.Core_util.collect_lams k with
+    | [], _ -> []
+    | ids, body ->
+      if Levels.mem level (free Parents.empty d k) then outlived ~effects level (d + List.length ids) body
+      else [use.occurrence] )
+  | _ -> []
+
 (* What an application, perhaps applied in turn, applies: through casts. *)
 let rec call_head f = match strip f with Core.Expr.Apply {callee = g; _} -> call_head g | h -> h
 
@@ -940,6 +966,8 @@ module Binding = struct
     | None -> false
 end
 
+type closure = {withheld : Levels.t; outlived_at : Core.Occurrence.t list}
+
 (* [ownership ~reads ~arms ~owned t] says, of every read in [t], whether the
    variable it reads is owned where it is read: bound by value, so that the
    region may take its value.  [owned] holds the levels of the variables the
@@ -1004,6 +1032,25 @@ let ownership ~effects ~n_outer ~outer ~resumes ~certain ~reads ~arms ~owned ~co
     | Some _ | None -> Levels.empty
   in
   let frame_held_now () = Levels.union !frame_held outer in
+  (* The local fixpoints let-bound around the term [own] is at: what each
+     withholds from the owned levels, and the binds past which it is
+     outlived.  What the fixpoints outlived at a bind withhold, and no other
+     one does, is owned again in its continuation. *)
+  let closures = ref [] in
+  let closing closed f =
+    match closed with
+    | None -> f ()
+    | Some c ->
+      let enclosing = !closures in
+      closures := c :: enclosing;
+      f ();
+      closures := enclosing
+  in
+  let outlived_here bind =
+    let dead, live = List.partition (fun c -> List.exists (Core.Occurrence.equal bind) c.outlived_at) !closures in
+    let withheld cs = List.fold_left (fun acc c -> Levels.union acc c.withheld) Levels.empty cs in
+    Levels.diff (withheld dead) (withheld live)
+  in
   let rec own owned d t =
     let all = List.iter (own owned d) in
     match t with
@@ -1028,7 +1075,7 @@ let ownership ~effects ~n_outer ~outer ~resumes ~certain ~reads ~arms ~owned ~co
       | ((_, ty) :: _ as ids), body ->
         let n = List.length ids in
         List.iteri (fun j (_, ty) -> bound (d + n - 1 - j) ty) ids;
-        let owned_k, added = after_resume owned d action use.occurrence in
+        let owned_k, added = after_resume (Levels.union owned (outlived_here use.occurrence)) d action use.occurrence in
         saving d action use.occurrence owned (fun () ->
             resuming added (fun () ->
                 own (if worth_moving ty then Levels.add (d + n - 1) owned_k else owned_k) (d + n) body ) ) )
@@ -1060,15 +1107,20 @@ let ownership ~effects ~n_outer ~outer ~resumes ~certain ~reads ~arms ~owned ~co
     | Core.Expr.Let {binder = x; binder_type = ty; value = a; body = b; occurrence} ->
       own owned d a;
       bound d ty;
-      (* What a local fixpoint closes over, it reads by reference. *)
-      let owned_b =
-        match a with Core.Expr.Fixpoint _
-          | Core.Expr.Cofixpoint _ -> Levels.diff owned (free Parents.empty d a) | _ -> owned
+      (* What a local fixpoint closes over, it reads by reference, until it
+         is outlived ({!outlived}). *)
+      let closed =
+        match a with
+        | Core.Expr.Fixpoint _ | Core.Expr.Cofixpoint _ ->
+          Some {withheld = Levels.inter owned (free Parents.empty d a); outlived_at = outlived ~effects d (d + 1) b}
+        | _ -> None
       in
+      let owned_b = Option.cata (fun c -> Levels.diff owned c.withheld) owned closed in
       let owned_b, added = after_resume owned_b d a occurrence in
       saving d a occurrence owned (fun () ->
           resuming added (fun () ->
-              own (if let_owned owned d x ty a occurrence then Levels.add d owned_b else owned_b) (d + 1) b ) )
+              closing closed (fun () ->
+                  own (if let_owned owned d x ty a occurrence then Levels.add d owned_b else owned_b) (d + 1) b ) ) )
     | Core.Expr.Match {scrutinee_type = ty; scrutinee = scrut; branches; _} ->
       own owned d scrut;
       Array.iteri
