@@ -164,17 +164,28 @@ let self_calls_at (use : Core.Global_use.extracted) b =
   in
   go b
 
-(* Whether [e] holds a local fixpoint: a step reaching one is not taken
-   (frame_box_pointer_scope: the application of the local fixpoint it
-   exposed was lowered without a type). *)
-let holds_fixpoint e =
-  let exception Found in
+(* How many nodes of [e] satisfy [p]. *)
+let count p e =
+  let n = ref 0 in
   let rec go e =
-    match e with
-    | Core.Expr.Fixpoint _ | Core.Expr.Cofixpoint _ -> raise_notrace Found
-    | e -> ignore (Base.Core_util.ast_map (fun e -> go e; e) e)
+    if p e then incr n;
+    ignore (Base.Core_util.ast_map (fun e -> go e; e) e)
   in
-  match go e with () -> false | exception Found -> true
+  go e;
+  !n
+
+(* Whether a step of a fixpoint left [e'] in place of the call [args] are
+   passed to: one that reaches a local fixpoint is not taken
+   (frame_box_pointer_scope: the application of the local fixpoint it
+   exposed was lowered without a type), nor one that leaves a match the
+   arguments did not hold, which stopped at an argument that is not a
+   constructor and reads worse than the call (ram_ops: [nth 0 l d] became
+   a match on [l]). *)
+let reduced_away args e' =
+  let fix = function Core.Expr.Fixpoint _ | Core.Expr.Cofixpoint _ -> true | _ -> false in
+  let match_ = function Core.Expr.Match _ -> true | _ -> false in
+  let in_args p = List.fold_left (fun n a -> n + count p a) 0 args in
+  count fix e' = 0 && count match_ e' <= in_args match_
 
 (* The arguments of the call [use args] to a fixpoint whose body matches on
    one of its parameters first, each [Some] where it is a constructor and
@@ -234,7 +245,7 @@ and unfold ~iota defs left shrunk fuel use args =
       | None -> None
       | Some e ->
         let e' = settle ~iota defs left (fuel - 1) e in
-        if (not (iota && holds_fixpoint e')) && Base.Core_util.ast_size e' < Base.Core_util.ast_size (Core.Expr.Apply {callee = Core.Expr.Global use;
+        if ((not iota) || reduced_away args e') && Base.Core_util.ast_size e' < Base.Core_util.ast_size (Core.Expr.Apply {callee = Core.Expr.Global use;
                                                                   arguments = args}) then (
           shrunk := true;
           Some e' )
