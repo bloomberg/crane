@@ -28,6 +28,14 @@
     fixpoint of the definition itself, which Crane suspends as it does any
     other.  A definition no rewrite shrinks is left exactly as it was.
 
+    Every other definition, and every member of a recursive group, has its
+    calls of a fixpoint whose body first matches on a parameter, given a
+    constructor at that parameter, reduced -- [[n] ++ r] is [n :: r] --
+    where that shrinks it: each step of the fixpoint takes the
+    constructor's field to its recursive call, so the reduction ends, and
+    the unfolding budget bounds it besides.  A call of the fixpoint in the
+    body it unfolds to names it at the type arguments of the call unfolded.
+
     One of the Core passes run before the program is frozen
     ([core_passes] in [extract_env.ml]), after {!Dedup}. *)
 

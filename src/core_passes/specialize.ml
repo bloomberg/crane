@@ -152,6 +152,34 @@ let rec subst_value_lets e =
 
 (** {1 Rewrites} *)
 
+(* [b], the body of the fixpoint [use] calls, with its calls of itself at
+   [use]'s type arguments: a self-call names the fixpoint at its own
+   variables, which is to say at the type arguments it is called at. *)
+let self_calls_at (use : Core.Global_use.extracted) b =
+  let rec go e =
+    match Base.Core_util.ast_map go e with
+    | Core.Expr.Global u when same u.callee use.callee && Core.Global_use.written_evidence u = [] ->
+      Core.Expr.Global (Core.Global_use.refresh use)
+    | e -> e
+  in
+  go b
+
+(* The arguments of the call [use args] to a fixpoint whose body matches on
+   one of its parameters first, each [Some] where it is a constructor and
+   the parameter the one matched: there the call reduces by one step of the
+   fixpoint, on a smaller constructor at each recursive call. *)
+let matched_construct defs (use : Core.Global_use.extracted) args =
+  let none = List.map (fun _ -> None) args in
+  match Core.Ref.User.Map.find_opt use.callee defs with
+  | Some (Fix fd) -> (
+    let params, body = Base.Core_util.collect_lams fd.body in
+    let n = List.length params in
+    match body with
+    | Core.Expr.Match {scrutinee = Core.Expr.Bound_variable {index = i; _}; _} when i <= n ->
+      List.mapi (fun j a -> match a with Core.Expr.Construct _ when j = n - i -> Some a | _ -> None) args
+    | _ -> none )
+  | _ -> none
+
 (** Unfolds allowed below one rewrite: a bound on compile-time work, not on
     what is profitable, which the size test decides. *)
 let fuel = 16
@@ -168,31 +196,32 @@ let budget = 1024
 (* [e] with its calls unfolded where an argument is a known constructor, and
    pushed into a match argument where that lets a branch unfold.  [shrunk]
    is set when anything is rewritten. *)
-let rec reduce defs left shrunk fuel e =
-  let e = Base.Core_util.ast_map (reduce defs left shrunk fuel) e in
+let rec reduce ?(iota = false) defs left shrunk fuel e =
+  let e = Base.Core_util.ast_map (reduce ~iota defs left shrunk fuel) e in
   match e with
   | Core.Expr.Apply {callee = Core.Expr.Global ({callee = g; _} as use); arguments = args} when fuel > 0 && !left > 0 -> (
-    match unfold defs left shrunk fuel use args with
+    match unfold ~iota defs left shrunk fuel use args with
     | Some e' -> e'
-    | None -> Option.default e (push defs left shrunk fuel use args) )
+    | None -> if iota then e else Option.default e (push defs left shrunk fuel use args) )
   | _ -> e
 
 (* The call [use args] with the global's body instantiated, its arguments
    that are known constructors in place, then settled: kept only if
    smaller than the call. *)
-and unfold defs left shrunk fuel use args =
-  let known = List.map (known_ctor defs) args in
+and unfold ~iota defs left shrunk fuel use args =
+  let known = if iota then matched_construct defs use args else List.map (known_ctor defs) args in
   if List.for_all Option.is_empty known || !left <= 0 then None
   else
     match body_of defs use with
     | None -> None
     | Some b -> (
       decr left;
+      let b = if iota then self_calls_at use b else b in
       let args' = List.map2 (fun a k -> Option.default a k) args known in
       match instantiate b args' with
       | None -> None
       | Some e ->
-        let e' = settle defs left (fuel - 1) e in
+        let e' = settle ~iota defs left (fuel - 1) e in
         if Base.Core_util.ast_size e' < Base.Core_util.ast_size (Core.Expr.Apply {callee = Core.Expr.Global use;
                                                                   arguments = args}) then (
           shrunk := true;
@@ -202,11 +231,14 @@ and unfold defs left shrunk fuel use args =
 (* [e] normalized and reduced until neither changes it: an unfolding below
    exposes a match on a constructor, or a lambda applied, for the next
    normalization; within [fuel] rounds. *)
-and settle defs left fuel e =
+and settle ?(iota = false) defs left fuel e =
   let rec go n e =
     let changed = ref false in
     let simplify e = Base.Core_util.normalize (subst_value_lets e) in
-    let e' = simplify (reduce defs left changed fuel (simplify e)) in
+    (* A step of a fixpoint binds the matched constructor's fields by
+       [let]s, put in place for the step it then exposes. *)
+    let simplify = if iota then fun e -> simplify (simplify e) else simplify in
+    let e' = simplify (reduce ~iota defs left changed fuel (simplify e)) in
     if !changed && n > 0 then go (n - 1) e' else e'
   in
   go fuel e
@@ -380,6 +412,13 @@ let decl defs r body ty =
     | _ -> None )
   | _ -> None
 
+(** [body] with each call of a fixpoint on a constructor in the parameter
+    it matches reduced, where that shrinks it. *)
+let reduce_matched defs body =
+  let shrunk = ref false and left = ref budget in
+  let body' = reduce ~iota:true defs left shrunk fuel body in
+  if !shrunk then body' else body
+
 let structure struc =
   let defs = definitions struc in
   let rec elems l =
@@ -387,7 +426,16 @@ let structure struc =
       (fun (lbl, se) ->
         match se with
         | Core.Module.Structure_item.Declaration (Core.Decl.Value {entity = r; body; type_ = ty}) -> (
-          match decl defs r body ty with Some d -> (lbl, Core.Module.Structure_item.Declaration d) | None -> (lbl, se) )
+          match decl defs r body ty with
+          | Some d -> (lbl, Core.Module.Structure_item.Declaration d)
+          | None when Base.Table.is_custom r -> (lbl, se)
+          | None ->
+            (lbl, Core.Module.Structure_item.Declaration (Core.Decl.Value {entity = r; body = reduce_matched defs body; type_ = ty})) )
+        | Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group fds) ->
+          let member (fd : Core.Recursion.Definition.extracted) =
+            if Base.Table.is_custom fd.entity then fd else {fd with body = reduce_matched defs fd.body}
+          in
+          (lbl, Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group (Core.Nonempty.map member fds)))
         | Core.Module.Structure_item.Module
           ({Core.Module.expr = Core.Module.Expr.Structure {path = mp; items = l}; _} as m)
           ->
