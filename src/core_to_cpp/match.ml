@@ -446,7 +446,7 @@ let gen_match_branch cx (slot : Slot.slot) env (typ : Core.Type.t) rty cname ids
             if read = Read_unboxed then
               Cpp_ir.Build.call (Runtime Cpp_ir.Crane_rt.Unbox_field) [Local binding_name]
             else if is_uptr_field && branch_needs_sptr_preextract then
-              Local (Id.of_string (Id.to_string binding_name ^ "_value"))
+              Local (Base.Generated_name.suffixed binding_name "value")
             else if is_uptr_field then
               (* field_ty = Shared_pointer storage_inner.  Deref the outer
                  shared_ptr, then convert storage_inner → bare_ty if they
@@ -507,7 +507,7 @@ let gen_match_branch cx (slot : Slot.slot) env (typ : Core.Type.t) rty cname ids
               Types.cpp_of_core cx env core_ty
             in
             let value_id =
-              Id.of_string (Id.to_string binding_name ^ "_value")
+              Base.Generated_name.suffixed binding_name "value"
             in
             (* Bind as [const T& a_value = *a] rather than [T a_value = *a].
                [=] capture of a ref-typed local copies the referenced object

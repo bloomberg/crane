@@ -48,6 +48,16 @@ val companion : Names.Id.t -> string -> Names.Id.t
 (** Whether [y] is a {!companion} in role [r]. *)
 val is_companion : string -> Names.Id.t -> bool
 
+(** [joined a b] is [a] and [b] separated by one underscore, never two: a
+    reserved [__] is not written where [a] ends or [b] starts with one. *)
+val joined : string -> string -> string
+
+(** [suffixed x s] is a local derived from [x] and marked by [s] ([l_value]
+    for [l]), written in front of [x]'s trailing underscores ([l_value_] for
+    [l_], the spelling of [l']), so it neither writes [__] nor meets the
+    name derived from [x] without them. *)
+val suffixed : Names.Id.t -> string -> Names.Id.t
+
 (** [prefixed p x] is a local derived from [x] and marked by [p] (a prefix
     such as ["_next"], with no trailing underscore): [_next_x], or [_next_self]
     for [x = _self] rather than [_next__self]. *)

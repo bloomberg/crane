@@ -340,9 +340,9 @@ let make_call_frame_name (seen : (string, int) Hashtbl.t) ~(callee : string opti
   pick 1
 
 (** The name of the local a frame saves the value of the call [cs] to
-    [callee] in: [fib_m0] for [fib(m0)], the callee and the locals it is
-    passed where it is passed only locals of the source, and [fib_result]
-    otherwise. *)
+    [callee] in: [fib_m0] for [fib(m0)], the callee and its argument where it
+    is passed one local of the source, and [fib_result] otherwise (a name
+    spelling every argument stops reading as a name). *)
 let call_result_name ~(callee : string option) (cs : call_site) =
   let rec local = function
     | Local x | Move (Local x) | Dereference (Local x) ->
@@ -354,8 +354,7 @@ let call_result_name ~(callee : string option) (cs : call_site) =
   let f = Option.default "call" callee in
   let args = List.map local cs.args in
   identifier_word
-    ( if args <> [] && List.for_all Option.has_some args then String.concat "_" (f :: List.map Option.get args)
-      else f ^ "_result" )
+    (Base.Generated_name.joined f (match args with [Some x] -> x | _ -> "result"))
 
 (** The types a frame keeps [locals] at ({!saved_local_type}).
 

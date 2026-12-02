@@ -28,6 +28,20 @@ let companion x r =
 
 let is_companion r y = String.ends_with ~suffix:("_crane_" ^ r) (Id.to_string y)
 
+let joined a b =
+  if String.ends_with ~suffix:"_" a && String.starts_with ~prefix:"_" b
+  then a ^ String.sub b 1 (String.length b - 1)
+  else if String.ends_with ~suffix:"_" a || String.starts_with ~prefix:"_" b then a ^ b
+  else a ^ "_" ^ b
+
+let suffixed x s =
+  let x = Id.to_string x in
+  let n = String.length x in
+  let rec stem i = if i > 0 && x.[i - 1] = '_' then stem (i - 1) else i in
+  let i = stem n in
+  if i = 0 then Id.of_string (x ^ s)
+  else Id.of_string (String.sub x 0 i ^ "_" ^ s ^ String.sub x i (n - i))
+
 let prefixed p x =
   let s = Id.to_string x in
   Id.of_string (if s <> "" && s.[0] = '_' then p ^ s else p ^ "_" ^ s)

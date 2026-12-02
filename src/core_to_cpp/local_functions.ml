@@ -183,7 +183,7 @@ let gen_local_fix_ycomb cx env ~binders ~passing ~captures renamed_ids funs_with
   let self_ids = List.map (fun s -> s.Lifting.self_id) selves in
   let impl_ids =
     List.map
-      (fun (id, _) -> Id.of_string (Id.to_string id ^ "_impl"))
+      (fun (id, _) -> Base.Generated_name.suffixed id "impl")
       renamed_ids
   in
   let _, rewrite_stmt = Lifting.self_call_rewriter selves in
@@ -334,7 +334,7 @@ let gen_local_fix_by_ref cx env ~binders ~passing ~captures renamed_ids funs_wit
   let self_ids = List.map (fun s -> s.Lifting.self_id) selves in
   let impl_ids =
     List.map
-      (fun (id, _) -> Id.of_string (Id.to_string id ^ "_impl"))
+      (fun (id, _) -> Base.Generated_name.suffixed id "impl")
       renamed_ids
   in
   let _, rewrite_stmt = Lifting.self_call_rewriter selves in
