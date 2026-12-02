@@ -698,10 +698,11 @@ val ast_subst : 'p Core.Expr.at -> 'p Core.Expr.at -> 'p Core.Expr.at
     copied to every read would make them all the same occurrence. *)
 val ast_subst_each : (unit -> 'p Core.Expr.at) -> 'p Core.Expr.at -> 'p Core.Expr.at
 
-(** Substitute global references in a term using the given map.
-    @param s a map from [GlobRef.t] to replacement [Core.Expr.t] bodies
-    @param t the term in which to perform the substitution *)
-val ast_glob_subst : Core.Expr.extracted Core.Ref.User.Map.t -> Core.Expr.extracted -> Core.Expr.extracted
+(** [ast_glob_subst unfolding t]: [t] with each use of a constant for
+    which [unfolding] gives a body replaced by that body, at the use's type
+    arguments. *)
+val ast_glob_subst :
+  (Core.Global_use.extracted -> Core.Expr.extracted option) -> Core.Expr.extracted -> Core.Expr.extracted
 
 (** Remove unused variable bindings from a term. *)
 val dump_unused_vars : 'p Core.Expr.at -> 'p Core.Expr.at

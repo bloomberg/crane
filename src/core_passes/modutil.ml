@@ -462,6 +462,76 @@ let decl_of_term r a t =
        arguments of its own. *)
   | a -> Core.Decl.Value {entity = r; body = a; type_ = t}
 
+(** How a definition is unfolded where it is used. *)
+type unfolding =
+  | Everywhere of Core.Expr.extracted
+  | Where_specialised of Core.Expr.extracted * Core.Type.extracted
+      (** its body, unfolded only at a use {!specialises_result}, and its
+          result type *)
+
+(* The C++ type of [t] where it is a mapped type applied to nothing, as the
+   condition of a [TypeMapping] for particular arguments reads it;
+   [Any] otherwise. *)
+let rec closed_mapped (t : Core.Type.extracted) : Cpp_ir.Lowered.Type.t =
+  match t with
+  | Core.Type.Meta {contents = Some t} -> closed_mapped t
+  | Core.Type.Global_app {head = g; type_arguments = []; _} when Base.Mapping_plan.is_type_head g ->
+    Base.Mapping_plan.cpp_type (Base.Mapping_plan.find g) []
+  | _ -> Any
+
+(* The mapped types in [t] a [TypeMapping] for particular arguments may
+   spell, each a test of whether [inst], instantiating [t]'s variables,
+   changes which of the head's mappings applies there. *)
+let rec respelled_by inst (t : Core.Type.extracted) =
+  match t with
+  | Core.Type.Meta {contents = Some t} -> respelled_by inst t
+  | Core.Type.Global_app {head = g; type_arguments = ts; _} ->
+    ( Base.Mapping_plan.is_type_head g
+    &&
+    let plan = Base.Mapping_plan.find g in
+    plan.specialisations <> []
+    && Base.Mapping_plan.at plan (List.map closed_mapped ts)
+       != Base.Mapping_plan.at plan (List.map (fun t -> closed_mapped (inst t)) ts) )
+    || List.exists (respelled_by inst) ts
+  | Core.Type.Arrow {parameter; result} -> respelled_by inst parameter || respelled_by inst result
+  | Core.Type.Variable_app {arguments; _} -> List.exists (respelled_by inst) arguments
+  | _ -> false
+
+(** Whether [use] is at type arguments where a mapped type in its callee's
+    result type [t] has a [TypeMapping] for particular arguments the
+    callee's own type variables do not select ([array bool] in the result
+    of [list A -> array A]).  The callee, generic, makes the value as the
+    generic mapping spells it, which is not the type the use is at; unfolded
+    there, it makes the value at the use's own types. *)
+let specialises_result (use : Core.Global_use.extracted) t =
+  respelled_by (instantiate_written ~reader:"specialises_result" use) t
+
+(* The result type of a function of type [t]. *)
+let rec result_type (t : Core.Type.extracted) =
+  match t with
+  | Core.Type.Arrow {result = r; _} -> result_type r
+  | Core.Type.Meta {contents = Some t} -> result_type t
+  | t -> t
+
+(* Whether some instantiation of [t] may change which mapping of a mapped
+   type in it applies ({!respelled_by}). *)
+let rec may_respell (t : Core.Type.extracted) =
+  match t with
+  | Core.Type.Meta {contents = Some t} -> may_respell t
+  | Core.Type.Global_app {head = g; type_arguments = ts; _} ->
+    (Base.Mapping_plan.is_type_head g && (Base.Mapping_plan.find g).specialisations <> [])
+    || List.exists may_respell ts
+  | Core.Type.Arrow {parameter; result} -> may_respell parameter || may_respell result
+  | Core.Type.Variable_app {arguments; _} -> List.exists may_respell arguments
+  | _ -> false
+
+(** The body [s] unfolds [use] to, if any. *)
+let unfolding_of s (use : Core.Global_use.extracted) =
+  match Core.Ref.User.Map.find_opt use.callee s with
+  | Some (Everywhere b) -> Some b
+  | Some (Where_specialised (b, t)) when specialises_result use t -> Some b
+  | _ -> None
+
 (** [optim_se] applies the [normalize] function everywhere and does the inlining
     of code. The inlined functions are kept for the moment in order to preserve
     the global interface, later [depcheck_se] will get rid of them if possible
@@ -469,15 +539,16 @@ let decl_of_term r a t =
 let[@tail_mod_cons] rec optim_se top to_appear s = function
   | [] -> []
   | (l, Core.Module.Structure_item.Declaration (Core.Decl.Value {entity = r; body = a; type_ = t})) :: lse ->
-    let a = normalize (ast_glob_subst !s a) in
-    let i = inline r a in
-    if i then s := Core.Ref.User.Map.add r a !s;
+    let a = normalize (ast_glob_subst (unfolding_of !s) a) in
+    if inline r a then s := Core.Ref.User.Map.add r (Everywhere a) !s
+    else if not (to_keep r || is_custom r) && may_respell (result_type t) then
+      s := Core.Ref.User.Map.add r (Where_specialised (a, result_type t)) !s;
     let d = decl_of_term r a t in
     (l, Core.Module.Structure_item.Declaration d) :: optim_se top to_appear s lse
   | (l, Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group fds)) :: lse ->
     let fds =
       Core.Nonempty.map
-        (Core.Recursion.Definition.map_body (fun b -> normalize (ast_glob_subst !s b)))
+        (Core.Recursion.Definition.map_body (fun b -> normalize (ast_glob_subst (unfolding_of !s) b)))
         fds
     in
     (* This fake body ensures that no fixpoint will be auto-inlined: a
@@ -490,7 +561,7 @@ let[@tail_mod_cons] rec optim_se top to_appear s = function
     List.iteri
       (fun i (fd : _ Core.Recursion.Definition.at) ->
         if inline fd.entity fake_body then
-          s := Core.Ref.User.Map.add fd.entity (fixpoint_of_group fds i) !s )
+          s := Core.Ref.User.Map.add fd.entity (Everywhere (fixpoint_of_group fds i)) !s )
       (Core.Nonempty.to_list fds);
     let fds = Core.Nonempty.map (Core.Recursion.Definition.map_body dump_unused_vars) fds in
     (l, Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group fds)) :: optim_se top to_appear s lse
@@ -632,7 +703,7 @@ let check_for_remaining_implicits struc =
 
 (** Full optimization pipeline: normalize, inline, eliminate dead code. *)
 let optimize_struct to_appear struc =
-  let subst = ref (Core.Ref.User.Map.empty : _ Core.Expr.at Core.Ref.User.Map.t) in
+  let subst = ref (Core.Ref.User.Map.empty : unfolding Core.Ref.User.Map.t) in
   let opt_struc =
     List.map
       (fun (mp, lse) -> (mp, optim_se true (fst to_appear) subst lse))

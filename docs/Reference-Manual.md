@@ -643,7 +643,11 @@ beside it and used at the uses whose arguments are those types (ST arrays
 of `nat` are `std::vector`s and of `bool` `std::valarray`s in one unit). Such
 a specialisation may differ from the generic instance only in its C++
 spellings: its components, copy, access, value and release models and the
-kinds of view it declares must be the generic instance's.
+kinds of view it declares must be the generic instance's. A generic
+definition spells the generic instance at its type variables, so a use of
+one at type arguments that select a specialisation of a mapped type in its
+result type (`ST.array_of_list` at `bool`) is unfolded, to be spelled at the
+use's own types; its other uses call it.
 
 Validation errors name the instance, the mapped type or operation, and the
 rule broken (an argument list that does not match the retained arguments,
