@@ -594,10 +594,110 @@ let in_place_lambdas (stmts : stmt list) =
   in
   go stmts
 
+(** R5.  A lambda run once as a statement, for what it does -- invoked
+    where it is written, [[&]() { body }();], or bound and called by the
+    next statement, [auto f = [..](params) { body }; f(args);] -- becomes
+    its statements, spliced where the statement was: its parameters bound
+    to the arguments, or standing for the variables they name
+    ({!aliased_params}: the lambda neither assigns nor names them), and its
+    locals given fresh names ({!expand}).  The value it would return is
+    dropped: a [return] that ends the body is the expression it returns,
+    evaluated for what it does, and one inside a loop the body ends with
+    leaves that loop, as [break;].  Any other [return] declines, as does a
+    lambda that captured by copy what its body moves from, which the
+    statements after it may still read.  The lambda's own statements are
+    opened first, so that a local fixpoint an invoked lambda binds and
+    calls is opened with it. *)
+
+(* The statements evaluating [e] for what it does. *)
+let effect_of (e : expr option) : stmt list =
+  match e with Some e when not (V.pure e) -> [Expression e] | _ -> []
+
+(* [ss] with the [return]s that end it, through the branches of a
+   conditional or a match it ends with (a mapping's only where it is a
+   chain of conditionals), made the evaluation of what they return; past
+   one evaluating nothing, what then ends [ss] is in turn. *)
+let rec drop_tail_returns (ss : stmt list) : stmt list =
+  match (List.rev ss : stmt list) with
+  | Return e :: rev -> ( match effect_of e with [] -> drop_tail_returns (List.rev rev) | x -> List.rev rev @ x )
+  | If i :: rev -> List.rev ((If {i with then_ = drop_tail_returns i.then_; else_ = drop_tail_returns i.else_} : stmt) :: rev)
+  | Block b :: rev -> List.rev ((Block (drop_tail_returns b) : stmt) :: rev)
+  | Match (sc, brs, d) :: rev ->
+    let brs = List.map (fun (b : _ Cpp_ir.Stmt.Match.branch) -> {b with body = drop_tail_returns b.body}) brs in
+    List.rev ((Match (sc, brs, Option.map drop_tail_returns d) : stmt) :: rev)
+  | Custom_match m :: rev when Cpp_ir.Foreign_template.conditional_chain m.template <> None ->
+    let branches = List.map (fun (b : _ Cpp_ir.Stmt.Custom_match.branch) -> {b with body = drop_tail_returns b.body}) m.branches in
+    List.rev ((Custom_match {m with branches} : stmt) :: rev)
+  | _ -> ss
+
+(* [ss], the body of a loop, with each [return] that leaves only that
+   loop -- not inside a nested loop, a switch, a mapping's match other than
+   a chain of conditionals, or a lambda -- made the evaluation of what it
+   returns, then [break;]. *)
+let rec breaks (ss : stmt list) : stmt list = List.concat_map break_at ss
+
+and break_at (s : stmt) : stmt list =
+  match s with
+  | Return e -> effect_of e @ [(Break : stmt)]
+  | Custom_match m when Cpp_ir.Foreign_template.conditional_chain m.template <> None ->
+    [Custom_match {m with branches = List.map (fun (b : _ Cpp_ir.Stmt.Custom_match.branch) -> {b with body = breaks b.body}) m.branches}]
+  | While _ | For_range _ | Switch _ | Custom_match _ | Foreign_block _ -> [s]
+  | _ -> [Cpp_ir.Map.stmt (Cpp_ir.Map.make ~stmts:breaks ~expr:Fun.id ~stmt:(fun s -> s) ~type_:Fun.id ()) s]
+
+(* [body], run for what it does, as statements leaving only at their end;
+   [None] where a [return] is left that would leave early. *)
+let run_in_place (body : stmt list) =
+  let body =
+    match (List.rev (drop_tail_returns body) : stmt list) with
+    | While (c, loop) :: rev -> List.rev ((While (c, breaks loop) : stmt) :: rev)
+    | rev -> List.rev rev
+  in
+  if has_return body then None else Some body
+
+(* Whether [l]'s body may run where [l] is: it moves from nothing it
+   captured by copy, which the scope still holds. *)
+let opens_in_place (l : lambda) =
+  match l.capture with
+  | Runs_in_place | Written (By_reference | Nothing) -> true
+  | Stored | Written (By_copy _) ->
+    let captured = V.without (List.filter_map snd l.params) (V.free_in_body l.body) in
+    not (List.exists (fun x -> IdSet.mem x (moved_from l.body)) captured)
+
+let rec run_statements fresh (stmts : stmt list) =
+  (* [l] applied to [args] and run in place, its locals fresh; [None] where
+     it may leave early. *)
+  let opened (l : lambda) args =
+    match Option.bind (run_in_place l.body) (fun _ -> expand ~alias:true fresh l args) with
+    | Some ex -> Some (ex.bindings @ everywhere (run_statements fresh) (Option.get (run_in_place ex.body)))
+    | None -> None
+  in
+  (* The arguments of [s], a call of [f] as a statement or the first
+     statement of a block, and [s] with the call replaced by statements. *)
+  let call_of f (s : stmt) =
+    match s with
+    | Expression (Call (_, Local f', args)) when Id.equal f f' -> Some (args, fun (b : stmt list) -> b)
+    | Block (Expression (Call (_, Local f', args)) :: more) when Id.equal f f' && not (mentions f more) ->
+      Some (args, fun (b : stmt list) : stmt list -> [Block (b @ more)])
+    | _ -> None
+  in
+  let rec go : stmt list -> stmt list = function
+    | [] -> []
+    | (Expression (Call (_, Lambda l, [])) as s) :: rest when l.params = [] && opens_in_place l -> (
+      match opened l [] with Some b -> b @ go rest | None -> s :: go rest )
+    | (Bind_variable (f, Declare_deduced _, Lambda l) as s) :: call :: rest
+      when (not (mentions f l.body)) && opens_in_place l && not (mentions f rest) -> (
+      match call_of f call with
+      | Some (args, put) when not (List.exists (fun a -> mentions f [Expression a]) args) -> (
+        match opened l args with Some b -> put b @ go rest | None -> s :: go (call :: rest) )
+      | _ -> s :: go (call :: rest) )
+    | s :: rest -> s :: go rest
+  in
+  go stmts
+
 (** {1 Entry point} *)
 
-(* One function body, returning [ret_ty], through R2, R3, R1 then R4; one
-   counter numbers every expansion in it.  R1 and R4 apply in every
+(* One function body, returning [ret_ty], through R2, R3, R1, R5 then R4;
+   one counter numbers every expansion in it.  R1, R5 and R4 apply in every
    statement list of the body ({!everywhere}): a lambda bound in a branch
    is as local as one bound at the top. *)
 let body params ret_ty stmts =
@@ -606,6 +706,7 @@ let body params ret_ty stmts =
   |> inline_iife_initializers fresh
   |> specialize_local_records fresh
   |> everywhere (inline_tail_call fresh ret_ty)
+  |> everywhere (run_statements fresh)
   |> everywhere in_place_lambdas
   |> restore_names params fresh
 

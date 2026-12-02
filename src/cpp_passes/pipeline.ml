@@ -148,6 +148,12 @@ let increments = Base.Pipeline_trace.pass "increments" Erasure.write_increments
     {!single_uses}, which reads it as a last use ({!Erasure.drop_lent_moves}). *)
 let lent_moves u = Base.Pipeline_trace.pass "lent_moves" (Erasure.drop_lent_moves u)
 
+(** A local copied out of storage a variable owns, read through a view, is
+    a [const] reference to it while nothing can change the storage: after
+    {!single_uses}, which may put the read where it is used instead
+    ({!Borrowed_reads}). *)
+let borrowed_reads = Base.Pipeline_trace.pass "borrowed_reads" Erasure.borrow_reads
+
 (** What a declaration, a return type, an assignment, an index or an
     operand states is not spelled again: a numeral is spelled bare, a
     saturating operator's type is deduced ({!Contextual_spelling}).  After
@@ -283,7 +289,7 @@ let settled_passes u : Erasure.settled Base.Pipeline_trace.pass list =
     struct bare.  [u] is
     the unit the declaration is of. *)
 let instantiation_passes u =
-  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; lent_moves u; depth; loop_shape; trailing_returns; common_suffixes; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u]
+  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; lent_moves u; borrowed_reads; depth; loop_shape; trailing_returns; common_suffixes; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u]
 
 let pass_names =
   Base.Pipeline_trace.names (lowered_passes ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached)

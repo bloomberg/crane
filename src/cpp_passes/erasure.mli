@@ -208,6 +208,9 @@ val choose_returns : settled -> settled
     ({!Plain_moves.drop_lent}). *)
 val drop_lent_moves : Unit_plan.Context.t -> settled -> settled
 
+(** Reads through a view bound by [const] reference ({!Borrowed_reads}). *)
+val borrow_reads : settled -> settled
+
 (** [shape_loops decl]: each loop of [decl] testing where it starts
     ({!Loop_shape}). *)
 val shape_loops : settled -> settled

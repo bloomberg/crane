@@ -46,18 +46,29 @@ let exits (ss : stmt list) = ends ss && not (leaves ss)
    ({!Branch_tails.negation}). *)
 let negation (c : expr) : expr = match Branch_tails.negation c with Some c -> c | None -> Unary (Not, c)
 
-(* The loop [while (true) { body }] testing where it starts, followed by
-   the statements it leaves by; [None] where [body] does not open with its
-   one exit. *)
-let guarded (body : stmt list) : stmt list option =
-  if breaks body then None
+(* How [ss], a branch leaving a loop, leaves it: the statements it runs,
+   and whether it then falls out of the loop, by a [break] it ends with,
+   rather than ending the function. *)
+let exit_of (ss : stmt list) : (stmt list * bool) option =
+  if exits ss then Some (ss, false)
   else
-    match body with
-    | If {condition; then_; else_ = []} :: rest when exits then_ -> Some (While (negation condition, rest) :: then_)
-    | [If {condition; then_; else_}] when exits else_ && not (exits then_) -> Some (While (condition, then_) :: else_)
-    | [If {condition; then_; else_}] when exits then_ && not (exits else_) ->
-      Some (While (negation condition, else_) :: then_)
+    match List.rev ss with
+    | Break :: rev when not (leaves rev || ends rev) -> Some (List.rev rev, true)
     | _ -> None
+
+(* The loop [while (true) { body }] testing where it starts, followed by
+   the statements it leaves by, and whether those fall through to what
+   follows the loop; [None] where [body] does not open with its one exit. *)
+let guarded (body : stmt list) : (stmt list * bool) option =
+  match body with
+  | If {condition; then_; else_ = []} :: rest when not (breaks rest) ->
+    Option.map (fun (x, falls) -> ((While (negation condition, rest) : stmt) :: x, falls)) (exit_of then_)
+  | [If {condition; then_; else_}] -> (
+    match (exit_of then_, exit_of else_) with
+    | None, Some (x, falls) when not (breaks then_) -> Some ((While (condition, then_) : stmt) :: x, falls)
+    | Some (x, falls), None when not (breaks else_) -> Some ((While (negation condition, else_) : stmt) :: x, falls)
+    | _ -> None )
+  | _ -> None
 
 (* How many times [ss] read [x]. *)
 let reads x (ss : stmt list) =
@@ -88,7 +99,7 @@ let rec stmts (ss : stmt list) : stmt list =
   | While (Literal (Bool true), body) :: rest -> (
     let body = stmts body in
     match guarded body with
-    | Some (While (c, body) :: exit) -> While (c, next_values body) :: exit
+    | Some (While (c, body) :: exit, falls) -> ((While (c, next_values body) : stmt) :: exit) @ if falls then stmts rest else []
     | _ -> While (Literal (Bool true), next_values body) :: stmts rest )
   | While (c, body) :: rest -> While (c, next_values (stmts body)) :: stmts rest
   | s :: rest -> stmt s :: stmts rest

@@ -38,3 +38,15 @@ val transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
     such a match binds dropped.  Always sound: it only copies where it could
     have moved. *)
 val borrow_matches_on : Names.Id.t list -> Cpp_ir.Lowered.Stmt.t list -> Cpp_ir.Lowered.Stmt.t list
+
+(** The variable [e] reads a member of, through a chain of member reads (a
+    field, a pair's component, a [crane::field]'s contents), or [e] itself
+    where it is a variable. *)
+val path_root : Cpp_ir.Lowered.Expr.t -> Names.Id.t option
+
+(** Whether [stmts] move from the variable [v], or from anything inside it,
+    reach into it mutably, or capture it by move. *)
+val takes_from : Names.Id.t -> Cpp_ir.Lowered.Stmt.t list -> bool
+
+(** Whether a value of the type costs more to copy than to move. *)
+val worth_moving : Cpp_ir.Lowered.Type.t -> bool

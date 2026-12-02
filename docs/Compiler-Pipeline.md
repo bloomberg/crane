@@ -519,7 +519,9 @@ passes, in order:
 1. Before the seam: `control` (a check: under `CRANE_CHECK_IR` what was
    emitted must be what control lowering recorded), `coercions` (expands
    every `Coerce` node into its adapter, innermost first, discharging
-   `Unlowered_coercion`), `local_closures`, `constants`, `temporaries`,
+   `Unlowered_coercion`), `local_closures` (a closure made and used in one
+   place becomes its statements, a local fixpoint or an invoked lambda run
+   once as a statement included), `constants`, `temporaries`,
    `shared_args`, `in_place_args`, `view_args`, `deduced_literals`,
    `simplify`, `depth` (flattens initialisers nested deeper than Clang
    parses), `return_moves`, `constraints`.
@@ -530,7 +532,10 @@ passes, in order:
    `constexpr`, `immortal_globals`.
 4. Instantiation: `foreign` (mapping text instantiated, typed heads spelled),
    `lent_moves` (no `std::move` of an argument passed to a `const`
-   reference parameter), `loop_shape` (a `while (true)` opening with its exit tests where it
+   reference parameter), `borrowed_reads` (a local copied out of storage
+   a variable owns, read through a view, is a `const` reference to it while
+   nothing that may have an effect runs), `loop_shape` (a `while (true)`
+   opening with its exit, a `return` or the loop's one `break`, tests where it
    starts; a loop variable's next value is computed where it is assigned),
    `trailing_returns`, `return_choices` (`if (c) return a; return b;`
    written `return c ? a : b;` for two small prvalues of one type),

@@ -1043,6 +1043,9 @@ let flatten_exits (d : settled) : settled = Branch_tails.flatten_exits d
 (** A move into a [const] reference parameter dropped ({!Plain_moves.drop_lent}). *)
 let drop_lent_moves u (d : settled) : settled = Plain_moves.drop_lent u d
 
+(** Reads through a view bound by [const] reference ({!Borrowed_reads}). *)
+let borrow_reads (d : settled) : settled = Borrowed_reads.transform_decl d
+
 (** A loop tests where it starts ({!Loop_shape}). *)
 let shape_loops (d : settled) : settled = Loop_shape.transform_decl d
 
