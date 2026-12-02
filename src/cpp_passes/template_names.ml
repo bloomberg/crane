@@ -162,6 +162,10 @@ let rename map (ren : (Id.t * Id.t) list) d =
             | None -> t )
           | Instance (id, r) -> Stdlib.Option.fold ~none:t ~some:(fun x -> Instance (x, r)) (renamed id)
           | Named (id, ts) -> Stdlib.Option.fold ~none:t ~some:(fun x -> Named (x, ts)) (renamed id)
+          (* A parameter a type spells by its text: a callable's in a
+             deduced result type's default. *)
+          | External (s, ts) when Base.Generated_name.plain s ->
+            Stdlib.Option.fold ~none:t ~some:(fun x -> External (Id.to_string x, ts)) (renamed (Id.of_string s))
           | t -> t )
     in
     (* A dictionary qualifying a member call is written as a local,
