@@ -2275,7 +2275,7 @@ and pp_undocumented_field ~(struct_name : Pp.t) ~mode ctx env (f : field) =
         ++ ( if mf_is_conversion then
                qual_s ++ str "operator " ++ pp_type ctx mf_ret_type
              else
-               qualifier ++ static_s ++ pp_type ctx mf_ret_type ++ str " "
+               static_s ++ qualifier ++ pp_type ctx mf_ret_type ++ str " "
                ++ qual_s ++ Id.print mf_name )
         ++ pp_par true params_s
         ++ const_s
@@ -2847,8 +2847,8 @@ and pp_leaf_decl ctx env (d : decl) =
         (params_s, mt (), str ";")
     in
     h
-      ( qualifier
-      ++ static_kw
+      ( static_kw
+      ++ qualifier
       ++ pp_type ctx ret_ty
       ++ str " "
       ++ name

@@ -5,7 +5,8 @@
     written as.
 
     - [[x]], a reference, is written as the caller resolves it
-      ({!reference}): [@p x], a linked name, or a code span;
+      ({!reference}): [@p x], or a code span holding the declaration's C++
+      name or the text;
     - [[[ ... ]]] and [<< ... >>] on lines of their own are code blocks
       ([@code] ... [@endcode]), their lines kept as written;
     - [_emph_] is [*emph*];
@@ -22,14 +23,16 @@
     it. *)
 type reference =
   | Parameter of string  (** one of its parameters, by its C++ name *)
-  | Entity of string  (** a declaration of the unit, by the name Doxygen links *)
+  | Entity of string  (** a declaration of the unit, by its C++ name *)
   | Code  (** nothing known: written as code *)
 
-(** [translate ~headings ~resolve text] is the rocqdoc [text] as Doxygen
-    Markdown, one string per line, without the comment prefix.  [resolve]
-    is asked about the text of each [[...]] reference; [headings] reads a
-    line opening with stars as a heading. *)
-val translate : ?headings:bool -> resolve:(string -> reference) -> string -> string list
+(** [translate ~headings ~full_stops ~resolve text] is the rocqdoc [text] as
+    Doxygen Markdown, one string per line, without the comment prefix.
+    [resolve] is asked about the text of each [[...]] reference; [headings]
+    reads a line opening with stars as a heading; [full_stops] ends a
+    paragraph whose last sentence lacks one, and is not a list item, with a
+    full stop. *)
+val translate : ?headings:bool -> ?full_stops:bool -> resolve:(string -> reference) -> string -> string list
 
 (** [escape text] is [text] with each character Doxygen reads as the start
     of a command, an entity, a tag or a code span (backslash, [@], [<],
