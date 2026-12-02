@@ -19,7 +19,7 @@ open Local_facts
 (* Single uses inlined: see [single_uses.mli]. *)
 let decl (d : decl) : decl =
   let fx = Effects.of_decl d in
-  let body params (ss : stmt list) =
+  let body params return_type (ss : stmt list) =
     let decls = Hashtbl.create 16 in
     let declare x (t : ty) = Hashtbl.replace decls x (match Hashtbl.find_opt decls x with Some _ -> None | None -> Some t) in
     List.iter (fun (x, t) -> declare x t) params;
@@ -68,26 +68,34 @@ let decl (d : decl) : decl =
     (* An element a pure operation reads out of a view ([arr[i]], the read
        view's element, or [*p], what it points to): a copy of it, which the next statement may make
        where it moves the variable, sparing the move. *)
-    let element_read (init : expr) =
-      match init with
-      | Mapped_operation (r, (Index _ | Dereference _)) ->
-        Base.Table.is_mapped_operation r
-        && (Base.Mapping_operation.find r).purity = Base.Mapping_operation.Pure
-      | _ -> false
+    let element_read (init : expr) = Option.has_some (view_read init) in
+    (* A value an operation mapping's structured body makes: a call or a
+       construction. *)
+    let made (init : expr) =
+      match init with Mapped_operation (_, (Call _ | Named_call _ | Converting_construct _)) -> true | _ -> false
     in
     let fits (b : phase Binding.t) init =
       match b with
       | Declare_deduced _ -> true
       | Declare ((Reference _ | Auto), _) -> false
       (* The binder of a read is declared at the type of the element the
-         view holds: the operation's result type. *)
+         view holds, and of a made value at the type it is made at: the
+         operation's result type. *)
       | Declare _ when element_read init -> true
+      | Declare (t, _) when made init -> ( match t with Erased _ | Any -> false | _ -> true )
       | Declare (t, _) -> (
         match type_of init with Some t' -> same t' t | None -> false )
       | _ -> false
     in
     let movable (init : expr) =
-      match init with Move _ | Call _ | Foreign (Call, _) -> true | _ -> element_read init
+      match init with Move _ | Call _ | Foreign (Call, _) -> true | _ -> element_read init || made init
+    in
+    (* Whether [b] declares its variable by value at the type [returns]. *)
+    let returned_as returns (b : phase Binding.t) =
+      match (b, returns) with
+      | (Declare (t, _) | Declare_deduced (Typed t, _)), Some r -> (
+        match t with Reference _ | Auto | Decltype_auto -> false | t -> same t r )
+      | _ -> false
     in
     let moved_in (e : expr) =
       let acc = ref [] in
@@ -133,21 +141,32 @@ let decl (d : decl) : decl =
             (rewrite_read x e ~beside:(Effects.effect_free fx) ~at:(fun (e : expr) ->
                  match e with Move (Local y) when Id.equal x y -> Some init | _ -> None ))
     in
-    let rec stmts (ss : stmt list) : stmt list = after_each (Uses.suffixes ss)
+    let rec stmts returns (ss : stmt list) : stmt list = after_each returns (Uses.suffixes ss)
     (* Each statement with the uses of those after it, which inlining into
        the statement leaves as they are. *)
-    and after_each : (stmt * Uses.t Lazy.t) list -> stmt list = function
+    and after_each returns : (stmt * Uses.t Lazy.t) list -> stmt list = function
+      (* A variable declared at the return type, returned at once: the
+         value initialises the result as it did the variable. *)
+      | (Bind_variable (x, b, init), _) :: ((Return (Some (Local y | Move (Local y))) : stmt), after) :: rest
+        when Id.equal x y && returned_as returns b ->
+        after_each returns (((Return (Some init) : stmt), after) :: rest)
       | (Bind_variable (x, b, init) as d, _) :: (s, after) :: rest when movable init && fits b init -> (
         let after_s = Lazy.force after in
         match
           if Uses.is_read x after_s || Uses.is_written x after_s then None else substituted x init s
         with
-        | Some s -> after_each ((s, after) :: rest)
-        | None -> Map.stmt (rw ()) d :: after_each ((s, after) :: rest) )
-      | (s, _) :: rest -> Map.stmt (rw ()) s :: after_each rest
+        | Some s -> after_each returns ((s, after) :: rest)
+        | None -> Map.stmt (rw returns) d :: after_each returns ((s, after) :: rest) )
+      | (s, _) :: rest -> Map.stmt (rw returns) s :: after_each returns rest
       | [] -> []
-    and rw () = Map.make ~stmts ~expr:(fun e -> Map.expr (rw ()) e) ~stmt:(fun s -> Map.stmt (rw ()) s) ~type_:Fun.id () in
-    stmts ss
+    and expr returns (e : expr) : expr =
+      match e with
+      | Lambda l -> Lambda (Map.lambda (rw l.return_type) l)
+      | e -> Map.expr (rw returns) e
+    and rw returns =
+      Map.make ~stmts:(stmts returns) ~expr:(expr returns) ~stmt:(fun s -> Map.stmt (rw returns) s) ~type_:Fun.id ()
+    in
+    stmts (Some return_type) ss
   in
-  Cpp_ir.Decl.map_bodies (fun s ss -> body s.params ss) d
+  Cpp_ir.Decl.map_bodies (fun s ss -> body s.params s.return_type ss) d
 

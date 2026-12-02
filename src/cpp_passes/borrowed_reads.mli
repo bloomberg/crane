@@ -3,13 +3,13 @@
 
 (** A local copied out of storage a variable owns, read through a view, is
     a [const] reference to it while nothing can change that storage:
-    [state s = *tbl.cell.get();] is [const state &s = *tbl.cell.get();].
+    [state s = *tbl.cell;] is [const state &s = *tbl.cell;].
 
-    The read is a pure operation mapping whose text is a dereference of an
-    argument it is given as a view and reads a component of ([read_ref]'s
-    [*%arg(r)]): what the dereference denotes is that component, in the
+    The read is a pure operation mapping's read through a view
+    ({!Local_facts.view_read}): [read_ref]'s [*%arg(r)], what the view
+    points to, or [read_array]'s element of it.  What it denotes is in the
     storage of the value the view was taken of.  That value is a path from
-    a variable -- members, a pair's components, the view's own conversion
+    a variable -- members, a pair's components, what such a path points to
     -- so the storage lives as long as the variable holds it.
 
     The local is a reference where, up to the last statement that reads it,

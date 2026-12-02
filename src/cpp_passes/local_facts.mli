@@ -14,6 +14,13 @@ open Names
     variable, a match's bindings. *)
 val bound_otherwise : Cpp_ir.Lowered.Stmt.t -> Id.t list
 
+(** The view a pure operation mapping reads through, where the expression
+    is that read written as the operation's structured body: [*v], what a
+    pointer-like view points to ([read_ref]), or [v[i]], an element of it
+    ([read_array]).  {!Erasure.drop_local_derefs} writes a read whose text
+    dereferences a view so. *)
+val view_read : Cpp_ir.Lowered.Expr.t -> Cpp_ir.Lowered.Expr.t option
+
 (** The variable a statement assigns, and the value: [x = e;] in any of its
     forms, or a mapping's store [%a0 = %a1] on a local that scalar
     replacement left ({!Erasure.drop_local_derefs}). *)

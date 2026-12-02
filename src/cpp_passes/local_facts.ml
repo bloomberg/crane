@@ -32,6 +32,15 @@ let bound_otherwise (s : stmt) : Id.t list =
       m.branches
   | _ -> []
 
+(* The view a pure operation reads through, where [e] is that read written
+   as the operation's structured body: [*v] or [v[i]]. *)
+let view_read (e : expr) : expr option =
+  match e with
+  | Mapped_operation (r, (Dereference v | Index (v, _)))
+    when Base.Table.is_mapped_operation r && (Base.Mapping_operation.find r).purity = Base.Mapping_operation.Pure ->
+    Some v
+  | _ -> None
+
 (* The variable a statement assigns, and the value: [x = e;] in any of its
    forms, or a mapping's store [%a0 = %a1] on a local that scalar
    replacement left ({!Erasure.drop_local_derefs}). *)

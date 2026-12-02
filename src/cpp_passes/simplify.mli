@@ -50,3 +50,7 @@ val takes_from : Names.Id.t -> Cpp_ir.Lowered.Stmt.t list -> bool
 
 (** Whether a value of the type costs more to copy than to move. *)
 val worth_moving : Cpp_ir.Lowered.Type.t -> bool
+
+(** Whether [e] is a [bool] by its form: a comparison for equality, a
+    connective, a negation, a [bool] literal. *)
+val is_bool : Cpp_ir.Lowered.Expr.t -> bool

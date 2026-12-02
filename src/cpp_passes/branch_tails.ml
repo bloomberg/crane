@@ -276,18 +276,45 @@ let branch_value (ss : stmt list) : expr option =
     Local_facts.rewrite_read ~beside:(fun _ -> true) ~at:(function Local y when Names.Id.equal x y -> Some init | _ -> None) x e
   | _ -> None
 
-(* [return c ? a : b;] for [if (c) return a; return b;]: two prvalues of
-   one stated type, each small. *)
-let choice c (a : expr) (b : expr) : stmt option =
-  match (returned_type a, returned_type b) with
-  | Some t, Some t' when t = t' && size a <= choice_size && size b <= choice_size -> Some (Return (Some (Conditional (c, a, b))))
+(* Whether [c], a condition, is a value C++ converts to [bool] where a
+   [bool] is returned: a comparison or a connective, a [bool] already, or a
+   mapped type's test of its constructor, which converts as the condition it
+   was written as. *)
+let converts_to_bool (c : expr) =
+  Simplify.is_bool c
+  ||
+  match c with
+  | Foreign (_, {custom = Names.GlobRef.IndRef _ as r; values = [_]; _}) -> Base.Mapping_plan.is_type_head r
+  | _ -> false
+
+(* The C++ [bool] literal [e] is, a mapping's constant included. *)
+let bool_literal (e : expr) : bool option =
+  match e with
+  | Literal (Bool b) -> Some b
+  | Foreign (Constant, {pieces = [Text t]; values = []; _}) -> (
+    match String.trim t with "true" -> Some true | "false" -> Some false | _ -> None )
   | _ -> None
 
+(* [return c ? a : b;] for [if (c) return a; return b;]: two prvalues of
+   one stated type, each small; [return c;] or its negation where they are
+   [true] and [false], and [c] a [bool] or, where the return type is
+   [stated], converted to one. *)
+let choice ~stated c (a : expr) (b : expr) : stmt option =
+  let condition c = Simplify.is_bool c || (stated && converts_to_bool c) in
+  match (bool_literal a, bool_literal b) with
+  | Some true, Some false when condition c -> Some (Return (Some c))
+  | Some false, Some true when condition c -> Option.map (fun c -> (Return (Some c) : stmt)) (negation c)
+  | _ -> (
+    match (returned_type a, returned_type b) with
+    | Some t, Some t' when t = t' && size a <= choice_size && size b <= choice_size -> Some (Return (Some (Conditional (c, a, b))))
+    | _ -> None )
+
+(* A function's return type is stated; a lambda's where it declares one. *)
 let choose_returns : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
-  let rec stmts (ss : stmt list) : stmt list =
-    let ss = List.map stmt ss in
+  let rec stmts ~stated (ss : stmt list) : stmt list =
+    let ss = List.map (stmt ~stated) ss in
     let chosen c then_ else_ =
-      match (branch_value then_, branch_value else_) with Some a, Some b -> choice c a b | _ -> None
+      match (branch_value then_, branch_value else_) with Some a, Some b -> choice ~stated c a b | _ -> None
     in
     match (List.rev ss : stmt list) with
     | (Return (Some _) as r) :: If {condition; then_; else_ = []} :: rev_rest -> (
@@ -295,7 +322,10 @@ let choose_returns : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
     | If {condition; then_; else_} :: rev_rest -> (
       match chosen condition then_ else_ with Some s -> List.rev (s :: rev_rest) | None -> ss )
     | _ -> ss
-  and stmt s = Cpp_ir.Map.stmt (rw ()) s
-  and expr e = Cpp_ir.Map.expr (rw ()) e
-  and rw () = Cpp_ir.Map.make ~stmts ~expr ~stmt ~type_:Fun.id () in
-  Cpp_ir.Map.decl (rw ())
+  and stmt ~stated s = Cpp_ir.Map.stmt (rw ~stated) s
+  and expr ~stated (e : expr) : expr =
+    match e with
+    | Lambda l -> Lambda (Cpp_ir.Map.lambda (rw ~stated:(l.return_type <> None)) l)
+    | e -> Cpp_ir.Map.expr (rw ~stated) e
+  and rw ~stated = Cpp_ir.Map.make ~stmts:(stmts ~stated) ~expr:(expr ~stated) ~stmt:(stmt ~stated) ~type_:Fun.id () in
+  Cpp_ir.Map.decl (rw ~stated:true)

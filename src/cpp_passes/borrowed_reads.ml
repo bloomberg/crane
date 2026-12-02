@@ -12,34 +12,13 @@ type decl = Cpp_ir.Lowered.Decl.t
 type phase = Cpp_ir.Lowered.phase
 
 module V = Cpp_ir.Variables
-module Op = Base.Mapping_operation
 
 (* The variable whose storage the read [e] denotes, where [e] is a pure
-   operation's dereference of an argument it is given as a view and reads a
-   component of, and that argument a path from the variable, the view's
-   conversion included. *)
+   operation's read through a view ({!Local_facts.view_read}) and the view a
+   path from the variable, or what such a path points to. *)
 let read_root (e : expr) : Id.t option =
-  match e with
-  | Foreign (_, {custom; pieces = [Text star; Value i]; values; _})
-    when String.equal (String.trim star) "*" && Op.is_operation_head custom -> (
-    let op = Op.find custom in
-    let reads (a : Op.argument) =
-      List.exists
-        (function Base.Mapping_descriptor.Reads_component p -> String.equal p.path_argument a.name | _ -> false)
-        op.facts
-    in
-    match (op.purity, op.result, List.find_opt (fun (a : Op.argument) -> a.position = i) op.arguments) with
-    | Pure, Return_value, Some ({view = Some _; _} as a) when reads a -> (
-      let converted (v : expr) =
-        match v with
-        | Foreign (_, {custom = c; pieces = Value 0 :: after; values = [v]; _})
-          when GlobRef.CanOrd.equal c custom && List.for_all (function Cpp_ir.Foreign.Text _ -> true | _ -> false) after ->
-          v
-        | v -> v
-      in
-      match List.nth_opt values i with Some v -> Simplify.path_root (converted v) | None -> None )
-    | _ -> None )
-  | _ -> None
+  let rec owner (v : expr) = match v with Dereference v -> owner v | v -> v in
+  Option.bind (Local_facts.view_read e) (fun v -> Simplify.path_root (owner v))
 
 (* Whether some expression of [stmts] may have an effect. *)
 let any_effect fx (stmts : stmt list) =

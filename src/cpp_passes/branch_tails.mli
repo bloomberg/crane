@@ -40,7 +40,12 @@
     each small.  A branch binding a mapped type's field it reads once in the
     value it returns, [const A &x = *o; return f(x);], returns the value
     with the field's read in its place: the binding only names a read of
-    the scrutinee the test held of.
+    the scrutinee the test held of.  Where [a] and [b] are [true] and
+    [false], it returns [c], or its negation ({!negation}) for [false] and
+    [true]: where [c] is a [bool] (a comparison, a connective), or the
+    return type is stated (a function's, a lambda's declared one) and [c] a
+    mapped type's test of a constructor, which converts to the [bool]
+    returned as it did to the condition.
 
     Passes of {!Pipeline}, run through {!Erasure} after the mappings are
     instantiated: a match on a [bool] is a custom match until then, and

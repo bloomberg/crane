@@ -999,7 +999,9 @@ let bind_scrutinees_in_place (d : settled) : settled =
     together they are the local, or [*p], itself, read or assigned.  Only a
     dereference that opens the mapping's text, or stands alone, is dropped:
     a [*] after other text could be a product.  A read [*p] stays the
-    operation it was made of. *)
+    operation it was made of, and an operation's whole text a dereference of
+    a view however the view was taken is [Dereference] of the value, as a
+    structured body is written. *)
 let drop_local_derefs (d : settled) : settled =
   let addressed (e : expr) : expr option =
     match e with
@@ -1031,6 +1033,8 @@ let drop_local_derefs (d : settled) : settled =
       match simplify f with
       | {pieces = [Value 0]; values = [(Local _ as v)]; _} when f.pieces <> [Value 0] -> v
       | {pieces = [Value 0]; values = [v]; custom; _} when f.pieces <> [Value 0] -> Mapped_operation (custom, v)
+      | {pieces = [Text star; Value 0]; values = [v]; custom; _} when use = Call && String.trim star = "*" && Base.Table.is_mapped_operation custom ->
+        Mapped_operation (custom, Dereference v)
       | {pieces = [Value 0; Text t; Value 1]; values = [x; v]; custom; _}
         when String.trim t = "=" && f.pieces <> [Value 0; Text t; Value 1] ->
         Mapped_operation (custom, Binary (Assign, x, v))
