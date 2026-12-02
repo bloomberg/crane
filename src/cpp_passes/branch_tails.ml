@@ -195,6 +195,48 @@ let rec exits (ss : stmt list) =
   | Block b :: _ -> exits b
   | _ -> false
 
+type branch = Cpp_ir.Lowered.phase Cpp_ir.Stmt.Match.branch
+
+(* Whether a match of [branches] on [scrut] may test its first branch alone,
+   the others following in the enclosing block: a dispatch on a variant read
+   through a local or the receiver, so that reading it twice reads it alike,
+   by constructor alone. *)
+let guard (scrut : _ Cpp_ir.Stmt.Match.scrutinee) (branches : branch list) =
+  (not scrut.flat)
+  && Option.has_some (Cpp_ir.Stmt.Match.variant scrut)
+  && List.for_all (fun (b : branch) -> b.extra_conditions = []) branches
+
+(* The names [b] declares in the block it is written in, written alone:
+   its bindings and its body's declarations. *)
+let branch_names (b : branch) =
+  (match b.var with Some x -> [x] | None -> [])
+  @ List.map (fun (f : _ Cpp_ir.Stmt.Match.field_binding) -> f.name) b.field_bindings
+  @ List.concat_map V.declared_here b.body
+
+(* Whether [b] reads what it binds. *)
+let binds (b : branch) =
+  let read = V.free_in_body b.body in
+  match b.field_bindings with
+  | [] -> ( match b.var with Some x -> V.mem x read | None -> false )
+  | fields -> List.exists (fun (f : _ Cpp_ir.Stmt.Match.field_binding) -> V.mem f.name read) fields
+
+let order_branches : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
+  let first (a : branch) (b : branch) =
+    match (exits a.body, exits b.body) with
+    | true, false -> true
+    | false, true -> false
+    | _ -> binds b || not (binds a)
+  in
+  let rec stmt (s : stmt) : stmt =
+    match Cpp_ir.Map.stmt (rw ()) s with
+    | Match (scrut, [a; b], None)
+      when (not scrut.flat) && List.for_all (fun (b : branch) -> b.extra_conditions = []) [a; b] && not (first a b) ->
+      Match (scrut, [b; a], None)
+    | s -> s
+  and expr e = Cpp_ir.Map.expr (rw ()) e
+  and rw () = Cpp_ir.Map.make ~expr ~stmt ~type_:Fun.id () in
+  Cpp_ir.Map.decl (rw ())
+
 let flatten_exits : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
   Cpp_ir.Decl.map_bodies (fun (signature : _ Cpp_ir.Decl.signature) body ->
       (* How often each name is declared in the whole body, a parameter
@@ -215,13 +257,13 @@ let flatten_exits : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
          declare, and nothing else declares their names, so that none is
          declared twice in the block nor shadows a name the block refers
          to. *)
-      let movable ~last else_ =
-        match List.concat_map V.declared_here else_ with
+      let movable ~last (moved : stmt list) names =
+        match names with
         | [] -> true
         | names ->
           last
           &&
-          let here = count else_ in
+          let here = count moved in
           List.for_all (fun x -> everywhere x = here x) names
       in
       let rec stmts (ss : stmt list) : stmt list =
@@ -229,8 +271,13 @@ let flatten_exits : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
         | [] -> []
         | s :: rest -> (
           match (stmt s : stmt) with
-          | If ({else_ = _ :: _ as else_; _} as i) when exits i.then_ && movable ~last:(rest = []) else_ ->
+          | If ({else_ = _ :: _ as else_; _} as i)
+            when exits i.then_ && movable ~last:(rest = []) else_ (List.concat_map V.declared_here else_) ->
             (If {i with else_ = []} : stmt) :: (else_ @ stmts rest)
+          | Match (scrut, [first; second], None)
+            when exits first.body && guard scrut [first; second]
+                 && movable ~last:(rest = []) [Match (scrut, [second], None)] (branch_names second) ->
+            Match (scrut, [first], Some []) :: Match (scrut, [second], None) :: stmts rest
           | s -> s :: stmts rest )
       and stmt s = Cpp_ir.Map.stmt (rw ()) s
       and expr e = Cpp_ir.Map.expr (rw ()) e

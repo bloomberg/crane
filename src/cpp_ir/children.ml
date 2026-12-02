@@ -217,6 +217,10 @@ let stmt : type p. p visitor -> p Stmt.t -> unit =
     v.expr init;
     body then_;
     body else_
+  | While_declaration {type_; init; body = b; _} ->
+    v.type_ type_;
+    v.expr init;
+    body b
   | Local_struct (_, fs) -> fields v fs
   | Assign (l, r) ->
     v.expr l;

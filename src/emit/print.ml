@@ -1639,6 +1639,15 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
     ++ pp_list_stmt (pp_cpp_stmt ctx env args) body
     ++ fnl ()
     ++ str "}"
+  | While_declaration {name = id; type_ = ty; init; body} ->
+    str "while ("
+    ++ pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id
+    ++ str " = " ++ pp_cpp_expr ctx env args init
+    ++ str ") {"
+    ++ fnl ()
+    ++ pp_list_stmt (pp_cpp_stmt ctx env args) body
+    ++ fnl ()
+    ++ str "}"
   | While (cond, body) ->
     str "while ("
     ++ pp_cpp_expr ctx env args cond
@@ -1833,6 +1842,7 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
         match first_scrut with
         | Local id -> str (Id.to_string id)
         | Dereference This -> str "*this"
+        | Dereference (Local id) -> str ("*" ^ Id.to_string id)
         | _ -> unnamed () ) )
     in
     if n_branches = 1 && default = None then
@@ -1882,6 +1892,7 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
     in
     let default_pp =
       match default with
+      | Some [] -> mt ()
       | Some stmts ->
         fnl () ++ str "} else {"
         ++ fnl () ++ pp_list_stmt (pp_cpp_stmt ctx env args) stmts

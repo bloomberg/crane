@@ -102,6 +102,9 @@ let stmt : type p. expr:(p Expr.t -> unit) -> stmts:(p Stmt.t list -> unit) -> p
     expr i.init;
     stmts i.then_;
     stmts i.else_
+  | While_declaration w ->
+    expr w.init;
+    stmts w.body
   | Switch w ->
     expr w.scrutinee;
     List.iter (fun (_, b) -> stmts b) w.branches;

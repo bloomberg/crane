@@ -1998,7 +1998,7 @@ let frame_scrutinee : scrutinee =
     @param init_push   The initial stack-push statement
     @param branches    One [branch] per frame type, in dispatch order
     @return Complete statement list for the loopified function body *)
-let make_loop_and_return ?(fn_name : string option) struct_defs ret_ty init_push branches =
+let make_loop_and_return struct_defs ret_ty init_push branches =
   let result_decl = Declare_value_initialized (id_result, ret_ty) in
   let frame_ty = External (Id.to_string id_Frame, []) in
   (* [crane::small_vector] rather than [std::vector]: the frame stack is only
@@ -2023,13 +2023,9 @@ let make_loop_and_return ?(fn_name : string option) struct_defs ret_ty init_push
       dispatch_stmt;
     ]
   in
-  (* One comment for the whole construct, ahead of its frame types: what a
-     reader of the C++ cannot tell from the types is that this replaces a
-     recursion, and which frames stand for what. *)
-  let loop_comment =
-    Printf.sprintf "Explicit stack for the non-tail recursion%s."
-      (match fn_name with Some name -> " of " ^ name | None -> "")
-  in
+  (* The one thing a reader cannot tell from the frame types: what the stack
+     holds. *)
+  let loop_comment = "_stack holds the calls still to run and the work left after each." in
   (Comment loop_comment :: struct_defs)
   @ [
       result_decl;
@@ -2182,8 +2178,7 @@ let fix_handler_bindings field_names cf_ps handler =
     4. Generates frame struct definitions
     5. Generates the dispatch loop as an if/else-if chain over the frame
 
-    @param fn_name  Optional function name used to annotate the generated
-                    [while] loop comment (aids readability of the emitted C++)
+    @param fn_name  Optional function name, for diagnostics
     @param loop     The ControlIR loop the machine lowers, whose Continues
                     are the calls entering it
     @param adopted  A local fixpoint to adopt as a second entry point
@@ -2666,7 +2661,7 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
         make_frame_branch ~unit ~fields:(call_fields cf) cf.name handler)
       frames
   in
-  make_loop_and_return ?fn_name struct_defs ret_ty init_push
+  make_loop_and_return struct_defs ret_ty init_push
     (enter_branches @ call_branches)
   |> unmove_invariant_params (Id.Set.diff invariant_params final_movable)
   )

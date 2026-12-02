@@ -247,6 +247,8 @@ and stmt report jumps aliases live (s : stmt) =
   | Block ss -> walk' live ss
   | While (c, ss) -> loop report aliases live (fun report l -> at report aliases l c) ss
   | For_range (x, e, ss) -> at' (loop report (own aliases [x]) live (fun _ l -> kill (Whole x) l) ss) e
+  | While_declaration {name = x; init = c; body = ss; _} ->
+    loop report (own aliases [x]) live (fun report l -> at report aliases (kill (Whole x) l) c) ss
   | Switch {scrutinee = e; branches; default = dflt; _} ->
     let alts = List.map (fun (_, ss) -> walk' live ss) branches in
     let other = match dflt with Some ss -> walk' live ss | None -> live in

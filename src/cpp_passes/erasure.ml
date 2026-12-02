@@ -1065,6 +1065,10 @@ let hoist_common_suffixes (d : settled) : settled = Branch_tails.hoist_common_su
     the [if] ({!Branch_tails.flatten_exits}). *)
 let flatten_exits (d : settled) : settled = Branch_tails.flatten_exits d
 
+(** A match of two constructors tests the one that exits, or else the one
+    that binds nothing ({!Branch_tails.order_branches}). *)
+let order_branches (d : settled) : settled = Branch_tails.order_branches d
+
 (** A move into a [const] reference parameter dropped ({!Plain_moves.drop_lent}). *)
 let drop_lent_moves u (d : settled) : settled = Plain_moves.drop_lent u d
 
@@ -1073,6 +1077,9 @@ let borrow_reads (d : settled) : settled = Borrowed_reads.transform_decl d
 
 (** A loop tests where it starts ({!Loop_shape}). *)
 let shape_loops (d : settled) : settled = Loop_shape.transform_decl d
+
+(** A loop adding a constant once per count is the sum ({!Counted_sums}). *)
+let sum_counted_loops (d : settled) : settled = Counted_sums.transform_decl d
 
 (** A local stepped by one is written as the step ({!Increments}). *)
 let write_increments (d : settled) : settled = Increments.transform_decl d
@@ -1255,7 +1262,7 @@ let held_scrutinee ~avoid (scrut : phase Match.scrutinee) (branches : phase Matc
     let x = local () in
     Some (Cpp_ir.Typed.bind (x) (forwarding) (obj), Call (sg, Access (Dot, Local x, v), []))
   | _, _, (Access_call (Arrow, _, v, []) | Call (_, Access (Dot, _, v), [])) when is_v v -> None
-  | _, _, (Local _ | Dereference This) -> None
+  | _, _, (Local _ | Dereference This | Dereference (Local _)) -> None
   | _, _, e ->
     let x = local () in
     Some (Bind_variable (x, Declare (Reference (Lvalue, Const Auto), None), e), Local x)
@@ -1290,7 +1297,9 @@ let name_scrutinees (d : settled) : settled =
     List.concat (List.rev outs)
   and stmt ~names (s : stmt) : stmt list =
     match Map.stmt (rw ()) s with
-    | Match (scrut, branches, default) as s -> (
+    | Match (scrut, branches, default) -> (
+      let scrut = Cpp_ir.Stmt.Match.through_pointer scrut in
+      let s : stmt = Match (scrut, branches, default) in
       let avoid = names @ declared_in_scope s in
       match held_scrutinee ~avoid scrut branches default with
       | Some (held, expr) -> [held; Match ({scrut with expr}, branches, default)]
@@ -2331,3 +2340,7 @@ let name_template_params (d : settled) : settled = Template_names.decl d
 (** The members of their own struct its member definitions name, bare
     ({!Own_members.decl}). *)
 let name_own_members u (d : settled) : settled = Own_members.decl u d
+
+(** In a struct's own body, a type it declares is named bare
+    ({!Injected_names}). *)
+let name_injected (d : settled) : settled = Injected_names.transform_decl d

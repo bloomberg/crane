@@ -266,6 +266,9 @@ and stmt scope (s : stmt) : stmt =
     If_declaration
       {i with init = expr scope i.init; then_ = stmts (declare scope i.name i.type_) i.then_; else_ = stmts scope i.else_}
   | For_range (x, e, b) -> For_range (x, expr scope e, stmts (hide scope x) b)
+  | While_declaration w ->
+    let inner = declare scope w.name w.type_ in
+    While_declaration {w with init = expr scope w.init; body = stmts inner w.body}
   | s -> Cpp_ir.Map.stmt (rw scope) s
 
 (* A statement's declaration is in scope for the statements after it. *)

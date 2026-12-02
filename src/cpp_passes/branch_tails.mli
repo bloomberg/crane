@@ -32,7 +32,19 @@
     nothing at its top level, or the [if] ends its block and every
     declaration of each name the branch declares is in the branch (none
     is a parameter, a sibling's, or an enclosing block's, which it would
-    then redeclare or shadow).
+    then redeclare or shadow).  Likewise a match of two constructors on a
+    variant read through a local or the receiver, whose first branch never
+    falls through: it tests the first constructor alone, with nothing to do
+    otherwise, and the second branch -- its bindings and its statements --
+    follows in the enclosing block, a match of that constructor alone:
+    [if (std::holds_alternative<Nil>(l.v())) { return d; } const auto &[x,
+    xs] = std::get<Cons>(l.v()); ...].
+
+    {!order_branches}: a match of two constructors, exhaustive, tests the
+    one whose branch never falls through where the other's may -- so that
+    {!flatten_exits} writes the other after it -- and otherwise the one
+    whose branch reads none of what it binds where the other's does: the
+    constructor tested is the one no [std::get] follows.
 
     {!choose_returns}: a block ending [if (c) return a; return b;], or [if
     (c) return a; else return b;], returns [c ? a : b] where [a] and [b]
@@ -53,6 +65,7 @@
 
 val drop_trailing_returns : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
 val hoist_common_suffixes : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
+val order_branches : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
 val flatten_exits : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
 val choose_returns : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
 

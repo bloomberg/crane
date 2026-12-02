@@ -151,6 +151,7 @@ and stmt : type p. p Stmt.t -> Id.t list =
   | Block ss -> body ss
   | If_declaration {name; init; then_; else_; _} -> expr init @ without [name] (body then_) @ body else_
   | For_range (id, e, b) -> expr e @ without [id] (body b)
+  | While_declaration {name; init; body = b; _} -> without [name] (expr init @ body b)
   | While (c, b) -> expr c @ body b
   | Declare _ | Throw _ | Assert (Stated _) | Comment _ | Local_struct _ | Local_type_alias _
   | Declare_value_initialized _ | Continue | Break ->

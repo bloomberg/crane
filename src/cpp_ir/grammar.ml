@@ -1027,6 +1027,13 @@ and Stmt : sig
         else_ : 'p t list;
       }
         -> 'p t  (** [if (T x = init) ... else ...] *)
+    | While_declaration : {
+        name : Id.t;
+        type_ : 'p Type.t;
+        init : 'p Expr.t;
+        body : 'p t list;
+      }
+        -> 'p t  (** [while (T x = init) ...]: [init] evaluated before each turn *)
     | Foreign_text : string -> 'p t
     | Comment : string -> 'p t
         (** [// text] on a line of its own: what the statements after it do

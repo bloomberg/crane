@@ -18,6 +18,10 @@
 type ty = Cpp_ir.Lowered.Type.t
 type expr = Cpp_ir.Lowered.Expr.t
 
+(** The value of an integer literal: a numeral, an integer or a
+    [Uint63]. *)
+val literal_value : expr -> Z.t option
+
 (** Whether [r] is an operation mapping with a structured body, which a
     call is lowered from. *)
 val structured : Names.GlobRef.t -> bool
