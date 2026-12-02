@@ -357,6 +357,31 @@ Section Simulation.
       intros m'' bs ->. apply spec_ret. reflexivity.
   Qed.
 
+
+
+  Lemma find_sim_rec f : forall s m x, rep m s -> Closed n s -> x < n ->
+    spec (E := exceptE Err) (find_ST_rec arr f) m
+      (fun m' r => r = fst (find_fun f s x) /\ rep m' (snd (find_fun f s x))).
+  Proof.
+    induction f as [|f IH]; intros s m x Hrep Hs Hx; cbn [find_ST_rec find_fun].
+    - eapply (spec_eutt_rewrite).   
+      symmetry.
+      unfold find_ST_rec.
+      
+
+      apply spec_ret. auto.
+    - apply spec_bind. eapply spec_read; [ eassumption | exact Hx |].
+      pose proof (Hs x Hx) as Hp. unfold par in Hp.
+      destruct (get s x) as [p k]. cbn in Hp |- *. destruct (p =? x).
+      + apply spec_ret. auto.
+      + apply spec_bind. eapply spec_weaken; [| apply IH; eassumption ].
+        intros m' r [-> Hrep']. destruct (find_fun f s p) as [r s'']. cbn in *.
+        apply spec_bind. eapply spec_write; [ eassumption | exact Hx |].
+        intros m'' Hrep''. apply spec_ret. auto.
+  Qed.
+
+  
+
 End Simulation.
 
 (** [init_ST] makes the cells from [i] up to [n - 1] roots of rank 0,
@@ -389,7 +414,7 @@ Proof.
   intros i Hi. apply Hcells. exact Hi.
 Qed.
 
-(** The imperative union-find computes the pure one. *)
+(** The imperative union-find with fuel computes the pure one. *)
 Theorem union_find_fun_eq_union_find_ST_fuel : forall (n : nat) (ops : list op),
     Forall (op_ok n) ops ->
     Ret (union_find_fun n ops) ≈ ST.run (fun R => union_find_ST_fuel (R := R) n ops).
@@ -398,6 +423,20 @@ Proof.
   destruct (run (fun R => union_find_ST_fuel (R := R) n ops)
               (fun bs => bs = union_find_fun n ops)) as (bs & Hrun & ->).
   - unfold union_find_ST_fuel. apply spec_bind.
+    eapply spec_weaken; [| apply make_sim ].
+    intros m a (base & -> & Hrep). apply run_sim; auto. intros x Hx. exact Hx.
+  - symmetry. exact Hrun.
+Qed.
+
+(** The imperative union-find with rec computes the pure one. *)
+Theorem union_find_fun_eq_union_find_ST_rec : forall (n : nat) (ops : list op),
+    Forall (op_ok n) ops ->
+    Ret (union_find_fun n ops) ≈ ST.run (fun R => union_find_ST_rec (R := R) n ops).
+Proof.
+  intros n ops Hok.
+  destruct (run (fun R => union_find_ST_rec (R := R) n ops)
+              (fun bs => bs = union_find_fun n ops)) as (bs & Hrun & ->).
+  - unfold union_find_ST_rec. apply spec_bind.
     eapply spec_weaken; [| apply make_sim ].
     intros m a (base & -> & Hrep). apply run_sim; auto. intros x Hx. exact Hx.
   - symmetry. exact Hrun.

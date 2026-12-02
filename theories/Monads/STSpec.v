@@ -164,6 +164,7 @@ Section Spec.
   Definition spec {A} (t : itree E' A) (m : mem V) (Q : mem V -> A -> Prop) : Prop :=
     exists m' v, ST.interp _ t m ≈ Ret (m', v) /\ Q m' v.
 
+
   (** A pure value leaves the store as it is. *)
   Lemma spec_ret {A} (v : A) m (Q : mem V -> A -> Prop) :
     Q m v -> spec (Ret v) m Q.
@@ -183,6 +184,24 @@ Section Spec.
   Lemma spec_weaken {A} (t : itree E' A) m (Q Q' : mem V -> A -> Prop) :
     (forall m' v, Q m' v -> Q' m' v) -> spec t m Q -> spec t m Q'.
   Proof. intros HQ (m' & v & Ht & Hv). exists m', v. auto. Qed.
+
+  
+  Lemma spec_eutt_rewrite {A} (t t' : itree E' A) m Q :
+    t ≈ t' -> 
+    spec t m Q ->
+    spec t' m Q.  
+    Proof.
+      intros Hrewrite spec_t.
+      unfold spec in *.
+      destruct spec_t as [m_t [v_t [Q_interp Q_m]]].
+      exists m_t,v_t.
+      split.
+      - etransitivity.   
+        rewrite <- Hrewrite.
+        eapply Q_interp.
+        reflexivity.
+      - assumption.  
+    Qed.
 
   (** An operation whose handler returns [Ret (m', v)]. *)
   Local Ltac run_op HQ :=
