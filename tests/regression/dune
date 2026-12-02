@@ -17408,3 +17408,14 @@
   (alias runtest)
   (deps self_comparison_folded_division.t.exe)
   (action (run ./self_comparison_folded_division.t.exe))))
+
+(subdir reduced_call_self_comparison
+ (rule
+  (targets reduced_call_self_comparison.t.exe)
+  (deps ReducedCallSelfComparison.vo reduced_call_self_comparison.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} reduced_call_self_comparison.t.exe reduced_call_self_comparison.t.cpp reduced_call_self_comparison.cpp)))
+ (rule
+  (alias runtest)
+  (deps reduced_call_self_comparison.t.exe)
+  (action (run ./reduced_call_self_comparison.t.exe))))
