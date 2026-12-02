@@ -19,7 +19,7 @@ module Map = Cpp_ir.Map
 let bound_otherwise (s : stmt) : Id.t list =
   match s with
   | Structured_binding (_, xs, _) -> xs
-  | For_range (x, _, _) | If_declaration {name = x; _} -> [x]
+  | For_range (x, _, _) | If_declaration {name = x; _} | While_declaration {name = x; _} -> [x]
   | Match (_, branches, _) ->
     List.concat_map
       (fun (b : phase Match.branch) ->

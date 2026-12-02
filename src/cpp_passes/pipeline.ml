@@ -137,6 +137,12 @@ let common_suffixes = Base.Pipeline_trace.pass "common_suffixes" Erasure.hoist_c
     [else]. *)
 let flat_exits = Base.Pipeline_trace.pass "flat_exits" Erasure.flatten_exits
 
+(** A match of two constructors tests the one whose branch exits, or else
+    the one whose branch binds nothing: before {!flat_exits}, which writes
+    the branch after an exit after the match
+    ({!Erasure.order_branches}). *)
+let branch_order = Base.Pipeline_trace.pass "branch_order" Erasure.order_branches
+
 (** A choice between two returned values returns the choice: after
     {!flat_exits}, which writes the second after the [if]
     ({!Erasure.choose_returns}). *)
@@ -178,6 +184,8 @@ let initialisers = Base.Pipeline_trace.pass "initialisers" Erasure.invoke_captur
 let template_names = Base.Pipeline_trace.pass "template_names" Erasure.name_template_params
 (* The members of its own struct a member definition of the unit [u] names. *)
 let own_members u = Base.Pipeline_trace.pass "own_members" (Erasure.name_own_members u)
+(* In a struct's own body, the types it declares named bare. *)
+let injected_names = Base.Pipeline_trace.pass "injected_names" Erasure.name_injected
 
 let coercions = on_decl "coercions" Coercions.decl
 
@@ -295,7 +303,7 @@ let settled_passes u : Erasure.settled Base.Pipeline_trace.pass list =
     struct bare.  [u] is
     the unit the declaration is of. *)
 let instantiation_passes u =
-  [scrutinee_bindings; foreign; local_derefs; dead_stores; counted_sums; copies; single_uses; lent_moves u; borrowed_reads; depth; loop_shape; trailing_returns; common_suffixes; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u]
+  [scrutinee_bindings; foreign; local_derefs; dead_stores; counted_sums; copies; single_uses; lent_moves u; borrowed_reads; depth; loop_shape; trailing_returns; common_suffixes; branch_order; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u; injected_names]
 
 let pass_names =
   Base.Pipeline_trace.names (lowered_passes ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached)

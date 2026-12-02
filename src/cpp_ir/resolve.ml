@@ -264,6 +264,7 @@ and stmt : l Stmt.t -> r Stmt.t = function
   | If_declaration s ->
     If_declaration
       {name = s.name; type_ = type_ s.type_; init = expr s.init; then_ = stmts s.then_; else_ = stmts s.else_}
+  | While_declaration s -> While_declaration {name = s.name; type_ = type_ s.type_; init = expr s.init; body = stmts s.body}
   | Foreign_text s -> Foreign_text s
   | Comment s -> Comment s
   | Local_struct (x, fs) -> Local_struct (x, list (fun (f, t) -> (f, type_ t)) fs)

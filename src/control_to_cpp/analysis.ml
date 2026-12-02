@@ -803,7 +803,7 @@ and collect_stmt check ~in_visitor = function
     collect_expr check init
     @ collect_stmts check ~in_visitor then_br
     @ collect_stmts check ~in_visitor else_br
-  | While (cond, body) | For_range (_, cond, body) ->
+  | While (cond, body) | For_range (_, cond, body) | While_declaration {init = cond; body; _} ->
     collect_expr check cond @ collect_stmts check ~in_visitor body
   | Block stmts -> collect_stmts check ~in_visitor stmts
   | Switch {scrutinee = scrut; enum = _; branches = branches; default = default} ->

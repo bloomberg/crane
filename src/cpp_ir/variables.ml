@@ -120,6 +120,9 @@ and refs_stmt : type p. note -> bool -> Id.Set.t -> p Stmt.t -> unit =
   | For_range (x, e, b) ->
     expr e;
     body (Id.Set.add x bound) b
+  | While_declaration w ->
+    expr w.init;
+    body (Id.Set.add w.name bound) w.body
   | While (c, b) ->
     expr c;
     body bound b
@@ -289,6 +292,7 @@ let iter_declarations : type p. (Id.t -> unit) -> p Stmt.t list -> unit =
     | Declare (x, _, _)
     | Declare_value_initialized (x, _)
     | If_declaration {name = x; _}
+    | While_declaration {name = x; _}
     | For_range (x, _, _) ->
       note x
     | Structured_binding (_, xs, _) -> List.iter note xs

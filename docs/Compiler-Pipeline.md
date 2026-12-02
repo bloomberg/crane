@@ -531,13 +531,19 @@ passes, in order:
    `method_calls`, `projections`, `conditionals`, `access_moves`,
    `constexpr`, `immortal_globals`.
 4. Instantiation: `foreign` (mapping text instantiated, typed heads spelled),
-   `lent_moves` (no `std::move` of an argument passed to a `const`
+   `counted_sums` (`while (n != 0) { x = x + c; n = n - 1; }` over
+   unsigned integers written `x = x + n * c;`), `lent_moves` (no `std::move` of an argument passed to a `const`
    reference parameter), `borrowed_reads` (a local copied out of storage
    a variable owns, read through a view, is a `const` reference to it while
    nothing that may have an effect runs), `loop_shape` (a `while (true)`
    opening with its exit, a `return` or the loop's one `break`, tests where it
-   starts; a loop variable's next value is computed where it is assigned),
-   `trailing_returns`, `return_choices` (`if (c) return a; return b;`
+   starts, a match of two constructors as `while (const auto *c =
+   std::get_if<C>(&p->v()))`; a loop variable's next value is computed where
+   it is assigned, or the variable steps first; a turn's trailing `continue`
+   goes), `trailing_returns`, `common_suffixes`, `branch_order` (a match of
+   two constructors tests the one whose branch exits, else the one whose
+   branch binds nothing), `flat_exits` (an `else` after an exit, or a match's
+   second branch after an exiting first, follows in the enclosing block), `return_choices` (`if (c) return a; return b;`
    written `return c ? a : b;` for two small prvalues of one type),
    `contextual_spelling`, `qualifiers`, `pointer_slots`, `unused_bindings`,
    `scrutinees`, `capture_scrutinees`, `narrow_captures`, `captures`,
@@ -545,7 +551,9 @@ passes, in order:
    `template_names` (a type class instance named after its class, a
    function's type variable after its Rocq binder or densely numbered),
    `own_members` (a member definition names another member of its own
-   struct bare, `Own_member`, where nothing it binds hides the name).
+   struct bare, `Own_member`, where nothing it binds hides the name),
+   `injected_names` (in a struct's own body, `typename List<A>::Cons` is
+   `Cons`).
 
 Each obligation is discharged by one named pass (`describe` in
 `pipeline.ml` names it). Under `CRANE_CHECK_IR`, `finish` fails if any obligation is

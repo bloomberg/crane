@@ -18,7 +18,7 @@ let jumps (jump : stmt -> bool) (ss : stmt list) =
   let rec visitor : Cpp_ir.Lowered.phase Cpp_ir.Children.visitor = {expr = ignore; stmt; type_ = ignore}
   and stmt (s : stmt) =
     if jump s then raise_notrace Found;
-    match s with While _ | For_range _ -> () | s -> Cpp_ir.Children.stmt visitor s
+    match s with While _ | While_declaration _ | For_range _ -> () | s -> Cpp_ir.Children.stmt visitor s
   in
   match List.iter stmt ss with () -> false | exception Found -> true
 
@@ -56,11 +56,68 @@ let exit_of (ss : stmt list) : (stmt list * bool) option =
     | Break :: rev when not (leaves rev || ends rev) -> Some (List.rev rev, true)
     | _ -> None
 
+type branch = Cpp_ir.Lowered.phase Cpp_ir.Stmt.Match.branch
+
+(* The name of the pointer to the alternative of [b] a loop tests for: the
+   constructor's initial, fresh for [avoid]. *)
+let alternative_name avoid (b : branch) =
+  let rec ctor (t : Cpp_ir.Lowered.Type.t) =
+    match t with
+    | Member (_, id) | Named (id, _) -> Id.to_string id
+    | External (s, _) -> s
+    | In_namespace (_, t) | Const t -> ctor t
+    | _ -> "alt"
+  in
+  let name = match ctor b.ctor_type with "" -> "alt" | s -> String.make 1 (Char.lowercase_ascii s.[0]) in
+  Base.Common.rename_id (Id.of_string name) avoid
+
+(* The loop that runs [b] while [scrut] holds its alternative: [while (const
+   auto *c = std::get_if<C>(&p->v())) { const auto &[fields] = *c; body }].
+   [None] where the scrutinee is not a variant read through a local or the
+   receiver, or [b] binds its alternative whole rather than its fields. *)
+let alternative_loop (scrut : Cpp_ir.Lowered.phase Cpp_ir.Stmt.Match.scrutinee) (b : branch) : stmt option =
+  match (Cpp_ir.Stmt.Match.variant scrut, b.field_bindings, b.var) with
+  | Some variant, ([] as fields), None | Some variant, (_ :: _ as fields), _ when not scrut.flat ->
+    let b = {b with var = None; field_bindings = fields} in
+    let c =
+      let s : stmt = Match (scrut, [b], None) in
+      alternative_name (Id.Set.of_list (V.free_in_stmt s @ V.declared [s])) b
+    in
+    let pointee : Cpp_ir.Lowered.Type.t = if scrut.owned then Auto else Const Auto in
+    let alternative : Cpp_ir.Lowered.phase Cpp_ir.Stmt.Match.scrutinee =
+      {expr = Dereference (Local c); access = Dot; owned = scrut.owned; flat = true}
+    in
+    Some
+      (While_declaration
+         { name = c;
+           type_ = Pointer pointee;
+           init = Variant_get_if (b.ctor_type, Unary (Address_of, variant));
+           body = [Match (alternative, [b], None)] })
+  | _ -> None
+
+(* Whether [b] reads none of what it binds. *)
+let binds_nothing (b : branch) =
+  let read = V.free_in_body b.body in
+  b.extra_conditions = []
+  && List.for_all (fun (f : _ Cpp_ir.Stmt.Match.field_binding) -> not (V.mem f.name read)) b.field_bindings
+  && match (b.field_bindings, b.var) with [], Some x -> not (V.mem x read) | _ -> true
+
 (* The loop [while (true) { body }] testing where it starts, followed by
    the statements it leaves by, and whether those fall through to what
-   follows the loop; [None] where [body] does not open with its one exit. *)
+   follows the loop; [None] where [body] does not open with its one exit.
+   A match of two constructors one of which leaves the loop, reading none of
+   what it binds, loops while the scrutinee holds the other
+   ({!alternative_loop}). *)
 let guarded (body : stmt list) : (stmt list * bool) option =
   match body with
+  | [Match (scrut, ([b1; b2] as branches), None)] when List.for_all (fun (b : branch) -> b.extra_conditions = []) branches
+    -> (
+    let loop (exit : branch) (b : branch) =
+      match (exit_of exit.body, alternative_loop scrut b) with
+      | Some (x, falls), Some w when binds_nothing exit && not (breaks b.body) -> Some (w :: x, falls)
+      | _ -> None
+    in
+    match loop b1 b2 with Some l -> Some l | None -> loop b2 b1 )
   | If {condition; then_; else_ = []} :: rest when not (breaks rest) ->
     Option.map (fun (x, falls) -> ((While (negation condition, rest) : stmt) :: x, falls)) (exit_of then_)
   | [If {condition; then_; else_}] -> (
@@ -175,6 +232,34 @@ let rec next_values types (body : stmt list) : stmt list =
       | None -> s :: next_values types rest ) )
   | s :: rest -> s :: next_values types rest
 
+(* Whether [ss] end with a [continue]. *)
+let continues (ss : stmt list) = match List.rev ss with Continue :: _ -> true | _ -> false
+
+(* Whether [a] and [b] end with the same statement. *)
+let same_last (a : stmt list) (b : stmt list) =
+  match (List.rev a, List.rev b) with x :: _, y :: _ -> (try x = y with Invalid_argument _ -> false) | _ -> false
+
+(* [ss], statements a turn of a loop ends with, without the [continue]s
+   ending it: an [if] whose [then] branch ends with [continue], followed by
+   the rest of the turn, holds the rest as its [else] branch, where the two
+   end alike ({!Branch_tails.hoist_common_suffixes} then writes that once
+   after the [if]). *)
+let rec turn_end (ss : stmt list) : stmt list =
+  match ss with
+  | [] -> []
+  | [Continue] -> []
+  | [If i] -> [If {i with then_ = turn_end i.then_; else_ = turn_end i.else_}]
+  | [Block b] -> [Block (turn_end b)]
+  | [Match (scrut, branches, default)] ->
+    [Match (scrut, List.map (fun (b : branch) -> {b with body = turn_end b.body}) branches, Option.map turn_end default)]
+  | If ({else_ = []; _} as i) :: (_ :: _ as rest)
+    when continues i.then_ && same_last (turn_end i.then_) (turn_end rest) ->
+    turn_end [If {i with else_ = rest}]
+  | s :: rest -> s :: turn_end rest
+
+(* A turn of a loop: {!next_values}, then {!turn_end}. *)
+let turn types body = turn_end (next_values types body)
+
 let rec stmts types (ss : stmt list) : stmt list =
   let go = stmts types in
   match ss with
@@ -182,9 +267,12 @@ let rec stmts types (ss : stmt list) : stmt list =
   | While (Literal (Bool true), body) :: rest -> (
     let body = go body in
     match guarded body with
-    | Some (While (c, body) :: exit, falls) -> ((While (c, next_values types body) : stmt) :: exit) @ if falls then go rest else []
-    | _ -> While (Literal (Bool true), next_values types body) :: go rest )
-  | While (c, body) :: rest -> While (c, next_values types (go body)) :: go rest
+    | Some (While (c, body) :: exit, falls) -> ((While (c, turn types body) : stmt) :: exit) @ if falls then go rest else []
+    | Some ((While_declaration ({body = [Match (a, [b], None)]; _} as w) : stmt) :: exit, falls) ->
+      ((While_declaration {w with body = [Match (a, [{b with body = turn types b.body}], None)]} : stmt) :: exit)
+      @ if falls then go rest else []
+    | _ -> While (Literal (Bool true), turn types body) :: go rest )
+  | While (c, body) :: rest -> While (c, turn types (go body)) :: go rest
   | s :: rest -> stmt types s :: go rest
 
 and stmt types s = Cpp_ir.Map.stmt (children types) s

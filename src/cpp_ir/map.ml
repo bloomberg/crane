@@ -343,6 +343,10 @@ let stmt : type p. p t -> p Stmt.t -> p Stmt.t =
     let then_ = body i.then_ in
     let init = ex i.init in
     If_declaration {i with type_ = ty i.type_; init; then_; else_}
+  | While_declaration w ->
+    let b = body w.body in
+    let init = ex w.init in
+    While_declaration {w with type_ = ty w.type_; init; body = b}
   | Local_struct (x, fs) -> Local_struct (x, fields m fs)
   | Local_type_alias (x, t) -> Local_type_alias (x, ty t)
   | Structured_binding (Borrowed, xs, e) -> Structured_binding (Borrowed, xs, ex e)

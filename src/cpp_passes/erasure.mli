@@ -195,6 +195,11 @@ val drop_trailing_returns : settled -> settled
     ({!Branch_tails.hoist_common_suffixes}). *)
 val hoist_common_suffixes : settled -> settled
 
+(** [order_branches decl]: a match of two constructors tests the one whose
+    branch exits, or else the one whose branch binds nothing
+    ({!Branch_tails.order_branches}). *)
+val order_branches : settled -> settled
+
 (** [flatten_exits decl]: an [else] branch after a [then] branch that never
     falls through follows the [if] ({!Branch_tails.flatten_exits}). *)
 val flatten_exits : settled -> settled
@@ -301,6 +306,10 @@ val name_template_params : settled -> settled
 (** [name_own_members u decl]: the members of their own struct the member
     definitions of [decl], of the unit [u], name, bare ({!Own_members}). *)
 val name_own_members : Unit_plan.Context.t -> settled -> settled
+
+(** [name_injected decl]: in a struct's own body, each type it declares
+    named bare ({!Injected_names}). *)
+val name_injected : settled -> settled
 
 (** [instantiate_type u ty] instantiates the mappings [ty] applies, as
     {!instantiate_foreign} does a declaration's: for a type written outside
