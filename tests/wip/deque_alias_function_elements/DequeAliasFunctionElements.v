@@ -6,8 +6,11 @@
     (clang: no matching function for call to 'nth_or'; no viable conversion
     from the lambda to 'const st<uint64_t>').  The empty literal is written
     at the right type, but the CRANE_CHECK_IR typed-fit check sees the same
-    flattened type and fails extraction.  Without DequeList it works.
-    Expected: [t = 2]. *)
+    flattened type and fails extraction.  Without DequeList it works.  The
+    same holds for any typed mapping's constructor: a test-local [maybe]
+    mapped to [std::optional] built [std::optional<fn<st<bool>(big7)>>{f}]
+    from a flat lambda (no matching constructor), and [None] at that type
+    failed the typed-fit check.  Expected: [t = 2]. *)
 From Crane Require Import Mapping.NatInt Mapping.DequeList.
 From Crane Require Extraction.
 From Stdlib Require Import List.
