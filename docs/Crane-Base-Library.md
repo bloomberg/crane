@@ -87,8 +87,8 @@ string mapping. Both set `Crane StdLib "std"`.
   `frshiftexp`, `ldshiftexp`, `next_up`, `next_down`, each written with
   `<cmath>` in the mapping.
 - `PrimString`, each written with `std::string`/`std::string_view` in the
-  mapping: `length`, `cat` (cut to `max_length`, as
-  in Rocq), `get` (the byte, unsigned), `make` (length clamped to
+  mapping: `length`, `cat` (`crane::pstring_cat` of `crane_string.h`, cut
+  to `max_length`, as in Rocq), `get` (the byte, unsigned), `make` (length clamped to
   `max_length`), `max_length` (16777211), `compare`, `sub`.
 
 A generated function that only reads a string (passes it to `length`, `get`,
@@ -393,6 +393,7 @@ Generated code includes these by name, so `theories/cpp` (or
 | `arena.h` | scoped arenas (`Set Crane Arena`) |
 | `persistent_array.h` | the copy-on-write array `PrimArray` maps to |
 | `shared_array.h` | `crane::shared_array<T>`, an immutable shared array; static blocks for baked constants |
+| `crane_string.h` | `crane::pstring_cat`, `PrimString.cat` cut to `max_length` |
 | `crane_int63.h` | the `PrimInt63` primitives without an operator (carrying products and two-word divisions loop) |
 | `conslist.h` | `crane::list<T>`, a persistent cons list, available as a container mapping |
 | `aggregate.h` | a struct's fields as a pack (C++26) or counted bindings (C++20) |
