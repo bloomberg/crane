@@ -2886,6 +2886,13 @@ let rec same_value a b =
   | Core.Expr.Bound_variable {index = i; _}, Core.Expr.Bound_variable {index = j; _} -> Int.equal i j
   | Core.Expr.Global {callee = p; _}, Core.Expr.Global {callee = q; _} ->
     GlobRef.CanOrd.equal p q && (Table.is_projection p || not (Table.is_custom p))
+  (* A pure operation mapping, [fst] included, applied to one value twice
+     computes one value. *)
+  | ( Core.Expr.Apply {callee = Core.Expr.Global {callee = p; _}; arguments = xs},
+      Core.Expr.Apply {callee = Core.Expr.Global {callee = q; _}; arguments = ys} )
+    when GlobRef.CanOrd.equal p q && Table.is_mapped_operation p
+         && (Mapping_operation.find p).purity = Mapping_operation.Pure ->
+    List.equal same_arg xs ys
   | Core.Expr.Apply {callee = f; arguments = xs}, Core.Expr.Apply {callee = g; arguments = ys} ->
     same_value f g && List.equal same_arg xs ys
   | ( Core.Expr.Construct {constructor = p; arguments = xs; _},

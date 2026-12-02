@@ -17265,3 +17265,14 @@
   (alias runtest)
   (deps loop_helper_param_redeclared_by_frame.t.exe)
   (action (run ./loop_helper_param_redeclared_by_frame.t.exe))))
+
+(subdir self_comparison_mapped_projection
+ (rule
+  (targets self_comparison_mapped_projection.t.exe)
+  (deps SelfComparisonMappedProjection.vo self_comparison_mapped_projection.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} self_comparison_mapped_projection.t.exe self_comparison_mapped_projection.t.cpp self_comparison_mapped_projection.cpp)))
+ (rule
+  (alias runtest)
+  (deps self_comparison_mapped_projection.t.exe)
+  (action (run ./self_comparison_mapped_projection.t.exe))))
