@@ -519,7 +519,9 @@ program. The passes, in order:
    `constexpr`, `immortal_globals`.
 4. Instantiation: `foreign` (mapping text instantiated, typed heads spelled),
    `qualifiers`, `pointer_slots`, `unused_bindings`, `scrutinees`,
-   `capture_scrutinees`, `narrow_captures`, `captures`, `initialisers`.
+   `capture_scrutinees`, `narrow_captures`, `captures`, `initialisers`,
+   `template_names` (a type class instance named after its class, a
+   function's type variable after its Rocq binder or densely numbered).
 
 Each obligation is discharged by one named pass (`describe` in
 `pipeline.ml` names it). Under `CRANE_CHECK_IR`, `finish` fails if any obligation is

@@ -300,6 +300,10 @@ val inductive_generated_members : Id.Set.t
     methods.  Must be called before [r] is named. *)
 val reserve_methodified : ind:GlobRef.t -> GlobRef.t -> unit
 
+(** Whether [r] is emitted as a member of an inductive's struct
+    ({!reserve_methodified}). *)
+val is_methodified_ref : GlobRef.t -> bool
+
 (** The C++ names a structure declares as members of its struct, as
     {!inside} takes them. *)
 val member_names_of_sel : Core.Module.Structure.t -> Id.Set.t

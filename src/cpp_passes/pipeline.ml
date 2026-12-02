@@ -146,6 +146,7 @@ let capture_scrutinees = Base.Pipeline_trace.pass "capture_scrutinees" Erasure.c
 let narrow_captures = Base.Pipeline_trace.pass "narrow_captures" Erasure.narrow_captures
 let captures = Base.Pipeline_trace.pass "captures" Erasure.decide_captures
 let initialisers = Base.Pipeline_trace.pass "initialisers" Erasure.invoke_capturing_initialisers
+let template_names = Base.Pipeline_trace.pass "template_names" Erasure.name_template_params
 
 let coercions = on_decl "coercions" Coercions.decl
 
@@ -256,10 +257,11 @@ let settled_passes u : Erasure.settled Base.Pipeline_trace.pass list =
     match's computed scrutinee is declared, named, in front of it.  A
     lambda reading a few fields of a local record captures those fields.
     With every body final, what each lambda captures is written down; last, an
-    initialiser holding a lambda that captures is invoked in place.  [u] is
-    the unit the declaration is of. *)
+    initialiser holding a lambda that captures is invoked in place.  Then,
+    with nothing left to read them, template parameters are named for the
+    reader.  [u] is the unit the declaration is of. *)
 let instantiation_passes u =
-  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; depth; trailing_returns; common_suffixes; flat_exits; contextual_spelling; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers]
+  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; depth; trailing_returns; common_suffixes; flat_exits; contextual_spelling; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; template_names]
 
 let pass_names =
   Base.Pipeline_trace.names (lowered_passes ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached)

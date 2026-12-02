@@ -110,11 +110,15 @@ let rec strip_reference : ty -> ty = function
   | t -> t
 
 (** A [@tparam] line for a template parameter Crane introduced: a type
-    class's instance, or the type of a callable parameter. *)
+    class's instance, unless its name says which class it is an instance of
+    ({!Cpp_passes.Template_names}), or the type of a callable parameter. *)
 let tparam_line params ((kind : I.Resolved.phase I.Template.Parameter_kind.t), id) =
   let tparam what = Some (Printf.sprintf "@tparam %s %s" (Id.to_string id) what) in
   match kind with
-  | Concept (cls, _) -> tparam ("instance of class " ^ Id.to_string (Nametab.basename_of_global cls))
+  | Concept (cls, _) ->
+    let cls = Id.to_string (Nametab.basename_of_global cls) in
+    if String.starts_with ~prefix:(String.capitalize_ascii cls) (Id.to_string id) then None
+    else tparam ("instance of class " ^ cls)
   | Invocable _ -> (
     match List.find_opt (fun (_, t) -> I.Type.is_variable_named id (strip_reference t)) params with
     | Some (p, _) -> tparam ("callable for parameter @p " ^ Id.to_string p)
