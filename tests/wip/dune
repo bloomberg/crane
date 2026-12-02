@@ -382,14 +382,3 @@
   (alias runtest)
   (deps st_ref_loop_helpers_mismatch.t.exe)
   (action (run ./st_ref_loop_helpers_mismatch.t.exe))))
-
-(subdir self_comparison_folded_division
- (rule
-  (targets self_comparison_folded_division.t.exe)
-  (deps SelfComparisonFoldedDivision.vo self_comparison_folded_division.t.cpp (source_tree .))
-  (action
-   (run %{project_root}/scripts/compile-std.sh %{project_root} self_comparison_folded_division.t.exe self_comparison_folded_division.t.cpp self_comparison_folded_division.cpp)))
- (rule
-  (alias runtest)
-  (deps self_comparison_folded_division.t.exe)
-  (action (run ./self_comparison_folded_division.t.exe))))

@@ -232,10 +232,17 @@ let self_subtraction = function
     | _ -> e )
   | e -> e
 
+(* A comparison of one value with itself, as the [bool] it computes
+   ({!Base.Core_util.fold_self_comparison}): a division folded below it may
+   leave one, [N.leb c (N.modulo c 0)]. *)
+let self_comparison = function
+  | Core.Expr.Apply {callee = f; arguments = args} as e -> Option.default e (Base.Core_util.fold_self_comparison f args)
+  | e -> e
+
 let fold e =
   match literal e with
   | Some (info, n) -> Core.Expr.Numeral {inductive = info.Base.Table.ind; value = n}
-  | None -> self_subtraction (division e)
+  | None -> self_comparison (self_subtraction (division e))
 
 let folds e = Option.has_some (literal e)
 

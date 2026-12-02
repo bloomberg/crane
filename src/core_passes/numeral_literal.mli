@@ -35,7 +35,8 @@ val constructor_literal : 'p Core.Expr.at -> (Base.Table.numeral_info * Z.t) opt
     a quotient or remainder of [nat], [N] or [Z] by a literal as the value
     Rocq computes for it: a quotient by zero is zero and a remainder by zero
     is the dividend, and of two literals it is a literal; a subtraction of
-    one value from itself as the literal it computes; otherwise [e]
+    one value from itself as the literal it computes; a comparison of one
+    value with itself as its [bool]; otherwise [e]
     itself.  Reads [e]'s head node and the chain or literals under it
     only. *)
 val fold : 'p Core.Expr.at -> 'p Core.Expr.at

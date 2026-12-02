@@ -662,6 +662,12 @@ val ast_size : 'p Core.Expr.at -> int
     operands.  Both evaluate to one value. *)
 val same_value : 'p Core.Expr.at -> 'p Core.Expr.at -> bool
 
+(** [Some v] when [f a] compares one value with itself ({!same_value}),
+    is an [orb] or [andb] of one value and its [negb], or decides the
+    equality of one value: [v] is the [bool] or [sumbool] constructor it
+    computes. *)
+val fold_self_comparison : 'p Core.Expr.at -> 'p Core.Expr.at list -> 'p Core.Expr.at option
+
 (** [con_in_file file label]: the constant [label] of the library [file]
     ([Corelib.Init.Nat]), as its canonical name. *)
 val con_in_file : string -> string -> Constant.t
