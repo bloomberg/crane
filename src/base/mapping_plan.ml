@@ -77,6 +77,7 @@ type t = {
   interface : interface;
   views : views;
   specialisations : specialisation list;
+  type_headers : string list;
   headers : string list;
   numerals : numerals option;
   local : local option;  (** where the head declares [LocalStorage] *)
@@ -345,14 +346,22 @@ let compile ?(fixed = []) env sigma (r : Mapping_discovery.resolved_type_mapping
     | Structured _ ->
       fail (Pp.strbrk "materialises a view with a Structured construction, which only an operation's body can be; use Expr.")
   in
+  (* A view conversion may read its component types back from a value
+     ({!Cpp_passes.View_args}), with [obj.h]. *)
+  let names_component text =
+    let n = String.length text in
+    let rec at i = i + 2 < n && ((text.[i] = '%' && text.[i + 1] = 't') || at (i + 1)) in
+    at 0
+  in
   let view_plan (v : view_spec) =
+    let from_canonical = construction ~hole:"%value" (Expr v.view_from_canonical) in
     { view_type = type_expr v.view_cpp;
-      from_canonical = construction ~hole:"%value" (Expr v.view_from_canonical);
+      from_canonical;
       escape =
         ( match v.view_escape with
         | Materialise_view k -> Materialise (construction ~hole:"%view" k)
         | Borrow_only -> Borrow_only );
-      view_headers = v.view_headers }
+      view_headers = (v.view_headers @ if names_component from_canonical then ["obj.h"] else []) }
   in
   let views =
     match m.type_views with
@@ -476,23 +485,8 @@ let compile ?(fixed = []) env sigma (r : Mapping_discovery.resolved_type_mapping
     interface;
     views;
     specialisations = [];
-    headers =
-      m.type_headers
-      @ (match m.type_views with
-        | No_views -> []
-        | Read_views r -> r.view_headers
-        | Read_write_views (r, w, _) -> r.view_headers @ w.view_headers)
-      (* A view conversion may read its component types back from a value
-         ({!Cpp_passes.View_args}). *)
-      @
-      let names_component text =
-        let n = String.length text in
-        let rec at i = i + 2 < n && ((text.[i] = '%' && text.[i + 1] = 't') || at (i + 1)) in
-        at 0
-      in
-      if List.exists (fun v -> names_component v.from_canonical) (List.filter_map Fun.id [views.read; views.write])
-      then ["obj.h"]
-      else [] }
+    type_headers = m.type_headers;
+    headers = m.type_headers @ List.concat_map (fun v -> v.view_headers) (List.filter_map Fun.id [views.read; views.write]) }
 
 let plans : t GlobRef.Map.t ref = State.cell State.Extraction GlobRef.Map.empty
 
@@ -952,8 +946,47 @@ let replace_form p =
 
 let headers g = if is_mapped g then (find g).headers else []
 
-let instantiated : GlobRef.Set.t ref = State.cell State.Extraction GlobRef.Set.empty
+(* Every compiled plan's types, the specialisations' among them, by the
+   name at their head: a canonical type with its mapping's own headers, a
+   view type with the view's.  A type whose head is a parameter (a local
+   [StoredComponent]) names nothing of its own.  Rebuilt when a head is
+   compiled. *)
+let written_index : (t GlobRef.Map.t * (string, type_expr * string list) Hashtbl.t) option ref =
+  State.cell State.Extraction None
 
-let note_instantiated g = instantiated := GlobRef.Set.add g !instantiated
+let type_expr_head = function
+  | Name s | Verbatim s | Apply (s, _) -> Some s
+  | Int t -> Some (Cpp_ir.Integer_type.spelling t)
+  | Pointer _ -> Some "*"
+  | Const _ -> Some "const"
+  | Parameter _ | Boxed _ -> None
 
-let instantiated_headers () = GlobRef.Set.fold (fun g acc -> headers g @ acc) !instantiated []
+let written_type_head (type p) (t : p Cpp_ir.Type.t) =
+  match t with
+  | External (s, _) -> Some s
+  | Pointer _ -> Some "*"
+  | Const _ -> Some "const"
+  | _ -> None
+
+let written_types () =
+  match !written_index with
+  | Some (ps, index) when ps == !plans -> index
+  | _ ->
+    let index = Hashtbl.create 64 in
+    let add e hs = Option.iter (fun h -> Hashtbl.add index h (e, hs)) (type_expr_head e) in
+    let rec plan p =
+      add p.canonical p.type_headers;
+      List.iter (fun v -> add v.view_type v.view_headers) (List.filter_map Fun.id [p.views.read; p.views.write]);
+      List.iter (fun s -> plan s.plan) p.specialisations
+    in
+    GlobRef.Map.iter (fun _ p -> plan p) !plans;
+    written_index := Some (!plans, index);
+    index
+
+let written_headers t =
+  match written_type_head t with
+  | None -> []
+  | Some h ->
+    List.concat_map
+      (fun (e, hs) -> if Option.has_some (match_instance e t) then hs else [])
+      (Hashtbl.find_all (written_types ()) h)

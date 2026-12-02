@@ -299,9 +299,6 @@ let rec wrap_param_by_ownership cx ?(is_owned = false) ?access ?(reference_allow
       match k with Base.Mapping_plan.Read_view -> Read_view | Base.Mapping_plan.Write_view -> Write_view
     in
     let plan = Option.get plan in
-    (* The view's headers are the mapping's: a parameter may be the one
-       place the unit writes the type. *)
-    Base.Mapping_plan.note_instantiated plan.head;
     ( Base.Mapping_plan.view_type plan k (Option.get mapped_arguments),
       Cpp_ir.Param_mode.make Borrowed (By_view (view, plan.head)) )
   | Base.Mapping_plan.Physical_value -> (cpp_ty, Cpp_ir.Param_mode.copied)

@@ -110,6 +110,13 @@ val decl_of_term : GlobRef.t -> 'p Core.Expr.at -> 'p Core.Type.at -> 'p Core.De
 val optimize_struct :
   GlobRef.t list * ModPath.t list -> Core.Program.extracted -> Core.Program.extracted
 
+(** The dead-code elimination of {!optimize_struct} alone, run again once
+    the later Core passes have dropped references (the functional of a
+    well-founded recursion, once {!Knot} ties it directly): [struc] without
+    the declarations nothing [to_appear] names needs.  In a library
+    everything is kept but empty modules. *)
+val prune : GlobRef.t list * ModPath.t list -> Core.Program.extracted -> Core.Program.extracted
+
 (** The references a declaration defines; an inductive block is represented
     by its first packet. *)
 val declared_refs : 'p Core.Decl.at -> GlobRef.t list

@@ -316,6 +316,12 @@ let module_members_name_only_inductives sel =
     which may come first. *)
 let hoisted_structs : MPset.t ref = Base.State.cell Base.State.Unit MPset.empty
 
+(** The modules of the libraries the unit only depends on ({!Unused_types})
+    that nothing the unit writes names, planned with what is generated
+    ahead: such a module whose struct would hold nothing -- [Nat], every
+    member of which is mapped -- is not written. *)
+let unnamed_dependency_modules : MPset.t ref = Base.State.cell Base.State.Unit MPset.empty
+
 (** Whether the struct of the module whose body is [mp] is declared ahead of
     the file, as planned.  Under [CRANE_CHECK_IR] a struct planned to be
     must not write, in [t], what is written for it, a qualifier into another
@@ -356,16 +362,13 @@ type file_layout = {
           gave up because their bodies name a module's struct, which is
           written after every datatype and cannot be moved in front of one it
           holds by value: they go last. *)
-  forward_decls : Cpp_ast.t list;
+  forward_decls : Leaf_plan.forward_declaration list;
       (** The forward declaration of every struct and scoped enum the header
-          defines at namespace scope but a constrained template, in the order
-          it defines them, which open the file. *)
-  constrained_decls : Leaf_plan.forward_declaration list;
-      (** The forward declarations of the constrained templates lifted out of
-          a wrapper module's functions, in the order the header defines them:
-          they go in front of the first chunk of the file that names the
-          struct before defining it ({!Cpp_ast.schedule}).  One a
-          top-level element defines is never needed: nothing ahead of the
+          defines at namespace scope, in the order it defines them, each
+          going in front of the first chunk of the file that names it before
+          defining it ({!Cpp_ast.schedule}).  A constrained template is one
+          only where it is lifted out of a wrapper module's functions: one a
+          top-level element defines is never needed, as nothing ahead of the
           element names it, or the struct would not be a template the
           element defines. *)
   promoted_imports : string list;
@@ -395,7 +398,6 @@ let file_layout : file_layout ref =
       lifted_specs = [];
       member_defs = [];
       forward_decls = [];
-      constrained_decls = [];
       promoted_imports = [];
       wrapper_homes = [] }
 
@@ -1069,8 +1071,10 @@ let rec pp_structure_elem cx ~is_header f ctx ~module_ = function
                  [using M_ = M<Empty>;] where [Empty] was defined as an
                  empty Rocq module satisfying some module type; leaving
                  the struct out makes that argument an undeclared
-                 identifier. *)
-              (Cpp_ast.module_ (Struct {head = {(module_struct mp) with template}; layout = One_line}) body, [])
+                 identifier.  A dependency's module nothing names is not
+                 written. *)
+              if MPset.mem mp !unnamed_dependency_modules then (Cpp_ast.empty, [])
+              else (Cpp_ast.module_ (Struct {head = {(module_struct mp) with template}; layout = One_line}) body, [])
             else
               let struct_def =
                 Cpp_ast.module_
@@ -1911,6 +1915,16 @@ let generate_ahead cx u ~prunable s =
   let roots = List.concat_map Cpp_passes.Demands.globals_of_type (Entities.generated_record_field_types ()) in
   let unused = finish_ahead ~unused:(Unused_types.decide ~prunable ~roots s) cx u aheads in
   let s = Unused_types.without unused s in
+  let named = List.filter_map (function Unit_plan.Cpp_resolution.Module p -> Some p | _ -> None) (structure_module_names cx s) in
+  let rec modules parent acc = function
+    | l, Core.Module.Structure_item.Module ({expr = Core.Module.Expr.Structure {path; items}; _} : Core.Module.t) ->
+      let mp = MPdot (parent, l) in
+      let acc = if List.exists (fun p -> ModPath.equal p mp || ModPath.equal p path) named then acc else MPset.add mp acc in
+      List.fold_left (modules path) acc items
+    | _ -> acc
+  in
+  unnamed_dependency_modules :=
+    List.fold_left (fun acc (mp, sel) -> if prunable mp then List.fold_left (modules mp) acc sel else acc) MPset.empty s;
   (* A body is a function of its declaration, not of the bodies generated or
      finished before it: under [CRANE_CHECK_IR] everything is finished and
      generated again in the reverse order and must come out the same, so no
@@ -2138,14 +2152,9 @@ let plan_file_layout cx (u : Unit_plan.Context.t) s =
       member_defs = in_writing_order member_defs;
       forward_decls =
         List.filter_map
-          (fun (_, (f : Leaf_plan.forward_declaration)) -> if f.constrained then None else Some f.tree)
-            forward;
-      promoted_imports;
-      constrained_decls =
-        List.filter_map
-          (fun (lifted, (f : Leaf_plan.forward_declaration)) -> if lifted && f.constrained
-            then Some f else None)
+          (fun (lifted, (f : Leaf_plan.forward_declaration)) -> if lifted || not f.constrained then Some f else None)
           forward;
+      promoted_imports;
       wrapper_homes =
         List.fold_left
           (fun acc (at, own, h) ->
@@ -3415,10 +3424,8 @@ let do_struct_with_decl_tracking cx u ~is_header f s =
      everything else stays where it is.  Placing an element gives what
      stays and what it moved ({!moved}), the concepts it declares, which go
      to the top of the file, among them. *)
-  Leaf_plan.constrained_structs :=
-    if is_header then
-      List.map (fun (f : Leaf_plan.forward_declaration) -> f.ref) !file_layout.constrained_decls
-    else [];
+  Leaf_plan.forwarded_structs :=
+    if is_header then List.map (fun (f : Leaf_plan.forward_declaration) -> f.ref) !file_layout.forward_decls else [];
   (* The body of each wrapper module the header writes into a struct a
      declaration writes around an inductive, by the struct's name. *)
   let wrapper_bodies parts =
@@ -3706,9 +3713,6 @@ let do_struct_with_decl_tracking cx u ~is_header f s =
     let pads = if is_header then !file_layout.erased_aliases else [] in
     imports @ Entities.render_section top pads
   in
-  (* Aliases go in front of the text that writes them, and only what no text
-     writes is left for the prologue; see {!Cpp_ast.schedule}. *)
-  let forward_declarations = if is_header then !file_layout.forward_decls else [] in
   (* Declared ahead of everything that could call them, which is everything:
      a lifted helper's definition is placed after the struct it came out of,
      and its callers are that struct's members.  This goes after the concepts
@@ -3733,8 +3737,7 @@ let do_struct_with_decl_tracking cx u ~is_header f s =
      lifted helpers and for the same reason, in front of them because a
      helper's own declaration may name one of them. *)
   let unit =
-    { Cpp_ast.forward_declarations;
-      erased_aliases;
+    { Cpp_ast.erased_aliases;
       concept_prerequisites = moved.prereqs;
       concepts = moved.concepts;
       hoisted_structs = moved.hoisted;
@@ -3771,7 +3774,7 @@ let do_struct_with_decl_tracking cx u ~is_header f s =
     if is_header then
       List.map
         (fun (f : Leaf_plan.forward_declaration) -> {Cpp_ast.struct_ = f.ref; forward_declaration = f.tree})
-        !file_layout.constrained_decls
+        !file_layout.forward_decls
     else []
   in
   let written = if is_header then Base.Common.Intf else Base.Common.Impl in

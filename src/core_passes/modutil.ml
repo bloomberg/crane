@@ -630,6 +630,16 @@ let check_for_remaining_implicits struc =
   try struct_iter decl (fun _ -> ()) (fun _ -> ()) struc
   with RemainingImplicit k -> err_or_warn_remaining_implicit k
 
+(** [struc] without the declarations nothing [to_appear] names needs; in a
+    library, without its empty modules only. *)
+let prune to_appear struc =
+  if library () then List.filter (fun (_, lse) -> not (List.is_empty lse)) struc
+  else (
+    reset_needed ();
+    List.iter add_needed (fst to_appear);
+    List.iter add_needed_mp (snd to_appear);
+    depcheck_struct struc )
+
 (** Full optimization pipeline: normalize, inline, eliminate dead code. *)
 let optimize_struct to_appear struc =
   let subst = ref (Core.Ref.User.Map.empty : _ Core.Expr.at Core.Ref.User.Map.t) in
@@ -638,15 +648,7 @@ let optimize_struct to_appear struc =
       (fun (mp, lse) -> (mp, optim_se true (fst to_appear) subst lse))
       struc
   in
-  let mini_struc =
-    if library () then
-      List.filter (fun (_, lse) -> not (List.is_empty lse)) opt_struc
-    else (
-      reset_needed ();
-      List.iter add_needed (fst to_appear);
-      List.iter add_needed_mp (snd to_appear);
-      depcheck_struct opt_struc )
-  in
+  let mini_struc = prune to_appear opt_struc in
   let () = check_for_remaining_implicits mini_struc in
   mini_struc
 

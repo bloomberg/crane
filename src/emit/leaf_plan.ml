@@ -634,9 +634,9 @@ let check_ctor_alias_plan plans ~file =
           ++ str " planned" )
   end
 
-(** The structs the file being written has constrained forward declarations
-    of, planned with its layout, each by its reference. *)
-let constrained_structs : GlobRef.t list ref = Base.State.cell Base.State.Unit []
+(** The structs the file being written has forward declarations of, in the
+    order it defines them, planned with its layout, each by its reference. *)
+let forwarded_structs : GlobRef.t list ref = Base.State.cell Base.State.Unit []
 
 (* Of [globals], those whose name is decided -- printing decides none --
    asked for at each of [frames], each as the type and the expression
@@ -721,23 +721,23 @@ let defined_ref : Cpp_ast.defined -> _ = function Defined_struct {struct_ = r; _
     up to global scope, so a member declaration may name a type whose
     definition comes further down the header ([static Prod<nat, nat>
     divmod(...)] ahead of [struct Prod]).  A declaration only needs the name
-    to have been introduced, so the header's prologue declares them up front.
-    Printed by the function that prints the definition's template head, so
+    to have been introduced, so the header declares it in front of the first
+    chunk naming it ahead of its definition ({!Cpp_ast.schedule}), and not
+    at all where none does.  Printed by the function that prints the definition's template head, so
     the two spellings of the parameter list cannot drift apart.
 
     A constrained template -- a [requires] clause on the struct, or a
     concept-kinded parameter -- names its concept, which need not be declared
-    by that prologue, nor anywhere above the struct's first use; its
-    declaration goes in front of the first chunk of the file that names the
-    struct before defining it ({!Files.do_struct_with_decl_tracking}): a
+    anywhere above the struct's first use; it is forward declared only where
+    it is lifted out of a wrapper module's function: a
     section-local instance's struct and the file module's struct can each
     name the other, [typename StateV<_tcI0>::state] in a member's signature
     against a call to that member in the instance's body.
 
     An opaque declaration of a scoped enum is one too: [enum class E;] is a
     complete type -- a scoped enum has a fixed underlying type -- so replaying
-    it in the header prologue is enough for the members naming it ahead of
-    its definition, which still follows in its own place. *)
+    it ahead is enough for the members naming it ahead of its definition,
+    which still follows in its own place. *)
 type forward_declaration = {ref : GlobRef.t; tree : Cpp_ast.t; constrained : bool}
 
 (* Whether [tparams] make the [requires] clause the printer's
@@ -1227,35 +1227,34 @@ let ctor_aliases_planned ctx (d : Cpp_ir.Resolved.Decl.t) =
             ++ str " writes other templates than were planned for it");
     aliases
 
-(* Of the structs the file has constrained forward declarations of
-   ({!constrained_structs}), those named by [names ()] or [defined ()], and
-   those defined. *)
-let constrained_named ~names ~defined =
-  match !constrained_structs with
+(* Of the structs the file has forward declarations of
+   ({!forwarded_structs}), those named by [names ()] or [defined ()], and
+   those defined, in the order defined. *)
+let forwarded_named ~names ~defined =
+  match !forwarded_structs with
   | [] -> ([], [])
-  | constrained ->
-    let of_refs refs = List.filter (fun r -> List.exists (GlobRef.UserOrd.equal r) refs) constrained in
+  | forwarded ->
+    let of_refs refs = List.filter (fun r -> List.exists (GlobRef.UserOrd.equal r) refs) forwarded in
     let defined = defined () in
     (of_refs (defined @ names ()), of_refs defined)
 
 (** What placing the declarations a written declaration needs reads: the
     synthesised templates it writes, [templates], as planned
-    ({!planned_ctor_aliases}); and, of the structs the file has constrained
-    forward declarations of, those it names or defines, and those it
-    defines.  The declarations of a wrapper module it writes into a struct
+    ({!planned_ctor_aliases}); and, of the structs the file has forward
+    declarations of, those it names or defines, and those it defines.  The declarations of a wrapper module it writes into a struct
     of its own ({!Cpp_ast.Wrapper_struct}) are members of that struct, and
     need what they need themselves. *)
 let needs_of ~templates d =
   let names, defines =
-    constrained_named
+    forwarded_named
       ~names:(fun () -> Cpp_passes.Demands.globals_of_decl d)
       ~defined:(fun () -> Ir.structs_defined d)
   in
   {Cpp_ast.Needs.templates; names; defines}
 
 (* What placing the fields of the record [r] needs: the templates planned
-   for them, checked under [CRANE_CHECK_IR], and the constrained structs
-   their types name. *)
+   for them, checked under [CRANE_CHECK_IR], and the forward-declared
+   structs their types name. *)
 let fields_needs ctx ~module_ ~vl r types =
   let file = ctx.file in
   let aliases = planned_aliases ctx.plans ~file ~module_ (Written_fields r) in
@@ -1265,7 +1264,7 @@ let fields_needs ctx ~module_ ~vl r types =
       Pp.(str "the fields of a record in the " ++ str (Base.Common.file_name file)
           ++ str " write other templates than were planned for them");
   let names, _ =
-    constrained_named ~names:(fun () -> List.concat_map Cpp_passes.Demands.globals_of_type types) ~defined:(fun () -> [])
+    forwarded_named ~names:(fun () -> List.concat_map Cpp_passes.Demands.globals_of_type types) ~defined:(fun () -> [])
   in
   {Cpp_ast.Needs.templates = List.map ctor_alias_name aliases; names; defines = []}
 

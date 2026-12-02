@@ -135,7 +135,8 @@ type t = {
       (** the plans of the head's instances for particular type arguments
           ([TypeMapping (array bool)]), each read at the uses whose
           arguments its conditions hold of ({!at}) *)
-  headers : string list;  (** the views' headers included *)
+  type_headers : string list;  (** the canonical type's own headers *)
+  headers : string list;  (** the views' and the specialisations' headers included *)
   numerals : numerals option;
   local : local option;  (** where the head declares [LocalStorage] *)
   constructions : initialisers;
@@ -285,9 +286,7 @@ val replace_form : t -> physical
     constructor [g]. *)
 val headers : Names.GlobRef.t -> string list
 
-(** Record that a type of the head [g] was written: its headers are
-    included ({!instantiated_headers}). *)
-val note_instantiated : Names.GlobRef.t -> unit
-
-(** The headers of every head {!note_instantiated} recorded. *)
-val instantiated_headers : unit -> string list
+(** The headers the written type [t] needs as an instance of a compiled
+    mapping's types, read off its head: a canonical type its mapping's own
+    headers, a view type its view's. *)
+val written_headers : 'p Cpp_ir.Type.t -> string list

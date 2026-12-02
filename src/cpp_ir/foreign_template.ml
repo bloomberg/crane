@@ -490,6 +490,8 @@ let standard_headers =
     ("memory", ["shared_ptr"; "make_shared"; "unique_ptr"; "make_unique"; "weak_ptr"; "enable_shared_from_this"]);
     ("functional", ["function"; "invoke"; "equal_to"; "hash"; "bad_function_call"]);
     ("vector", ["vector"]);
+    ("valarray", ["valarray"]);
+    ("span", ["span"]);
     ("deque", ["deque"]);
     ("array", ["array"]);
     ("map", ["map"]);

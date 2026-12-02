@@ -47,7 +47,6 @@ let rec concept_type cx signature (ty : Cpp_ir.Lowered.Type.t) =
        legacy spelling ({!Base.Mapping_plan.type_text}), so that its type
        arguments are spelled as the concept spells them: a member of [M]
        is [typename M::t]. *)
-    if Base.Mapping_plan.is_type_head r then Base.Mapping_plan.note_instantiated r;
     match Base.Table.find_custom_opt r with
     | Some text ->
       let pieces = Cpp_passes.Erasure.type_pieces r text tys in

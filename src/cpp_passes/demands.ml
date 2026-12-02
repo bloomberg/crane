@@ -60,10 +60,29 @@ module Ir = struct
     let variant () = need (Unit_plan.Cpp_state.std_names_of unit).variant_header in
     let erase_fn () = need Base.Table.erase_fn_header in
     let string_literal : expr -> unit = function Literal (String _) -> std "string" | _ -> () in
+    (* A standard type is declared by its standard header; a mapping's type
+       needs its mapping's headers. *)
+    let written_by_mapping (t : ty) =
+      ( match t with
+      | External (name, _) -> (
+        let prefix = Unit_plan.Cpp_state.std_namespace () ^ "::" in
+        if CString.is_prefix prefix name then
+          let n = String.length prefix in
+          Option.iter std (Cpp_ir.Foreign_template.standard_header_of (String.sub name n (String.length name - n))) )
+      | _ -> () );
+      List.iter std (Base.Mapping_plan.written_headers t)
+    in
+    let rec computed (t : ty) =
+      List.iter std (Base.Mapping_plan.written_headers t);
+      Children.type_children computed t
+    in
     let rec ty (t : ty) =
       ( match t with
       | Rebind _ | Erased _ | Any -> obj ()
-      | External (name, _) -> Option.iter need (of_external name)
+      | External (name, _) ->
+        Option.iter need (of_external name);
+        written_by_mapping t
+      | Pointer _ | Const _ -> written_by_mapping t
       | Function _ -> rt Cpp_ir.Crane_rt.fn_header
       | Variant (Inline, _) -> variant ()
       | Variant (Shared, _) -> rt Cpp_ir.Crane_rt.shared_variant_header
@@ -99,8 +118,10 @@ module Ir = struct
         ty cod;
         List.iter ty dom
       | _ -> Children.type_children ty t
-    and foreign (use : Foreign.use) (fr : Resolved.phase Foreign.t) =
+    and foreign ?(discarded = false) (use : Foreign.use) (fr : Resolved.phase Foreign.t) =
       (match use with Block_value _ | Statements -> ty (Option.default Type.Auto fr.yields) | Constant | Call -> ());
+      (* What it yields is computed with, spelled or not: a temporary. *)
+      if not discarded then Option.iter computed fr.yields;
       List.iter
         (fun (p : Foreign.piece) ->
           match p with
@@ -196,6 +217,8 @@ module Ir = struct
               ((Local _ | Call _ | Access_call _ | Method_call _ | Projection _ | Aggregate _ | Local_aggregate _) as
                returned))) ->
         expr returned
+      (* Its value is discarded: what it yields is not computed with. *)
+      | Expression (Foreign (use, fr)) -> foreign ~discarded:true use fr
       | Custom_match m ->
         let nth l i = List.nth_opt l i in
         let pieces : Stmt.Custom_match.piece list = match m.pieces with Instantiated pieces -> pieces in
@@ -305,7 +328,9 @@ let of_modtype_concept unit (c : Cpp_ast.Modtype_concept.t) =
   let rec cty : Cpp_ast.Modtype_concept.concept_type -> unit = function
     | Member {arguments; _} -> List.iter cty arguments
     | Parameter t | Plain t -> need (of_type unit t)
-    | Foreign {pieces; arguments; _} ->
+    | Foreign {custom; pieces; arguments} ->
+      if Base.Mapping_plan.is_type_head custom then
+        need (List.map (fun h -> Base.Table.Standard h) (Base.Mapping_plan.headers custom));
       List.iter
         (function Cpp_ir.Foreign.Type_argument i
           | Element (i, _) -> Option.iter cty (List.nth_opt arguments i) | _ -> ())

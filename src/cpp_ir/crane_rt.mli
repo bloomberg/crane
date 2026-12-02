@@ -150,6 +150,11 @@ val field_header : string  (** [field.h] -- {!field} and [crane::unbox]. *)
 val fn_header : string
 (** [fn.h], the header declaring {!fn}; demanded by the type printer. *)
 
+(** [includes_header h h'] holds when the runtime header [h] includes [h'],
+    directly or through another, unconditionally: a file including [h] needs
+    no [#include] of [h']. *)
+val includes_header : string -> string -> bool
+
 val counting_ptr : string
 (** [crane::counting_ptr<T>] -- the measurement-only reference-count-counting
     shared pointer of count_rc.h, selected by [CRANE_COUNT_RC]. *)

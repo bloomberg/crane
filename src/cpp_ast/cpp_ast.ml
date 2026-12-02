@@ -350,7 +350,6 @@ let rec fill_wrappers bodies t =
 type template = {name : string; homed : bool; holder : bool; declaration : t}
 type forward = {struct_ : GlobRef.t; forward_declaration : t}
 type translation_unit = {
-  forward_declarations : t list;
   erased_aliases : t list;
   concept_prerequisites : t list;
   concepts : t list;
@@ -391,7 +390,8 @@ let schedule ~templates ~forwards u =
   let struct_slot r =
     List.find_map (fun (r', slot) -> if GlobRef.UserOrd.equal r r' then Some slot else None) !struct_slots in
   let count = ref 0 in
-  (* Where each template and constrained struct is first needed, from the
+  let forwarded = List.map (fun f -> f.struct_) forwards and templated = Hashtbl.create 16 in
+  (* Where each template and forward-declared struct is first needed, from the
      innermost chunk at namespace scope [top], the innermost member [member]
      and the innermost module struct [scope] enclosing the declaration that
      needs it; and which structs each chunk at namespace scope defines,
@@ -418,19 +418,29 @@ let schedule ~templates ~forwards u =
             incr count;
             first_uses ~top ~member:(Some !count) ~scope t )
           members
-    | Decl {needs; _} | Unprinted {needs; _} ->
+    | Decl {needs; _} | Unprinted {needs; _} as t ->
+      let name r = if Option.is_empty (struct_slot r) then struct_slots := (r, top) :: !struct_slots in
       List.iter
-        (fun name ->
-          match List.find_opt (fun (a : template) -> String.equal a.name name) templates with
-          | Some a -> (
+        (fun template ->
+          match List.find_opt (fun (a : template) -> String.equal a.name template) templates with
+          | Some a ->
             let in_, slot = if a.homed && Option.has_some member then (scope, member) else (None, top) in
-            if not (Hashtbl.mem placed_in (name, in_)) then (
-              Hashtbl.replace placed_in (name, in_) ();
-              Hashtbl.add template_slots slot name ) )
+            if not (Hashtbl.mem placed_in (template, in_)) then (
+              Hashtbl.replace placed_in (template, in_) ();
+              Hashtbl.add template_slots slot template );
+            (* What a template names is not read: it may name any struct. *)
+            Hashtbl.replace templated top ();
+            List.iter name forwarded
           | None -> () )
         needs.templates;
-      List.iter
-        (fun r -> if Option.is_empty (struct_slot r) then struct_slots := (r, top) :: !struct_slots) needs.names;
+      List.iter name needs.names;
+      (* What a declaration that carries no needs names, as far as it says:
+         a concept may name any struct. *)
+      ( match t with
+      | Unprinted {declaration = Modtype_concept _; _} -> List.iter name forwarded
+      | Unprinted {declaration = Assertion {subject = Instance {instance; _}; _}; _} -> name instance.global
+      | Unprinted {declaration = Global_alias (Alias_of_type {target; _}); _} -> name target.global
+      | _ -> () );
       needs.defines
   in
   List.iter (fun t -> ignore (first_uses ~top:None ~member:None ~scope:None t)) u_sections;
@@ -439,13 +449,19 @@ let schedule ~templates ~forwards u =
     let holders, aliases = List.partition (fun (a : template) -> a.holder) due in
     List.map (fun (a : template) -> a.declaration) (holders @ aliases)
   in
+  (* A struct first named by the chunk defining it first, with no template
+     ahead of its definition there, needs no forward declaration. *)
   let forwards_due k =
     List.filter_map
       (fun f ->
         match struct_slot f.struct_ with
-        | Some (Some k') when k' = k
-          && not (List.exists (GlobRef.UserOrd.equal f.struct_) (Hashtbl.find defined_in k)) ->
-          Some f.forward_declaration
+        | Some k' when k' = k -> (
+          match k with
+          | Some k
+            when (not (Hashtbl.mem templated (Some k)))
+                 && match Hashtbl.find_opt defined_in k with Some (r :: _) -> GlobRef.UserOrd.equal r f.struct_ | _ -> false ->
+            None
+          | _ -> Some f.forward_declaration )
         | _ -> None )
       forwards
   in
@@ -460,7 +476,7 @@ let schedule ~templates ~forwards u =
     | Top_level t ->
       incr count;
       let k = !count in
-      let due = forwards_due k @ templates_due (Some k) in
+      let due = forwards_due (Some k) @ templates_due (Some k) in
       in_front due (Top_level (placed t))
     | Module m ->
       let fields = placed m.fields in
@@ -476,8 +492,7 @@ let schedule ~templates ~forwards u =
     | Wrapper_struct _ -> invalid_arg "Cpp_ast.schedule: a wrapper struct whose body is not filled in"
   in
   let body = List.map placed u_sections in
-  let prologue = match u.forward_declarations with [] -> empty | l -> Seq [concat Pp.fnl l; Text (cut2 ())] in
-  let opening = match templates_due None with [] -> prologue | l -> Seq [prologue; Declarations l] in
+  let opening = match forwards_due None @ templates_due None with [] -> empty | l -> Declarations l in
   {opening; body}
 
 (* [t] with each declaration not yet printed replaced by [f] of it and how

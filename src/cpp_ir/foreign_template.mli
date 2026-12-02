@@ -87,6 +87,10 @@ val declared_type_names : string -> string list
     a heuristic, which may miss a name but never invents a header. *)
 val standard_names_written : custom_case list -> (string * string) list
 
+(** The standard header declaring [std::x], by [x], where the table of the
+    names mappings are seen to write has it. *)
+val standard_header_of : string -> string option
+
 (** {!standard_names_written} of C++ texts: the names a structured body
     writes ({!Base.Mapping_term.written_names}). *)
 val standard_names_in : string list -> (string * string) list

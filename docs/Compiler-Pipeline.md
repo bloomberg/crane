@@ -141,7 +141,10 @@ obtain a `normalized program`, which every backend entry point takes, is
   value stored where C++ cannot make it polymorphic, boxed explicitly as a
   `Core.Type.Boxed_quantifier`), `modutil` (beta/iota, inlining,
   pruning), `shared_variants`, `dedup`, `specialize`, `knot` (well-founded
-  recursion tied directly), `fix_shape`, `fresh_occurrences`, `local_types`,
+  recursion tied directly), `fix_shape`, `prune` (the dead-code elimination
+  of `modutil` again, for what the passes after it stopped naming: the
+  functional of a well-founded recursion `knot` tied), `fresh_occurrences`,
+  `local_types`,
   `ir_check` ([`core_passes/check.ml`](../src/core_passes/check.ml)).
 - **freeze** checks structural invariants and removes every `Meta`: a solved
   one becomes its solution, an unsolved one an immutable `Core.Type.Open`.
@@ -562,7 +565,15 @@ show that nothing depends on it):
    spelled by [`emit/concepts.ml`](../src/emit/concepts.ml).
 
 The preamble (includes, namespace) is written after both bodies, so it
-follows from what the bodies use. The images of baked constants the unit
+follows from what the bodies use: a mapped type's headers are included where
+one of its types is written (its canonical type, a view, a standard name's
+header) or an operation's result is one
+(`Base.Mapping_plan.written_headers`), an operation's where it is called, a
+runtime header only if no other included runtime header includes it
+(`Cpp_ir.Crane_rt.includes_header`). A struct's forward declaration goes in
+front of the first chunk naming it ahead of its definition
+(`Cpp_ast.schedule`), and a module of a library the unit only depends on is
+not written when nothing names it and its struct would be empty. The images of baked constants the unit
 declares are checked for staleness (`Driver.Bake_inputs.check`), declared
 `extern` in the header and appended to the implementation file. The text is
 then laid out by [`emit/layout.ml`](../src/emit/layout.ml) (LLVM style as

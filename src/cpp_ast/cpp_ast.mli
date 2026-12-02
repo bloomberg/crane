@@ -38,9 +38,9 @@ module Needs : sig
   type t = {
     templates : string list;  (** The synthesised templates it writes. *)
     names : GlobRef.t list;
-        (** Of the structs the file forward-declares as constrained
-            templates, those it names or defines. *)
-    defines : GlobRef.t list;  (** Of those, the ones it defines. *)
+        (** Of the structs the file forward-declares, those it names or
+            defines. *)
+    defines : GlobRef.t list;  (** Of those, the ones it defines, in the order defined. *)
   }
 
   (** Needing nothing. *)
@@ -524,20 +524,15 @@ val cut2 : unit -> Pp.t
     is a holder -- a struct -- rather than an alias. *)
 type template = {name : string; homed : bool; holder : bool; declaration : t}
 
-(** A constrained template's forward declaration, by the struct it
-    declares. *)
+(** A struct's or scoped enum's forward declaration, by what it declares. *)
 type forward = {struct_ : GlobRef.t; forward_declaration : t}
 
-(** A file as the driver assembled it, in the order written: the forward
-    declarations of the structs it names ahead of their definitions, then
-    one section after another, each a chunk at namespace scope.  A section
+(** A file as the driver assembled it, in the order written: one section
+    after another, each a chunk at namespace scope.  A section
     of groups writes nothing if every group is empty, and otherwise its
     non-empty groups, with a break between each two -- a line break between
     erased aliases -- and one after the last. *)
 type translation_unit = {
-  forward_declarations : t list;
-      (** The forward declarations written ahead of every section, in the
-          header only. *)
   erased_aliases : t list;
       (** Erasure landing pads ([using X = std::any;]) and the imports of
           promoted aliases, ahead of the concepts that spell them. *)
@@ -571,7 +566,10 @@ type scheduled
     front of aliases.  One nothing writes is declared nowhere.
     A forward declaration goes in front of the innermost chunk at namespace
     scope holding the first declaration that names its struct, unless that
-    chunk defines the struct.  Each {!Wrapper_struct} is filled in first
+    chunk defines the struct first of those it defines and writes no
+    template ahead of it.  One nothing names is declared nowhere.  What a
+    template or a module-type concept names is not read: it is taken to
+    name every struct.  Each {!Wrapper_struct} is filled in first
     ({!fill_wrappers}). *)
 val schedule : templates:template list -> forwards:forward list -> translation_unit -> scheduled
 

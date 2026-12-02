@@ -372,7 +372,6 @@ let view_params u taken (l : Cpp_ir.Lowered.phase Cpp_ir.Expr.Lambda.t) =
         if Plan.has_view plan k then
           let mode : Cpp_ir.Param_mode.view = match k with Plan.Read_view -> Read_view | Plan.Write_view -> Write_view in
           let p' = fresh p in
-          Plan.note_instantiated g;
           Some (p, ((Plan.view_type plan k tys, Some p'), (p', Cpp_ir.Param_mode.make Borrowed (By_view (mode, g)))))
         else None
       | _ -> None )
