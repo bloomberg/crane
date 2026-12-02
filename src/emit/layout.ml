@@ -29,7 +29,7 @@
       starting a new group of members is preceded by one;
     - each run of [#include] lines is sorted and duplicates dropped.
 
-    Nested brackets are where layouts go wrong, and three rules keep them
+    Nested brackets are where layouts go wrong, and four rules keep them
     in check, all after clang-format:
 
     - a list breaking after its opening bracket indents four columns past
@@ -46,7 +46,11 @@
     - lists nested deeper than the width left could hold at four columns a
       level are laid out flat: breaking them would only add lines, so a
       chain thousands deep takes one line, not one a level
-      ({!nests_deeper}).
+      ({!nests_deeper});
+    - a list of several items is aligned after its bracket only where no
+      line of it starts left of the bracket ({!indents_from}), and a list
+      breaks only where its line cannot hold it up to the opening brace of a
+      lambda after it, whose body breaks first.
 
     The layout reads tokens only, so it applies equally to text a custom
     extraction supplies.  It is pure: text in, text out. *)
@@ -655,10 +659,11 @@ let merged_width b =
     construct of [cmds] not yet decided is measured flat, or, with [head],
     as far as the first place it may break; a block as far as its opening
     brace.  A lambda's block is measured merged into one line when the
-    style merges it; after one laid out on more than one line, the commands
+    style merges it (in [rest], with [body_breaks], only where that fits up
+    to the next break, as {!render_block} decides); after one laid out on more than one line, the commands
     go on from its closing brace with [after] columns left (by default
     [rem]). *)
-let fits ?(head = false) ?after rem (cmds : (mode * doc) list) (rest : (int * mode * doc) list) =
+let fits ?(head = false) ?(body_breaks = false) ?after rem (cmds : (mode * doc) list) (rest : (int * mode * doc) list) =
   let after = match after with Some a -> a | None -> rem in
   let rem = ref rem in
   let head = ref head and in_rest = ref false in
@@ -709,17 +714,32 @@ let fits ?(head = false) ?after rem (cmds : (mode * doc) list) (rest : (int * mo
           if undecided m = Broken then go ((Flat, Text " ? ") :: (Broken, a) :: cmds) rest
           else go ((Flat, Cat [Text " ? "; a; Text " : "; b]) :: cmds) rest
         | Body (b, sp) -> (
-          match if b.bkind = Lambda || b.bkind = Compound then merged_width b else None with
-          | Some w ->
-            rem := !rem - w - if sp then 1 else 0;
-            go cmds rest
-          | None ->
+          let opened () =
             rem := !rem - (if sp then 2 else 1) - (match b.lead with Some c -> 1 + min 40 (width c.text) | None -> 0);
             !rem >= 0
             && ((b.bkind <> Lambda && b.bkind <> Compound)
                ||
                ( rem := after - 1;
-                 go cmds rest )) )
+                 go cmds rest ))
+          in
+          match if b.bkind = Lambda || b.bkind = Compound then merged_width b else None with
+          | Some w when not (body_breaks && !in_rest) ->
+            rem := !rem - w - if sp then 1 else 0;
+            go cmds rest
+          | Some w ->
+            (* After [cmds], with [body_breaks], merged where it fits up to
+               the next break, as {!render_block} merges it, and laid out on
+               its own lines otherwise. *)
+            let saved = (!rem, !head, !in_rest) in
+            rem := !rem - w - (if sp then 1 else 0);
+            go cmds rest
+            ||
+            let r, h, i = saved in
+            rem := r;
+            head := h;
+            in_rest := i;
+            opened ()
+          | None -> opened () )
         | Unanchor | Mark _ | Mark_column _ | Member_break _ | Depth _ | Last_space _ | Operand -> go cmds rest )
   in
   go cmds rest
@@ -1248,6 +1268,7 @@ type out = {
       (** how many line breaks so far were inside a template argument list,
           which reads worst: clang-format penalises them heavily too *)
   mutable opens : int;  (** how many lists broke after their opening bracket *)
+  mutable min_indent : int;  (** the least indentation of a line a list or operator break started *)
   mutable last_space : int;
       (** the column a list breaking after its opening bracket indents from,
           as clang-format's [LastSpace]: the start of the statement, of the
@@ -1272,6 +1293,7 @@ let newline o ind =
     | _ -> () )
   else if Buffer.length o.buf > 0 || o.pending = None then Buffer.add_char o.buf '\n';
   o.line <- o.line + 1;
+  o.min_indent <- min o.min_indent ind;
   o.depth_sum <- o.depth_sum + o.depth;
   if o.angles > 0 then o.angle_breaks <- o.angle_breaks + 1;
   o.pending <- Some ind;
@@ -1288,7 +1310,8 @@ let emit o s =
     o.pending <- None;
     o.col <- o.col + width s )
 
-let fits_line ?head o cmds rest = fits ?head ~after:(column_limit - o.line_indent) (column_limit - o.col) cmds rest
+let fits_line ?head ?body_breaks o cmds rest =
+  fits ?head ?body_breaks ~after:(column_limit - o.line_indent) (column_limit - o.col) cmds rest
 
 (** Splits the plain string literal [s], to start at column [col], after
     spaces into pieces that each fit the line. *)
@@ -1311,9 +1334,9 @@ let split_literal s ~col =
       in
       List.map (fun p -> "\"" ^ p ^ "\"") (go (String.sub s 1 (n - 2)) [])
 
-(** Splits the line comment [text] between words into lines fitting from
-    column [col], each opening as [text] does: its slashes, a [<] after
-    them, and the blanks after those.  No line ends in a backslash, which
+(** Splits the line comment [text] between words, not inside a code span
+    nor after [@p], into lines fitting from column [col], each opening as [text] does: its
+    slashes, a [<] after them, and the blanks after those.  No line ends in a backslash, which
     would splice the next line into the comment
     ({!Base.Doc_markup.safe_line}). *)
 let reflow_comment text ~col =
@@ -1329,6 +1352,20 @@ let reflow_comment text ~col =
     let prefix = String.sub text 0 prefix_len in
     let words = String.split_on_char ' ' (String.sub text prefix_len (String.length text - prefix_len)) in
     let words = List.filter (( <> ) "") words in
+    (* A code span is one word, a break inside it would end it; and so is
+       [@p] with the name it marks. *)
+    let count sub w =
+      let n = String.length sub in
+      let rec go i k = if i + n > String.length w then k else go (i + 1) (if String.sub w i n = sub then k + 1 else k) in
+      go 0 0
+    in
+    let open_span w = count "`" w mod 2 = 1 || count "<tt>" w > count "</tt>" w || String.equal w "@p" in
+    let words =
+      List.rev
+        (List.fold_left
+           (fun acc w -> match acc with prev :: rest when open_span prev -> (prev ^ " " ^ w) :: rest | _ -> w :: acc)
+           [] words)
+    in
     let lines = ref [] and cur = ref prefix in
     List.iter
       (fun w ->
@@ -1617,7 +1654,9 @@ let rec run o (cmds : (int * mode * doc) list) =
     | Args (items, close, anonymous, _) ->
       let rec but_last = function [_] | [] -> [] | x :: xs -> x :: but_last xs in
       let lambda_inside = List.exists multiline_body (but_last items) in
-      if (not lambda_inside) && (m = Flat || fits_line o [(Flat, d)] rest) then
+      (* A list breaks only where its line cannot hold it up to a lambda's
+         opening brace: the lambda's body breaks first. *)
+      if (not lambda_inside) && (m = Flat || fits_line ~body_breaks:true o [(Flat, d)] rest) then
         run o ((ind, Flat, Cat (interleave (Text " ") items @ [Text close])) :: rest)
       else
         let rest = (ind, m, Depth (o.depth, o.angles)) :: (ind, m, Last_space o.last_space) :: rest in
@@ -1650,10 +1689,13 @@ let rec run o (cmds : (int * mode * doc) list) =
         else if lambda_inside || List.exists holds_body (but_last items) then broken (one_per_line items)
         else if may_try o (fill items) then
           let tail = closers rest in
+          let aligned_cmds = (o.col, Broken, fill items) :: tail in
+          (* Aligned, no line of a list of several items may start left of
+             its bracket: an item breaking after a bracket of its own at the
+             shared continuation would leave the next item hanging. *)
           if
-            first_better o
-              ((o.col, Broken, fill items) :: tail)
-              ((ni, Broken, Cat [Hard; Last_space ni; fill items]) :: tail)
+            (match items with [_] -> true | _ -> indents_from o aligned_cmds >= o.col)
+            && first_better o aligned_cmds ((ni, Broken, Cat [Hard; Last_space ni; fill items]) :: tail)
           then aligned (fill items) else broken (fill items)
         else
           let n = List.length items in
@@ -1764,6 +1806,12 @@ and measure ?bound o cmds =
     (t.excess, t.angle_breaks, t.line - o.line, t.depth_sum, t.opens)
   | exception Abandoned -> (max_int, max_int, max_int, max_int, max_int)
 
+(** The least indentation of the lines [cmds] start outside blocks, laid
+    out on trial from where [o] stands. *)
+and indents_from o cmds =
+  let t = {o with trial = o.trial + 1; origin = o.line; excess = 0; bound = None; min_indent = max_int} in
+  match run t cmds with () -> t.min_indent | exception Abandoned -> max_int
+
 (** Whether the layout [a] is no worse than [b], both laid out on trial
     from where [o] stands; [b] is abandoned once it is worse. *)
 and first_better o a b =
@@ -1804,6 +1852,7 @@ and render_block o b ~space ~rest =
   | Some s when fits_line o [(Flat, Text ((if space then " " else "") ^ s))] rest ->
     emit o ((if space then " " else "") ^ s)
   | _ ->
+    let outside = o.min_indent in
     emit o (if space then " {" else "{");
     ( match b.lead with
     | Some c ->
@@ -1818,6 +1867,7 @@ and render_block o b ~space ~rest =
     let inner = if b.bkind = Namespace then base else base + indent_width in
     render_items o inner ~kind:b.bkind ~stem:"" b.items;
     newline o base;
+    o.min_indent <- outside;
     emit o (if closing = "" then "}" else closing)
 
 (** Lays out the items of a block, or of the file, at indentation [ind]. *)
@@ -1908,6 +1958,7 @@ let layout ?(file = "") text =
       angles = 0;
       angle_breaks = 0;
       opens = 0;
+      min_indent = max_int;
       last_space = 0 }
   in
   o.pending <- Some 0;

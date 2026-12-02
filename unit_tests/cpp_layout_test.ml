@@ -102,3 +102,31 @@ let () =
   check "a chain nested deeper than breaking could fit stays on one line"
     ~input:("auto v = List::cons(" ^ chain 40 ^ ", List::nil());")
     ~expected:("auto v = List::cons(\n    " ^ chain 40 ^ ",\n    List::nil());\n")
+let () =
+  check "a lambda's parameters break only where they do not fit up to its brace"
+    ~input:
+      "void g() {\nreturn for_each_with<std::pair<T1, T2>, T5>(b, acc, [=, f = f](const T5 &acc_, \
+       const std::pair<T1, T2> &kv) {\nreturn f(acc_, kv.first, kv.second);\n});}"
+    ~expected:
+      "void g() {\n\
+      \  return for_each_with<std::pair<T1, T2>, T5>(\n\
+      \      b, acc, [=, f = f](const T5 &acc_, const std::pair<T1, T2> &kv) {\n\
+      \        return f(acc_, kv.first, kv.second);\n\
+      \      });\n\
+       }\n";
+  check "an aligned list leaves no item hanging under a broken first one"
+    ~input:
+      "static inline const std::pair<std::pair<std::pair<std::pair<std::optional<uint64_t>, uint64_t>, uint64_t>, \
+       std::optional<uint64_t>>, uint64_t> d = ::d();"
+    ~expected:
+      "static inline const std::pair<\n\
+      \    std::pair<std::pair<std::pair<std::optional<uint64_t>, uint64_t>, uint64_t>,\n\
+      \              std::optional<uint64_t>>,\n\
+      \    uint64_t> d = ::d();\n";
+  check "a comment breaks around code spans and @p names"
+    ~input:
+      "/// Writes its first array and passes both to the `ST.pick_one helper`, so @p arr is kept.\nint x;"
+    ~expected:
+      "/// Writes its first array and passes both to the `ST.pick_one helper`, so\n\
+       /// @p arr is kept.\n\
+       int x;\n"

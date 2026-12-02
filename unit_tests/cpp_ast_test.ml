@@ -3,9 +3,9 @@
 
 (* Where a translation unit's due declarations go, read off the tree alone:
    a template in front of the innermost chunk first writing it, or, homed,
-   of the innermost member of a module first writing it; a constrained
-   forward declaration in front of the chunk first naming its struct,
-   unless that chunk defines it.
+   of the innermost member of a module first writing it; a forward
+   declaration in front of the chunk first naming its struct, unless that
+   chunk defines it first.
 
    Also covered: how a declaration not yet printed is spelled from the
    groups and structs around it, how joined declarations and a unit's
@@ -44,9 +44,8 @@ let spelling_text = function
 let forward s = {Cpp_ast.struct_ = ref_of s; forward_declaration = Cpp_ast.text (Pp.str ("fwd:" ^ s))}
 
 (* A unit whose body is [sections], nothing in any other section. *)
-let unit_of ?(prologue = []) ?(wrapper_bodies = []) sections =
-  { Cpp_ast.forward_declarations = prologue;
-    erased_aliases = [];
+let unit_of ?(wrapper_bodies = []) sections =
+  { Cpp_ast.erased_aliases = [];
     concept_prerequisites = [];
     concepts = [];
     hoisted_structs = [];
@@ -60,7 +59,7 @@ let unit_of ?(prologue = []) ?(wrapper_bodies = []) sections =
 let text ?(templates = []) ?(forwards = []) sections =
   let doc =
     Cpp_ast.print ~write:(fun _ _ -> Pp.str "?")
-      (Cpp_ast.schedule ~templates ~forwards (unit_of ~prologue:[Cpp_ast.text (Pp.str "P")] sections)) in
+      (Cpp_ast.schedule ~templates ~forwards (unit_of sections)) in
   String.to_seq (Pp.string_of_ppcmds doc)
   |> Seq.filter (fun c -> not (List.mem c [' '; '\n'; '\t']))
   |> String.of_seq
@@ -71,16 +70,16 @@ let struct_named ?(layout = Cpp_ast.Block) name = Cpp_ast.Struct
 
 let () =
   let unit = [top (Cpp_ast.text (Pp.str "a")); top (leaf ~templates:["T"] "b"); top (leaf ~templates:["T"] "c")] in
-  check_text "a template goes in front of the first chunk writing it" (text ~templates:[template "T"] unit) "Pa<T>bc";
-  check_text "a template nothing writes is declared nowhere" (text ~templates:[template "U"] unit) "Pabc";
+  check_text "a template goes in front of the first chunk writing it" (text ~templates:[template "T"] unit) "a<T>bc";
+  check_text "a template nothing writes is declared nowhere" (text ~templates:[template "U"] unit) "abc";
   let nested =
     [top (Cpp_ast.seq [Cpp_ast.text (Pp.str "s{"); top (leaf ~templates:["T"] "x"); Cpp_ast.text (Pp.str "}")])] in
-  check_text "a template goes in front of the innermost chunk" (text ~templates:[template "T"] nested) "Ps{<T>x}";
+  check_text "a template goes in front of the innermost chunk" (text ~templates:[template "T"] nested) "s{<T>x}";
   let struct_ = struct_named "M" in
   let body = Cpp_ast.module_body m [Cpp_ast.text (Pp.str "y"); Cpp_ast.empty; leaf ~templates:["T"] "z"] in
   let homed = [top (Cpp_ast.module_ struct_ ~fields:(Cpp_ast.text (Pp.str "f")) body)] in
   check_text "a homed template goes in front of the member writing it"
-    (text ~templates:[template ~homed:true "T"] homed) "PstructM{fy<T>z};";
+    (text ~templates:[template ~homed:true "T"] homed) "structM{fy<T>z};";
   let inner = ModPath.MPdot (m, Label.make "N") in
   let nested =
     Cpp_ast.module_ struct_
@@ -91,7 +90,7 @@ let () =
              (Cpp_ast.module_body inner [Cpp_ast.text (Pp.str "w"); leaf ~templates:["T"] "z"]) ])
   in
   check_text "a homed template goes in front of the innermost member writing it"
-    (text ~templates:[template ~homed:true "T"] [top nested]) "PstructM{ystructN{w<T>z};};";
+    (text ~templates:[template ~homed:true "T"] [top nested]) "structM{ystructN{w<T>z};};";
   let sibling name =
     let mp = ModPath.MPdot (m, Label.make name) in
     Cpp_ast.module_
@@ -100,19 +99,19 @@ let () =
   in
   check_text "a homed template goes in front of the first member writing it in each module struct"
     (text ~templates:[template ~homed:true "T"] [top (Cpp_ast.seq [sibling "A"; sibling "B"])])
-      "PstructA{<T>uv};structB{<T>uv};";
+      "structA{<T>uv};structB{<T>uv};";
   let out_of_line name =
     Cpp_ast.module_ Out_of_line
       (Cpp_ast.module_body (ModPath.MPdot (m, Label.make name)) [leaf ~templates:["T"] (name ^ "u")])
   in
   check_text "modules defined out of line share the scope a homed template is declared in"
-    (text ~templates:[template ~homed:true "T"] [top (Cpp_ast.seq [out_of_line "A"; out_of_line "B"])]) "P<T>AuBu";
+    (text ~templates:[template ~homed:true "T"] [top (Cpp_ast.seq [out_of_line "A"; out_of_line "B"])]) "<T>AuBu";
   check_text "an unhomed template is declared once"
-    (text ~templates:[template "T"] [top (sibling "A"); top (sibling "B")]) "P<T>structA{uv};structB{uv};";
+    (text ~templates:[template "T"] [top (sibling "A"); top (sibling "B")]) "<T>structA{uv};structB{uv};";
   check_text "an unhomed template written in a member goes at namespace scope"
-    (text ~templates:[template "T"] homed) "P<T>structM{fyz};";
+    (text ~templates:[template "T"] homed) "<T>structM{fyz};";
   check_text "a homed template goes in front of its home's member defined out of line"
-    (text ~templates:[template ~homed:true "T"] [top (Cpp_ast.module_ Out_of_line body)]) "Py<T>z";
+    (text ~templates:[template ~homed:true "T"] [top (Cpp_ast.module_ Out_of_line body)]) "y<T>z";
   check "a struct with no members is written"
     (not (Cpp_ast.is_empty (Cpp_ast.module_ struct_ (Cpp_ast.module_body m []))));
   check "a body with no members and no struct writes nothing"
@@ -129,15 +128,22 @@ let () =
     (String.sub printed 0 6) "y;\n<T>";
   check_text "holders go in front of aliases, each in the order given" (text
         ~templates:[template "A"; template ~holder:true "H"; template "B"]
-        [top (leaf ~templates:["B"; "A"; "H"] "d")]) "P<H><A><B>d";
+        [top (leaf ~templates:["B"; "A"; "H"] "d")]) "<H><A><B>d";
   let fwd = [top (leaf ~names:["S"] "e"); top (leaf ~names:["S"] ~defines:["S"] "f")] in
   check_text "a forward declaration goes in front of the first chunk naming its struct"
-    (text ~forwards:[forward "S"] fwd) "Pfwd:Sef";
+    (text ~forwards:[forward "S"] fwd) "fwd:Sef";
   check_text "no forward declaration is due where the first chunk naming the struct defines it"
-    (text ~forwards:[forward "S"] (List.rev fwd)) "Pfe";
+    (text ~forwards:[forward "S"] (List.rev fwd)) "fe";
   check_text "forward declarations go in front of templates"
     (text ~templates:[template "T"] ~forwards:[forward "S"] [top (leaf ~templates:["T"] ~names:["S"] "g")])
-      "Pfwd:S<T>g";
+      "fwd:S<T>g";
+  check_text "a forward declaration is due where the chunk defining the struct defines another first"
+    (text ~forwards:[forward "R"; forward "S"] [top (leaf ~names:["S"; "R"] ~defines:["R"; "S"] "rs")])
+      "fwd:Srs";
+  check_text "a forward declaration is due where the chunk defining the struct writes a template"
+    (text ~templates:[template "T"] ~forwards:[forward "S"] [top (leaf ~templates:["T"] ~names:["S"] ~defines:["S"] "s")])
+      "fwd:S<T>s";
+  check_text "a forward declaration nothing names is declared nowhere" (text ~forwards:[forward "S"] [top (leaf "x")]) "x";
   let raw t = Pp.string_of_ppcmds (Cpp_ast.to_pp t) in
   let one = Cpp_ast.module_body m [Cpp_ast.text (Pp.str "y;")] in
   check_text "a struct closes its members on a line of its own"
@@ -221,15 +227,9 @@ let () =
                      (struct_named "N")
                      ~fields:(Cpp_ast.elements ~source:m (fields ~templates:["T"] ()))
                      (Cpp_ast.module_body inner [leaf "w"]) ]) ) ])
-    "PstructM{y<T>structN{?w};};";
+    "structM{y<T>structN{?w};};";
   let forward_leaf s =
     Cpp_ast.elements ~source:inner (Cpp_ast.forward_declaration (Base.Common.empty_env ()) (Defined_enum (ref_of s))) in
-  check_text "a forward declaration in the prologue is printed as the tree spells it"
-    (Pp.string_of_ppcmds
-       (Cpp_ast.print ~write:(fun spelling _ -> Pp.str ("fwd " ^ spelling_text spelling))
-          (Cpp_ast.schedule ~templates:[] ~forwards:[] (unit_of ~prologue:[forward_leaf "E"] [top (leaf "x;")])) )
-     |> String.to_seq |> Seq.filter (fun c -> not (List.mem c [' '; '\n'])) |> String.of_seq)
-    "fwdE(F.M.N)x;";
   check_text "a forward declaration scheduled in front of a chunk is printed as the tree spells it"
     (spelled_forward [{Cpp_ast.struct_ = ref_of "S"; forward_declaration = forward_leaf "S"}]
        [top (leaf ~names:["S"] "e")])
@@ -267,8 +267,7 @@ let () =
   check_text "one thing joined is that thing" (raw (Cpp_ast.joined [Cpp_ast.empty; leaf "x;"])) "x;";
   let t s = Cpp_ast.text (Pp.str s) in
   let full =
-    { Cpp_ast.forward_declarations = [t "f1"; t "f2"];
-      erased_aliases = [t "e1"; t "e2"];
+    { Cpp_ast.erased_aliases = [t "e1"; t "e2"];
       concept_prerequisites = [t "p"];
       concepts = [t "c1"; Cpp_ast.empty; t "c2"];
       hoisted_structs = [t "h"];
@@ -282,11 +281,11 @@ let () =
     Pp.string_of_ppcmds
       (Cpp_ast.print ~write:(fun _ _ -> Pp.str "?") (Cpp_ast.schedule ~templates:[] ~forwards:[] u)) in
   let squeezed u = String.of_seq (Seq.filter (fun c -> not (List.mem c [' '; '\n'])) (String.to_seq (printed u))) in
-  check_text "a unit writes its forward declarations, then its sections in order, skipping empty groups"
-    (squeezed full) "f1f2e1e2pc1c2hbd1d2m";
+  check_text "a unit writes its sections in order, skipping empty groups"
+    (squeezed full) "e1e2pc1c2hbd1d2m";
   check "erased aliases are separated by a line break"
     (let s = printed
-      {full with forward_declarations = []; concept_prerequisites = []; concepts = []; hoisted_structs = [];
+      {full with concept_prerequisites = []; concepts = []; hoisted_structs = [];
         body = Cpp_ast.empty;
                      deferred_definitions = []; deferred_members = []} in
      String.starts_with ~prefix:"e1\ne2" s);
