@@ -427,14 +427,3 @@
   (alias runtest)
   (deps frame_save_closure_captured_ref.t.exe)
   (action (run ./frame_save_closure_captured_ref.t.exe))))
-
-(subdir sig_unused_witness_redefinition
- (rule
-  (targets sig_unused_witness_redefinition.t.exe)
-  (deps SigUnusedWitnessRedefinition.vo sig_unused_witness_redefinition.t.cpp (source_tree .))
-  (action
-   (run %{project_root}/scripts/compile-std.sh %{project_root} sig_unused_witness_redefinition.t.exe sig_unused_witness_redefinition.t.cpp sig_unused_witness_redefinition.cpp)))
- (rule
-  (alias runtest)
-  (deps sig_unused_witness_redefinition.t.exe)
-  (action (run ./sig_unused_witness_redefinition.t.exe))))

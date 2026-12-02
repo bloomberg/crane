@@ -673,6 +673,17 @@ let conditional_chain s =
       let* rest = word "}" 0 (ws rest) in
       Some ({branch = i; bindings = bs}, ws rest) )
   in
+  (* A lone branch, not braced: one constructor's, run whenever the
+     match is. *)
+  let lone l =
+    let* i =
+      match ws l with
+      | Hole (Body i) :: _ -> Some i
+      | l -> List.find_map (function Hole (Br_var (i, _)) -> Some i | _ -> None) l
+    in
+    let* bs, rest = bindings i [] l in
+    if ws rest = [] then Some ([], Some {branch = i; bindings = bs}) else None
+  in
   let rec conditional l =
     let* l = word "if" 0 (ws l) in
     let* l = word "(" 0 (ws l) in
@@ -690,4 +701,4 @@ let conditional_chain s =
         let* tests, final = conditional l in
         Some ((tokens cond, b) :: tests, final) )
   in
-  conditional items
+  match conditional items with Some c -> Some c | None -> lone items

@@ -141,5 +141,6 @@ type chain_branch = {
     each test [T] the tokens of its literal text and [%scrut], paired with
     the branch it runs; [final] the branch of the closing [else], if there
     is one.  A branch [B] is [%br{i}], or declarations of its binders by
-    value before it ({!chain_binding}). *)
+    value before it ({!chain_binding}).  A lone branch [B], unbraced, is the
+    chain of no test and [final] [B]. *)
 val conditional_chain : string -> ((custom_case list * chain_branch) list * chain_branch option) option

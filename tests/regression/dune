@@ -17276,3 +17276,14 @@
   (alias runtest)
   (deps self_comparison_mapped_projection.t.exe)
   (action (run ./self_comparison_mapped_projection.t.exe))))
+
+(subdir sig_unused_witness_redefinition
+ (rule
+  (targets sig_unused_witness_redefinition.t.exe)
+  (deps SigUnusedWitnessRedefinition.vo sig_unused_witness_redefinition.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} sig_unused_witness_redefinition.t.exe sig_unused_witness_redefinition.t.cpp sig_unused_witness_redefinition.cpp)))
+ (rule
+  (alias runtest)
+  (deps sig_unused_witness_redefinition.t.exe)
+  (action (run ./sig_unused_witness_redefinition.t.exe))))

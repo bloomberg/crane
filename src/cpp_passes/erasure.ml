@@ -891,8 +891,8 @@ let type_pieces r text (tys : ty list) =
     n - 1;], [option]'s [const A &x = *o;] -- are declarations of them,
     initialised by the mapping's text, where the branch reads them.
     Its branches are then statements like any other, and an [else] holding
-    one more test continues the chain. *)
-let conditional_match (m : phase Custom_match.t) : stmt option =
+    one more test continues the chain.  A lone branch is its statements. *)
+let conditional_match (m : phase Custom_match.t) : stmt list option =
   match Cpp_ir.Foreign_template.conditional_chain (custom_match_text m) with
   | None -> None
   | Some (tests, final) -> (
@@ -944,7 +944,7 @@ let conditional_match (m : phase Custom_match.t) : stmt option =
         | Some then_, Some else_ -> Some [If {condition = on_scrutinee test; then_; else_}]
         | _ -> None )
     in
-    match chain tests with Some [s] -> Some s | _ -> None )
+    chain tests )
 
 (* A custom match is instantiated on its instantiated scrutinee: the one
    that is written.  Its children are instantiated first, the scrutinee
@@ -952,15 +952,19 @@ let conditional_match (m : phase Custom_match.t) : stmt option =
    holds custom matches of its own. *)
 let instantiate_foreign (d : settled) : settled =
   let boxing = true in
-  let rec fs (s : stmt) : stmt =
-    match Map.stmt (rw ()) (instantiated_stmt ~boxing s) with
-    | Custom_match m -> (
-      match conditional_match m with
-      | Some s -> s
-      | None -> Custom_match {m with pieces = Instantiated (match_pieces m m.scrutinee)} )
-    | s -> s
+  let rec fss (ss : stmt list) : stmt list =
+    List.concat_map
+      (fun s ->
+        match Map.stmt (rw ()) (instantiated_stmt ~boxing s) with
+        | Custom_match m -> (
+          match conditional_match m with
+          | Some ss -> ss
+          | None -> [Custom_match {m with pieces = Instantiated (match_pieces m m.scrutinee)}] )
+        | s -> [s])
+      ss
   and fe e = Map.expr (rw ()) e
-  and rw () = rewriter ~expr:fe ~stmt:fs ~type_:same_type () in
+  and fs s = match fss [s] with [s] -> s | ss -> Block ss
+  and rw () = rewriter ~stmts:fss ~expr:fe ~stmt:fs ~type_:same_type () in
   Map.decl (rw ()) (Map.decl (instantiating ~boxing) d)
 
 (** A value bound to a variable only to be taken apart by the structured
