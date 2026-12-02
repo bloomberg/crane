@@ -155,8 +155,8 @@ val collect_typed_lams :
 
 (** [eta_parameters ty params]: the parameters, innermost first, a function
     of type [ty] whose leading lambdas bind [params] ({!collect_typed_lams})
-    is given past them -- an [_xI] at each domain the lambdas stop short
-    of. *)
+    is given past them -- an [x] at each domain the lambdas stop short of,
+    told apart when lowering names them. *)
 val eta_parameters :
   'p Core.Type.at -> (Core.Binder_name.t * 'p Core.Type.at) list -> (Core.Binder_name.t * 'p Core.Type.at) list
 

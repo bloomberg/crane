@@ -238,7 +238,7 @@ let collect_typed_lams ty b =
 let eta_parameters ty params =
   let doms = List.rev (core_domains ty) in
   let n_missing = max 0 (List.length doms - List.length params) in
-  List.mapi (fun i t -> (Core.Binder_name.Source (eta_param_id (n_missing - 1 - i)), t))
+  List.map (fun t -> (Core.Binder_name.Source (Id.of_string "x"), t))
     (Util.List.firstn n_missing doms)
 
 let unwritten_parameters ty params body =

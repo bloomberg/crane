@@ -107,7 +107,8 @@ let rename_ids f stmts =
     bound to the arguments and its locals given names nothing else in the
     function has -- [_lc<k>_x], [k] new at every expansion -- so that two
     expansions of one lambda, or one and the code around it, cannot
-    collide. *)
+    collide.  Once the body is final each gets its binder's name back where
+    that collides with nothing ({!restore_names}). *)
 type expansion = {
   bindings : stmt list;  (** the parameters, bound to the arguments *)
   body : stmt list;  (** the lambda's statements *)
@@ -158,6 +159,32 @@ let aliased_params (l : lambda) params args =
        (List.combine params (List.map (fun (_, x) -> x <> None) l.params))
        args )
 
+(* The names expansions give: a count of them, and each name minted paired
+   with the binder it renames, latest first. *)
+type supply = {
+  mutable count : int;
+  mutable minted : (Id.t * Id.t) list;
+}
+
+(* [stmts] with each minted name given back its binder's name, or the first
+   free subscript of it, when the function names nothing so in [params] or
+   in [stmts]: that name then neither hides nor is hidden by any other. *)
+let restore_names params supply stmts =
+  if supply.minted = [] then stmts
+  else
+    let used = ref (IdSet.of_list (params @ V.free_in_body stmts @ V.declared stmts)) in
+    let back =
+      List.filter_map
+        (fun (x, y) ->
+          if IdSet.mem y !used then (
+            let x' = Base.Common.rename_id x !used in
+            used := IdSet.add x' !used;
+            Some (y, x') )
+          else None )
+        (List.rev supply.minted)
+    in
+    rename_ids (fun y -> match List.assoc_opt y back with Some x -> x | None -> y) stmts
+
 (* [l] applied to [args], opened up; [None] if its parameters are templated
    or do not match [args] in number.  With [alias], a parameter
    {!aliased_params} admits is renamed to the variable its argument names
@@ -165,14 +192,15 @@ let aliased_params (l : lambda) params args =
 let expand ?(alias = false) fresh (l : lambda) args =
   match named_params l with
   | Some params when List.length params = List.length args ->
-    incr fresh;
-    let prefix = Printf.sprintf "_lc%d" !fresh in
+    fresh.count <- fresh.count + 1;
+    let prefix = Printf.sprintf "_lc%d" fresh.count in
     let aliased = if alias then aliased_params l params args else [] in
-    let renamed =
-      aliased
-      @ List.map (fun x -> (x, Base.Generated_name.prefixed prefix x))
-          (List.filter (fun x -> not (List.mem_assoc x aliased)) (List.map fst params) @ List.concat_map V.declared_here l.body)
+    let minted =
+      List.map (fun x -> (x, Base.Generated_name.prefixed prefix x))
+        (List.filter (fun x -> not (List.mem_assoc x aliased)) (List.map fst params) @ List.concat_map V.declared_here l.body)
     in
+    fresh.minted <- List.rev_append minted fresh.minted;
+    let renamed = aliased @ minted in
     let f x = match List.assoc_opt x renamed with Some y -> y | None -> x in
     (* An unnamed parameter's argument is evaluated for what it does, and a
        pure one does nothing; an aliased parameter is its argument. *)
@@ -572,13 +600,14 @@ let in_place_lambdas (stmts : stmt list) =
    counter numbers every expansion in it.  R1 and R4 apply in every
    statement list of the body ({!everywhere}): a lambda bound in a branch
    is as local as one bound at the top. *)
-let body ret_ty stmts =
-  let fresh = ref 0 in
+let body params ret_ty stmts =
+  let fresh = {count = 0; minted = []} in
   stmts
   |> inline_iife_initializers fresh
   |> specialize_local_records fresh
   |> everywhere (inline_tail_call fresh ret_ty)
   |> everywhere in_place_lambdas
+  |> restore_names params fresh
 
 let transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
-  Cpp_ir.Decl.map_bodies (fun s stmts -> body (Some s.return_type) stmts)
+  Cpp_ir.Decl.map_bodies (fun s stmts -> body (List.map fst s.params) (Some s.return_type) stmts)

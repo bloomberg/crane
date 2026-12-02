@@ -119,7 +119,7 @@ val cpp_id_of_id : Id.t -> Id.t
     the names and [avoid] extended with them. *)
 val rename_vars : Id.Set.t -> Id.t list -> env
 
-(** Rename type variables to fresh names, first letter uncapitalised, each
+(** Rename type variables to fresh names, first letter capitalised, each
     avoiding [avoid] and the ones before it. *)
 val rename_tvars : Id.Set.t -> Id.t list -> Id.t list
 
