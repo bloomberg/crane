@@ -128,7 +128,7 @@ let rec inline ~resolve s =
             else
               match resolve (squash inner) with
               | Parameter p -> "@p " ^ p
-              | Entity e -> e
+              | Entity e -> code_span e
               | Code -> code_span (squash inner)
           in
           Buffer.add_string buf written;
@@ -249,8 +249,20 @@ let rejoin lines =
        (fun acc l -> match acc with prev :: rest when not (opens_item l) -> (prev ^ " " ^ l) :: rest | _ -> l :: acc)
        [] lines)
 
-let render ~resolve = function
-  | Prose lines -> rejoin (String.split_on_char '\n' (inline ~resolve (String.concat "\n" lines)))
+(** [lines] with a full stop ending the paragraph's last sentence, where it
+    lacks one and the line is not a list item. *)
+let full_stop lines =
+  match List.rev lines with
+  | last :: rest when not (opens_item last) ->
+    let n = String.length last in
+    let ends_word =
+      n > 0 && match last.[n - 1] with 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '`' | ')' | '*' | '\'' | '"' -> true | _ -> false
+    in
+    List.rev ((if ends_word then last ^ "." else last) :: rest)
+  | _ -> lines
+
+let render ~stop ~resolve = function
+  | Prose lines -> (if stop then full_stop else Fun.id) (rejoin (String.split_on_char '\n' (inline ~resolve (String.concat "\n" lines))))
   | Code_block code -> ("@code" :: code) @ ["@endcode"]
   | Heading (level, text) -> [String.make (level + 1) '#' ^ " " ^ inline ~resolve text]
   | Blank -> [""]
@@ -265,9 +277,9 @@ let tidy lines =
   let rec strip = function "" :: rest -> strip rest | l -> l in
   List.rev (strip (List.rev (strip (squeeze lines))))
 
-let translate ?(headings = false) ~resolve text =
+let translate ?(headings = false) ?(full_stops = false) ~resolve text =
   let lines = String.split_on_char '\n' (normalize_line_endings text) in
-  tidy (List.concat_map (render ~resolve) (blocks ~headings lines)) |> List.map safe_line
+  tidy (List.concat_map (render ~stop:full_stops ~resolve) (blocks ~headings lines)) |> List.map safe_line
 
 (** {2 Comment lines} *)
 

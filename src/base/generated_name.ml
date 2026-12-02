@@ -49,3 +49,17 @@ let prefixed p x =
 let cursor = function
   | None -> Id.of_string "cur"
   | Some x -> prefixed "cur" x
+
+let plain s =
+  s <> ""
+  && String.for_all (function 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' -> true | _ -> false) s
+  && s.[0] <> '_'
+  && not (s.[0] >= '0' && s.[0] <= '9')
+  && separate_underscores s = s
+
+let role_of x =
+  let s = Id.to_string x in
+  let n = String.length s in
+  if n > 5 && String.sub s 0 5 = "Crane" && Char.uppercase_ascii s.[5] = s.[5] && s.[5] <> '_' then
+    Some (String.sub s 5 (n - 5))
+  else None

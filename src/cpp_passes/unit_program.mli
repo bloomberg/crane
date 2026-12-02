@@ -174,7 +174,9 @@ val finish : check_control:Pipeline.control_check -> Unit_plan.Context.t -> job 
 (** [without u drop t] is [t] without the source entities [drop] admits:
     their generations, their declarations and the helpers lifted out of
     them, finished and not to be written; the headers, globals and promoted
-    variables the rest write read off them again.  {!refinish} passes over
+    variables the rest write read off them again, and the conversions
+    between instantiations dropped where what was taken out was all that
+    could convert.  {!refinish} passes over
     a declaration taken out. *)
 val without : Unit_plan.Context.t -> (Base.Entity_id.t -> bool) -> t -> t
 

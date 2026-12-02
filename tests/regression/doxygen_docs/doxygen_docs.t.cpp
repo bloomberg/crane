@@ -63,12 +63,14 @@ int main() {
                        "/// Its horizontal coordinate.\n    uint64_t px;"));
 
   // References, a list and a code block
-  ASSERT(file_contains(header, "/// The area of @p s, a DoxygenDocs::shape:"));
+  ASSERT(file_contains(header, "/// The area of @p s, a `DoxygenDocs::shape`:"));
   ASSERT(file_contains(header, "/// - a `Rect` multiplies its sides."));
   ASSERT(file_contains(header,
                        "/// @code\n  /// area (Rect 2 3) = 6\n  /// @endcode"));
   ASSERT(file_contains(header, "/// `twice f x` applies @p f to @p x twice"));
-  ASSERT(file_contains(header, "/// @tparam F0 callable for parameter @p f"));
+  // the callable's type is named after its parameter, so no @tparam line
+  ASSERT(file_contains(header, "static A twice(F &&f, const A &x)"));
+  ASSERT(!file_contains(header, "@tparam F"));
 
   // A class, its instance's dictionary parameter, a module type
   ASSERT(file_contains(header, "/// Things that have a size.\ntemplate"));
@@ -84,7 +86,7 @@ int main() {
                        "/// The larger of the two scales.\n  struct Large"));
 
   // Text that would read as a command is escaped
-  ASSERT(file_contains(header, "a backslash \\\\ and an"));
+  ASSERT(file_contains(header, "a backslash \\\\ and"));
   ASSERT(file_contains(header, "at \\@ sign"));
 
   // The implementation file repeats no comment

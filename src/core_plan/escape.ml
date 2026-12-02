@@ -227,7 +227,8 @@ let escapes ?(query = Conservative) ?(callee_flags = fun _ -> None) ?(return_esc
       check k false false rhs || check (k + 1) in_tail false cont
     | Core.Expr.Lambda {body; _} ->
       if refined && in_fn_arg then
-        check (k + 1) false false body
+        (* A curried lambda's inner lambda is the same argument. *)
+        check (k + 1) false (match body with Core.Expr.Lambda _ -> true | _ -> false) body
       else
         occurs (k + 1) body
     | Core.Expr.Apply {callee = Core.Expr.Global {callee = g; _};
@@ -244,12 +245,14 @@ let escapes ?(query = Conservative) ?(callee_flags = fun _ -> None) ?(return_esc
     | Core.Expr.Construct {arguments = args; _} ->
       List.exists (check k cons_escapes false) args
     | Core.Expr.Tuple args -> List.exists (check k cons_escapes false) args
+    (* A wrapper is transparent: a lambda under one, passed as an argument,
+       is still the argument. *)
     | Core.Expr.Coerce {value = a; _}
     | Core.Expr.Boxed_value {value = a; _}
     | Core.Expr.Lambda_group_barrier {value = a; _}
     | Core.Expr.Type_lambda {body = a; _}
     | Core.Expr.Instantiate {value = a; _} ->
-      check k in_tail false a
+      check k in_tail in_fn_arg a
     | Core.Expr.Persistent_array {elements = elts; default = def} -> Array.exists (occurs k) elts || occurs k def
     | Core.Expr.Global _
      |Core.Expr.Runtime_error _

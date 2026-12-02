@@ -1177,7 +1177,8 @@ let instantiate_type u t = (pointer_slots u () ()).type_ (instantiated_type ~box
 (** {2 Unused bindings} *)
 
 (* A branch whose body and conditions read none of its fields binds none of
-   them, and so binds no alternative either. *)
+   them, and so binds no alternative either.  A match none of whose branches
+   takes its fields apart borrows its scrutinee. *)
 let mark_unused_bindings (d : settled) : settled =
   let branch (b : phase Match.branch) : phase Match.branch =
     match b.field_bindings with
@@ -1203,9 +1204,46 @@ let mark_unused_bindings (d : settled) : settled =
       in
       {m with branches = List.map branch m.branches}
   in
+  (* Whether the branch [b] takes apart what it binds: assigns a binding,
+     moves out of one, out of a member of one, or into a lambda, or matches
+     on one taking that apart.  A binding copied as its bits is not taken
+     apart by a move. *)
+  let branch_takes_apart (b : phase Match.branch) =
+    let names fs = List.map (fun (f : phase Match.field_binding) -> f.name) fs in
+    let bound = names b.field_bindings @ Stdlib.Option.to_list b.var in
+    let movable =
+      names (List.filter (fun (f : phase Match.field_binding) -> not (Plain_moves.bit_copied f.type_)) b.field_bindings)
+      @ Stdlib.Option.to_list b.var
+    in
+    let mem xs x = Cpp_ir.Variables.mem x xs in
+    let rec root (e : expr) =
+      match e with
+      | Local x -> mem movable x
+      | Member (e, _) | Access (Dot, e, _) -> root e
+      | _ -> false
+    in
+    let exception Found in
+    let rec expr (e : expr) =
+      ( match e with
+      | Move e when root e -> raise_notrace Found
+      | Lambda {moved; _} when List.exists (mem movable) moved -> raise_notrace Found
+      | _ -> () );
+      Cpp_ir.Subterms.expr ~expr ~stmts:(List.iter stmt) e
+    and stmt (s : stmt) =
+      ( match s with
+      | Match ({owned = true; expr = e; _}, _, _) when List.exists (mem bound) (Cpp_ir.Variables.free_in_expr e) ->
+        raise_notrace Found
+      | _ -> () );
+      Cpp_ir.Subterms.stmt ~expr ~stmts:(List.iter stmt) s
+    in
+    Id.Set.exists (mem bound) (Cpp_ir.Variables.assigned b.body)
+    || match List.iter stmt b.body with () -> false | exception Found -> true
+  in
   let rec fs (s : stmt) : stmt =
     match Map.stmt (rw ()) s with
-    | Match (scrut, branches, default) -> Match (scrut, List.map branch branches, default)
+    | Match (scrut, branches, default) ->
+      let branches = List.map branch branches in
+      Match ({scrut with owned = scrut.owned && List.exists branch_takes_apart branches}, branches, default)
     | Custom_match m -> Custom_match (custom m)
     | s -> s
   and fe e = Map.expr (rw ()) e

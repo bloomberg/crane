@@ -111,7 +111,8 @@ let rec strip_reference : ty -> ty = function
 
 (** A [@tparam] line for a template parameter Crane introduced: a type
     class's instance, unless its name says which class it is an instance of
-    ({!Cpp_passes.Template_names}), or the type of a callable parameter. *)
+    ({!Cpp_passes.Template_names}), or the type of a callable parameter,
+    unless its name is the parameter's, capitalised. *)
 let tparam_line params ((kind : I.Resolved.phase I.Template.Parameter_kind.t), id) =
   let tparam what = Some (Printf.sprintf "@tparam %s %s" (Id.to_string id) what) in
   match kind with
@@ -121,6 +122,7 @@ let tparam_line params ((kind : I.Resolved.phase I.Template.Parameter_kind.t), i
     else tparam ("instance of class " ^ cls)
   | Invocable _ -> (
     match List.find_opt (fun (_, t) -> I.Type.is_variable_named id (strip_reference t)) params with
+    | Some (p, _) when String.equal (String.capitalize_ascii (Id.to_string p)) (Id.to_string id) -> None
     | Some (p, _) -> tparam ("callable for parameter @p " ^ Id.to_string p)
     | None -> None )
   | Typename | Typename_default _ | Template _ -> None
@@ -144,7 +146,7 @@ let scope_of : GlobRef.t -> _ = function
 let lines subject =
   let translate ?headings ?subject ~params ~scope = function
     | None -> []
-    | Some text -> Base.Doc_markup.translate ?headings ~resolve:(resolver ?subject ~params ~scope) text
+    | Some text -> Base.Doc_markup.translate ?headings ~full_stops:true ~resolve:(resolver ?subject ~params ~scope) text
   in
   match subject with
   | Global r -> translate ~subject:r ~params:[] ~scope:(scope_of r) (Base.Doc_comments.of_global r)
@@ -225,6 +227,6 @@ let file dp =
   let text =
     match Base.Doc_comments.of_library dp with
     | None -> []
-    | Some text -> Base.Doc_markup.translate ~headings:true ~resolve:(resolver ~params:[] ~scope:(Some (MPfile dp))) text
+    | Some text -> Base.Doc_markup.translate ~headings:true ~full_stops:true ~resolve:(resolver ~params:[] ~scope:(Some (MPfile dp))) text
   in
   Base.Doc_markup.comment ("@file" :: text)

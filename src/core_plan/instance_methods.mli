@@ -129,7 +129,8 @@ val params : method_ -> param list * Core.Expr.t
 
 (** [eta_call m inner_body] -- for a method whose accessor takes no parameter
     from its body ({!params}), the parameters it is eta-expanded with, named
-    [a0], [a1], ..., one per declared argument that is neither erased nor
+    after the binders of the global the body applies where its type names
+    them all, else [a0], [a1], ..., one per declared argument that is neither erased nor
     class-typed, and [inner_body] applied to them; [None] where there is no
     such argument, the field being a value. *)
 val eta_call : method_ -> Core.Expr.t -> ((Names.Id.t * Core.Type.t) list * Core.Expr.t) option

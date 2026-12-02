@@ -7,7 +7,10 @@
     begins with an underscore and an uppercase letter, or that holds two
     consecutive underscores.  So the template parameters Crane invents --
     conversion parameters, carrier aliases' element parameters -- are
-    spelled [Crane<Role>] ([CraneU0]), and the locals it derives from another
+    spelled [Crane<Role>] ([CraneU0]) while declarations are generated --
+    once a declaration is final, its template parameters are renamed after
+    their roles, clear of every name it writes ([U0];
+    {!Cpp_passes.Template_names}) -- and the locals it derives from another
     name are joined to it without doubling an underscore.  A local keeps its
     leading underscore and lowercase letter, which only the global namespace
     reserves; the loop frames, types local to a function body, are spelled
@@ -67,3 +70,11 @@ val prefixed : string -> Names.Id.t -> Names.Id.t
     parameter [x] in ([cur_x]); [cursor None] the one it keeps the current
     receiver in ([cur]), the receiver being [this], which no name spells. *)
 val cursor : Names.Id.t option -> Names.Id.t
+
+(** Whether [s] is a source name C++ takes as it is: ASCII letters, digits
+    and underscores, starting with a letter, with no [__]. *)
+val plain : string -> bool
+
+(** [role_of x] is what follows the [Crane] of an invented name ({!role},
+    {!indexed}): ["U0"] for [CraneU0]; [None] for any other name. *)
+val role_of : Names.Id.t -> string option
