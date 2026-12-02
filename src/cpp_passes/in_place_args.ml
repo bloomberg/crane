@@ -39,7 +39,7 @@ let writable_names params visit =
     | Bind_variable (x, Declare_static t, _) -> note x t
     | If_declaration {name; type_; _} -> note name type_
     | For_range (x, _, _) -> not_writable x
-    | Structured_binding (xs, _) -> List.iter not_writable xs
+    | Structured_binding (_, xs, _) -> List.iter not_writable xs
     | Match (_, branches, _) ->
       List.iter
         (fun (b : _ Cpp_ir.Grammar.Match.branch) ->

@@ -101,7 +101,8 @@ let rec is_reference : ty -> bool = function Reference _ -> true | In_namespace 
    reference, binds its names into what it names; any other declaration
    binds a local of its own. *)
 let aliases_after aliases : stmt -> aliases = function
-  | Structured_binding (xs, e) -> bind_into aliases xs e
+  | Structured_binding (Borrowed, xs, e) -> bind_into aliases xs e
+  | Structured_binding (Owned _, xs, _) -> own aliases xs
   | Bind_variable (x, Declare (ty, _), e) when is_reference ty -> bind_into aliases [x] e
   | Bind_variable (x, (Declare _ | Declare_deduced _ | Declare_static _), _) | Declare (x, _, _) | Declare_value_initialized (x, _)
   | Foreign_block {result = x; _} ->
@@ -277,7 +278,7 @@ and stmt report jumps aliases live (s : stmt) =
       kill_all xs (walk report jumps (own aliases xs) live b.body)
     in
     at' (List.concat_map branch m.branches) m.scrutinee
-  | Structured_binding (xs, e) -> at' (kill_all xs live) e
+  | Structured_binding (_, xs, e) -> at' (kill_all xs live) e
   (* A block template declares the variable it binds. *)
   | Foreign_block {result = x; values = args; _} ->
     let eff = List.fold_left (fun acc a -> union acc (expr report aliases a)) none args in
@@ -400,7 +401,10 @@ let passing_violations (modes : Cpp_ir.Param_mode.t list) params body =
       (match e with Move (Local x) -> moved := x :: !moved | _ -> ());
       Cpp_ir.Map.expr (rw ()) e
     and fs (s : stmt) =
-      (match s with Bind_variable (x, (Declare _ | Declare_deduced _), _) -> declared := x :: !declared | _ -> ());
+      (match s with
+       | Bind_variable (x, (Declare _ | Declare_deduced _), _) -> declared := x :: !declared
+       | Structured_binding (_, xs, _) -> declared := xs @ !declared
+       | _ -> ());
       Cpp_ir.Map.stmt (rw ()) s
     and rw () = Cpp_ir.Map.make ~expr:fe ~stmt:fs ~type_:Fun.id () in
     List.iter (fun s -> ignore (fs s)) body;

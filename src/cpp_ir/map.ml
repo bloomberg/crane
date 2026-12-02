@@ -344,7 +344,8 @@ let stmt : type p. p t -> p Stmt.t -> p Stmt.t =
     If_declaration {i with type_ = ty i.type_; init; then_; else_}
   | Local_struct (x, fs) -> Local_struct (x, fields m fs)
   | Local_type_alias (x, t) -> Local_type_alias (x, ty t)
-  | Structured_binding (xs, e) -> Structured_binding (xs, ex e)
+  | Structured_binding (Borrowed, xs, e) -> Structured_binding (Borrowed, xs, ex e)
+  | Structured_binding (Owned ts, xs, e) -> Structured_binding (Owned (List.map ty ts), xs, ex e)
   | Declare_value_initialized (x, t) -> Declare_value_initialized (x, ty t)
   | Assign (l, r) ->
     let r = ex r in

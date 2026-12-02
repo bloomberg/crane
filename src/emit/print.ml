@@ -1555,8 +1555,8 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
     str "using " ++ Id.print name ++ str " = " ++ pp_cpp_type ctx false [] ty ++ str ";"
   | Declare_value_initialized (id, ty) ->
     pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id ++ str "{};"
-  | Structured_binding (ids, e) ->
-    str "const auto& [" ++ prlist_with_sep (fun () -> str ", ") Id.print ids
+  | Structured_binding (u, ids, e) ->
+    str (match u with Borrowed -> "const auto& [" | Owned _ -> "auto [") ++ prlist_with_sep (fun () -> str ", ") Id.print ids
     ++ str "] = " ++ pp_cpp_expr ctx env args e ++ str ";"
   | For_range (id, e, body) ->
     str "for (auto& " ++ Id.print id ++ str " : "

@@ -3238,7 +3238,8 @@ let gen_ind_header_v2 cx
                   (* The alternative is named exactly as the
                      [std::holds_alternative] guard names it. *)
                   [ S.Structured_binding
-                      ( List.map (fun (id, _, _) -> id) field_info,
+                      ( Borrowed,
+                        List.map (fun (id, _, _) -> id) field_info,
                         E.Variant_get
                           ( T.Member (source_ty, cname_id),
                             Some (E.Access_call (Dot, E.Local other_id, Id.of_string "v", [])) ) );

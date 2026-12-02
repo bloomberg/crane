@@ -28,7 +28,7 @@ let declared_in_scope (stmts : Cpp_ir.Lowered.Stmt.t list) =
     (fun (s : Cpp_ir.Lowered.Stmt.t) ->
       match s with
       | Bind_variable (x, (Declare _ | Declare_deduced _), _) | Declare (x, _, _) | Declare_value_initialized (x, _) -> [x]
-      | Structured_binding (xs, _) -> xs
+      | Structured_binding (_, xs, _) -> xs
       | Foreign_block b -> [b.result]
       | Custom_match m ->
         List.filter_map

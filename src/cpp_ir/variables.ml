@@ -17,7 +17,7 @@ let without bound xs = List.filter (fun x -> not (mem x bound)) xs
 let declared_here : type p. p Stmt.t -> Id.t list = function
   | Bind_variable (x, (Declare _ | Declare_deduced _), _) | Declare (x, _, _) | Declare_value_initialized (x, _) -> [x]
   | Foreign_block b -> [b.result]
-  | Structured_binding (xs, _) -> xs
+  | Structured_binding (_, xs, _) -> xs
   | _ -> []
 
 (* [bound] with [xs] added. *)
@@ -71,7 +71,7 @@ and refs_stmt : type p. note -> bool -> Id.Set.t -> p Stmt.t -> unit =
   and body : Id.Set.t -> p Stmt.t list -> unit = refs_body note under in
   match s with
   | Return (Some e) | Expression e | Bind_variable (_, (Declare _ | Declare_deduced _ | Declare_static _), e)
-  | Structured_binding (_, e) ->
+  | Structured_binding (_, _, e) ->
     expr e
   | Bind_variable (x, Existing, e) ->
     write_to note under bound Assign (Local x);
@@ -288,7 +288,7 @@ let iter_declarations : type p. (Id.t -> unit) -> p Stmt.t list -> unit =
     | If_declaration {name = x; _}
     | For_range (x, _, _) ->
       note x
-    | Structured_binding (xs, _) -> List.iter note xs
+    | Structured_binding (_, xs, _) -> List.iter note xs
     | Foreign_block b -> note b.result
     | Match (_, branches, _) ->
       List.iter

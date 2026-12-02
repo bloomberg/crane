@@ -46,6 +46,7 @@ let after env (s : stmt) =
   | Declare (x, t, _) | Declare_value_initialized (x, t) | Bind_variable (x, Declare (t, _), _) ->
     declare env x (Some t)
   | Bind_variable (x, Declare_deduced (Typed t, _), _) -> declare env x (Some t)
+  | Structured_binding (Owned ts, xs, _) -> List.fold_left2 (fun env x t -> declare env x (Some t)) env xs ts
   | _ -> List.fold_left (fun env x -> Id.Set.remove x env) env (Cpp_ir.Variables.declared [s])
 
 (* [env] without what [ss] declares anywhere: the statements of a nested

@@ -171,9 +171,10 @@ let invocations ~params ?(modes = []) (body : stmt list) tparam (dom : ty list) 
       expr env l;
       expr env r;
       env
-    | Structured_binding (xs, e) ->
+    | Structured_binding (u, xs, e) ->
       expr env e;
-      List.fold_left (fun env x -> bind env x (Some Value_category.Const_lvalue)) env xs
+      let category : Value_category.t = match u with Borrowed -> Const_lvalue | Owned _ -> Mutable_lvalue in
+      List.fold_left (fun env x -> bind env x (Some category)) env xs
     | If i ->
       expr env i.condition;
       block env i.then_;

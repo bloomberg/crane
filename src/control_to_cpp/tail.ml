@@ -787,7 +787,7 @@ let direct_decl_ids = function
   | Declare (id, _, _) | Declare_value_initialized (id, _) -> [ id ]
   | Bind_variable (id, (Declare _ | Declare_deduced _), _) -> [ id ]
   | Local_type_alias (id, _) -> [ id ]
-  | Structured_binding (ids, _) -> ids
+  | Structured_binding (_, ids, _) -> ids
   | _ -> []
 
 (** Returns true if inlining [block_stmts] before [rest] at the same scope level

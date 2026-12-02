@@ -87,7 +87,7 @@ let expr : type p. expr:(p Expr.t -> unit) -> stmts:(p Stmt.t list -> unit) -> p
 let stmt : type p. expr:(p Expr.t -> unit) -> stmts:(p Stmt.t list -> unit) -> p Stmt.t -> unit =
  fun ~expr ~stmts s ->
   match s with
-  | Return (Some e) | Expression e | Structured_binding (_, e) | Bind_variable (_, _, e) -> expr e
+  | Return (Some e) | Expression e | Structured_binding (_, _, e) | Bind_variable (_, _, e) -> expr e
   | Return None | Declare _ | Throw _ | Assert _ | Foreign_text _ | Comment _ | Local_struct _ | Local_type_alias _
   | Declare_value_initialized _ | Continue | Break ->
     ()

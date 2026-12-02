@@ -18,7 +18,7 @@ module Map = Cpp_ir.Map
    variable, a match's bindings. *)
 let bound_otherwise (s : stmt) : Id.t list =
   match s with
-  | Structured_binding (xs, _) -> xs
+  | Structured_binding (_, xs, _) -> xs
   | For_range (x, _, _) | If_declaration {name = x; _} -> [x]
   | Match (_, branches, _) ->
     List.concat_map

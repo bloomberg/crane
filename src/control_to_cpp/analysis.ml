@@ -789,7 +789,7 @@ and collect_stmt check ~in_visitor = function
     | None ->
     collect_expr check e )
   | Return None -> []
-  | Expression e | Structured_binding (_, e) -> collect_expr check e
+  | Expression e | Structured_binding (_, _, e) -> collect_expr check e
   | Bind_variable (_, _, e) -> collect_expr check e
   | Assign (lhs, e) -> collect_expr check lhs @ collect_expr check e
   | If_constexpr {test = _; then_ = then_br; else_ = else_br} ->

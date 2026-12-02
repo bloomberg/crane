@@ -90,33 +90,33 @@ let () =
       Return (Some (v "t")) ]
     [];
   check "a field read through a binding after its local is moved"
-    [ Structured_binding ([id "a0"; id "a1"], alternative "t");
+    [ Structured_binding (Borrowed, [id "a0"; id "a1"], alternative "t");
       Expression (push [Move (v "t")]);
       Expression (push [v "a0"]) ]
     ["t"];
   check "a field read through a binding beside a move of its local"
-    [Structured_binding ([id "a0"], alternative "t"); Expression (push [Move (v "t"); v "a0"])]
+    [Structured_binding (Borrowed, [id "a0"], alternative "t"); Expression (push [Move (v "t"); v "a0"])]
     ["t"];
   check "a local copied, then a field moved out of it, in one initialiser"
-    [Structured_binding ([id "a0"], alternative "t"); Expression (push [v "t"; Move (v "a0")])]
+    [Structured_binding (Borrowed, [id "a0"], alternative "t"); Expression (push [v "t"; Move (v "a0")])]
     [];
   check "a local moved and a field read in a call's arguments"
-    [Structured_binding ([id "a0"], alternative "t"); Expression (mk_call (v "f") [v "t"; Move (v "a0")])]
+    [Structured_binding (Borrowed, [id "a0"], alternative "t"); Expression (mk_call (v "f") [v "t"; Move (v "a0")])]
     ["t"];
   check "a field moved out through a binding, then the storage"
-    [ Structured_binding ([id "a0"; id "a1"], alternative "t");
+    [ Structured_binding (Borrowed, [id "a0"; id "a1"], alternative "t");
       decl "l" (Move (v "a0"));
       Return (Some (reuse [Move (v "t"); Move (v "l")])) ]
     [];
   check "a field handed over through a binding beside its storage"
-    [Structured_binding ([id "a0"], alternative "t"); Return (Some (reuse [Move (v "t"); Move (v "a0")]))]
+    [Structured_binding (Borrowed, [id "a0"], alternative "t"); Return (Some (reuse [Move (v "t"); Move (v "a0")]))]
     ["t"];
   check "two bindings into one local, one moved and the other read"
-    [Structured_binding ([id "a0"; id "a1"], alternative "t"); Expression (push [Move (v "a0")]);
+    [Structured_binding (Borrowed, [id "a0"; id "a1"], alternative "t"); Expression (push [Move (v "a0")]);
       Return (Some (v "a1"))]
     [];
   check "a binding into a computed value"
-    [ Structured_binding ([id "a0"], mk_call (v "f") [v "t"]);
+    [ Structured_binding (Borrowed, [id "a0"], mk_call (v "f") [v "t"]);
       Expression (push [Move (v "t")]);
       Return (Some (v "a0")) ]
     [];
@@ -125,7 +125,7 @@ let () =
     ["t"];
   check "a match's field read after a binding of the same name"
     [match_ "t" ["a0"]
-      [Structured_binding ([id "a0"], mk_call (v "f") []); Expression (push [Move (v "t")]); Return (Some (v "a0"))]]
+      [Structured_binding (Borrowed, [id "a0"], mk_call (v "f") []); Expression (push [Move (v "t")]); Return (Some (v "a0"))]]
     [];
   check "a reference declared to a field, read after its local is moved"
     [ Bind_variable (id "r", Declare (Reference (Lvalue, Auto), None), field "t" "a0");

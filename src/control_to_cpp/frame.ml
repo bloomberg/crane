@@ -22,11 +22,11 @@ open Tmc
 
 (** {3 Frame-based non-tail recursion helpers} *)
 
-(** Field names for the locals a frame saves: each local's own name,
-    deduplicated by appending numeric suffixes when the same name appears more
-    than once. *)
-let derive_field_names (locals : Id.t list) : Id.t list =
-  let raw_names = List.map Id.to_string locals in
+(** Field names for the locals a frame saves: each local's own name, or the
+    name [named] gives it, deduplicated by appending numeric suffixes when the
+    same name appears more than once. *)
+let derive_field_names ?(named = fun _ -> None) (locals : Id.t list) : Id.t list =
+  let raw_names = List.map (fun id -> Option.default (Id.to_string id) (named id)) locals in
   (* Count occurrences of each name *)
   let counts = Hashtbl.create 8 in
   List.iter (fun name ->
@@ -87,8 +87,8 @@ end
     here rather than per slot: the names are deduplicated against each other.
     This is the only way to build a slot list, which is what keeps names,
     types and locals in step. *)
-let make_slots ~types ~locals =
-  let names = derive_field_names locals in
+let make_slots ?named ~types ~locals () =
+  let names = derive_field_names ?named locals in
   map3_exn ~what:"make_slots"
     (fun field ty local -> {Saved_slot.field; ty; local})
     names types locals
@@ -252,11 +252,11 @@ let make_cont_env cont_vars cont_types env =
     @param saved_locals The saved locals
     @param env Type environment at frame creation point
     @param handler The handler body statements *)
-let register_frame frames_ref ~name ~saved_types ~saved_locals ~env ~handler ~pointers =
+let register_frame frames_ref ~name ?named ~saved_types ~saved_locals ~env ~handler ~pointers () =
   frames_ref :=
     !frames_ref
     @ [{Call_frame_info.name = name;
-        slots = make_slots ~types:saved_types ~locals:saved_locals;
+        slots = make_slots ?named ~types:saved_types ~locals:saved_locals ();
         env = env; handler = handler; pointers = pointers}]
 
 (** {3 Frame-based non-tail rewrite}
@@ -291,34 +291,71 @@ let ctor_type_short_name : ty -> string option = function
   | Member (_, id) -> Some (Id.to_string id)
   | _ -> None
 
+(** Spelled with only the characters an identifier may hold. *)
+let identifier_word =
+  String.map (function ('a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_') as c -> c | _ -> '_')
+
+(** [k] as an ordinal word: [first], [second], ... *)
+let ordinal_word k =
+  match k with
+  | 1 -> "first"
+  | 2 -> "second"
+  | 3 -> "third"
+  | 4 -> "fourth"
+  | 5 -> "fifth"
+  | k -> string_of_int k ^ "th"
+
 (** The name of a continuation frame: the point the machine resumes at once
-    the call to [callee] returns, inside the arm of the constructor
-    [branch_ctx] when there is one -- [_after_size_in_Node] -- or [_resume]
-    when the callee is not known.  The second frame of the same name is
-    [_after_size_in_Node_2], and so on; [seen] holds the names already
-    given, so a numbered name never lands on another frame's.
+    the call to [callee] returns -- [_after_size] -- or [_resume] when the
+    callee is not known.  On a path making several calls, [ordinal] is the
+    call's position on it: [_after_first_fib], [_after_second_fib].  A name
+    another frame has already is told apart by the constructor of the match
+    arm the call stands in, [branch_ctx] -- [_after_size_in_Node] -- and then
+    by a number; [seen] holds the names already given.
 
     Spelled with a leading underscore and a lowercase letter, the space
     Crane keeps for its own locals: no source name is spelled so, and only
     the global namespace reserves it ({!Analysis.id_enter}). *)
-let make_call_frame_name (seen : (string, int) Hashtbl.t) ~(callee : string option) ?(branch_ctx : string option) ()
-    : string =
-  let word =
-    String.map (function ('a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_') as c -> c | _ -> '_')
-  in
+let make_call_frame_name (seen : (string, int) Hashtbl.t) ~(callee : string option) ?ordinal
+    ?(branch_ctx : string option) () : string =
   let base =
     Base.Generated_name.separate_underscores
-      ( (match callee with Some f -> "_after_" ^ word f | None -> "_resume")
-      ^ match branch_ctx with Some c -> "_in_" ^ word c | None -> "" )
+      ( match callee with
+      | Some f -> "_after_" ^ Option.cata (fun k -> ordinal_word k ^ "_") "" ordinal ^ identifier_word f
+      | None -> "_resume" )
+  in
+  let base =
+    match branch_ctx with
+    | Some c when Hashtbl.mem seen base ->
+      Base.Generated_name.separate_underscores (base ^ "_in_" ^ identifier_word c)
+    | Some _ | None -> base
   in
   let rec pick k =
     let candidate = if k = 1 then base else base ^ "_" ^ string_of_int k in
     if Hashtbl.mem seen candidate then pick (k + 1)
     else (
-      Hashtbl.replace seen candidate k;
+      Hashtbl.replace seen candidate (Hashtbl.length seen);
       candidate )
   in
   pick 1
+
+(** The name of the local a frame saves the value of the call [cs] to
+    [callee] in: [fib_m0] for [fib(m0)], the callee and the locals it is
+    passed where it is passed only locals of the source, and [fib_result]
+    otherwise. *)
+let call_result_name ~(callee : string option) (cs : call_site) =
+  let rec local = function
+    | Local x | Move (Local x) | Dereference (Local x) ->
+      let s = Id.to_string x in
+      if s <> "" && s.[0] <> '_' then Some s else None
+    | Unary (Address_of, e) -> local e
+    | _ -> None
+  in
+  let f = Option.default "call" callee in
+  let args = List.map local cs.args in
+  identifier_word
+    ( if args <> [] && List.for_all Option.has_some args then String.concat "_" (f :: List.map Option.get args)
+      else f ^ "_result" )
 
 (** The types a frame keeps [locals] at ({!saved_local_type}).
 
@@ -775,7 +812,14 @@ type enter_rewrite_ctx = {
   branch_ctx : string option;
       (** Constructor name when inside a match branch, for frame naming *)
   seen_frame_names : (string, int) Hashtbl.t;
-      (** Deduplication table for context-derived frame names *)
+      (** The frame names given, each with the order it was given in *)
+  calls_before : int;
+      (** The calls the path to here has resumed after, for naming the
+          frame of the next ({!make_call_frame_name}) *)
+  result_names : (Id.t * string) list;
+      (** The locals in scope bound to the value of a call the machine
+          resumed after, each with the name a frame saving it gives it
+          ({!call_result_name}) *)
   invariant_params : Id.Set.t;
       (** Invariant parameter ids — referenced directly from function scope,
           not stored in continuation frames *)
@@ -826,7 +870,7 @@ let aliased_after aliased = function
                                                                             type_args = _;
                                                                             binder = _} ->
     Id.Set.remove id aliased
-  | Structured_binding (ids, e) -> with_aliased aliased (ids @ free_vars_expr e)
+  | Structured_binding (_, ids, e) -> with_aliased aliased (ids @ free_vars_expr e)
   | _ -> aliased
 
 (** The entry point a call site targets. *)
@@ -952,7 +996,7 @@ let declared_binders binders = function
                                                                                 binder = b} ->
     (id, b) :: binders
   | Bind_variable (id, Declare_static _, _) | Declare_value_initialized (id, _) -> (id, None) :: binders
-  | Structured_binding (ids, _) -> List.map (fun id -> (id, None)) ids @ binders
+  | Structured_binding (_, ids, _) -> List.map (fun id -> (id, None)) ids @ binders
   | _ -> binders
 
 (** The locals of the scope of [ctx] that the planned resume point [p]
@@ -1286,8 +1330,12 @@ and rewrite_enter_stmts ctx stmts =
         | cs :: _ -> Option.flatten (List.nth_opt ctx.callees cs.entry)
         | [] -> None
       in
-      let call_name = make_call_frame_name seen ~callee ?branch_ctx () in
-      let field_names = derive_field_names cont_vars in
+      let ordinal =
+        if ctx.calls_before > 0 || count_calls_stmts check rest > 0 then Some (ctx.calls_before + 1) else None
+      in
+      let call_name = make_call_frame_name seen ~callee ?ordinal ?branch_ctx () in
+      let named x = List.assoc_opt x ctx.result_names in
+      let field_names = derive_field_names ~named cont_vars in
       let bindings = make_cont_bindings ~field_names cont_vars cont_types in
       (* The rest sees the result binding too: a later frame saving it needs
          its type.  Where the body says only [auto], the binding holds the
@@ -1324,6 +1372,11 @@ and rewrite_enter_stmts ctx stmts =
           (rewrite_enter_stmts
              { ctx with
                env = rest_env;
+               calls_before = ctx.calls_before + 1;
+               result_names =
+                 (match collect_expr check e with
+                  | cs :: _ -> (id, call_result_name ~callee cs) :: ctx.result_names
+                  | [] -> ctx.result_names);
                binders =
                  (match tgt with
                   | Declare (_, b) | Declare_deduced (_, b) -> (id, b) :: ctx.binders
@@ -1407,8 +1460,8 @@ and rewrite_enter_stmts ctx stmts =
             if planned then Move (Local cid) else Local cid )
           cont_vars pointers
       in
-      register_frame frames_ref ~name:call_name ~saved_types:cont_types
-        ~saved_locals:cont_vars ~env ~handler ~pointers;
+      register_frame frames_ref ~name:call_name ~named ~saved_types:cont_types
+        ~saved_locals:cont_vars ~env ~handler ~pointers ();
       [
         make_stack_push (Local_aggregate {struct_ = Id.of_string call_name; type_args = []; values = saved_conv});
         make_stack_push enter;
@@ -1810,24 +1863,119 @@ let own_moved_bindings body =
 let pop_frame =
   Expression (Call (call_opaque, Access (Dot, Local id_stack, id_pop_back), []))
 
+(** [Access (Dot, Local _f, field)]: the handler's read of a field of its
+    frame. *)
+let frame_field_read = function
+  | Access (Dot, Local f, field) when Id.equal f id_f -> Some field
+  | _ -> None
+
+(** A handler [body] reading its frame's [fields] by name rather than through
+    [_f]: the names a structured binding of the frame gives its fields, in
+    order, and the body reading them -- or [None] where the body reads [_f]
+    as a whole.
+
+    A local the body declares first thing, of a field as it is
+    ([T x = _f.x;], [auto x = std::move(_f.x);], or bound by [const]
+    reference to it), is the binding's name for the field, and its
+    declaration goes; a temporary is left for {!Cpp_passes.Temporaries} to
+    put back where it is read.  Any other field is named after itself,
+    unless the body declares or reads that name already, which a pointer
+    the body dereferences into a local of its own name is: then it is told
+    apart by a suffix.  One the body does not read is the placeholder [_]
+    where [placeholder] says the target has it. *)
+let unpack_frame ~placeholder ~(fields : (Id.t * ty) list) body : (Id.t list * stmt list) option =
+  let field_type field = List.assoc_opt field fields in
+  let as_is field (b : binding) =
+    match (b, field_type field) with
+    | Declare_deduced _, Some _ -> true
+    | Declare (ty, _), Some fty -> strip_ref_and_const_type ty = fty
+    | _ -> false
+  in
+  let read_of = function Move e -> frame_field_read e | e -> frame_field_read e in
+  (* A binding reading nothing but the frame -- [const T &x = *_f.x;] --
+     is passed over and kept. *)
+  let rec prefix named kept = function
+    | Bind_variable (x, b, e) :: rest
+      when (not (Base.Core_util.is_temporary_id x))
+           && Option.cata (fun field -> as_is field b && not (List.mem_assoc field named)) false (read_of e) ->
+      prefix ((Option.get (read_of e), x) :: named) kept rest
+    | (Bind_variable (_, (Declare _ | Declare_deduced _), e) as s) :: rest
+      when List.for_all (Id.equal id_f) (free_vars_expr e) ->
+      prefix named (s :: kept) rest
+    | rest -> (named, List.rev_append kept rest)
+  in
+  let named, rest = prefix [] [] body in
+  let taken = ref (Id.Set.union (Id.Set.of_list (free_vars_body rest)) (Id.Set.of_list (Cpp_ir.Variables.declared rest))) in
+  List.iter (fun (_, x) -> taken := Id.Set.add x !taken) named;
+  let read field = body_exists (fun e -> frame_field_read e = Some field) rest in
+  let fresh field ty =
+    (* The suffix goes before the primes: [m_] gives [m_ptr_]. *)
+    let name = Id.to_string field in
+    let stem = ref (String.length name) in
+    while !stem > 1 && name.[!stem - 1] = '_' do decr stem done;
+    let base =
+      String.sub name 0 !stem
+      ^ (match ty with Pointer _ -> "_ptr" | _ -> "_saved")
+      ^ String.sub name !stem (String.length name - !stem)
+    in
+    let rec pick k =
+      let candidate = Id.of_string (if k = 1 then base else base ^ "_" ^ string_of_int k) in
+      if Id.Set.mem candidate !taken then pick (k + 1) else candidate
+    in
+    pick 1
+  in
+  let names =
+    List.map
+      (fun (field, ty) ->
+        match List.assoc_opt field named with
+        | Some x -> x
+        | None when not (read field) ->
+          if placeholder then Id.of_string "_"
+          else if Id.Set.mem field !taken then fresh field ty
+          else field
+        | None ->
+          let x = if Id.Set.mem field !taken then fresh field ty else field in
+          taken := Id.Set.add x !taken;
+          x )
+      fields
+  in
+  let by_name = List.combine (List.map fst fields) names in
+  let rec fe e =
+    match frame_field_read e with
+    | Some field -> Local (List.assoc field by_name)
+    | None -> map_expr fe fs Fun.id e
+  and fs s = map_stmt fe fs Fun.id s in
+  let rest = List.map fs rest in
+  if List.exists (Id.equal id_f) (free_vars_body rest) then None else Some (names, rest)
+
 (** Build one branch of the frame-dispatch [Match].
 
     The loop variable [_frame] is the scrutinee; the frame struct type is
     represented as [External name] (avoids the struct-name qualification
-    that [Named] would add); [_f] is the frame struct, moved out of the
-    stack's top, that gives the handler body access to the saved frame fields
-    ({!own_moved_bindings}).  The branch pops the emptied top before
-    anything else, so the handler's pushes land above the frames below it.
+    that [Named] would add).  The branch moves the frame struct out of the
+    stack's top into a structured binding naming its fields
+    ({!unpack_frame}) -- or, where the handler reads it whole, into [_f] --
+    and pops the emptied top before anything else, so the handler's pushes
+    land above the frames below it.  Moving the struct out of the top in
+    place saves moving the whole variant, a jump-table call where an
+    alternative is not trivially movable.
 
     @param frame_name Name of the frame struct (e.g. [_call], [_after_f])
+    @param fields     The struct's fields, in order, with their types
     @param body       Handler body statements
     @return A branch for use under {!frame_scrutinee} *)
-let make_frame_branch frame_name body : branch =
-  { ctor_type = External (frame_name, []);
-    var = Some (id_f);
-    field_bindings = [];
-    extra_conditions = [];
-    body = pop_frame :: own_moved_bindings body }
+let make_frame_branch ~unit ~fields frame_name body : branch =
+  let ctor_type = External (frame_name, []) in
+  let body = own_moved_bindings body in
+  let placeholder = (Unit_plan.Cpp_state.std_names_of unit).placeholder in
+  let branch var body : branch = {ctor_type; var; field_bindings = []; extra_conditions = []; body} in
+  match (fields, unpack_frame ~placeholder ~fields body) with
+  | [], Some (_, body) -> branch None (pop_frame :: body)
+  | _ :: _, Some (names, body) ->
+    branch None
+      ( Structured_binding (Owned (List.map snd fields), names, Move (Variant_get (ctor_type, Some (Local id_frame))))
+      :: pop_frame :: body )
+  | _, None -> branch (Some id_f) (pop_frame :: body)
 
 (** The scrutinee of the frame-dispatch match: [_popped], a reference to the
     stack's top, owned (each branch moves its frame struct out of it before
@@ -1880,9 +2028,8 @@ let make_loop_and_return ?(fn_name : string option) struct_defs ret_ty init_push
      reader of the C++ cannot tell from the types is that this replaces a
      recursion, and which frames stand for what. *)
   let loop_comment =
-    Printf.sprintf "Explicit stack replaces the non-tail recursion%s: %s frames are pending calls, %s frames resume a caller."
+    Printf.sprintf "Explicit stack for the non-tail recursion%s."
       (match fn_name with Some name -> " of " ^ name | None -> "")
-      (Id.to_string id_enter) "_after"
   in
   (Comment loop_comment :: struct_defs)
   @ [
@@ -2296,6 +2443,8 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
                frames_ref = frames_ref;
                branch_ctx = None;
                seen_frame_names = Hashtbl.create 16;
+               calls_before = 0;
+               result_names = [];
                invariant_params = invariant_params;
                bound = [];
                entered_by = entered_by;
@@ -2328,9 +2477,11 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
       in
       [entry_emission ~pointer_safe:adopted_pointers en (rewrite_enter_stmts ctx1 ad.body)]
   in
-  (* Sort frames by name to ensure consistent ordering *)
+  (* In the order they were named: a path's frames in the order its calls
+     are made. *)
   let frames =
-    List.sort (fun a b -> String.compare a.Call_frame_info.name b.Call_frame_info.name) !frames_ref
+    let order cf = Hashtbl.find ctx.seen_frame_names cf.Call_frame_info.name in
+    List.stable_sort (fun a b -> Int.compare (order a) (order b)) !frames_ref
   in
   (* Which slots each frame keeps as pointers is the recursion plan's
      ({!Call_frame_info.pointers}). *)
@@ -2399,19 +2550,12 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
     | Some flags -> flags
     | None -> List.map (fun _ -> false) (cf_saved_types cf)
   in
-  let call_structs =
-    List.concat_map
-      (fun cf ->
-        let cf_ps = frame_ps_for cf in
-        let field_tys = compute_frame_field_types cf cf_ps in
-        let fields =
-          map2_exn ~what:"call_struct_fields"
-            (fun s ty -> (s.Saved_slot.field, ty))
-            cf.slots field_tys
-        in
-        [Local_struct (Id.of_string cf.name, fields)])
-      frames
+  let call_fields cf =
+    map2_exn ~what:"call_struct_fields"
+      (fun s ty -> (s.Saved_slot.field, ty))
+      cf.Call_frame_info.slots (compute_frame_field_types cf (frame_ps_for cf))
   in
+  let call_structs = List.map (fun cf -> Local_struct (Id.of_string cf.Call_frame_info.name, call_fields cf)) frames in
   let call_names = List.map (fun cf -> cf.Call_frame_info.name) frames in
   let variant_tys =
     List.map (fun ee -> External (ee_name ee, [])) emissions
@@ -2475,7 +2619,7 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
     let handler =
       adjust_frame_push_args ~frame_sptr all_frame_ps (make_param_copies ~unit ee.params @ body)
     in
-    make_frame_branch (ee_name ee) handler
+    make_frame_branch ~unit ~fields:(entry_fields ee) (ee_name ee) handler
   in
   (* The invariant parameters a final path of the entry handler may move
      ({!Ownership_ir.Final_path}): the function's own parameters, not a
@@ -2520,7 +2664,7 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
             adjust_frame_push_args ~frame_sptr all_frame_ps handler
           else handler
         in
-        make_frame_branch cf.name handler)
+        make_frame_branch ~unit ~fields:(call_fields cf) cf.name handler)
       frames
   in
   make_loop_and_return ?fn_name struct_defs ret_ty init_push

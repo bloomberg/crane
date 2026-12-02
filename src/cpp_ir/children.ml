@@ -186,7 +186,7 @@ let stmt : type p. p visitor -> p Stmt.t -> unit =
   | Bind_variable (_, b, e) ->
     (match b with Declare (t, _) | Declare_static t -> v.type_ t | Declare_deduced _ | Existing -> ());
     v.expr e
-  | Expression e | Structured_binding (_, e) -> v.expr e
+  | Expression e | Structured_binding (_, _, e) -> v.expr e
   | Custom_match m ->
     v.type_ m.return_type;
     v.expr m.scrutinee;

@@ -1202,7 +1202,7 @@ let held_scrutinee ~avoid (scrut : phase Match.scrutinee) (branches : phase Matc
 let rec declared_in_scope (s : stmt) : Id.t list =
   match s with
   | Bind_variable (x, (Declare _ | Declare_deduced _), _) | Declare (x, _, _) | Declare_value_initialized (x, _) -> [x]
-  | Structured_binding (xs, _) -> xs
+  | Structured_binding (_, xs, _) -> xs
   | Match (_, [br], None) ->
     (match br.var with Some x -> [x] | None -> [])
     @ List.map (fun (fb : phase Match.field_binding) -> fb.name) br.field_bindings
@@ -1568,6 +1568,7 @@ and copy_const_captures (d : settled) : settled =
         | Declare (x, ty, _) | Declare_value_initialized (x, ty) | Bind_variable (x, Declare (ty, _), _) ->
           declare consts x ty
         | Bind_variable (x, Declare_deduced _, _) -> declare consts x Auto
+        | Structured_binding (Owned ts, xs, _) -> List.fold_left2 declare consts xs ts
         | _ -> consts
       in
       s :: block consts rest

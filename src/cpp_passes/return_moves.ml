@@ -41,7 +41,7 @@ let drop_return_moves d =
     | Bind_variable (id, Declare (ty, _), _) -> hold env [id] (by_type ty)
     | Bind_variable (id, Declare_deduced _, _) -> hold env [id] (by_type Auto)
     | Declare (id, _, _) | Declare_value_initialized (id, _) -> hold env [id] Moved_on_return
-    | Structured_binding (ids, _) -> hold env ids Copied_on_return
+    | Structured_binding (_, ids, _) -> hold env ids Copied_on_return
     | _ -> env
   and stmt env (s : stmt) : stmt =
     match s with

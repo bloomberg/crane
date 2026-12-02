@@ -235,6 +235,16 @@ and Binary_operator : sig
 end =
   Binary_operator
 
+and Unpacking : sig
+  (** What the names of a structured binding name. *)
+  type 'p t =
+    | Borrowed  (** [const auto& [xs...] = e;]: the members of [e] *)
+    | Owned of 'p Type.t list
+        (** [auto [xs...] = e;]: the members of a copy of [e], moved from
+            [e] where [e] is an rvalue, at their types, one per name *)
+end =
+  Unpacking
+
 and Unary_operator : sig
   (** A unary operator: [!], [&] taking an address, [-] negating, [~]. *)
   type t =
@@ -1016,8 +1026,8 @@ and Stmt : sig
     | Local_struct : Id.t * (Id.t * 'p Type.t) list -> 'p t
         (** a struct of data members declared in a body *)
     | Local_type_alias : Id.t * 'p Type.t -> 'p t
-    | Structured_binding : Id.t list * 'p Expr.t -> 'p t
-        (** [const auto& [xs...] = e;] *)
+    | Structured_binding : 'p Unpacking.t * Id.t list * 'p Expr.t -> 'p t
+        (** [const auto& [xs...] = e;] or [auto [xs...] = e;] *)
     | Declare_value_initialized : Id.t * 'p Type.t -> 'p t  (** [T x{};] *)
     | Assign : 'p Expr.t * 'p Expr.t -> 'p t
     | For_range : Id.t * 'p Expr.t * 'p t list -> 'p t

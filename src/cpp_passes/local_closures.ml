@@ -80,7 +80,7 @@ let rename_ids f stmts =
       | Bind_variable (x, b, e) -> Bind_variable (f x, b, e)
       | Declare (x, t, b) -> Declare (f x, t, b)
       | Declare_value_initialized (x, t) -> Declare_value_initialized (f x, t)
-      | Structured_binding (xs, e) -> Structured_binding (List.map f xs, e)
+      | Structured_binding (u, xs, e) -> Structured_binding (u, List.map f xs, e)
       | If_declaration i -> If_declaration {i with name = f i.name}
       | For_range (x, e, ss) -> For_range (f x, e, ss)
       | Foreign_block b -> Foreign_block {b with result = f b.result}

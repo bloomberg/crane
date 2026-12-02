@@ -267,7 +267,8 @@ and stmt : l Stmt.t -> r Stmt.t = function
   | Comment s -> Comment s
   | Local_struct (x, fs) -> Local_struct (x, list (fun (f, t) -> (f, type_ t)) fs)
   | Local_type_alias (x, t) -> Local_type_alias (x, type_ t)
-  | Structured_binding (xs, e) -> Structured_binding (xs, expr e)
+  | Structured_binding (Borrowed, xs, e) -> Structured_binding (Borrowed, xs, expr e)
+  | Structured_binding (Owned ts, xs, e) -> Structured_binding (Owned (list type_ ts), xs, expr e)
   | Declare_value_initialized (x, t) -> Declare_value_initialized (x, type_ t)
   | Assign (a, b) -> Assign (expr a, expr b)
   | For_range (x, e, ss) -> For_range (x, expr e, stmts ss)
