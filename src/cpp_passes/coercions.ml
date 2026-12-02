@@ -240,8 +240,43 @@ let eta_global ~declared ~(into : Cpp_ir.Lowered.Type.t option) ~site ~exact (cg
       | Some (Function (dom, cod)) -> (List.map strip dom, Some (strip cod))
       | _ -> ([], None)
     in
-    let params = adapter_params ~prefix:"_ec" decl_dom in
-    let passed _ p : Cpp_ir.Lowered.Expr.t = adapter_arg p in
+    let into =
+      match (into, exp_cod, decl_cod) with
+      | Some _, Some (Variable _), Some cod when List.length decl_dom > List.length exp_dom ->
+        let rest = List.filteri (fun i _ -> i >= List.length exp_dom) decl_dom in
+        Some (Cpp_ir.Type.Function (exp_dom, Function (rest, cod)))
+      | _ -> into
+    in
+    let nested = if n_outer < List.length decl_dom then into else None in
+    (* The type the slot hands each parameter at, group by group as {!nest}
+       takes them, where it is the declared one grouped otherwise: a curried
+       [fn<fn<D(C)>(B)>] the declaration takes flat.  The adapter takes it
+       as handed and passes it on regrouped. *)
+    let handed =
+      let rec doms n (t : Cpp_ir.Lowered.Type.t option) =
+        match t with
+        | Some (Const t | Reference (_, t)) -> doms n (Some t)
+        | Some (Function (dom, cod)) when dom <> [] && n > List.length dom ->
+          List.map (fun d -> Some d) dom @ doms (n - List.length dom) (Some cod)
+        | _ -> List.init n (fun _ -> None)
+      in
+      List.map2
+        (fun decl slot ->
+          match slot with
+          | Some slot ->
+            let slot = strip_cpp_ref_const slot and decl = strip_cpp_ref_const decl in
+            if slot <> decl && Cpp_ir.Types.same_arrows slot decl then Some slot else None
+          | None -> None )
+        decl_dom (doms (List.length decl_dom) nested)
+    in
+    let params =
+      List.map2 (fun (ty, id) h -> (Option.default ty h, id)) (adapter_params ~prefix:"_ec" decl_dom) handed
+    in
+    let passed i p : Cpp_ir.Lowered.Expr.t =
+      match List.nth handed i with
+      | Some from -> regroup_curried ~from ~into:(List.nth decl_dom i) (adapter_arg p)
+      | None -> adapter_arg p
+    in
     (* The callee takes the parameters as the site it is spelled at groups
        them. *)
     let call =
@@ -249,13 +284,6 @@ let eta_global ~declared ~(into : Cpp_ir.Lowered.Type.t option) ~site ~exact (cg
       (Cpp_ir.Typed.apply (Cpp_ir.Typed.typed callee_ty cglob)
          (List.mapi passed params) )
         .expr
-    in
-    let into =
-      match (into, exp_cod, decl_cod) with
-      | Some _, Some (Variable _), Some cod when List.length decl_dom > List.length exp_dom ->
-        let rest = List.filteri (fun i _ -> i >= List.length exp_dom) decl_dom in
-        Some (Cpp_ir.Type.Function (exp_dom, Function (rest, cod)))
-      | _ -> into
     in
     (* One lambda per group of arguments the slot takes at a time, as deep as
        it nests: [fn<fn<fn<R(C)>(B)>(A)>] takes [A], then [B], then [C].  A
@@ -272,7 +300,7 @@ let eta_global ~declared ~(into : Cpp_ir.Lowered.Type.t option) ~site ~exact (cg
         stored_adapter ~moved outer (nest ~moved:owned (List.filteri (fun i _ -> i >= k) params) (Some cod))
       | _ -> stored_adapter ~moved params call
     in
-    nest ~moved:[] params (if n_outer < List.length params then into else None)
+    nest ~moved:[] params nested
 
 (** [name_at spelled expr]: a callable named, at the instantiation
     [spelled] where the scope can spell it, else at the [crane::fn] it
