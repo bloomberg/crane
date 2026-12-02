@@ -5,10 +5,10 @@
     parameter itself.
 
     A loop made of a tail recursion keeps each parameter it varies in a
-    variable of its own -- [uint64_t _loop_k = k; while (true) { ...
-    _loop_k = k_; }] -- and so does the body of a loop helper inlined into
+    variable of its own -- [uint64_t cur_k = k; while (true) { ...
+    cur_k = k_; }] -- and so does the body of a loop helper inlined into
     its caller, where the parameter stands for the caller's own
-    ([uint64_t _lc1_loop_k = n;]).  When nothing reads the parameter after
+    ([uint64_t _lc1_cur_k = n;]).  When nothing reads the parameter after
     the copy, the copy is dropped and the variable is the parameter: [while
     (true) { ... k = k_; }].
 

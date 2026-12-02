@@ -31,3 +31,7 @@ let is_companion r y = String.ends_with ~suffix:("_crane_" ^ r) (Id.to_string y)
 let prefixed p x =
   let s = Id.to_string x in
   Id.of_string (if s <> "" && s.[0] = '_' then p ^ s else p ^ "_" ^ s)
+
+let cursor = function
+  | None -> Id.of_string "cur"
+  | Some x -> prefixed "cur" x
