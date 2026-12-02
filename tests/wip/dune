@@ -427,3 +427,14 @@
   (alias runtest)
   (deps frame_save_closure_captured_ref.t.exe)
   (action (run ./frame_save_closure_captured_ref.t.exe))))
+
+(subdir self_comparison_mapped_projection
+ (rule
+  (targets self_comparison_mapped_projection.t.exe)
+  (deps SelfComparisonMappedProjection.vo self_comparison_mapped_projection.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} self_comparison_mapped_projection.t.exe self_comparison_mapped_projection.t.cpp self_comparison_mapped_projection.cpp)))
+ (rule
+  (alias runtest)
+  (deps self_comparison_mapped_projection.t.exe)
+  (action (run ./self_comparison_mapped_projection.t.exe))))
