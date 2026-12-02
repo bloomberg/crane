@@ -71,6 +71,12 @@ let rec expr_precedence (e : expr) =
   | Literal (Integer (I32, v)) when Z.sign v < 0 && not (Z.equal v (fst (I.Integer_type.range I32))) -> 15
   | Numeral (_, n) when String.length n.text > 0 && n.text.[0] = '-' -> 15
   | Foreign_text s when atomic_text s -> 16
+  (* A prefix operator on one value: [*%a0]. *)
+  | Foreign (_, {pieces; _})
+    when (match List.filter (fun (p : I.Foreign.piece) -> p <> Text "") pieces with
+          | [Text op; Value _] -> List.mem (String.trim op) ["*"; "&"; "!"; "-"; "~"]
+          | _ -> false) ->
+    15
   | Foreign _ | Foreign_text _ -> 0
   | _ -> 16
 
@@ -95,7 +101,13 @@ and atomic_text s =
   || (n >= 3 && s.[0] = '\'' && s.[n - 1] = '\'' && not (String.contains (String.sub s 1 (n - 2)) '\''))
 
 (** The C++ source spelling of a unary prefix operator. *)
-let spell_unop : I.Unary_operator.t -> _ = function Not -> "!" | Address_of -> "&" | Negate -> "-" | Bit_not -> "~"
+let spell_unop : I.Unary_operator.t -> _ = function
+  | Not -> "!"
+  | Address_of -> "&"
+  | Negate -> "-"
+  | Bit_not -> "~"
+  | Increment -> "++"
+  | Decrement -> "--"
 
 (** The C++ source spelling of a [double] literal.
 
@@ -428,6 +440,36 @@ let pp_written_head ~lead h =
 let external_type_name u id_s =
   if String.equal id_s "std::vector" && (sn u).ns <> "std" then "bsl::vector" else id_s
 
+(** Whether [t] names something C++ cannot look into before
+    instantiation, so that a member of it is written [typename T::m]: a
+    template parameter, a type written through a dependent qualifier, or a
+    type whose spelling nothing here inspects. *)
+let rec dependent_type ctx (t : ty) =
+  let dependent = dependent_type ctx in
+  let head_dependent (h : Unit_plan.Cpp_resolution.head) =
+    List.exists Base.Cpp_name.dependent_scope h.outer || Base.Cpp_name.dependent h.head
+  in
+  match t with
+  | Variable _ | Instance _ | Promoted_member _ | Carrier_parameter | Type_of _ | Decltype_auto | Auto
+  | Polymorphic_callable _ | Foreign _ ->
+    true
+  | Named (_, args) -> ctx.in_template || List.exists dependent args
+  | Void | Any | Erased _ -> false
+  | External (_, args) | Variant (_, args) -> List.exists dependent args
+  | Function (d, c) -> dependent c || List.exists dependent d
+  (* Inside a class template a global may be one of its members. *)
+  | Entity_application _ | In_namespace _ when ctx.in_template -> true
+  | Entity_application (r, tys, _) ->
+    List.exists dependent tys || head_dependent (Unit_plan.Cpp_names.type_head ctx Glob_head r)
+  | In_namespace ((GlobRef.IndRef _ as r), Entity_application (r', args, _)) when globref_equal r r' ->
+    List.exists dependent args || head_dependent (Unit_plan.Cpp_names.type_head ctx Inductive_head r')
+  | In_namespace (r, t) -> dependent t || Base.Cpp_name.dependent (Unit_plan.Cpp_names.inductive_scope ctx r)
+  | Member (b, _) -> dependent b
+  | Apply (h, args) -> dependent h || List.exists dependent args
+  | Rebind (a, b) -> dependent a || dependent b
+  | Const t | Pointer t | Reference (_, t) | Shared_pointer t | Decay t | Non_deduced t | Type_constructor t ->
+    dependent t
+
 (** Pretty-print a type as C++ source text.
 
     @param par  whether to parenthesize (for precedence in function types)
@@ -575,11 +617,12 @@ let rec pp_cpp_type ?(lead = true) ctx par vl (t : ty) =
           pp_qualified_chain inner_ty ++ str "::" ++ Id.print id
         | ty -> pp_chain_base ty
       in
-      leading_typename
+      let dependent = dependent_type ctx base_ty in
+      (if dependent then leading_typename else mt ())
       ++ Base.Cpp_name.pp_type_qualifier (member_kind base_ty) (pp_qualified_chain base_ty)
       ++ ( if targs = [] then Id.print nested_id
            else
-             str "template " ++ Id.print nested_id
+             (if dependent then str "template " else mt ()) ++ Id.print nested_id
              ++ str "<" ++ pp_list (pp_rec false) targs ++ str ">" )
     | Apply (head, args) ->
       (* A non-dependent alias template: the head names it outright.  A head
@@ -817,7 +860,11 @@ and pp_cpp_expr ctx env args (t : expr) =
     let type_args () = str "<" ++ pp_list (pp_cpp_type ctx false []) tys ++ str ">" in
     (* A name followed by the use's template arguments: one named through a
        qualifier takes the [template] disambiguator, [C::template empty<T>]. *)
-    let named n = match tys with [] -> Base.Cpp_name.pp n | _ -> Base.Cpp_name.pp ~template_keyword:true n ++ type_args () in
+    let named n =
+      match tys with
+      | [] -> Base.Cpp_name.pp n
+      | _ -> Base.Cpp_name.pp ~template_keyword:(Unit_plan.Cpp_names.needs_template_keyword ctx n) n ++ type_args ()
+    in
     let full_name =
       match x with
       | GlobRef.IndRef _ -> named (inductive_value ctx x)
@@ -862,7 +909,7 @@ and pp_cpp_expr ctx env args (t : expr) =
     ++ str (pp_obj_access access)
     ++ pp_member_name ctx (Id.of_string (short_name ctx Term method_)) type_args
     ++ str "("
-    ++ pp_list (pp_cpp_expr ctx env args) method_args
+    ++ pp_list (pp_delimited ctx env args) method_args
     ++ str ")"
   | Call (_, Runtime ((Cpp_ir.Crane_rt.Share_child | Cpp_ir.Crane_rt.Share_shared_child) as h), [arg]) -> (
     (* A field read out of a matched value goes to the new node as the cell
@@ -874,14 +921,14 @@ and pp_cpp_expr ctx env args (t : expr) =
     (* Call through a dereferenced pointer: deref + invoke pattern.
        Arises from the shared_ptr fixpoint pattern where recursive calls
        dereference the function pointer before invoking. *)
-    let args_s = pp_list (pp_cpp_expr ctx env args) ts in
+    let args_s = pp_list (pp_delimited ctx env args) ts in
     str "(*" ++ pp_cpp_expr ctx env args e ++ str ")(" ++ args_s ++ str ")"
   | Projection {projection; record; args = projection_args} ->
     pp_cpp_expr ctx env args record ++ str "." ++ str (projection_field_name projection)
     ++
-      (if projection_args = [] then mt () else str "(" ++ pp_list (pp_cpp_expr ctx env args) projection_args ++ str ")")
+      (if projection_args = [] then mt () else str "(" ++ pp_list (pp_delimited ctx env args) projection_args ++ str ")")
   | Call (_, f, ts) ->
-    let args_s = pp_list (pp_cpp_expr ctx env args) ts in
+    let args_s = pp_list (pp_delimited ctx env args) ts in
     let prefix = match f with
       | Entity (GlobRef.IndRef _, _, _)
         when ctx.in_template && writes_qualifier (pp_cpp_expr ctx env args f) ->
@@ -892,7 +939,7 @@ and pp_cpp_expr ctx env args (t : expr) =
   (* A box is the converting constructor [std::any(e)], so it prints as one. *)
   | Box (ty, e) -> pp_cpp_expr ctx env args (Converting_construct (ty, [ e ]))
   | Converting_construct (ty, ts) ->
-    pp_cpp_type ctx false [] ty ++ str "(" ++ pp_list (pp_cpp_expr ctx env args) ts ++ str ")"
+    pp_cpp_type ctx false [] ty ++ str "(" ++ pp_list (pp_delimited ctx env args) ts ++ str ")"
   | Dereference e ->
     let needs_parens = match e with
       | Local _ | This | Call _ | Access _
@@ -984,7 +1031,7 @@ and pp_cpp_expr ctx env args (t : expr) =
       cpp_angle Cpp_ir.Crane_rt.arena_make_shared inner
     end
   | Aggregate {struct_ = id; type_args = tys; values = es} ->
-    let es_s = pp_list (pp_cpp_expr ctx env args) es in
+    let es_s = pp_list (pp_delimited ctx env args) es in
     let templates =
       match tys with
       | [] -> mt ()
@@ -994,7 +1041,7 @@ and pp_cpp_expr ctx env args (t : expr) =
     typename_prefix_for ctx struct_name
     ++ Base.Cpp_name.pp struct_name ++ templates ++ str "{" ++ es_s ++ str "}"
   | Local_aggregate {struct_ = id; type_args = tys; values = es} ->
-    let es_s = pp_list (pp_cpp_expr ctx env args) es in
+    let es_s = pp_list (pp_delimited ctx env args) es in
     let templates =
       match tys with
       | [] -> mt ()
@@ -1029,7 +1076,7 @@ and pp_cpp_expr ctx env args (t : expr) =
     else quoted
   | Literal (Characters s) -> str (I.String_literal.quote (Pstring.to_string s))
   | Persistent_array (elems, _) ->
-    str "{" ++ pp_list (pp_cpp_expr ctx env args) (Array.to_list elems) ++ str "}"
+    str "{" ++ pp_list (pp_delimited ctx env args) (Array.to_list elems) ++ str "}"
   | Literal (Uint63 x) ->
     (* Spelled through the mapping of the primitive type. *)
     let s = Uint63.to_string x in
@@ -1106,7 +1153,7 @@ and pp_cpp_expr ctx env args (t : expr) =
     | _ -> pp_object ctx env args e ++ str (pp_obj_access acc) ++ Id.print id )
   | Access_call (acc, obj, method_name, call_args) ->
     pp_object ctx env args obj ++ str (pp_obj_access acc) ++ Id.print method_name
-    ++ str "(" ++ pp_list (pp_cpp_expr ctx env args) call_args ++ str ")"
+    ++ str "(" ++ pp_list (pp_delimited ctx env args) call_args ++ str ")"
   | Scope (e, id, []) ->
     pp_cpp_expr ctx env args e ++ str "::" ++ Id.print id
   | Scope (e, id, tys) ->
@@ -1146,7 +1193,7 @@ and pp_cpp_expr ctx env args (t : expr) =
     writes_standard "utility";
     str ((sn ctx.unit).ns ^ "::in_place_index<" ^ string_of_int i ^ ">")
   | Braced es ->
-    str "{" ++ pp_list (pp_cpp_expr ctx env args) es ++ str "}"
+    str "{" ++ pp_list (pp_delimited ctx env args) es ++ str "}"
   | Variant_get (ty, None) ->
     writes_variant ctx;
     str ((sn ctx.unit).get ^ "<") ++ pp_cpp_type ctx false [] ty ++ str ">"
@@ -1198,6 +1245,7 @@ and pp_cpp_expr ctx env args (t : expr) =
       | Binary (And, _, _) when op = Or -> parenthesised child
       | Binary (Or, _, _) when op = And -> parenthesised child
       | Binary (op', _, _) when structured_binop op' && q < p -> parenthesised child
+      | Binary _ when q < p || (right && q = p && op <> And && op <> Or) -> parenthesised child
       | _ when not (structured_binop op) -> pp_cpp_expr ctx env args child
       | _ when q < p || (right && q = p) -> parenthesised child
       | Binary (op', _, _)
@@ -1355,12 +1403,18 @@ and pp_cpp_expr ctx env args (t : expr) =
     Postfix operators bind tighter than the prefix ones, so an [e] that prints
     with a leading [*] has to be parenthesised for the access to apply to [e]
     as a whole rather than to its operand. *)
-(* [e] where brackets around it delimit it already: a conditional, which
-   parenthesises itself everywhere else, is written bare. *)
+(* [e] where the text around it delimits a whole expression: an argument,
+   an initialiser, the right of an assignment, a returned value.  A
+   conditional, which parenthesises itself everywhere else, and a mapping's
+   text that parenthesises itself whole are written bare. *)
 and pp_delimited ctx env args (e : expr) =
   match e with
   | Conditional (c, a, b) | Mapped_operation (_, Conditional (c, a, b)) ->
     pp_cpp_expr ctx env args c ++ str " ? " ++ pp_cpp_expr ctx env args a ++ str " : " ++ pp_cpp_expr ctx env args b
+  | Foreign (((Constant | Call) as form), fr) -> (
+    match I.Foreign.unparenthesised fr.pieces with
+    | Some pieces -> pp_cpp_expr ctx env args (Foreign (form, {fr with pieces}))
+    | None -> pp_cpp_expr ctx env args e )
   | _ -> pp_cpp_expr ctx env args e
 
 and pp_object ctx env args (e : expr) =
@@ -1389,7 +1443,7 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
     ++ str (I.String_literal.escape msg)
     ++ str "\");"
   | Return (Some e) ->
-    str "return " ++ pp_cpp_expr ctx env args e ++ str ";"
+    str "return " ++ pp_delimited ctx env args e ++ str ";"
   | Declare (id, ty, _) ->
     pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id ++ str ";"
   (* The block assigns the variable declared in front of it. *)
@@ -1402,16 +1456,16 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
   | Bind_variable
       (id, Declare (ty, _), (Converting_construct (ty', (_ :: _ as ts)) | Mapped_operation (_, Converting_construct (ty', (_ :: _ as ts)))))
     when Pp.string_of_ppcmds (pp_cpp_type ctx false [] ty) = Pp.string_of_ppcmds (pp_cpp_type ctx false [] ty') ->
-    pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id ++ str "(" ++ pp_list (pp_cpp_expr ctx env args) ts ++ str ");"
+    pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id ++ str "(" ++ pp_list (pp_delimited ctx env args) ts ++ str ");"
   | Bind_variable (id, Declare (ty, _), e) ->
     pp_cpp_type ctx false [] ty
     ++ str " "
     ++ Id.print id
     ++ str " = "
-    ++ pp_cpp_expr ctx env args e
+    ++ pp_delimited ctx env args e
     ++ str ";"
   | Bind_variable (id, Existing, e) ->
-    Id.print id ++ str " = " ++ pp_cpp_expr ctx env args e ++ str ";"
+    Id.print id ++ str " = " ++ pp_delimited ctx env args e ++ str ";"
   | Bind_variable (id, Declare_static ty, e) ->
     str "static " ++ pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id ++ str " = "
     ++ pp_cpp_expr ctx env args e ++ str ";"
@@ -1585,7 +1639,7 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
   | Assign (lhs, e) ->
     pp_cpp_expr ctx env args lhs
     ++ str " = "
-    ++ pp_cpp_expr ctx env args e
+    ++ pp_delimited ctx env args e
     ++ str ";"
   | Custom_match
     ({return_type = typ; scrutinee = t; type_args = tyargs; branches = cases; pieces = Instantiated pieces; _} as
@@ -1846,7 +1900,7 @@ and pp_block_statements ctx env (fr : foreign) ~result =
 (* A value argument spliced into a mapping's text: a string literal as the
    [std::string] it stands for. *)
 and pp_spliced ctx env ?(delimited = false) ~followed_by_dot ~followed_by_subscript (arg_expr : expr) =
-  let arg = pp_cpp_expr ctx env [] arg_expr in
+  let arg = if delimited then pp_delimited ctx env [] arg_expr else pp_cpp_expr ctx env [] arg_expr in
   let arg =
     match arg_expr with
     | Literal (String s) -> string_object ctx s arg
@@ -1915,7 +1969,9 @@ and pp_foreign ?result ctx env vl (fr : foreign) =
     | None -> true
     | Some s ->
       let s = String.trim s in
-      s = "" || String.contains "([{," s.[String.length s - 1]
+      let n = String.length s in
+      s = "" || String.contains "([{," s.[n - 1]
+      || (s.[n - 1] = '=' && (n = 1 || not (String.contains "=!<>+-*/%&|^" s.[n - 2])))
   in
   let closes = function
     | None -> true

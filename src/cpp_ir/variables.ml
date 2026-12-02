@@ -58,6 +58,9 @@ let rec refs_expr : type p. note -> bool -> Id.Set.t -> p Expr.t -> unit =
     expr a;
     write_to note under bound o a;
     expr b
+  | Unary ((Increment | Decrement), a) ->
+    expr a;
+    write_to note under bound Assign a
   | Aggregate a -> List.iter expr a.values
   | Local_aggregate a -> List.iter expr a.values
   | Lambda l -> refs_body note true (binding (List.filter_map snd l.params) bound) l.body
@@ -269,7 +272,7 @@ let assigned : type p. p Stmt.t list -> Id.Set.t =
     | _ -> () );
     Children.stmt visitor s
   and expr (e : p Expr.t) =
-    (match e with Binary (Assign, Local x, _) -> acc := Id.Set.add x !acc | _ -> ());
+    (match e with Binary (Assign, Local x, _) | Unary ((Increment | Decrement), Local x) -> acc := Id.Set.add x !acc | _ -> ());
     Children.expr visitor e
   in
   List.iter stmt stmts;
@@ -318,16 +321,18 @@ let declared : type p. p Stmt.t list -> Id.t list =
   List.rev !acc
 
 (** Whether evaluating [e] has no effect: a variable, a literal, a
-    constructor applied to pure arguments, an aggregate of them, an operator
-    other than assignment or address-of on them. *)
+    constructor applied to pure arguments (built by its mapping's operators
+    included), an aggregate of them, an operator other than assignment,
+    address-of or a step on them. *)
 let rec pure : type p. p Expr.t -> bool = function
   | Local _ | Literal _ | Enum_value _ | Numeral _ | Entity (GlobRef.ConstructRef _, _, _) -> true
   | Aggregate a -> List.for_all pure a.values
   | Local_aggregate a -> List.for_all pure a.values
   | Braced es -> List.for_all pure es
   | Call (_, Entity (GlobRef.ConstructRef _, _, _), args) -> List.for_all pure args
+  | Mapped_operation (GlobRef.ConstructRef _, e) -> pure e
   | Binary (o, a, b) -> o <> Assign && pure a && pure b
-  | Unary (o, a) -> o <> Address_of && pure a
+  | Unary ((Not | Negate | Bit_not), a) -> pure a
   | Integer_conversion (_, _, a) -> pure a
   | _ -> false
 

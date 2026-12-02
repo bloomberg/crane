@@ -180,6 +180,11 @@ val struct_declaration_name :
     is qualified inside a class template. *)
 val typename_prefix_for : Cpp_state.render_ctx -> Base.Cpp_name.t -> Pp.t
 
+(** Whether template arguments after the qualified name [n] need the
+    [template] disambiguator at the position [ctx]: inside a class template,
+    or where a qualifier of [n] is dependent wherever it is written. *)
+val needs_template_keyword : Cpp_state.render_ctx -> Base.Cpp_name.t -> bool
+
 (** {2 Struct and namespace qualification} *)
 
 (** The struct qualifiers needed in front of a global's type name, written

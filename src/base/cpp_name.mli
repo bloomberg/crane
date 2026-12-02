@@ -80,6 +80,15 @@ val enclosing : t -> t option
 (** The name as text. *)
 val to_string : t -> string
 
+(** Whether C++ cannot look into the qualifier before instantiation: a
+    template parameter, or a struct written with template arguments. *)
+val dependent_scope : scope -> bool
+
+(** Whether a qualifier of the name is one C++ cannot look into before
+    instantiation: a template parameter, or a struct written with template
+    arguments.  A foreign name's text is taken to be, if it is qualified. *)
+val dependent : t -> bool
+
 (** The name as a document, each qualifier tagged with what it is, so that
     {!written} can read the kinds back from a rendered declaration.
     [template_keyword] writes the [template] disambiguator in front of the

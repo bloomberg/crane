@@ -45,3 +45,55 @@ let template_of_text s =
 let uninstantiated r =
   CErrors.anomaly
     Pp.(str "a mapping's application reached the printer uninstantiated: " ++ Names.GlobRef.print r)
+
+(** [pieces] without the parentheses around the whole of them, where their
+    text opens with one that closes only at its end: [(%a0 + 1)] is
+    [%a0 + 1].  A text quoting a character or a string is not read. *)
+let unparenthesised (pieces : piece list) =
+  let texts = List.filter_map (function Text s -> Some s | _ -> None) pieces in
+  let quotes s = String.contains s '\'' || String.contains s '"' in
+  (* The depth after each character of the texts in order; the whole is
+     parenthesised when the depth first returns to zero at the last one. *)
+  let closes_at_end =
+    let total = List.fold_left (fun n s -> n + String.length s) 0 texts in
+    let rec scan depth seen = function
+      | [] -> false
+      | s :: rest ->
+        let rec go depth i =
+          if i = String.length s then scan depth (seen + i) rest
+          else
+            let depth = match s.[i] with '(' -> depth + 1 | ')' -> depth - 1 | _ -> depth in
+            if depth = 0 then seen + i + 1 = total else go depth (i + 1)
+        in
+        go depth 0
+    in
+    scan 0 0 texts
+  in
+  match (pieces, List.rev pieces) with
+  | Text first :: _, Text last :: _
+    when String.length first > 0 && first.[0] = '('
+         && String.length last > 0 && last.[String.length last - 1] = ')'
+         && (not (List.exists quotes texts)) && closes_at_end -> (
+    let drop_first = function
+      | Text s :: rest -> Text (String.sub s 1 (String.length s - 1)) :: rest
+      | ps -> ps
+    in
+    match List.rev (drop_first pieces) with
+    | Text s :: rest -> Some (List.rev (Text (String.sub s 0 (String.length s - 1)) :: rest))
+    | _ -> None )
+  | _ -> None
+
+(** The values [pieces] write as a whole subscript, [%a0[%a1]]'s [1]: a
+    value with an opening bracket right before it and a closing one right
+    after. *)
+let subscripts (pieces : piece list) =
+  let rec go acc = function
+    | Text before :: Value i :: (Text after :: _ as rest) ->
+      let before = String.trim before and after = String.trim after in
+      let opens = before <> "" && before.[String.length before - 1] = '[' in
+      let closes = after <> "" && after.[0] = ']' in
+      go (if opens && closes then i :: acc else acc) rest
+    | _ :: rest -> go acc rest
+    | [] -> acc
+  in
+  go [] pieces
