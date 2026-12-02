@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -103,16 +77,15 @@ struct RecursiveRecordIncompleteType {
   /// Crane translates record-shaped inductives to a plain struct with the
   /// fields inlined as members, which is right for non-recursive records but
   /// wrong here: the RecursiveRecordIncompleteType::kids member came out as
-  /// `List<cell> kids;` inside
-  /// `struct cell`, i.e. the struct used by value in its own definition,
-  /// before its closing brace -- an incomplete type, which does not compile.
+  /// `List<cell> kids;` inside `struct cell`, i.e. the struct used by value in
+  /// its own definition, before its closing brace -- an incomplete type, which
+  /// does not compile.
   ///
   /// Record classification now declines self-referential types, so
-  /// RecursiveRecordIncompleteType::cell gets
-  /// the standard inductive representation, which puts the recursive
-  /// occurrence behind a smart pointer. The occurrence is looked for anywhere
-  /// in a field's type: reaching RecursiveRecordIncompleteType::cell through
-  /// `list` leaves the struct just
+  /// RecursiveRecordIncompleteType::cell gets the standard inductive
+  /// representation, which puts the recursive occurrence behind a smart
+  /// pointer. The occurrence is looked for anywhere in a field's type: reaching
+  /// RecursiveRecordIncompleteType::cell through `list` leaves the struct just
   /// as incomplete as a bare RecursiveRecordIncompleteType::cell field would.
   struct cell {
     // TYPES
@@ -147,8 +120,8 @@ struct RecursiveRecordIncompleteType {
           if (_alt->kids && _alt->kids.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             auto _lp = _alt->kids.get();
-            while (std::holds_alternative<typename List<cell>::Cons>(_lp->v())) {
-              auto &_lc = std::get<typename List<cell>::Cons>(_lp->v_mut());
+            while (std::holds_alternative<List<cell>::Cons>(_lp->v())) {
+              auto &_lc = std::get<List<cell>::Cons>(_lp->v_mut());
               _stack.push_back(std::make_shared<cell>(std::move(_lc.a)));
               if (_lc.l && _lc.l.use_count() == 1) {
                 std::atomic_thread_fence(std::memory_order_acquire);
@@ -183,15 +156,13 @@ struct RecursiveRecordIncompleteType {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-  static T1 cell_rect(F0 &&f, const cell &c) {
-    const auto &[key1, kids1] = std::get<typename cell::MkCell>(c.v());
-    return f(key1, *kids1);
+  template <typename P, typename F0> static P cell_rect(F0 &&f, const cell &c) {
+    const auto &[key0, kids0] = std::get<cell::MkCell>(c.v());
+    return f(key0, *kids0);
   }
 
-  template <typename T1, typename F0>
-  static T1 cell_rec(F0 &&f, const cell &c) {
-    return cell_rect<T1>(f, c);
+  template <typename P, typename F0> static P cell_rec(F0 &&f, const cell &c) {
+    return cell_rect<P>(f, c);
   }
 
   static uint64_t key(const cell &c);

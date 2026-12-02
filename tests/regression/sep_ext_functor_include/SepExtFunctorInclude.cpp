@@ -5,7 +5,7 @@
 #include "Ord.h"
 
 namespace SepExtFunctorInclude {
-bool NatOrd::leb(const Datatypes::Nat &x0_, const Datatypes::Nat &x1_) {
-  return Nat::leb(x0_, x1_);
+bool NatOrd::leb(const Datatypes::Nat &n, const Datatypes::Nat &m) {
+  return Nat::leb(n, m);
 }
 } // namespace SepExtFunctorInclude

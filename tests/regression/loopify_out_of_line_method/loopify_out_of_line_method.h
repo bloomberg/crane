@@ -2,28 +2,26 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <utility>
 #include <variant>
 
-struct Tree;
 struct Forest;
 struct tree;
 struct forest;
 
-/// A method its struct only declares, defined after the struct, is
-/// loopified as one defined inside it.
-/// tree and forest are a mutual group at the top level, so a member
-/// naming a struct of the group is written after the whole group: depth,
-/// a method of tree, is declared in `Tree` and defined after it.  Loopify
+/// A method its struct only declares, defined after the struct, is loopified as
+/// one defined inside it. tree and forest are a mutual group at the top level,
+/// so a member naming a struct of the group is written after the whole group:
+/// depth, a method of tree, is declared in `Tree` and defined after it. Loopify
 /// transformed the methods it found in the struct and never looked at a
-/// definition written out of line, so depth kept recursing in C++, one
-/// stack frame per node, though every other method of the struct was a
-/// loop.  A million nodes overflow the stack without the fix.
+/// definition written out of line, so depth kept recursing in C++, one stack
+/// frame per node, though every other method of the struct was a loop. A
+/// million nodes overflow the stack without the fix.
 struct Tree {
   // TYPES
   struct Leaf {};
@@ -127,15 +125,15 @@ inline Tree::~Tree() {
     auto _cur = std::move(_stack.back());
     _stack.pop_back();
     if (auto *_sp = crane::any_cast<std::shared_ptr<Tree>>(&_cur)) {
-      if (*_sp && (*_sp).use_count() == 1) {
+      if (*_sp && _sp->use_count() == 1) {
         std::atomic_thread_fence(std::memory_order_acquire);
         _drain_self((*_sp)->v_mut());
       }
     } else {
       if (auto *_sp = crane::any_cast<std::shared_ptr<Forest>>(&_cur)) {
-        if (*_sp && (*_sp).use_count() == 1) {
+        if (*_sp && _sp->use_count() == 1) {
           auto &_pv = (*_sp)->v_mut();
-          if (auto *_alt = std::get_if<typename Forest::Grove>(&_pv)) {
+          if (auto *_alt = std::get_if<Forest::Grove>(&_pv)) {
             if (_alt->a0 && _alt->a0.use_count() == 1) {
               _stack.push_back(std::move(_alt->a0));
             }
@@ -150,41 +148,24 @@ inline Tree::~Tree() {
 }
 
 inline uint64_t Tree::depth() const {
-  const Tree *_self = this;
-
-  // Explicit stack replaces the non-tail recursion of depth: _call frames are
-  // pending calls, _after frames resume a caller.
-  struct _call {
-    const Tree *_self;
-  };
-
-  struct _after_depth_in_Node {};
-
-  using _frame = std::variant<_call, _after_depth_in_Node>;
-  uint64_t _result{};
-  crane::small_vector<_frame> _stack;
-  _stack.emplace_back(_call{_self});
-  while (!_stack.empty()) {
-    _frame &_popped = _stack.back();
-    if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
-      _stack.pop_back();
-      const Tree *_self = _f._self;
-      auto &&_sv = *_self;
-      if (std::holds_alternative<typename Tree::Leaf>(_sv.v())) {
-        _result = 0;
-      } else {
-        const auto &[_, a1] = std::get<typename Tree::Node>(_sv.v());
-        _stack.emplace_back(_after_depth_in_Node{});
-        _stack.emplace_back(_call{crane_raw(a1)});
+  // Loop replaces the recursion; _pending counts the calls still to finish.
+  std::size_t _pending = 0;
+  const Tree *cur = this;
+  while (true) {
+    auto &&_sv = *cur;
+    if (std::holds_alternative<Tree::Leaf>(_sv.v())) {
+      uint64_t _result = 0;
+      while (_pending != 0) {
+        ++_result;
+        --_pending;
       }
+      return _result;
     } else {
-      auto _f = std::move(std::get<_after_depth_in_Node>(_popped));
-      _stack.pop_back();
-      _result = _result + 1;
+      const auto &[_, r] = std::get<Tree::Node>(_sv.v());
+      ++_pending;
+      cur = r.get();
     }
   }
-  return _result;
 }
 
 inline Forest Forest::bare() { return Forest(Bare{}); }
@@ -212,15 +193,15 @@ inline Forest::~Forest() {
     auto _cur = std::move(_stack.back());
     _stack.pop_back();
     if (auto *_sp = crane::any_cast<std::shared_ptr<Forest>>(&_cur)) {
-      if (*_sp && (*_sp).use_count() == 1) {
+      if (*_sp && _sp->use_count() == 1) {
         std::atomic_thread_fence(std::memory_order_acquire);
         _drain_self((*_sp)->v_mut());
       }
     } else {
       if (auto *_sp = crane::any_cast<std::shared_ptr<Tree>>(&_cur)) {
-        if (*_sp && (*_sp).use_count() == 1) {
+        if (*_sp && _sp->use_count() == 1) {
           auto &_pv = (*_sp)->v_mut();
-          if (auto *_alt = std::get_if<typename Tree::Node>(&_pv)) {
+          if (auto *_alt = std::get_if<Tree::Node>(&_pv)) {
             if (_alt->a0 && _alt->a0.use_count() == 1) {
               _stack.push_back(std::move(_alt->a0));
             }

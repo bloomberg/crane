@@ -3,7 +3,7 @@
 uint64_t
 ItreeInvariants::count_taus(uint64_t fuel,
                             const std::shared_ptr<ITree<uint64_t>> &t) {
-  if (fuel <= 0) {
+  if (fuel == 0) {
     return 0;
   }
   uint64_t fuel_ = fuel - 1;
@@ -13,7 +13,7 @@ ItreeInvariants::count_taus(uint64_t fuel,
     return 0;
   } else if (std::holds_alternative<typename ITree<uint64_t>::Tau>(_cs)) {
     auto t_ = std::get_if<typename ITree<uint64_t>::Tau>(&_cs)->next;
-    return (count_taus(fuel_, std::move(t_)) + 1);
+    return count_taus(fuel_, t_) + 1;
   } else {
     auto _x = crane_event_as<crane::obj>(
         std::get_if<typename ITree<uint64_t>::Vis>(&_cs)->effect);

@@ -1,37 +1,29 @@
 #pragma once
 /// @file
 /// Crane bug (regression in f296b8556 / 287b34bb5): definitions that use a
-/// section-local instance's type field (`state` of `MemStateV`) spell it
-/// two different ways: `typename MemStateV<_tcI0>::state` in one
-/// definition, bare `state` (the file-scope `std::any` fallback) in the
-/// next.
+/// section-local instance's type field (`state` of `MemStateV`) spell it two
+/// different ways: `typename MemStateV<_tcI0>::state` in one definition, bare
+/// `state` (the file-scope `std::any` fallback) in the next.
 ///
-/// Observed (287b34bb5):
-/// template \<Params _tcI0\>
-/// static memM\<typename MemStateV\<_tcI0\>::state, Nat\> get_size() { ... }
-/// template \<Params _tcI0\>
-/// static memM\<state, Nat\> get_size2() { return ... get_size\<_tcI0\>() ... }
-/// Diagnostic:
-/// error: no viable conversion from returned value of type
-/// 'memM\<typename MemStateV\<natParams\>::state, <tt>\.\.\.</tt>\>' to
-/// function
-/// return type 'memM\<state, <tt>\.\.\.</tt>\>'
+/// Observed (287b34bb5): template \<Params _tcI0\> static memM\<typename
+/// MemStateV\<_tcI0\>::state, Nat\> get_size() { ... } template \<Params
+/// _tcI0\> static memM\<state, Nat\> get_size2() { return ...
+/// get_size\<_tcI0\>() ... } Diagnostic: error: no viable conversion from
+/// returned value of type 'memM\<typename MemStateV\<natParams\>::state,
+/// `...`\>' to function return type 'memM\<state, `...`\>'
 ///
 /// In Vellvm the same split shows up in `Memory1` (Implementations/Memory.v,
 /// `Instance MemoryModelStateV` at :353 and `get_frame_stack : memM Framestack`
-/// at :413 onwards), with more consequences: the declarations
-/// in the struct say `MemoryModelStateV<_tcI0>::state` while the struct
-/// `MemoryModelStateV` is only declared later (`no template named
-/// 'MemoryModelStateV'` x6, `expected member name or ';'` x5), the
-/// out-of-line definitions say `state` (`out-of-line definition of
-/// 'get_frame_stack' does not match any declaration in 'Memory1'` etc.),
-/// and one body writes `MemoryModelStateV<std::any>` (<tt>constraints not
-/// satisfied \.\.\. with _tcI0 = std::any</tt>). 27 of Vellvm's 33 errors on
-/// 287b34bb5.
+/// at :413 onwards), with more consequences: the declarations in the struct say
+/// `MemoryModelStateV<_tcI0>::state` while the struct `MemoryModelStateV` is
+/// only declared later (`no template named 'MemoryModelStateV'` x6,
+/// `expected member name or ';'` x5), the out-of-line definitions say `state`
+/// (`out-of-line definition of 'get_frame_stack' does not match any declaration in 'Memory1'`
+/// etc.), and one body writes `MemoryModelStateV<std::any>`
+/// (<tt>constraints not satisfied \.\.\. with _tcI0 = std::any</tt>). 27 of
+/// Vellvm's 33 errors on 287b34bb5.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -40,13 +32,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -103,26 +91,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -170,8 +157,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -215,22 +202,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = Nat::o();
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
         auto _cell = typename Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a1);
+        cur = l_.get();
         continue;
       }
     }
@@ -271,38 +258,36 @@ concept MemState = requires {
 struct SectionInstanceStateField {
   using ptr = crane::obj;
   using state = crane::obj;
-  template <typename state, typename a>
-  using memM = crane::fn<std::pair<state, a>(state)>;
+  template <typename state, typename A>
+  using memM = crane::fn<std::pair<state, A>(state)>;
 
   template <typename ptr> struct St {
     List<ptr> mem;
   };
 
-  template <Params _tcI0> struct MemStateV {
-    using ptr = typename _tcI0::ptr;
-    using state = St<typename _tcI0::ptr>;
+  template <Params ParamsI> struct MemStateV {
+    using ptr = typename ParamsI::ptr;
+    using state = St<typename ParamsI::ptr>;
 
-    static St<typename _tcI0::ptr> initial_state() {
-      return St<typename _tcI0::ptr>{List<typename _tcI0::ptr>::nil()};
+    static St<typename ParamsI::ptr> initial_state() {
+      return St<typename ParamsI::ptr>{List<typename ParamsI::ptr>::nil()};
     }
 
-    static Nat size_of(St<typename _tcI0::ptr> s) {
+    static Nat size_of(St<typename ParamsI::ptr> s) {
       return std::move(s).mem.length();
     }
   };
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static memM<typename MemStateV<_tcI0>::state, Nat> get_size() {
-    return [](const typename MemStateV<_tcI0>::state &s) {
-      return std::make_pair(s, MemStateV<_tcI0>::size_of(s));
+  template <Params ParamsI>
+  static memM<typename MemStateV<ParamsI>::state, Nat> get_size() {
+    return [](const typename MemStateV<ParamsI>::state &s) {
+      return std::make_pair(s, MemStateV<ParamsI>::size_of(s));
     };
   }
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static memM<typename MemStateV<_tcI0>::state, Nat> get_size2() {
-    return get_size<_tcI0>();
+  template <Params ParamsI>
+  static memM<typename MemStateV<ParamsI>::state, Nat> get_size2() {
+    return get_size<ParamsI>();
   }
 
   struct natParams {
@@ -313,8 +298,7 @@ struct SectionInstanceStateField {
 
   static_assert(Params<natParams>);
   static inline const bool is_zero =
-      crane_any_cast<std::pair<St<typename natParams::ptr>, Nat>>(get_size2<
-          natParams>()(
-          St<typename natParams::ptr>{List<typename natParams::ptr>::nil()}))
+      crane_any_cast<std::pair<St<natParams::ptr>, Nat>>(get_size2<natParams>()(
+          St<natParams::ptr>{List<natParams::ptr>::nil()}))
           .second.eqb(Nat::o());
 };

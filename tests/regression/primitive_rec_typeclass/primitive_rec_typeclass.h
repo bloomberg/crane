@@ -35,11 +35,10 @@ struct PrimitiveRecTypeclass {
 
   static_assert(HasNorm<vec3Norm, vec3>);
 
-  /// @tparam _tcI0 instance of class HasNorm
-  template <typename _tcI0, typename T1>
-    requires HasNorm<_tcI0, T1>
-  static uint64_t double_norm(const T1 &x) {
-    return _tcI0::norm(x) + _tcI0::norm(x);
+  template <typename HasNormI, typename A>
+    requires HasNorm<HasNormI, A>
+  static uint64_t double_norm(const A &x) {
+    return HasNormI::norm(x) + HasNormI::norm(x);
   }
 
   struct rect {

@@ -69,19 +69,19 @@ struct ReuseFnInBody {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-  static T1 mylist_rect(F0 &&f, T1 f0, const mylist &m) {
-    if (std::holds_alternative<typename mylist::Mycons>(m.v())) {
-      const auto &[a0, a1] = std::get<typename mylist::Mycons>(m.v());
-      return f(a0, *a1, mylist_rect<T1>(f, std::move(f0), *a1));
+  template <typename P, typename F0>
+  static P mylist_rect(F0 &&f, P f0, const mylist &m) {
+    if (std::holds_alternative<mylist::Mycons>(m.v())) {
+      const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
+      return f(n, *m0, mylist_rect<P>(f, std::move(f0), *m0));
     } else {
       return f0;
     }
   }
 
-  template <typename T1, typename F0>
-  static T1 mylist_rec(F0 &&f, T1 f0, const mylist &m) {
-    return mylist_rect<T1>(f, std::move(f0), m);
+  template <typename P, typename F0>
+  static P mylist_rec(F0 &&f, P f0, const mylist &m) {
+    return mylist_rect<P>(f, std::move(f0), m);
   }
 
   static uint64_t length(const mylist &l);
@@ -89,30 +89,27 @@ struct ReuseFnInBody {
   /// BUG: reuse fires on the `mycons` branch. The body constructs
   /// `mycons (sum l + h) t` where @p l is the scrutinee.
   ///
-  /// The reuse path does:
-  /// auto h  = std::move(_rf.d_a0);
-  /// auto xs = std::move(_rf.d_a1);   // _rf.d_a1 = nullptr
-  /// _rf.d_a0 = sum(l) + h;           // sum(l) accesses l.d_a1 = nullptr!
-  /// _rf.d_a1 = xs;
-  /// return l;
+  /// The reuse path does: auto h = std::move(_rf.d_a0); auto xs =
+  /// std::move(_rf.d_a1); // _rf.d_a1 = nullptr _rf.d_a0 = sum(l) + h; //
+  /// sum(l) accesses l.d_a1 = nullptr! _rf.d_a1 = xs; return l;
   ///
-  /// `sum(l)` traverses @p l, hitting the null `d_a1` field.
-  /// Dereferencing null shared_ptr → CRASH.
+  /// `sum(l)` traverses @p l, hitting the null `d_a1` field. Dereferencing null
+  /// shared_ptr → CRASH.
   ///
-  /// This is similar to `reuse_use_after_move` but the scrutinee
-  /// is used through a DIFFERENT function (ReuseFnInBody::sum instead of
-  /// ReuseFnInBody::length)
-  /// AND combined with a pattern variable in an arithmetic expression.
+  /// This is similar to `reuse_use_after_move` but the scrutinee is used
+  /// through a DIFFERENT function (ReuseFnInBody::sum instead of
+  /// ReuseFnInBody::length) AND combined with a pattern variable in an
+  /// arithmetic expression.
   static mylist prefix_sum(const mylist &l, bool b);
-  static inline const uint64_t test1 = sum(prefix_sum(mylist::mycons(
-      UINT64_C(1),
-      mylist::mycons(UINT64_C(2),
-                     mylist::mycons(UINT64_C(3), mylist::mynil()))),
-                                                      true));
-  /// Original list: `1, 2, 3`. sum = 6.
-  /// prefix_sum: head becomes sum(`1,2,3`) + 1 = 6 + 1 = 7, tail = `2, 3`.
-  /// Result: `7, 2, 3`. sum = 12.
-  /// BUG: sum(l) crashes because l's fields are moved.
+  static inline const uint64_t test1 = sum(prefix_sum(
+      mylist::mycons(
+          UINT64_C(1),
+          mylist::mycons(UINT64_C(2),
+                         mylist::mycons(UINT64_C(3), mylist::mynil()))),
+      true));
+  /// Original list: `1, 2, 3`. sum = 6. prefix_sum: head becomes sum(`1,2,3`) +
+  /// 1 = 6 + 1 = 7, tail = `2, 3`. Result: `7, 2, 3`. sum = 12. BUG: sum(l)
+  /// crashes because l's fields are moved.
   static inline const uint64_t test2 =
       sum(prefix_sum(mylist::mycons(UINT64_C(10), mylist::mynil()), true));
 };

@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -11,12 +9,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -77,9 +72,8 @@ public:
 /// the parameter type of an inner lambda instead of the method's own element
 /// type:
 ///
-/// return bind\<_tcI0\>(m, `=`(const T2 \&x) mutable {
-/// return bind\<_tcI0\>(f(x), [](M y) { return ret\<_tcI0\>(y); });
-/// });
+/// return bind\<_tcI0\>(m, `=`(const T2 \&x) mutable { return
+/// bind\<_tcI0\>(f(x), [](M y) { return ret\<_tcI0\>(y); }); });
 ///
 /// error: unknown type name 'M'   (should be T2)
 template <typename I>
@@ -96,17 +90,15 @@ concept Monad = requires {
 };
 
 struct HktLambdaParamCarrier {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template M<T2> ret(const T2 &x) {
-    return _tcI0::template ret<T2>(x);
+  template <Monad MonadI, typename A>
+  static typename MonadI::template M<A> ret(const A &x) {
+    return MonadI::template ret<A>(x);
   }
 
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template M<T3> bind(typename _tcI0::template M<T2> x,
+  template <Monad MonadI, typename A, typename B, typename F1>
+  static typename MonadI::template M<B> bind(typename MonadI::template M<A> x,
                                              F1 &&x0) {
-    return _tcI0::template bind<T2, T3>(std::move(x), x0);
+    return MonadI::template bind<A, B>(std::move(x), x0);
   }
 
   struct OptM {
@@ -123,24 +115,20 @@ struct HktLambdaParamCarrier {
       if (m.has_value()) {
         const CraneA0 &x = *m;
         return f(x);
-      } else {
-        return std::optional<CraneA1>();
       }
+      return std::optional<CraneA1>();
     }
   };
 
   static_assert(Monad<OptM>);
 
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template M<T2> twice(typename _tcI0::template M<T2> m,
-                                              const std::type_identity_t<
-                                                  crane::fn<
-                                                      typename _tcI0::template M<
-                                                          T2>(T2)>> &f) {
-    return _tcI0::template bind<T2, T2>(std::move(m), [=, f = f](const T2 &x) {
-      return _tcI0::template bind<T2, T2>(
-          f(x), [](const T2 &y) { return _tcI0::template ret<T2>(y); });
+  template <Monad MonadI, typename A>
+  static typename MonadI::template M<A> twice(
+      typename MonadI::template M<A> m,
+      const std::type_identity_t<crane::fn<typename MonadI::template M<A>(A)>> &f) {
+    return MonadI::template bind<A, A>(std::move(m), [=, f = f](const A &x) {
+      return MonadI::template bind<A, A>(
+          f(x), [](const A &y) { return MonadI::template ret<A>(y); });
     });
   }
 

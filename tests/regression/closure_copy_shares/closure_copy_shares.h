@@ -2,17 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -37,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -96,9 +69,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// A closure is a shared, immutable value: copying one copies a pointer.
-/// The closures below capture a list and other closures, so a copy that
-/// cloned its captures would allocate.
+/// A closure is a shared, immutable value: copying one copies a pointer. The
+/// closures below capture a list and other closures, so a copy that cloned its
+/// captures would allocate.
 struct ClosureCopyShares {
   static uint64_t sum(const List<uint64_t> &l);
   /// Captures a list.
@@ -140,19 +113,17 @@ struct ClosureCopyShares {
         return [=](uint64_t _x0) -> uint64_t { return adder(_pa0, _x0); };
       }();
       return List<crane::fn<uint64_t(uint64_t)>>::cons(
-          a, List<crane::fn<uint64_t(uint64_t)>>::cons(
-                 [=](uint64_t _x0) -> uint64_t {
-                   return compose(
-                       a,
-                       [=, a = a](uint64_t _x0) -> uint64_t {
-                         return compose(
-                             [](uint64_t x) { return (x + 1); },
-                             a,
-                             _x0);
-                       },
-                       _x0);
-                 },
-                 List<crane::fn<uint64_t(uint64_t)>>::nil()));
+          a,
+          List<crane::fn<uint64_t(uint64_t)>>::cons(
+              [=](uint64_t _x0) -> uint64_t {
+                return compose(
+                    a,
+                    [=, a = a](uint64_t _x0) -> uint64_t {
+                      return compose([](uint64_t x) { return x + 1; }, a, _x0);
+                    },
+                    _x0);
+              },
+              List<crane::fn<uint64_t(uint64_t)>>::nil()));
     }();
   }();
 };

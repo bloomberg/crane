@@ -1,8 +1,8 @@
 #include "local_fix_nontail_function_result.h"
 
 List<LocalFixNontailFunctionResult::pt> LocalFixNontailFunctionResult::h6a(
-    uint64_t n, const LocalFixNontailFunctionResult::tree &x0_) {
-  if (n <= 0) {
+    uint64_t n, const LocalFixNontailFunctionResult::tree &x) {
+  if (n == 0) {
     return List<LocalFixNontailFunctionResult::pt>::nil();
   }
   uint64_t m = n - 1;
@@ -10,67 +10,64 @@ List<LocalFixNontailFunctionResult::pt> LocalFixNontailFunctionResult::h6a(
       [](auto &_self_go, List<uint64_t> l,
          crane::fn<List<LocalFixNontailFunctionResult::pt>(
              LocalFixNontailFunctionResult::tree)> acc,
-         LocalFixNontailFunctionResult::tree x0_0)
+         LocalFixNontailFunctionResult::tree x0)
           -> List<LocalFixNontailFunctionResult::pt> {
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v_mut())) {
-          return acc(std::move(x0_0));
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
+          return acc(std::move(x0));
         } else {
-          auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v_mut());
-          const List<uint64_t> &a1_value = *a1;
+          auto &[x1, r] = std::get<List<uint64_t>::Cons>(l.v_mut());
+          const List<uint64_t> &r_value = *r;
           crane::fn<List<LocalFixNontailFunctionResult::pt>(
               LocalFixNontailFunctionResult::tree)> rv =
-              [=, a1_value = a1_value, acc = std::move(acc)](
+              [=, r_value = r_value, acc = std::move(acc)](
                   LocalFixNontailFunctionResult::tree _pa0) {
-                return _self_go(_self_go, a1_value, std::move(acc), _pa0);
+                return _self_go(_self_go, r_value, std::move(acc), _pa0);
               };
           auto go2 =
               [](const List<uint64_t> &l2,
                  const crane::fn<List<LocalFixNontailFunctionResult::pt>(
                      LocalFixNontailFunctionResult::tree)> &a2,
-                 const LocalFixNontailFunctionResult::tree &x0_1)
+                 const LocalFixNontailFunctionResult::tree &x2)
                   -> List<LocalFixNontailFunctionResult::pt> {
-                // Loop replaces the tail recursion: each recursive call updates
-                // the loop variables.
-                const List<uint64_t> *_loop_l2 = &l2;
+                // Tail recursion as a loop.
+                const List<uint64_t> *cur_l2 = &l2;
                 while (true) {
-                  if (std::holds_alternative<typename List<uint64_t>::Nil>(
-                          _loop_l2->v())) {
-                    return a2(x0_1);
+                  if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
+                    return a2(x2);
                   } else {
-                    const auto &[_, a10] =
-                        std::get<typename List<uint64_t>::Cons>(_loop_l2->v());
-                    _loop_l2 = crane_raw(a10);
+                    const auto &[_, r2] =
+                        std::get<List<uint64_t>::Cons>(cur_l2->v());
+                    cur_l2 = r2.get();
                   }
                 }
               };
-          return go2(List<uint64_t>::cons(std::move(a0), List<uint64_t>::nil()),
-                     std::move(rv), std::move(x0_0));
+          return go2(List<uint64_t>::cons(std::move(x1), List<uint64_t>::nil()),
+                     std::move(rv), std::move(x0));
         }
       };
-  List<uint64_t> _lc1_l = List<uint64_t>::cons(
+  List<uint64_t> l0 = List<uint64_t>::cons(
       UINT64_C(1), List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()));
   crane::fn<List<LocalFixNontailFunctionResult::pt>(
-      LocalFixNontailFunctionResult::tree)> _lc1_acc =
+      LocalFixNontailFunctionResult::tree)> acc0 =
       [=](LocalFixNontailFunctionResult::tree _x0)
           -> List<LocalFixNontailFunctionResult::pt> { return h6b(m, _x0); };
-  LocalFixNontailFunctionResult::tree _lc1_x0_0 = x0_;
-  return go_impl(go_impl, std::move(_lc1_l), std::move(_lc1_acc),
-                 std::move(_lc1_x0_0));
+  LocalFixNontailFunctionResult::tree x3 = x;
+  return go_impl(go_impl, std::move(l0), std::move(acc0), std::move(x3));
 }
 
 List<LocalFixNontailFunctionResult::pt> LocalFixNontailFunctionResult::h6b(
-    uint64_t n, const LocalFixNontailFunctionResult::tree &x0_) {
-  if (n <= 0) {
+    uint64_t n, const LocalFixNontailFunctionResult::tree &x) {
+  if (n == 0) {
     return List<LocalFixNontailFunctionResult::pt>::cons(
         pt{UINT64_C(0), true}, List<LocalFixNontailFunctionResult::pt>::nil());
   }
   uint64_t m = n - 1;
-  return h6a(m, x0_);
+  return h6a(m, x);
 }
 
 List<LocalFixNontailFunctionResult::pt> LocalFixNontailFunctionResult::k1(
-    uint64_t n, const LocalFixNontailFunctionResult::tree &x0_) {
-  if (n <= 0) {
+    uint64_t n, const LocalFixNontailFunctionResult::tree &x) {
+  if (n == 0) {
     return List<LocalFixNontailFunctionResult::pt>::nil();
   }
   uint64_t m = n - 1;
@@ -78,31 +75,28 @@ List<LocalFixNontailFunctionResult::pt> LocalFixNontailFunctionResult::k1(
       [](auto &_self_go, List<uint64_t> l,
          crane::fn<List<LocalFixNontailFunctionResult::pt>(
              LocalFixNontailFunctionResult::tree)> acc,
-         LocalFixNontailFunctionResult::tree x0_0)
+         LocalFixNontailFunctionResult::tree x0)
           -> List<LocalFixNontailFunctionResult::pt> {
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v_mut())) {
-          return acc(std::move(x0_0));
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
+          return acc(std::move(x0));
         } else {
-          auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v_mut());
-          const List<uint64_t> &a1_value = *a1;
-          auto go2 = [=, a1_value = a1_value](
+          auto &[x1, r] = std::get<List<uint64_t>::Cons>(l.v_mut());
+          const List<uint64_t> &r_value = *r;
+          auto go2 = [=, r_value = r_value](
               List<uint64_t> l2,
               crane::fn<List<LocalFixNontailFunctionResult::pt>(
                   LocalFixNontailFunctionResult::tree)> a2,
-              LocalFixNontailFunctionResult::tree x0_1)
+              LocalFixNontailFunctionResult::tree x2)
               -> List<LocalFixNontailFunctionResult::pt> {
-            // Loop replaces the tail recursion: each recursive call updates the
-            // loop variables.
-            List<uint64_t> _loop_l2 = std::move(l2);
+            // Tail recursion as a loop.
+            List<uint64_t> cur_l2 = std::move(l2);
             while (true) {
-              if (std::holds_alternative<typename List<uint64_t>::Nil>(
-                      _loop_l2.v_mut())) {
-                return _self_go(_self_go, a1_value, std::move(a2),
-                                std::move(x0_1));
+              if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2.v_mut())) {
+                return _self_go(_self_go, r_value, std::move(a2),
+                                std::move(x2));
               } else {
-                auto &[_, a10] =
-                    std::get<typename List<uint64_t>::Cons>(_loop_l2.v_mut());
-                _loop_l2 = List<uint64_t>(*a10);
+                auto &[_, r2] = std::get<List<uint64_t>::Cons>(cur_l2.v_mut());
+                cur_l2 = List<uint64_t>(*r2);
               }
             }
           };
@@ -110,22 +104,19 @@ List<LocalFixNontailFunctionResult::pt> LocalFixNontailFunctionResult::k1(
               LocalFixNontailFunctionResult::tree)> rv =
               [=, acc = std::move(acc), go2 = std::move(go2)](
                   LocalFixNontailFunctionResult::tree _pa0) {
-                return go2(List<uint64_t>::cons(a0, List<uint64_t>::nil()),
+                return go2(List<uint64_t>::cons(x1, List<uint64_t>::nil()),
                            std::move(acc), _pa0);
               };
-          if (a0 == 7) {
-            return List<LocalFixNontailFunctionResult::pt>::nil();
-          }
-          return rv(std::move(x0_0));
+          return x1 == 7 ? List<LocalFixNontailFunctionResult::pt>::nil()
+                         : rv(std::move(x0));
         }
       };
-  List<uint64_t> _lc1_l = List<uint64_t>::cons(
+  List<uint64_t> l0 = List<uint64_t>::cons(
       UINT64_C(1), List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()));
   crane::fn<List<LocalFixNontailFunctionResult::pt>(
-      LocalFixNontailFunctionResult::tree)> _lc1_acc =
+      LocalFixNontailFunctionResult::tree)> acc0 =
       [=](LocalFixNontailFunctionResult::tree _x0)
           -> List<LocalFixNontailFunctionResult::pt> { return k1(m, _x0); };
-  LocalFixNontailFunctionResult::tree _lc1_x0_0 = x0_;
-  return go_impl(go_impl, std::move(_lc1_l), std::move(_lc1_acc),
-                 std::move(_lc1_x0_0));
+  LocalFixNontailFunctionResult::tree x3 = x;
+  return go_impl(go_impl, std::move(l0), std::move(acc0), std::move(x3));
 }

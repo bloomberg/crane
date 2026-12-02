@@ -1,7 +1,7 @@
 #include "recursive_under_option.h"
 
 RecursiveUnderOption::c RecursiveUnderOption::build(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return c::n(std::optional<RecursiveUnderOption::c>());
   }
   uint64_t m = n - 1;
@@ -9,11 +9,10 @@ RecursiveUnderOption::c RecursiveUnderOption::build(uint64_t n) {
 }
 
 uint64_t RecursiveUnderOption::depth(const RecursiveUnderOption::c &x) {
-  const auto &[a0] = std::get<typename RecursiveUnderOption::c::N>(x.v());
-  if ((*a0).has_value()) {
-    const RecursiveUnderOption::c &y = *(*a0);
-    return (depth(y) + 1);
-  } else {
-    return 0;
+  const auto &[o] = std::get<RecursiveUnderOption::c::N>(x.v());
+  if ((*o).has_value()) {
+    const RecursiveUnderOption::c &y = **o;
+    return depth(y) + 1;
   }
+  return 0;
 }

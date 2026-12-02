@@ -2,13 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <numeric>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -36,29 +34,6 @@ struct LoopifyTail {
     explicit list(Nil _v) : v_(_v) {}
 
     explicit list(Cons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    list(const list<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename list<CraneU>::Nil>(_other.v())) {
-              return Nil{};
-            } else {
-              const auto &[a, l] =
-                  std::get<typename list<CraneU>::Cons>(_other.v());
-              return Cons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (l ? std::make_shared<list<A>>(crane_convert<list<A>>(*l))
-                     : nullptr)};
-            }
-          }()) {}
 
     static list<A> nil() { return list<A>(Nil{}); }
 
@@ -96,112 +71,106 @@ struct LoopifyTail {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 list_rect(T2 f, F1 &&f0, const list<T1> &l) {
-    // Explicit stack replaces the non-tail recursion of list_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename A, typename P, typename F1>
+  static P list_rect(P f, F1 &&f0, const list<A> &l) {
+    // Explicit stack for the non-tail recursion of list_rect.
     struct _call {
-      const list<T1> *l;
+      const list<A> *l;
     };
 
-    struct _after_list_rect_in_Cons {
-      T1 a0;
-      std::shared_ptr<list<T1>> a1;
+    struct _after_list_rect {
+      A y;
+      std::shared_ptr<list<A>> l0;
     };
 
-    using _frame = std::variant<_call, _after_list_rect_in_Cons>;
-    T2 _result{};
+    using _frame = std::variant<_call, _after_list_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [l_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const list<T1> &l = *_f.l;
-        if (std::holds_alternative<typename list<T1>::Nil>(l.v())) {
+        const list<A> &l = *l_ptr;
+        if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
           _result = f;
         } else {
-          const auto &[a0, a1] = std::get<typename list<T1>::Cons>(l.v());
-          _stack.emplace_back(_after_list_rect_in_Cons{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[y, l0] = std::get<typename list<A>::Cons>(l.v());
+          _stack.emplace_back(_after_list_rect{y, l0});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_list_rect_in_Cons>(_popped));
+        auto [y, l0] = std::move(std::get<_after_list_rect>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        std::shared_ptr<list<T1>> a1 = std::move(_f.a1);
-        _result = f0(a0, *a1, std::move(_result));
+        _result = f0(y, *l0, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 list_rec(T2 f, F1 &&f0, const list<T1> &l) {
-    return list_rect<T1, T2>(std::move(f), f0, l);
+  template <typename A, typename P, typename F1>
+  static P list_rec(P f, F1 &&f0, const list<A> &l) {
+    return list_rect<A, P>(std::move(f), f0, l);
   }
 
   /// Tail-recursive: last element of a list
-  template <typename T1> static T1 last(T1 x, const list<T1> &l) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const list<T1> *_loop_l = &l;
-    T1 _loop_x = std::move(x);
+  template <typename A> static A last(A x, const list<A> &l) {
+    // Tail recursion as a loop.
+    const list<A> *cur_l = &l;
+    A cur_x = std::move(x);
     while (true) {
-      if (std::holds_alternative<typename list<T1>::Nil>(_loop_l->v())) {
-        return _loop_x;
+      if (std::holds_alternative<typename list<A>::Nil>(cur_l->v())) {
+        return cur_x;
       } else {
-        const auto &[a0, a1] = std::get<typename list<T1>::Cons>(_loop_l->v());
-        _loop_l = crane_raw(a1);
-        _loop_x = a0;
+        const auto &[y, ls] = std::get<typename list<A>::Cons>(cur_l->v());
+        cur_l = ls.get();
+        cur_x = y;
       }
     }
   }
 
   /// Tail-recursive: length with accumulator
-  template <typename T1>
-  static uint64_t length_acc(uint64_t acc, const list<T1> &l) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const list<T1> *_loop_l = &l;
+  template <typename A>
+  static uint64_t length_acc(uint64_t acc, const list<A> &l) {
+    // Tail recursion as a loop.
+    const list<A> *cur_l = &l;
     while (true) {
-      if (std::holds_alternative<typename list<T1>::Nil>(_loop_l->v())) {
+      if (std::holds_alternative<typename list<A>::Nil>(cur_l->v())) {
         return acc;
       } else {
-        const auto &[_, a1] = std::get<typename list<T1>::Cons>(_loop_l->v());
-        _loop_l = crane_raw(a1);
-        acc = (acc + 1);
+        const auto &[_, ls] = std::get<typename list<A>::Cons>(cur_l->v());
+        cur_l = ls.get();
+        ++acc;
       }
     }
   }
 
-  template <typename T1> static uint64_t length(const list<T1> &l) {
-    return length_acc<T1>(UINT64_C(0), l);
+  template <typename A> static uint64_t length(const list<A> &l) {
+    return length_acc<A>(0, l);
   }
 
   /// Tail-recursive: membership test
   static bool member(uint64_t x, const list<uint64_t> &l);
   /// Tail-recursive: nth element
-  static uint64_t nth(uint64_t n, const list<uint64_t> &l, uint64_t default0);
+  static uint64_t nth(uint64_t n, const list<uint64_t> &l, uint64_t default_);
 
   /// Tail-recursive: fold_left
   ///
   /// @tparam F0 callable for parameter @p f
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, T2 &&, const T1 &>
-  static T2 fold_left(F0 &&f, T2 acc, const list<T1> &l) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const list<T1> *_loop_l = &l;
-    T2 _loop_acc = std::move(acc);
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, B &&, const A &>
+  static B fold_left(F0 &&f, B acc, const list<A> &l) {
+    // Tail recursion as a loop.
+    const list<A> *cur_l = &l;
+    B cur_acc = std::move(acc);
     while (true) {
-      if (std::holds_alternative<typename list<T1>::Nil>(_loop_l->v())) {
-        return _loop_acc;
+      if (std::holds_alternative<typename list<A>::Nil>(cur_l->v())) {
+        return cur_acc;
       } else {
-        const auto &[a0, a1] = std::get<typename list<T1>::Cons>(_loop_l->v());
-        _loop_l = crane_raw(a1);
-        _loop_acc = f(std::move(_loop_acc), a0);
+        const auto &[x, xs] = std::get<typename list<A>::Cons>(cur_l->v());
+        cur_l = xs.get();
+        cur_acc = f(std::move(cur_acc), x);
       }
     }
   }

@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <stdexcept>
@@ -58,8 +57,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (a1 ? std::make_shared<MyList<A>>(crane_convert<MyList<A>>(*a1))
-                    : nullptr)};
+                a1 ? std::make_shared<MyList<A>>(crane_convert<MyList<A>>(*a1))
+                   : nullptr};
           }
         }()) {}
 
@@ -108,9 +107,9 @@ template <OrderedType X> struct FMap {
             typename MyList<std::pair<typename X::t, T1>>::Mynil>(l.v())) {
       return MyList<std::pair<typename X::t, T1>>::mynil();
     } else {
-      const auto &[_, a1] = std::get<
+      const auto &[_, t0] = std::get<
           typename MyList<std::pair<typename X::t, T1>>::Mycons>(l.v());
-      return *a1;
+      return *t0;
     }
   }
 };

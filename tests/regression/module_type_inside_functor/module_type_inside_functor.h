@@ -1,12 +1,11 @@
 #pragma once
 /// @file
-/// Crane bug: a module type declared inside a functor's body is never
-/// emitted.  `Make`'s body declares `HasF`, whose parameter mentions the
-/// functor parameter's <tt>X\.t</tt>, and a functor `Apply (Y : HasF)`
-/// constrained
-/// by it; `Make` becomes a class template, inside which a concept cannot be
-/// declared, and no concept is emitted anywhere else: "unknown type name
-/// 'HasF'".  A module type nested in a plain module works
+/// Crane bug: a module type declared inside a functor's body is never emitted.
+/// `Make`'s body declares `HasF`, whose parameter mentions the functor
+/// parameter's `X.t`, and a functor `Apply (Y : HasF)` constrained by it;
+/// `Make` becomes a class template, inside which a concept cannot be declared,
+/// and no concept is emitted anywhere else: "unknown type name 'HasF'". A
+/// module type nested in a plain module works
 /// (`regression/nested_module_type_concept`).
 
 #include <concepts>

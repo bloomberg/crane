@@ -1,27 +1,24 @@
 #pragma once
 /// @file
 /// The child module `List` collides with the `List` struct the standard
-/// library's `list` is written as, so everything this file declares is
-/// written inside the struct `CollisionStructConceptNamesInductive`, and
-/// Keyed's concept at the top of the file.  The concept names key, a
-/// type alias, and color, an inductive written as an enum, both members of
-/// the struct, so neither was declared where the concept is.  Each moves out
-/// ahead of the concept and leaves a member alias behind, through which the
-/// struct still names it: both are spelled bare, wherever they are.  An
-/// inductive written as a struct is spelled qualified by the struct, and
-/// does not move (wip collision_struct_concept_names_struct).
+/// library's `list` is written as, so everything this file declares is written
+/// inside the struct `CollisionStructConceptNamesInductive`, and Keyed's
+/// concept at the top of the file. The concept names key, a type alias, and
+/// color, an inductive written as an enum, both members of the struct, so
+/// neither was declared where the concept is. Each moves out ahead of the
+/// concept and leaves a member alias behind, through which the struct still
+/// names it: both are spelled bare, wherever they are. An inductive written as
+/// a struct is spelled qualified by the struct, and does not move (wip
+/// collision_struct_concept_names_struct).
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
 struct Nat;
-template <typename A> struct List;
 using key = Nat;
 enum class Color { RED, BLUE };
 template <typename I, typename A>
@@ -31,9 +28,8 @@ concept Keyed = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -114,28 +110,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -189,18 +163,16 @@ struct CollisionStructConceptNamesInductive {
 
   static_assert(Keyed<keyed_nat, Nat>);
 
-  /// @tparam _tcI0 instance of class Keyed
-  template <typename _tcI0, typename T1>
-    requires Keyed<_tcI0, T1>
-  static bool same(const T1 &x, const T1 &y) {
+  template <typename KeyedI, typename A>
+    requires Keyed<KeyedI, A>
+  static bool same(const A &x, const A &y) {
     return PeanoNat::eqb(
-        _tcI0::key_of(x),
-        CollisionStructConceptNamesInductive::first(
-            List<Nat>::cons(_tcI0::key_of(y), List<Nat>::nil())));
+        KeyedI::key_of(x),
+        first(List<Nat>::cons(KeyedI::key_of(y), List<Nat>::nil())));
   }
 
   static inline const bool check =
-      CollisionStructConceptNamesInductive::template same<keyed_nat, Nat>(
+      CollisionStructConceptNamesInductive::same<keyed_nat, Nat>(
           Nat::s(Nat::s(Nat::s(Nat::o()))), Nat::s(Nat::s(Nat::s(Nat::o()))));
   static inline const bool blue = []() {
     switch (CollisionStructConceptNamesInductive::keyed_nat::color_of(

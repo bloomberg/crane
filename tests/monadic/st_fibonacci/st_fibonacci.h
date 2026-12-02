@@ -5,16 +5,9 @@
 /// `STFibonacciProofs` shows that the two agree.
 
 #include "small_vector.h"
-#include <atomic>
-#include <crane_itree.h>
 #include <cstdint>
-#include <string>
-#include <string_view>
 #include <utility>
 #include <variant>
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 struct STFibonacci {
   /// fib_ST at the C++ references, its loop unfolded in place.

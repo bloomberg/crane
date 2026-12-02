@@ -34,18 +34,18 @@ template <Sigma Ty> struct DefsFn {
           return false;
         }
       } else {
-        const auto &[a0, a1] = std::get<
+        const auto &[y, l0] = std::get<
             typename Datatypes::template List<typename Ty::Sigma>::Cons>(l.v());
         if (std::holds_alternative<
                 typename Datatypes::template List<typename Ty::Sigma>::Nil>(
                 x.v())) {
           return false;
         } else {
-          const auto &[a00, a10] = std::get<
+          const auto &[s, l1] = std::get<
               typename Datatypes::template List<typename Ty::Sigma>::Cons>(
               x.v());
-          if (Ty::Sigma_dec(a0, a00)) {
-            if (String_dec(*a1, *a10)) {
+          if (Ty::Sigma_dec(y, s)) {
+            if (String_dec(*l0, *l1)) {
               return true;
             }
             return false;

@@ -9,7 +9,7 @@
 struct NameClashScrutinee {
   enum class Color { RED, GREEN, BLUE };
 
-  template <typename T1> static T1 color_rect(T1 f, T1 f0, T1 f1, Color c) {
+  template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
     switch (c) {
     case Color::RED: {
       return f;
@@ -25,8 +25,8 @@ struct NameClashScrutinee {
     }
   }
 
-  template <typename T1> static T1 color_rec(T1 f, T1 f0, T1 f1, Color c) {
-    return color_rect<T1>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
+    return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
   }
 
   struct shape {
@@ -68,29 +68,29 @@ struct NameClashScrutinee {
 
     /// Nested match: match on shape, and within a branch, match on color.
     uint64_t nested_match(Color c) const {
-      if (std::holds_alternative<typename shape::Circle>(this->v())) {
-        const auto &[a0] = std::get<typename shape::Circle>(this->v());
+      if (std::holds_alternative<shape::Circle>(this->v())) {
+        const auto &[r] = std::get<shape::Circle>(this->v());
         switch (c) {
         case Color::RED: {
-          return a0 + 10;
+          return r + 10;
         }
         case Color::GREEN: {
-          return a0 + 20;
+          return r + 20;
         }
         case Color::BLUE: {
-          return a0 + 30;
+          return r + 30;
         }
         default:
           std::unreachable();
         }
       } else {
-        const auto &[a0, a1] = std::get<typename shape::Square>(this->v());
+        const auto &[w, h] = std::get<shape::Square>(this->v());
         switch (c) {
         case Color::RED: {
-          return a0 * a1;
+          return w * h;
         }
         case Color::GREEN: {
-          return a0 + a1;
+          return w + h;
         }
         case Color::BLUE: {
           return 0;
@@ -119,33 +119,33 @@ struct NameClashScrutinee {
         }
       }();
       uint64_t shape_val = [&]() {
-        if (std::holds_alternative<typename shape::Circle>(this->v())) {
-          const auto &[a0] = std::get<typename shape::Circle>(this->v());
-          return a0;
+        if (std::holds_alternative<shape::Circle>(this->v())) {
+          const auto &[r] = std::get<shape::Circle>(this->v());
+          return r;
         } else {
-          const auto &[a0, a1] = std::get<typename shape::Square>(this->v());
-          return a0 + a1;
+          const auto &[w, h] = std::get<shape::Square>(this->v());
+          return w + h;
         }
       }();
       return color_val + shape_val;
     }
 
-    template <typename T1, typename F0, typename F1>
-    T1 shape_rec(F0 &&f, F1 &&f0) const {
-      return this->template shape_rect<T1>(f, f0);
+    template <typename P, typename F0, typename F1>
+    P shape_rec(F0 &&f, F1 &&f0) const {
+      return this->template shape_rect<P>(f, f0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<T1, F1 &, const uint64_t &,
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+               std::is_invocable_r_v<P, F1 &, const uint64_t &,
                                      const uint64_t &>
-    T1 shape_rect(F0 &&f, F1 &&f0) const {
-      if (std::holds_alternative<typename shape::Circle>(this->v())) {
-        const auto &[a0] = std::get<typename shape::Circle>(this->v());
-        return f(a0);
+    P shape_rect(F0 &&f, F1 &&f0) const {
+      if (std::holds_alternative<shape::Circle>(this->v())) {
+        const auto &[n] = std::get<shape::Circle>(this->v());
+        return f(n);
       } else {
-        const auto &[a0, a1] = std::get<typename shape::Square>(this->v());
-        return f0(a0, a1);
+        const auto &[n, n0] = std::get<shape::Square>(this->v());
+        return f0(n, n0);
       }
     }
   };
@@ -187,31 +187,31 @@ struct NameClashScrutinee {
     const variant_t &v() const { return v_; }
 
     uint64_t triple_nest() const {
-      if (std::holds_alternative<typename wrapper::Wrap>(this->v())) {
-        const auto &[a0, a1] = std::get<typename wrapper::Wrap>(this->v());
-        if (std::holds_alternative<typename shape::Circle>(a1.v())) {
-          const auto &[a00] = std::get<typename shape::Circle>(a1.v());
-          switch (a0) {
+      if (std::holds_alternative<wrapper::Wrap>(this->v())) {
+        const auto &[c, s] = std::get<wrapper::Wrap>(this->v());
+        if (std::holds_alternative<shape::Circle>(s.v())) {
+          const auto &[r] = std::get<shape::Circle>(s.v());
+          switch (c) {
           case Color::RED: {
-            return a00;
+            return r;
           }
           case Color::GREEN: {
-            return a00 * 2;
+            return r * 2;
           }
           case Color::BLUE: {
-            return a00 * 3;
+            return r * 3;
           }
           default:
             std::unreachable();
           }
         } else {
-          const auto &[a00, a10] = std::get<typename shape::Square>(a1.v());
-          switch (a0) {
+          const auto &[w0, h] = std::get<shape::Square>(s.v());
+          switch (c) {
           case Color::RED: {
-            return a00 + a10;
+            return w0 + h;
           }
           case Color::GREEN: {
-            return a00 * a10;
+            return w0 * h;
           }
           case Color::BLUE: {
             return 0;
@@ -226,19 +226,19 @@ struct NameClashScrutinee {
     }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const Color &, const shape &>
-  static T1 wrapper_rect(F0 &&f, T1 f0, const wrapper &w) {
-    if (std::holds_alternative<typename wrapper::Wrap>(w.v())) {
-      const auto &[a0, a1] = std::get<typename wrapper::Wrap>(w.v());
-      return f(a0, a1);
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const Color &, const shape &>
+  static P wrapper_rect(F0 &&f, P f0, const wrapper &w) {
+    if (std::holds_alternative<wrapper::Wrap>(w.v())) {
+      const auto &[c, s] = std::get<wrapper::Wrap>(w.v());
+      return f(c, s);
     } else {
       return f0;
     }
   }
 
-  template <typename T1, typename F0>
-  static T1 wrapper_rec(F0 &&f, T1 f0, const wrapper &w) {
-    return wrapper_rect<T1>(f, std::move(f0), w);
+  template <typename P, typename F0>
+  static P wrapper_rec(F0 &&f, P f0, const wrapper &w) {
+    return wrapper_rect<P>(f, std::move(f0), w);
   }
 };

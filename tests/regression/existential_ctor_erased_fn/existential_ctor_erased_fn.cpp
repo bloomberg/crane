@@ -2,6 +2,6 @@
 
 uint64_t
 ExistentialCtorErasedFn::read(const ExistentialCtorErasedFn::dynamic &d) {
-  const auto &[a, a1] = d;
-  return a1(a);
+  const auto &[x, f] = d;
+  return f(x);
 }

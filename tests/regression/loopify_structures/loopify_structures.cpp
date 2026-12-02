@@ -2,85 +2,77 @@
 
 uint64_t LoopifyStructures::sum_nested_list_fuel(
     uint64_t fuel, const List<LoopifyStructures::nested> &l) {
-  // Explicit stack replaces the non-tail recursion of sum_nested_list_fuel:
-  // _call frames are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of sum_nested_list_fuel.
   struct _call {
     const List<LoopifyStructures::nested> *l;
     uint64_t fuel;
   };
 
-  struct _after_sum_nested_list_fuel_in_Elem {
-    uint64_t a00;
+  struct _after_sum_nested_list_fuel {
+    uint64_t x;
   };
 
-  struct _after_sum_nested_list_fuel_in_NList {
+  struct _after_first_sum_nested_list_fuel {
     uint64_t f;
-    const List<LoopifyStructures::nested> *a1;
+    const List<LoopifyStructures::nested> *rest;
   };
 
-  struct _after_sum_nested_list_fuel_in_NList_2 {
-    uint64_t _tmp3;
+  struct _after_second_sum_nested_list_fuel {
+    uint64_t sum_nested_list_fuel_result;
   };
 
-  using _frame = std::variant<_call, _after_sum_nested_list_fuel_in_Elem,
-                              _after_sum_nested_list_fuel_in_NList,
-                              _after_sum_nested_list_fuel_in_NList_2>;
+  using _frame = std::variant<_call, _after_sum_nested_list_fuel,
+                              _after_first_sum_nested_list_fuel,
+                              _after_second_sum_nested_list_fuel>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&l, fuel});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [l_ptr, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<LoopifyStructures::nested> &l = *_f.l;
-      uint64_t fuel = _f.fuel;
-      if (fuel <= 0) {
+      const List<LoopifyStructures::nested> &l = *l_ptr;
+      if (fuel == 0) {
         _result = 0;
       } else {
         uint64_t f = fuel - 1;
-        if (std::holds_alternative<
-                typename List<LoopifyStructures::nested>::Nil>(l.v())) {
+        if (std::holds_alternative<List<LoopifyStructures::nested>::Nil>(l.v())) {
           _result = 0;
         } else {
-          const auto &[a0, a1] =
-              std::get<typename List<LoopifyStructures::nested>::Cons>(l.v());
-          if (std::holds_alternative<typename LoopifyStructures::nested::Elem>(
-                  a0.v())) {
-            const auto &[a00] =
-                std::get<typename LoopifyStructures::nested::Elem>(a0.v());
-            _stack.emplace_back(_after_sum_nested_list_fuel_in_Elem{a00});
-            _stack.emplace_back(_call{crane_raw(a1), f});
+          const auto &[item, rest] =
+              std::get<List<LoopifyStructures::nested>::Cons>(l.v());
+          if (std::holds_alternative<LoopifyStructures::nested::Elem>(item.v())) {
+            const auto &[x] =
+                std::get<LoopifyStructures::nested::Elem>(item.v());
+            _stack.emplace_back(_after_sum_nested_list_fuel{x});
+            _stack.emplace_back(_call{rest.get(), f});
           } else {
-            const auto &[a00] =
-                std::get<typename LoopifyStructures::nested::NList>(a0.v());
+            const auto &[lst] =
+                std::get<LoopifyStructures::nested::NList>(item.v());
             _stack.emplace_back(
-                _after_sum_nested_list_fuel_in_NList{f, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a00), f});
+                _after_first_sum_nested_list_fuel{f, rest.get()});
+            _stack.emplace_back(_call{lst.get(), f});
           }
         }
       }
-    } else if (std::holds_alternative<_after_sum_nested_list_fuel_in_Elem>(
-                   _popped)) {
-      auto _f =
-          std::move(std::get<_after_sum_nested_list_fuel_in_Elem>(_popped));
+    } else if (std::holds_alternative<_after_sum_nested_list_fuel>(_popped)) {
+      auto [x] = std::move(std::get<_after_sum_nested_list_fuel>(_popped));
       _stack.pop_back();
-      uint64_t a00 = _f.a00;
-      _result = a00 + _result;
-    } else if (std::holds_alternative<_after_sum_nested_list_fuel_in_NList>(
+      _result = x + _result;
+    } else if (std::holds_alternative<_after_first_sum_nested_list_fuel>(
                    _popped)) {
-      auto _f =
-          std::move(std::get<_after_sum_nested_list_fuel_in_NList>(_popped));
+      auto [f, rest_ptr] =
+          std::move(std::get<_after_first_sum_nested_list_fuel>(_popped));
       _stack.pop_back();
-      uint64_t f = _f.f;
-      const List<LoopifyStructures::nested> &a1 = *_f.a1;
-      _stack.emplace_back(_after_sum_nested_list_fuel_in_NList_2{_result});
-      _stack.emplace_back(_call{&a1, f});
+      const List<LoopifyStructures::nested> &rest = *rest_ptr;
+      _stack.emplace_back(_after_second_sum_nested_list_fuel{_result});
+      _stack.emplace_back(_call{&rest, f});
     } else {
-      auto _f =
-          std::move(std::get<_after_sum_nested_list_fuel_in_NList_2>(_popped));
+      auto [sum_nested_list_fuel_result] =
+          std::move(std::get<_after_second_sum_nested_list_fuel>(_popped));
       _stack.pop_back();
-      _result = _f._tmp3 + _result;
+      _result = sum_nested_list_fuel_result + _result;
     }
   }
   return _result;
@@ -88,64 +80,57 @@ uint64_t LoopifyStructures::sum_nested_list_fuel(
 
 uint64_t LoopifyStructures::depth_nested_list_fuel(
     uint64_t fuel, const List<LoopifyStructures::nested> &l) {
-  // Explicit stack replaces the non-tail recursion of depth_nested_list_fuel:
-  // _call frames are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of depth_nested_list_fuel.
   struct _call {
     const List<LoopifyStructures::nested> *l;
     uint64_t fuel;
   };
 
-  struct _after_depth_nested_list_fuel_in_Elem {};
+  struct _after_depth_nested_list_fuel {};
 
-  struct _after_depth_nested_list_fuel_in_NList {
+  struct _after_first_depth_nested_list_fuel {
     uint64_t f;
-    const List<LoopifyStructures::nested> *a1;
+    const List<LoopifyStructures::nested> *rest;
   };
 
-  struct _after_depth_nested_list_fuel_in_NList_2 {
+  struct _after_second_depth_nested_list_fuel {
     uint64_t d;
   };
 
-  using _frame = std::variant<_call, _after_depth_nested_list_fuel_in_Elem,
-                              _after_depth_nested_list_fuel_in_NList,
-                              _after_depth_nested_list_fuel_in_NList_2>;
+  using _frame = std::variant<_call, _after_depth_nested_list_fuel,
+                              _after_first_depth_nested_list_fuel,
+                              _after_second_depth_nested_list_fuel>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&l, fuel});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [l_ptr, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<LoopifyStructures::nested> &l = *_f.l;
-      uint64_t fuel = _f.fuel;
-      if (fuel <= 0) {
+      const List<LoopifyStructures::nested> &l = *l_ptr;
+      if (fuel == 0) {
         _result = 0;
       } else {
         uint64_t f = fuel - 1;
-        if (std::holds_alternative<
-                typename List<LoopifyStructures::nested>::Nil>(l.v())) {
+        if (std::holds_alternative<List<LoopifyStructures::nested>::Nil>(l.v())) {
           _result = 0;
         } else {
-          const auto &[a0, a1] =
-              std::get<typename List<LoopifyStructures::nested>::Cons>(l.v());
-          if (std::holds_alternative<typename LoopifyStructures::nested::Elem>(
-                  a0.v())) {
-            _stack.emplace_back(_after_depth_nested_list_fuel_in_Elem{});
-            _stack.emplace_back(_call{crane_raw(a1), f});
+          const auto &[item, rest] =
+              std::get<List<LoopifyStructures::nested>::Cons>(l.v());
+          if (std::holds_alternative<LoopifyStructures::nested::Elem>(item.v())) {
+            _stack.emplace_back(_after_depth_nested_list_fuel{});
+            _stack.emplace_back(_call{rest.get(), f});
           } else {
-            const auto &[a00] =
-                std::get<typename LoopifyStructures::nested::NList>(a0.v());
+            const auto &[lst] =
+                std::get<LoopifyStructures::nested::NList>(item.v());
             _stack.emplace_back(
-                _after_depth_nested_list_fuel_in_NList{f, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a00), f});
+                _after_first_depth_nested_list_fuel{f, rest.get()});
+            _stack.emplace_back(_call{lst.get(), f});
           }
         }
       }
-    } else if (std::holds_alternative<_after_depth_nested_list_fuel_in_Elem>(
-                   _popped)) {
-      auto _f =
-          std::move(std::get<_after_depth_nested_list_fuel_in_Elem>(_popped));
+    } else if (std::holds_alternative<_after_depth_nested_list_fuel>(_popped)) {
       _stack.pop_back();
       uint64_t rest_max = _result;
       if (0 <= rest_max) {
@@ -153,21 +138,19 @@ uint64_t LoopifyStructures::depth_nested_list_fuel(
       } else {
         _result = 0;
       }
-    } else if (std::holds_alternative<_after_depth_nested_list_fuel_in_NList>(
+    } else if (std::holds_alternative<_after_first_depth_nested_list_fuel>(
                    _popped)) {
-      auto _f =
-          std::move(std::get<_after_depth_nested_list_fuel_in_NList>(_popped));
+      auto [f, rest_ptr] =
+          std::move(std::get<_after_first_depth_nested_list_fuel>(_popped));
       _stack.pop_back();
-      uint64_t f = _f.f;
-      const List<LoopifyStructures::nested> &a1 = *_f.a1;
-      uint64_t d = (_result + 1);
-      _stack.emplace_back(_after_depth_nested_list_fuel_in_NList_2{d});
-      _stack.emplace_back(_call{&a1, f});
+      const List<LoopifyStructures::nested> &rest = *rest_ptr;
+      uint64_t d = _result + 1;
+      _stack.emplace_back(_after_second_depth_nested_list_fuel{d});
+      _stack.emplace_back(_call{&rest, f});
     } else {
-      auto _f = std::move(
-          std::get<_after_depth_nested_list_fuel_in_NList_2>(_popped));
+      auto [d] =
+          std::move(std::get<_after_second_depth_nested_list_fuel>(_popped));
       _stack.pop_back();
-      uint64_t d = _f.d;
       uint64_t rest_max = _result;
       if (d <= rest_max) {
         _result = rest_max;
@@ -181,86 +164,78 @@ uint64_t LoopifyStructures::depth_nested_list_fuel(
 
 List<uint64_t> LoopifyStructures::flatten_nested_list_fuel(
     uint64_t fuel, const List<LoopifyStructures::nested> &l) {
-  // Explicit stack replaces the non-tail recursion of flatten_nested_list_fuel:
-  // _call frames are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of flatten_nested_list_fuel.
   struct _call {
     const List<LoopifyStructures::nested> *l;
     uint64_t fuel;
   };
 
-  struct _after_flatten_nested_list_fuel_in_Elem {
-    uint64_t a00;
+  struct _after_flatten_nested_list_fuel {
+    uint64_t x;
   };
 
-  struct _after_flatten_nested_list_fuel_in_NList {
+  struct _after_first_flatten_nested_list_fuel {
     uint64_t f;
-    const List<LoopifyStructures::nested> *a1;
+    const List<LoopifyStructures::nested> *rest;
   };
 
-  struct _after_flatten_nested_list_fuel_in_NList_2 {
-    List<uint64_t> _tmp3;
+  struct _after_second_flatten_nested_list_fuel {
+    List<uint64_t> flatten_nested_list_fuel_result;
   };
 
-  using _frame = std::variant<_call, _after_flatten_nested_list_fuel_in_Elem,
-                              _after_flatten_nested_list_fuel_in_NList,
-                              _after_flatten_nested_list_fuel_in_NList_2>;
+  using _frame = std::variant<_call, _after_flatten_nested_list_fuel,
+                              _after_first_flatten_nested_list_fuel,
+                              _after_second_flatten_nested_list_fuel>;
   List<uint64_t> _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&l, fuel});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [l_ptr, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<LoopifyStructures::nested> &l = *_f.l;
-      uint64_t fuel = _f.fuel;
-      if (fuel <= 0) {
+      const List<LoopifyStructures::nested> &l = *l_ptr;
+      if (fuel == 0) {
         _result = List<uint64_t>::nil();
       } else {
         uint64_t f = fuel - 1;
-        if (std::holds_alternative<
-                typename List<LoopifyStructures::nested>::Nil>(l.v())) {
+        if (std::holds_alternative<List<LoopifyStructures::nested>::Nil>(l.v())) {
           _result = List<uint64_t>::nil();
         } else {
-          const auto &[a0, a1] =
-              std::get<typename List<LoopifyStructures::nested>::Cons>(l.v());
-          if (std::holds_alternative<typename LoopifyStructures::nested::Elem>(
-                  a0.v())) {
-            const auto &[a00] =
-                std::get<typename LoopifyStructures::nested::Elem>(a0.v());
-            _stack.emplace_back(_after_flatten_nested_list_fuel_in_Elem{a00});
-            _stack.emplace_back(_call{crane_raw(a1), f});
+          const auto &[item, rest] =
+              std::get<List<LoopifyStructures::nested>::Cons>(l.v());
+          if (std::holds_alternative<LoopifyStructures::nested::Elem>(item.v())) {
+            const auto &[x] =
+                std::get<LoopifyStructures::nested::Elem>(item.v());
+            _stack.emplace_back(_after_flatten_nested_list_fuel{x});
+            _stack.emplace_back(_call{rest.get(), f});
           } else {
-            const auto &[a00] =
-                std::get<typename LoopifyStructures::nested::NList>(a0.v());
+            const auto &[lst] =
+                std::get<LoopifyStructures::nested::NList>(item.v());
             _stack.emplace_back(
-                _after_flatten_nested_list_fuel_in_NList{f, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a00), f});
+                _after_first_flatten_nested_list_fuel{f, rest.get()});
+            _stack.emplace_back(_call{lst.get(), f});
           }
         }
       }
-    } else if (std::holds_alternative<_after_flatten_nested_list_fuel_in_Elem>(
-                   _popped)) {
-      auto _f =
-          std::move(std::get<_after_flatten_nested_list_fuel_in_Elem>(_popped));
+    } else if (std::holds_alternative<_after_flatten_nested_list_fuel>(_popped)) {
+      auto [x] = std::move(std::get<_after_flatten_nested_list_fuel>(_popped));
       _stack.pop_back();
-      uint64_t a00 = _f.a00;
-      _result = List<uint64_t>::cons(a00, std::move(_result));
-    } else if (std::holds_alternative<_after_flatten_nested_list_fuel_in_NList>(
+      _result = List<uint64_t>::cons(x, std::move(_result));
+    } else if (std::holds_alternative<_after_first_flatten_nested_list_fuel>(
                    _popped)) {
-      auto _f = std::move(
-          std::get<_after_flatten_nested_list_fuel_in_NList>(_popped));
+      auto [f, rest_ptr] =
+          std::move(std::get<_after_first_flatten_nested_list_fuel>(_popped));
       _stack.pop_back();
-      uint64_t f = _f.f;
-      const List<LoopifyStructures::nested> &a1 = *_f.a1;
+      const List<LoopifyStructures::nested> &rest = *rest_ptr;
       _stack.emplace_back(
-          _after_flatten_nested_list_fuel_in_NList_2{std::move(_result)});
-      _stack.emplace_back(_call{&a1, f});
+          _after_second_flatten_nested_list_fuel{std::move(_result)});
+      _stack.emplace_back(_call{&rest, f});
     } else {
-      auto _f = std::move(
-          std::get<_after_flatten_nested_list_fuel_in_NList_2>(_popped));
+      auto [flatten_nested_list_fuel_result] =
+          std::move(std::get<_after_second_flatten_nested_list_fuel>(_popped));
       _stack.pop_back();
-      _result = _f._tmp3.app(std::move(_result));
+      _result = flatten_nested_list_fuel_result.app(std::move(_result));
     }
   }
   return _result;
@@ -268,22 +243,19 @@ List<uint64_t> LoopifyStructures::flatten_nested_list_fuel(
 
 std::optional<uint64_t>
 LoopifyStructures::find_first_some(const List<std::optional<uint64_t>> &l) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  const List<std::optional<uint64_t>> *_loop_l = &l;
+  // Tail recursion as a loop.
+  const List<std::optional<uint64_t>> *cur_l = &l;
   while (true) {
-    if (std::holds_alternative<typename List<std::optional<uint64_t>>::Nil>(
-            _loop_l->v())) {
+    if (std::holds_alternative<List<std::optional<uint64_t>>::Nil>(cur_l->v())) {
       return std::optional<uint64_t>();
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<std::optional<uint64_t>>::Cons>(_loop_l->v());
-      if (a0.has_value()) {
-        const uint64_t &v = *a0;
+      const auto &[x, xs] =
+          std::get<List<std::optional<uint64_t>>::Cons>(cur_l->v());
+      if (x.has_value()) {
+        const uint64_t &v = *x;
         return std::make_optional<uint64_t>(v);
-      } else {
-        _loop_l = crane_raw(a1);
       }
+      cur_l = xs.get();
     }
   }
 }

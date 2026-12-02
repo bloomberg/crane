@@ -1,31 +1,31 @@
 #include "nat_gmp.h"
 
-mpz_class NatGMPTest::add_test(const mpz_class &x0_, const mpz_class &x1_) {
-  return (x0_ + x1_);
+mpz_class NatGMPTest::add_test(const mpz_class &n, const mpz_class &m) {
+  return n + m;
 }
 
-mpz_class NatGMPTest::mul_test(const mpz_class &x0_, const mpz_class &x1_) {
-  return (x0_ * x1_);
+mpz_class NatGMPTest::mul_test(const mpz_class &n, const mpz_class &m) {
+  return n * m;
 }
 
-mpz_class NatGMPTest::sub_test(const mpz_class &x0_, const mpz_class &x1_) {
-  return (x0_ >= x1_ ? x0_ - x1_ : mpz_class(0));
+mpz_class NatGMPTest::sub_test(const mpz_class &n, const mpz_class &m) {
+  return n >= m ? n - m : mpz_class(0);
 }
 
-bool NatGMPTest::eqb_test(const mpz_class &x0_, const mpz_class &x1_) {
-  return x0_ == x1_;
+bool NatGMPTest::eqb_test(const mpz_class &n, const mpz_class &m) {
+  return n == m;
 }
 
-bool NatGMPTest::ltb_test(const mpz_class &x0_, const mpz_class &x1_) {
-  return x0_ < x1_;
+bool NatGMPTest::ltb_test(const mpz_class &n, const mpz_class &m) {
+  return n < m;
 }
 
-bool NatGMPTest::leb_test(const mpz_class &x0_, const mpz_class &x1_) {
-  return x0_ <= x1_;
+bool NatGMPTest::leb_test(const mpz_class &n, const mpz_class &m) {
+  return n <= m;
 }
 
-mpz_class NatGMPTest::pred_test(const mpz_class &x0_) {
-  return (x0_ > 0 ? x0_ - 1 : x0_);
+mpz_class NatGMPTest::pred_test(const mpz_class &n) {
+  return n > 0 ? n - 1 : n;
 }
 
 mpz_class NatGMPTest::match_test(const mpz_class &n) {
@@ -36,4 +36,4 @@ mpz_class NatGMPTest::match_test(const mpz_class &n) {
   return m;
 }
 
-mpz_class NatGMPTest::add_big(const mpz_class &n) { return (n + (200_mpz)); }
+mpz_class NatGMPTest::add_big(const mpz_class &n) { return n + (200_mpz); }

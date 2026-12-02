@@ -7,7 +7,6 @@
 #include <bsl_optional.h>
 #include <bsl_stdexcept.h>
 #include <bsl_string.h>
-#include <bsl_string_view.h>
 #include <bsl_type_traits.h>
 #include <bsl_utility.h>
 #include <bsl_variant.h>
@@ -16,9 +15,9 @@
 namespace BloombergLP {}
 
 List<unsigned int> ListDef::seq(unsigned int start, unsigned int len) {
-  if (len <= 0) {
+  if (len == 0) {
     return List<unsigned int>::nil();
   }
   unsigned int len0 = len - 1;
-  return List<unsigned int>::cons(start, ListDef::seq((start + 1), len0));
+  return List<unsigned int>::cons(start, seq(start + 1, len0));
 }

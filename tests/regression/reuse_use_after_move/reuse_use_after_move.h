@@ -9,12 +9,11 @@
 #include <variant>
 
 struct ReuseUseAfterMove {
-  /// Define mycons FIRST so it gets variant index 0.
-  /// This is critical: the reuse optimization picks <tt>List\.hd
-  /// reuse_candidates</tt>,
-  /// i.e. the first constructor branch with a matching tail constructor.
-  /// By putting mycons at index 0, the reuse optimization fires on the
-  /// mycons branch instead of skipping to the no-op mynil branch.
+  /// Define mycons FIRST so it gets variant index 0. This is critical: the
+  /// reuse optimization picks `List.hd reuse_candidates`, i.e. the first
+  /// constructor branch with a matching tail constructor. By putting mycons at
+  /// index 0, the reuse optimization fires on the mycons branch instead of
+  /// skipping to the no-op mynil branch.
   struct mylist {
     // TYPES
     struct Mycons {
@@ -74,53 +73,51 @@ struct ReuseUseAfterMove {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-  static T1 mylist_rect(F0 &&f, T1 f0, const mylist &m) {
-    if (std::holds_alternative<typename mylist::Mycons>(m.v())) {
-      const auto &[a0, a1] = std::get<typename mylist::Mycons>(m.v());
-      return f(a0, *a1, mylist_rect<T1>(f, std::move(f0), *a1));
+  template <typename P, typename F0>
+  static P mylist_rect(F0 &&f, P f0, const mylist &m) {
+    if (std::holds_alternative<mylist::Mycons>(m.v())) {
+      const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
+      return f(n, *m0, mylist_rect<P>(f, std::move(f0), *m0));
     } else {
       return f0;
     }
   }
 
-  template <typename T1, typename F0>
-  static T1 mylist_rec(F0 &&f, T1 f0, const mylist &m) {
-    return mylist_rect<T1>(f, std::move(f0), m);
+  template <typename P, typename F0>
+  static P mylist_rec(F0 &&f, P f0, const mylist &m) {
+    return mylist_rect<P>(f, std::move(f0), m);
   }
 
   static uint64_t length(const mylist &l);
   static uint64_t sum(const mylist &l);
   /// BUG: The reuse optimization fires because:
-  /// 1. @p l escapes in the `else` branch (returned in tail position)
-  /// -\> `infer_owned_params` marks @p l as owned (pass by value)
-  /// 2. The mycons branch has tail constructor `mycons` with arity 2 = 2
-  /// -\> `find_reuse_candidates` finds it as a candidate
-  /// 3. mycons is at index 0 -\> <tt>List\.hd</tt> picks it
+  /// 1. @p l escapes in the `else` branch (returned in tail position) -\>
+  /// `infer_owned_params` marks @p l as owned (pass by value)
+  /// 2. The mycons branch has tail constructor `mycons` with arity 2 = 2 -\>
+  /// `find_reuse_candidates` finds it as a candidate
+  /// 3. mycons is at index 0 -\> `List.hd` picks it
   /// 4. At runtime, `use_count() == 1` holds for fresh values
   ///
-  /// The reuse branch does:
-  /// auto x  = std::move(_rf.d_a0);   // unsigned int, trivial
-  /// auto xs = std::move(_rf.d_a1);   // shared_ptr -\> NULL
-  /// _rf.d_a0 = length(l);            // length accesses l.d_a1 which is NULL!
-  /// _rf.d_a1 = xs;                   // restore xs
-  /// return l;
+  /// The reuse branch does: auto x = std::move(_rf.d_a0); // unsigned int,
+  /// trivial auto xs = std::move(_rf.d_a1); // shared_ptr -\> NULL _rf.d_a0 =
+  /// length(l); // length accesses l.d_a1 which is NULL! _rf.d_a1 = xs; //
+  /// restore xs return l;
   ///
-  /// `length(l)` traverses @p l, hitting the null `d_a1` field.
-  /// Dereferencing null shared_ptr -\> CRASH.
+  /// `length(l)` traverses @p l, hitting the null `d_a1` field. Dereferencing
+  /// null shared_ptr -\> CRASH.
   static mylist rewrite_head(const mylist &l, bool b);
-  /// test1: rewrite_head on `1, 2, 3` with true.
-  /// Expected: length `1,2,3` = 3, so result = `3, 2, 3`.
-  /// Bug: null dereference inside length.
+  /// test1: rewrite_head on `1, 2, 3` with true. Expected: length `1,2,3` = 3,
+  /// so result = `3, 2, 3`. Bug: null dereference inside length.
   static inline const uint64_t test1 = []() {
-    auto &&_sv = rewrite_head(mylist::mycons(
-        UINT64_C(1),
-        mylist::mycons(UINT64_C(2),
-                       mylist::mycons(UINT64_C(3), mylist::mynil()))),
-                              true);
-    if (std::holds_alternative<typename mylist::Mycons>(_sv.v())) {
-      const auto &[a0, _] = std::get<typename mylist::Mycons>(_sv.v());
-      return a0;
+    auto &&_sv = rewrite_head(
+        mylist::mycons(
+            UINT64_C(1),
+            mylist::mycons(UINT64_C(2),
+                           mylist::mycons(UINT64_C(3), mylist::mynil()))),
+        true);
+    if (std::holds_alternative<mylist::Mycons>(_sv.v())) {
+      const auto &[x, _] = std::get<mylist::Mycons>(_sv.v());
+      return x;
     } else {
       return UINT64_C(999);
     }
@@ -128,14 +125,15 @@ struct ReuseUseAfterMove {
   /// test2: Use sum instead of length — same bug pattern.
   static mylist rewrite_head_sum(const mylist &l, bool b);
   static inline const uint64_t test2 = []() {
-    auto &&_sv = rewrite_head_sum(mylist::mycons(
-        UINT64_C(10),
-        mylist::mycons(UINT64_C(20),
-                       mylist::mycons(UINT64_C(30), mylist::mynil()))),
-                                  true);
-    if (std::holds_alternative<typename mylist::Mycons>(_sv.v())) {
-      const auto &[a0, _] = std::get<typename mylist::Mycons>(_sv.v());
-      return a0;
+    auto &&_sv = rewrite_head_sum(
+        mylist::mycons(
+            UINT64_C(10),
+            mylist::mycons(UINT64_C(20),
+                           mylist::mycons(UINT64_C(30), mylist::mynil()))),
+        true);
+    if (std::holds_alternative<mylist::Mycons>(_sv.v())) {
+      const auto &[x, _] = std::get<mylist::Mycons>(_sv.v());
+      return x;
     } else {
       return UINT64_C(999);
     }

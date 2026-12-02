@@ -1,32 +1,26 @@
 #include "loopify_nested_local_fix.h"
 
 uint64_t LoopifyNestedLocalFix::count(const List<uint64_t> &ns) {
-  uint64_t _lc1_acc = 0;
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  uint64_t _lc1_loop_acc = _lc1_acc;
-  const List<uint64_t> *_lc1_loop_ms = &ns;
+  uint64_t acc = 0;
+  // Tail recursion as a loop.
+  uint64_t cur_acc = acc;
+  const List<uint64_t> *cur_ms = &ns;
   while (true) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(_lc1_loop_ms->v())) {
-      return _lc1_loop_acc;
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_ms->v())) {
+      return cur_acc;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<uint64_t>::Cons>(_lc1_loop_ms->v());
+      const auto &[m, rest] = std::get<List<uint64_t>::Cons>(cur_ms->v());
       auto inner = [&](uint64_t a) -> uint64_t {
-        // Loop replaces the tail recursion: each recursive call updates the
-        // loop variables.
-        uint64_t _loop_k = a0;
-        while (true) {
-          if (_loop_k <= 0) {
-            return a;
-          }
-          uint64_t k_ = _loop_k - 1;
-          a = (a + 1);
-          _loop_k = k_;
+        // Tail recursion as a loop.
+        uint64_t cur_k = m;
+        while (cur_k != 0) {
+          ++a;
+          --cur_k;
         }
+        return a;
       };
-      _lc1_loop_acc = inner(_lc1_loop_acc);
-      _lc1_loop_ms = crane_raw(a1);
+      cur_acc = inner(cur_acc);
+      cur_ms = rest.get();
     }
   }
 }

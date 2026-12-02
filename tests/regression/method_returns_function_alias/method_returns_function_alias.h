@@ -1,27 +1,22 @@
 #pragma once
 /// @file
-/// A method whose result is an alias of a function type, `pred nat`, with
-/// a body that takes the alias's argument too.  Its parameters are those
-/// its type declares, as a function's are, and the lambda the body takes
-/// beyond them is the closure it returns: it took them all, so it was
-/// declared `pred<Nat> runner(const Nat &s)`, returning a `bool` as a
-/// `pred<Nat>`, while its callers, reading its type, called `runner()` and
-/// applied the result.
+/// A method whose result is an alias of a function type, `pred nat`, with a
+/// body that takes the alias's argument too. Its parameters are those its type
+/// declares, as a function's are, and the lambda the body takes beyond them is
+/// the closure it returns: it took them all, so it was declared
+/// `pred<Nat> runner(const Nat &s)`, returning a `bool` as a `pred<Nat>`, while
+/// its callers, reading its type, called `runner()` and applied the result.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <memory>
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -78,26 +73,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -105,7 +99,7 @@ public:
 };
 
 struct MethodReturnsFunctionAlias {
-  template <typename a> using pred = crane::fn<bool(a)>;
+  template <typename A> using pred = crane::fn<bool(A)>;
   static pred<Nat> always(bool b);
 
   struct Holder {
@@ -196,72 +190,71 @@ struct MethodReturnsFunctionAlias {
       // ACCESSORS
       const variant_t &v() const { return v_; }
 
-      template <typename T1, typename F1> T1 tree_rect(T1 f, F1 &&f0) const {
+      template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
         const tree *_self = this;
 
-        // Explicit stack replaces the non-tail recursion of tree_rect: _call
-        // frames are pending calls, _after frames resume a caller.
+        // Explicit stack for the non-tail recursion of tree_rect.
         struct _call {
           const tree *_self;
         };
 
-        struct _after_tree_rect_in_Node {
-          std::shared_ptr<tree> l0;
-          const tree *r0;
+        struct _after_first_tree_rect {
+          std::shared_ptr<tree> l;
+          const tree *r;
         };
 
-        struct _after_tree_rect_in_Node_2 {
-          std::shared_ptr<tree> l0;
-          const tree *r0;
-          T1 _tmp2;
+        struct _after_second_tree_rect {
+          std::shared_ptr<tree> l;
+          const tree *r;
+          P tree_rect_result;
         };
 
-        using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                    _after_tree_rect_in_Node_2>;
-        T1 _result{};
+        using _frame = std::variant<_call, _after_first_tree_rect,
+                                    _after_second_tree_rect>;
+        P _result{};
         crane::small_vector<_frame> _stack;
         _stack.emplace_back(_call{_self});
         while (!_stack.empty()) {
           _frame &_popped = _stack.back();
           if (std::holds_alternative<_call>(_popped)) {
-            auto _f = std::move(std::get<_call>(_popped));
+            auto [_self] = std::move(std::get<_call>(_popped));
             _stack.pop_back();
-            const tree *_self = _f._self;
             auto &&_sv = *_self;
-            if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
+            if (std::holds_alternative<tree::Leaf>(_sv.v())) {
               _result = f;
             } else {
-              const auto &[l0, r0] = std::get<typename tree::Node>(_sv.v());
-              _stack.emplace_back(_after_tree_rect_in_Node{l0, crane_raw(r0)});
-              _stack.emplace_back(_call{crane_raw(l0)});
+              const auto &[l, r] = std::get<tree::Node>(_sv.v());
+              _stack.emplace_back(_after_first_tree_rect{l, r.get()});
+              _stack.emplace_back(_call{l.get()});
             }
-          } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-            auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+          } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+            auto [l, r_ptr] =
+                std::move(std::get<_after_first_tree_rect>(_popped));
             _stack.pop_back();
-            std::shared_ptr<tree> l0 = std::move(_f.l0);
-            const tree &r0 = *_f.r0;
-            _stack.emplace_back(_after_tree_rect_in_Node_2{std::move(l0), &r0,
-                                                           std::move(_result)});
-            _stack.emplace_back(_call{_f.r0});
+            const tree &r = *r_ptr;
+            _stack.emplace_back(
+                _after_second_tree_rect{std::move(l), &r, std::move(_result)});
+            _stack.emplace_back(_call{r_ptr});
           } else {
-            auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+            auto [l, r_ptr, tree_rect_result] =
+                std::move(std::get<_after_second_tree_rect>(_popped));
             _stack.pop_back();
-            std::shared_ptr<tree> l0 = std::move(_f.l0);
-            const tree &r0 = *_f.r0;
-            _result = f0(*l0, std::move(_f._tmp2), r0, std::move(_result));
+            const tree &r = *r_ptr;
+            _result =
+                f0(*l, std::move(tree_rect_result), r, std::move(_result));
           }
         }
         return _result;
       }
 
-      template <typename T1, typename F1> T1 tree_rec(T1 f, F1 &&f0) const {
-        return this->template tree_rect<T1>(std::move(f), f0);
+      template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+        return this->template tree_rect<P>(std::move(f), f0);
       }
 
       pred<Nat> is_leaf() const {
         tree _self_val = *this;
         return [=, _self_val = std::move(_self_val)](Nat) -> bool {
-          if (std::holds_alternative<typename tree::Leaf>(_self_val.v())) {
+          if (std::holds_alternative<tree::Leaf>(_self_val.v())) {
             return true;
           } else {
             return false;

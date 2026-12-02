@@ -1,15 +1,13 @@
 #pragma once
 /// @file
-/// Test: complex expressions as arguments to effect functions.
-/// The key concern is operator precedence when inline custom templates
-/// like <tt>setenv(\%a0\.c_str(), \.\.\.)</tt> have complex subexpressions
-/// substituted for `%a0`.
+/// Test: complex expressions as arguments to effect functions. The key concern
+/// is operator precedence when inline custom templates like
+/// `setenv(%a0.c_str(), ...)` have complex subexpressions substituted for
+/// `%a0`.
 ///
 /// When `%a0` is `cat "prefix_" suffix`, the substitution produces
-/// <tt>"prefix_"s + suffix\.c_str()</tt> — but <tt>\.c_str()</tt> binds to
-/// `suffix`,
-/// not to the whole concatenation. This is a precedence bug in
-/// placeholder expansion.
+/// `"prefix_"s + suffix.c_str()` — but `.c_str()` binds to `suffix`, not to the
+/// whole concatenation. This is a precedence bug in placeholder expansion.
 
 #include <cstdlib>
 #include <iostream>
@@ -17,7 +15,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <variant>
 
 struct EffectComplexArgs {
   /// 1. set_env with concatenated key — complex expr as first arg

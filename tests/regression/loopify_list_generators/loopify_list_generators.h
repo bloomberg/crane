@@ -2,19 +2,16 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -39,28 +36,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -98,41 +73,24 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 
   /// Concatenation of two lists
@@ -141,22 +99,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -175,25 +133,20 @@ struct LoopifyListGenerators {
     // cell fills.
     std::optional<List<uint64_t>> _root{};
     std::shared_ptr<List<uint64_t>> *_write = nullptr;
-    while (true) {
-      if (n <= 0) {
-        auto _value = List<uint64_t>::nil();
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      }
-      uint64_t n_ = n - 1;
-      auto _cell = typename List<uint64_t>::Cons(x, nullptr);
+    while (n != 0) {
+      auto _cell = List<uint64_t>::Cons(x, nullptr);
       List<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
       x = f(x);
-      n = n_;
+      --n;
       continue;
     }
+    auto _value = List<uint64_t>::nil();
+    (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
@@ -203,72 +156,64 @@ struct LoopifyListGenerators {
     // cell fills.
     std::optional<List<uint64_t>> _root{};
     std::shared_ptr<List<uint64_t>> *_write = nullptr;
-    while (true) {
-      if (n <= 0) {
-        auto _value = List<uint64_t>::nil();
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      }
-      uint64_t n_ = n - 1;
-      auto _cell = typename List<uint64_t>::Cons(f(idx), nullptr);
+    while (n != 0) {
+      auto _cell = List<uint64_t>::Cons(f(idx), nullptr);
       List<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-      idx = idx + 1;
-      n = n_;
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      ++idx;
+      --n;
       continue;
     }
+    auto _value = List<uint64_t>::nil();
+    (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
   template <typename F1> static List<uint64_t> build_list(uint64_t n, F1 &&f) {
-    return build_list_aux(n, UINT64_C(0), f);
+    return build_list_aux(n, 0, f);
   }
 
   template <typename F1> static List<uint64_t> init_list(uint64_t n, F1 &&f) {
-    if (n <= 0) {
+    if (n == 0) {
       return List<uint64_t>::nil();
     }
     uint64_t n_ = n - 1;
     return List<uint64_t>::cons(f(UINT64_C(0)), [&]() {
       auto go = [&](uint64_t i) -> List<uint64_t> {
-        // Explicit stack replaces the non-tail recursion of go: _call frames
-        // are pending calls, _after frames resume a caller.
+        // Explicit stack for the non-tail recursion of go.
         struct _call {
           uint64_t i;
         };
 
-        struct _after_go_in_S {
+        struct _after_go {
           uint64_t i;
         };
 
-        using _frame = std::variant<_call, _after_go_in_S>;
+        using _frame = std::variant<_call, _after_go>;
         List<uint64_t> _result{};
         crane::small_vector<_frame> _stack;
         _stack.emplace_back(_call{i});
         while (!_stack.empty()) {
           _frame &_popped = _stack.back();
           if (std::holds_alternative<_call>(_popped)) {
-            auto _f = std::move(std::get<_call>(_popped));
+            auto [i] = std::move(std::get<_call>(_popped));
             _stack.pop_back();
-            uint64_t i = _f.i;
-            if (i <= 0) {
+            if (i == 0) {
               _result = List<uint64_t>::nil();
             } else {
               uint64_t i_ = i - 1;
-              _stack.emplace_back(_after_go_in_S{i});
+              _stack.emplace_back(_after_go{i});
               _stack.emplace_back(_call{i_});
             }
           } else {
-            auto _f = std::move(std::get<_after_go_in_S>(_popped));
+            auto [i] = std::move(std::get<_after_go>(_popped));
             _stack.pop_back();
-            uint64_t i = _f.i;
-            _result =
-                List<uint64_t>::cons(f(std::sub_sat(n, i)), std::move(_result));
+            _result = List<uint64_t>::cons(f(std::sub_sat<uint64_t>(n, i)),
+                                           std::move(_result));
           }
         }
         return _result;
@@ -282,48 +227,44 @@ struct LoopifyListGenerators {
   static List<uint64_t> replicate_each(uint64_t n, const List<uint64_t> &l);
 
   template <typename F1> static List<uint64_t> tabulate(uint64_t n, F1 &&f) {
-    if (n <= 0) {
+    if (n == 0) {
       return List<uint64_t>::nil();
     }
     uint64_t n_ = n - 1;
 
-    // Explicit stack replaces the non-tail recursion of aux: _call frames are
-    // pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of aux.
     struct _call {
       uint64_t idx;
     };
 
-    struct _after_aux_in_S {
+    struct _after_aux {
       uint64_t idx;
     };
 
-    using _frame = std::variant<_call, _after_aux_in_S>;
-    List<uint64_t> _lc1_result{};
-    crane::small_vector<_frame> _lc1_stack;
-    _lc1_stack.emplace_back(_call{n_});
-    while (!_lc1_stack.empty()) {
-      _frame &_popped = _lc1_stack.back();
+    using _frame = std::variant<_call, _after_aux>;
+    List<uint64_t> _result{};
+    crane::small_vector<_frame> _stack;
+    _stack.emplace_back(_call{n_});
+    while (!_stack.empty()) {
+      _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _lc1_stack.pop_back();
-        uint64_t n_ = _f.idx;
-        if (n_ <= 0) {
-          _lc1_result =
-              List<uint64_t>::cons(f(UINT64_C(0)), List<uint64_t>::nil());
+        auto [n_] = std::move(std::get<_call>(_popped));
+        _stack.pop_back();
+        if (n_ == 0) {
+          _result = List<uint64_t>::cons(f(UINT64_C(0)), List<uint64_t>::nil());
         } else {
           uint64_t idx_ = n_ - 1;
-          _lc1_stack.emplace_back(_after_aux_in_S{n_});
-          _lc1_stack.emplace_back(_call{idx_});
+          _stack.emplace_back(_after_aux{n_});
+          _stack.emplace_back(_call{idx_});
         }
       } else {
-        auto _f = std::move(std::get<_after_aux_in_S>(_popped));
-        _lc1_stack.pop_back();
-        uint64_t n_ = _f.idx;
-        _lc1_result =
-            _lc1_result.app(List<uint64_t>::cons(f(n_), List<uint64_t>::nil()));
+        auto [n_] = std::move(std::get<_after_aux>(_popped));
+        _stack.pop_back();
+        _result =
+            _result.app(List<uint64_t>::cons(f(n_), List<uint64_t>::nil()));
       }
     }
-    return _lc1_result;
+    return _result;
   }
 
   template <typename F0>
@@ -335,35 +276,33 @@ struct LoopifyListGenerators {
     // cell fills.
     std::optional<List<uint64_t>> _root{};
     std::shared_ptr<List<uint64_t>> *_write = nullptr;
-    const List<uint64_t> *_loop_l2 = &l2;
-    const List<uint64_t> *_loop_l1 = &l1;
+    const List<uint64_t> *cur_l2 = &l2;
+    const List<uint64_t> *cur_l1 = &l1;
     while (true) {
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l1->v())) {
+      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l1->v())) {
         auto _value = List<uint64_t>::nil();
         (_write ? *(*_write =
                         std::make_shared<List<uint64_t>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_l1->v());
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l2->v())) {
+        const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l1->v());
+        if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
           auto _value = List<uint64_t>::nil();
           (_write ? *(*_write =
                           std::make_shared<List<uint64_t>>(std::move(_value)))
                   : _root.emplace(std::move(_value)));
           break;
         } else {
-          const auto &[a00, a10] =
-              std::get<typename List<uint64_t>::Cons>(_loop_l2->v());
-          auto _cell = typename List<uint64_t>::Cons(f(a0, a00), nullptr);
+          const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2->v());
+          auto _cell = List<uint64_t>::Cons(f(x, y), nullptr);
           List<uint64_t> &_node =
-              (_write ? *(*_write = std::make_shared<List<uint64_t>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-          _loop_l2 = crane_raw(a10);
-          _loop_l1 = crane_raw(a1);
+              _write ? *(*_write =
+                             std::make_shared<List<uint64_t>>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
+          _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+          cur_l2 = ys.get();
+          cur_l1 = xs.get();
           continue;
         }
       }

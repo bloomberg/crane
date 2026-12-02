@@ -1,7 +1,7 @@
 #include "block_template_stress.h"
 
 List<std::string> BlockTemplateStress::read_n_lines(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return List<std::string>::nil();
   }
   uint64_t n_ = n - 1;
@@ -26,13 +26,13 @@ uint64_t BlockTemplateStress::read_and_add() {
 }
 
 std::string BlockTemplateStress::branch_read(uint64_t choice) {
-  if (choice <= 0) {
+  if (choice == 0) {
     std::string a;
     std::getline(std::cin, a);
     return (std::string("zero: ") + a).substr(0, 16777211);
   }
   uint64_t n = choice - 1;
-  if (n <= 0) {
+  if (n == 0) {
     std::string b;
     std::getline(std::cin, b);
     return (std::string("one: ") + b).substr(0, 16777211);
@@ -60,18 +60,17 @@ void BlockTemplateStress::block_result_as_arg() {
 
 List<std::string>
 BlockTemplateStress::read_files(const List<std::string> &paths) {
-  if (std::holds_alternative<typename List<std::string>::Nil>(paths.v())) {
+  if (std::holds_alternative<List<std::string>::Nil>(paths.v())) {
     return List<std::string>::nil();
   } else {
-    const auto &[a0, a1] =
-        std::get<typename List<std::string>::Cons>(paths.v());
+    const auto &[p, ps] = std::get<List<std::string>::Cons>(paths.v());
     std::string content;
     {
-      std::ifstream _f(a0);
+      std::ifstream _f(p);
       if (_f.good()) std::getline(_f, content);
-      else content = a0;
+      else content = p;
     };
-    return List<std::string>::cons(std::move(content), read_files(*a1));
+    return List<std::string>::cons(std::move(content), read_files(*ps));
   }
 }
 

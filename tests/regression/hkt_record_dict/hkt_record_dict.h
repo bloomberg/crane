@@ -2,20 +2,16 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -72,10 +68,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The same higher-kinded signature as a `Record` rather than a `Class`.  The
+/// The same higher-kinded signature as a `Record` rather than a `Class`. The
 /// record's parameter is emitted as a plain `typename F` but its field type is
 /// spelled `F<std::any>`, and the accessor treats the dictionary *value* as a
-/// scope (<tt>f::template fmd\<\.\.\.\></tt>).
+/// scope (`f::template fmd<...>`).
 struct HktRecordDict {
   template <typename F> struct FnD {
     crane::fn<F(crane::fn<crane::obj(crane::obj)>, F)> fmd;
@@ -87,12 +83,12 @@ struct HktRecordDict {
     }
   };
 
-  template <template <typename> class T1, typename T2, typename F1,
-            typename T3 = std::invoke_result_t<F1 &, T2 &>>
-  static T1<T3> fmd(const FnD<T1<crane::obj>> &f, F1 &&x, T1<T2> x0) {
-    return crane_container_cast<T1<T3>>(
+  template <template <typename> class F, typename A, typename F1,
+            typename B = std::invoke_result_t<F1 &, A &>>
+  static F<B> fmd(const FnD<F<crane::obj>> &f, F1 &&x, F<A> x0) {
+    return crane_container_cast<F<B>>(
         f.fmd(crane_erase_fn<crane::obj>(x),
-              crane_container_cast<T1<crane::obj>>(std::move(x0))));
+              crane_container_cast<F<crane::obj>>(std::move(x0))));
   }
 
   static inline const FnD<std::optional<crane::obj>> optd =

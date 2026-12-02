@@ -2,17 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -37,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -95,8 +69,8 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// find whether a boolean function is satisfied by
-  /// all the elements of a list.
+  /// find whether a boolean function is satisfied by all the elements of a
+  /// list.
   ///
   /// @tparam F0 callable for parameter @p f
   template <typename F0>
@@ -104,39 +78,36 @@ public:
   bool forallb(F0 &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of forallb: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of forallb.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_forallb_in_Cons {
-      A a0;
+    struct _after_forallb {
+      A a;
     };
 
-    using _frame = std::variant<_call, _after_forallb_in_Cons>;
+    using _frame = std::variant<_call, _after_forallb>;
     bool _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = true;
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_forallb_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_forallb{a});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_forallb_in_Cons>(_popped));
+        auto [a] = std::move(std::get<_after_forallb>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = (f(a0) && _result);
+        _result = f(a) && _result;
       }
     }
     return _result;
@@ -186,20 +157,19 @@ struct InstructionCycles {
     const variant_t &v() const { return v_; }
 
     uint64_t cycles_jcn(const state1 &s) const {
-      if (std::holds_alternative<typename instruction1::JCN1>(this->v())) {
-        const auto &[a0, _] = std::get<typename instruction1::JCN1>(this->v());
-        uint64_t c1 = a0 / 8;
-        auto _once1 = a0 / 4;
+      if (std::holds_alternative<instruction1::JCN1>(this->v())) {
+        const auto &[cond, _] = std::get<instruction1::JCN1>(this->v());
+        uint64_t c1 = cond / 8;
+        auto _once1 = cond / 4;
         uint64_t c2 = _once1 % UINT64_C(2);
-        auto _once2 = a0 / 2;
+        auto _once2 = cond / 2;
         uint64_t c3 = _once2 % UINT64_C(2);
-        uint64_t c4 = a0 % 2;
-        bool base_cond =
-            (((s.acc1 == UINT64_C(0)) && (c2 == 1)) ||
-             ((s.carry1 && (c3 == 1)) || (!(s.test_pin1) && (c4 == 1))));
+        uint64_t c4 = cond % 2;
+        bool base_cond = (s.acc1 == UINT64_C(0) && c2 == 1) ||
+                         (s.carry1 && c3 == 1) || (!s.test_pin1 && c4 == 1);
         bool jump;
         if (c1 == 1) {
-          jump = !(base_cond);
+          jump = !base_cond;
         } else {
           jump = base_cond;
         }
@@ -212,18 +182,17 @@ struct InstructionCycles {
       }
     }
 
-    template <typename T1, typename F0>
-    T1 instruction1_rec(F0 &&f, T1 f0) const {
-      return this->template instruction1_rect<T1>(f, std::move(f0));
+    template <typename P, typename F0> P instruction1_rec(F0 &&f, P f0) const {
+      return this->template instruction1_rect<P>(f, std::move(f0));
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &,
+    template <typename P, typename F0>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
                                      const uint64_t &>
-    T1 instruction1_rect(F0 &&f, T1 f0) const {
-      if (std::holds_alternative<typename instruction1::JCN1>(this->v())) {
-        const auto &[a0, a1] = std::get<typename instruction1::JCN1>(this->v());
-        return f(a0, a1);
+    P instruction1_rect(F0 &&f, P f0) const {
+      if (std::holds_alternative<instruction1::JCN1>(this->v())) {
+        const auto &[n, n0] = std::get<instruction1::JCN1>(this->v());
+        return f(n, n0);
       } else {
         return f0;
       }
@@ -266,17 +235,16 @@ struct InstructionCycles {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F0>
-    T1 instruction2_rec(F0 &&f, T1 f0) const {
-      return this->template instruction2_rect<T1>(f, std::move(f0));
+    template <typename P, typename F0> P instruction2_rec(F0 &&f, P f0) const {
+      return this->template instruction2_rect<P>(f, std::move(f0));
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-    T1 instruction2_rect(F0 &&f, T1 f0) const {
-      if (std::holds_alternative<typename instruction2::JMS2>(this->v())) {
-        const auto &[a0] = std::get<typename instruction2::JMS2>(this->v());
-        return f(a0);
+    template <typename P, typename F0>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+    P instruction2_rect(F0 &&f, P f0) const {
+      if (std::holds_alternative<instruction2::JMS2>(this->v())) {
+        const auto &[n] = std::get<instruction2::JMS2>(this->v());
+        return f(n);
       } else {
         return f0;
       }
@@ -302,9 +270,9 @@ struct InstructionCycles {
     ISZZERO3
   };
 
-  template <typename T1>
-  static T1 instr3_rect(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, T1 f4, T1 f5, T1 f6,
-                        T1 f7, Instr3 i) {
+  template <typename P>
+  static P instr3_rect(P f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7,
+                       Instr3 i) {
     switch (i) {
     case Instr3::NOP3: {
       return f;
@@ -338,12 +306,12 @@ struct InstructionCycles {
     }
   }
 
-  template <typename T1>
-  static T1 instr3_rec(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, T1 f4, T1 f5, T1 f6,
-                       T1 f7, Instr3 i) {
-    return instr3_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                           std::move(f2), std::move(f3), std::move(f4),
-                           std::move(f5), std::move(f6), std::move(f7), i);
+  template <typename P>
+  static P instr3_rec(P f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7,
+                      Instr3 i) {
+    return instr3_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                          std::move(f2), std::move(f3), std::move(f4),
+                          std::move(f5), std::move(f6), std::move(f7), i);
   }
 
   static uint64_t cycles_min(Instr3 i);
@@ -380,9 +348,9 @@ struct InstructionCycles {
     ISZZERO4
   };
 
-  template <typename T1>
-  static T1 instr4_rect(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, T1 f4, T1 f5, T1 f6,
-                        T1 f7, Instr4 i) {
+  template <typename P>
+  static P instr4_rect(P f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7,
+                       Instr4 i) {
     switch (i) {
     case Instr4::NOP4: {
       return f;
@@ -416,12 +384,12 @@ struct InstructionCycles {
     }
   }
 
-  template <typename T1>
-  static T1 instr4_rec(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, T1 f4, T1 f5, T1 f6,
-                       T1 f7, Instr4 i) {
-    return instr4_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                           std::move(f2), std::move(f3), std::move(f4),
-                           std::move(f5), std::move(f6), std::move(f7), i);
+  template <typename P>
+  static P instr4_rec(P f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7,
+                      Instr4 i) {
+    return instr4_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                          std::move(f2), std::move(f3), std::move(f4),
+                          std::move(f5), std::move(f6), std::move(f7), i);
   }
 
   static uint64_t cycles_max(Instr4 i);
@@ -494,7 +462,7 @@ struct InstructionCycles {
     const variant_t &v() const { return v_; }
 
     state5 execute5(state5 s) const {
-      if (std::holds_alternative<typename instruction5::INC5>(this->v())) {
+      if (std::holds_alternative<instruction5::INC5>(this->v())) {
         auto _once1 = s.acc5 + UINT64_C(1);
         return state5{_once1 % UINT64_C(16), s.carry5, s.test5};
       } else {
@@ -503,12 +471,12 @@ struct InstructionCycles {
     }
 
     uint64_t cycles_sum(const state5 &s) const {
-      if (std::holds_alternative<typename instruction5::JCN5>(this->v())) {
-        const auto &[a0] = std::get<typename instruction5::JCN5>(this->v());
-        if (a0 / 8 == 1) {
+      if (std::holds_alternative<instruction5::JCN5>(this->v())) {
+        const auto &[n] = std::get<instruction5::JCN5>(this->v());
+        if (n / 8 == 1) {
           return 16;
         }
-        if (((s.acc5 == UINT64_C(0)) && (a0 / 4 % 2 == 1))) {
+        if (s.acc5 == UINT64_C(0) && n / 4 % 2 == 1) {
           return 16;
         }
         return 8;
@@ -517,23 +485,23 @@ struct InstructionCycles {
       }
     }
 
-    template <typename T1, typename F1, typename F2>
-    T1 instruction5_rec(T1 f, F1 &&f0, F2 &&f1) const {
-      return this->template instruction5_rect<T1>(std::move(f), f0, f1);
+    template <typename P, typename F1, typename F2>
+    P instruction5_rec(P f, F1 &&f0, F2 &&f1) const {
+      return this->template instruction5_rect<P>(std::move(f), f0, f1);
     }
 
-    template <typename T1, typename F1, typename F2>
-      requires std::is_invocable_r_v<T1, F1 &, const uint64_t &> &&
-               std::is_invocable_r_v<T1, F2 &, const uint64_t &>
-    T1 instruction5_rect(T1 f, F1 &&f0, F2 &&f1) const {
-      if (std::holds_alternative<typename instruction5::NOP5>(this->v())) {
+    template <typename P, typename F1, typename F2>
+      requires std::is_invocable_r_v<P, F1 &, const uint64_t &> &&
+               std::is_invocable_r_v<P, F2 &, const uint64_t &>
+    P instruction5_rect(P f, F1 &&f0, F2 &&f1) const {
+      if (std::holds_alternative<instruction5::NOP5>(this->v())) {
         return f;
-      } else if (std::holds_alternative<typename instruction5::JCN5>(this->v())) {
-        const auto &[a0] = std::get<typename instruction5::JCN5>(this->v());
-        return f0(a0);
+      } else if (std::holds_alternative<instruction5::JCN5>(this->v())) {
+        const auto &[n] = std::get<instruction5::JCN5>(this->v());
+        return f0(n);
       } else {
-        const auto &[a0] = std::get<typename instruction5::INC5>(this->v());
-        return f1(a0);
+        const auto &[n] = std::get<instruction5::INC5>(this->v());
+        return f1(n);
       }
     }
   };
@@ -549,10 +517,10 @@ struct InstructionCycles {
                                        List<instruction5>::nil()))));
   enum class Instruction6 { NOP6 };
 
-  template <typename T1> static T1 instruction6_rect(T1 f) { return f; }
+  template <typename P> static P instruction6_rect(P f) { return f; }
 
-  template <typename T1> static T1 instruction6_rec(T1 f) {
-    return instruction6_rect<T1>(std::move(f));
+  template <typename P> static P instruction6_rec(P f) {
+    return instruction6_rect<P>(std::move(f));
   }
 
   struct state6 {
@@ -577,10 +545,10 @@ struct InstructionCycles {
       std::make_pair(singleton_cycles6, three_nop_cycles6);
   enum class Instruction7 { NOP7 };
 
-  template <typename T1> static T1 instruction7_rect(T1 f) { return f; }
+  template <typename P> static P instruction7_rect(P f) { return f; }
 
-  template <typename T1> static T1 instruction7_rec(T1 f) {
-    return instruction7_rect<T1>(std::move(f));
+  template <typename P> static P instruction7_rec(P f) {
+    return instruction7_rect<P>(std::move(f));
   }
 
   struct state7 {
@@ -593,17 +561,21 @@ struct InstructionCycles {
   static inline const uint64_t test_program_cycles_single = program_cycles7(
       state7{UINT64_C(16)},
       List<Instruction7>::cons(Instruction7::NOP7, List<Instruction7>::nil()));
-  static inline const std::pair<std::pair<
-      std::pair<std::pair<std::pair<std::pair<uint64_t, uint64_t>, bool>, bool>,
-                uint64_t>,
-      std::pair<uint64_t, uint64_t>>,
-                                uint64_t> t =
-      std::make_pair(std::make_pair(std::make_pair(
-          std::make_pair(std::make_pair(std::make_pair(
-              test_cycles_jcn_not_taken, test_cycles_jms_constant),
-                                        test_min_cycles_per_instruction),
-                         test_max_cycles_per_instruction),
-          test_instruction_cycle_sum),
-                                    test_program_cycles),
-                     test_program_cycles_single);
+  static inline const std::pair<
+      std::pair<
+          std::pair<
+              std::pair<std::pair<std::pair<uint64_t, uint64_t>, bool>, bool>,
+              uint64_t>,
+          std::pair<uint64_t, uint64_t>>,
+      uint64_t> t = std::make_pair(
+      std::make_pair(
+          std::make_pair(
+              std::make_pair(
+                  std::make_pair(std::make_pair(test_cycles_jcn_not_taken,
+                                                test_cycles_jms_constant),
+                                 test_min_cycles_per_instruction),
+                  test_max_cycles_per_instruction),
+              test_instruction_cycle_sum),
+          test_program_cycles),
+      test_program_cycles_single);
 };

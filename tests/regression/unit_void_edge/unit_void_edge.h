@@ -3,17 +3,13 @@
 /// Edge cases for unit→void extraction.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +34,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -100,22 +74,22 @@ public:
 struct UnitVoidEdge {
   static void return_unit(uint64_t _x);
   static inline const uint64_t let_bind_void_call = []() {
-    return_unit(UINT64_C(5));
+    return_unit(5);
     return UINT64_C(42);
   }();
   static void count_down(uint64_t n);
 
   template <typename F0>
     requires std::is_invocable_r_v<void, F0 &, uint64_t &>
-  static void apply_unit_fn(F0 &&f, uint64_t x0_) {
-    f(x0_);
+  static void apply_unit_fn(F0 &&f, uint64_t x) {
+    f(x);
   }
 
   template <typename F0> static uint64_t map_to_unit(F0 &&, uint64_t) {
     return 42;
   }
 
-  template <typename T1> static T1 id(T1 x) { return x; }
+  template <typename A> static A id(A x) { return x; }
 
   static inline const std::monostate id_unit = []() {
     id<std::monostate>(std::monostate{});
@@ -137,7 +111,7 @@ struct UnitVoidEdge {
   static void seq_voids(uint64_t _x);
   static void conditional_unit(bool b);
 
-  template <typename T1> static uint64_t poly_take(const T1 &) { return 42; }
+  template <typename A> static uint64_t poly_take(const A &) { return 42; }
 
   static inline const uint64_t take_tt =
       poly_take<std::monostate>(std::monostate{});
@@ -147,12 +121,12 @@ struct UnitVoidEdge {
                                 std::monostate{}, List<std::monostate>::nil()));
   static uint64_t double_match_unit();
 
-  template <typename F0> static void apply_and_discard(F0 &&f, uint64_t x0_) {
-    apply_unit_fn(f, x0_);
+  template <typename F0> static void apply_and_discard(F0 &&f, uint64_t n) {
+    apply_unit_fn(f, n);
   }
 
   static inline const std::monostate test_apply_discard = []() {
-    apply_and_discard(return_unit, UINT64_C(42));
+    apply_and_discard(return_unit, 42);
     return std::monostate{};
   }();
 
@@ -164,12 +138,12 @@ struct UnitVoidEdge {
   static tagged_nat make_tagged(uint64_t n);
   static uint64_t get_value(const tagged_nat &t);
   static inline const uint64_t test_record_unit = []() {
-    tagged_nat t = make_tagged(UINT64_C(99));
-    return get_value(std::move(t));
+    tagged_nat t = make_tagged(99);
+    return get_value(t);
   }();
   static void make_callback(uint64_t n);
   static inline const std::monostate test_make_callback = []() {
-    make_callback(UINT64_C(5));
+    make_callback(5);
     return std::monostate{};
   }();
 
@@ -178,25 +152,25 @@ struct UnitVoidEdge {
 
   static void dummy_bool_void(bool _x);
   static inline const std::monostate test_multi_cb = []() {
-    multi_void_callbacks(return_unit, dummy_bool_void, UINT64_C(7), true);
+    multi_void_callbacks(return_unit, dummy_bool_void, 7, true);
     return std::monostate{};
   }();
   static inline const uint64_t test_let_bind = let_bind_void_call;
   static inline const std::monostate test_count_down = []() {
-    count_down(UINT64_C(10));
+    count_down(10);
     return std::monostate{};
   }();
   static inline const std::monostate test_apply = []() {
-    apply_unit_fn(return_unit, UINT64_C(5));
+    apply_unit_fn(return_unit, 5);
     return std::monostate{};
   }();
-  static inline const uint64_t test_map = map_to_unit(return_unit, UINT64_C(5));
+  static inline const uint64_t test_map = map_to_unit(return_unit, 5);
   static inline const uint64_t test_nested = nested_lets;
   static inline const uint64_t test_match_some = match_option_unit(unit_some);
   static inline const uint64_t test_match_none = match_option_unit(unit_none);
   static inline const std::optional<std::monostate> test_return_some =
-      return_some_tt(UINT64_C(1));
-  static inline const uint64_t test_use_helper = use_helper(UINT64_C(7));
+      return_some_tt(1);
+  static inline const uint64_t test_use_helper = use_helper(7);
   static inline const uint64_t test_match_nontail = match_unit_nontail();
   static inline const uint64_t test_double_match = double_match_unit();
   static inline const uint64_t test_take_tt = take_tt;

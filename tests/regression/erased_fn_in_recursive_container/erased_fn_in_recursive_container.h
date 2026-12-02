@@ -2,19 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -39,28 +34,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -100,29 +73,28 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
 };
 
 /// The payload of a recursive polymorphic container is erased to `std::any` on
-/// the way in, but the read back at `option (nat -> nat)` is spelled as a
-/// plain functional cast rather than an unerasing one: "no matching conversion
-/// for functional-style cast from 'const std::function\<std::any (std::any)\>'
-/// to 'std::function\<Nat (Nat)\>'".  The same payload in a non-recursive
-/// container round-trips correctly.
+/// the way in, but the read back at `option (nat -> nat)` is spelled as a plain
+/// functional cast rather than an unerasing one: "no matching conversion for
+/// functional-style cast from 'const std::function\<std::any (std::any)\>' to
+/// 'std::function\<Nat (Nat)\>'". The same payload in a non-recursive container
+/// round-trips correctly.
 struct ErasedFnInRecursiveContainer {
   template <typename A> struct rose {
     // TYPES
@@ -142,25 +114,6 @@ struct ErasedFnInRecursiveContainer {
     rose() {}
 
     explicit rose(Node _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    rose(const rose<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            const auto &[a0, a1] =
-                std::get<typename rose<CraneU>::Node>(_other.v());
-            return Node{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a0);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (a1 ? std::make_shared<List<rose<A>>>(
-                          crane_convert<List<rose<A>>>(*a1))
-                    : nullptr)};
-          }()) {}
 
     static rose<A> node(A a0, List<rose<A>> a1) {
       return rose<A>(
@@ -214,24 +167,24 @@ struct ErasedFnInRecursiveContainer {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F0>
-  static T2 rose_rect(F0 &&f, const rose<T1> &r) {
-    const auto &[a0, a1] = std::get<typename rose<T1>::Node>(r.v());
-    return f(a0, *a1);
+  template <typename A, typename P, typename F0>
+  static P rose_rect(F0 &&f, const rose<A> &r) {
+    const auto &[a, l] = std::get<typename rose<A>::Node>(r.v());
+    return f(a, *l);
   }
 
-  template <typename T1, typename T2, typename F0>
-  static T2 rose_rec(F0 &&f, const rose<T1> &r) {
-    return rose_rect<T1, T2>(f, r);
+  template <typename A, typename P, typename F0>
+  static P rose_rec(F0 &&f, const rose<A> &r) {
+    return rose_rect<A, P>(f, r);
   }
 
-  template <typename T1> static uint64_t size(const rose<T1> &x) {
-    const auto &[_, a1] = std::get<typename rose<T1>::Node>(x.v());
-    const List<rose<T1>> &a1_value = *a1;
-    return (a1_value.template fold_left<uint64_t>(
-                [](uint64_t a, const rose<T1> &y) { return a + size<T1>(y); },
-                UINT64_C(0)) +
-            1);
+  template <typename A> static uint64_t size(const rose<A> &x) {
+    const auto &[_, l] = std::get<typename rose<A>::Node>(x.v());
+    const List<rose<A>> &l_value = *l;
+    return l_value.template fold_left<uint64_t>(
+        [](uint64_t a, const rose<A> &y) { return a + size<A>(y); },
+        UINT64_C(0)) +
+           1;
   }
 
   static inline const uint64_t run = size<

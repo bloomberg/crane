@@ -6,22 +6,20 @@ TailrecReorderProbe::dual_accum(
     const TailrecReorderProbe::mylist<uint64_t> &l,
     const TailrecReorderProbe::mylist<uint64_t> &acc1,
     const TailrecReorderProbe::mylist<uint64_t> &acc2) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  TailrecReorderProbe::mylist<uint64_t> _loop_acc2 = acc2;
-  TailrecReorderProbe::mylist<uint64_t> _loop_acc1 = acc1;
-  const TailrecReorderProbe::mylist<uint64_t> *_loop_l = &l;
+  // Tail recursion as a loop.
+  TailrecReorderProbe::mylist<uint64_t> cur_acc2 = acc2;
+  TailrecReorderProbe::mylist<uint64_t> cur_acc1 = acc1;
+  const TailrecReorderProbe::mylist<uint64_t> *cur_l = &l;
   while (true) {
-    if (std::holds_alternative<
-            typename TailrecReorderProbe::mylist<uint64_t>::Mynil>(_loop_l->v())) {
-      return std::make_pair(_loop_acc1, _loop_acc2);
+    if (std::holds_alternative<TailrecReorderProbe::mylist<uint64_t>::Mynil>(
+            cur_l->v())) {
+      return std::make_pair(cur_acc1, cur_acc2);
     } else {
-      const auto &[a0, a1] =
-          std::get<typename TailrecReorderProbe::mylist<uint64_t>::Mycons>(
-              _loop_l->v());
-      _loop_acc2 = mylist<uint64_t>::mycons(a0 + 1, std::move(_loop_acc2));
-      _loop_acc1 = mylist<uint64_t>::mycons(a0, std::move(_loop_acc1));
-      _loop_l = crane_raw(a1);
+      const auto &[h, t] =
+          std::get<TailrecReorderProbe::mylist<uint64_t>::Mycons>(cur_l->v());
+      cur_acc2 = mylist<uint64_t>::mycons(h + 1, std::move(cur_acc2));
+      cur_acc1 = mylist<uint64_t>::mycons(h, std::move(cur_acc1));
+      cur_l = t.get();
     }
   }
 }
@@ -30,31 +28,28 @@ TailrecReorderProbe::mylist<uint64_t>
 TailrecReorderProbe::weave(TailrecReorderProbe::mylist<uint64_t> l1,
                            TailrecReorderProbe::mylist<uint64_t> l2,
                            const TailrecReorderProbe::mylist<uint64_t> &acc) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  TailrecReorderProbe::mylist<uint64_t> _loop_acc = acc;
-  TailrecReorderProbe::mylist<uint64_t> _loop_l2 = std::move(l2);
-  TailrecReorderProbe::mylist<uint64_t> _loop_l1 = std::move(l1);
+  // Tail recursion as a loop.
+  TailrecReorderProbe::mylist<uint64_t> cur_acc = acc;
+  TailrecReorderProbe::mylist<uint64_t> cur_l2 = std::move(l2);
+  TailrecReorderProbe::mylist<uint64_t> cur_l1 = std::move(l1);
   while (true) {
-    if (std::holds_alternative<
-            typename TailrecReorderProbe::mylist<uint64_t>::Mynil>(_loop_l1.v())) {
-      return my_rev_append<uint64_t>(_loop_acc, std::move(_loop_l2));
+    if (std::holds_alternative<TailrecReorderProbe::mylist<uint64_t>::Mynil>(
+            cur_l1.v())) {
+      return my_rev_append<uint64_t>(cur_acc, std::move(cur_l2));
     } else {
-      const auto &[a0, a1] =
-          std::get<typename TailrecReorderProbe::mylist<uint64_t>::Mycons>(
-              _loop_l1.v());
-      if (std::holds_alternative<
-              typename TailrecReorderProbe::mylist<uint64_t>::Mynil>(
-              _loop_l2.v_mut())) {
-        return my_rev_append<uint64_t>(_loop_acc, _loop_l1);
+      const auto &[h1, t1] =
+          std::get<TailrecReorderProbe::mylist<uint64_t>::Mycons>(cur_l1.v());
+      if (std::holds_alternative<TailrecReorderProbe::mylist<uint64_t>::Mynil>(
+              cur_l2.v_mut())) {
+        return my_rev_append<uint64_t>(cur_acc, cur_l1);
       } else {
-        auto &[a00, a10] =
-            std::get<typename TailrecReorderProbe::mylist<uint64_t>::Mycons>(
-                _loop_l2.v_mut());
-        _loop_acc = mylist<uint64_t>::mycons(
-            std::move(a00), mylist<uint64_t>::mycons(a0, std::move(_loop_acc)));
-        _loop_l2 = TailrecReorderProbe::mylist<uint64_t>(*a10);
-        _loop_l1 = TailrecReorderProbe::mylist<uint64_t>(*a1);
+        auto &[h2, t2] =
+            std::get<TailrecReorderProbe::mylist<uint64_t>::Mycons>(
+                cur_l2.v_mut());
+        cur_acc = mylist<uint64_t>::mycons(
+            std::move(h2), mylist<uint64_t>::mycons(h1, std::move(cur_acc)));
+        cur_l2 = TailrecReorderProbe::mylist<uint64_t>(*t2);
+        cur_l1 = TailrecReorderProbe::mylist<uint64_t>(*t1);
       }
     }
   }

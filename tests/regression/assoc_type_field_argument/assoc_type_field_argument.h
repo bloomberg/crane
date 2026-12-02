@@ -2,17 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -55,8 +52,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -96,47 +93,30 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
-/// A class's associated `Type` field used as an argument type: the call
-/// site builds the argument at the erased shape (`pair<any, any>`) while the
-/// callee expects the instance's concrete element type.
+/// A class's associated `Type` field used as an argument type: the call site
+/// builds the argument at the erased shape (`pair<any, any>`) while the callee
+/// expects the instance's concrete element type.
 template <typename I, typename C>
 concept Coll = requires {
   typename I::elt;
@@ -148,7 +128,7 @@ concept Coll = requires {
 };
 
 struct AssocTypeFieldArgument {
-  template <typename c = void> using elt = crane::obj;
+  template <typename C = void> using elt = crane::obj;
 
   struct CNat {
     using elt = uint64_t;
@@ -184,12 +164,11 @@ struct AssocTypeFieldArgument {
 
   static_assert(Coll<CPair, List<std::pair<uint64_t, uint64_t>>>);
 
-  /// @tparam _tcI0 instance of class Coll
-  template <typename _tcI0, typename T1>
-    requires Coll<_tcI0, T1>
-  static T1 build3(const typename _tcI0::elt &a, const typename _tcI0::elt &b,
-                   const typename _tcI0::elt &c) {
-    return _tcI0::insert(a, _tcI0::insert(b, _tcI0::insert(c, _tcI0::empty())));
+  template <typename CollI, typename C>
+    requires Coll<CollI, C>
+  static C build3(const typename CollI::elt &a, const typename CollI::elt &b,
+                  const typename CollI::elt &c) {
+    return CollI::insert(a, CollI::insert(b, CollI::insert(c, CollI::empty())));
   }
 
   static inline const uint64_t total =

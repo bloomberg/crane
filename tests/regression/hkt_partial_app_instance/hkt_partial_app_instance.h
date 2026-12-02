@@ -2,20 +2,15 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -72,11 +67,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// An instance at a partially applied type constructor.  The instance's member
+/// An instance at a partially applied type constructor. The instance's member
 /// alias is emitted at the constructor's full arity
 /// (`template <typename _A0, typename _A1> using F = std::pair<_A0,_A1>`)
-/// rather
-/// than at the arity the class demands, so `F<T>` does not resolve.
+/// rather than at the arity the class demands, so `F<T>` does not resolve.
 
 template <typename I>
 concept Fn = requires {
@@ -89,11 +83,10 @@ concept Fn = requires {
 };
 
 struct HktPartialAppInstance {
-  /// @tparam _tcI0 instance of class Fn
-  template <Fn _tcI0, typename T2, typename T3, typename F0>
-  static typename _tcI0::template F<T3> fm(F0 &&x,
-                                           typename _tcI0::template F<T2> x0) {
-    return _tcI0::template fm<T2, T3>(x, std::move(x0));
+  template <Fn FnI, typename A, typename B, typename F0>
+  static typename FnI::template F<B> fm(F0 &&x,
+                                        typename FnI::template F<A> x0) {
+    return FnI::template fm<A, B>(x, std::move(x0));
   }
 
   template <typename T1> struct pf {

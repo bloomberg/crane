@@ -4,8 +4,7 @@ List<std::pair<std::string, uint64_t>> ScrutineeListReturnType::pairs(bool) {
   auto l = List<Sum<std::string, crane::obj>>::cons(
       Sum<std::string, crane::obj>::inl("b"),
       List<Sum<std::string, crane::obj>>::nil());
-  if (std::holds_alternative<typename List<Sum<std::string, crane::obj>>::Nil>(
-          l.v_mut())) {
+  if (std::holds_alternative<List<Sum<std::string, crane::obj>>::Nil>(l.v_mut())) {
     return List<std::pair<std::string, uint64_t>>::cons(
         std::make_pair(std::string("x"), UINT64_C(1)),
         List<std::pair<std::string, uint64_t>>::nil());

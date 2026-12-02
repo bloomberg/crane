@@ -1,18 +1,16 @@
 #pragma once
 /// @file
-/// Crane bug: a type from a sibling top-level module (`Module Ev`, a
-/// struct at file scope in the header) is qualified as if it were nested in
-/// the extracted module in out-of-line definitions.
+/// Crane bug: a type from a sibling top-level module (`Module Ev`, a struct at
+/// file scope in the header) is qualified as if it were nested in the extracted
+/// module in out-of-line definitions.
 ///
 /// Observed (post-interp_state_after_interp HEAD):
 /// SiblingModuleQualified::Ev::Color SiblingModuleQualified::flip(...)
-/// Diagnostic:
-/// error: no member named 'Ev' in 'SiblingModuleQualified'; did you mean simply
-/// 'Ev'?
+/// Diagnostic: error: no member named 'Ev' in 'SiblingModuleQualified'; did you
+/// mean simply 'Ev'?
 ///
-/// Found while reducing a Vellvm runtime issue (the same happens with an
-/// event module next to the extracted one); not currently on Vellvm's
-/// path.
+/// Found while reducing a Vellvm runtime issue (the same happens with an event
+/// module next to the extracted one); not currently on Vellvm's path.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -20,12 +18,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -82,26 +77,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }

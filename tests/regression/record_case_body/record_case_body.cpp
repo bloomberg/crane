@@ -4,7 +4,7 @@ uint64_t RecordCaseBody::case_in_body(const RecordCaseBody::Rec &r) {
   uint64_t a = r.f1;
   uint64_t b = r.f2;
   uint64_t c = r.f3;
-  if (a <= 0) {
+  if (a == 0) {
     return b + c;
   }
   uint64_t n = a - 1;
@@ -12,7 +12,7 @@ uint64_t RecordCaseBody::case_in_body(const RecordCaseBody::Rec &r) {
 }
 
 uint64_t RecordCaseBody::helper(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t n_ = n - 1;
@@ -33,7 +33,7 @@ uint64_t RecordCaseBody::let_in_body(const RecordCaseBody::Rec &r) {
   uint64_t x = a + b;
   uint64_t y = x + c;
   uint64_t z = y * 2;
-  if (z <= 0) {
+  if (z == 0) {
     return 0;
   }
   return z;
@@ -43,7 +43,7 @@ uint64_t RecordCaseBody::apply_nonfld(const RecordCaseBody::Rec &r) {
   uint64_t a = r.f1;
   uint64_t b = r.f2;
   uint64_t c = r.f3;
-  return (((a + b + c) + 1) + 1);
+  return a + b + c + 1 + 1;
 }
 
 uint64_t RecordCaseBody::conditional_body(const RecordCaseBody::Rec &r,
@@ -52,7 +52,7 @@ uint64_t RecordCaseBody::conditional_body(const RecordCaseBody::Rec &r,
   uint64_t b = r.f2;
   uint64_t c = r.f3;
   if (flag) {
-    if (a <= 0) {
+    if (a == 0) {
       return b;
     }
     return c;
@@ -112,13 +112,11 @@ RecordCaseBody::constructor_body(const RecordCaseBody::Rec &r) {
 }
 
 uint64_t RecordCaseBody::sum_list(const RecordCaseBody::list<uint64_t> &l) {
-  if (std::holds_alternative<typename RecordCaseBody::list<uint64_t>::Nil>(
-          l.v())) {
+  if (std::holds_alternative<RecordCaseBody::list<uint64_t>::Nil>(l.v())) {
     return 0;
   } else {
-    const auto &[a0, a1] =
-        std::get<typename RecordCaseBody::list<uint64_t>::Cons>(l.v());
-    return a0 + sum_list(*a1);
+    const auto &[x, xs] = std::get<RecordCaseBody::list<uint64_t>::Cons>(l.v());
+    return x + sum_list(*xs);
   }
 }
 

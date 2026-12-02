@@ -1,10 +1,7 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <cstdint>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -13,7 +10,7 @@ struct InductiveInModule {
   struct Inner {
     enum class Color { RED, GREEN, BLUE };
 
-    template <typename T1> static T1 color_rect(T1 f, T1 f0, T1 f1, Color c) {
+    template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
       switch (c) {
       case Color::RED: {
         return f;
@@ -29,8 +26,8 @@ struct InductiveInModule {
       }
     }
 
-    template <typename T1> static T1 color_rec(T1 f, T1 f0, T1 f1, Color c) {
-      return color_rect<T1>(std::move(f), std::move(f0), std::move(f1), c);
+    template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
+      return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
     }
 
     static constexpr Color default_color = Color::RED;
@@ -64,27 +61,6 @@ struct InductiveInModule {
 
         explicit option(Some _v) : v_(std::move(_v)) {}
 
-        template <typename CraneU>
-        option(const option<CraneU> &_other)
-            : v_([&]() -> variant_t {
-                if (std::holds_alternative<typename option<CraneU>::None>(
-                        _other.v())) {
-                  return None{};
-                } else {
-                  const auto &[a] =
-                      std::get<typename option<CraneU>::Some>(_other.v());
-                  return Some{[&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }()};
-                }
-              }()) {}
-
         static option<A> none() { return option<A>(None{}); }
 
         static option<A> some(A a) { return option<A>(Some{std::move(a)}); }
@@ -96,37 +72,35 @@ struct InductiveInModule {
         const variant_t &v() const { return v_; }
       };
 
-      template <typename T1, typename T2, typename F1>
-        requires std::is_invocable_r_v<T2, F1 &, const T1 &>
-      static T2 option_rect(T2 f, F1 &&f0, const option<T1> &o) {
-        if (std::holds_alternative<typename option<T1>::None>(o.v())) {
+      template <typename A, typename P, typename F1>
+        requires std::is_invocable_r_v<P, F1 &, const A &>
+      static P option_rect(P f, F1 &&f0, const option<A> &o) {
+        if (std::holds_alternative<typename option<A>::None>(o.v())) {
           return f;
         } else {
-          const auto &[a0] = std::get<typename option<T1>::Some>(o.v());
-          return f0(a0);
+          const auto &[a] = std::get<typename option<A>::Some>(o.v());
+          return f0(a);
         }
       }
 
-      template <typename T1, typename T2, typename F1>
-      static T2 option_rec(T2 f, F1 &&f0, const option<T1> &o) {
-        return option_rect<T1, T2>(std::move(f), f0, o);
+      template <typename A, typename P, typename F1>
+      static P option_rec(P f, F1 &&f0, const option<A> &o) {
+        return option_rect<A, P>(std::move(f), f0, o);
       }
 
-      template <typename T1>
-      static T1 get_or_default(T1 default0, const option<T1> &o) {
-        if (std::holds_alternative<typename option<T1>::None>(o.v())) {
-          return default0;
+      template <typename A>
+      static A get_or_default(A default_, const option<A> &o) {
+        if (std::holds_alternative<typename option<A>::None>(o.v())) {
+          return default_;
         } else {
-          const auto &[a0] = std::get<typename option<T1>::Some>(o.v());
-          return a0;
+          const auto &[x] = std::get<typename option<A>::Some>(o.v());
+          return x;
         }
       }
     };
 
-    static inline const uint64_t test_option =
-        Middle::template get_or_default<uint64_t>(
-            UINT64_C(42),
-            Middle::template option<uint64_t>::some(UINT64_C(99)));
+    static inline const uint64_t test_option = Middle::get_or_default<uint64_t>(
+        UINT64_C(42), Middle::option<uint64_t>::some(UINT64_C(99)));
   };
 
   static inline const uint64_t final_test = Outer::test_option;

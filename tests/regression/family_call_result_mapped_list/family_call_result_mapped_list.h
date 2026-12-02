@@ -1,16 +1,14 @@
 #pragma once
 /// @file
-/// Crane bug: under <tt>Mapping\.DequeList</tt>, a call's result entering a
-/// slot whose
+/// Crane bug: under `Mapping.DequeList`, a call's result entering a slot whose
 /// type is computed from an index (`den t`) is not converted to the erased
-/// shape at all.  `mk n : den (TList TNat) := seq 0 n` is returned as the
+/// shape at all. `mk n : den (TList TNat) := seq 0 n` is returned as the
 /// `std::deque<uint64_t>` it was built as, and the generic consumer, which
-/// reads a `std::deque<crane::obj>`, throws `std::bad_any_cast`: the
-/// conversion (`box_list_for_family`) skips mapped containers, and nothing
-/// else converts them.  A literal of the same type works.
+/// reads a `std::deque<crane::obj>`, throws `std::bad_any_cast`: the conversion
+/// (`box_list_for_family`) skips mapped containers, and nothing else converts
+/// them. A literal of the same type works.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <deque>
@@ -19,8 +17,8 @@
 #include <variant>
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers
-  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
+  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static std::deque<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
@@ -83,24 +81,23 @@ struct FamilyCallResultMappedList {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 ty_rect(T1 f, F1 &&f0, const ty &t) {
-    if (std::holds_alternative<typename ty::TNat>(t.v())) {
+  template <typename P, typename F1>
+  static P ty_rect(P f, F1 &&f0, const ty &t) {
+    if (std::holds_alternative<ty::TNat>(t.v())) {
       return f;
     } else {
-      const auto &[a0] = std::get<typename ty::TList>(t.v());
-      return f0(*a0, ty_rect<T1>(std::move(f), f0, *a0));
+      const auto &[t0] = std::get<ty::TList>(t.v());
+      return f0(*t0, ty_rect<P>(std::move(f), f0, *t0));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 ty_rec(T1 f, F1 &&f0, const ty &t) {
-    return ty_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P ty_rec(P f, F1 &&f0, const ty &t) {
+    return ty_rect<P>(std::move(f), f0, t);
   }
 
   using den = crane::obj;
   static uint64_t size(const ty &t, den n);
   static den mk(uint64_t n);
-  static inline const uint64_t result =
-      size(ty::tlist(ty::tnat()), mk(UINT64_C(4)));
+  static inline const uint64_t result = size(ty::tlist(ty::tnat()), mk(4));
 };

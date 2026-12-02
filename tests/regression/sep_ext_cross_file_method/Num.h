@@ -8,8 +8,6 @@
 #include <variant>
 
 namespace Num {
-struct Num;
-
 struct Num {
   // TYPES
   struct Zero {};

@@ -1,69 +1,58 @@
 #pragma once
 /// @file
-/// A record field of a module obtained by *functor application*, projected
-/// from outside that module's struct.
+/// A record field of a module obtained by *functor application*, projected from
+/// outside that module's struct.
 ///
-/// <tt>IM\.this m</tt> is <tt>m\.this_</tt>. It used to come out as a
-/// module-scoped static
-/// call instead,
+/// `IM.this m` is `m.this_`. It used to come out as a module-scoped static call
+/// instead,
 ///
 /// return raw_size\<T1\>(IM::template this_\<T1\>(m));
 ///
 /// giving `error: no member named 'this_' in 'Make<Z_as_OT>'` -- a call to
 /// something that was never going to exist, since a projection that is never
-/// used higher-order is not emitted as a function at all.  The rewrite that
-/// turns a projection into a member access was guarded on the projection
-/// having no type arguments, and this one is applied at `A`.  A record in an
-/// ordinary <tt>Module \.\.\. End</tt> did not reproduce it: there the
-/// projection is
+/// used higher-order is not emitted as a function at all. The rewrite that
+/// turns a projection into a member access was guarded on the projection having
+/// no type arguments, and this one is applied at `A`. A record in an ordinary
+/// <tt>Module \.\.\. End</tt> did not reproduce it: there the projection is
 /// monomorphic by the time it is called.
 ///
 /// The field is named `this`, so the test also pins that the member access is
-/// spelled with the escaped field name `this_` rather than the raw Rocq
-/// label.
+/// spelled with the escaped field name `this_` rather than the raw Rocq label.
 ///
-/// Only one of the two printer sites is covered here.  The fix relaxed the
-/// same guard at both the call site and the higher-order site -- the one that
-/// prints a projection used as a function value as
-/// <tt>[](const auto \&_x) { return _x\.field; }</tt> -- and nothing in this
-/// suite, or
+/// Only one of the two printer sites is covered here. The fix relaxed the same
+/// guard at both the call site and the higher-order site -- the one that prints
+/// a projection used as a function value as
+/// `[](const auto &_x) { return _x.field; }` -- and nothing in this suite, or
 /// in Vellvm, uses a projection higher-order with type arguments or with a
-/// keyword field name.  That half is carried by the argument that two sites
+/// keyword field name. That half is carried by the argument that two sites
 /// answering one question should not disagree, and by nothing measured.
 ///
-/// Seen in Vellvm at <tt>vellvm_bench\.h:8808</tt>, from
-/// <tt>src/rocq/Utils/IntMaps\.v:193</tt>:
+/// Seen in Vellvm at `vellvm_bench.h:8808`, from
+/// `src/rocq/Utils/IntMaps.v:193`:
 ///
-/// Definition IM_greatest_key {A} (m : IM.t A) : option Z
-/// := IM_raw_greatest_key (IM.this m).
+/// Definition IM_greatest_key {A} (m : IM.t A) : option Z :=
+/// IM_raw_greatest_key (IM.this m).
 ///
-/// with `IM` declared at <tt>IntMaps\.v:32</tt> as
-/// <tt>Module IM :=
-/// FMapAVL\.Make(Stdlib\.Structures\.OrderedTypeEx\.Z_as_OT)\.</tt>
+/// with `IM` declared at `IntMaps.v:32` as
+/// `Module IM := FMapAVL.Make(Stdlib.Structures.OrderedTypeEx.Z_as_OT).`
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
 enum class Comparison;
-struct Positive;
-struct Z;
-template <typename X> struct Compare;
 
 struct Datatypes {
   static Comparison CompOpp(Comparison r);
 };
+
+struct Positive;
 
 struct Pos {
   static Positive succ(const Positive &x);
@@ -73,20 +62,19 @@ struct Pos {
   static Positive mul(const Positive &x, Positive y);
   static Comparison compare_cont(Comparison r, const Positive &x,
                                  const Positive &y);
-  static Comparison compare(const Positive &x0_, const Positive &x1_);
+  static Comparison compare(const Positive &x, const Positive &y);
   static bool eqb(const Positive &p, const Positive &q);
 };
 
-/// Every definitions and early properties about positive numbers
-/// are placed in a module `Pos` for qualification purpose.
+/// Every definitions and early properties about positive numbers are placed in
+/// a module `Pos` for qualification purpose.
 struct Coq_Pos {
   static bool eq_dec(const Positive &p, const Positive &x0);
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -147,22 +135,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -193,28 +181,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -256,39 +222,36 @@ public:
   T1 fold_right(F0 &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of fold_right: _call
-    // frames are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of fold_right.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_fold_right_in_Cons {
-      A a1;
+    struct _after_fold_right {
+      A b;
     };
 
-    using _frame = std::variant<_call, _after_fold_right_in_Cons>;
+    using _frame = std::variant<_call, _after_fold_right>;
     T1 _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = a0;
         } else {
-          const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_fold_right_in_Cons{a1});
-          _stack.emplace_back(_call{crane_raw(a2)});
+          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_fold_right{b});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_fold_right_in_Cons>(_popped));
+        auto [b] = std::move(std::get<_after_fold_right>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        _result = f(a1, std::move(_result));
+        _result = f(b, std::move(_result));
       }
     }
     return _result;
@@ -300,22 +263,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -325,11 +288,11 @@ public:
 
 enum class Comparison { EQ, LT, GT };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -404,12 +367,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way.
-/// An integer is either zero or a strictly positive number
-/// (coded as a positive) or a strictly negative number
-/// (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation;
-/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
+/// Z is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a positive) or a
+/// strictly negative number (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -451,6 +413,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+template <typename X> struct Compare;
 template <typename M>
 concept EqLtLe = requires {
   typename M::t;
@@ -524,8 +487,7 @@ concept OrderedType = requires {
   } -> std::same_as<bool>;
 };
 
-/// Additional properties that can be derived from signature
-/// `OrderedType`.
+/// Additional properties that can be derived from signature `OrderedType`.
 template <OrderedType O> struct OrderedTypeFacts {
   struct TO {
     using t = typename O::t;
@@ -536,8 +498,8 @@ template <OrderedType O> struct OrderedTypeFacts {
   using OrderTac = MakeOrderTac<TO, IsTO>;
 
   /// For compatibility reasons
-  static bool eq_dec(typename O::t x0_, typename O::t x1_) {
-    return O::eq_dec(std::move(x0_), std::move(x1_));
+  static bool eq_dec(typename O::t x, typename O::t x0) {
+    return O::eq_dec(std::move(x), std::move(x0));
   }
 
   static bool lt_dec(typename O::t x, typename O::t y) {
@@ -649,15 +611,15 @@ struct Z_as_Int {
   static inline const Z _1 = Z::zpos(Positive::xh());
   static inline const Z _2 = Z::zpos(Positive::xo(Positive::xh()));
   static inline const Z _3 = Z::zpos(Positive::xi(Positive::xh()));
-  static Z add(const Z &x0_, const Z &x1_);
-  static Z opp(const Z &x0_);
-  static Z sub(const Z &x0_, const Z &x1_);
-  static Z mul(const Z &x0_, const Z &x1_);
-  static Z max(Z x0_, Z x1_);
-  static bool eqb(const Z &x0_, const Z &x1_);
-  static bool ltb(const Z &x0_, const Z &x1_);
-  static bool leb(const Z &x0_, const Z &x1_);
-  static bool eq_dec(const Z &x0_, const Z &x1_);
+  static Z add(const Z &x, const Z &y);
+  static Z opp(const Z &x);
+  static Z sub(const Z &m, const Z &n);
+  static Z mul(const Z &x, const Z &y);
+  static Z max(Z n, Z m);
+  static bool eqb(const Z &x, const Z &y);
+  static bool ltb(const Z &x, const Z &y);
+  static bool leb(const Z &x, const Z &y);
+  static bool eq_dec(const Z &x, const Z &y);
   static bool gt_le_dec(const Z &i, const Z &j);
   static bool ge_lt_dec(const Z &i, const Z &j);
   static Z i2z(Z n);
@@ -667,7 +629,7 @@ template <OrderedType X> struct Coq_Raw {
   using MX = OrderedTypeFacts<X>;
   using PX = KeyOrderedType<X>;
   using key = typename X::t;
-  template <typename elt> using t = List<std::pair<typename X::t, elt>>;
+  template <typename Elt> using t = List<std::pair<typename X::t, Elt>>;
 
   template <typename T1> static const t<T1> &empty() {
     static const t<T1> v = List<std::pair<typename X::t, T1>>::nil();
@@ -691,9 +653,9 @@ template <OrderedType X> struct Coq_Raw {
                                                        T1>>::Nil>(s.v())) {
       return false;
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, l] =
           std::get<typename List<std::pair<typename X::t, T1>>::Cons>(s.v());
-      const auto &[k_, _] = a0;
+      const auto &[k_, _] = p;
       auto &&_sv = X::compare(k, k_);
       if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
         return false;
@@ -701,7 +663,7 @@ template <OrderedType X> struct Coq_Raw {
           std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
         return true;
       } else {
-        return mem<T1>(std::move(k), *a1);
+        return mem<T1>(std::move(k), *l);
       }
     }
   }
@@ -713,9 +675,9 @@ template <OrderedType X> struct Coq_Raw {
                                                        T1>>::Nil>(s.v())) {
       return std::optional<T1>();
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, s_] =
           std::get<typename List<std::pair<typename X::t, T1>>::Cons>(s.v());
-      const auto &[k_, x] = a0;
+      const auto &[k_, x] = p;
       auto &&_sv = X::compare(k, k_);
       if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
         return std::optional<T1>();
@@ -723,7 +685,7 @@ template <OrderedType X> struct Coq_Raw {
           std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
         return std::make_optional<T1>(x);
       } else {
-        return find<T1>(std::move(k), *a1);
+        return find<T1>(std::move(k), *s_);
       }
     }
   }
@@ -737,9 +699,9 @@ template <OrderedType X> struct Coq_Raw {
           std::make_pair(std::move(k), x),
           List<std::pair<typename X::t, T1>>::nil());
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, l] =
           std::get<typename List<std::pair<typename X::t, T1>>::Cons>(s.v());
-      const auto &[k_, y] = a0;
+      const auto &[k_, y] = p;
       auto &&_sv = X::compare(k, k_);
       if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
         return List<std::pair<typename X::t, T1>>::cons(
@@ -747,10 +709,10 @@ template <OrderedType X> struct Coq_Raw {
       } else if (
           std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
         return List<std::pair<typename X::t, T1>>::cons(
-            std::make_pair(std::move(k), x), crane::shared_child(a1));
+            std::make_pair(std::move(k), x), crane::shared_child(l));
       } else {
         return List<std::pair<typename X::t, T1>>::cons(
-            std::make_pair(k_, y), add<T1>(std::move(k), x, *a1));
+            std::make_pair(k_, y), add<T1>(std::move(k), x, *l));
       }
     }
   }
@@ -762,18 +724,18 @@ template <OrderedType X> struct Coq_Raw {
                                                        T1>>::Nil>(s.v())) {
       return List<std::pair<typename X::t, T1>>::nil();
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, l] =
           std::get<typename List<std::pair<typename X::t, T1>>::Cons>(s.v());
-      const auto &[k_, x] = a0;
+      const auto &[k_, x] = p;
       auto &&_sv = X::compare(k, k_);
       if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
         return s;
       } else if (
           std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
-        return *a1;
+        return *l;
       } else {
         return List<std::pair<typename X::t, T1>>::cons(
-            std::make_pair(k_, x), remove<T1>(std::move(k), *a1));
+            std::make_pair(k_, x), remove<T1>(std::move(k), *l));
       }
     }
   }
@@ -789,10 +751,10 @@ template <OrderedType X> struct Coq_Raw {
                                                        T1>>::Nil>(m.v())) {
       return acc;
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, m_] =
           std::get<typename List<std::pair<typename X::t, T1>>::Cons>(m.v());
-      const auto &[k, e] = a0;
-      return fold<T1, T2>(f, *a1, f(k, e, std::move(acc)));
+      const auto &[k, e] = p;
+      return fold<T1, T2>(f, *m_, f(k, e, std::move(acc)));
     }
   }
 
@@ -808,19 +770,19 @@ template <OrderedType X> struct Coq_Raw {
         return false;
       }
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, l] =
           std::get<typename List<std::pair<typename X::t, T1>>::Cons>(m.v());
-      const auto &[x, e] = a0;
+      const auto &[x, e] = p;
       if (std::holds_alternative<
               typename List<std::pair<typename X::t, T1>>::Nil>(m_.v())) {
         return false;
       } else {
-        const auto &[a00, a10] =
+        const auto &[p0, l_] =
             std::get<typename List<std::pair<typename X::t, T1>>::Cons>(m_.v());
-        const auto &[x_, e_] = a00;
+        const auto &[x_, e_] = p0;
         auto &&_sv = X::compare(x, x_);
         if (std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
-          return (cmp(e, e_) && equal<T1>(cmp, *a1, *a10));
+          return cmp(e, e_) && equal<T1>(cmp, *l, *l_);
         } else {
           return false;
         }
@@ -834,11 +796,11 @@ template <OrderedType X> struct Coq_Raw {
                                                        T1>>::Nil>(m.v())) {
       return List<std::pair<typename X::t, T2>>::nil();
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, m_] =
           std::get<typename List<std::pair<typename X::t, T1>>::Cons>(m.v());
-      const auto &[k, e] = a0;
+      const auto &[k, e] = p;
       return List<std::pair<typename X::t, T2>>::cons(std::make_pair(k, f(e)),
-                                                      map<T1, T2>(f, *a1));
+                                                      map<T1, T2>(f, *m_));
     }
   }
 
@@ -848,11 +810,11 @@ template <OrderedType X> struct Coq_Raw {
                                                        T1>>::Nil>(m.v())) {
       return List<std::pair<typename X::t, T2>>::nil();
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, m_] =
           std::get<typename List<std::pair<typename X::t, T1>>::Cons>(m.v());
-      const auto &[k, e] = a0;
+      const auto &[k, e] = p;
       return List<std::pair<typename X::t, T2>>::cons(
-          std::make_pair(k, f(k, e)), mapi<T1, T2>(f, *a1));
+          std::make_pair(k, f(k, e)), mapi<T1, T2>(f, *m_));
     }
   }
 
@@ -864,9 +826,8 @@ template <OrderedType X> struct Coq_Raw {
       const T1 &e = *o;
       return List<std::pair<typename X::t, T1>>::cons(
           std::make_pair(std::move(k), e), std::move(l));
-    } else {
-      return l;
     }
+    return l;
   }
 
   template <typename T1, typename T2, typename T3, typename F0>
@@ -875,12 +836,12 @@ template <OrderedType X> struct Coq_Raw {
                                                        T1>>::Nil>(m.v())) {
       return List<std::pair<typename X::t, T3>>::nil();
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, l] =
           std::get<typename List<std::pair<typename X::t, T1>>::Cons>(m.v());
-      const auto &[k, e] = a0;
+      const auto &[k, e] = p;
       return option_cons<T3>(k,
                              f(std::make_optional<T1>(e), std::optional<T2>()),
-                             map2_l<T1, T2, T3>(f, *a1));
+                             map2_l<T1, T2, T3>(f, *l));
     }
   }
 
@@ -890,25 +851,25 @@ template <OrderedType X> struct Coq_Raw {
                                                        T2>>::Nil>(m_.v())) {
       return List<std::pair<typename X::t, T3>>::nil();
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, l_] =
           std::get<typename List<std::pair<typename X::t, T2>>::Cons>(m_.v());
-      const auto &[k, e_] = a0;
+      const auto &[k, e_] = p;
       return option_cons<T3>(k,
                              f(std::optional<T1>(), std::make_optional<T2>(e_)),
-                             map2_r<T1, T2, T3>(f, *a1));
+                             map2_r<T1, T2, T3>(f, *l_));
     }
   }
 
   template <typename T1, typename T2, typename T3, typename F0>
   static t<T3> map2(F0 &&f, List<std::pair<typename X::t, T1>> m,
-                    const t<T2> &x0_) {
+                    const t<T2> &x) {
     if (std::holds_alternative<typename List<std::pair<typename X::t,
                                                        T1>>::Nil>(m.v())) {
-      return map2_r<T1, T2, T3>(f, x0_);
+      return map2_r<T1, T2, T3>(f, x);
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, l] =
           std::get<typename List<std::pair<typename X::t, T1>>::Cons>(m.v());
-      const auto &[k, e] = a0;
+      const auto &[k, e] = p;
       auto map2_aux_impl = [&](auto &_self_map2_aux,
                                const List<std::pair<typename X::t,
                                                     T2>> &m_)
@@ -917,26 +878,26 @@ template <OrderedType X> struct Coq_Raw {
                 typename List<std::pair<typename X::t, T2>>::Nil>(m_.v())) {
           return map2_l<T1, T2, T3>(f, m);
         } else {
-          const auto &[a00, a10] =
+          const auto &[p0, l_] =
               std::get<typename List<std::pair<typename X::t, T2>>::Cons>(
                   m_.v());
-          const auto &[k_, e_] = a00;
+          const auto &[k_, e_] = p0;
           auto &&_sv = X::compare(k, k_);
           if (std::holds_alternative<typename Compare<typename X::t>::LT>(
                   _sv.v())) {
             return option_cons<T3>(
                 k, f(std::make_optional<T1>(e), std::optional<T2>()),
-                map2<T1, T2, T3>(f, *a1, m_));
+                map2<T1, T2, T3>(f, *l, m_));
           } else if (
               std::holds_alternative<typename Compare<typename X::t>::EQ>(
                   _sv.v())) {
             return option_cons<T3>(
                 k, f(std::make_optional<T1>(e), std::make_optional<T2>(e_)),
-                map2<T1, T2, T3>(f, *a1, *a10));
+                map2<T1, T2, T3>(f, *l, *l_));
           } else {
             return option_cons<T3>(
                 k_, f(std::optional<T1>(), std::make_optional<T2>(e_)),
-                _self_map2_aux(_self_map2_aux, *a10));
+                _self_map2_aux(_self_map2_aux, *l_));
           }
         }
       };
@@ -945,13 +906,13 @@ template <OrderedType X> struct Coq_Raw {
           -> List<std::pair<typename X::t, T3>> {
         return map2_aux_impl(map2_aux_impl, m_);
       };
-      return map2_aux(x0_);
+      return map2_aux(x);
     }
   }
 
   template <typename T1, typename T2>
   static t<std::pair<std::optional<T1>, std::optional<T2>>>
-  combine(List<std::pair<typename X::t, T1>> m, const t<T2> &x0_) {
+  combine(List<std::pair<typename X::t, T1>> m, const t<T2> &x) {
     if (std::holds_alternative<typename List<std::pair<typename X::t,
                                                        T1>>::Nil>(m.v())) {
       return map<T2, std::pair<std::optional<T1>, std::optional<T2>>>(
@@ -959,12 +920,12 @@ template <OrderedType X> struct Coq_Raw {
             return std::make_pair(std::optional<T1>(),
                                   std::make_optional<T2>(e_));
           },
-          x0_);
+          x);
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, l] =
           std::get<typename List<std::pair<typename X::t, T1>>::Cons>(m.v());
-      const List<std::pair<typename X::t, T1>> &a1_value = *a1;
-      const auto &[k, e] = a0;
+      const List<std::pair<typename X::t, T1>> &l_value = *l;
+      const auto &[k, e] = p;
       auto combine_aux_impl = [&](auto &_self_combine_aux,
                                   const List<std::pair<typename X::t,
                                                        T2>> &m_)
@@ -978,10 +939,10 @@ template <OrderedType X> struct Coq_Raw {
               },
               m);
         } else {
-          const auto &[a00, a10] =
+          const auto &[p0, l_] =
               std::get<typename List<std::pair<typename X::t, T2>>::Cons>(
                   m_.v());
-          const auto &[k_, e_] = a00;
+          const auto &[k_, e_] = p0;
           auto &&_sv = X::compare(k, k_);
           if (std::holds_alternative<typename Compare<typename X::t>::LT>(
                   _sv.v())) {
@@ -990,7 +951,7 @@ template <OrderedType X> struct Coq_Raw {
                 std::pair<std::optional<T1>, std::optional<T2>>>>::cons(
                 std::make_pair(k, std::make_pair(std::make_optional<T1>(e),
                                                  std::optional<T2>())),
-                combine<T1, T2>(a1_value, m_));
+                combine<T1, T2>(l_value, m_));
           } else if (
               std::holds_alternative<typename Compare<typename X::t>::EQ>(
                   _sv.v())) {
@@ -999,14 +960,14 @@ template <OrderedType X> struct Coq_Raw {
                 std::pair<std::optional<T1>, std::optional<T2>>>>::cons(
                 std::make_pair(k, std::make_pair(std::make_optional<T1>(e),
                                                  std::make_optional<T2>(e_))),
-                combine<T1, T2>(a1_value, *a10));
+                combine<T1, T2>(l_value, *l_));
           } else {
             return List<std::pair<
                 typename X::t,
                 std::pair<std::optional<T1>, std::optional<T2>>>>::cons(
                 std::make_pair(k_, std::make_pair(std::optional<T1>(),
                                                   std::make_optional<T2>(e_))),
-                _self_combine_aux(_self_combine_aux, *a10));
+                _self_combine_aux(_self_combine_aux, *l_));
           }
         }
       };
@@ -1015,7 +976,7 @@ template <OrderedType X> struct Coq_Raw {
           -> List<std::pair<typename X::t, std::pair<std::optional<T1>, std::optional<T2>>>> {
         return combine_aux_impl(combine_aux_impl, m_);
       };
-      return combine_aux(x0_);
+      return combine_aux(x);
     }
   }
 
@@ -1024,49 +985,46 @@ template <OrderedType X> struct Coq_Raw {
   fold_right_pair(const std::type_identity_t<crane::fn<T3(T1, T2, T3)>> &f,
                   const List<std::pair<T1, T2>> &l, T3 i) {
     return l.template fold_right<T3>(
-        [=, f = f](const std::pair<T1, T2> &p,
-                   const T3 &eta0_) { return f(p.first, p.second, eta0_); },
+        [=, f = f](const std::pair<T1, T2> &p, const T3 &x) {
+          return f(p.first, p.second, x);
+        },
         std::move(i));
   }
 
   template <typename T1, typename T2, typename T3>
-  static List<std::pair<key, T3>>
-  map2_alt(const std::type_identity_t<
-      crane::fn<std::optional<T3>(std::optional<T1>, std::optional<T2>)>> &f,
-           List<std::pair<typename X::t, T1>> m,
-           const List<std::pair<typename X::t, T2>> &m_) {
+  static List<std::pair<key, T3>> map2_alt(
+      const std::type_identity_t<
+          crane::fn<std::optional<T3>(std::optional<T1>,
+                                      std::optional<T2>)>> &f,
+      List<std::pair<typename X::t, T1>> m,
+      const List<std::pair<typename X::t, T2>> &m_) {
     List<std::pair<typename X::t,
                    std::pair<std::optional<T1>, std::optional<T2>>>> m0 =
         combine<T1, T2>(std::move(m), m_);
-    List<std::pair<typename X::t, std::optional<T3>>> m1 =
-        map<std::pair<std::optional<T1>, std::optional<T2>>, std::optional<T3>>(
-            [=, f = f](const std::pair<std::optional<T1>,
-                                       std::optional<T2>> &p) {
-              return f(p.first, p.second);
-            },
-            std::move(m0));
+    List<std::pair<typename X::t, std::optional<T3>>> m1 = map<
+        std::pair<std::optional<T1>, std::optional<T2>>, std::optional<T3>>(
+        [=, f = f](const std::pair<std::optional<T1>, std::optional<T2>> &p) {
+          return f(p.first, p.second);
+        },
+        m0);
     return fold_right_pair<key, std::optional<T3>, List<std::pair<key, T3>>>(
-        option_cons<T3>, std::move(m1), List<std::pair<key, T3>>::nil());
+        option_cons<T3>, m1, List<std::pair<key, T3>>::nil());
   }
 
   template <typename T1, typename T2>
   static std::optional<std::pair<std::optional<T1>, std::optional<T2>>>
   at_least_one(const std::optional<T1> &o, const std::optional<T2> &o_) {
     if (o.has_value()) {
-      const T1 &_x = *o;
       return std::make_optional<std::pair<std::optional<T1>,
                                           std::optional<T2>>>(
           std::make_pair(o, o_));
-    } else {
-      if (o_.has_value()) {
-        const T2 &_x = *o_;
-        return std::make_optional<
-            std::pair<std::optional<T1>, std::optional<T2>>>(
-            std::make_pair(o, o_));
-      } else {
-        return std::optional<std::pair<std::optional<T1>, std::optional<T2>>>();
-      }
     }
+    if (o_.has_value()) {
+      return std::make_optional<std::pair<std::optional<T1>,
+                                          std::optional<T2>>>(
+          std::make_pair(o, o_));
+    }
+    return std::optional<std::pair<std::optional<T1>, std::optional<T2>>>();
   }
 
   template <typename T1, typename T2, typename T3, typename F0>
@@ -1074,23 +1032,19 @@ template <OrderedType X> struct Coq_Raw {
   at_least_one_then_f(F0 &&f, const std::optional<T1> &o,
                       const std::optional<T2> &o_) {
     if (o.has_value()) {
-      const T1 &_x = *o;
       return f(o, o_);
-    } else {
-      if (o_.has_value()) {
-        const T2 &_x = *o_;
-        return f(o, o_);
-      } else {
-        return std::optional<T3>();
-      }
     }
+    if (o_.has_value()) {
+      return f(o, o_);
+    }
+    return std::optional<T3>();
   }
 };
 
 struct Z_as_OT {
   using t = Z;
   static Compare<Z> compare(const Z &x, const Z &y);
-  static bool eq_dec(const Z &x0_, const Z &x1_);
+  static bool eq_dec(const Z &x, const Z &y);
 };
 
 template <Int I, OrderedType X> struct Raw {
@@ -1121,35 +1075,6 @@ template <Int I, OrderedType X> struct Raw {
     explicit tree(Leaf _v) : v_(_v) {}
 
     explicit tree(Node _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    tree(const tree<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename tree<CraneU>::Leaf>(_other.v())) {
-              return Leaf{};
-            } else {
-              const auto &[a0, a1, a2, a3, a4] =
-                  std::get<typename tree<CraneU>::Node>(_other.v());
-              return Node{
-                  (a0 ? std::make_shared<tree<elt>>(
-                            crane_convert<tree<elt>>(*a0))
-                      : nullptr),
-                  a1,
-                  [&]() -> elt {
-                    if constexpr (crane_convertible<elt, const CraneU &>) {
-                      return crane_convert<elt>(a2);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a3 ? std::make_shared<tree<elt>>(
-                            crane_convert<tree<elt>>(*a3))
-                      : nullptr),
-                  a4};
-            }
-          }()) {}
 
     static tree<elt> leaf() { return tree<elt>(Leaf{}); }
 
@@ -1211,10 +1136,10 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename tree<T1>::Leaf>(t0.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2, a3, a4] =
+      const auto &[t1, k, y, t2, t3] =
           std::get<typename tree<T1>::Node>(t0.v());
-      return f0(*a0, tree_rect<T1, T2>(f, f0, *a0), a1, a2, *a3,
-                tree_rect<T1, T2>(f, f0, *a3), a4);
+      return f0(*t1, tree_rect<T1, T2>(f, f0, *t1), k, y, *t2,
+                tree_rect<T1, T2>(f, f0, *t2), t3);
     }
   }
 
@@ -1227,8 +1152,8 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
       return I::_0;
     } else {
-      const auto &[_, _, _, _, a4] = std::get<typename tree<T1>::Node>(m.v());
-      return a4;
+      const auto &[_, _, _, _, h] = std::get<typename tree<T1>::Node>(m.v());
+      return h;
     }
   }
 
@@ -1236,8 +1161,8 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
       return Nat::o();
     } else {
-      const auto &[a0, _, _, a3, _] = std::get<typename tree<T1>::Node>(m.v());
-      return Nat::s(cardinal<T1>(*a0).add(cardinal<T1>(*a3)));
+      const auto &[l, _, _, r, _] = std::get<typename tree<T1>::Node>(m.v());
+      return Nat::s(cardinal<T1>(*l).add(cardinal<T1>(*r)));
     }
   }
 
@@ -1260,15 +1185,15 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
       return false;
     } else {
-      const auto &[a0, a1, _, a3, _] = std::get<typename tree<T1>::Node>(m.v());
-      auto &&_sv = X::compare(x, a1);
+      const auto &[l, y, _, r, _] = std::get<typename tree<T1>::Node>(m.v());
+      auto &&_sv = X::compare(x, y);
       if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
-        return mem<T1>(std::move(x), *a0);
+        return mem<T1>(std::move(x), *l);
       } else if (
           std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
         return true;
       } else {
-        return mem<T1>(std::move(x), *a3);
+        return mem<T1>(std::move(x), *r);
       }
     }
   }
@@ -1278,22 +1203,21 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
       return std::optional<T1>();
     } else {
-      const auto &[a0, a1, a2, a3, _] =
-          std::get<typename tree<T1>::Node>(m.v());
-      auto &&_sv = X::compare(x, a1);
+      const auto &[l, y, d, r, _] = std::get<typename tree<T1>::Node>(m.v());
+      auto &&_sv = X::compare(x, y);
       if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
-        return find<T1>(std::move(x), *a0);
+        return find<T1>(std::move(x), *l);
       } else if (
           std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
-        return std::make_optional<T1>(a2);
+        return std::make_optional<T1>(d);
       } else {
-        return find<T1>(std::move(x), *a3);
+        return find<T1>(std::move(x), *r);
       }
     }
   }
 
-  /// `create l x r` creates a node, assuming @p l and @p r
-  /// to be balanced and `|height l - height r| <= 2`.
+  /// `create l x r` creates a node, assuming @p l and @p r to be balanced and
+  /// `|height l - height r| <= 2`.
   template <typename T1>
   static tree<T1> create(const tree<T1> &l, typename X::t x, const T1 &e,
                          const tree<T1> &r) {
@@ -1301,12 +1225,12 @@ template <Int I, OrderedType X> struct Raw {
                           I::add(I::max(height<T1>(l), height<T1>(r)), I::_1));
   }
 
-  /// `bal l x e r` acts as `create`, but performs one step of
-  /// rebalancing if necessary, i.e. assumes `|height l - height r| <= 3`.
+  /// `bal l x e r` acts as `create`, but performs one step of rebalancing if
+  /// necessary, i.e. assumes `|height l - height r| <= 3`.
   template <typename T1>
-  static tree<T1> assert_false(const tree<T1> &x0_, key x1_, const T1 &x2_,
-                               const tree<T1> &x3_) {
-    return create<T1>(x0_, std::move(x1_), x2_, x3_);
+  static tree<T1> assert_false(const tree<T1> &x, key x0, const T1 &x1,
+                               const tree<T1> &x2) {
+    return create<T1>(x, std::move(x0), x1, x2);
   }
 
   template <typename T1>
@@ -1318,39 +1242,38 @@ template <Int I, OrderedType X> struct Raw {
       if (std::holds_alternative<typename tree<T1>::Leaf>(l.v())) {
         return assert_false<T1>(l, std::move(x), d, r);
       } else {
-        const auto &[a0, a1, a2, a3, _] =
+        const auto &[ll, lx, ld, lr, _] =
             std::get<typename tree<T1>::Node>(l.v());
-        if (I::ge_lt_dec(height<T1>(*a0), height<T1>(*a3))) {
-          return create<T1>(*a0, a1, a2, create<T1>(*a3, std::move(x), d, r));
+        if (I::ge_lt_dec(height<T1>(*ll), height<T1>(*lr))) {
+          return create<T1>(*ll, lx, ld, create<T1>(*lr, std::move(x), d, r));
         }
-        auto &&_sv0 = *a3;
+        auto &&_sv0 = *lr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(_sv0.v())) {
           return assert_false<T1>(l, std::move(x), d, r);
         } else {
-          const auto &[a00, a10, a20, a30, _] =
+          const auto &[lrl, lrx, lrd, lrr, _] =
               std::get<typename tree<T1>::Node>(_sv0.v());
-          return create<T1>(create<T1>(*a0, a1, a2, *a00), a10, a20,
-                            create<T1>(*a30, std::move(x), d, r));
+          return create<T1>(create<T1>(*ll, lx, ld, *lrl), lrx, lrd,
+                            create<T1>(*lrr, std::move(x), d, r));
         }
       }
     } else if (I::gt_le_dec(std::move(hr), I::add(std::move(hl), I::_2))) {
       if (std::holds_alternative<typename tree<T1>::Leaf>(r.v())) {
         return assert_false<T1>(l, std::move(x), d, r);
       } else {
-        const auto &[a00, a10, a20, a30, _] =
+        const auto &[rl, rx, rd, rr, _] =
             std::get<typename tree<T1>::Node>(r.v());
-        if (I::ge_lt_dec(height<T1>(*a30), height<T1>(*a00))) {
-          return create<T1>(create<T1>(l, std::move(x), d, *a00), a10, a20,
-                            *a30);
+        if (I::ge_lt_dec(height<T1>(*rr), height<T1>(*rl))) {
+          return create<T1>(create<T1>(l, std::move(x), d, *rl), rx, rd, *rr);
         }
-        auto &&_sv1 = *a00;
+        auto &&_sv1 = *rl;
         if (std::holds_alternative<typename tree<T1>::Leaf>(_sv1.v())) {
           return assert_false<T1>(l, std::move(x), d, r);
         } else {
-          const auto &[a01, a11, a21, a31, _] =
+          const auto &[rll, rlx, rld, rlr, _] =
               std::get<typename tree<T1>::Node>(_sv1.v());
-          return create<T1>(create<T1>(l, std::move(x), d, *a01), a11, a21,
-                            create<T1>(*a31, a10, a20, *a30));
+          return create<T1>(create<T1>(l, std::move(x), d, *rll), rlx, rld,
+                            create<T1>(*rlr, rx, rd, *rr));
         }
       }
     } else {
@@ -1364,17 +1287,16 @@ template <Int I, OrderedType X> struct Raw {
       return tree<T1>::node(tree<T1>::leaf(), std::move(x), d, tree<T1>::leaf(),
                             I::_1);
     } else {
-      const auto &[a0, a1, a2, a3, a4] =
-          std::get<typename tree<T1>::Node>(m.v());
-      auto &&_sv = X::compare(x, a1);
+      const auto &[l, y, d_, r, h] = std::get<typename tree<T1>::Node>(m.v());
+      auto &&_sv = X::compare(x, y);
       if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
-        return bal<T1>(add<T1>(std::move(x), d, *a0), a1, a2, *a3);
+        return bal<T1>(add<T1>(std::move(x), d, *l), y, d_, *r);
       } else if (
           std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
-        return tree<T1>::node(crane::shared_child(a0), a1, d,
-                              crane::shared_child(a3), a4);
+        return tree<T1>::node(crane::shared_child(l), y, d,
+                              crane::shared_child(r), h);
       } else {
-        return bal<T1>(*a0, a1, a2, add<T1>(std::move(x), d, *a3));
+        return bal<T1>(*l, y, d_, add<T1>(std::move(x), d, *r));
       }
     }
   }
@@ -1386,11 +1308,10 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename tree<T1>::Leaf>(l.v())) {
       return std::make_pair(r, std::make_pair(std::move(x), d));
     } else {
-      const auto &[a0, a1, a2, a3, _] =
+      const auto &[ll, lx, ld, lr, _] =
           std::get<typename tree<T1>::Node>(l.v());
-      auto [l_, m] = remove_min<T1>(*a0, a1, a2, *a3);
-      return std::make_pair(bal<T1>(std::move(l_), std::move(x), d, r),
-                            std::move(m));
+      auto [l_, m] = remove_min<T1>(*ll, lx, ld, *lr);
+      return std::make_pair(bal<T1>(l_, std::move(x), d, r), std::move(m));
     }
   }
 
@@ -1402,11 +1323,11 @@ template <Int I, OrderedType X> struct Raw {
       if (std::holds_alternative<typename tree<T1>::Leaf>(s2.v())) {
         return s1;
       } else {
-        const auto &[a00, a10, a20, a30, _] =
+        const auto &[l2, x2, d2, r2, _] =
             std::get<typename tree<T1>::Node>(s2.v());
-        auto [s2_, p] = remove_min<T1>(*a00, a10, a20, *a30);
+        auto [s2_, p] = remove_min<T1>(*l2, x2, d2, *r2);
         auto [x, d] = std::move(p);
-        return bal<T1>(s1, std::move(x), std::move(d), std::move(s2_));
+        return bal<T1>(s1, std::move(x), d, s2_);
       }
     }
   }
@@ -1416,45 +1337,42 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
       return tree<T1>::leaf();
     } else {
-      const auto &[a0, a1, a2, a3, _] =
-          std::get<typename tree<T1>::Node>(m.v());
-      auto &&_sv = X::compare(x, a1);
+      const auto &[l, y, d, r, _] = std::get<typename tree<T1>::Node>(m.v());
+      auto &&_sv = X::compare(x, y);
       if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
-        return bal<T1>(remove<T1>(std::move(x), *a0), a1, a2, *a3);
+        return bal<T1>(remove<T1>(std::move(x), *l), y, d, *r);
       } else if (
           std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
-        return merge<T1>(*a0, *a3);
+        return merge<T1>(*l, *r);
       } else {
-        return bal<T1>(*a0, a1, a2, remove<T1>(std::move(x), *a3));
+        return bal<T1>(*l, y, d, remove<T1>(std::move(x), *r));
       }
     }
   }
 
   template <typename T1>
-  static tree<T1> join(tree<T1> l, key x0_, T1 x1_, const tree<T1> &x2_) {
+  static tree<T1> join(tree<T1> l, key x, T1 x0, const tree<T1> &x1) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(l.v())) {
-      return add<T1>(std::move(x0_), std::move(x1_), x2_);
+      return add<T1>(std::move(x), x0, x1);
     } else {
-      const auto &[a0, a1, a2, a3, a4] =
+      const auto &[ll, lx, ld, lr, lh] =
           std::get<typename tree<T1>::Node>(l.v());
       auto join_aux_impl =
           [&](auto &_self_join_aux, const tree<T1> &r) -> tree<T1> {
             if (std::holds_alternative<typename tree<T1>::Leaf>(r.v())) {
-              return add<T1>(x0_, x1_, l);
+              return add<T1>(x, x0, l);
             } else {
-              const auto &[a00, a10, a20, a30, a40] =
+              const auto &[rl, rx, rd, rr, rh] =
                   std::get<typename tree<T1>::Node>(r.v());
-              if (I::gt_le_dec(a4, I::add(a40, I::_2))) {
-                return bal<T1>(*a0, a1, a2, join<T1>(*a3, x0_, x1_, r));
+              if (I::gt_le_dec(lh, I::add(rh, I::_2))) {
+                return bal<T1>(*ll, lx, ld, join<T1>(*lr, x, x0, r));
               }
-              if (I::gt_le_dec(a40, I::add(a4, I::_2))) {
-                return bal<T1>(_self_join_aux(_self_join_aux, *a00), a10, a20,
-                               *a30);
-              }
-              return create<T1>(l, x0_, x1_, r);
+              return I::gt_le_dec(rh, I::add(lh, I::_2))
+                  ? bal<T1>(_self_join_aux(_self_join_aux, *rl), rx, rd, *rr)
+                  : create<T1>(l, x, x0, r);
             }
           };
-      return join_aux_impl(join_aux_impl, x2_);
+      return join_aux_impl(join_aux_impl, x1);
     }
   }
 
@@ -1462,12 +1380,6 @@ template <Int I, OrderedType X> struct Raw {
     tree<elt> t_left;
     std::optional<elt> t_opt;
     tree<elt> t_right;
-
-    // ACCESSORS
-    template <typename CraneU> operator triple<CraneU>() const {
-      return {crane_convert<tree<CraneU>>(t_left), std::optional<CraneU>(t_opt),
-              crane_convert<tree<CraneU>>(t_right)};
-    }
   };
 
   template <typename T1>
@@ -1476,26 +1388,24 @@ template <Int I, OrderedType X> struct Raw {
       return triple<T1>{tree<T1>::leaf(), std::optional<T1>(),
                         tree<T1>::leaf()};
     } else {
-      const auto &[a0, a1, a2, a3, _] =
-          std::get<typename tree<T1>::Node>(m.v());
-      auto &&_sv = X::compare(x, a1);
+      const auto &[l, y, d, r, _] = std::get<typename tree<T1>::Node>(m.v());
+      auto &&_sv = X::compare(x, y);
       if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
-        auto _cs = split<T1>(std::move(x), *a0);
+        auto _cs = split<T1>(std::move(x), *l);
         tree<T1> ll = std::move(_cs).t_left;
         std::optional<T1> o = std::move(_cs).t_opt;
         tree<T1> rl = std::move(_cs).t_right;
         return triple<T1>{std::move(ll), std::move(o),
-                          join<T1>(std::move(rl), a1, a2, *a3)};
+                          join<T1>(std::move(rl), y, d, *r)};
       } else if (
           std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
-        return triple<T1>{*a0, std::make_optional<T1>(a2), *a3};
+        return triple<T1>{*l, std::make_optional<T1>(d), *r};
       } else {
-        auto _cs = split<T1>(std::move(x), *a3);
+        auto _cs = split<T1>(std::move(x), *r);
         tree<T1> rl = std::move(_cs).t_left;
         std::optional<T1> o = std::move(_cs).t_opt;
         tree<T1> rr = std::move(_cs).t_right;
-        return triple<T1>{join<T1>(*a0, a1, a2, std::move(rl)), std::move(o),
-                          std::move(rr)};
+        return triple<T1>{join<T1>(*l, y, d, rl), std::move(o), std::move(rr)};
       }
     }
   }
@@ -1508,28 +1418,27 @@ template <Int I, OrderedType X> struct Raw {
       if (std::holds_alternative<typename tree<T1>::Leaf>(m2.v())) {
         return m1;
       } else {
-        const auto &[a00, a10, a20, a30, _] =
+        const auto &[l2, x2, d2, r2, _] =
             std::get<typename tree<T1>::Node>(m2.v());
-        auto [m2_, xd] = remove_min<T1>(*a00, a10, a20, *a30);
-        return join<T1>(m1, std::move(xd.first), std::move(xd.second),
-                        std::move(m2_));
+        auto [m2_, xd] = remove_min<T1>(*l2, x2, d2, *r2);
+        return join<T1>(m1, std::move(xd.first), std::move(xd.second), m2_);
       }
     }
   }
 
-  /// `elements_tree_aux acc t` catenates the elements of `t` in infix
-  /// order to the list @p acc
+  /// `elements_tree_aux acc t` catenates the elements of `t` in infix order to
+  /// the list @p acc
   template <typename T1>
   static List<std::pair<key, T1>>
   elements_aux(List<std::pair<typename X::t, T1>> acc, const tree<T1> &m) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
       return acc;
     } else {
-      const auto &[a0, a1, a2, a3, _] =
-          std::get<typename tree<T1>::Node>(m.v());
-      return elements_aux<T1>(List<std::pair<typename X::t, T1>>::cons(
-          std::make_pair(a1, a2), elements_aux<T1>(std::move(acc), *a3)),
-                              *a0);
+      const auto &[l, x, d, r, _] = std::get<typename tree<T1>::Node>(m.v());
+      return elements_aux<T1>(
+          List<std::pair<typename X::t, T1>>::cons(
+              std::make_pair(x, d), elements_aux<T1>(std::move(acc), *r)),
+          *l);
     }
   }
 
@@ -1546,10 +1455,8 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
       return a;
     } else {
-      const auto &[a0, a1, a2, a3, _] =
-          std::get<typename tree<T1>::Node>(m.v());
-      return fold<T1, T2>(f, *a3,
-                          f(a1, a2, fold<T1, T2>(f, *a0, std::move(a))));
+      const auto &[l, x, d, r, _] = std::get<typename tree<T1>::Node>(m.v());
+      return fold<T1, T2>(f, *r, f(x, d, fold<T1, T2>(f, *l, std::move(a))));
     }
   }
 
@@ -1577,33 +1484,6 @@ template <Int I, OrderedType X> struct Raw {
     explicit enumeration(End _v) : v_(_v) {}
 
     explicit enumeration(More _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    enumeration(const enumeration<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename enumeration<CraneU>::End>(
-                    _other.v())) {
-              return End{};
-            } else {
-              const auto &[a0, a1, a2, a3] =
-                  std::get<typename enumeration<CraneU>::More>(_other.v());
-              return More{
-                  a0,
-                  [&]() -> elt {
-                    if constexpr (crane_convertible<elt, const CraneU &>) {
-                      return crane_convert<elt>(a1);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  crane_convert<tree<elt>>(a2),
-                  (a3 ? std::make_shared<enumeration<elt>>(
-                            crane_convert<enumeration<elt>>(*a3))
-                      : nullptr)};
-            }
-          }()) {}
 
     static enumeration<elt> end() { return enumeration<elt>(End{}); }
 
@@ -1649,10 +1529,10 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename enumeration<T1>::End>(e.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2, a3] =
+      const auto &[k, e0, t0, e1] =
           std::get<typename enumeration<T1>::More>(e.v());
-      return f0(a0, a1, a2, *a3,
-                enumeration_rect<T1, T2>(std::move(f), f0, *a3));
+      return f0(k, e0, t0, *e1,
+                enumeration_rect<T1, T2>(std::move(f), f0, *e1));
     }
   }
 
@@ -1661,16 +1541,14 @@ template <Int I, OrderedType X> struct Raw {
     return enumeration_rect<T1, T2>(std::move(f), f0, e);
   }
 
-  /// `cons m e` adds the elements of tree @p m on the head of
-  /// enumeration @p e.
+  /// `cons m e` adds the elements of tree @p m on the head of enumeration @p e.
   template <typename T1>
   static enumeration<T1> cons(const tree<T1> &m, enumeration<T1> e) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
       return e;
     } else {
-      const auto &[a0, a1, a2, a3, _] =
-          std::get<typename tree<T1>::Node>(m.v());
-      return cons<T1>(*a0, enumeration<T1>::more(a1, a2, *a3, std::move(e)));
+      const auto &[l, x, d, r, _] = std::get<typename tree<T1>::Node>(m.v());
+      return cons<T1>(*l, enumeration<T1>::more(x, d, *r, std::move(e)));
     }
   }
 
@@ -1681,12 +1559,12 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename enumeration<T1>::End>(e2.v())) {
       return false;
     } else {
-      const auto &[a0, a1, a2, a3] =
+      const auto &[x2, d2, r2, e3] =
           std::get<typename enumeration<T1>::More>(e2.v());
-      auto &&_sv = X::compare(std::move(x1), a0);
+      auto &&_sv = X::compare(std::move(x1), x2);
       if (std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
-        if (cmp(d1, a1)) {
-          return cont(cons<T1>(a2, *a3));
+        if (cmp(d1, d2)) {
+          return cont(cons<T1>(r2, *e3));
         }
         return false;
       } else {
@@ -1704,22 +1582,22 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m1.v())) {
       return cont(e2);
     } else {
-      const auto &[a0, a1, a2, a3, _] =
+      const auto &[l1, x1, d1, r1, _] =
           std::get<typename tree<T1>::Node>(m1.v());
-      const tree<T1> &a0_value = *a0;
-      const tree<T1> &a3_value = *a3;
+      const tree<T1> &l1_value = *l1;
+      const tree<T1> &r1_value = *r1;
       return equal_cont<T1>(
           cmp,
-          a0_value,
-          [=, a1 = a1, a2 = a2, a3_value = a3_value, cont = cont](
+          l1_value,
+          [=, cont = cont, d1 = d1, r1_value = r1_value, x1 = x1](
               enumeration<T1> _x0) -> bool {
             return equal_more<T1>(
                 cmp,
-                a1,
-                a2,
-                [=, a3_value = a3_value, cmp = cmp, cont = cont](
+                x1,
+                d1,
+                [=, cmp = cmp, cont = cont, r1_value = r1_value](
                     enumeration<T1> _x0) -> bool {
-                  return equal_cont<T1>(cmp, a3_value, cont, _x0);
+                  return equal_cont<T1>(cmp, r1_value, cont, _x0);
                 },
                 _x0);
           },
@@ -1749,10 +1627,8 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
       return tree<T2>::leaf();
     } else {
-      const auto &[a0, a1, a2, a3, a4] =
-          std::get<typename tree<T1>::Node>(m.v());
-      return tree<T2>::node(map<T1, T2>(f, *a0), a1, f(a2), map<T1, T2>(f, *a3),
-                            a4);
+      const auto &[l, x, d, r, h] = std::get<typename tree<T1>::Node>(m.v());
+      return tree<T2>::node(map<T1, T2>(f, *l), x, f(d), map<T1, T2>(f, *r), h);
     }
   }
 
@@ -1762,10 +1638,9 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
       return tree<T2>::leaf();
     } else {
-      const auto &[a0, a1, a2, a3, a4] =
-          std::get<typename tree<T1>::Node>(m.v());
-      return tree<T2>::node(mapi<T1, T2>(f, *a0), a1, f(a1, a2),
-                            mapi<T1, T2>(f, *a3), a4);
+      const auto &[l, x, d, r, h] = std::get<typename tree<T1>::Node>(m.v());
+      return tree<T2>::node(mapi<T1, T2>(f, *l), x, f(x, d),
+                            mapi<T1, T2>(f, *r), h);
     }
   }
 
@@ -1774,17 +1649,14 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
       return tree<T2>::leaf();
     } else {
-      const auto &[a0, a1, a2, a3, _] =
-          std::get<typename tree<T1>::Node>(m.v());
-      auto _cs = f(a1, a2);
+      const auto &[l, x, d, r, _] = std::get<typename tree<T1>::Node>(m.v());
+      auto _cs = f(x, d);
       if (_cs.has_value()) {
         const T2 &d_ = *_cs;
-        return join<T2>(map_option<T1, T2>(f, *a0), a1, d_,
-                        map_option<T1, T2>(f, *a3));
-      } else {
-        return concat<T2>(map_option<T1, T2>(f, *a0),
-                          map_option<T1, T2>(f, *a3));
+        return join<T2>(map_option<T1, T2>(f, *l), x, d_,
+                        map_option<T1, T2>(f, *r));
       }
+      return concat<T2>(map_option<T1, T2>(f, *l), map_option<T1, T2>(f, *r));
     }
   }
 
@@ -1795,57 +1667,52 @@ template <Int I, OrderedType X> struct Raw {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m1.v())) {
       return mapr(m2);
     } else {
-      const auto &[a0, a1, a2, a3, _] =
+      const auto &[l1, x1, d1, r1, _] =
           std::get<typename tree<T1>::Node>(m1.v());
       if (std::holds_alternative<typename tree<T2>::Leaf>(m2.v())) {
         return mapl(m1);
       } else {
-        auto _cs = split<T2>(a1, m2);
+        auto _cs = split<T2>(x1, m2);
         tree<T2> l2_ = std::move(_cs).t_left;
         std::optional<T2> o2 = std::move(_cs).t_opt;
         tree<T2> r2_ = std::move(_cs).t_right;
-        auto _cs1 = f(a1, a2, std::move(o2));
+        auto _cs1 = f(x1, d1, std::move(o2));
         if (_cs1.has_value()) {
           const T3 &e = *_cs1;
-          return join<T3>(
-              map2_opt<T1, T2, T3>(f, mapl, mapr, *a0, std::move(l2_)), a1, e,
-              map2_opt<T1, T2, T3>(f, mapl, mapr, *a3, std::move(r2_)));
-        } else {
-          return concat<T3>(
-              map2_opt<T1, T2, T3>(f, mapl, mapr, *a0, std::move(l2_)),
-              map2_opt<T1, T2, T3>(f, mapl, mapr, *a3, std::move(r2_)));
+          return join<T3>(map2_opt<T1, T2, T3>(f, mapl, mapr, *l1, l2_), x1, e,
+                          map2_opt<T1, T2, T3>(f, mapl, mapr, *r1, r2_));
         }
+        return concat<T3>(map2_opt<T1, T2, T3>(f, mapl, mapr, *l1, l2_),
+                          map2_opt<T1, T2, T3>(f, mapl, mapr, *r1, r2_));
       }
     }
   }
 
   template <typename T1, typename T2, typename T3>
-  static tree<T3> map2(std::type_identity_t<
-      crane::fn<std::optional<T3>(std::optional<T1>, std::optional<T2>)>> f,
-                       const tree<T1> &x0_, const tree<T2> &x1_) {
+  static tree<T3> map2(
+      std::type_identity_t<
+          crane::fn<std::optional<T3>(std::optional<T1>, std::optional<T2>)>> f,
+      const tree<T1> &x, const tree<T2> &x0) {
     return map2_opt<T1, T2, T3>(
-        [=](key, const T1 &d,
-            const std::optional<T2> &o) {
+        [=](key, const T1 &d, const std::optional<T2> &o) {
           return f(std::make_optional<T1>(d), o);
         },
         [=](tree<T1> _x0) -> tree<T3> {
           return map_option<T1, T3>(
-              [=, f = f](key,
-                         const T1 &d) {
+              [=, f = f](key, const T1 &d) {
                 return f(std::make_optional<T1>(d), std::optional<T2>());
               },
               _x0);
         },
         [=](tree<T2> _x0) -> tree<T3> {
           return map_option<T2, T3>(
-              [=, f = f](key,
-                         const T2 &d_) {
+              [=, f = f](key, const T2 &d_) {
                 return f(std::optional<T1>(), std::make_optional<T2>(d_));
               },
               _x0);
         },
-        x0_,
-        x1_);
+        x,
+        x0);
   }
 
   struct Proofs {
@@ -1854,21 +1721,21 @@ template <Int I, OrderedType X> struct Raw {
     using L = Coq_Raw<X>;
 
     template <typename T1, typename T2, typename F0>
-    static T2 fold_(F0 &&f, const tree<T1> &s, const T2 &x0_) {
-      return L::template fold<T1, T2>(f, elements<T1>(s), x0_);
+    static T2 fold_(F0 &&f, const tree<T1> &s, const T2 &x) {
+      return L::template fold<T1, T2>(f, elements<T1>(s), x);
     }
 
-    /// `flatten_e e` returns the list of elements of the enumeration @p e
-    /// i.e. the list of elements actually compared
+    /// `flatten_e e` returns the list of elements of the enumeration @p e i.e.
+    /// the list of elements actually compared
     template <typename T1>
     static List<std::pair<key, T1>> flatten_e(const enumeration<T1> &e) {
       if (std::holds_alternative<typename enumeration<T1>::End>(e.v())) {
         return List<std::pair<typename X::t, T1>>::nil();
       } else {
-        const auto &[a0, a1, a2, a3] =
+        const auto &[x, e0, t0, r] =
             std::get<typename enumeration<T1>::More>(e.v());
         return List<std::pair<typename X::t, T1>>::cons(
-            std::make_pair(a0, a1), elements<T1>(a2).app(flatten_e<T1>(*a3)));
+            std::make_pair(x, e0), elements<T1>(t0).app(flatten_e<T1>(*r)));
       }
     }
   };
@@ -1880,14 +1747,9 @@ template <Int I, OrderedType X> struct IntMake {
 
   template <typename elt> struct bst {
     typename Raw::template tree<elt> this_;
-
-    // ACCESSORS
-    template <typename CraneU> operator bst<CraneU>() const {
-      return {crane_convert<typename Raw::template tree<CraneU>>(this_)};
-    }
   };
 
-  template <typename elt> using t = bst<elt>;
+  template <typename Elt> using t = bst<Elt>;
   using key = typename E::t;
 
   template <typename T1> static const t<T1> &empty() {
@@ -1957,14 +1819,14 @@ template <OrderedType X> struct Make : IntMake<Z_as_Int, X> {};
 
 using IM = Make<Z_as_OT>;
 
-template <typename T1> Nat raw_size(const IM::Raw::tree<T1> &x0_) {
-  return IM::Raw::template cardinal<T1>(x0_);
+template <typename A> Nat raw_size(const IM::Raw::tree<A> &m) {
+  return IM::Raw::cardinal<A>(m);
 }
 
-template <typename T1> Nat im_size(const IM::template bst<T1> &m) {
-  return raw_size<T1>(m.this_);
+template <typename A> Nat im_size(const IM::bst<A> &m) {
+  return raw_size<A>(m.this_);
 }
 
 struct Qp {
-  static Nat use(const IM::template t<Nat> &x0_);
+  static Nat use(const IM::t<Nat> &m);
 };

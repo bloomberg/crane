@@ -10,9 +10,7 @@ void SequentialMonadAlias::direct() {
 
 void SequentialMonadAlias::both() {
   aliased();
-  {
-    direct();
-  }
+  direct();
 }
 
 void SequentialMonadAlias::twice(const std::monostate &m) { m; }

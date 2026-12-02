@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -11,19 +10,18 @@
 #include <utility>
 #include <variant>
 
-/// Recursive calls under a coercion, in a function Loopify lowers to a
-/// machine with a stack of frames.
+/// Recursive calls under a coercion, in a function Loopify lowers to a machine
+/// with a stack of frames.
 ///
-/// A type-indexed evaluator reads a recursive result at the type its
-/// branch gives it, through a coercion: `S (eval x)`, `fst (eval p)`,
-/// `if eval c`.  Normalize bound only the last, and the others stayed
-/// ordinary C++ calls inside `eval`'s machine, each running a machine of
-/// its own: a `succE` chain a hundred thousand deep exhausted the stack.
-/// Normalize now binds a call under a coercion like any other, the
-/// coercion kept around the temporary.  `eval` returns its result boxed;
-/// the temporary of `eval x` is declared at `nat` and cast where it is
-/// bound, while that of `eval p`, at the `A * B` that `fstE` hides and no
-/// C++ type spells, stays the box the coercion opens.
+/// A type-indexed evaluator reads a recursive result at the type its branch
+/// gives it, through a coercion: `S (eval x)`, `fst (eval p)`, `if eval c`.
+/// Normalize bound only the last, and the others stayed ordinary C++ calls
+/// inside `eval`'s machine, each running a machine of its own: a `succE` chain
+/// a hundred thousand deep exhausted the stack. Normalize now binds a call
+/// under a coercion like any other, the coercion kept around the temporary.
+/// `eval` returns its result boxed; the temporary of `eval x` is declared at
+/// `nat` and cast where it is bound, while that of `eval p`, at the `A * B`
+/// that `fstE` hides and no C++ type spells, stays the box the coercion opens.
 struct LoopifyCoercedRecursiveCall {
   struct expr {
     // TYPES
@@ -186,295 +184,295 @@ struct LoopifyCoercedRecursiveCall {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1, typename F2, typename F3,
+  template <typename P, typename F0, typename F1, typename F2, typename F3,
             typename F4, typename F5>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F1 &, const bool &>
-  static T1 expr_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4,
-                      const expr &e) {
-    // Explicit stack replaces the non-tail recursion of expr_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F1 &, const bool &>
+  static P expr_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4,
+                     const expr &e) {
+    // Explicit stack for the non-tail recursion of expr_rect.
     struct _call {
       const expr *e;
     };
 
+    struct _after_expr_rect {
+      std::shared_ptr<expr> e0;
+    };
+
+    struct _after_first_expr_rect {
+      std::shared_ptr<expr> e0;
+      const expr *e1;
+      const expr *e2;
+    };
+
+    struct _after_second_expr_rect {
+      std::shared_ptr<expr> e0;
+      const expr *e1;
+      const expr *e2;
+      P expr_rect_result;
+    };
+
+    struct _after_third_expr_rect {
+      std::shared_ptr<expr> e0;
+      const expr *e1;
+      const expr *e2;
+      P expr_rect_result_0;
+      P expr_rect_result_1;
+    };
+
+    struct _after_first_expr_rect_in_PairE {
+      std::shared_ptr<expr> e0;
+      const expr *e1;
+    };
+
+    struct _after_second_expr_rect_in_PairE {
+      std::shared_ptr<expr> e0;
+      const expr *e1;
+      P expr_rect_result;
+    };
+
     struct _after_expr_rect_in_FstE {
-      std::shared_ptr<expr> a;
+      std::shared_ptr<expr> e0;
     };
 
-    struct _after_expr_rect_in_Ite {
-      std::shared_ptr<expr> a;
-      const expr *a1;
-      const expr *a2;
-    };
-
-    struct _after_expr_rect_in_Ite_2 {
-      std::shared_ptr<expr> a;
-      const expr *a1;
-      const expr *a2;
-      T1 _tmp4;
-    };
-
-    struct _after_expr_rect_in_Ite_3 {
-      std::shared_ptr<expr> a;
-      const expr *a1;
-      const expr *a2;
-      T1 _tmp4;
-      T1 _tmp3;
-    };
-
-    struct _after_expr_rect_in_PairE {
-      std::shared_ptr<expr> a;
-      const expr *b;
-    };
-
-    struct _after_expr_rect_in_PairE_2 {
-      std::shared_ptr<expr> a;
-      const expr *b;
-      T1 _tmp6;
-    };
-
-    struct _after_expr_rect_in_SuccE {
-      std::shared_ptr<expr> a0;
-    };
-
-    using _frame =
-        std::variant<_call, _after_expr_rect_in_FstE, _after_expr_rect_in_Ite,
-                     _after_expr_rect_in_Ite_2, _after_expr_rect_in_Ite_3,
-                     _after_expr_rect_in_PairE, _after_expr_rect_in_PairE_2,
-                     _after_expr_rect_in_SuccE>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_expr_rect, _after_first_expr_rect,
+                                _after_second_expr_rect, _after_third_expr_rect,
+                                _after_first_expr_rect_in_PairE,
+                                _after_second_expr_rect_in_PairE,
+                                _after_expr_rect_in_FstE>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&e});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [e_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const expr &e = *_f.e;
-        if (std::holds_alternative<typename expr::Lit>(e.v())) {
-          const auto &[a0] = std::get<typename expr::Lit>(e.v());
-          _result = f(a0);
-        } else if (std::holds_alternative<typename expr::Bl>(e.v())) {
-          const auto &[a0] = std::get<typename expr::Bl>(e.v());
-          _result = f0(a0);
-        } else if (std::holds_alternative<typename expr::SuccE>(e.v())) {
-          const auto &[a0] = std::get<typename expr::SuccE>(e.v());
-          _stack.emplace_back(_after_expr_rect_in_SuccE{a0});
-          _stack.emplace_back(_call{crane_raw(a0)});
-        } else if (std::holds_alternative<typename expr::Ite>(e.v())) {
-          const auto &[a, a1, a2] = std::get<typename expr::Ite>(e.v());
-          _stack.emplace_back(
-              _after_expr_rect_in_Ite{a, crane_raw(a1), crane_raw(a2)});
-          _stack.emplace_back(_call{crane_raw(a)});
-        } else if (std::holds_alternative<typename expr::PairE>(e.v())) {
-          const auto &[a, b] = std::get<typename expr::PairE>(e.v());
-          _stack.emplace_back(_after_expr_rect_in_PairE{a, crane_raw(b)});
-          _stack.emplace_back(_call{crane_raw(a)});
+        const expr &e = *e_ptr;
+        if (std::holds_alternative<expr::Lit>(e.v())) {
+          const auto &[n] = std::get<expr::Lit>(e.v());
+          _result = f(n);
+        } else if (std::holds_alternative<expr::Bl>(e.v())) {
+          const auto &[b] = std::get<expr::Bl>(e.v());
+          _result = f0(b);
+        } else if (std::holds_alternative<expr::SuccE>(e.v())) {
+          const auto &[e0] = std::get<expr::SuccE>(e.v());
+          _stack.emplace_back(_after_expr_rect{e0});
+          _stack.emplace_back(_call{e0.get()});
+        } else if (std::holds_alternative<expr::Ite>(e.v())) {
+          const auto &[e0, e1, e2] = std::get<expr::Ite>(e.v());
+          _stack.emplace_back(_after_first_expr_rect{e0, e1.get(), e2.get()});
+          _stack.emplace_back(_call{e0.get()});
+        } else if (std::holds_alternative<expr::PairE>(e.v())) {
+          const auto &[e0, e1] = std::get<expr::PairE>(e.v());
+          _stack.emplace_back(_after_first_expr_rect_in_PairE{e0, e1.get()});
+          _stack.emplace_back(_call{e0.get()});
         } else {
-          const auto &[a] = std::get<typename expr::FstE>(e.v());
-          _stack.emplace_back(_after_expr_rect_in_FstE{a});
-          _stack.emplace_back(_call{crane_raw(a)});
+          const auto &[e0] = std::get<expr::FstE>(e.v());
+          _stack.emplace_back(_after_expr_rect_in_FstE{e0});
+          _stack.emplace_back(_call{e0.get()});
         }
-      } else if (std::holds_alternative<_after_expr_rect_in_FstE>(_popped)) {
-        auto _f = std::move(std::get<_after_expr_rect_in_FstE>(_popped));
+      } else if (std::holds_alternative<_after_expr_rect>(_popped)) {
+        auto [e0] = std::move(std::get<_after_expr_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<expr> a = std::move(_f.a);
-        _result = crane_any_cast<T1>(f4(*a, std::move(_result)));
-      } else if (std::holds_alternative<_after_expr_rect_in_Ite>(_popped)) {
-        auto _f = std::move(std::get<_after_expr_rect_in_Ite>(_popped));
+        _result = f1(*e0, std::move(_result));
+      } else if (std::holds_alternative<_after_first_expr_rect>(_popped)) {
+        auto [e0, e1_ptr, e2_ptr] =
+            std::move(std::get<_after_first_expr_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<expr> a = std::move(_f.a);
-        const expr &a1 = *_f.a1;
-        const expr &a2 = *_f.a2;
-        _stack.emplace_back(_after_expr_rect_in_Ite_2{std::move(a), &a1, &a2,
-                                                      std::move(_result)});
-        _stack.emplace_back(_call{&a1});
-      } else if (std::holds_alternative<_after_expr_rect_in_Ite_2>(_popped)) {
-        auto _f = std::move(std::get<_after_expr_rect_in_Ite_2>(_popped));
+        const expr &e1 = *e1_ptr;
+        const expr &e2 = *e2_ptr;
+        _stack.emplace_back(_after_second_expr_rect{std::move(e0), &e1, &e2,
+                                                    std::move(_result)});
+        _stack.emplace_back(_call{&e1});
+      } else if (std::holds_alternative<_after_second_expr_rect>(_popped)) {
+        auto [e0, e1_ptr, e2_ptr, expr_rect_result] =
+            std::move(std::get<_after_second_expr_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<expr> a = std::move(_f.a);
-        const expr &a1 = *_f.a1;
-        const expr &a2 = *_f.a2;
-        _stack.emplace_back(_after_expr_rect_in_Ite_3{
-            std::move(a), &a1, &a2, std::move(_f._tmp4), std::move(_result)});
-        _stack.emplace_back(_call{&a2});
-      } else if (std::holds_alternative<_after_expr_rect_in_Ite_3>(_popped)) {
-        auto _f = std::move(std::get<_after_expr_rect_in_Ite_3>(_popped));
+        const expr &e1 = *e1_ptr;
+        const expr &e2 = *e2_ptr;
+        _stack.emplace_back(_after_third_expr_rect{std::move(e0), &e1, &e2,
+                                                   std::move(expr_rect_result),
+                                                   std::move(_result)});
+        _stack.emplace_back(_call{&e2});
+      } else if (std::holds_alternative<_after_third_expr_rect>(_popped)) {
+        auto [e0, e1_ptr, e2_ptr, expr_rect_result_0, expr_rect_result_1] =
+            std::move(std::get<_after_third_expr_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<expr> a = std::move(_f.a);
-        const expr &a1 = *_f.a1;
-        const expr &a2 = *_f.a2;
-        _result =
-            crane_any_cast<T1>(f2(*a, std::move(_f._tmp4), a1,
-                                  std::move(_f._tmp3), a2, std::move(_result)));
-      } else if (std::holds_alternative<_after_expr_rect_in_PairE>(_popped)) {
-        auto _f = std::move(std::get<_after_expr_rect_in_PairE>(_popped));
+        const expr &e1 = *e1_ptr;
+        const expr &e2 = *e2_ptr;
+        _result = crane_any_cast<P>(
+            f2(*e0, std::move(expr_rect_result_0), e1,
+               std::move(expr_rect_result_1), e2, std::move(_result)));
+      } else if (std::holds_alternative<_after_first_expr_rect_in_PairE>(
+                     _popped)) {
+        auto [e0, e1_ptr] =
+            std::move(std::get<_after_first_expr_rect_in_PairE>(_popped));
         _stack.pop_back();
-        std::shared_ptr<expr> a = std::move(_f.a);
-        const expr &b = *_f.b;
+        const expr &e1 = *e1_ptr;
         _stack.emplace_back(
-            _after_expr_rect_in_PairE_2{std::move(a), &b, std::move(_result)});
-        _stack.emplace_back(_call{&b});
-      } else if (std::holds_alternative<_after_expr_rect_in_PairE_2>(_popped)) {
-        auto _f = std::move(std::get<_after_expr_rect_in_PairE_2>(_popped));
+            _after_second_expr_rect_in_PairE{std::move(e0), &e1,
+                                             std::move(_result)});
+        _stack.emplace_back(_call{&e1});
+      } else if (std::holds_alternative<_after_second_expr_rect_in_PairE>(
+                     _popped)) {
+        auto [e0, e1_ptr, expr_rect_result] =
+            std::move(std::get<_after_second_expr_rect_in_PairE>(_popped));
         _stack.pop_back();
-        std::shared_ptr<expr> a = std::move(_f.a);
-        const expr &b = *_f.b;
-        _result = crane_any_cast<T1>(
-            f3(*a, std::move(_f._tmp6), b, std::move(_result)));
+        const expr &e1 = *e1_ptr;
+        _result = crane_any_cast<P>(
+            f3(*e0, std::move(expr_rect_result), e1, std::move(_result)));
       } else {
-        auto _f = std::move(std::get<_after_expr_rect_in_SuccE>(_popped));
+        auto [e0] = std::move(std::get<_after_expr_rect_in_FstE>(_popped));
         _stack.pop_back();
-        std::shared_ptr<expr> a0 = std::move(_f.a0);
-        _result = f1(*a0, std::move(_result));
+        _result = crane_any_cast<P>(f4(*e0, std::move(_result)));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F0, typename F1, typename F2, typename F3,
+  template <typename P, typename F0, typename F1, typename F2, typename F3,
             typename F4, typename F5>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F1 &, const bool &>
-  static T1 expr_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4,
-                     const expr &e) {
-    // Explicit stack replaces the non-tail recursion of expr_rec: _call frames
-    // are pending calls, _after frames resume a caller.
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F1 &, const bool &>
+  static P expr_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4,
+                    const expr &e) {
+    // Explicit stack for the non-tail recursion of expr_rec.
     struct _call {
       const expr *e;
     };
 
+    struct _after_expr_rec {
+      std::shared_ptr<expr> e0;
+    };
+
+    struct _after_first_expr_rec {
+      std::shared_ptr<expr> e0;
+      const expr *e1;
+      const expr *e2;
+    };
+
+    struct _after_second_expr_rec {
+      std::shared_ptr<expr> e0;
+      const expr *e1;
+      const expr *e2;
+      P expr_rec_result;
+    };
+
+    struct _after_third_expr_rec {
+      std::shared_ptr<expr> e0;
+      const expr *e1;
+      const expr *e2;
+      P expr_rec_result_0;
+      P expr_rec_result_1;
+    };
+
+    struct _after_first_expr_rec_in_PairE {
+      std::shared_ptr<expr> e0;
+      const expr *e1;
+    };
+
+    struct _after_second_expr_rec_in_PairE {
+      std::shared_ptr<expr> e0;
+      const expr *e1;
+      P expr_rec_result;
+    };
+
     struct _after_expr_rec_in_FstE {
-      std::shared_ptr<expr> a;
+      std::shared_ptr<expr> e0;
     };
 
-    struct _after_expr_rec_in_Ite {
-      std::shared_ptr<expr> a;
-      const expr *a1;
-      const expr *a2;
-    };
-
-    struct _after_expr_rec_in_Ite_2 {
-      std::shared_ptr<expr> a;
-      const expr *a1;
-      const expr *a2;
-      T1 _tmp4;
-    };
-
-    struct _after_expr_rec_in_Ite_3 {
-      std::shared_ptr<expr> a;
-      const expr *a1;
-      const expr *a2;
-      T1 _tmp4;
-      T1 _tmp3;
-    };
-
-    struct _after_expr_rec_in_PairE {
-      std::shared_ptr<expr> a;
-      const expr *b;
-    };
-
-    struct _after_expr_rec_in_PairE_2 {
-      std::shared_ptr<expr> a;
-      const expr *b;
-      T1 _tmp6;
-    };
-
-    struct _after_expr_rec_in_SuccE {
-      std::shared_ptr<expr> a0;
-    };
-
-    using _frame =
-        std::variant<_call, _after_expr_rec_in_FstE, _after_expr_rec_in_Ite,
-                     _after_expr_rec_in_Ite_2, _after_expr_rec_in_Ite_3,
-                     _after_expr_rec_in_PairE, _after_expr_rec_in_PairE_2,
-                     _after_expr_rec_in_SuccE>;
-    T1 _result{};
+    using _frame = std::variant<
+        _call, _after_expr_rec, _after_first_expr_rec, _after_second_expr_rec,
+        _after_third_expr_rec, _after_first_expr_rec_in_PairE,
+        _after_second_expr_rec_in_PairE, _after_expr_rec_in_FstE>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&e});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [e_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const expr &e = *_f.e;
-        if (std::holds_alternative<typename expr::Lit>(e.v())) {
-          const auto &[a0] = std::get<typename expr::Lit>(e.v());
-          _result = f(a0);
-        } else if (std::holds_alternative<typename expr::Bl>(e.v())) {
-          const auto &[a0] = std::get<typename expr::Bl>(e.v());
-          _result = f0(a0);
-        } else if (std::holds_alternative<typename expr::SuccE>(e.v())) {
-          const auto &[a0] = std::get<typename expr::SuccE>(e.v());
-          _stack.emplace_back(_after_expr_rec_in_SuccE{a0});
-          _stack.emplace_back(_call{crane_raw(a0)});
-        } else if (std::holds_alternative<typename expr::Ite>(e.v())) {
-          const auto &[a, a1, a2] = std::get<typename expr::Ite>(e.v());
-          _stack.emplace_back(
-              _after_expr_rec_in_Ite{a, crane_raw(a1), crane_raw(a2)});
-          _stack.emplace_back(_call{crane_raw(a)});
-        } else if (std::holds_alternative<typename expr::PairE>(e.v())) {
-          const auto &[a, b] = std::get<typename expr::PairE>(e.v());
-          _stack.emplace_back(_after_expr_rec_in_PairE{a, crane_raw(b)});
-          _stack.emplace_back(_call{crane_raw(a)});
+        const expr &e = *e_ptr;
+        if (std::holds_alternative<expr::Lit>(e.v())) {
+          const auto &[n] = std::get<expr::Lit>(e.v());
+          _result = f(n);
+        } else if (std::holds_alternative<expr::Bl>(e.v())) {
+          const auto &[b] = std::get<expr::Bl>(e.v());
+          _result = f0(b);
+        } else if (std::holds_alternative<expr::SuccE>(e.v())) {
+          const auto &[e0] = std::get<expr::SuccE>(e.v());
+          _stack.emplace_back(_after_expr_rec{e0});
+          _stack.emplace_back(_call{e0.get()});
+        } else if (std::holds_alternative<expr::Ite>(e.v())) {
+          const auto &[e0, e1, e2] = std::get<expr::Ite>(e.v());
+          _stack.emplace_back(_after_first_expr_rec{e0, e1.get(), e2.get()});
+          _stack.emplace_back(_call{e0.get()});
+        } else if (std::holds_alternative<expr::PairE>(e.v())) {
+          const auto &[e0, e1] = std::get<expr::PairE>(e.v());
+          _stack.emplace_back(_after_first_expr_rec_in_PairE{e0, e1.get()});
+          _stack.emplace_back(_call{e0.get()});
         } else {
-          const auto &[a] = std::get<typename expr::FstE>(e.v());
-          _stack.emplace_back(_after_expr_rec_in_FstE{a});
-          _stack.emplace_back(_call{crane_raw(a)});
+          const auto &[e0] = std::get<expr::FstE>(e.v());
+          _stack.emplace_back(_after_expr_rec_in_FstE{e0});
+          _stack.emplace_back(_call{e0.get()});
         }
-      } else if (std::holds_alternative<_after_expr_rec_in_FstE>(_popped)) {
-        auto _f = std::move(std::get<_after_expr_rec_in_FstE>(_popped));
+      } else if (std::holds_alternative<_after_expr_rec>(_popped)) {
+        auto [e0] = std::move(std::get<_after_expr_rec>(_popped));
         _stack.pop_back();
-        std::shared_ptr<expr> a = std::move(_f.a);
-        _result = crane_any_cast<T1>(f4(*a, std::move(_result)));
-      } else if (std::holds_alternative<_after_expr_rec_in_Ite>(_popped)) {
-        auto _f = std::move(std::get<_after_expr_rec_in_Ite>(_popped));
+        _result = f1(*e0, std::move(_result));
+      } else if (std::holds_alternative<_after_first_expr_rec>(_popped)) {
+        auto [e0, e1_ptr, e2_ptr] =
+            std::move(std::get<_after_first_expr_rec>(_popped));
         _stack.pop_back();
-        std::shared_ptr<expr> a = std::move(_f.a);
-        const expr &a1 = *_f.a1;
-        const expr &a2 = *_f.a2;
-        _stack.emplace_back(_after_expr_rec_in_Ite_2{std::move(a), &a1, &a2,
-                                                     std::move(_result)});
-        _stack.emplace_back(_call{&a1});
-      } else if (std::holds_alternative<_after_expr_rec_in_Ite_2>(_popped)) {
-        auto _f = std::move(std::get<_after_expr_rec_in_Ite_2>(_popped));
-        _stack.pop_back();
-        std::shared_ptr<expr> a = std::move(_f.a);
-        const expr &a1 = *_f.a1;
-        const expr &a2 = *_f.a2;
-        _stack.emplace_back(_after_expr_rec_in_Ite_3{
-            std::move(a), &a1, &a2, std::move(_f._tmp4), std::move(_result)});
-        _stack.emplace_back(_call{&a2});
-      } else if (std::holds_alternative<_after_expr_rec_in_Ite_3>(_popped)) {
-        auto _f = std::move(std::get<_after_expr_rec_in_Ite_3>(_popped));
-        _stack.pop_back();
-        std::shared_ptr<expr> a = std::move(_f.a);
-        const expr &a1 = *_f.a1;
-        const expr &a2 = *_f.a2;
-        _result =
-            crane_any_cast<T1>(f2(*a, std::move(_f._tmp4), a1,
-                                  std::move(_f._tmp3), a2, std::move(_result)));
-      } else if (std::holds_alternative<_after_expr_rec_in_PairE>(_popped)) {
-        auto _f = std::move(std::get<_after_expr_rec_in_PairE>(_popped));
-        _stack.pop_back();
-        std::shared_ptr<expr> a = std::move(_f.a);
-        const expr &b = *_f.b;
+        const expr &e1 = *e1_ptr;
+        const expr &e2 = *e2_ptr;
         _stack.emplace_back(
-            _after_expr_rec_in_PairE_2{std::move(a), &b, std::move(_result)});
-        _stack.emplace_back(_call{&b});
-      } else if (std::holds_alternative<_after_expr_rec_in_PairE_2>(_popped)) {
-        auto _f = std::move(std::get<_after_expr_rec_in_PairE_2>(_popped));
+            _after_second_expr_rec{std::move(e0), &e1, &e2,
+                                   std::move(_result)});
+        _stack.emplace_back(_call{&e1});
+      } else if (std::holds_alternative<_after_second_expr_rec>(_popped)) {
+        auto [e0, e1_ptr, e2_ptr, expr_rec_result] =
+            std::move(std::get<_after_second_expr_rec>(_popped));
         _stack.pop_back();
-        std::shared_ptr<expr> a = std::move(_f.a);
-        const expr &b = *_f.b;
-        _result = crane_any_cast<T1>(
-            f3(*a, std::move(_f._tmp6), b, std::move(_result)));
+        const expr &e1 = *e1_ptr;
+        const expr &e2 = *e2_ptr;
+        _stack.emplace_back(_after_third_expr_rec{std::move(e0), &e1, &e2,
+                                                  std::move(expr_rec_result),
+                                                  std::move(_result)});
+        _stack.emplace_back(_call{&e2});
+      } else if (std::holds_alternative<_after_third_expr_rec>(_popped)) {
+        auto [e0, e1_ptr, e2_ptr, expr_rec_result_0, expr_rec_result_1] =
+            std::move(std::get<_after_third_expr_rec>(_popped));
+        _stack.pop_back();
+        const expr &e1 = *e1_ptr;
+        const expr &e2 = *e2_ptr;
+        _result = crane_any_cast<P>(
+            f2(*e0, std::move(expr_rec_result_0), e1,
+               std::move(expr_rec_result_1), e2, std::move(_result)));
+      } else if (
+                     std::holds_alternative<_after_first_expr_rec_in_PairE>(
+                         _popped)) {
+        auto [e0, e1_ptr] =
+            std::move(std::get<_after_first_expr_rec_in_PairE>(_popped));
+        _stack.pop_back();
+        const expr &e1 = *e1_ptr;
+        _stack.emplace_back(_after_second_expr_rec_in_PairE{std::move(e0), &e1,
+                                                            std::move(_result)});
+        _stack.emplace_back(_call{&e1});
+      } else if (std::holds_alternative<_after_second_expr_rec_in_PairE>(
+                     _popped)) {
+        auto [e0, e1_ptr, expr_rec_result] =
+            std::move(std::get<_after_second_expr_rec_in_PairE>(_popped));
+        _stack.pop_back();
+        const expr &e1 = *e1_ptr;
+        _result = crane_any_cast<P>(
+            f3(*e0, std::move(expr_rec_result), e1, std::move(_result)));
       } else {
-        auto _f = std::move(std::get<_after_expr_rec_in_SuccE>(_popped));
+        auto [e0] = std::move(std::get<_after_expr_rec_in_FstE>(_popped));
         _stack.pop_back();
-        std::shared_ptr<expr> a0 = std::move(_f.a0);
-        _result = f1(*a0, std::move(_result));
+        _result = crane_any_cast<P>(f4(*e0, std::move(_result)));
       }
     }
     return _result;

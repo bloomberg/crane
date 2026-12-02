@@ -1,25 +1,21 @@
 #pragma once
 /// @file
-/// Crane bug (runtime): a definitional-class instance defined as a
-/// polymorphic function (`Instance Endo_lit : Endo lit := @id lit`) is
-/// emitted as `std::any_cast` of a lambda, which throws during static
-/// initialisation.
+/// Crane bug (runtime): a definitional-class instance defined as a polymorphic
+/// function (`Instance Endo_lit : Endo lit := @id lit`) is emitted as
+/// `std::any_cast` of a lambda, which throws during static initialisation.
 ///
-/// Observed (a5d6c442b):
-/// static inline const Endo\<lit\> Endo_lit = std::any_cast\<Endo\<lit\>\>(
-/// [](const lit \&eta0_) { return Datatypes::id(eta0_); });
-/// `std::any_cast<Endo<lit>>` applied to a lambda builds a `std::any`
-/// holding the lambda's closure type and asks for a `std::function`, so
-/// at startup:
-/// libc++abi: terminating due to uncaught exception of type
-/// std::bad_any_cast: bad any cast
-/// The lambda should initialise the `Endo<lit>` (a `std::function`) directly.
+/// Observed (a5d6c442b): static inline const Endo\<lit\> Endo_lit =
+/// std::any_cast\<Endo\<lit\>\>( [](const lit \&eta0_) { return
+/// Datatypes::id(eta0_); }); `std::any_cast<Endo<lit>>` applied to a lambda
+/// builds a `std::any` holding the lambda's closure type and asks for a
+/// `std::function`, so at startup: libc++abi: terminating due to uncaught
+/// exception of type std::bad_any_cast: bad any cast The lambda should
+/// initialise the `Endo<lit>` (a `std::function`) directly.
 ///
-/// Reduced from Vellvm, <tt>Syntax/Traversal\.v:203</tt>
-/// (<tt>Instance Endo_tint_literal : Endo tint_literal | 50 := id\.</tt>): the
-/// first thing the compiled Vellvm interpreter does is throw this, from a
-/// global initialiser
-/// (`std::any_cast<std::function<Tint_literal(Tint_literal)>>`).
+/// Reduced from Vellvm, `Syntax/Traversal.v:203`
+/// (`Instance Endo_tint_literal : Endo tint_literal | 50 := id.`): the first
+/// thing the compiled Vellvm interpreter does is throw this, from a global
+/// initialiser (`std::any_cast<std::function<Tint_literal(Tint_literal)>>`).
 
 #include "crane_fn.h"
 #include <atomic>
@@ -29,12 +25,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -91,26 +84,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -121,22 +113,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -145,7 +137,7 @@ public:
 };
 
 struct Datatypes {
-  template <typename T1> static T1 id(T1 x0);
+  template <typename A> static A id(A x0);
 };
 
 template <typename I, typename T>
@@ -154,11 +146,10 @@ concept Endo = requires {
 };
 
 struct EndoIdInstance {
-  /// @tparam _tcI0 instance of class Endo
-  template <typename _tcI0, typename T1>
-    requires Endo<_tcI0, T1>
-  static T1 endo(const T1 &x0_) {
-    return _tcI0::endo(x0_);
+  template <typename EndoI, typename T>
+    requires Endo<EndoI, T>
+  static T endo(const T &x0) {
+    return EndoI::endo(x0);
   }
 
   struct lit {
@@ -167,18 +158,15 @@ struct EndoIdInstance {
   };
 
   struct Endo_lit {
-    static lit endo(lit a0) {
-      return Datatypes::template id<lit>(std::move(a0));
-    }
+    static lit endo(lit a0) { return Datatypes::id<lit>(std::move(a0)); }
   };
 
   static_assert(Endo<Endo_lit, lit>);
 
-  /// @tparam _tcI0 instance of class Endo
-  template <typename _tcI0, typename T1>
-    requires Endo<_tcI0, T1>
-  static T1 bump(const T1 &x1_) {
-    return _tcI0::endo(x1_);
+  template <typename EndoI, typename T>
+    requires Endo<EndoI, T>
+  static T bump(const T &x0) {
+    return EndoI::endo(x0);
   }
 
   static inline const lit l1 =
@@ -189,4 +177,4 @@ struct EndoIdInstance {
           Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))));
 };
 
-template <typename T1> T1 Datatypes::id(T1 x0) { return x0; }
+template <typename A> A Datatypes::id(A x0) { return x0; }

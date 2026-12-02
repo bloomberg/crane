@@ -1,13 +1,12 @@
 #pragma once
 /// @file
-/// Regression: nullary field accessed through a local module alias in a
-/// functor body must be called with () in C++.
-/// Pattern: functor Worker takes (C : Config), creates a local alias
-/// Module MyV := C.V, then accesses MyV.empty. In C++ this becomes
-/// using MyV = typename C::V; and MyV::empty should be MyV::empty().
-/// Mirrors the ConcreteTable pattern where
-/// using reFS = typename R::Defs::reFS; and reFS::empty is missing (),
-/// and the Impl0 pattern where Memo::emptyMemo is missing ().
+/// Regression: nullary field accessed through a local module alias in a functor
+/// body must be called with () in C++. Pattern: functor Worker takes (C :
+/// Config), creates a local alias Module MyV := C.V, then accesses MyV.empty.
+/// In C++ this becomes using MyV = typename C::V; and MyV::empty should be
+/// MyV::empty(). Mirrors the ConcreteTable pattern where using reFS = typename
+/// R::Defs::reFS; and reFS::empty is missing (), and the Impl0 pattern where
+/// Memo::emptyMemo is missing ().
 
 #include <concepts>
 #include <cstdint>

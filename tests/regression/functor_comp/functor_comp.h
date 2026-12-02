@@ -2,19 +2,16 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -39,28 +36,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -100,18 +75,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -119,80 +93,60 @@ public:
   List<A> rev() const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of rev: _call frames are
-    // pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of rev.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_rev_in_Cons {
-      A a0;
+    struct _after_rev {
+      A x;
     };
 
-    using _frame = std::variant<_call, _after_rev_in_Cons>;
+    using _frame = std::variant<_call, _after_rev>;
     List<A> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = List<A>::nil();
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_rev_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[x, l_] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_rev{x});
+          _stack.emplace_back(_call{l_.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_rev_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_rev>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = _result.app(List<A>::cons(a0, List<A>::nil()));
+        _result = _result.app(List<A>::cons(x, List<A>::nil()));
       }
     }
     return _result;
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 
   /// Concatenation of two lists
@@ -201,22 +155,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -253,7 +207,7 @@ struct FunctorComp {
     static inline const t empty = List<uint64_t>::nil();
     static t push(uint64_t x, const List<uint64_t> &s);
     static std::optional<std::pair<uint64_t, t>> pop(const List<uint64_t> &s);
-    static uint64_t size(const t &x0_);
+    static uint64_t size(const t &x);
   };
 
   struct Queue {
@@ -269,66 +223,68 @@ struct FunctorComp {
   template <CONTAINER C> struct ContainerOps {
     static typename C::t push_list(const List<uint64_t> &l, typename C::t c) {
       return l.template fold_left<typename C::t>(
-          [](typename C::t acc,
-             uint64_t x) { return C::push(x, std::move(acc)); },
+          [](typename C::t acc, uint64_t x) {
+            return C::push(x, std::move(acc));
+          },
           std::move(c));
     }
 
     static List<uint64_t> to_list(typename C::t c) {
       uint64_t _arg0 = C::size(c);
-      const List<uint64_t> &_lc1_acc = List<uint64_t>::nil();
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      typename C::t _lc1_loop_c0 = std::move(c);
-      List<uint64_t> _lc1_loop_acc = _lc1_acc;
-      uint64_t _lc1_loop_fuel = _arg0;
-      while (true) {
-        if (_lc1_loop_fuel <= 0) {
-          return _lc1_loop_acc.rev();
-        }
-        uint64_t f = _lc1_loop_fuel - 1;
-        auto _cs = C::pop(_lc1_loop_c0);
+      const List<uint64_t> &acc = List<uint64_t>::nil();
+      // Tail recursion as a loop.
+      typename C::t cur_c0 = std::move(c);
+      List<uint64_t> cur_acc = acc;
+      uint64_t cur_fuel = _arg0;
+      while (cur_fuel != 0) {
+        uint64_t f = cur_fuel - 1;
+        auto _cs = C::pop(cur_c0);
         if (_cs.has_value()) {
           const std::pair<uint64_t, typename C::t> &p = *_cs;
           const auto &[x, c_] = p;
-          _lc1_loop_c0 = c_;
-          _lc1_loop_acc = List<uint64_t>::cons(x, std::move(_lc1_loop_acc));
-          _lc1_loop_fuel = f;
+          cur_c0 = c_;
+          cur_acc = List<uint64_t>::cons(x, std::move(cur_acc));
+          cur_fuel = f;
         } else {
-          return _lc1_loop_acc.rev();
+          return cur_acc.rev();
         }
       }
+      return cur_acc.rev();
     }
   };
 
   using StackOps = ContainerOps<Stack>;
   using QueueOps = ContainerOps<Queue>;
   static inline const List<uint64_t> test_stack =
-      StackOps::to_list(StackOps::push_list(List<uint64_t>::cons(
-          UINT64_C(1),
+      StackOps::to_list(StackOps::push_list(
           List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))),
-                                            Stack::empty));
+              UINT64_C(1),
+              List<uint64_t>::cons(
+                  UINT64_C(2),
+                  List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))),
+          Stack::empty));
   static inline const List<uint64_t> test_queue =
-      QueueOps::to_list(QueueOps::push_list(List<uint64_t>::cons(
-          UINT64_C(1),
+      QueueOps::to_list(QueueOps::push_list(
           List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))),
-                                            Queue::empty));
+              UINT64_C(1),
+              List<uint64_t>::cons(
+                  UINT64_C(2),
+                  List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))),
+          Queue::empty));
   static inline const uint64_t test_stack_size =
-      Stack::size(StackOps::push_list(List<uint64_t>::cons(
-          UINT64_C(10),
+      Stack::size(StackOps::push_list(
           List<uint64_t>::cons(
-              UINT64_C(20),
-              List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil()))),
-                                      Stack::empty));
+              UINT64_C(10),
+              List<uint64_t>::cons(
+                  UINT64_C(20),
+                  List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil()))),
+          Stack::empty));
   static inline const uint64_t test_queue_size =
-      Queue::size(QueueOps::push_list(List<uint64_t>::cons(
-          UINT64_C(10),
+      Queue::size(QueueOps::push_list(
           List<uint64_t>::cons(
-              UINT64_C(20),
-              List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil()))),
-                                      Queue::empty));
+              UINT64_C(10),
+              List<uint64_t>::cons(
+                  UINT64_C(20),
+                  List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil()))),
+          Queue::empty));
 };

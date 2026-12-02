@@ -7,14 +7,14 @@
 #include "Datatypes.h"
 
 namespace ListDef {
-template <typename T1, typename T2, typename F0>
-  requires std::is_invocable_r_v<T2, F0 &, const T1 &>
-Datatypes::List<T2> map(F0 &&f, const Datatypes::List<T1> &l) {
-  if (std::holds_alternative<typename Datatypes::List<T1>::Nil>(l.v())) {
-    return Datatypes::template List<T2>::nil();
+template <typename A, typename B, typename F0>
+  requires std::is_invocable_r_v<B, F0 &, const A &>
+Datatypes::List<B> map(F0 &&f, const Datatypes::List<A> &l) {
+  if (std::holds_alternative<typename Datatypes::List<A>::Nil>(l.v())) {
+    return Datatypes::List<B>::nil();
   } else {
-    const auto &[a0, a1] = std::get<typename Datatypes::List<T1>::Cons>(l.v());
-    return Datatypes::template List<T2>::cons(f(a0), map<T1, T2>(f, *a1));
+    const auto &[a, l0] = std::get<typename Datatypes::List<A>::Cons>(l.v());
+    return Datatypes::List<B>::cons(f(a), map<A, B>(f, *l0));
   }
 }
 } // namespace ListDef

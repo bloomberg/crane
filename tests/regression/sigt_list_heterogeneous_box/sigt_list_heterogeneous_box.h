@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -10,14 +9,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -115,8 +109,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -160,22 +154,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = Nat::o();
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
         auto _cell = typename Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a1);
+        cur = l_.get();
         continue;
       }
     }
@@ -219,12 +213,11 @@ template <typename A, typename P> struct SigT {
 
 struct SigtListHeterogeneousBox {
   /// A list literal of `{ T : Type & T }` values built at different concrete
-  /// types. The list element type erases to <tt>SigT\<\.\.\., std::any\></tt>,
-  /// but each
+  /// types. The list element type erases to `SigT<..., std::any>`, but each
   /// element is emitted at its concrete type with no boxing at the producer:
   ///
-  /// error: no viable conversion from 'SigT\<<tt>\.\.\.</tt>, bool\>'
-  /// to 'SigT\<<tt>\.\.\.</tt>, std::any\>'
+  /// error: no viable conversion from 'SigT\<`...`, bool\>' to 'SigT\<`...`,
+  /// std::any\>'
   ///
   /// This is a producer-side boxing gap: no accessor is involved, unlike
   /// `sigt_type_witness_container` and `sigt_erased_structured_binding`.
@@ -233,6 +226,6 @@ struct SigtListHeterogeneousBox {
       SigT<crane::obj, crane::obj>::existt(crane::obj(), Nat::s(Nat::o())),
       List<anyv>::cons(SigT<crane::obj, crane::obj>::existt(crane::obj(), true),
                        List<anyv>::nil()));
-  static Nat count(const List<anyv> &x0_);
+  static Nat count(const List<anyv> &x);
   static inline const Nat run = count(items);
 };

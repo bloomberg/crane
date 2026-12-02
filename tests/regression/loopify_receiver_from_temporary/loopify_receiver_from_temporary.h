@@ -1,13 +1,10 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -15,14 +12,13 @@
 /// A tail-recursive method whose recursive call passes, as the receiver, a
 /// binder of a match on a value the turn makes.
 ///
-/// The loop keeps the receiver as a pointer, `_loop_self`.  A receiver made
-/// in the turn must be parked in a local outliving the loop first, and the
-/// C++ reading that decided this saw only receivers spelled as temporaries:
-/// `inner` is a reference into the result of `wrap`, so the loop pointed at
-/// it, and the next turn read it after that result was destroyed -- a
-/// heap-use-after-free.  The turns whose receiver no parameter of the loop
-/// gives are now the recursion plan's ({!Control_ir.rebuilt}), and these
-/// park.
+/// The loop keeps the receiver as a pointer, `_loop_self`. A receiver made in
+/// the turn must be parked in a local outliving the loop first, and the C++
+/// reading that decided this saw only receivers spelled as temporaries: `inner`
+/// is a reference into the result of `wrap`, so the loop pointed at it, and the
+/// next turn read it after that result was destroyed -- a heap-use-after-free.
+/// The turns whose receiver no parameter of the loop gives are now the
+/// recursion plan's ({!Control_ir.rebuilt}), and these park.
 struct LoopifyReceiverFromTemporary {
   template <typename A> struct box {
     // DATA
@@ -30,17 +26,6 @@ struct LoopifyReceiverFromTemporary {
 
     // ACCESSORS
     box<A> clone() const { return {a0}; }
-
-    template <typename CraneU> operator box<CraneU>() const {
-      return {[&]() -> CraneU {
-        if constexpr (crane_convertible<CraneU, const A &>) {
-          return crane_convert<CraneU>(a0);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
 
     // CREATORS
     static box<A> b(A a0) { return {std::move(a0)}; }
@@ -52,8 +37,8 @@ struct LoopifyReceiverFromTemporary {
     template <typename T1, typename F0>
       requires std::is_invocable_r_v<T1, F0 &, const A &>
     T1 box_rect(F0 &&f) const {
-      const auto &[a0] = *this;
-      return f(a0);
+      const auto &[a] = *this;
+      return f(a);
     }
   };
 
@@ -125,41 +110,38 @@ struct LoopifyReceiverFromTemporary {
 
     uint64_t walk(uint64_t n, uint64_t k) const {
       t _self_store;
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      const t *_loop_self = this;
-      while (true) {
-        if (n <= 0) {
-          return k;
-        }
+      // Tail recursion as a loop.
+      const t *cur = this;
+      while (n != 0) {
         uint64_t m = n - 1;
-        auto &&_sv = _loop_self->wrap();
-        if (std::holds_alternative<typename t::L>(_sv.v())) {
+        auto &&_sv = cur->wrap();
+        if (std::holds_alternative<t::L>(_sv.v())) {
           return k;
         } else {
-          const auto &[a0] = std::get<typename t::N>(_sv.v());
-          const auto &_sv0 = *a0;
-          const auto &[a00] = _sv0;
-          _self_store = a00;
-          _loop_self = &_self_store;
+          const auto &[b] = std::get<t::N>(_sv.v());
+          const auto &_sv0 = *b;
+          const auto &[inner] = _sv0;
+          _self_store = inner;
+          cur = &_self_store;
           n = m;
-          k = (k + 1);
+          ++k;
         }
       }
+      return k;
     }
 
     t wrap() const { return t::n(box<t>::b(t::n(box<t>::b(*this)))); }
 
-    template <typename T1, typename F1> T1 t_rec(T1 f, F1 &&f0) const {
-      return this->template t_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P t_rec(P f, F1 &&f0) const {
+      return this->template t_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 t_rect(T1 f, F1 &&f0) const {
-      if (std::holds_alternative<typename t::L>(this->v())) {
+    template <typename P, typename F1> P t_rect(P f, F1 &&f0) const {
+      if (std::holds_alternative<t::L>(this->v())) {
         return f;
       } else {
-        const auto &[a0] = std::get<typename t::N>(this->v());
-        return f0(*a0);
+        const auto &[b] = std::get<t::N>(this->v());
+        return f0(*b);
       }
     }
   };

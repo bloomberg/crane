@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -10,9 +9,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
 using allocationId = crane::obj;
-/// A lambda whose binder type the enclosing declaration never mentions.  The
+struct Nat;
+/// A lambda whose binder type the enclosing declaration never mentions. The
 /// only witness is the callee's parameter type at that argument position, so
 /// the carrier guess is the one thing reaching the binder and it fills it with
 /// whichever associated type it happens to hold.
@@ -35,9 +34,8 @@ concept Params = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -95,21 +93,19 @@ public:
 };
 
 struct LambdaBinderFromCallee {
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0, typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, typename _tcI0::PROV::allocationId>
-  static T1 with_aid(F0 &&f) {
-    return f(_tcI0::PROV::mk_aid(Nat::o()));
+  template <Params ParamsI, typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &,
+                                   typename ParamsI::PROV::allocationId>
+  static A with_aid(F0 &&f) {
+    return f(ParamsI::PROV::mk_aid(Nat::o()));
   }
 
   /// LambdaBinderFromCallee::use's type is `nat`; allocationId occurs nowhere
   /// in it.
-  ///
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0> static Nat use() {
-    return with_aid<_tcI0, Nat>(
-        [=](const typename _tcI0::PROV::allocationId &a) {
-          return _tcI0::PROV::aid_size(a);
+  template <Params ParamsI> static Nat use() {
+    return with_aid<ParamsI, Nat>(
+        [=](const typename ParamsI::PROV::allocationId &a) {
+          return ParamsI::PROV::aid_size(a);
         });
   }
 };

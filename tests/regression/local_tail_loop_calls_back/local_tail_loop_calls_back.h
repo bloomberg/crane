@@ -1,28 +1,24 @@
 #pragma once
 /// @file
-/// A tail-recursive local fixpoint calling back into the function it is
-/// in, with loopification off.
+/// A tail-recursive local fixpoint calling back into the function it is in,
+/// with loopification off.
 ///
-/// `scan` is in `find`'s flow and calls `find`, so a machine of `find`
-/// could adopt it as a second entry; but no machine is made of a function
-/// Loopify does not loopify, and `scan` is a loop of its own.  Translation
-/// left every fixpoint some machine could adopt to Loopify, which lowered
-/// it when the unit was finished.
+/// `scan` is in `find`'s flow and calls `find`, so a machine of `find` could
+/// adopt it as a second entry; but no machine is made of a function Loopify
+/// does not loopify, and `scan` is a loop of its own. Translation left every
+/// fixpoint some machine could adopt to Loopify, which lowered it when the unit
+/// was finished.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <numeric>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -47,28 +43,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -150,8 +124,8 @@ struct LocalTailLoopCallsBack {
           if (_alt->ts && _alt->ts.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             auto _lp = _alt->ts.get();
-            while (std::holds_alternative<typename List<tree>::Cons>(_lp->v())) {
-              auto &_lc = std::get<typename List<tree>::Cons>(_lp->v_mut());
+            while (std::holds_alternative<List<tree>::Cons>(_lp->v())) {
+              auto &_lc = std::get<List<tree>::Cons>(_lp->v_mut());
               _stack.push_back(std::make_shared<tree>(std::move(_lc.a)));
               if (_lc.l && _lc.l.use_count() == 1) {
                 std::atomic_thread_fence(std::memory_order_acquire);
@@ -186,21 +160,21 @@ struct LocalTailLoopCallsBack {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 tree_rect(F0 &&f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
-      const auto &[n0] = std::get<typename tree::Leaf>(t.v());
-      return f(n0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P tree_rect(F0 &&f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
+      const auto &[n] = std::get<tree::Leaf>(t.v());
+      return f(n);
     } else {
-      const auto &[ts0] = std::get<typename tree::Node>(t.v());
-      return f0(*ts0);
+      const auto &[ts] = std::get<tree::Node>(t.v());
+      return f0(*ts);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 tree_rec(F0 &&f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(f, f0, t);
+  template <typename P, typename F0, typename F1>
+  static P tree_rec(F0 &&f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(f, f0, t);
   }
 
   static std::optional<uint64_t> find(const tree &t, uint64_t k);

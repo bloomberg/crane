@@ -1,81 +1,73 @@
 #include "loopify_multi_recursion.h"
 
 uint64_t LoopifyMultiRecursion::mixed_arith_fuel(uint64_t fuel, uint64_t n) {
-  // Explicit stack replaces the non-tail recursion of mixed_arith_fuel: _call
-  // frames are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of mixed_arith_fuel.
   struct _call {
     uint64_t n;
     uint64_t fuel;
   };
 
-  struct _after_mixed_arith_fuel_in_false {
+  struct _after_first_mixed_arith_fuel {
     uint64_t n;
     uint64_t fuel_;
   };
 
-  struct _after_mixed_arith_fuel_in_false_2 {
+  struct _after_second_mixed_arith_fuel {
     uint64_t n;
     uint64_t fuel_;
-    uint64_t _tmp3;
+    uint64_t mixed_arith_fuel_result;
   };
 
-  struct _after_mixed_arith_fuel_in_false_3 {
-    uint64_t _tmp3;
-    uint64_t _tmp2;
+  struct _after_third_mixed_arith_fuel {
+    uint64_t mixed_arith_fuel_result_0;
+    uint64_t mixed_arith_fuel_result_1;
   };
 
-  using _frame = std::variant<_call, _after_mixed_arith_fuel_in_false,
-                              _after_mixed_arith_fuel_in_false_2,
-                              _after_mixed_arith_fuel_in_false_3>;
+  using _frame = std::variant<_call, _after_first_mixed_arith_fuel,
+                              _after_second_mixed_arith_fuel,
+                              _after_third_mixed_arith_fuel>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n, fuel});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t fuel = _f.fuel;
-      if (fuel <= 0) {
+      if (fuel == 0) {
         _result = 1;
       } else {
         uint64_t fuel_ = fuel - 1;
-        if (n <= 0) {
+        if (n <= UINT64_C(0)) {
           _result = 1;
-        } else if (n == 1) {
+        } else if (n == UINT64_C(1)) {
           _result = 1;
-        } else if (n == 2) {
+        } else if (n == UINT64_C(2)) {
           _result = 1;
         } else {
-          _stack.emplace_back(_after_mixed_arith_fuel_in_false{n, fuel_});
-          _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(1)), fuel_});
+          _stack.emplace_back(_after_first_mixed_arith_fuel{n, fuel_});
+          _stack.emplace_back(
+              _call{std::sub_sat<uint64_t>(n, UINT64_C(1)), fuel_});
         }
       }
-    } else if (
-            std::holds_alternative<_after_mixed_arith_fuel_in_false>(_popped)) {
-      auto _f = std::move(std::get<_after_mixed_arith_fuel_in_false>(_popped));
+    } else if (std::holds_alternative<_after_first_mixed_arith_fuel>(_popped)) {
+      auto [n, fuel_] =
+          std::move(std::get<_after_first_mixed_arith_fuel>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t fuel_ = _f.fuel_;
-      _stack.emplace_back(_after_mixed_arith_fuel_in_false_2{n, fuel_,
-                                                             _result});
-      _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(2)), fuel_});
-    } else if (
-            std::holds_alternative<_after_mixed_arith_fuel_in_false_2>(_popped)) {
-      auto _f =
-          std::move(std::get<_after_mixed_arith_fuel_in_false_2>(_popped));
+      _stack.emplace_back(_after_second_mixed_arith_fuel{n, fuel_, _result});
+      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, UINT64_C(2)), fuel_});
+    } else if (std::holds_alternative<_after_second_mixed_arith_fuel>(_popped)) {
+      auto [n, fuel_, mixed_arith_fuel_result] =
+          std::move(std::get<_after_second_mixed_arith_fuel>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t fuel_ = _f.fuel_;
-      _stack.emplace_back(_after_mixed_arith_fuel_in_false_3{_f._tmp3,
-                                                             _result});
-      _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(3)), fuel_});
+      _stack.emplace_back(
+          _after_third_mixed_arith_fuel{mixed_arith_fuel_result, _result});
+      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, UINT64_C(3)), fuel_});
     } else {
-      auto _f =
-          std::move(std::get<_after_mixed_arith_fuel_in_false_3>(_popped));
+      auto [mixed_arith_fuel_result_0, mixed_arith_fuel_result_1] =
+          std::move(std::get<_after_third_mixed_arith_fuel>(_popped));
       _stack.pop_back();
-      _result = _f._tmp3 * _f._tmp2 + _result;
+      _result = mixed_arith_fuel_result_0 * mixed_arith_fuel_result_1 + _result;
     }
   }
   return _result;
@@ -87,61 +79,55 @@ uint64_t LoopifyMultiRecursion::mixed_arith(uint64_t n) {
 
 bool LoopifyMultiRecursion::bool_or_chain_fuel(uint64_t fuel, uint64_t n,
                                                uint64_t target) {
-  // Explicit stack replaces the non-tail recursion of bool_or_chain_fuel: _call
-  // frames are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of bool_or_chain_fuel.
   struct _call {
     uint64_t n;
     uint64_t fuel;
   };
 
-  struct _after_bool_or_chain_fuel_in_false {
+  struct _after_first_bool_or_chain_fuel {
     uint64_t n;
     uint64_t fuel_;
   };
 
-  struct _after_bool_or_chain_fuel_in_false_2 {
+  struct _after_second_bool_or_chain_fuel {
     uint64_t n;
-    bool _tmp2;
+    bool bool_or_chain_fuel_result;
   };
 
-  using _frame = std::variant<_call, _after_bool_or_chain_fuel_in_false,
-                              _after_bool_or_chain_fuel_in_false_2>;
+  using _frame = std::variant<_call, _after_first_bool_or_chain_fuel,
+                              _after_second_bool_or_chain_fuel>;
   bool _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n, fuel});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t fuel = _f.fuel;
-      if (fuel <= 0) {
+      if (fuel == 0) {
         _result = false;
       } else {
         uint64_t fuel_ = fuel - 1;
-        if (n <= 0) {
+        if (n <= UINT64_C(0)) {
           _result = false;
         } else {
-          _stack.emplace_back(_after_bool_or_chain_fuel_in_false{n, fuel_});
-          _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(1)), fuel_});
+          _stack.emplace_back(_after_first_bool_or_chain_fuel{n, fuel_});
+          _stack.emplace_back(
+              _call{std::sub_sat<uint64_t>(n, UINT64_C(1)), fuel_});
         }
       }
-    } else if (
-            std::holds_alternative<_after_bool_or_chain_fuel_in_false>(_popped)) {
-      auto _f =
-          std::move(std::get<_after_bool_or_chain_fuel_in_false>(_popped));
+    } else if (std::holds_alternative<_after_first_bool_or_chain_fuel>(_popped)) {
+      auto [n, fuel_] =
+          std::move(std::get<_after_first_bool_or_chain_fuel>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t fuel_ = _f.fuel_;
-      _stack.emplace_back(_after_bool_or_chain_fuel_in_false_2{n, _result});
-      _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(2)), fuel_});
+      _stack.emplace_back(_after_second_bool_or_chain_fuel{n, _result});
+      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, UINT64_C(2)), fuel_});
     } else {
-      auto _f =
-          std::move(std::get<_after_bool_or_chain_fuel_in_false_2>(_popped));
+      auto [n, bool_or_chain_fuel_result] =
+          std::move(std::get<_after_second_bool_or_chain_fuel>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      _result = (((n == target) || _f._tmp2) || _result);
+      _result = n == target || bool_or_chain_fuel_result || _result;
     }
   }
   return _result;
@@ -155,59 +141,55 @@ uint64_t LoopifyMultiRecursion::bool_or_chain(uint64_t n, uint64_t target) {
 }
 
 bool LoopifyMultiRecursion::bool_and_chain_fuel(uint64_t fuel, uint64_t n) {
-  // Explicit stack replaces the non-tail recursion of bool_and_chain_fuel:
-  // _call frames are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of bool_and_chain_fuel.
   struct _call {
     uint64_t n;
     uint64_t fuel;
   };
 
-  struct _after_bool_and_chain_fuel_in_false {
+  struct _after_first_bool_and_chain_fuel {
     uint64_t n;
     uint64_t fuel_;
   };
 
-  struct _after_bool_and_chain_fuel_in_false_2 {
-    bool _tmp2;
+  struct _after_second_bool_and_chain_fuel {
+    bool bool_and_chain_fuel_result;
   };
 
-  using _frame = std::variant<_call, _after_bool_and_chain_fuel_in_false,
-                              _after_bool_and_chain_fuel_in_false_2>;
+  using _frame = std::variant<_call, _after_first_bool_and_chain_fuel,
+                              _after_second_bool_and_chain_fuel>;
   bool _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n, fuel});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t fuel = _f.fuel;
-      if (fuel <= 0) {
+      if (fuel == 0) {
         _result = true;
       } else {
         uint64_t fuel_ = fuel - 1;
-        if (n <= 2) {
+        if (n <= UINT64_C(2)) {
           _result = true;
         } else {
-          _stack.emplace_back(_after_bool_and_chain_fuel_in_false{n, fuel_});
-          _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(1)), fuel_});
+          _stack.emplace_back(_after_first_bool_and_chain_fuel{n, fuel_});
+          _stack.emplace_back(
+              _call{std::sub_sat<uint64_t>(n, UINT64_C(1)), fuel_});
         }
       }
-    } else if (std::holds_alternative<_after_bool_and_chain_fuel_in_false>(
-                   _popped)) {
-      auto _f =
-          std::move(std::get<_after_bool_and_chain_fuel_in_false>(_popped));
+    } else if (
+            std::holds_alternative<_after_first_bool_and_chain_fuel>(_popped)) {
+      auto [n, fuel_] =
+          std::move(std::get<_after_first_bool_and_chain_fuel>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t fuel_ = _f.fuel_;
-      _stack.emplace_back(_after_bool_and_chain_fuel_in_false_2{_result});
-      _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(2)), fuel_});
+      _stack.emplace_back(_after_second_bool_and_chain_fuel{_result});
+      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, UINT64_C(2)), fuel_});
     } else {
-      auto _f =
-          std::move(std::get<_after_bool_and_chain_fuel_in_false_2>(_popped));
+      auto [bool_and_chain_fuel_result] =
+          std::move(std::get<_after_second_bool_and_chain_fuel>(_popped));
       _stack.pop_back();
-      _result = (_f._tmp2 && _result);
+      _result = bool_and_chain_fuel_result && _result;
     }
   }
   return _result;
@@ -222,93 +204,88 @@ uint64_t LoopifyMultiRecursion::bool_and_chain(uint64_t n) {
 
 uint64_t LoopifyMultiRecursion::quad_count_leaves(
     const LoopifyMultiRecursion::quadtree &t) {
-  // Explicit stack replaces the non-tail recursion of quad_count_leaves: _call
-  // frames are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of quad_count_leaves.
   struct _call {
     const LoopifyMultiRecursion::quadtree *t;
   };
 
-  struct _after_quad_count_leaves_in_QQuad {
-    const LoopifyMultiRecursion::quadtree *a1;
-    const LoopifyMultiRecursion::quadtree *a2;
-    const LoopifyMultiRecursion::quadtree *a3;
+  struct _after_first_quad_count_leaves {
+    const LoopifyMultiRecursion::quadtree *ne;
+    const LoopifyMultiRecursion::quadtree *sw;
+    const LoopifyMultiRecursion::quadtree *se;
   };
 
-  struct _after_quad_count_leaves_in_QQuad_2 {
-    const LoopifyMultiRecursion::quadtree *a2;
-    const LoopifyMultiRecursion::quadtree *a3;
-    uint64_t _tmp4;
+  struct _after_second_quad_count_leaves {
+    const LoopifyMultiRecursion::quadtree *sw;
+    const LoopifyMultiRecursion::quadtree *se;
+    uint64_t quad_count_leaves_nw;
   };
 
-  struct _after_quad_count_leaves_in_QQuad_3 {
-    const LoopifyMultiRecursion::quadtree *a3;
-    uint64_t _tmp4;
-    uint64_t _tmp3;
+  struct _after_third_quad_count_leaves {
+    const LoopifyMultiRecursion::quadtree *se;
+    uint64_t quad_count_leaves_nw;
+    uint64_t quad_count_leaves_ne;
   };
 
-  struct _after_quad_count_leaves_in_QQuad_4 {
-    uint64_t _tmp4;
-    uint64_t _tmp3;
-    uint64_t _tmp2;
+  struct _after_fourth_quad_count_leaves {
+    uint64_t quad_count_leaves_nw;
+    uint64_t quad_count_leaves_ne;
+    uint64_t quad_count_leaves_sw;
   };
 
-  using _frame = std::variant<_call, _after_quad_count_leaves_in_QQuad,
-                              _after_quad_count_leaves_in_QQuad_2,
-                              _after_quad_count_leaves_in_QQuad_3,
-                              _after_quad_count_leaves_in_QQuad_4>;
+  using _frame = std::variant<
+      _call, _after_first_quad_count_leaves, _after_second_quad_count_leaves,
+      _after_third_quad_count_leaves, _after_fourth_quad_count_leaves>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&t});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [t_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const LoopifyMultiRecursion::quadtree &t = *_f.t;
-      if (std::holds_alternative<
-              typename LoopifyMultiRecursion::quadtree::QLeaf>(t.v())) {
+      const LoopifyMultiRecursion::quadtree &t = *t_ptr;
+      if (std::holds_alternative<LoopifyMultiRecursion::quadtree::QLeaf>(t.v())) {
         _result = 1;
       } else {
-        const auto &[a0, a1, a2, a3] =
-            std::get<typename LoopifyMultiRecursion::quadtree::QQuad>(t.v());
-        _stack.emplace_back(_after_quad_count_leaves_in_QQuad{
-            crane_raw(a1), crane_raw(a2), crane_raw(a3)});
-        _stack.emplace_back(_call{crane_raw(a0)});
+        const auto &[nw, ne, sw, se] =
+            std::get<LoopifyMultiRecursion::quadtree::QQuad>(t.v());
+        _stack.emplace_back(
+            _after_first_quad_count_leaves{ne.get(), sw.get(), se.get()});
+        _stack.emplace_back(_call{nw.get()});
       }
-    } else if (
-            std::holds_alternative<_after_quad_count_leaves_in_QQuad>(_popped)) {
-      auto _f = std::move(std::get<_after_quad_count_leaves_in_QQuad>(_popped));
+    } else if (std::holds_alternative<_after_first_quad_count_leaves>(_popped)) {
+      auto [ne_ptr, sw_ptr, se_ptr] =
+          std::move(std::get<_after_first_quad_count_leaves>(_popped));
       _stack.pop_back();
-      const LoopifyMultiRecursion::quadtree &a1 = *_f.a1;
-      const LoopifyMultiRecursion::quadtree &a2 = *_f.a2;
-      const LoopifyMultiRecursion::quadtree &a3 = *_f.a3;
-      _stack.emplace_back(
-          _after_quad_count_leaves_in_QQuad_2{&a2, &a3, _result});
-      _stack.emplace_back(_call{&a1});
-    } else if (std::holds_alternative<_after_quad_count_leaves_in_QQuad_2>(
-                   _popped)) {
-      auto _f =
-          std::move(std::get<_after_quad_count_leaves_in_QQuad_2>(_popped));
+      const LoopifyMultiRecursion::quadtree &ne = *ne_ptr;
+      const LoopifyMultiRecursion::quadtree &sw = *sw_ptr;
+      const LoopifyMultiRecursion::quadtree &se = *se_ptr;
+      _stack.emplace_back(_after_second_quad_count_leaves{&sw, &se, _result});
+      _stack.emplace_back(_call{&ne});
+    } else if (std::holds_alternative<_after_second_quad_count_leaves>(_popped)) {
+      auto [sw_ptr, se_ptr, quad_count_leaves_nw] =
+          std::move(std::get<_after_second_quad_count_leaves>(_popped));
       _stack.pop_back();
-      const LoopifyMultiRecursion::quadtree &a2 = *_f.a2;
-      const LoopifyMultiRecursion::quadtree &a3 = *_f.a3;
+      const LoopifyMultiRecursion::quadtree &sw = *sw_ptr;
+      const LoopifyMultiRecursion::quadtree &se = *se_ptr;
       _stack.emplace_back(
-          _after_quad_count_leaves_in_QQuad_3{&a3, _f._tmp4, _result});
-      _stack.emplace_back(_call{&a2});
-    } else if (std::holds_alternative<_after_quad_count_leaves_in_QQuad_3>(
-                   _popped)) {
-      auto _f =
-          std::move(std::get<_after_quad_count_leaves_in_QQuad_3>(_popped));
+          _after_third_quad_count_leaves{&se, quad_count_leaves_nw, _result});
+      _stack.emplace_back(_call{&sw});
+    } else if (std::holds_alternative<_after_third_quad_count_leaves>(_popped)) {
+      auto [se_ptr, quad_count_leaves_nw, quad_count_leaves_ne] =
+          std::move(std::get<_after_third_quad_count_leaves>(_popped));
       _stack.pop_back();
-      const LoopifyMultiRecursion::quadtree &a3 = *_f.a3;
-      _stack.emplace_back(
-          _after_quad_count_leaves_in_QQuad_4{_f._tmp4, _f._tmp3, _result});
-      _stack.emplace_back(_call{&a3});
+      const LoopifyMultiRecursion::quadtree &se = *se_ptr;
+      _stack.emplace_back(_after_fourth_quad_count_leaves{
+          quad_count_leaves_nw, quad_count_leaves_ne, _result});
+      _stack.emplace_back(_call{&se});
     } else {
-      auto _f =
-          std::move(std::get<_after_quad_count_leaves_in_QQuad_4>(_popped));
+      auto [quad_count_leaves_nw, quad_count_leaves_ne, quad_count_leaves_sw] =
+          std::move(std::get<_after_fourth_quad_count_leaves>(_popped));
       _stack.pop_back();
-      _result = _f._tmp4 + _f._tmp3 + _f._tmp2 + _result;
+      _result = quad_count_leaves_nw + quad_count_leaves_ne +
+                quad_count_leaves_sw + _result;
     }
   }
   return _result;
@@ -316,183 +293,172 @@ uint64_t LoopifyMultiRecursion::quad_count_leaves(
 
 uint64_t
 LoopifyMultiRecursion::quad_depth(const LoopifyMultiRecursion::quadtree &t) {
-  // Explicit stack replaces the non-tail recursion of quad_depth: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of quad_depth.
   struct _call {
     const LoopifyMultiRecursion::quadtree *t;
   };
 
-  struct _after_quad_depth_in_QQuad {
-    const LoopifyMultiRecursion::quadtree *a1;
-    const LoopifyMultiRecursion::quadtree *a2;
-    const LoopifyMultiRecursion::quadtree *a3;
+  struct _after_first_quad_depth {
+    const LoopifyMultiRecursion::quadtree *ne;
+    const LoopifyMultiRecursion::quadtree *sw;
+    const LoopifyMultiRecursion::quadtree *se;
   };
 
-  struct _after_quad_depth_in_QQuad_2 {
-    const LoopifyMultiRecursion::quadtree *a2;
-    const LoopifyMultiRecursion::quadtree *a3;
-    uint64_t _tmp4;
+  struct _after_second_quad_depth {
+    const LoopifyMultiRecursion::quadtree *sw;
+    const LoopifyMultiRecursion::quadtree *se;
+    uint64_t quad_depth_nw;
   };
 
-  struct _after_quad_depth_in_QQuad_3 {
-    const LoopifyMultiRecursion::quadtree *a3;
-    uint64_t _tmp4;
-    uint64_t _tmp3;
+  struct _after_third_quad_depth {
+    const LoopifyMultiRecursion::quadtree *se;
+    uint64_t quad_depth_nw;
+    uint64_t quad_depth_ne;
   };
 
-  struct _after_quad_depth_in_QQuad_4 {
-    uint64_t _tmp4;
-    uint64_t _tmp3;
-    uint64_t _tmp2;
+  struct _after_fourth_quad_depth {
+    uint64_t quad_depth_nw;
+    uint64_t quad_depth_ne;
+    uint64_t quad_depth_sw;
   };
 
-  using _frame = std::variant<
-      _call, _after_quad_depth_in_QQuad, _after_quad_depth_in_QQuad_2,
-      _after_quad_depth_in_QQuad_3, _after_quad_depth_in_QQuad_4>;
+  using _frame =
+      std::variant<_call, _after_first_quad_depth, _after_second_quad_depth,
+                   _after_third_quad_depth, _after_fourth_quad_depth>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&t});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [t_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const LoopifyMultiRecursion::quadtree &t = *_f.t;
-      if (std::holds_alternative<
-              typename LoopifyMultiRecursion::quadtree::QLeaf>(t.v())) {
+      const LoopifyMultiRecursion::quadtree &t = *t_ptr;
+      if (std::holds_alternative<LoopifyMultiRecursion::quadtree::QLeaf>(t.v())) {
         _result = 0;
       } else {
-        const auto &[a0, a1, a2, a3] =
-            std::get<typename LoopifyMultiRecursion::quadtree::QQuad>(t.v());
-        _stack.emplace_back(_after_quad_depth_in_QQuad{
-            crane_raw(a1), crane_raw(a2), crane_raw(a3)});
-        _stack.emplace_back(_call{crane_raw(a0)});
+        const auto &[nw, ne, sw, se] =
+            std::get<LoopifyMultiRecursion::quadtree::QQuad>(t.v());
+        _stack.emplace_back(
+            _after_first_quad_depth{ne.get(), sw.get(), se.get()});
+        _stack.emplace_back(_call{nw.get()});
       }
-    } else if (std::holds_alternative<_after_quad_depth_in_QQuad>(_popped)) {
-      auto _f = std::move(std::get<_after_quad_depth_in_QQuad>(_popped));
+    } else if (std::holds_alternative<_after_first_quad_depth>(_popped)) {
+      auto [ne_ptr, sw_ptr, se_ptr] =
+          std::move(std::get<_after_first_quad_depth>(_popped));
       _stack.pop_back();
-      const LoopifyMultiRecursion::quadtree &a1 = *_f.a1;
-      const LoopifyMultiRecursion::quadtree &a2 = *_f.a2;
-      const LoopifyMultiRecursion::quadtree &a3 = *_f.a3;
-      _stack.emplace_back(_after_quad_depth_in_QQuad_2{&a2, &a3, _result});
-      _stack.emplace_back(_call{&a1});
-    } else if (std::holds_alternative<_after_quad_depth_in_QQuad_2>(_popped)) {
-      auto _f = std::move(std::get<_after_quad_depth_in_QQuad_2>(_popped));
+      const LoopifyMultiRecursion::quadtree &ne = *ne_ptr;
+      const LoopifyMultiRecursion::quadtree &sw = *sw_ptr;
+      const LoopifyMultiRecursion::quadtree &se = *se_ptr;
+      _stack.emplace_back(_after_second_quad_depth{&sw, &se, _result});
+      _stack.emplace_back(_call{&ne});
+    } else if (std::holds_alternative<_after_second_quad_depth>(_popped)) {
+      auto [sw_ptr, se_ptr, quad_depth_nw] =
+          std::move(std::get<_after_second_quad_depth>(_popped));
       _stack.pop_back();
-      const LoopifyMultiRecursion::quadtree &a2 = *_f.a2;
-      const LoopifyMultiRecursion::quadtree &a3 = *_f.a3;
-      _stack.emplace_back(_after_quad_depth_in_QQuad_3{&a3, _f._tmp4, _result});
-      _stack.emplace_back(_call{&a2});
-    } else if (std::holds_alternative<_after_quad_depth_in_QQuad_3>(_popped)) {
-      auto _f = std::move(std::get<_after_quad_depth_in_QQuad_3>(_popped));
+      const LoopifyMultiRecursion::quadtree &sw = *sw_ptr;
+      const LoopifyMultiRecursion::quadtree &se = *se_ptr;
+      _stack.emplace_back(_after_third_quad_depth{&se, quad_depth_nw, _result});
+      _stack.emplace_back(_call{&sw});
+    } else if (std::holds_alternative<_after_third_quad_depth>(_popped)) {
+      auto [se_ptr, quad_depth_nw, quad_depth_ne] =
+          std::move(std::get<_after_third_quad_depth>(_popped));
       _stack.pop_back();
-      const LoopifyMultiRecursion::quadtree &a3 = *_f.a3;
+      const LoopifyMultiRecursion::quadtree &se = *se_ptr;
       _stack.emplace_back(
-          _after_quad_depth_in_QQuad_4{_f._tmp4, _f._tmp3, _result});
-      _stack.emplace_back(_call{&a3});
+          _after_fourth_quad_depth{quad_depth_nw, quad_depth_ne, _result});
+      _stack.emplace_back(_call{&se});
     } else {
-      auto _f = std::move(std::get<_after_quad_depth_in_QQuad_4>(_popped));
+      auto [quad_depth_nw, quad_depth_ne, quad_depth_sw] =
+          std::move(std::get<_after_fourth_quad_depth>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + std::max(std::max(_f._tmp4, _f._tmp3),
-                                       std::max(_f._tmp2, _result));
+      _result = UINT64_C(1) + std::max(std::max(quad_depth_nw, quad_depth_ne),
+                                       std::max(quad_depth_sw, _result));
     }
   }
   return _result;
 }
 
 uint64_t LoopifyMultiRecursion::hofstadter_q_fuel(uint64_t fuel, uint64_t n) {
-  // Explicit stack replaces the non-tail recursion of hofstadter_q_fuel: _call
-  // frames are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of hofstadter_q_fuel.
   struct _call {
     uint64_t n;
     uint64_t fuel;
   };
 
-  struct _after_hofstadter_q_fuel_in_false {
+  struct _after_first_hofstadter_q_fuel {
     uint64_t n;
     uint64_t fuel_;
   };
 
-  struct _after_hofstadter_q_fuel_in_false_2 {
+  struct _after_second_hofstadter_q_fuel {
     uint64_t n;
     uint64_t fuel_;
-    uint64_t q1;
+    uint64_t hofstadter_q_fuel_result;
   };
 
-  struct _after_hofstadter_q_fuel_in_false_3 {
+  struct _after_third_hofstadter_q_fuel {
     uint64_t n;
     uint64_t fuel_;
-    uint64_t q2;
+    uint64_t hofstadter_q_fuel_result;
   };
 
-  struct _after_hofstadter_q_fuel_in_false_4 {
-    uint64_t _tmp2;
+  struct _after_fourth_hofstadter_q_fuel {
+    uint64_t hofstadter_q_fuel_result;
   };
 
-  using _frame = std::variant<_call, _after_hofstadter_q_fuel_in_false,
-                              _after_hofstadter_q_fuel_in_false_2,
-                              _after_hofstadter_q_fuel_in_false_3,
-                              _after_hofstadter_q_fuel_in_false_4>;
+  using _frame = std::variant<
+      _call, _after_first_hofstadter_q_fuel, _after_second_hofstadter_q_fuel,
+      _after_third_hofstadter_q_fuel, _after_fourth_hofstadter_q_fuel>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n, fuel});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t fuel = _f.fuel;
-      if (fuel <= 0) {
+      if (fuel == 0) {
         _result = 1;
       } else {
         uint64_t fuel_ = fuel - 1;
-        if (n <= 0) {
+        if (n <= UINT64_C(0)) {
           _result = 0;
-        } else if (n == 1) {
+        } else if (n == UINT64_C(1)) {
           _result = 1;
-        } else if (n == 2) {
+        } else if (n == UINT64_C(2)) {
           _result = 1;
         } else {
-          _stack.emplace_back(_after_hofstadter_q_fuel_in_false{n, fuel_});
-          _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(1)), fuel_});
+          _stack.emplace_back(_after_first_hofstadter_q_fuel{n, fuel_});
+          _stack.emplace_back(
+              _call{std::sub_sat<uint64_t>(n, UINT64_C(1)), fuel_});
         }
       }
-    } else if (
-            std::holds_alternative<_after_hofstadter_q_fuel_in_false>(_popped)) {
-      auto _f = std::move(std::get<_after_hofstadter_q_fuel_in_false>(_popped));
+    } else if (std::holds_alternative<_after_first_hofstadter_q_fuel>(_popped)) {
+      auto [n, fuel_] =
+          std::move(std::get<_after_first_hofstadter_q_fuel>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t fuel_ = _f.fuel_;
       uint64_t q1 = _result;
-      _stack.emplace_back(_after_hofstadter_q_fuel_in_false_2{n, fuel_, q1});
-      _stack.emplace_back(_call{std::sub_sat(n, UINT64_C(2)), fuel_});
-    } else if (std::holds_alternative<_after_hofstadter_q_fuel_in_false_2>(
-                   _popped)) {
-      auto _f =
-          std::move(std::get<_after_hofstadter_q_fuel_in_false_2>(_popped));
+      _stack.emplace_back(_after_second_hofstadter_q_fuel{n, fuel_, q1});
+      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, UINT64_C(2)), fuel_});
+    } else if (std::holds_alternative<_after_second_hofstadter_q_fuel>(_popped)) {
+      auto [n, fuel_, q1] =
+          std::move(std::get<_after_second_hofstadter_q_fuel>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t fuel_ = _f.fuel_;
-      uint64_t q1 = _f.q1;
       uint64_t q2 = _result;
-      _stack.emplace_back(_after_hofstadter_q_fuel_in_false_3{n, fuel_, q2});
-      _stack.emplace_back(_call{std::sub_sat(n, q1), fuel_});
-    } else if (std::holds_alternative<_after_hofstadter_q_fuel_in_false_3>(
-                   _popped)) {
-      auto _f =
-          std::move(std::get<_after_hofstadter_q_fuel_in_false_3>(_popped));
+      _stack.emplace_back(_after_third_hofstadter_q_fuel{n, fuel_, q2});
+      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, q1), fuel_});
+    } else if (std::holds_alternative<_after_third_hofstadter_q_fuel>(_popped)) {
+      auto [n, fuel_, q2] =
+          std::move(std::get<_after_third_hofstadter_q_fuel>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t fuel_ = _f.fuel_;
-      uint64_t q2 = _f.q2;
-      _stack.emplace_back(_after_hofstadter_q_fuel_in_false_4{_result});
-      _stack.emplace_back(_call{std::sub_sat(n, q2), fuel_});
+      _stack.emplace_back(_after_fourth_hofstadter_q_fuel{_result});
+      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, q2), fuel_});
     } else {
-      auto _f =
-          std::move(std::get<_after_hofstadter_q_fuel_in_false_4>(_popped));
+      auto [hofstadter_q_fuel_result] =
+          std::move(std::get<_after_fourth_hofstadter_q_fuel>(_popped));
       _stack.pop_back();
-      _result = _f._tmp2 + _result;
+      _result = hofstadter_q_fuel_result + _result;
     }
   }
   return _result;

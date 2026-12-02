@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -71,27 +70,27 @@ struct NonUniformPairNest {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const crane::obj &>
-  static T1 nest_rect(F0 &&f, F1 &&f0, const nest &n) {
-    if (std::holds_alternative<typename nest::NZ>(n.v())) {
-      const auto &[a0] = std::get<typename nest::NZ>(n.v());
-      return crane_any_cast<T1>(f(a0));
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const crane::obj &>
+  static P nest_rect(F0 &&f, F1 &&f0, const nest &n) {
+    if (std::holds_alternative<nest::NZ>(n.v())) {
+      const auto &[y] = std::get<nest::NZ>(n.v());
+      return crane_any_cast<P>(f(y));
     } else {
-      const auto &[a0] = std::get<typename nest::NS>(n.v());
-      return crane_any_cast<T1>(f0(*a0, nest_rect<T1>(f, f0, *a0)));
+      const auto &[n0] = std::get<nest::NS>(n.v());
+      return crane_any_cast<P>(f0(*n0, nest_rect<P>(f, f0, *n0)));
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const crane::obj &>
-  static T1 nest_rec(F0 &&f, F1 &&f0, const nest &n) {
-    if (std::holds_alternative<typename nest::NZ>(n.v())) {
-      const auto &[a0] = std::get<typename nest::NZ>(n.v());
-      return crane_any_cast<T1>(f(a0));
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const crane::obj &>
+  static P nest_rec(F0 &&f, F1 &&f0, const nest &n) {
+    if (std::holds_alternative<nest::NZ>(n.v())) {
+      const auto &[y] = std::get<nest::NZ>(n.v());
+      return crane_any_cast<P>(f(y));
     } else {
-      const auto &[a0] = std::get<typename nest::NS>(n.v());
-      return crane_any_cast<T1>(f0(*a0, nest_rec<T1>(f, f0, *a0)));
+      const auto &[n0] = std::get<nest::NS>(n.v());
+      return crane_any_cast<P>(f0(*n0, nest_rec<P>(f, f0, *n0)));
     }
   }
 

@@ -2,11 +2,10 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -14,8 +13,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -58,8 +55,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -106,80 +103,60 @@ public:
   List<T1> flat_map(F0 &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of flat_map: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of flat_map.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_flat_map_in_Cons {
-      A a0;
+    struct _after_flat_map {
+      A x;
     };
 
-    using _frame = std::variant<_call, _after_flat_map_in_Cons>;
+    using _frame = std::variant<_call, _after_flat_map>;
     List<T1> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = List<T1>::nil();
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_flat_map_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_flat_map{x});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_flat_map_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_flat_map>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = f(a0).app(std::move(_result));
+        _result = f(x).app(std::move(_result));
       }
     }
     return _result;
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 
   /// Concatenation of two lists
@@ -188,22 +165,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -212,8 +189,7 @@ public:
 };
 
 /// A monad class whose MonadClassNestedBind::bind is polymorphic in both type
-/// arguments boxes
-/// and unboxes inconsistently across nested binds.
+/// arguments boxes and unboxes inconsistently across nested binds.
 template <typename I>
 concept Monad = requires {
   typename I::template M<crane::obj>;
@@ -228,17 +204,15 @@ concept Monad = requires {
 };
 
 struct MonadClassNestedBind {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template M<T2> ret(const T2 &x) {
-    return _tcI0::template ret<T2>(x);
+  template <Monad MonadI, typename A>
+  static typename MonadI::template M<A> ret(const A &x) {
+    return MonadI::template ret<A>(x);
   }
 
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template M<T3> bind(typename _tcI0::template M<T2> x,
+  template <Monad MonadI, typename A, typename B, typename F1>
+  static typename MonadI::template M<B> bind(typename MonadI::template M<A> x,
                                              F1 &&x0) {
-    return _tcI0::template bind<T2, T3>(std::move(x), x0);
+    return MonadI::template bind<A, B>(std::move(x), x0);
   }
 
   struct MOption {
@@ -255,9 +229,8 @@ struct MonadClassNestedBind {
       if (m.has_value()) {
         const CraneA0 &x = *m;
         return f(x);
-      } else {
-        return std::optional<CraneA1>();
       }
+      return std::optional<CraneA1>();
     }
   };
 
@@ -279,26 +252,26 @@ struct MonadClassNestedBind {
 
   static_assert(Monad<MList>);
 
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0>
-  static typename _tcI0::template M<List<uint64_t>> chain(uint64_t x) {
-    return _tcI0::template bind<uint64_t, List<uint64_t>>(
-        _tcI0::template ret<uint64_t>(x), [](uint64_t n) {
-          return _tcI0::template bind<uint64_t, List<uint64_t>>(
-              _tcI0::template ret<uint64_t>(n + 1), [=](uint64_t m) {
-                return _tcI0::template ret<List<uint64_t>>(List<uint64_t>::cons(
-                    n, List<uint64_t>::cons(m, List<uint64_t>::nil())));
+  template <Monad MonadI>
+  static typename MonadI::template M<List<uint64_t>> chain(uint64_t x) {
+    return MonadI::template bind<uint64_t, List<uint64_t>>(
+        MonadI::template ret<uint64_t>(x), [](uint64_t n) {
+          return MonadI::template bind<uint64_t, List<uint64_t>>(
+              MonadI::template ret<uint64_t>(n + 1), [=](uint64_t m) {
+                return MonadI::template ret<List<uint64_t>>(
+                    List<uint64_t>::cons(
+                        n, List<uint64_t>::cons(m, List<uint64_t>::nil())));
               });
         });
   }
 
   static inline const uint64_t total = []() -> uint64_t {
-    auto _cs = chain<MOption>(UINT64_C(1));
+    auto _cs = chain<MOption>(1);
     if (_cs.has_value()) {
       const List<uint64_t> &l = *_cs;
       return l.length();
     } else {
       return 0;
     }
-  }() + chain<MList>(UINT64_C(2)).length();
+  }() + chain<MList>(2).length();
 };

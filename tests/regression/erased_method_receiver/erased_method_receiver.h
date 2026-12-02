@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -10,15 +9,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A, typename P> struct SigT;
-struct Ascii;
-struct String;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -109,8 +102,8 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 
   P projT2() const {
-    const auto &[_, a1] = *this;
-    return a1;
+    const auto &[_, h] = *this;
+    return h;
   }
 };
 
@@ -201,22 +194,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const String *_loop_self = this;
+    const String *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename String::EmptyString>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
         auto _value = Nat::o();
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[_, a1] = std::get<typename String::String0>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[_, s_] = std::get<String::String0>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a1);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = s_.get();
         continue;
       }
     }
@@ -225,8 +218,7 @@ public:
 };
 
 /// An erased value used as the *receiver* of a mapped type's method. `projT2 s`
-/// has C++ type `std::any` and is handed straight to <tt>\.length()</tt> with
-/// no cast.
+/// has C++ type `std::any` and is handed straight to `.length()` with no cast.
 struct ErasedMethodReceiver {
   static inline const SigT<crane::obj, crane::obj> s =
       SigT<crane::obj, crane::obj>::existt(

@@ -7,11 +7,9 @@ CountLoopTestTarget::count_loop_test(uint64_t loop_addr) {
 
 uint64_t
 CountLoopTestTarget::target_of(const CountLoopTestTarget::instruction &i) {
-  if (std::holds_alternative<typename CountLoopTestTarget::instruction::ISZ>(
-          i.v())) {
-    const auto &[_, a1] =
-        std::get<typename CountLoopTestTarget::instruction::ISZ>(i.v());
-    return a1;
+  if (std::holds_alternative<CountLoopTestTarget::instruction::ISZ>(i.v())) {
+    const auto &[_, a] = std::get<CountLoopTestTarget::instruction::ISZ>(i.v());
+    return a;
   } else {
     return 0;
   }

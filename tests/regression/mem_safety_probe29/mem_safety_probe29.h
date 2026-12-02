@@ -92,58 +92,53 @@ struct MemSafetyProbe29 {
     inner double_inner() const {
       const inner *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of double_inner: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of double_inner.
       struct _call {
         const inner *_self;
       };
 
-      struct _after_double_inner_in_INode {
-        uint64_t a1;
-        const inner *a2;
+      struct _after_first_double_inner {
+        uint64_t v;
+        const inner *r;
       };
 
-      struct _after_double_inner_in_INode_2 {
-        uint64_t a1;
-        inner _tmp2;
+      struct _after_second_double_inner {
+        uint64_t v;
+        inner double_inner_result;
       };
 
-      using _frame = std::variant<_call, _after_double_inner_in_INode,
-                                  _after_double_inner_in_INode_2>;
+      using _frame = std::variant<_call, _after_first_double_inner,
+                                  _after_second_double_inner>;
       inner _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const inner *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename inner::ILeaf>(_sv.v())) {
+          if (std::holds_alternative<inner::ILeaf>(_sv.v())) {
             _result = inner::ileaf();
           } else {
-            const auto &[a0, a1, a2] = std::get<typename inner::INode>(_sv.v());
-            _stack.emplace_back(_after_double_inner_in_INode{a1,
-                                                             crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, v, r] = std::get<inner::INode>(_sv.v());
+            _stack.emplace_back(_after_first_double_inner{v, r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (
-                std::holds_alternative<_after_double_inner_in_INode>(_popped)) {
-          auto _f = std::move(std::get<_after_double_inner_in_INode>(_popped));
+        } else if (std::holds_alternative<_after_first_double_inner>(_popped)) {
+          auto [v, r_ptr] =
+              std::move(std::get<_after_first_double_inner>(_popped));
           _stack.pop_back();
-          uint64_t a1 = _f.a1;
-          const inner &a2 = *_f.a2;
-          _stack.emplace_back(
-              _after_double_inner_in_INode_2{a1, std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+          const inner &r = *r_ptr;
+          _stack.emplace_back(_after_second_double_inner{v,
+                                                         std::move(_result)});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f =
-              std::move(std::get<_after_double_inner_in_INode_2>(_popped));
+          auto [v, double_inner_result] =
+              std::move(std::get<_after_second_double_inner>(_popped));
           _stack.pop_back();
-          uint64_t a1 = _f.a1;
-          _result =
-              inner::inode(std::move(_f._tmp2), a1 * 2, std::move(_result));
+          _result = inner::inode(std::move(double_inner_result),
+                                 v * UINT64_C(2), std::move(_result));
         }
       }
       return _result;
@@ -152,120 +147,114 @@ struct MemSafetyProbe29 {
     uint64_t inner_sum() const {
       const inner *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of inner_sum: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of inner_sum.
       struct _call {
         const inner *_self;
       };
 
-      struct _after_inner_sum_in_INode {
-        uint64_t a1;
-        const inner *a2;
+      struct _after_first_inner_sum {
+        uint64_t v;
+        const inner *r;
       };
 
-      struct _after_inner_sum_in_INode_2 {
-        uint64_t a1;
-        uint64_t _tmp2;
+      struct _after_second_inner_sum {
+        uint64_t v;
+        uint64_t inner_sum_result;
       };
 
-      using _frame = std::variant<_call, _after_inner_sum_in_INode,
-                                  _after_inner_sum_in_INode_2>;
+      using _frame =
+          std::variant<_call, _after_first_inner_sum, _after_second_inner_sum>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const inner *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename inner::ILeaf>(_sv.v())) {
+          if (std::holds_alternative<inner::ILeaf>(_sv.v())) {
             _result = 0;
           } else {
-            const auto &[a0, a1, a2] = std::get<typename inner::INode>(_sv.v());
-            _stack.emplace_back(_after_inner_sum_in_INode{a1, crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, v, r] = std::get<inner::INode>(_sv.v());
+            _stack.emplace_back(_after_first_inner_sum{v, r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_inner_sum_in_INode>(_popped)) {
-          auto _f = std::move(std::get<_after_inner_sum_in_INode>(_popped));
+        } else if (std::holds_alternative<_after_first_inner_sum>(_popped)) {
+          auto [v, r_ptr] =
+              std::move(std::get<_after_first_inner_sum>(_popped));
           _stack.pop_back();
-          uint64_t a1 = _f.a1;
-          const inner &a2 = *_f.a2;
-          _stack.emplace_back(_after_inner_sum_in_INode_2{a1, _result});
-          _stack.emplace_back(_call{_f.a2});
+          const inner &r = *r_ptr;
+          _stack.emplace_back(_after_second_inner_sum{v, _result});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_inner_sum_in_INode_2>(_popped));
+          auto [v, inner_sum_result] =
+              std::move(std::get<_after_second_inner_sum>(_popped));
           _stack.pop_back();
-          uint64_t a1 = _f.a1;
-          _result = _f._tmp2 + a1 + _result;
+          _result = inner_sum_result + v + _result;
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F1> T1 inner_rec(T1 f, F1 &&f0) const {
-      return this->template inner_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P inner_rec(P f, F1 &&f0) const {
+      return this->template inner_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 inner_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P inner_rect(P f, F1 &&f0) const {
       const inner *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of inner_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of inner_rect.
       struct _call {
         const inner *_self;
       };
 
-      struct _after_inner_rect_in_INode {
-        std::shared_ptr<inner> a0;
-        uint64_t a1;
-        const inner *a2;
+      struct _after_first_inner_rect {
+        std::shared_ptr<inner> i0;
+        uint64_t n;
+        const inner *i1;
       };
 
-      struct _after_inner_rect_in_INode_2 {
-        std::shared_ptr<inner> a0;
-        uint64_t a1;
-        const inner *a2;
-        T1 _tmp2;
+      struct _after_second_inner_rect {
+        std::shared_ptr<inner> i0;
+        uint64_t n;
+        const inner *i1;
+        P inner_rect_result;
       };
 
-      using _frame = std::variant<_call, _after_inner_rect_in_INode,
-                                  _after_inner_rect_in_INode_2>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_first_inner_rect,
+                                  _after_second_inner_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const inner *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename inner::ILeaf>(_sv.v())) {
+          if (std::holds_alternative<inner::ILeaf>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1, a2] = std::get<typename inner::INode>(_sv.v());
-            _stack.emplace_back(
-                _after_inner_rect_in_INode{a0, a1, crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[i0, n, i1] = std::get<inner::INode>(_sv.v());
+            _stack.emplace_back(_after_first_inner_rect{i0, n, i1.get()});
+            _stack.emplace_back(_call{i0.get()});
           }
-        } else if (std::holds_alternative<_after_inner_rect_in_INode>(_popped)) {
-          auto _f = std::move(std::get<_after_inner_rect_in_INode>(_popped));
+        } else if (std::holds_alternative<_after_first_inner_rect>(_popped)) {
+          auto [i0, n, i1_ptr] =
+              std::move(std::get<_after_first_inner_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<inner> a0 = std::move(_f.a0);
-          uint64_t a1 = _f.a1;
-          const inner &a2 = *_f.a2;
-          _stack.emplace_back(_after_inner_rect_in_INode_2{
-              std::move(a0), a1, &a2, std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+          const inner &i1 = *i1_ptr;
+          _stack.emplace_back(_after_second_inner_rect{std::move(i0), n, &i1,
+                                                       std::move(_result)});
+          _stack.emplace_back(_call{i1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_inner_rect_in_INode_2>(_popped));
+          auto [i0, n, i1_ptr, inner_rect_result] =
+              std::move(std::get<_after_second_inner_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<inner> a0 = std::move(_f.a0);
-          uint64_t a1 = _f.a1;
-          const inner &a2 = *_f.a2;
-          _result = f0(*a0, std::move(_f._tmp2), a1, a2, std::move(_result));
+          const inner &i1 = *i1_ptr;
+          _result =
+              f0(*i0, std::move(inner_rect_result), n, i1, std::move(_result));
         }
       }
       return _result;
@@ -357,59 +346,54 @@ struct MemSafetyProbe29 {
     outer transform_outer() const {
       const outer *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of transform_outer:
-      // _call frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of transform_outer.
       struct _call {
         const outer *_self;
       };
 
-      struct _after_transform_outer_in_ONode {
-        inner a1;
-        const outer *a2;
+      struct _after_first_transform_outer {
+        inner i;
+        const outer *r;
       };
 
-      struct _after_transform_outer_in_ONode_2 {
-        inner a1;
-        outer _tmp2;
+      struct _after_second_transform_outer {
+        inner i;
+        outer transform_outer_result;
       };
 
-      using _frame = std::variant<_call, _after_transform_outer_in_ONode,
-                                  _after_transform_outer_in_ONode_2>;
+      using _frame = std::variant<_call, _after_first_transform_outer,
+                                  _after_second_transform_outer>;
       outer _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const outer *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename outer::OLeaf>(_sv.v())) {
+          if (std::holds_alternative<outer::OLeaf>(_sv.v())) {
             _result = outer::oleaf();
           } else {
-            const auto &[a0, a1, a2] = std::get<typename outer::ONode>(_sv.v());
-            _stack.emplace_back(
-                _after_transform_outer_in_ONode{a1, crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, i, r] = std::get<outer::ONode>(_sv.v());
+            _stack.emplace_back(_after_first_transform_outer{i, r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_transform_outer_in_ONode>(
-                       _popped)) {
-          auto _f =
-              std::move(std::get<_after_transform_outer_in_ONode>(_popped));
+        } else if (
+                std::holds_alternative<_after_first_transform_outer>(_popped)) {
+          auto [i, r_ptr] =
+              std::move(std::get<_after_first_transform_outer>(_popped));
           _stack.pop_back();
-          inner a1 = std::move(_f.a1);
-          const outer &a2 = *_f.a2;
-          _stack.emplace_back(_after_transform_outer_in_ONode_2{
-              std::move(a1), std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+          const outer &r = *r_ptr;
+          _stack.emplace_back(
+              _after_second_transform_outer{std::move(i), std::move(_result)});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f =
-              std::move(std::get<_after_transform_outer_in_ONode_2>(_popped));
+          auto [i, transform_outer_result] =
+              std::move(std::get<_after_second_transform_outer>(_popped));
           _stack.pop_back();
-          inner a1 = std::move(_f.a1);
-          _result = outer::onode(std::move(_f._tmp2), a1.double_inner(),
-                                 std::move(_result));
+          _result = outer::onode(std::move(transform_outer_result),
+                                 i.double_inner(), std::move(_result));
         }
       }
       return _result;
@@ -418,121 +402,114 @@ struct MemSafetyProbe29 {
     uint64_t outer_sum() const {
       const outer *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of outer_sum: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of outer_sum.
       struct _call {
         const outer *_self;
       };
 
-      struct _after_outer_sum_in_ONode {
-        inner a1;
-        const outer *a2;
+      struct _after_first_outer_sum {
+        inner i;
+        const outer *r;
       };
 
-      struct _after_outer_sum_in_ONode_2 {
-        inner a1;
-        uint64_t _tmp2;
+      struct _after_second_outer_sum {
+        inner i;
+        uint64_t outer_sum_result;
       };
 
-      using _frame = std::variant<_call, _after_outer_sum_in_ONode,
-                                  _after_outer_sum_in_ONode_2>;
+      using _frame =
+          std::variant<_call, _after_first_outer_sum, _after_second_outer_sum>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const outer *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename outer::OLeaf>(_sv.v())) {
+          if (std::holds_alternative<outer::OLeaf>(_sv.v())) {
             _result = 0;
           } else {
-            const auto &[a0, a1, a2] = std::get<typename outer::ONode>(_sv.v());
-            _stack.emplace_back(_after_outer_sum_in_ONode{a1, crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, i, r] = std::get<outer::ONode>(_sv.v());
+            _stack.emplace_back(_after_first_outer_sum{i, r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_outer_sum_in_ONode>(_popped)) {
-          auto _f = std::move(std::get<_after_outer_sum_in_ONode>(_popped));
+        } else if (std::holds_alternative<_after_first_outer_sum>(_popped)) {
+          auto [i, r_ptr] =
+              std::move(std::get<_after_first_outer_sum>(_popped));
           _stack.pop_back();
-          inner a1 = std::move(_f.a1);
-          const outer &a2 = *_f.a2;
-          _stack.emplace_back(
-              _after_outer_sum_in_ONode_2{std::move(a1), _result});
-          _stack.emplace_back(_call{_f.a2});
+          const outer &r = *r_ptr;
+          _stack.emplace_back(_after_second_outer_sum{std::move(i), _result});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_outer_sum_in_ONode_2>(_popped));
+          auto [i, outer_sum_result] =
+              std::move(std::get<_after_second_outer_sum>(_popped));
           _stack.pop_back();
-          inner a1 = std::move(_f.a1);
-          _result = _f._tmp2 + a1.inner_sum() + _result;
+          _result = outer_sum_result + i.inner_sum() + _result;
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F1> T1 outer_rec(T1 f, F1 &&f0) const {
-      return this->template outer_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P outer_rec(P f, F1 &&f0) const {
+      return this->template outer_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 outer_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P outer_rect(P f, F1 &&f0) const {
       const outer *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of outer_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of outer_rect.
       struct _call {
         const outer *_self;
       };
 
-      struct _after_outer_rect_in_ONode {
-        std::shared_ptr<outer> a0;
-        inner a1;
-        const outer *a2;
+      struct _after_first_outer_rect {
+        std::shared_ptr<outer> o0;
+        inner i;
+        const outer *o1;
       };
 
-      struct _after_outer_rect_in_ONode_2 {
-        std::shared_ptr<outer> a0;
-        inner a1;
-        const outer *a2;
-        T1 _tmp2;
+      struct _after_second_outer_rect {
+        std::shared_ptr<outer> o0;
+        inner i;
+        const outer *o1;
+        P outer_rect_result;
       };
 
-      using _frame = std::variant<_call, _after_outer_rect_in_ONode,
-                                  _after_outer_rect_in_ONode_2>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_first_outer_rect,
+                                  _after_second_outer_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const outer *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename outer::OLeaf>(_sv.v())) {
+          if (std::holds_alternative<outer::OLeaf>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1, a2] = std::get<typename outer::ONode>(_sv.v());
-            _stack.emplace_back(
-                _after_outer_rect_in_ONode{a0, a1, crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[o0, i, o1] = std::get<outer::ONode>(_sv.v());
+            _stack.emplace_back(_after_first_outer_rect{o0, i, o1.get()});
+            _stack.emplace_back(_call{o0.get()});
           }
-        } else if (std::holds_alternative<_after_outer_rect_in_ONode>(_popped)) {
-          auto _f = std::move(std::get<_after_outer_rect_in_ONode>(_popped));
+        } else if (std::holds_alternative<_after_first_outer_rect>(_popped)) {
+          auto [o0, i, o1_ptr] =
+              std::move(std::get<_after_first_outer_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<outer> a0 = std::move(_f.a0);
-          inner a1 = std::move(_f.a1);
-          const outer &a2 = *_f.a2;
-          _stack.emplace_back(_after_outer_rect_in_ONode_2{
-              std::move(a0), std::move(a1), &a2, std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+          const outer &o1 = *o1_ptr;
+          _stack.emplace_back(_after_second_outer_rect{
+              std::move(o0), std::move(i), &o1, std::move(_result)});
+          _stack.emplace_back(_call{o1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_outer_rect_in_ONode_2>(_popped));
+          auto [o0, i, o1_ptr, outer_rect_result] =
+              std::move(std::get<_after_second_outer_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<outer> a0 = std::move(_f.a0);
-          inner a1 = std::move(_f.a1);
-          const outer &a2 = *_f.a2;
-          _result = f0(*a0, std::move(_f._tmp2), a1, a2, std::move(_result));
+          const outer &o1 = *o1_ptr;
+          _result =
+              f0(*o0, std::move(outer_rect_result), i, o1, std::move(_result));
         }
       }
       return _result;
@@ -663,83 +640,87 @@ struct MemSafetyProbe29 {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// TEST 8: Mixed operations — build outer from expr eval results,
-    /// then transform. Cross-type interaction.
+    /// TEST 8: Mixed operations — build outer from expr eval results, then
+    /// transform. Cross-type interaction.
     inner expr_to_inner() const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of expr_to_inner: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of expr_to_inner.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_expr_to_inner_in_Add {
-        const expr *a1;
+      struct _after_first_expr_to_inner {
+        const expr *b;
       };
 
-      struct _after_expr_to_inner_in_Add_2 {
-        inner _tmp2;
+      struct _after_second_expr_to_inner {
+        inner expr_to_inner_result;
       };
 
-      struct _after_expr_to_inner_in_Mul {
-        const expr *a1;
+      struct _after_first_expr_to_inner_in_Mul {
+        const expr *b;
       };
 
-      struct _after_expr_to_inner_in_Mul_2 {
-        inner _tmp4;
+      struct _after_second_expr_to_inner_in_Mul {
+        inner expr_to_inner_result;
       };
 
       using _frame = std::variant<
-          _call, _after_expr_to_inner_in_Add, _after_expr_to_inner_in_Add_2,
-          _after_expr_to_inner_in_Mul, _after_expr_to_inner_in_Mul_2>;
+          _call, _after_first_expr_to_inner, _after_second_expr_to_inner,
+          _after_first_expr_to_inner_in_Mul,
+          _after_second_expr_to_inner_in_Mul>;
       inner _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Lit>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Lit>(_sv.v());
-            _result = inner::inode(inner::ileaf(), a0, inner::ileaf());
-          } else if (std::holds_alternative<typename expr::Neg>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Neg>(_sv.v());
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Add>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Add>(_sv.v());
-            _stack.emplace_back(_after_expr_to_inner_in_Add{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          if (std::holds_alternative<expr::Lit>(_sv.v())) {
+            const auto &[n] = std::get<expr::Lit>(_sv.v());
+            _result = inner::inode(inner::ileaf(), n, inner::ileaf());
+          } else if (std::holds_alternative<expr::Neg>(_sv.v())) {
+            const auto &[a] = std::get<expr::Neg>(_sv.v());
+            _stack.emplace_back(_call{a.get()});
+          } else if (std::holds_alternative<expr::Add>(_sv.v())) {
+            const auto &[a, b] = std::get<expr::Add>(_sv.v());
+            _stack.emplace_back(_after_first_expr_to_inner{b.get()});
+            _stack.emplace_back(_call{a.get()});
           } else {
-            const auto &[a0, a1] = std::get<typename expr::Mul>(_sv.v());
-            _stack.emplace_back(_after_expr_to_inner_in_Mul{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[a, b] = std::get<expr::Mul>(_sv.v());
+            _stack.emplace_back(_after_first_expr_to_inner_in_Mul{b.get()});
+            _stack.emplace_back(_call{a.get()});
           }
-        } else if (std::holds_alternative<_after_expr_to_inner_in_Add>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_to_inner_in_Add>(_popped));
+        } else if (std::holds_alternative<_after_first_expr_to_inner>(_popped)) {
+          auto [b_ptr] =
+              std::move(std::get<_after_first_expr_to_inner>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_expr_to_inner_in_Add_2{std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (
-                std::holds_alternative<_after_expr_to_inner_in_Add_2>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_to_inner_in_Add_2>(_popped));
+          const expr &b = *b_ptr;
+          _stack.emplace_back(_after_second_expr_to_inner{std::move(_result)});
+          _stack.emplace_back(_call{b_ptr});
+        } else if (std::holds_alternative<_after_second_expr_to_inner>(_popped)) {
+          auto [expr_to_inner_result] =
+              std::move(std::get<_after_second_expr_to_inner>(_popped));
           _stack.pop_back();
-          _result = inner::inode(std::move(_f._tmp2), UINT64_C(0),
+          _result = inner::inode(std::move(expr_to_inner_result), UINT64_C(0),
                                  std::move(_result));
-        } else if (std::holds_alternative<_after_expr_to_inner_in_Mul>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_to_inner_in_Mul>(_popped));
+        } else if (std::holds_alternative<_after_first_expr_to_inner_in_Mul>(
+                       _popped)) {
+          auto [b_ptr] =
+              std::move(std::get<_after_first_expr_to_inner_in_Mul>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_expr_to_inner_in_Mul_2{std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
+          const expr &b = *b_ptr;
+          _stack.emplace_back(
+              _after_second_expr_to_inner_in_Mul{std::move(_result)});
+          _stack.emplace_back(_call{b_ptr});
         } else {
-          auto _f = std::move(std::get<_after_expr_to_inner_in_Mul_2>(_popped));
+          auto [expr_to_inner_result] =
+              std::move(std::get<_after_second_expr_to_inner_in_Mul>(_popped));
           _stack.pop_back();
-          _result = inner::inode(std::move(_f._tmp4), UINT64_C(1),
+          _result = inner::inode(std::move(expr_to_inner_result), UINT64_C(1),
                                  std::move(_result));
         }
       }
@@ -750,84 +731,88 @@ struct MemSafetyProbe29 {
     expr double_expr() const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of double_expr: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of double_expr.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_double_expr_in_Add {
-        const expr *a1;
+      struct _after_double_expr {};
+
+      struct _after_first_double_expr {
+        const expr *b;
       };
 
-      struct _after_double_expr_in_Add_2 {
-        expr _tmp3;
+      struct _after_second_double_expr {
+        expr double_expr_result;
       };
 
-      struct _after_double_expr_in_Mul {
-        const expr *a1;
+      struct _after_first_double_expr_in_Mul {
+        const expr *b;
       };
 
-      struct _after_double_expr_in_Mul_2 {
-        expr _tmp5;
+      struct _after_second_double_expr_in_Mul {
+        expr double_expr_result;
       };
 
-      struct _after_double_expr_in_Neg {};
-
-      using _frame =
-          std::variant<_call, _after_double_expr_in_Add,
-                       _after_double_expr_in_Add_2, _after_double_expr_in_Mul,
-                       _after_double_expr_in_Mul_2, _after_double_expr_in_Neg>;
+      using _frame = std::variant<
+          _call, _after_double_expr, _after_first_double_expr,
+          _after_second_double_expr, _after_first_double_expr_in_Mul,
+          _after_second_double_expr_in_Mul>;
       expr _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Lit>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Lit>(_sv.v());
-            _result = expr::lit(a0 * 2);
-          } else if (std::holds_alternative<typename expr::Neg>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Neg>(_sv.v());
-            _stack.emplace_back(_after_double_expr_in_Neg{});
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Add>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Add>(_sv.v());
-            _stack.emplace_back(_after_double_expr_in_Add{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          if (std::holds_alternative<expr::Lit>(_sv.v())) {
+            const auto &[n] = std::get<expr::Lit>(_sv.v());
+            _result = expr::lit(n * 2);
+          } else if (std::holds_alternative<expr::Neg>(_sv.v())) {
+            const auto &[a] = std::get<expr::Neg>(_sv.v());
+            _stack.emplace_back(_after_double_expr{});
+            _stack.emplace_back(_call{a.get()});
+          } else if (std::holds_alternative<expr::Add>(_sv.v())) {
+            const auto &[a, b] = std::get<expr::Add>(_sv.v());
+            _stack.emplace_back(_after_first_double_expr{b.get()});
+            _stack.emplace_back(_call{a.get()});
           } else {
-            const auto &[a0, a1] = std::get<typename expr::Mul>(_sv.v());
-            _stack.emplace_back(_after_double_expr_in_Mul{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[a, b] = std::get<expr::Mul>(_sv.v());
+            _stack.emplace_back(_after_first_double_expr_in_Mul{b.get()});
+            _stack.emplace_back(_call{a.get()});
           }
-        } else if (std::holds_alternative<_after_double_expr_in_Add>(_popped)) {
-          auto _f = std::move(std::get<_after_double_expr_in_Add>(_popped));
-          _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_double_expr_in_Add_2{std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_double_expr_in_Add_2>(_popped)) {
-          auto _f = std::move(std::get<_after_double_expr_in_Add_2>(_popped));
-          _stack.pop_back();
-          _result = expr::add(std::move(_f._tmp3), std::move(_result));
-        } else if (std::holds_alternative<_after_double_expr_in_Mul>(_popped)) {
-          auto _f = std::move(std::get<_after_double_expr_in_Mul>(_popped));
-          _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_double_expr_in_Mul_2{std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_double_expr_in_Mul_2>(_popped)) {
-          auto _f = std::move(std::get<_after_double_expr_in_Mul_2>(_popped));
-          _stack.pop_back();
-          _result = expr::mul(std::move(_f._tmp5), std::move(_result));
-        } else {
-          auto _f = std::move(std::get<_after_double_expr_in_Neg>(_popped));
+        } else if (std::holds_alternative<_after_double_expr>(_popped)) {
           _stack.pop_back();
           _result = expr::neg(std::move(_result));
+        } else if (std::holds_alternative<_after_first_double_expr>(_popped)) {
+          auto [b_ptr] = std::move(std::get<_after_first_double_expr>(_popped));
+          _stack.pop_back();
+          const expr &b = *b_ptr;
+          _stack.emplace_back(_after_second_double_expr{std::move(_result)});
+          _stack.emplace_back(_call{b_ptr});
+        } else if (std::holds_alternative<_after_second_double_expr>(_popped)) {
+          auto [double_expr_result] =
+              std::move(std::get<_after_second_double_expr>(_popped));
+          _stack.pop_back();
+          _result =
+              expr::add(std::move(double_expr_result), std::move(_result));
+        } else if (std::holds_alternative<_after_first_double_expr_in_Mul>(
+                       _popped)) {
+          auto [b_ptr] =
+              std::move(std::get<_after_first_double_expr_in_Mul>(_popped));
+          _stack.pop_back();
+          const expr &b = *b_ptr;
+          _stack.emplace_back(
+              _after_second_double_expr_in_Mul{std::move(_result)});
+          _stack.emplace_back(_call{b_ptr});
+        } else {
+          auto [double_expr_result] =
+              std::move(std::get<_after_second_double_expr_in_Mul>(_popped));
+          _stack.pop_back();
+          _result =
+              expr::mul(std::move(double_expr_result), std::move(_result));
         }
       }
       return _result;
@@ -836,188 +821,189 @@ struct MemSafetyProbe29 {
     uint64_t eval_expr() const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of eval_expr: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of eval_expr.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_eval_expr_in_Add {
-        const expr *a1;
+      struct _after_first_eval_expr {
+        const expr *b;
       };
 
-      struct _after_eval_expr_in_Add_2 {
-        uint64_t _tmp2;
+      struct _after_second_eval_expr {
+        uint64_t eval_expr_result;
       };
 
-      struct _after_eval_expr_in_Mul {
-        const expr *a1;
+      struct _after_first_eval_expr_in_Mul {
+        const expr *b;
       };
 
-      struct _after_eval_expr_in_Mul_2 {
-        uint64_t _tmp4;
+      struct _after_second_eval_expr_in_Mul {
+        uint64_t eval_expr_result;
       };
 
       using _frame = std::variant<
-          _call, _after_eval_expr_in_Add, _after_eval_expr_in_Add_2,
-          _after_eval_expr_in_Mul, _after_eval_expr_in_Mul_2>;
+          _call, _after_first_eval_expr, _after_second_eval_expr,
+          _after_first_eval_expr_in_Mul, _after_second_eval_expr_in_Mul>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Lit>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Lit>(_sv.v());
-            _result = std::move(a0);
-          } else if (std::holds_alternative<typename expr::Neg>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Neg>(_sv.v());
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Add>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Add>(_sv.v());
-            _stack.emplace_back(_after_eval_expr_in_Add{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          if (std::holds_alternative<expr::Lit>(_sv.v())) {
+            const auto &[n] = std::get<expr::Lit>(_sv.v());
+            _result = std::move(n);
+          } else if (std::holds_alternative<expr::Neg>(_sv.v())) {
+            const auto &[a] = std::get<expr::Neg>(_sv.v());
+            _stack.emplace_back(_call{a.get()});
+          } else if (std::holds_alternative<expr::Add>(_sv.v())) {
+            const auto &[a, b] = std::get<expr::Add>(_sv.v());
+            _stack.emplace_back(_after_first_eval_expr{b.get()});
+            _stack.emplace_back(_call{a.get()});
           } else {
-            const auto &[a0, a1] = std::get<typename expr::Mul>(_sv.v());
-            _stack.emplace_back(_after_eval_expr_in_Mul{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[a, b] = std::get<expr::Mul>(_sv.v());
+            _stack.emplace_back(_after_first_eval_expr_in_Mul{b.get()});
+            _stack.emplace_back(_call{a.get()});
           }
-        } else if (std::holds_alternative<_after_eval_expr_in_Add>(_popped)) {
-          auto _f = std::move(std::get<_after_eval_expr_in_Add>(_popped));
+        } else if (std::holds_alternative<_after_first_eval_expr>(_popped)) {
+          auto [b_ptr] = std::move(std::get<_after_first_eval_expr>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_eval_expr_in_Add_2{_result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_eval_expr_in_Add_2>(_popped)) {
-          auto _f = std::move(std::get<_after_eval_expr_in_Add_2>(_popped));
+          const expr &b = *b_ptr;
+          _stack.emplace_back(_after_second_eval_expr{_result});
+          _stack.emplace_back(_call{b_ptr});
+        } else if (std::holds_alternative<_after_second_eval_expr>(_popped)) {
+          auto [eval_expr_result] =
+              std::move(std::get<_after_second_eval_expr>(_popped));
           _stack.pop_back();
-          _result = _f._tmp2 + _result;
-        } else if (std::holds_alternative<_after_eval_expr_in_Mul>(_popped)) {
-          auto _f = std::move(std::get<_after_eval_expr_in_Mul>(_popped));
+          _result = eval_expr_result + _result;
+        } else if (std::holds_alternative<_after_first_eval_expr_in_Mul>(
+                       _popped)) {
+          auto [b_ptr] =
+              std::move(std::get<_after_first_eval_expr_in_Mul>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_eval_expr_in_Mul_2{_result});
-          _stack.emplace_back(_call{_f.a1});
+          const expr &b = *b_ptr;
+          _stack.emplace_back(_after_second_eval_expr_in_Mul{_result});
+          _stack.emplace_back(_call{b_ptr});
         } else {
-          auto _f = std::move(std::get<_after_eval_expr_in_Mul_2>(_popped));
+          auto [eval_expr_result] =
+              std::move(std::get<_after_second_eval_expr_in_Mul>(_popped));
           _stack.pop_back();
-          _result = _f._tmp4 * _result;
+          _result = eval_expr_result * _result;
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F0, typename F1, typename F2, typename F3>
-    T1 expr_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2) const {
-      return this->template expr_rect<T1>(f, f0, f1, f2);
+    template <typename P, typename F0, typename F1, typename F2, typename F3>
+    P expr_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2) const {
+      return this->template expr_rect<P>(f, f0, f1, f2);
     }
 
-    template <typename T1, typename F0, typename F1, typename F2, typename F3>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-    T1 expr_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2) const {
+    template <typename P, typename F0, typename F1, typename F2, typename F3>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+    P expr_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2) const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of expr_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of expr_rect.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_expr_rect_in_Add {
-        std::shared_ptr<expr> a0;
-        const expr *a1;
+      struct _after_expr_rect {
+        std::shared_ptr<expr> e0;
       };
 
-      struct _after_expr_rect_in_Add_2 {
-        std::shared_ptr<expr> a0;
-        const expr *a1;
-        T1 _tmp3;
+      struct _after_first_expr_rect {
+        std::shared_ptr<expr> e0;
+        const expr *e1;
       };
 
-      struct _after_expr_rect_in_Mul {
-        std::shared_ptr<expr> a0;
-        const expr *a1;
+      struct _after_second_expr_rect {
+        std::shared_ptr<expr> e0;
+        const expr *e1;
+        P expr_rect_result;
       };
 
-      struct _after_expr_rect_in_Mul_2 {
-        std::shared_ptr<expr> a0;
-        const expr *a1;
-        T1 _tmp5;
+      struct _after_first_expr_rect_in_Mul {
+        std::shared_ptr<expr> e0;
+        const expr *e1;
       };
 
-      struct _after_expr_rect_in_Neg {
-        std::shared_ptr<expr> a0;
+      struct _after_second_expr_rect_in_Mul {
+        std::shared_ptr<expr> e0;
+        const expr *e1;
+        P expr_rect_result;
       };
 
       using _frame =
-          std::variant<_call, _after_expr_rect_in_Add,
-                       _after_expr_rect_in_Add_2, _after_expr_rect_in_Mul,
-                       _after_expr_rect_in_Mul_2, _after_expr_rect_in_Neg>;
-      T1 _result{};
+          std::variant<_call, _after_expr_rect, _after_first_expr_rect,
+                       _after_second_expr_rect, _after_first_expr_rect_in_Mul,
+                       _after_second_expr_rect_in_Mul>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Lit>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Lit>(_sv.v());
-            _result = f(a0);
-          } else if (std::holds_alternative<typename expr::Neg>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Neg>(_sv.v());
-            _stack.emplace_back(_after_expr_rect_in_Neg{a0});
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Add>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Add>(_sv.v());
-            _stack.emplace_back(_after_expr_rect_in_Add{a0, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          if (std::holds_alternative<expr::Lit>(_sv.v())) {
+            const auto &[n] = std::get<expr::Lit>(_sv.v());
+            _result = f(n);
+          } else if (std::holds_alternative<expr::Neg>(_sv.v())) {
+            const auto &[e0] = std::get<expr::Neg>(_sv.v());
+            _stack.emplace_back(_after_expr_rect{e0});
+            _stack.emplace_back(_call{e0.get()});
+          } else if (std::holds_alternative<expr::Add>(_sv.v())) {
+            const auto &[e0, e1] = std::get<expr::Add>(_sv.v());
+            _stack.emplace_back(_after_first_expr_rect{e0, e1.get()});
+            _stack.emplace_back(_call{e0.get()});
           } else {
-            const auto &[a0, a1] = std::get<typename expr::Mul>(_sv.v());
-            _stack.emplace_back(_after_expr_rect_in_Mul{a0, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[e0, e1] = std::get<expr::Mul>(_sv.v());
+            _stack.emplace_back(_after_first_expr_rect_in_Mul{e0, e1.get()});
+            _stack.emplace_back(_call{e0.get()});
           }
-        } else if (std::holds_alternative<_after_expr_rect_in_Add>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_rect_in_Add>(_popped));
+        } else if (std::holds_alternative<_after_expr_rect>(_popped)) {
+          auto [e0] = std::move(std::get<_after_expr_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          const expr &a1 = *_f.a1;
+          _result = f0(*e0, std::move(_result));
+        } else if (std::holds_alternative<_after_first_expr_rect>(_popped)) {
+          auto [e0, e1_ptr] =
+              std::move(std::get<_after_first_expr_rect>(_popped));
+          _stack.pop_back();
+          const expr &e1 = *e1_ptr;
           _stack.emplace_back(
-              _after_expr_rect_in_Add_2{std::move(a0), &a1,
-                                        std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_expr_rect_in_Add_2>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_rect_in_Add_2>(_popped));
+              _after_second_expr_rect{std::move(e0), &e1, std::move(_result)});
+          _stack.emplace_back(_call{e1_ptr});
+        } else if (std::holds_alternative<_after_second_expr_rect>(_popped)) {
+          auto [e0, e1_ptr, expr_rect_result] =
+              std::move(std::get<_after_second_expr_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          const expr &a1 = *_f.a1;
-          _result = f1(*a0, std::move(_f._tmp3), a1, std::move(_result));
-        } else if (std::holds_alternative<_after_expr_rect_in_Mul>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_rect_in_Mul>(_popped));
+          const expr &e1 = *e1_ptr;
+          _result =
+              f1(*e0, std::move(expr_rect_result), e1, std::move(_result));
+        } else if (std::holds_alternative<_after_first_expr_rect_in_Mul>(
+                       _popped)) {
+          auto [e0, e1_ptr] =
+              std::move(std::get<_after_first_expr_rect_in_Mul>(_popped));
           _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          const expr &a1 = *_f.a1;
+          const expr &e1 = *e1_ptr;
           _stack.emplace_back(
-              _after_expr_rect_in_Mul_2{std::move(a0), &a1,
-                                        std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_expr_rect_in_Mul_2>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_rect_in_Mul_2>(_popped));
-          _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          const expr &a1 = *_f.a1;
-          _result = f2(*a0, std::move(_f._tmp5), a1, std::move(_result));
+              _after_second_expr_rect_in_Mul{std::move(e0), &e1,
+                                             std::move(_result)});
+          _stack.emplace_back(_call{e1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_expr_rect_in_Neg>(_popped));
+          auto [e0, e1_ptr, expr_rect_result] =
+              std::move(std::get<_after_second_expr_rect_in_Mul>(_popped));
           _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          _result = f0(*a0, std::move(_result));
+          const expr &e1 = *e1_ptr;
+          _result =
+              f2(*e0, std::move(expr_rect_result), e1, std::move(_result));
         }
       }
       return _result;
@@ -1110,177 +1096,167 @@ struct MemSafetyProbe29 {
     uint64_t tree3_sum() const {
       const tree3 *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree3_sum: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of tree3_sum.
       struct _call {
         const tree3 *_self;
       };
 
-      struct _after_tree3_sum_in_T3Node {
-        const tree3 *a1;
-        const tree3 *a2;
-        uint64_t a3;
+      struct _after_first_tree3_sum {
+        const tree3 *b;
+        const tree3 *c;
+        uint64_t v;
       };
 
-      struct _after_tree3_sum_in_T3Node_2 {
-        const tree3 *a2;
-        uint64_t a3;
-        uint64_t _tmp3;
+      struct _after_second_tree3_sum {
+        const tree3 *c;
+        uint64_t v;
+        uint64_t tree3_sum_result;
       };
 
-      struct _after_tree3_sum_in_T3Node_3 {
-        uint64_t a3;
-        uint64_t _tmp3;
-        uint64_t _tmp2;
+      struct _after_third_tree3_sum {
+        uint64_t v;
+        uint64_t tree3_sum_result_0;
+        uint64_t tree3_sum_result_1;
       };
 
-      using _frame = std::variant<_call, _after_tree3_sum_in_T3Node,
-                                  _after_tree3_sum_in_T3Node_2,
-                                  _after_tree3_sum_in_T3Node_3>;
+      using _frame =
+          std::variant<_call, _after_first_tree3_sum, _after_second_tree3_sum,
+                       _after_third_tree3_sum>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree3 *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename tree3::T3Leaf>(_sv.v())) {
+          if (std::holds_alternative<tree3::T3Leaf>(_sv.v())) {
             _result = 0;
           } else {
-            const auto &[a0, a1, a2, a3] =
-                std::get<typename tree3::T3Node>(_sv.v());
-            _stack.emplace_back(
-                _after_tree3_sum_in_T3Node{crane_raw(a1), crane_raw(a2), a3});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[a, b, c, v] = std::get<tree3::T3Node>(_sv.v());
+            _stack.emplace_back(_after_first_tree3_sum{b.get(), c.get(), v});
+            _stack.emplace_back(_call{a.get()});
           }
-        } else if (std::holds_alternative<_after_tree3_sum_in_T3Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree3_sum_in_T3Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree3_sum>(_popped)) {
+          auto [b_ptr, c_ptr, v] =
+              std::move(std::get<_after_first_tree3_sum>(_popped));
           _stack.pop_back();
-          const tree3 &a1 = *_f.a1;
-          const tree3 &a2 = *_f.a2;
-          uint64_t a3 = _f.a3;
-          _stack.emplace_back(_after_tree3_sum_in_T3Node_2{&a2, a3, _result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (
-                std::holds_alternative<_after_tree3_sum_in_T3Node_2>(_popped)) {
-          auto _f = std::move(std::get<_after_tree3_sum_in_T3Node_2>(_popped));
+          const tree3 &b = *b_ptr;
+          const tree3 &c = *c_ptr;
+          _stack.emplace_back(_after_second_tree3_sum{&c, v, _result});
+          _stack.emplace_back(_call{b_ptr});
+        } else if (std::holds_alternative<_after_second_tree3_sum>(_popped)) {
+          auto [c_ptr, v, tree3_sum_result] =
+              std::move(std::get<_after_second_tree3_sum>(_popped));
           _stack.pop_back();
-          const tree3 &a2 = *_f.a2;
-          uint64_t a3 = _f.a3;
+          const tree3 &c = *c_ptr;
           _stack.emplace_back(
-              _after_tree3_sum_in_T3Node_3{a3, _f._tmp3, _result});
-          _stack.emplace_back(_call{_f.a2});
+              _after_third_tree3_sum{v, tree3_sum_result, _result});
+          _stack.emplace_back(_call{c_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree3_sum_in_T3Node_3>(_popped));
+          auto [v, tree3_sum_result_0, tree3_sum_result_1] =
+              std::move(std::get<_after_third_tree3_sum>(_popped));
           _stack.pop_back();
-          uint64_t a3 = _f.a3;
-          _result = _f._tmp3 + _f._tmp2 + _result + a3;
+          _result = tree3_sum_result_0 + tree3_sum_result_1 + _result + v;
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F1> T1 tree3_rec(T1 f, F1 &&f0) const {
-      return this->template tree3_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P tree3_rec(P f, F1 &&f0) const {
+      return this->template tree3_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 tree3_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P tree3_rect(P f, F1 &&f0) const {
       const tree3 *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree3_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of tree3_rect.
       struct _call {
         const tree3 *_self;
       };
 
-      struct _after_tree3_rect_in_T3Node {
-        std::shared_ptr<tree3> a0;
-        const tree3 *a1;
-        const tree3 *a2;
-        uint64_t a3;
+      struct _after_first_tree3_rect {
+        std::shared_ptr<tree3> t0;
+        const tree3 *t1;
+        const tree3 *t2;
+        uint64_t n;
       };
 
-      struct _after_tree3_rect_in_T3Node_2 {
-        std::shared_ptr<tree3> a0;
-        const tree3 *a1;
-        const tree3 *a2;
-        uint64_t a3;
-        T1 _tmp3;
+      struct _after_second_tree3_rect {
+        std::shared_ptr<tree3> t0;
+        const tree3 *t1;
+        const tree3 *t2;
+        uint64_t n;
+        P tree3_rect_result;
       };
 
-      struct _after_tree3_rect_in_T3Node_3 {
-        std::shared_ptr<tree3> a0;
-        const tree3 *a1;
-        const tree3 *a2;
-        uint64_t a3;
-        T1 _tmp3;
-        T1 _tmp2;
+      struct _after_third_tree3_rect {
+        std::shared_ptr<tree3> t0;
+        const tree3 *t1;
+        const tree3 *t2;
+        uint64_t n;
+        P tree3_rect_result_0;
+        P tree3_rect_result_1;
       };
 
-      using _frame = std::variant<_call, _after_tree3_rect_in_T3Node,
-                                  _after_tree3_rect_in_T3Node_2,
-                                  _after_tree3_rect_in_T3Node_3>;
-      T1 _result{};
+      using _frame =
+          std::variant<_call, _after_first_tree3_rect, _after_second_tree3_rect,
+                       _after_third_tree3_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree3 *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename tree3::T3Leaf>(_sv.v())) {
+          if (std::holds_alternative<tree3::T3Leaf>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1, a2, a3] =
-                std::get<typename tree3::T3Node>(_sv.v());
-            _stack.emplace_back(_after_tree3_rect_in_T3Node{a0, crane_raw(a1),
-                                                            crane_raw(a2), a3});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[t0, t1, t2, n] = std::get<tree3::T3Node>(_sv.v());
+            _stack.emplace_back(
+                _after_first_tree3_rect{t0, t1.get(), t2.get(), n});
+            _stack.emplace_back(_call{t0.get()});
           }
-        } else if (std::holds_alternative<_after_tree3_rect_in_T3Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree3_rect_in_T3Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree3_rect>(_popped)) {
+          auto [t0, t1_ptr, t2_ptr, n] =
+              std::move(std::get<_after_first_tree3_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree3> a0 = std::move(_f.a0);
-          const tree3 &a1 = *_f.a1;
-          const tree3 &a2 = *_f.a2;
-          uint64_t a3 = _f.a3;
-          _stack.emplace_back(_after_tree3_rect_in_T3Node_2{
-              std::move(a0), &a1, &a2, a3, std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (
-                std::holds_alternative<_after_tree3_rect_in_T3Node_2>(_popped)) {
-          auto _f = std::move(std::get<_after_tree3_rect_in_T3Node_2>(_popped));
+          const tree3 &t1 = *t1_ptr;
+          const tree3 &t2 = *t2_ptr;
+          _stack.emplace_back(_after_second_tree3_rect{std::move(t0), &t1, &t2,
+                                                       n, std::move(_result)});
+          _stack.emplace_back(_call{t1_ptr});
+        } else if (std::holds_alternative<_after_second_tree3_rect>(_popped)) {
+          auto [t0, t1_ptr, t2_ptr, n, tree3_rect_result] =
+              std::move(std::get<_after_second_tree3_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree3> a0 = std::move(_f.a0);
-          const tree3 &a1 = *_f.a1;
-          const tree3 &a2 = *_f.a2;
-          uint64_t a3 = _f.a3;
-          _stack.emplace_back(_after_tree3_rect_in_T3Node_3{
-              std::move(a0), &a1, &a2, a3, std::move(_f._tmp3),
+          const tree3 &t1 = *t1_ptr;
+          const tree3 &t2 = *t2_ptr;
+          _stack.emplace_back(_after_third_tree3_rect{
+              std::move(t0), &t1, &t2, n, std::move(tree3_rect_result),
               std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+          _stack.emplace_back(_call{t2_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree3_rect_in_T3Node_3>(_popped));
+          auto [t0, t1_ptr, t2_ptr, n, tree3_rect_result_0,
+                tree3_rect_result_1] =
+              std::move(std::get<_after_third_tree3_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree3> a0 = std::move(_f.a0);
-          const tree3 &a1 = *_f.a1;
-          const tree3 &a2 = *_f.a2;
-          uint64_t a3 = _f.a3;
-          _result = f0(*a0, std::move(_f._tmp3), a1, std::move(_f._tmp2), a2,
-                       std::move(_result), a3);
+          const tree3 &t1 = *t1_ptr;
+          const tree3 &t2 = *t2_ptr;
+          _result =
+              f0(*t0, std::move(tree3_rect_result_0), t1,
+                 std::move(tree3_rect_result_1), t2, std::move(_result), n);
         }
       }
       return _result;
     }
   };
 
-  /// TEST 1: Build and sum an outer tree with inner tree values.
-  /// Tests nested value-type clone/destructor interaction.
+  /// TEST 1: Build and sum an outer tree with inner tree values. Tests nested
+  /// value-type clone/destructor interaction.
   static inline const uint64_t test_outer_basic = []() {
     outer o = outer::onode(
         outer::onode(outer::oleaf(),
@@ -1300,7 +1276,7 @@ struct MemSafetyProbe29 {
     inner i = inner::inode(
         inner::inode(inner::ileaf(), UINT64_C(5), inner::ileaf()), UINT64_C(10),
         inner::inode(inner::ileaf(), UINT64_C(15), inner::ileaf()));
-    return dup_inner(std::move(i)).outer_sum();
+    return dup_inner(i).outer_sum();
   }();
   static inline const uint64_t test_transform = []() {
     outer o =
@@ -1322,8 +1298,7 @@ struct MemSafetyProbe29 {
   }();
   /// TEST 5: Deep 3-child tree to stress clone/destructor.
   static tree3 build_tree3(uint64_t n);
-  static inline const uint64_t test_tree3 =
-      build_tree3(UINT64_C(4)).tree3_sum();
+  static inline const uint64_t test_tree3 = build_tree3(4).tree3_sum();
   static inline const uint64_t test_dup_outer = []() {
     outer o =
         outer::onode(outer::oleaf(),

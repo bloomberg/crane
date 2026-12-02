@@ -1,64 +1,57 @@
 #include "let_fix_no_stdfun.h"
 
 uint64_t LetFixNoStdfun::sum_list(const List<uint64_t> &l) {
-  uint64_t _lc1_acc = 0;
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  uint64_t _lc1_loop_acc = _lc1_acc;
-  const List<uint64_t> *_lc1_loop_xs = &l;
+  uint64_t acc = 0;
+  // Tail recursion as a loop.
+  uint64_t cur_acc = acc;
+  const List<uint64_t> *cur_xs = &l;
   while (true) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(_lc1_loop_xs->v())) {
-      return _lc1_loop_acc;
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_xs->v())) {
+      return cur_acc;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<uint64_t>::Cons>(_lc1_loop_xs->v());
-      _lc1_loop_acc = _lc1_loop_acc + a0;
-      _lc1_loop_xs = crane_raw(a1);
+      const auto &[x, rest] = std::get<List<uint64_t>::Cons>(cur_xs->v());
+      cur_acc = cur_acc + x;
+      cur_xs = rest.get();
     }
   }
 }
 
 uint64_t LetFixNoStdfun::flat_map_sum(const List<List<uint64_t>> &xss) {
-  if (std::holds_alternative<typename List<List<uint64_t>>::Nil>(xss.v())) {
+  if (std::holds_alternative<List<List<uint64_t>>::Nil>(xss.v())) {
     return 0;
   } else {
-    const auto &[a0, a1] =
-        std::get<typename List<List<uint64_t>>::Cons>(xss.v());
+    const auto &[xs, rest] = std::get<List<List<uint64_t>>::Cons>(xss.v());
     auto inner_sum = [](const List<uint64_t> &ys, uint64_t acc) -> uint64_t {
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      const List<uint64_t> *_loop_ys = &ys;
+      // Tail recursion as a loop.
+      const List<uint64_t> *cur_ys = &ys;
       while (true) {
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_ys->v())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(cur_ys->v())) {
           return acc;
         } else {
-          const auto &[a00, a10] =
-              std::get<typename List<uint64_t>::Cons>(_loop_ys->v());
-          acc = acc + a00;
-          _loop_ys = crane_raw(a10);
+          const auto &[y, ys_] = std::get<List<uint64_t>::Cons>(cur_ys->v());
+          acc = acc + y;
+          cur_ys = ys_.get();
         }
       }
     };
-    return inner_sum(a0, UINT64_C(0)) + flat_map_sum(*a1);
+    return inner_sum(xs, UINT64_C(0)) + flat_map_sum(*rest);
   }
 }
 
 List<uint64_t> LetFixNoStdfun::flatten(const List<List<uint64_t>> &xss) {
-  if (std::holds_alternative<typename List<List<uint64_t>>::Nil>(xss.v())) {
+  if (std::holds_alternative<List<List<uint64_t>>::Nil>(xss.v())) {
     return List<uint64_t>::nil();
   } else {
-    const auto &[a0, a1] =
-        std::get<typename List<List<uint64_t>>::Cons>(xss.v());
+    const auto &[xs, rest] = std::get<List<List<uint64_t>>::Cons>(xss.v());
     auto inner_impl =
         [&](auto &_self_inner, const List<uint64_t> &ys) -> List<uint64_t> {
-          if (std::holds_alternative<typename List<uint64_t>::Nil>(ys.v())) {
-            return flatten(*a1);
+          if (std::holds_alternative<List<uint64_t>::Nil>(ys.v())) {
+            return flatten(*rest);
           } else {
-            const auto &[a00, a10] =
-                std::get<typename List<uint64_t>::Cons>(ys.v());
-            return List<uint64_t>::cons(a00, _self_inner(_self_inner, *a10));
+            const auto &[y, ys_] = std::get<List<uint64_t>::Cons>(ys.v());
+            return List<uint64_t>::cons(y, _self_inner(_self_inner, *ys_));
           }
         };
-    return inner_impl(inner_impl, a0);
+    return inner_impl(inner_impl, xs);
   }
 }

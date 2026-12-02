@@ -1,30 +1,22 @@
 #pragma once
 /// @file
-/// <tt>Vector\.caseS</tt> has a return type that mentions a type variable
-/// appearing
+/// `Vector.caseS` has a return type that mentions a type variable appearing
 /// nowhere in its value parameters, so the emitted template parameter is not
 /// deducible at the call site:
 ///
-/// {v
-/// no matching function for call to 'caseS'
-/// candidate template ignored: couldn't infer template argument 'T2'
-/// v}
+/// {v no matching function for call to 'caseS' candidate template ignored:
+/// couldn't infer template argument 'T2' v}
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct T;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -123,8 +115,8 @@ public:
                   }
                 }(),
                 n,
-                (a2 ? std::make_shared<T<A>>(crane_convert<T<A>>(*a2))
-                    : nullptr)};
+                a2 ? std::make_shared<T<A>>(crane_convert<T<A>>(*a2))
+                   : nullptr};
           }
         }()) {}
 
@@ -144,9 +136,9 @@ public:
 };
 
 struct Vector {
-  template <typename T1, typename T2, typename F0>
-  static T2 caseS(F0 &&h, const Nat &_x, const T<T1> &v);
-  template <typename T1> static T1 hd(const Nat &n, const T<T1> &x0_);
+  template <typename A, typename P, typename F0>
+  static P caseS(F0 &&h, const Nat &_x, const T<A> &v);
+  template <typename A> static A hd(const Nat &n, const T<A> &v);
 };
 
 struct VectorCasesDeduction {
@@ -159,20 +151,17 @@ struct VectorCasesDeduction {
   static inline const Nat test = hd3(v3);
 };
 
-template <typename T1, typename T2, typename F0>
-T2 Vector::caseS(F0 &&h, const Nat &, const T<T1> &v) {
-  if (std::holds_alternative<typename T<T1>::Nil>(v.v())) {
-    return crane_any_cast<T2>(
+template <typename A, typename P, typename F0>
+P Vector::caseS(F0 &&h, const Nat &, const T<A> &v) {
+  if (std::holds_alternative<typename T<A>::Nil>(v.v())) {
+    return crane_any_cast<P>(
         ([]() -> crane::obj { throw std::logic_error("unreachable"); })());
   } else {
-    const auto &[h1, n, a2] = std::get<typename T<T1>::Cons>(v.v());
-    return h(h1, n, *a2);
+    const auto &[h0, n0, t0] = std::get<typename T<A>::Cons>(v.v());
+    return h(h0, n0, *t0);
   }
 }
 
-template <typename T1> T1 Vector::hd(const Nat &n, const T<T1> &x0_) {
-  return Vector::template caseS<T1, T1>(
-      [](T1 h, Nat, T<T1>) { return h; },
-      n,
-      x0_);
+template <typename A> A Vector::hd(const Nat &n, const T<A> &v) {
+  return caseS<A, A>([](A h, Nat, T<A>) { return h; }, n, v);
 }

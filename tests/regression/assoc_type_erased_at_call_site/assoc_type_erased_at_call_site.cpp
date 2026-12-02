@@ -1,8 +1,8 @@
 #include "assoc_type_erased_at_call_site.h"
 
 Nat AssocTypeErasedAtCallSite::tag_of(const std::pair<Nat, List<Nat>> &,
-                                      const std::pair<Nat, prov> &x0_) {
-  return x0_.first;
+                                      const std::pair<Nat, prov> &p) {
+  return p.first;
 }
 
 Nat AssocTypeErasedAtCallSite::go(const Nat &) {

@@ -52,7 +52,7 @@ struct SectionsModules {
 
   struct NatMonoid {
     using T = uint64_t;
-    static uint64_t op(uint64_t x0_, uint64_t x1_);
+    static uint64_t op(uint64_t n, uint64_t m);
     static constexpr uint64_t id = 0;
   };
 
@@ -78,7 +78,7 @@ struct SectionsModules {
   };
 
   static uint64_t use_both(uint64_t a, uint64_t b, uint64_t c);
-  static uint64_t use_outer(uint64_t x0_, uint64_t x1_);
+  static uint64_t use_outer(uint64_t n, uint64_t m);
 
   struct Base {
     static constexpr uint64_t base_val = 42;

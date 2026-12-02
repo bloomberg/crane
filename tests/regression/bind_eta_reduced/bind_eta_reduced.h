@@ -1,14 +1,13 @@
 #pragma once
 /// @file
 /// Bug: When the continuation of a bind is eta-reduced (just a function
-/// variable instead of `fun x => f x`), the bind result is discarded and
-/// the function is returned directly instead of being applied.
+/// variable instead of `fun x => f x`), the bind result is discarded and the
+/// function is returned directly instead of being applied.
 ///
 /// Example: `line <- get_line ;; f line` should produce
-/// <tt>std::string line = \.\.\.; return f(line);</tt>
-/// but Coq eta-reduces `fun line => f line` to just `f`, causing
-/// the generated C++ to be
-/// `get_line_iife(); return f;`  — WRONG
+/// `std::string line = ...; return f(line);` but Coq eta-reduces
+/// `fun line => f line` to just `f`, causing the generated C++ to be
+/// `get_line_iife(); return f;` — WRONG
 
 #include <iostream>
 #include <string>
@@ -17,9 +16,9 @@
 #include <utility>
 
 struct BindEtaReduced {
-  /// Bug case 1: bind with a callback as continuation.
-  /// `get_line` is bound, then @p f is applied to the result.
-  /// Coq reduces `fun line => f line` to @p f, breaking the bind.
+  /// Bug case 1: bind with a callback as continuation. `get_line` is bound,
+  /// then @p f is applied to the result. Coq reduces `fun line => f line` to
+  /// @p f, breaking the bind.
   template <typename F0> static std::string with_line(F0 &&f) {
     std::string _bind_result = []() -> std::string {
       std::string _r;

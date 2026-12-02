@@ -2,7 +2,7 @@
 
 uint64_t EffectPoly::test_map_result() {
   return map_result<uint64_t, uint64_t>(
-      [](uint64_t x) { return (x + 1); },
+      [](uint64_t x) { return x + 1; },
       UINT64_C(41));
 }
 
@@ -18,9 +18,7 @@ bool EffectPoly::test_lift_bool() { return lift_pure<bool>(true); }
 
 void EffectPoly::when_(bool b, std::monostate action) {
   if (b) {
-    {
-      action;
-    }
+    action;
   }
 }
 
@@ -35,9 +33,7 @@ void EffectPoly::unless(bool b, std::monostate action) {
   if (b) {
     return;
   }
-  {
-    action;
-  }
+  action;
 }
 
 void EffectPoly::test_unless() {
@@ -48,13 +44,12 @@ void EffectPoly::test_unless() {
 }
 
 void EffectPoly::sequence_void(const List<std::monostate> &actions) {
-  if (std::holds_alternative<typename List<std::monostate>::Nil>(actions.v())) {
+  if (std::holds_alternative<List<std::monostate>::Nil>(actions.v())) {
     return;
   } else {
-    const auto &[a0, a1] =
-        std::get<typename List<std::monostate>::Cons>(actions.v());
-    a0;
-    sequence_void(*a1);
+    const auto &[a, rest] = std::get<List<std::monostate>::Cons>(actions.v());
+    a;
+    sequence_void(*rest);
   }
 }
 

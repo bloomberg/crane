@@ -3296,10 +3296,7 @@ bool Byte1::eqb0(Byte a, Byte b0) {
   const auto &[b5, p9] = p8;
   const auto &[b6, p10] = p9;
   const auto &[b7, b8] = p10;
-  return (((((((Bool::eqb(a0, b1) && Bool::eqb(a1, b2)) && Bool::eqb(a2, b3)) &&
-              Bool::eqb(a3, b4)) &&
-             Bool::eqb(a4, b5)) &&
-            Bool::eqb(a5, b6)) &&
-           Bool::eqb(a6, b7)) &&
-          Bool::eqb(a7, b8));
+  return Bool::eqb(a0, b1) && Bool::eqb(a1, b2) && Bool::eqb(a2, b3) &&
+         Bool::eqb(a3, b4) && Bool::eqb(a4, b5) && Bool::eqb(a5, b6) &&
+         Bool::eqb(a6, b7) && Bool::eqb(a7, b8);
 }

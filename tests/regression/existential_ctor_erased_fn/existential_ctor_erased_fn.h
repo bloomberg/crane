@@ -2,18 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -56,8 +52,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -99,58 +95,40 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
@@ -171,15 +149,15 @@ struct ExistentialCtorErasedFn {
     }
   };
 
-  template <typename T1, typename F0>
-  static T1 dynamic_rect(F0 &&f, const dynamic &d) {
-    const auto &[a0, a1] = d;
-    return crane_any_cast<T1>(f(a0, a1));
+  template <typename P, typename F0>
+  static P dynamic_rect(F0 &&f, const dynamic &d) {
+    const auto &[a, n] = d;
+    return crane_any_cast<P>(f(a, n));
   }
 
-  template <typename T1, typename F0>
-  static T1 dynamic_rec(F0 &&f, const dynamic &d) {
-    return dynamic_rect<T1>(f, d);
+  template <typename P, typename F0>
+  static P dynamic_rec(F0 &&f, const dynamic &d) {
+    return dynamic_rect<P>(f, d);
   }
 
   static uint64_t read(const dynamic &d);

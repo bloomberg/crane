@@ -43,7 +43,7 @@ struct OptionDeepDrain {
         if (auto *_alt = std::get_if<Link>(&_v)) {
           if (_alt->a1 && _alt->a1.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
-            if ((*_alt->a1).has_value()) {
+            if (_alt->a1->has_value()) {
               _stack.push_back(std::make_shared<chain>(std::move(*(*_alt->a1))));
             }
             _alt->a1.reset();
@@ -72,15 +72,15 @@ struct OptionDeepDrain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-  static T1 chain_rect(F0 &&f, const chain &c) {
-    const auto &[a0, a1] = std::get<typename chain::Link>(c.v());
-    return f(a0, *a1);
+  template <typename P, typename F0>
+  static P chain_rect(F0 &&f, const chain &c) {
+    const auto &[n, o] = std::get<chain::Link>(c.v());
+    return f(n, *o);
   }
 
-  template <typename T1, typename F0>
-  static T1 chain_rec(F0 &&f, const chain &c) {
-    return chain_rect<T1>(f, c);
+  template <typename P, typename F0>
+  static P chain_rec(F0 &&f, const chain &c) {
+    return chain_rect<P>(f, c);
   }
 
   static chain build(uint64_t n, chain acc);

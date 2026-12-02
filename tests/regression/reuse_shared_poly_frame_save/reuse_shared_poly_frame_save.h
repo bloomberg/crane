@@ -1,18 +1,11 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
 #include "crane_variant.h"
-#include "obj.h"
-#include "shared_block.h"
 #include "shared_variant.h"
-#include "small_vector.h"
-#include <atomic>
+#include <cstddef>
 #include <cstdint>
-#include <stdexcept>
 #include <utility>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,29 +31,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (crane::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                crane::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? crane::shared_box<List<A>>::make(
-                         crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, List<A> l) {
@@ -84,41 +54,24 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (crane::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(crane::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = crane::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(crane::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = crane::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
@@ -127,54 +80,53 @@ public:
 ///
 /// Under Reuse and SharedVariant, a polymorphic non-tail local fixpoint
 /// building a list of lists fails the ownership check under CRANE_CHECK_IR=1:
-/// "frame save: a let a frame machine resumes at is generated saving its
-/// frame otherwise than it was before".  The match's reuse arm generates
-/// the branch, and the let in it, again under the arm's plan, which owns
-/// what the shared arm borrows; the save at that let now records what both
-/// move.
+/// "frame save: a let a frame machine resumes at is generated saving its frame
+/// otherwise than it was before". The match's reuse arm generates the branch,
+/// and the let in it, again under the arm's plan, which owns what the shared
+/// arm borrows; the save at that let now records what both move.
 struct ReuseSharedPolyFrameSave {
-  template <typename T1> static List<List<T1>> f(const T1 &) {
+  template <typename A> static List<List<A>> f(const A &) {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
     static const auto k = crane::immortal(
-        List<List<T1>>::cons(List<T1>::nil(), List<List<T1>>::nil()));
-    auto go_impl = [](auto &_self_go, List<List<T1>> l,
-                      List<List<T1>> acc) -> List<List<T1>> {
+        List<List<A>>::cons(List<A>::nil(), List<List<A>>::nil()));
+    auto go_impl = [](auto &_self_go, List<List<A>> l,
+                      List<List<A>> acc) -> List<List<A>> {
       // Reuse the matched cell in place when this is its only owner; otherwise
       // rebuild.
       if (l.v().index() == 1) {
         if (l.v().unique()) {
-          List<T1> e =
-              std::move(crane::get<typename List<List<T1>>::Cons>(l.v_mut()).a);
-          List<List<T1>> rest = std::move(
-              *crane::get<typename List<List<T1>>::Cons>(l.v_mut()).l);
-          List<List<T1>> rv =
+          List<A> e =
+              std::move(crane::get<typename List<List<A>>::Cons>(l.v_mut()).a);
+          List<List<A>> rest =
+              std::move(*crane::get<typename List<List<A>>::Cons>(l.v_mut()).l);
+          List<List<A>> rv =
               _self_go(_self_go, std::move(rest), std::move(acc));
-          return List<List<T1>>::cons_crane_reuse(std::move(l), std::move(e),
-                                                  std::move(rv));
+          return List<List<A>>::cons_crane_reuse(std::move(l), std::move(e),
+                                                 std::move(rv));
         }
-        if (crane::holds_alternative<typename List<List<T1>>::Nil>(l.v())) {
+        if (crane::holds_alternative<typename List<List<A>>::Nil>(l.v())) {
           return acc;
         } else {
-          const auto &[a0, a1] =
-              crane::get<typename List<List<T1>>::Cons>(l.v());
-          List<List<T1>> rv = _self_go(_self_go, *a1, std::move(acc));
-          return List<List<T1>>::cons(a0, std::move(rv));
+          const auto &[e, rest] =
+              crane::get<typename List<List<A>>::Cons>(l.v());
+          List<List<A>> rv = _self_go(_self_go, *rest, std::move(acc));
+          return List<List<A>>::cons(e, std::move(rv));
         }
       } else {
-        if (crane::holds_alternative<typename List<List<T1>>::Nil>(l.v())) {
+        if (crane::holds_alternative<typename List<List<A>>::Nil>(l.v())) {
           return acc;
         } else {
-          const auto &[a0, a1] =
-              crane::get<typename List<List<T1>>::Cons>(l.v());
-          List<List<T1>> rv = _self_go(_self_go, *a1, std::move(acc));
-          return List<List<T1>>::cons(a0, std::move(rv));
+          const auto &[e, rest] =
+              crane::get<typename List<List<A>>::Cons>(l.v());
+          List<List<A>> rv = _self_go(_self_go, *rest, std::move(acc));
+          return List<List<A>>::cons(e, std::move(rv));
         }
       }
     };
-    List<List<T1>> _lc1_l = k;
-    List<List<T1>> _lc1_acc = k;
-    return go_impl(go_impl, std::move(_lc1_l), std::move(_lc1_acc));
+    List<List<A>> l0 = k;
+    List<List<A>> acc0 = k;
+    return go_impl(go_impl, std::move(l0), std::move(acc0));
   }
 
   static inline const uint64_t t = f<uint64_t>(UINT64_C(1)).length();

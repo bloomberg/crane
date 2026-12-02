@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
@@ -13,8 +12,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -57,8 +54,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -100,18 +97,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -123,22 +119,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -146,19 +142,17 @@ public:
   }
 };
 
-/// A polymorphic mutual traversal in the shape of Vellvm's
-/// <tt>Traversal\.ft_exp</tt> / `ft_metadata`: a class parameter (`Endo`), a
-/// function
-/// parameter `f`, a local closure over the recursion (`ftpair`), and the
-/// mutual partner partially applied under `map` (`map (ft_md U V f) l`).
-/// With `Set Crane Loopify` the generated loop binds a non-const lvalue
-/// reference to a moved temporary ("non-const lvalue reference to type
-/// '(lambda ...)' cannot bind to a temporary") and calls `ft_e` with
-/// arguments it has no overload for.
+/// A polymorphic mutual traversal in the shape of Vellvm's `Traversal.ft_exp` /
+/// `ft_metadata`: a class parameter (`Endo`), a function parameter `f`, a local
+/// closure over the recursion (`ftpair`), and the mutual partner partially
+/// applied under `map` (`map (ft_md U V f) l`). With `Set Crane Loopify` the
+/// generated loop binds a non-const lvalue reference to a moved temporary
+/// ("non-const lvalue reference to type '(lambda ...)' cannot bind to a
+/// temporary") and calls `ft_e` with arguments it has no overload for.
 ///
-/// `loopify_mutual_result_types` (fixed in a9df8ed7e) is the same pair
-/// without the parameters; this is what is left of Vellvm's global
-/// `Set Crane Loopify` on 19ffa36ec: all 4 of its remaining errors.
+/// `loopify_mutual_result_types` (fixed in a9df8ed7e) is the same pair without
+/// the parameters; this is what is left of Vellvm's global `Set Crane Loopify`
+/// on 19ffa36ec: all 4 of its remaining errors.
 
 template <typename I, typename T>
 concept Endo = requires {
@@ -166,11 +160,10 @@ concept Endo = requires {
 };
 
 struct LoopifyMutualPartialApp {
-  /// @tparam _tcI0 instance of class Endo
-  template <typename _tcI0, typename T1>
-    requires Endo<_tcI0, T1>
-  static T1 endo(const T1 &x0_) {
-    return _tcI0::endo(x0_);
+  template <typename EndoI, typename T>
+    requires Endo<EndoI, T>
+  static T endo(const T &x) {
+    return EndoI::endo(x);
   }
 
   template <typename U> struct e;
@@ -234,14 +227,14 @@ struct LoopifyMutualPartialApp {
                     std::holds_alternative<typename e<CraneU>::Add>(_other.v())) {
               const auto &[a, b] =
                   std::get<typename e<CraneU>::Add>(_other.v());
-              return Add{(a ? std::make_shared<e<U>>(crane_convert<e<U>>(*a))
-                            : nullptr),
-                         (b ? std::make_shared<e<U>>(crane_convert<e<U>>(*b))
-                            : nullptr)};
+              return Add{
+                  a ? std::make_shared<e<U>>(crane_convert<e<U>>(*a)) : nullptr,
+                  b ? std::make_shared<e<U>>(crane_convert<e<U>>(*b))
+                    : nullptr};
             } else {
               const auto &[m] = std::get<typename e<CraneU>::Meta>(_other.v());
-              return Meta{(m ? std::make_shared<md<U>>(crane_convert<md<U>>(*m))
-                             : nullptr)};
+              return Meta{m ? std::make_shared<md<U>>(crane_convert<md<U>>(*m))
+                            : nullptr};
             }
           }()) {}
 
@@ -283,13 +276,13 @@ struct LoopifyMutualPartialApp {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<e<U>>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<md<U>>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
               if (auto *_alt = std::get_if<typename md<U>::MConst>(&_pv)) {
                 if (_alt->x && _alt->x.use_count() == 1) {
@@ -376,23 +369,22 @@ struct LoopifyMutualPartialApp {
                                              "instantiation");
                     }
                   }(),
-                  (x ? std::make_shared<e<U>>(crane_convert<e<U>>(*x))
-                     : nullptr)};
+                  x ? std::make_shared<e<U>>(crane_convert<e<U>>(*x))
+                    : nullptr};
             } else if (
                 std::holds_alternative<typename md<CraneU>::MNode>(_other.v())) {
               const auto &[l] =
                   std::get<typename md<CraneU>::MNode>(_other.v());
-              return MNode{(l ? std::make_shared<List<md<U>>>(
-                                    crane_convert<List<md<U>>>(*l))
-                              : nullptr)};
+              return MNode{l ? std::make_shared<List<md<U>>>(
+                                   crane_convert<List<md<U>>>(*l))
+                             : nullptr};
             } else {
               const auto &[a, b] =
                   std::get<typename md<CraneU>::MPair>(_other.v());
-              return MPair{
-                  (a ? std::make_shared<md<U>>(crane_convert<md<U>>(*a))
-                     : nullptr),
-                  (b ? std::make_shared<md<U>>(crane_convert<md<U>>(*b))
-                     : nullptr)};
+              return MPair{a ? std::make_shared<md<U>>(crane_convert<md<U>>(*a))
+                             : nullptr,
+                           b ? std::make_shared<md<U>>(crane_convert<md<U>>(*b))
+                             : nullptr};
             }
           }()) {}
 
@@ -453,13 +445,13 @@ struct LoopifyMutualPartialApp {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<md<U>>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<e<U>>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
               if (auto *_alt = std::get_if<typename e<U>::Add>(&_pv)) {
                 if (_alt->a && _alt->a.use_count() == 1) {
@@ -491,319 +483,303 @@ struct LoopifyMutualPartialApp {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F0, typename F1, typename F2,
+  template <typename U, typename P, typename F0, typename F1, typename F2,
             typename F3>
-    requires std::is_invocable_r_v<T2, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<T2, F1 &, const T1 &>
-  static T2 e_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, const e<T1> &e0) {
-    // Explicit stack replaces the non-tail recursion of e_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F1 &, const U &>
+  static P e_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, const e<U> &e0) {
+    // Explicit stack for the non-tail recursion of e_rect.
     struct _call {
-      const e<T1> *e0;
+      const e<U> *e0;
     };
 
-    struct _after_e_rect_in_Add {
-      std::shared_ptr<e<T1>> a0;
-      const e<T1> *b0;
+    struct _after_first_e_rect {
+      std::shared_ptr<e<U>> a;
+      const e<U> *b;
     };
 
-    struct _after_e_rect_in_Add_2 {
-      std::shared_ptr<e<T1>> a0;
-      const e<T1> *b0;
-      T2 _tmp2;
+    struct _after_second_e_rect {
+      std::shared_ptr<e<U>> a;
+      const e<U> *b;
+      P e_rect_result;
     };
 
     using _frame =
-        std::variant<_call, _after_e_rect_in_Add, _after_e_rect_in_Add_2>;
-    T2 _result{};
+        std::variant<_call, _after_first_e_rect, _after_second_e_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&e0});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [e0_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const e<T1> &e0 = *_f.e0;
-        if (std::holds_alternative<typename e<T1>::Leaf>(e0.v())) {
-          const auto &[n0] = std::get<typename e<T1>::Leaf>(e0.v());
-          _result = f(n0);
-        } else if (std::holds_alternative<typename e<T1>::Tag>(e0.v())) {
-          const auto &[u0] = std::get<typename e<T1>::Tag>(e0.v());
-          _result = f0(u0);
-        } else if (std::holds_alternative<typename e<T1>::Add>(e0.v())) {
-          const auto &[a0, b0] = std::get<typename e<T1>::Add>(e0.v());
-          _stack.emplace_back(_after_e_rect_in_Add{a0, crane_raw(b0)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+        const e<U> &e0 = *e0_ptr;
+        if (std::holds_alternative<typename e<U>::Leaf>(e0.v())) {
+          const auto &[n] = std::get<typename e<U>::Leaf>(e0.v());
+          _result = f(n);
+        } else if (std::holds_alternative<typename e<U>::Tag>(e0.v())) {
+          const auto &[u] = std::get<typename e<U>::Tag>(e0.v());
+          _result = f0(u);
+        } else if (std::holds_alternative<typename e<U>::Add>(e0.v())) {
+          const auto &[a, b] = std::get<typename e<U>::Add>(e0.v());
+          _stack.emplace_back(_after_first_e_rect{a, b.get()});
+          _stack.emplace_back(_call{a.get()});
         } else {
-          const auto &[m0] = std::get<typename e<T1>::Meta>(e0.v());
-          _result = f2(*m0);
+          const auto &[m] = std::get<typename e<U>::Meta>(e0.v());
+          _result = f2(*m);
         }
-      } else if (std::holds_alternative<_after_e_rect_in_Add>(_popped)) {
-        auto _f = std::move(std::get<_after_e_rect_in_Add>(_popped));
+      } else if (std::holds_alternative<_after_first_e_rect>(_popped)) {
+        auto [a, b_ptr] = std::move(std::get<_after_first_e_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<e<T1>> a0 = std::move(_f.a0);
-        const e<T1> &b0 = *_f.b0;
+        const e<U> &b = *b_ptr;
         _stack.emplace_back(
-            _after_e_rect_in_Add_2{std::move(a0), &b0, std::move(_result)});
-        _stack.emplace_back(_call{&b0});
+            _after_second_e_rect{std::move(a), &b, std::move(_result)});
+        _stack.emplace_back(_call{&b});
       } else {
-        auto _f = std::move(std::get<_after_e_rect_in_Add_2>(_popped));
+        auto [a, b_ptr, e_rect_result] =
+            std::move(std::get<_after_second_e_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<e<T1>> a0 = std::move(_f.a0);
-        const e<T1> &b0 = *_f.b0;
-        _result = f1(*a0, std::move(_f._tmp2), b0, std::move(_result));
+        const e<U> &b = *b_ptr;
+        _result = f1(*a, std::move(e_rect_result), b, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename T2, typename F0, typename F1, typename F2,
+  template <typename U, typename P, typename F0, typename F1, typename F2,
             typename F3>
-  static T2 e_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, const e<T1> &e0) {
-    return e_rect<T1, T2>(f, f0, f1, f2, e0);
+  static P e_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, const e<U> &e0) {
+    return e_rect<U, P>(f, f0, f1, f2, e0);
   }
 
-  template <typename T1, typename T2, typename F1, typename F2, typename F3>
-  static T2 md_rect(T2 f, F1 &&f0, F2 &&f1, F3 &&f2, const md<T1> &m) {
-    // Explicit stack replaces the non-tail recursion of md_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename U, typename P, typename F1, typename F2, typename F3>
+  static P md_rect(P f, F1 &&f0, F2 &&f1, F3 &&f2, const md<U> &m) {
+    // Explicit stack for the non-tail recursion of md_rect.
     struct _call {
-      const md<T1> *m;
+      const md<U> *m;
     };
 
-    struct _after_md_rect_in_MPair {
-      std::shared_ptr<md<T1>> a0;
-      const md<T1> *b0;
+    struct _after_first_md_rect {
+      std::shared_ptr<md<U>> a;
+      const md<U> *b;
     };
 
-    struct _after_md_rect_in_MPair_2 {
-      std::shared_ptr<md<T1>> a0;
-      const md<T1> *b0;
-      T2 _tmp2;
+    struct _after_second_md_rect {
+      std::shared_ptr<md<U>> a;
+      const md<U> *b;
+      P md_rect_result;
     };
 
     using _frame =
-        std::variant<_call, _after_md_rect_in_MPair, _after_md_rect_in_MPair_2>;
-    T2 _result{};
+        std::variant<_call, _after_first_md_rect, _after_second_md_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&m});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [m_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const md<T1> &m = *_f.m;
-        if (std::holds_alternative<typename md<T1>::MNull>(m.v())) {
+        const md<U> &m = *m_ptr;
+        if (std::holds_alternative<typename md<U>::MNull>(m.v())) {
           _result = f;
-        } else if (std::holds_alternative<typename md<T1>::MConst>(m.v())) {
-          const auto &[u0, x0] = std::get<typename md<T1>::MConst>(m.v());
-          _result = f0(u0, *x0);
-        } else if (std::holds_alternative<typename md<T1>::MNode>(m.v())) {
-          const auto &[l0] = std::get<typename md<T1>::MNode>(m.v());
-          _result = f1(*l0);
+        } else if (std::holds_alternative<typename md<U>::MConst>(m.v())) {
+          const auto &[u, x] = std::get<typename md<U>::MConst>(m.v());
+          _result = f0(u, *x);
+        } else if (std::holds_alternative<typename md<U>::MNode>(m.v())) {
+          const auto &[l] = std::get<typename md<U>::MNode>(m.v());
+          _result = f1(*l);
         } else {
-          const auto &[a0, b0] = std::get<typename md<T1>::MPair>(m.v());
-          _stack.emplace_back(_after_md_rect_in_MPair{a0, crane_raw(b0)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[a, b] = std::get<typename md<U>::MPair>(m.v());
+          _stack.emplace_back(_after_first_md_rect{a, b.get()});
+          _stack.emplace_back(_call{a.get()});
         }
-      } else if (std::holds_alternative<_after_md_rect_in_MPair>(_popped)) {
-        auto _f = std::move(std::get<_after_md_rect_in_MPair>(_popped));
+      } else if (std::holds_alternative<_after_first_md_rect>(_popped)) {
+        auto [a, b_ptr] = std::move(std::get<_after_first_md_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<md<T1>> a0 = std::move(_f.a0);
-        const md<T1> &b0 = *_f.b0;
+        const md<U> &b = *b_ptr;
         _stack.emplace_back(
-            _after_md_rect_in_MPair_2{std::move(a0), &b0, std::move(_result)});
-        _stack.emplace_back(_call{&b0});
+            _after_second_md_rect{std::move(a), &b, std::move(_result)});
+        _stack.emplace_back(_call{&b});
       } else {
-        auto _f = std::move(std::get<_after_md_rect_in_MPair_2>(_popped));
+        auto [a, b_ptr, md_rect_result] =
+            std::move(std::get<_after_second_md_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<md<T1>> a0 = std::move(_f.a0);
-        const md<T1> &b0 = *_f.b0;
-        _result = f2(*a0, std::move(_f._tmp2), b0, std::move(_result));
+        const md<U> &b = *b_ptr;
+        _result = f2(*a, std::move(md_rect_result), b, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename T2, typename F1, typename F2, typename F3>
-  static T2 md_rec(T2 f, F1 &&f0, F2 &&f1, F3 &&f2, const md<T1> &m) {
-    return md_rect<T1, T2>(std::move(f), f0, f1, f2, m);
+  template <typename U, typename P, typename F1, typename F2, typename F3>
+  static P md_rec(P f, F1 &&f0, F2 &&f1, F3 &&f2, const md<U> &m) {
+    return md_rect<U, P>(std::move(f), f0, f1, f2, m);
   }
 
-  /// @tparam _tcI0 instance of class Endo
-  template <typename _tcI0, typename T1, typename T2, typename F0>
-    requires Endo<_tcI0, uint64_t> &&
-             std::is_invocable_r_v<T2, F0 &, const T1 &> &&
-             std::is_invocable_r_v<T2, F0 &, T1 &>
-  static e<T2> ft_e(F0 &&f, const e<T1> &x) {
-    // Explicit stack replaces the non-tail recursion of ft_e: _call frames are
-    // pending calls, _after frames resume a caller.
+  template <typename EndoI, typename U, typename V, typename F0>
+    requires Endo<EndoI, uint64_t> &&
+             std::is_invocable_r_v<V, F0 &, const U &> &&
+             std::is_invocable_r_v<V, F0 &, U &>
+  static e<V> ft_e(F0 &&f, const e<U> &x) {
+    // Explicit stack for the non-tail recursion of ft_e.
     struct _call {
-      const e<T1> *x;
+      const e<U> *x;
     };
 
-    struct _after_ft_e_in_Add {
-      const e<T1> *b0;
+    struct _after_first_ft_e {
+      const e<U> *b;
     };
 
-    struct _after_ft_e_in_Add_2 {
-      e<T2> _tmp2;
+    struct _after_second_ft_e {
+      e<V> ft_e_result;
     };
 
-    struct _after_ft_e_in_MConst {
-      T1 u0;
+    struct _after_ft_e {
+      U u;
     };
 
-    using _frame = std::variant<_call, _after_ft_e_in_Add, _after_ft_e_in_Add_2,
-                                _after_ft_e_in_MConst>;
-    e<T2> _result{};
+    using _frame =
+        std::variant<_call, _after_first_ft_e, _after_second_ft_e, _after_ft_e>;
+    e<V> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&x});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [x_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const e<T1> &x = *_f.x;
-        if (std::holds_alternative<typename e<T1>::Leaf>(x.v())) {
-          const auto &[n0] = std::get<typename e<T1>::Leaf>(x.v());
-          _result = e<T2>::leaf(_tcI0::endo(n0));
-        } else if (std::holds_alternative<typename e<T1>::Tag>(x.v())) {
-          const auto &[u0] = std::get<typename e<T1>::Tag>(x.v());
-          _result = e<T2>::tag(f(u0));
-        } else if (std::holds_alternative<typename e<T1>::Add>(x.v())) {
-          const auto &[a0, b0] = std::get<typename e<T1>::Add>(x.v());
-          _stack.emplace_back(_after_ft_e_in_Add{crane_raw(b0)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+        const e<U> &x = *x_ptr;
+        if (std::holds_alternative<typename e<U>::Leaf>(x.v())) {
+          const auto &[n] = std::get<typename e<U>::Leaf>(x.v());
+          _result = e<V>::leaf(EndoI::endo(n));
+        } else if (std::holds_alternative<typename e<U>::Tag>(x.v())) {
+          const auto &[u] = std::get<typename e<U>::Tag>(x.v());
+          _result = e<V>::tag(f(u));
+        } else if (std::holds_alternative<typename e<U>::Add>(x.v())) {
+          const auto &[a, b] = std::get<typename e<U>::Add>(x.v());
+          _stack.emplace_back(_after_first_ft_e{b.get()});
+          _stack.emplace_back(_call{a.get()});
         } else {
-          const auto &[m0] = std::get<typename e<T1>::Meta>(x.v());
-          const md<T1> &m0_value = *m0;
-          if (std::holds_alternative<typename md<T1>::MNull>(m0_value.v())) {
-            _result = e<T2>::meta(md<T2>::mnull());
+          const auto &[m] = std::get<typename e<U>::Meta>(x.v());
+          const md<U> &m_value = *m;
+          if (std::holds_alternative<typename md<U>::MNull>(m_value.v())) {
+            _result = e<V>::meta(md<V>::mnull());
           } else if (
-                  std::holds_alternative<typename md<T1>::MConst>(m0_value.v())) {
-            const auto &[u0, x1] =
-                std::get<typename md<T1>::MConst>(m0_value.v());
-            _stack.emplace_back(_after_ft_e_in_MConst{u0});
-            _stack.emplace_back(_call{crane_raw(x1)});
-          } else if (
-                  std::holds_alternative<typename md<T1>::MNode>(m0_value.v())) {
-            const auto &[l0] = std::get<typename md<T1>::MNode>(m0_value.v());
-            const List<md<T1>> &l0_value = *l0;
-            _result = e<T2>::meta(md<T2>::mnode(
-                l0_value.template map<md<T2>>([=](md<T1> _x0) -> md<T2> {
-                  return ft_md<_tcI0, T1, T2>(f, _x0);
+                  std::holds_alternative<typename md<U>::MConst>(m_value.v())) {
+            const auto &[u, x0] = std::get<typename md<U>::MConst>(m_value.v());
+            _stack.emplace_back(_after_ft_e{u});
+            _stack.emplace_back(_call{x0.get()});
+          } else if (std::holds_alternative<typename md<U>::MNode>(m_value.v())) {
+            const auto &[l] = std::get<typename md<U>::MNode>(m_value.v());
+            const List<md<U>> &l_value = *l;
+            _result = e<V>::meta(md<V>::mnode(l_value.template map<md<V>>(
+                [=](md<U> _x0) -> md<V> {
+                  return ft_md<EndoI, U, V>(f, _x0);
                 })));
           } else {
-            const auto &[a0, b0] =
-                std::get<typename md<T1>::MPair>(m0_value.v());
-            _result = e<T2>::meta(md<T2>::mpair(ft_md<_tcI0, T1, T2>(f, *a0),
-                                                ft_md<_tcI0, T1, T2>(f, *b0)));
+            const auto &[a, b] = std::get<typename md<U>::MPair>(m_value.v());
+            _result = e<V>::meta(md<V>::mpair(ft_md<EndoI, U, V>(f, *a),
+                                              ft_md<EndoI, U, V>(f, *b)));
           }
         }
-      } else if (std::holds_alternative<_after_ft_e_in_Add>(_popped)) {
-        auto _f = std::move(std::get<_after_ft_e_in_Add>(_popped));
+      } else if (std::holds_alternative<_after_first_ft_e>(_popped)) {
+        auto [b_ptr] = std::move(std::get<_after_first_ft_e>(_popped));
         _stack.pop_back();
-        const e<T1> &b0 = *_f.b0;
-        _stack.emplace_back(_after_ft_e_in_Add_2{std::move(_result)});
-        _stack.emplace_back(_call{&b0});
-      } else if (std::holds_alternative<_after_ft_e_in_Add_2>(_popped)) {
-        auto _f = std::move(std::get<_after_ft_e_in_Add_2>(_popped));
+        const e<U> &b = *b_ptr;
+        _stack.emplace_back(_after_second_ft_e{std::move(_result)});
+        _stack.emplace_back(_call{&b});
+      } else if (std::holds_alternative<_after_second_ft_e>(_popped)) {
+        auto [ft_e_result] = std::move(std::get<_after_second_ft_e>(_popped));
         _stack.pop_back();
-        _result = e<T2>::add(std::move(_f._tmp2), std::move(_result));
+        _result = e<V>::add(std::move(ft_e_result), std::move(_result));
       } else {
-        auto _f = std::move(std::get<_after_ft_e_in_MConst>(_popped));
+        auto [u] = std::move(std::get<_after_ft_e>(_popped));
         _stack.pop_back();
-        auto u0 = std::move(_f.u0);
-        _result = e<T2>::meta(md<T2>::mconst(f(u0), std::move(_result)));
+        _result = e<V>::meta(md<V>::mconst(f(u), std::move(_result)));
       }
     }
     return _result;
   }
 
-  /// @tparam _tcI0 instance of class Endo
-  template <typename _tcI0, typename T1, typename T2, typename F0>
-    requires Endo<_tcI0, uint64_t> &&
-             std::is_invocable_r_v<T2, F0 &, const T1 &> &&
-             std::is_invocable_r_v<T2, F0 &, T1 &>
-  static md<T2> ft_md(F0 &&f, const md<T1> &m) {
-    // Explicit stack replaces the non-tail recursion of ft_md: _call frames are
-    // pending calls, _after frames resume a caller.
+  template <typename EndoI, typename U, typename V, typename F0>
+    requires Endo<EndoI, uint64_t> &&
+             std::is_invocable_r_v<V, F0 &, const U &> &&
+             std::is_invocable_r_v<V, F0 &, U &>
+  static md<V> ft_md(F0 &&f, const md<U> &m) {
+    // Explicit stack for the non-tail recursion of ft_md.
     struct _call {
-      const md<T1> *m;
+      const md<U> *m;
     };
 
-    struct _after_ft_md_in_MPair {
-      const md<T1> *b0;
+    struct _after_ft_md {
+      U u;
     };
 
-    struct _after_ft_md_in_MPair_2 {
-      md<T2> _tmp9;
+    struct _after_first_ft_md {
+      const md<U> *b;
     };
 
-    struct _after_ft_md_in_Meta {
-      T1 u0;
+    struct _after_second_ft_md {
+      md<V> ft_md_result;
     };
 
-    using _frame = std::variant<_call, _after_ft_md_in_MPair,
-                                _after_ft_md_in_MPair_2, _after_ft_md_in_Meta>;
-    md<T2> _result{};
+    using _frame = std::variant<_call, _after_ft_md, _after_first_ft_md,
+                                _after_second_ft_md>;
+    md<V> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&m});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [m_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const md<T1> &m = *_f.m;
-        if (std::holds_alternative<typename md<T1>::MNull>(m.v())) {
-          _result = md<T2>::mnull();
-        } else if (std::holds_alternative<typename md<T1>::MConst>(m.v())) {
-          const auto &[u0, x0] = std::get<typename md<T1>::MConst>(m.v());
-          auto &&_sv0 = *x0;
-          if (std::holds_alternative<typename e<T1>::Leaf>(_sv0.v())) {
-            const auto &[n0] = std::get<typename e<T1>::Leaf>(_sv0.v());
-            _result = md<T2>::mconst(f(u0), e<T2>::leaf(_tcI0::endo(n0)));
-          } else if (std::holds_alternative<typename e<T1>::Tag>(_sv0.v())) {
-            const auto &[u2] = std::get<typename e<T1>::Tag>(_sv0.v());
-            _result = md<T2>::mconst(f(u0), e<T2>::tag(f(u2)));
-          } else if (std::holds_alternative<typename e<T1>::Add>(_sv0.v())) {
-            const auto &[a0, b0] = std::get<typename e<T1>::Add>(_sv0.v());
-            _result =
-                md<T2>::mconst(f(u0), e<T2>::add(ft_e<_tcI0, T1, T2>(f, *a0),
-                                                 ft_e<_tcI0, T1, T2>(f, *b0)));
+        const md<U> &m = *m_ptr;
+        if (std::holds_alternative<typename md<U>::MNull>(m.v())) {
+          _result = md<V>::mnull();
+        } else if (std::holds_alternative<typename md<U>::MConst>(m.v())) {
+          const auto &[u, x] = std::get<typename md<U>::MConst>(m.v());
+          auto &&_sv0 = *x;
+          if (std::holds_alternative<typename e<U>::Leaf>(_sv0.v())) {
+            const auto &[n] = std::get<typename e<U>::Leaf>(_sv0.v());
+            _result = md<V>::mconst(f(u), e<V>::leaf(EndoI::endo(n)));
+          } else if (std::holds_alternative<typename e<U>::Tag>(_sv0.v())) {
+            const auto &[u0] = std::get<typename e<U>::Tag>(_sv0.v());
+            _result = md<V>::mconst(f(u), e<V>::tag(f(u0)));
+          } else if (std::holds_alternative<typename e<U>::Add>(_sv0.v())) {
+            const auto &[a, b] = std::get<typename e<U>::Add>(_sv0.v());
+            _result = md<V>::mconst(f(u), e<V>::add(ft_e<EndoI, U, V>(f, *a),
+                                                    ft_e<EndoI, U, V>(f, *b)));
           } else {
-            const auto &[m1] = std::get<typename e<T1>::Meta>(_sv0.v());
-            _stack.emplace_back(_after_ft_md_in_Meta{u0});
-            _stack.emplace_back(_call{crane_raw(m1)});
+            const auto &[m0] = std::get<typename e<U>::Meta>(_sv0.v());
+            _stack.emplace_back(_after_ft_md{u});
+            _stack.emplace_back(_call{m0.get()});
           }
-        } else if (std::holds_alternative<typename md<T1>::MNode>(m.v())) {
-          const auto &[l0] = std::get<typename md<T1>::MNode>(m.v());
-          const List<md<T1>> &l0_value = *l0;
-          _result = md<T2>::mnode(
-              l0_value.template map<md<T2>>([=](md<T1> _x0) -> md<T2> {
-                return ft_md<_tcI0, T1, T2>(f, _x0);
-              }));
+        } else if (std::holds_alternative<typename md<U>::MNode>(m.v())) {
+          const auto &[l] = std::get<typename md<U>::MNode>(m.v());
+          const List<md<U>> &l_value = *l;
+          _result = md<V>::mnode(l_value.template map<md<V>>(
+              [=](md<U> _x0) -> md<V> { return ft_md<EndoI, U, V>(f, _x0); }));
         } else {
-          const auto &[a0, b0] = std::get<typename md<T1>::MPair>(m.v());
-          _stack.emplace_back(_after_ft_md_in_MPair{crane_raw(b0)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[a, b] = std::get<typename md<U>::MPair>(m.v());
+          _stack.emplace_back(_after_first_ft_md{b.get()});
+          _stack.emplace_back(_call{a.get()});
         }
-      } else if (std::holds_alternative<_after_ft_md_in_MPair>(_popped)) {
-        auto _f = std::move(std::get<_after_ft_md_in_MPair>(_popped));
+      } else if (std::holds_alternative<_after_ft_md>(_popped)) {
+        auto [u] = std::move(std::get<_after_ft_md>(_popped));
         _stack.pop_back();
-        const md<T1> &b0 = *_f.b0;
-        _stack.emplace_back(_after_ft_md_in_MPair_2{std::move(_result)});
-        _stack.emplace_back(_call{&b0});
-      } else if (std::holds_alternative<_after_ft_md_in_MPair_2>(_popped)) {
-        auto _f = std::move(std::get<_after_ft_md_in_MPair_2>(_popped));
+        _result = md<V>::mconst(f(u), e<V>::meta(std::move(_result)));
+      } else if (std::holds_alternative<_after_first_ft_md>(_popped)) {
+        auto [b_ptr] = std::move(std::get<_after_first_ft_md>(_popped));
         _stack.pop_back();
-        _result = md<T2>::mpair(std::move(_f._tmp9), std::move(_result));
+        const md<U> &b = *b_ptr;
+        _stack.emplace_back(_after_second_ft_md{std::move(_result)});
+        _stack.emplace_back(_call{&b});
       } else {
-        auto _f = std::move(std::get<_after_ft_md_in_Meta>(_popped));
+        auto [ft_md_result] = std::move(std::get<_after_second_ft_md>(_popped));
         _stack.pop_back();
-        auto u0 = std::move(_f.u0);
-        _result = md<T2>::mconst(f(u0), e<T2>::meta(std::move(_result)));
+        _result = md<V>::mpair(std::move(ft_md_result), std::move(_result));
       }
     }
     return _result;
@@ -825,9 +801,10 @@ struct LoopifyMutualPartialApp {
                                                 e<uint64_t>::tag(UINT64_C(7)))),
           md<uint64_t>::mnode(List<md<uint64_t>>::cons(
               md<uint64_t>::mnull(),
-              List<md<uint64_t>>::cons(md<uint64_t>::mconst(
-                  UINT64_C(1), e<uint64_t>::leaf(UINT64_C(4))),
-                                       List<md<uint64_t>>::nil()))))));
+              List<md<uint64_t>>::cons(
+                  md<uint64_t>::mconst(UINT64_C(1),
+                                       e<uint64_t>::leaf(UINT64_C(4))),
+                  List<md<uint64_t>>::nil()))))));
   /// leaves doubled: 2*(1+2+4) = 14; tags and consts +100 each: 107 + 105 + 101
   /// = 313
   static bool check();

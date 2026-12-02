@@ -1,14 +1,15 @@
 #pragma once
 /// @file
-/// A loopified method whose recursive calls pass its receiver back
-/// unchanged.  `wlast` becomes a method of `wrap` taking only `n`: its loop
-/// varies `n` alone, so no copy of the receiver is made, and the body reads
-/// the receiver as it was on entry.  It used to read it through a `_self`
-/// pointer nothing declared.
+/// A loopified method whose recursive calls pass its receiver back unchanged.
+/// `wlast` becomes a method of `wrap` taking only `n`: its loop varies `n`
+/// alone, so no copy of the receiver is made, and the body reads the receiver
+/// as it was on entry. It used to read it through a `_self` pointer nothing
+/// declared.
 
 #include "crane_fn.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -77,48 +78,44 @@ struct MethodInvariantReceiver {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 lst_rec(T1 f, F1 &&f0) const {
-      return this->template lst_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P lst_rec(P f, F1 &&f0) const {
+      return this->template lst_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 lst_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P lst_rect(P f, F1 &&f0) const {
       const lst *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of lst_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of lst_rect.
       struct _call {
         const lst *_self;
       };
 
-      struct _after_lst_rect_in_Cons {
-        uint64_t a0;
-        std::shared_ptr<lst> a1;
+      struct _after_lst_rect {
+        uint64_t n;
+        std::shared_ptr<lst> l0;
       };
 
-      using _frame = std::variant<_call, _after_lst_rect_in_Cons>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_lst_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const lst *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename lst::Nil>(_sv.v())) {
+          if (std::holds_alternative<lst::Nil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] = std::get<typename lst::Cons>(_sv.v());
-            _stack.emplace_back(_after_lst_rect_in_Cons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[n, l0] = std::get<lst::Cons>(_sv.v());
+            _stack.emplace_back(_after_lst_rect{n, l0});
+            _stack.emplace_back(_call{l0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_lst_rect_in_Cons>(_popped));
+          auto [n, l0] = std::move(std::get<_after_lst_rect>(_popped));
           _stack.pop_back();
-          uint64_t a0 = _f.a0;
-          std::shared_ptr<lst> a1 = std::move(_f.a1);
-          _result = f0(a0, *a1, std::move(_result));
+          _result = f0(n, *l0, std::move(_result));
         }
       }
       return _result;
@@ -185,41 +182,24 @@ struct MethodInvariantReceiver {
     const variant_t &v() const { return v_; }
 
     uint64_t wdepth() const {
-      const wrap *_self = this;
-
-      // Explicit stack replaces the non-tail recursion of wdepth: _call frames
-      // are pending calls, _after frames resume a caller.
-      struct _call {
-        const wrap *_self;
-      };
-
-      struct _after_wdepth_in_WW {};
-
-      using _frame = std::variant<_call, _after_wdepth_in_WW>;
-      uint64_t _result{};
-      crane::small_vector<_frame> _stack;
-      _stack.emplace_back(_call{_self});
-      while (!_stack.empty()) {
-        _frame &_popped = _stack.back();
-        if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
-          _stack.pop_back();
-          const wrap *_self = _f._self;
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename wrap::W>(_sv.v())) {
-            _result = 0;
-          } else {
-            const auto &[a0] = std::get<typename wrap::WW>(_sv.v());
-            _stack.emplace_back(_after_wdepth_in_WW{});
-            _stack.emplace_back(_call{crane_raw(a0)});
+      // Loop replaces the recursion; _pending counts the calls still to finish.
+      std::size_t _pending = 0;
+      const wrap *cur = this;
+      while (true) {
+        auto &&_sv = *cur;
+        if (std::holds_alternative<wrap::W>(_sv.v())) {
+          uint64_t _result = 0;
+          while (_pending != 0) {
+            ++_result;
+            --_pending;
           }
+          return _result;
         } else {
-          auto _f = std::move(std::get<_after_wdepth_in_WW>(_popped));
-          _stack.pop_back();
-          _result = (_result + 1);
+          const auto &[x] = std::get<wrap::WW>(_sv.v());
+          ++_pending;
+          cur = x.get();
         }
       }
-      return _result;
     }
 
     wrap wraps(uint64_t n) const {
@@ -228,82 +208,71 @@ struct MethodInvariantReceiver {
       // next cell fills.
       std::optional<wrap> _root{};
       std::shared_ptr<wrap> *_write = nullptr;
-      while (true) {
-        if (n <= 0) {
-          auto _value = *_self;
-          (_write ? *(*_write = std::make_shared<wrap>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        }
-        uint64_t k = n - 1;
-        auto _cell = typename wrap::WW(nullptr);
+      while (n != 0) {
+        auto _cell = wrap::WW(nullptr);
         wrap &_node =
-            (_write ? *(*_write = std::make_shared<wrap>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename wrap::WW>(_node.v_mut()).a0;
-        n = k;
+            _write ? *(*_write = std::make_shared<wrap>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<wrap::WW>(_node.v_mut()).a0;
+        --n;
         continue;
       }
+      auto _value = *_self;
+      (_write ? *(*_write = std::make_shared<wrap>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
       return std::move(*_root);
     }
 
     wrap wlast(uint64_t n) const {
       const wrap *_self = this;
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      while (true) {
-        if (n <= 0) {
-          return *_self;
-        }
-        uint64_t k = n - 1;
-        n = k;
+      // Tail recursion as a loop.
+      while (n != 0) {
+        --n;
       }
+      return *_self;
     }
 
-    template <typename T1, typename F0, typename F1>
-    T1 wrap_rec(F0 &&f, F1 &&f0) const {
-      return this->template wrap_rect<T1>(f, f0);
+    template <typename P, typename F0, typename F1>
+    P wrap_rec(F0 &&f, F1 &&f0) const {
+      return this->template wrap_rect<P>(f, f0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const lst &>
-    T1 wrap_rect(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const lst &>
+    P wrap_rect(F0 &&f, F1 &&f0) const {
       const wrap *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of wrap_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of wrap_rect.
       struct _call {
         const wrap *_self;
       };
 
-      struct _after_wrap_rect_in_WW {
-        std::shared_ptr<wrap> a0;
+      struct _after_wrap_rect {
+        std::shared_ptr<wrap> w0;
       };
 
-      using _frame = std::variant<_call, _after_wrap_rect_in_WW>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_wrap_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const wrap *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename wrap::W>(_sv.v())) {
-            const auto &[a0] = std::get<typename wrap::W>(_sv.v());
-            _result = f(a0);
+          if (std::holds_alternative<wrap::W>(_sv.v())) {
+            const auto &[l] = std::get<wrap::W>(_sv.v());
+            _result = f(l);
           } else {
-            const auto &[a0] = std::get<typename wrap::WW>(_sv.v());
-            _stack.emplace_back(_after_wrap_rect_in_WW{a0});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[w0] = std::get<wrap::WW>(_sv.v());
+            _stack.emplace_back(_after_wrap_rect{w0});
+            _stack.emplace_back(_call{w0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_wrap_rect_in_WW>(_popped));
+          auto [w0] = std::move(std::get<_after_wrap_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<wrap> a0 = std::move(_f.a0);
-          _result = f0(*a0, std::move(_result));
+          _result = f0(*w0, std::move(_result));
         }
       }
       return _result;

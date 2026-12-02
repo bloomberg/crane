@@ -4,26 +4,18 @@
 /// `option` is mapped to `std::optional`, but the match still dispatches on it
 /// as if it were a Crane inductive:
 ///
-/// {v
-/// no type named 'Some' in 'std::optional\<OptionRecursiveMatch::chain\>'
-/// v}
+/// {v no type named 'Some' in 'std::optional\<OptionRecursiveMatch::chain\>' v}
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct Option;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -103,25 +95,6 @@ public:
 
   explicit Option(None _v) : v_(_v) {}
 
-  template <typename CraneU>
-  Option(const Option<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Option<CraneU>::Some>(_other.v())) {
-            const auto &[a] =
-                std::get<typename Option<CraneU>::Some>(_other.v());
-            return Some{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU &>) {
-                return crane_convert<A>(a);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            return None{};
-          }
-        }()) {}
-
   static Option<A> some(A a) { return Option<A>(Some{std::move(a)}); }
 
   static Option<A> none() { return Option<A>(None{}); }
@@ -167,8 +140,8 @@ struct OptionRecursiveMatch {
         if (auto *_alt = std::get_if<C>(&_v)) {
           if (_alt->a1 && _alt->a1.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
-            if (auto *_ha1 = std::get_if<typename Option<chain>::Some>(
-                    &(*_alt->a1).v_mut())) {
+            if (auto *_ha1 =
+                    std::get_if<Option<chain>::Some>(&_alt->a1->v_mut())) {
               _stack.push_back(std::make_shared<chain>(std::move(_ha1->a)));
             }
             _alt->a1.reset();
@@ -197,15 +170,15 @@ struct OptionRecursiveMatch {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-  static T1 chain_rect(F0 &&f, const chain &c) {
-    const auto &[a0, a1] = std::get<typename chain::C>(c.v());
-    return f(a0, *a1);
+  template <typename P, typename F0>
+  static P chain_rect(F0 &&f, const chain &c) {
+    const auto &[n, o] = std::get<chain::C>(c.v());
+    return f(n, *o);
   }
 
-  template <typename T1, typename F0>
-  static T1 chain_rec(F0 &&f, const chain &c) {
-    return chain_rect<T1>(f, c);
+  template <typename P, typename F0>
+  static P chain_rec(F0 &&f, const chain &c) {
+    return chain_rect<P>(f, c);
   }
 
   static Nat len(const chain &c);

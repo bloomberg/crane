@@ -43,8 +43,8 @@ struct OppositePropertyTransferTraceCase {
   using is_right_semi_stable = RightStableWitness;
   using satisfies_triangle_1 = Triangle1Witness;
   using satisfies_triangle_2 = Triangle2Witness;
-  template <typename a, typename b>
-  using EquivT = std::pair<crane::fn<b(a)>, crane::fn<a(b)>>;
+  template <typename A, typename B>
+  using EquivT = std::pair<crane::fn<B(A)>, crane::fn<A(B)>>;
 
   struct LeftProperty {
     uint64_t lp_seed;
@@ -69,21 +69,21 @@ struct OppositePropertyTransferTraceCase {
   static EquivT<LeftProperty, RightProperty>
   dual_property_equiv(const PreStableCategory &_x);
 
-  template <typename T1, typename T2, typename F0, typename F1>
-    requires std::is_invocable_r_v<
-      std::pair<crane::fn<T2(T1)>, crane::fn<T1(T2)>>, F0 &, PreStableCategory>
-  static T2 theorem_doubling_principle_correct(
+  template <typename P, typename Q, typename F0, typename F1>
+    requires std::is_invocable_r_v<std::pair<crane::fn<Q(P)>, crane::fn<P(Q)>>,
+                                   F0 &, PreStableCategory>
+  static Q theorem_doubling_principle_correct(
       F0 &&h_dual, F1 &&h_theorem, const PreStableCategory &pS,
       const LeftStableWitness &h_left_op, const Triangle1Witness &h_tri1_op) {
     auto [q, _] = h_dual(opposite_prestable_category(pS));
     return q(h_theorem(opposite_prestable_category(pS), h_left_op, h_tri1_op));
   }
 
-  template <typename T1, typename T2, typename F0, typename F1>
-  static T2 theorem_doubling_principle_final(
+  template <typename P, typename Q, typename F0, typename F1>
+  static Q theorem_doubling_principle_final(
       F0 &&h_dual, F1 &&h_theorem, const PreStableCategory &pS,
       const RightStableWitness &h_right, const Triangle2Witness &h_tri2) {
-    return theorem_doubling_principle_correct<T1, T2>(
+    return theorem_doubling_principle_correct<P, Q>(
         h_dual, h_theorem, pS, right_stable_gives_opposite_left(pS, h_right),
         [&]() {
           auto [_, s] =

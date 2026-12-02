@@ -32,10 +32,10 @@ std::deque<uint64_t> DequeEmptyOps::run_flatmap(const std::deque<uint64_t> &l) {
 }
 
 std::deque<uint64_t>
-DequeEmptyOps::run_concat(const std::deque<std::deque<uint64_t>> &x0_) {
+DequeEmptyOps::run_concat(const std::deque<std::deque<uint64_t>> &l) {
   return [](const auto &_ls) {
     std::deque<uint64_t> _r;
     for (const auto &_s : _ls) _r.insert(_r.end(), _s.begin(), _s.end());
     return _r;
-  }(x0_);
+  }(l);
 }

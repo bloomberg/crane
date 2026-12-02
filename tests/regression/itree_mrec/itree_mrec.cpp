@@ -1,33 +1,34 @@
 #include "itree_mrec.h"
 
 Itree<ItreeMrec::noE, Nat> ItreeMrec::sum_to(const Nat &n) {
-  return Recursion::template mrec<ItreeMrec::callE, ItreeMrec::noE, Nat>(
-      []<typename T>(std::type_identity<T>,
-                     const ItreeMrec::callE &x0_) { return body<T>(x0_); },
+  return Recursion::mrec<ItreeMrec::callE, ItreeMrec::noE, Nat>(
+      []<typename T>(std::type_identity<T>, const ItreeMrec::callE &x) {
+        return body<T>(x);
+      },
       callE::call(n));
 }
 
 std::optional<Nat> ItreeMrec::run(const Nat &fuel,
                                   const Itree<ItreeMrec::noE, Nat> &t) {
-  if (std::holds_alternative<typename Nat::O>(fuel.v())) {
+  if (std::holds_alternative<Nat::O>(fuel.v())) {
     return std::optional<Nat>();
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(fuel.v());
+    const auto &[f] = std::get<Nat::S>(fuel.v());
     auto &&_sv0 = t.observe();
     if (std::holds_alternative<
-            typename ItreeF<ItreeMrec::noE, Nat,
-                            Itree<ItreeMrec::noE, Nat>>::RetF>(_sv0.v())) {
-      const auto &[r0] =
-          std::get<typename ItreeF<ItreeMrec::noE, Nat,
-                                   Itree<ItreeMrec::noE, Nat>>::RetF>(_sv0.v());
-      return std::make_optional<Nat>(r0);
-    } else if (std::holds_alternative<typename ItreeF<
-                   ItreeMrec::noE, Nat, Itree<ItreeMrec::noE, Nat>>::TauF>(
+            ItreeF<ItreeMrec::noE, Nat, Itree<ItreeMrec::noE, Nat>>::RetF>(
+            _sv0.v())) {
+      const auto &[r] = std::get<
+          ItreeF<ItreeMrec::noE, Nat, Itree<ItreeMrec::noE, Nat>>::RetF>(
+          _sv0.v());
+      return std::make_optional<Nat>(r);
+    } else if (std::holds_alternative<ItreeF<ItreeMrec::noE, Nat,
+                                             Itree<ItreeMrec::noE, Nat>>::TauF>(
                    _sv0.v())) {
-      const auto &[t0] =
-          std::get<typename ItreeF<ItreeMrec::noE, Nat,
-                                   Itree<ItreeMrec::noE, Nat>>::TauF>(_sv0.v());
-      return run(*a0, t0);
+      const auto &[t_] = std::get<
+          ItreeF<ItreeMrec::noE, Nat, Itree<ItreeMrec::noE, Nat>>::TauF>(
+          _sv0.v());
+      return run(*f, t_);
     } else {
       throw std::logic_error("absurd case");
     }

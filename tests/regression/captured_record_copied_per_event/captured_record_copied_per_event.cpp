@@ -22,28 +22,27 @@ Itree<CapturedRecordCopiedPerEvent::TickE, std::monostate>
 CapturedRecordCopiedPerEvent::ticks(const Nat &k) {
   // Built on the first call and immortal: every thread reads it without
   // touching its counts.
-  static const auto resum_id = crane::immortal(CategoryOps::template ReSum_id<
-      crane::obj, crane::fn<crane::obj(crane::obj)>>(
-      [](crane::obj) {
-        return crane_erase_global<Function::Id_IFun, crane::obj>();
-      },
-      crane::obj()));
-  if (std::holds_alternative<typename Nat::O>(k.v())) {
+  static const auto resum_id = crane::immortal(
+      CategoryOps::ReSum_id<crane::obj, crane::fn<crane::obj(crane::obj)>>(
+          [](crane::obj) {
+            return crane_erase_global<Function::Id_IFun, crane::obj>();
+          },
+          crane::obj()));
+  if (std::holds_alternative<Nat::O>(k.v())) {
     return Itree<CapturedRecordCopiedPerEvent::TickE, std::monostate>::go(
         ItreeF<CapturedRecordCopiedPerEvent::TickE, std::monostate,
                Itree<CapturedRecordCopiedPerEvent::TickE,
                      std::monostate>>::retf(std::monostate{}));
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(k.v());
-    const Nat &a0_value = *a0;
-    return ITree::template bind<CapturedRecordCopiedPerEvent::TickE,
-                                std::monostate, std::monostate>(
-        ITree::template trigger<CapturedRecordCopiedPerEvent::TickE,
-                                std::monostate>(
-            Subevent::template subevent<CapturedRecordCopiedPerEvent::TickE,
-                                        CapturedRecordCopiedPerEvent::TickE,
-                                        std::monostate>(resum_id, TickE::TICK)),
-        [=, a0_value = a0_value](std::monostate) { return ticks(a0_value); });
+    const auto &[k_] = std::get<Nat::S>(k.v());
+    const Nat &k_value_ = *k_;
+    return ITree::bind<CapturedRecordCopiedPerEvent::TickE, std::monostate,
+                       std::monostate>(
+        ITree::trigger<CapturedRecordCopiedPerEvent::TickE, std::monostate>(
+            Subevent::subevent<CapturedRecordCopiedPerEvent::TickE,
+                               CapturedRecordCopiedPerEvent::TickE,
+                               std::monostate>(resum_id, TickE::TICK)),
+        [=, k_value_ = k_value_](std::monostate) { return ticks(k_value_); });
   }
 }
 
@@ -51,8 +50,7 @@ Itree<CapturedRecordCopiedPerEvent::TickE, Nat>
 CapturedRecordCopiedPerEvent::step(const CapturedRecordCopiedPerEvent::blk &b,
                                    const Nat &k) {
   const auto &b_tag = b.tag;
-  return ITree::template bind<CapturedRecordCopiedPerEvent::TickE,
-                              std::monostate, Nat>(
+  return ITree::bind<CapturedRecordCopiedPerEvent::TickE, std::monostate, Nat>(
       ticks(k), [=](std::monostate) {
         return Itree<CapturedRecordCopiedPerEvent::TickE, Nat>::go(ItreeF<
             CapturedRecordCopiedPerEvent::TickE, Nat,
@@ -64,47 +62,51 @@ Itree<CapturedRecordCopiedPerEvent::TickE, Nat>
 CapturedRecordCopiedPerEvent::steps(const Nat &n, const Nat &k,
                                     const CapturedRecordCopiedPerEvent::blk &b,
                                     const Nat &acc) {
-  if (std::holds_alternative<typename Nat::O>(n.v())) {
+  if (std::holds_alternative<Nat::O>(n.v())) {
     return Itree<CapturedRecordCopiedPerEvent::TickE, Nat>::go(
         ItreeF<CapturedRecordCopiedPerEvent::TickE, Nat,
                Itree<CapturedRecordCopiedPerEvent::TickE, Nat>>::retf(acc));
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(n.v());
-    const Nat &a0_value = *a0;
-    return ITree::template bind<CapturedRecordCopiedPerEvent::TickE, Nat, Nat>(
-        step(b, k), [=, a0_value = a0_value, acc = acc, b = b, k = k](Nat x) {
-          return steps(a0_value, k, b, acc.add(std::move(x)));
+    const auto &[n_] = std::get<Nat::S>(n.v());
+    const Nat &n_value_ = *n_;
+    return ITree::bind<CapturedRecordCopiedPerEvent::TickE, Nat, Nat>(
+        step(b, k), [=, acc = acc, b = b, k = k, n_value_ = n_value_](Nat x) {
+          return steps(n_value_, k, b, acc.add(std::move(x)));
         });
   }
 }
 
 std::optional<Nat> CapturedRecordCopiedPerEvent::run(
     const Nat &fuel, const Itree<CapturedRecordCopiedPerEvent::TickE, Nat> &t) {
-  if (std::holds_alternative<typename Nat::O>(fuel.v())) {
+  if (std::holds_alternative<Nat::O>(fuel.v())) {
     return std::optional<Nat>();
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(fuel.v());
+    const auto &[f] = std::get<Nat::S>(fuel.v());
     auto &&_sv0 = t.observe();
-    if (std::holds_alternative<typename ItreeF<
-            CapturedRecordCopiedPerEvent::TickE, Nat,
-            Itree<CapturedRecordCopiedPerEvent::TickE, Nat>>::RetF>(_sv0.v())) {
-      const auto &[r0] = std::get<typename ItreeF<
-          CapturedRecordCopiedPerEvent::TickE, Nat,
-          Itree<CapturedRecordCopiedPerEvent::TickE, Nat>>::RetF>(_sv0.v());
-      return std::make_optional<Nat>(r0);
-    } else if (
-        std::holds_alternative<typename ItreeF<
-            CapturedRecordCopiedPerEvent::TickE, Nat,
-            Itree<CapturedRecordCopiedPerEvent::TickE, Nat>>::TauF>(_sv0.v())) {
-      const auto &[t0] = std::get<typename ItreeF<
-          CapturedRecordCopiedPerEvent::TickE, Nat,
-          Itree<CapturedRecordCopiedPerEvent::TickE, Nat>>::TauF>(_sv0.v());
-      return run(*a0, t0);
+    if (std::holds_alternative<
+            ItreeF<CapturedRecordCopiedPerEvent::TickE, Nat,
+                   Itree<CapturedRecordCopiedPerEvent::TickE, Nat>>::RetF>(
+            _sv0.v())) {
+      const auto &[r] = std::get<
+          ItreeF<CapturedRecordCopiedPerEvent::TickE, Nat,
+                 Itree<CapturedRecordCopiedPerEvent::TickE, Nat>>::RetF>(
+          _sv0.v());
+      return std::make_optional<Nat>(r);
+    } else if (std::holds_alternative<ItreeF<
+                   CapturedRecordCopiedPerEvent::TickE, Nat,
+                   Itree<CapturedRecordCopiedPerEvent::TickE, Nat>>::TauF>(
+                   _sv0.v())) {
+      const auto &[t_] = std::get<
+          ItreeF<CapturedRecordCopiedPerEvent::TickE, Nat,
+                 Itree<CapturedRecordCopiedPerEvent::TickE, Nat>>::TauF>(
+          _sv0.v());
+      return run(*f, t_);
     } else {
-      const auto &[_, e0] = std::get<typename ItreeF<
-          CapturedRecordCopiedPerEvent::TickE, Nat,
-          Itree<CapturedRecordCopiedPerEvent::TickE, Nat>>::VisF>(_sv0.v());
-      return run(*a0, e0(std::monostate{}));
+      const auto &[_, k] = std::get<
+          ItreeF<CapturedRecordCopiedPerEvent::TickE, Nat,
+                 Itree<CapturedRecordCopiedPerEvent::TickE, Nat>>::VisF>(
+          _sv0.v());
+      return run(*f, k(std::monostate{}));
     }
   }
 }

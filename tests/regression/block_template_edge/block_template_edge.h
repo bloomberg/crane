@@ -1,7 +1,7 @@
 #pragma once
 /// @file
-/// Edge cases for block template (\%result) expansion.
-/// Tests unusual type combinations and nested block templates.
+/// Edge cases for block template (\%result) expansion. Tests unusual type
+/// combinations and nested block templates.
 
 #include <cstdint>
 #include <iostream>

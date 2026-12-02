@@ -2,38 +2,35 @@
 
 SharedChildCells::tree
 SharedChildCells::insert(uint64_t x, const SharedChildCells::tree &t) {
-  if (std::holds_alternative<typename SharedChildCells::tree::Leaf>(t.v())) {
+  if (std::holds_alternative<SharedChildCells::tree::Leaf>(t.v())) {
     return tree::node(tree::leaf(), x, tree::leaf());
   } else {
-    const auto &[l0, k0, r0] =
-        std::get<typename SharedChildCells::tree::Node>(t.v());
-    if (x < k0) {
-      return tree::node(insert(x, *l0), k0, crane::shared_child(r0));
+    const auto &[l, k, r] = std::get<SharedChildCells::tree::Node>(t.v());
+    if (x < k) {
+      return tree::node(insert(x, *l), k, crane::shared_child(r));
     }
-    if (k0 < x) {
-      return tree::node(crane::shared_child(l0), k0, insert(x, *r0));
+    if (k < x) {
+      return tree::node(crane::shared_child(l), k, insert(x, *r));
     }
     return t;
   }
 }
 
 uint64_t SharedChildCells::sum(const SharedChildCells::tree &t) {
-  if (std::holds_alternative<typename SharedChildCells::tree::Leaf>(t.v())) {
+  if (std::holds_alternative<SharedChildCells::tree::Leaf>(t.v())) {
     return 0;
   } else {
-    const auto &[l0, k0, r0] =
-        std::get<typename SharedChildCells::tree::Node>(t.v());
-    return sum(*l0) + k0 + sum(*r0);
+    const auto &[l, k, r] = std::get<SharedChildCells::tree::Node>(t.v());
+    return sum(*l) + k + sum(*r);
   }
 }
 
 SharedChildCells::tree
 SharedChildCells::mirror_root(const SharedChildCells::tree &t) {
-  if (std::holds_alternative<typename SharedChildCells::tree::Leaf>(t.v())) {
+  if (std::holds_alternative<SharedChildCells::tree::Leaf>(t.v())) {
     return tree::leaf();
   } else {
-    const auto &[l0, k0, r0] =
-        std::get<typename SharedChildCells::tree::Node>(t.v());
-    return tree::node(crane::shared_child(r0), k0, crane::shared_child(l0));
+    const auto &[l, k, r] = std::get<SharedChildCells::tree::Node>(t.v());
+    return tree::node(crane::shared_child(r), k, crane::shared_child(l));
   }
 }

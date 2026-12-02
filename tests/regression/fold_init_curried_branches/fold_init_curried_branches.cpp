@@ -8,13 +8,14 @@ uint64_t FoldInitCurriedBranches::pick(uint64_t n) {
             return [](uint64_t, bool) { return INT64_C(0); };
           },
           [&]() -> crane::fn<int64_t(uint64_t, bool)> {
-            if (n <= 0) {
+            if (n == 0) {
               return [](uint64_t, bool) { return INT64_C(5); };
             }
             return List<bool>::nil().template fold_left<
                 crane::fn<int64_t(uint64_t, bool)>>(
-                [](crane::fn<int64_t(uint64_t, bool)> acc,
-                   bool) { return acc; },
+                [](crane::fn<int64_t(uint64_t, bool)> acc, bool) {
+                  return acc;
+                },
                 [](uint64_t, bool) { return INT64_C(7); });
           }());
   auto _once1 = w(UINT64_C(0), true);

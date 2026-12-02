@@ -37,12 +37,10 @@ template <Sig S> struct Worker {
             xs.v())) {
       return std::optional<typename S::A>();
     } else {
-      const auto &[a0, a1] =
+      const auto &[x, rest] =
           std::get<typename Datatypes::template List<item>::Cons>(xs.v());
-      if (a0.label == target) {
-        return std::make_optional<typename S::A>(a0.payload);
-      }
-      return find_label(target, *a1);
+      return x.label == target ? std::make_optional<typename S::A>(x.payload)
+                               : find_label(target, *rest);
     }
   }
 };

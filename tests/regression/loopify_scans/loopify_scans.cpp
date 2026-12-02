@@ -5,24 +5,23 @@ List<uint64_t> LoopifyScans::scanl(uint64_t acc, const List<uint64_t> &l) {
   // cell fills.
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
-  const List<uint64_t> *_loop_l = &l;
+  const List<uint64_t> *cur_l = &l;
   while (true) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
       auto _value = List<uint64_t>::cons(acc, List<uint64_t>::nil());
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-      auto _cell = typename List<uint64_t>::Cons(acc, nullptr);
+      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+      auto _cell = List<uint64_t>::Cons(acc, nullptr);
       List<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-      _loop_l = crane_raw(a1);
-      acc = acc + a0;
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      cur_l = xs.get();
+      acc = acc + x;
       continue;
     }
   }
@@ -34,24 +33,23 @@ List<uint64_t> LoopifyScans::scanl_mult(uint64_t acc, const List<uint64_t> &l) {
   // cell fills.
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
-  const List<uint64_t> *_loop_l = &l;
+  const List<uint64_t> *cur_l = &l;
   while (true) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
       auto _value = List<uint64_t>::cons(acc, List<uint64_t>::nil());
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-      auto _cell = typename List<uint64_t>::Cons(acc, nullptr);
+      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+      auto _cell = List<uint64_t>::Cons(acc, nullptr);
       List<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-      _loop_l = crane_raw(a1);
-      acc = acc * a0;
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      cur_l = xs.get();
+      acc = acc * x;
       continue;
     }
   }
@@ -64,29 +62,28 @@ List<uint64_t> LoopifyScans::running_max(uint64_t current,
   // cell fills.
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
-  const List<uint64_t> *_loop_l = &l;
+  const List<uint64_t> *cur_l = &l;
   while (true) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
       auto _value = List<uint64_t>::cons(current, List<uint64_t>::nil());
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<uint64_t>::Cons>(_loop_l->v());
+      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
       uint64_t new_max;
-      if (current < a0) {
-        new_max = a0;
+      if (current < x) {
+        new_max = x;
       } else {
         new_max = current;
       }
-      auto _cell = typename List<uint64_t>::Cons(current, nullptr);
+      auto _cell = List<uint64_t>::Cons(current, nullptr);
       List<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-      _loop_l = crane_raw(a1);
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      cur_l = xs.get();
       current = new_max;
       continue;
     }
@@ -100,29 +97,28 @@ List<uint64_t> LoopifyScans::running_min(uint64_t current,
   // cell fills.
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
-  const List<uint64_t> *_loop_l = &l;
+  const List<uint64_t> *cur_l = &l;
   while (true) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
       auto _value = List<uint64_t>::cons(current, List<uint64_t>::nil());
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<uint64_t>::Cons>(_loop_l->v());
+      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
       uint64_t new_min;
-      if (a0 < current) {
-        new_min = a0;
+      if (x < current) {
+        new_min = x;
       } else {
         new_min = current;
       }
-      auto _cell = typename List<uint64_t>::Cons(current, nullptr);
+      auto _cell = List<uint64_t>::Cons(current, nullptr);
       List<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-      _loop_l = crane_raw(a1);
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      cur_l = xs.get();
       current = new_min;
       continue;
     }
@@ -136,40 +132,39 @@ List<uint64_t> LoopifyScans::pairwise_diff(uint64_t prev,
   // cell fills.
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
-  const List<uint64_t> *_loop_l = &l;
+  const List<uint64_t> *cur_l = &l;
   while (true) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
       auto _value = List<uint64_t>::nil();
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<uint64_t>::Cons>(_loop_l->v());
+      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
       uint64_t diff;
-      if (a0 < prev) {
-        uint64_t sub = std::sub_sat(prev, a0);
+      if (x < prev) {
+        uint64_t sub = std::sub_sat(prev, x);
         if (prev < sub) {
           diff = 0;
         } else {
           diff = sub;
         }
       } else {
-        uint64_t sub = std::sub_sat(a0, prev);
-        if (a0 < sub) {
+        uint64_t sub = std::sub_sat(x, prev);
+        if (x < sub) {
           diff = 0;
         } else {
           diff = sub;
         }
       }
-      auto _cell = typename List<uint64_t>::Cons(diff, nullptr);
+      auto _cell = List<uint64_t>::Cons(diff, nullptr);
       List<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-      _loop_l = crane_raw(a1);
-      prev = a0;
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      cur_l = xs.get();
+      prev = x;
       continue;
     }
   }
@@ -182,34 +177,33 @@ List<uint64_t> LoopifyScans::accumulate_if_even(uint64_t acc,
   // cell fills.
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
-  const List<uint64_t> *_loop_l = &l;
+  const List<uint64_t> *cur_l = &l;
   while (true) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
       auto _value = List<uint64_t>::cons(acc, List<uint64_t>::nil());
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-      if (a0 % 2 == 0) {
-        auto _cell = typename List<uint64_t>::Cons(acc, nullptr);
+      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+      if (x % 2 == 0) {
+        auto _cell = List<uint64_t>::Cons(acc, nullptr);
         List<uint64_t> &_node =
-            (_write ? *(*_write =
-                            std::make_shared<List<uint64_t>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-        _loop_l = crane_raw(a1);
-        acc = acc + a0;
+            _write ? *(*_write =
+                           std::make_shared<List<uint64_t>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+        cur_l = xs.get();
+        acc = acc + x;
         continue;
       } else {
-        auto _cell = typename List<uint64_t>::Cons(acc, nullptr);
+        auto _cell = List<uint64_t>::Cons(acc, nullptr);
         List<uint64_t> &_node =
-            (_write ? *(*_write =
-                            std::make_shared<List<uint64_t>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-        _loop_l = crane_raw(a1);
+            _write ? *(*_write =
+                           std::make_shared<List<uint64_t>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+        cur_l = xs.get();
         continue;
       }
     }

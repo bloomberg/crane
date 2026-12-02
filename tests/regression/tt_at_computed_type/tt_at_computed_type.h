@@ -2,15 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -53,8 +50,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -96,20 +93,18 @@ public:
 
 /// `tt` returned where the result type is computed by a type-level function.
 ///
-/// `tuple (nats n)` is `unit` at `0` and a pair otherwise; erased, it
-/// is the box, which holds `tt` as well as it holds a pair.  The `0` branch
-/// of `ones` is reachable -- every call ends there -- so it must return its
-/// `tt`, not be taken for a branch a dependent match rules out.
+/// `tuple (nats n)` is `unit` at `0` and a pair otherwise; erased, it is the
+/// box, which holds `tt` as well as it holds a pair. The `0` branch of `ones`
+/// is reachable -- every call ends there -- so it must return its `tt`, not be
+/// taken for a branch a dependent match rules out.
 struct TtAtComputedType {
   using tuple = crane::obj;
   static List<crane::obj> nats(uint64_t n);
   static tuple ones(uint64_t n);
   static inline const uint64_t first =
-      crane_any_cast<std::pair<uint64_t, std::monostate>>(ones(UINT64_C(1))).first;
+      crane_any_cast<std::pair<uint64_t, std::monostate>>(ones(1)).first;
   static inline const uint64_t second =
       crane_any_cast<std::pair<uint64_t, std::monostate>>(crane_any_cast<
-          std::pair<uint64_t, std::pair<uint64_t, std::monostate>>>(
-          ones(UINT64_C(2)))
-                                                              .second)
+          std::pair<uint64_t, std::pair<uint64_t, std::monostate>>>(ones(2)).second)
           .first;
 };

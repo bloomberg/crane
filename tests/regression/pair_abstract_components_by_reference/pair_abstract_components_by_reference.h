@@ -1,27 +1,19 @@
 #pragma once
 /// @file
-/// A pair or option of functor-abstract components, matched and its
-/// components handed to the components' own functions, is a borrowed
-/// parameter. The components' copy cost is unknown (<tt>A\.t</tt> may be a
-/// list),
-/// so the pair is lent by const reference, as an <tt>A\.t</tt> alone is, and is
-/// not
-/// copied whole into the call.  A pair of components known to copy
-/// for free stays by value.
+/// A pair or option of functor-abstract components, matched and its components
+/// handed to the components' own functions, is a borrowed parameter. The
+/// components' copy cost is unknown (`A.t` may be a list), so the pair is lent
+/// by const reference, as an `A.t` alone is, and is not copied whole into the
+/// call. A pair of components known to copy for free stays by value.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-enum class Comparison;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -46,28 +38,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -161,17 +131,13 @@ struct PairAbstractComponentsByReference {
         if (y.has_value()) {
           const typename A::t &a_ = *y;
           return A::compare(a, a_);
-        } else {
-          return Comparison::GT;
         }
-      } else {
-        if (y.has_value()) {
-          const typename A::t &_x = *y;
-          return Comparison::LT;
-        } else {
-          return Comparison::EQ;
-        }
+        return Comparison::GT;
       }
+      if (y.has_value()) {
+        return Comparison::LT;
+      }
+      return Comparison::EQ;
     }
   };
 
@@ -182,21 +148,23 @@ struct PairAbstractComponentsByReference {
 
   struct NatCmp {
     using t = uint64_t;
-    static Comparison compare(uint64_t x0_, uint64_t x1_);
+    static Comparison compare(uint64_t n, uint64_t m);
   };
 
   using P = PairCmp<NatListCmp, NatCmp>;
   using O = OptCmp<NatListCmp>;
   static uint64_t sum_pair(std::pair<uint64_t, uint64_t> p);
-  static inline const Comparison test_pair =
-      P::compare(std::make_pair(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-                                UINT64_C(3)),
-                 std::make_pair(List<uint64_t>::cons(
-                     UINT64_C(1),
-                     List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-                                UINT64_C(4)));
+  static inline const Comparison test_pair = P::compare(
+      std::make_pair(
+          List<uint64_t>::cons(
+              UINT64_C(1),
+              List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
+          UINT64_C(3)),
+      std::make_pair(
+          List<uint64_t>::cons(
+              UINT64_C(1),
+              List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
+          UINT64_C(4)));
   static inline const Comparison test_opt = O::compare(
       std::make_optional<List<uint64_t>>(
           List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil())),

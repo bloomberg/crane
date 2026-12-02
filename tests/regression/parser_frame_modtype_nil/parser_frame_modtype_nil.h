@@ -8,34 +8,27 @@
 #include <utility>
 #include <variant>
 
-enum class Concrete_symbol;
 /// Reproduces (now fixed) a compile-time failure in the extracted C++ parser
 /// core that appeared after the grammar_pairlist_nil_cons_mismatch fix landed:
 ///
-/// Parser.h: no viable conversion from
-/// 'pair\<Parser_frame, deque\<any\>\>' to
+/// Parser.h: no viable conversion from 'pair\<Parser_frame, deque\<any\>\>' to
 /// 'pair\<Parser_frame, deque\<Parser_frame\>\>'
 ///
 /// The real code (theories/Parser) is layered across TWO functors joined by an
 /// ABSTRACT MODULE TYPE:
 ///
-/// * <tt>theories/Parser/Defs\.v</tt> defines `parser_frame`/`parser_stack`
-/// inside
-/// `Module DefsFn (Export Ty : SymbolTypes)`, then re-exposes DefsFn's
-/// contents through a *module type*:
-/// Module Type DefsT (SymTy : SymbolTypes). Include DefsFn SymTy. End DefsT.
-/// Module Type T. Declare Module SymTy : SymbolTypes.
+/// * `theories/Parser/Defs.v` defines `parser_frame`/`parser_stack` inside
+/// `Module DefsFn (Export Ty : SymbolTypes)`, then re-exposes DefsFn's contents
+/// through a *module type*: Module Type DefsT (SymTy : SymbolTypes). Include
+/// DefsFn SymTy. End DefsT. Module Type T. Declare Module SymTy : SymbolTypes.
 /// Declare Module Defs : DefsT SymTy. ... End T.
 ///
-/// * <tt>theories/Parser/Parser\.v</tt> defines the nil use-site inside a
-/// DIFFERENT
-/// functor over that module type:
-/// Module ParserFn (Import D : Defs.T).
+/// * `theories/Parser/Parser.v` defines the nil use-site inside a DIFFERENT
+/// functor over that module type: Module ParserFn (Import D : Defs.T).
 /// Definition parse ... := let sk0 := (Fr [] tt `NT x`, []) in ...
 ///
 /// So at the literal outer [] (a `list parser_frame` nil), `parser_frame` is
-/// seen *abstractly*, through the module type <tt>Defs\.T</tt> -- NOT through
-/// the
+/// seen *abstractly*, through the module type `Defs.T` -- NOT through the
 /// concrete `DefsFn` output. That abstraction boundary is the essential
 /// trigger: standalone / same-functor variants of this exact frame/stack shape
 /// do NOT reproduce it (Crane emits `std::deque<Frame>{}` correctly). Only when
@@ -47,14 +40,15 @@ enum class Concrete_symbol;
 ///
 /// Fix: the grammar_pairlist_nil_cons_mismatch `hollow_container` collapse (in
 /// `gen_expr_custom_cons`) fired whenever the list's ML element annotation was
-/// all-`Tdummy`, forcing the element to bare `std::any`.  It now additionally
-/// requires the concrete C++ element type (`temps`) to be erased too.  Here the
+/// all-`Tdummy`, forcing the element to bare `std::any`. It now additionally
+/// requires the concrete C++ element type (`temps`) to be erased too. Here the
 /// abstract `frame` resolves to a fully-concrete `typename D::Defs::frame`
 /// despite the hollow ML annotation, so the concrete `std::deque<frame>` shape
 /// is preserved, while genuinely-erased lists (like the pairlist case) still
 /// collapse to `std::deque<std::any>`.
 using tuple = crane::obj;
 using concrete_symbol_semty = crane::obj;
+enum class Concrete_symbol;
 template <typename M>
 concept SymbolTypes = requires {
   typename M::symbol;
@@ -85,8 +79,8 @@ template <SymbolTypes Ty> struct DefsFn {
       T1, F0 &, const std::deque<typename Ty::symbol> &, const symbols_semty &,
       const std::deque<typename Ty::symbol> &>
   static T1 frame_rect(F0 &&f, const frame &f0) {
-    const auto &[pre0, sem0, suf0] = f0;
-    return f(pre0, sem0, suf0);
+    const auto &[pre, sem, suf] = f0;
+    return f(pre, sem, suf);
   }
 
   template <typename T1, typename F0>
@@ -111,9 +105,8 @@ template <SymbolTypes Ty> struct DefsFn {
     } else {
       const frame &f = frs.front();
       std::deque<frame> frs_ = std::deque<frame>(frs.begin() + 1, frs.end());
-      const auto &[_, _, suf0] = f;
-      return (static_cast<uint64_t>(suf0.size())) +
-             tail_lengths(std::move(frs_));
+      const auto &[_, _, suf] = f;
+      return (static_cast<uint64_t>(suf.size())) + tail_lengths(frs_);
     }
   }
 };
@@ -128,8 +121,8 @@ template <T D> struct ParserFn {
   step_stack(const std::pair<typename D::Defs::frame,
                              std::deque<typename D::Defs::frame>> &s) {
     const auto &[f, frs] = s;
-    const auto &[_, _, suf0] = f;
-    return (static_cast<uint64_t>(suf0.size())) + D::Defs::tail_lengths(frs);
+    const auto &[_, _, suf] = f;
+    return (static_cast<uint64_t>(suf.size())) + D::Defs::tail_lengths(frs);
   }
 
   static uint64_t parse(typename D::SymTy::symbol x) {

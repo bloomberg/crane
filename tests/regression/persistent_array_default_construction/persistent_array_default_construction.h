@@ -2,13 +2,12 @@
 /// @file
 /// Crane bug: `crane::persistent_array`, the representation of `PrimArray`'s
 /// `array`, cannot be default-constructed, and two holders need to.
-/// - An array of arrays: an array keeps a copy of its default element, and
-/// the outer array's internal constructor value-initialises it, which for
-/// an inner `persistent_array` calls its private default constructor.
+/// - An array of arrays: an array keeps a copy of its default element, and the
+/// outer array's internal constructor value-initialises it, which for an inner
+/// `persistent_array` calls its private default constructor.
 /// - An inductive whose first constructor holds an array: the inductive's
-/// `std::variant` default-constructs its first alternative, and with it
-/// the array.
-/// Arrays of trees, of functions, of pairs, and in records work.
+/// `std::variant` default-constructs its first alternative, and with it the
+/// array. Arrays of trees, of functions, of pairs, and in records work.
 
 #include <cstdint>
 #include <persistent_array.h>
@@ -57,20 +56,19 @@ struct PersistentArrayDefaultConstruction {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const persistent_array<uint64_t> &>
-  static T1 t_rect(F0 &&f, T1 f0, const t &t0) {
-    if (std::holds_alternative<typename t::T0>(t0.v())) {
-      const auto &[a0] = std::get<typename t::T0>(t0.v());
-      return f(a0);
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const persistent_array<uint64_t> &>
+  static P t_rect(F0 &&f, P f0, const t &t0) {
+    if (std::holds_alternative<t::T0>(t0.v())) {
+      const auto &[a] = std::get<t::T0>(t0.v());
+      return f(a);
     } else {
       return f0;
     }
   }
 
-  template <typename T1, typename F0>
-  static T1 t_rec(F0 &&f, T1 f0, const t &t0) {
-    return t_rect<T1>(f, std::move(f0), t0);
+  template <typename P, typename F0> static P t_rec(F0 &&f, P f0, const t &t0) {
+    return t_rect<P>(f, std::move(f0), t0);
   }
 
   static uint64_t get0(const t &x);

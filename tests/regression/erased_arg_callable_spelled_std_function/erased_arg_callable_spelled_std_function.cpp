@@ -1,29 +1,27 @@
 #include "erased_arg_callable_spelled_std_function.h"
 
 bool PeanoNat::leb(const Nat &n, const Nat &m) {
-  if (std::holds_alternative<typename Nat::O>(n.v())) {
+  if (std::holds_alternative<Nat::O>(n.v())) {
     return true;
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(n.v());
-    if (std::holds_alternative<typename Nat::O>(m.v())) {
+    const auto &[n_] = std::get<Nat::S>(n.v());
+    if (std::holds_alternative<Nat::O>(m.v())) {
       return false;
     } else {
-      const auto &[a00] = std::get<typename Nat::S>(m.v());
-      return PeanoNat::leb(*a0, *a00);
+      const auto &[m_] = std::get<Nat::S>(m.v());
+      return leb(*n_, *m_);
     }
   }
 }
 
-bool PeanoNat::ltb(const Nat &n, const Nat &m) {
-  return PeanoNat::leb(Nat::s(n), m);
-}
+bool PeanoNat::ltb(const Nat &n, const Nat &m) { return leb(Nat::s(n), m); }
 
 bool small_dec(const Nat &n) {
-  return Bool::bool_dec(PeanoNat::ltb(
-      n,
-      Nat::s(Nat::s(Nat::s(
-          Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))))))),
-                        true);
+  return Bool::bool_dec(
+      PeanoNat::ltb(
+          n, Nat::s(Nat::s(Nat::s(Nat::s(
+                 Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))))))),
+      true);
 }
 
 bool allsmall(const List<Nat> &l) {

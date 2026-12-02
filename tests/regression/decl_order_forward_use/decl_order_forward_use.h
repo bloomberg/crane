@@ -3,24 +3,18 @@
 /// A declaration that a pulled-in stdlib function depends on is emitted after
 /// the function that mentions it, so the forward declaration does not compile:
 ///
-/// {v
-/// no template named 'Prod'
-/// v}
+/// {v no template named 'Prod' v}
 ///
 /// The same ordering pass also emits `Comparison` after `Nat::compare`.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-template <typename A, typename B> struct Prod;
-
-/// `prod A B`, written `A * B`, is the product of `A` and `B`;
-/// the pair `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -29,40 +23,19 @@ template <typename A, typename B> struct Prod {
   // ACCESSORS
   Prod<A, B> clone() const { return {a0, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator Prod<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const B &>) {
-                return crane_convert<CraneU1>(a1);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-  }
-
   // CREATORS
   static Prod<A, B> pair(A a0, B a1) { return {std::move(a0), std::move(a1)}; }
 
   A fst() const {
-    const auto &[a0, _] = *this;
-    return a0;
+    const auto &[x, _] = *this;
+    return x;
   }
 };
 
 struct Nat {
   /// nat is the datatype of natural numbers built from `O` and successor `S`;
-  /// note that the constructor name is the letter O.
-  /// Numbers in nat can be denoted using a decimal notation;
-  /// e.g. `3%nat` abbreviates `S (S (S O))`
+  /// note that the constructor name is the letter O. Numbers in nat can be
+  /// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
   struct nat {
     // TYPES
     struct O {};
@@ -121,24 +94,24 @@ struct Nat {
     const variant_t &v() const { return v_; }
 
     Nat::nat div(const Nat::nat &y) const {
-      if (std::holds_alternative<typename Nat::nat::O>(y.v())) {
+      if (std::holds_alternative<Nat::nat::O>(y.v())) {
         return y;
       } else {
-        const auto &[a0] = std::get<typename Nat::nat::S>(y.v());
-        return Nat::divmod(*this, *a0, Nat::nat::o(), *a0).fst();
+        const auto &[y_] = std::get<Nat::nat::S>(y.v());
+        return Nat::divmod(*this, *y_, Nat::nat::o(), *y_).fst();
       }
     }
   };
 
-  /// This division is linear and tail-recursive.
-  /// In divmod, @p y is the predecessor of the actual divisor,
-  /// and @p u is @p y minus the real remainder
+  /// This division is linear and tail-recursive. In divmod, @p y is the
+  /// predecessor of the actual divisor, and @p u is @p y minus the real
+  /// remainder
   static Prod<Nat::nat, Nat::nat> divmod(const Nat::nat &x, const Nat::nat &y,
                                          const Nat::nat &q, const Nat::nat &u);
 };
 
 struct DeclOrderForwardUse {
-  static Nat::nat d(const Nat::nat &x0_, const Nat::nat &x1_);
+  static Nat::nat d(const Nat::nat &x, const Nat::nat &y);
   static inline const Nat::nat test =
       d(Nat::nat::s(Nat::nat::s(Nat::nat::s(
           Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::o()))))))),

@@ -2,13 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "shared_block.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <stm_adapter.h>
 #include <type_traits>
 #include <utility>
@@ -16,8 +14,6 @@
 static_assert(crane::rc_is_atomic,
               "this unit runs on several threads, but a header included before "
               "it chose CRANE_NON_ATOMIC_RC");
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -42,28 +38,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -106,22 +80,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -133,19 +107,19 @@ struct STM {
   /// Apply @p f to the value of @p x in place.
   ///
   /// @tparam F1 callable for parameter @p f
-  template <typename T3, typename F1>
-    requires std::is_invocable_r_v<T3, F1 &, T3 &&>
-  static void modify_tvar(const stm::TVar<T3> &x, F1 &&f);
+  template <typename A, typename F1>
+    requires std::is_invocable_r_v<A, F1 &, A &&>
+  static void modify_tvar(const stm::TVar<A> &x, F1 &&f);
 };
 
 struct STMTest {
-  template <typename T2, typename F1>
-  static T2 read_or_retry(const stm::TVar<T2> &tv, F1 &&ok) {
-    T2 x = stm::readTVar(tv);
+  template <typename A, typename F1>
+  static A read_or_retry(const stm::TVar<A> &tv, F1 &&ok) {
+    A x = stm::readTVar(tv);
     if (ok(x)) {
       return x;
     }
-    return stm::retry<T2>();
+    return stm::retry<A>();
   }
 
   static uint64_t basic_read(uint64_t x);
@@ -161,9 +135,9 @@ struct STMTest {
   static uint64_t io_or_else_retry_example();
 };
 
-template <typename T3, typename F1>
-  requires std::is_invocable_r_v<T3, F1 &, T3 &&>
-void STM::modify_tvar(const stm::TVar<T3> &x, F1 &&f) {
-  T3 v = stm::readTVar(x);
+template <typename A, typename F1>
+  requires std::is_invocable_r_v<A, F1 &, A &&>
+void STM::modify_tvar(const stm::TVar<A> &x, F1 &&f) {
+  A v = stm::readTVar(x);
   stm::writeTVar(x, f(std::move(v)));
 }

@@ -1,22 +1,20 @@
 #pragma once
 /// @file
-/// Found by Ephyra (round 21, BDE flavour). A `PrimArray` value chosen
-/// by a match whose scrutinee is a known constructor, passed to a lambda,
-/// under <tt>Mapping\.BDE</tt>.
+/// Found by Ephyra (round 21, BDE flavour). A `PrimArray` value chosen by a
+/// match whose scrutinee is a known constructor, passed to a lambda, under
+/// `Mapping.BDE`.
 ///
 /// Expected: compiles; `result = 5`.
 ///
-/// Fixed: "calling a private constructor of class
-/// 'persistent_array\<unsigned int\>'".  The BDE flavour lowers the argument
-/// as <tt>persistent_array\<unsigned int\> w; unsigned int n = 5u; w =
-/// \.\.\.;</tt>, a
+/// Fixed: "calling a private constructor of class 'persistent_array\<unsigned
+/// int\>'". The BDE flavour lowers the argument as
+/// `persistent_array<unsigned int> w; unsigned int n = 5u; w = ...;`, a
 /// default-constructed declaration assigned later, and the BDE
-/// `persistent_array` (theories/cpp_bde) kept its default constructor
-/// private, with a null vector.  Like the std one it now has a public
-/// default constructor building the empty array.
+/// `persistent_array` (theories/cpp_bde) kept its default constructor private,
+/// with a null vector. Like the std one it now has a public default constructor
+/// building the empty array.
 
 #include <bsl_concepts.h>
-#include <bsl_cstdint.h>
 #include <bsl_functional.h>
 #include <bsl_iostream.h>
 #include <bsl_memory.h>

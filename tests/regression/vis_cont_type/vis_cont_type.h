@@ -3,24 +3,20 @@
 /// Crane bug: rebuilding a `VisF` node with a continuation types the
 /// continuation as `X -> R` instead of `X -> tree E R`.
 ///
-/// Observed, in `vmap`:
-/// treeF\<T1, T3, tree\<T1, T3\>\>::visf(x,
+/// Observed, in `vmap`: treeF\<T1, T3, tree\<T1, T3\>\>::visf(x,
 /// std::function\<T3(std::any)\>(`=`(const std::any \&x0) mutable -\> T3 {
-/// return k(e0(x0)); }))
-/// The field is `std::function<T(std::any)>` with `T = tree<T1, T3>`, so
-/// the lambda should return `tree<T1, T3>`.  Diagnostic:
-/// error: no viable conversion from returned value of type
-/// 'tree\<noE, Nat\>' to function return type 'Nat'
-/// Hand-writing `std::function<tree<T1, T3>(std::any)>` and the lambda's
-/// return type fixes it (checked on the extracted ITree library).
+/// return k(e0(x0)); })) The field is `std::function<T(std::any)>` with
+/// `T = tree<T1, T3>`, so the lambda should return `tree<T1, T3>`. Diagnostic:
+/// error: no viable conversion from returned value of type 'tree\<noE, Nat\>'
+/// to function return type 'Nat' Hand-writing
+/// `std::function<tree<T1, T3>(std::any)>` and the lambda's return type fixes
+/// it (checked on the extracted ITree library).
 ///
-/// Reduced from Vellvm's vanilla-ITree extraction, via <tt>ITree\.subst</tt>'s
+/// Reduced from Vellvm's vanilla-ITree extraction, via `ITree.subst`'s
 /// `VisF e h => Vis e (fun x => _subst (h x))` branch.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -28,12 +24,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -90,26 +83,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -267,10 +259,10 @@ struct VisContType {
     const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
   };
 
-  template <typename T1, typename T2>
-  static treeF<T1, T2, tree<T1, T2>> observe(const tree<T1, T2> &t) {
-    const auto &[observe1] = std::get<typename tree<T1, T2>::Go>(t.v());
-    return observe1;
+  template <typename E, typename R>
+  static treeF<E, R, tree<E, R>> observe(const tree<E, R> &t) {
+    const auto &[observe0] = std::get<typename tree<E, R>::Go>(t.v());
+    return observe0;
   }
 
   struct noE {
@@ -279,29 +271,25 @@ struct VisContType {
 
   static std::optional<Nat> run(const Nat &fuel, const tree<noE, Nat> &t);
 
-  template <typename T1, typename T2, typename T3>
-  static tree<T1, T3>
-  vmap(std::type_identity_t<crane::fn<tree<T1, T3>(tree<T1, T2>)>> k,
-       const tree<T1, T2> &u) {
-    auto &&_sv = observe<T1, T2>(u);
-    if (std::holds_alternative<typename treeF<T1, T2, tree<T1, T2>>::RetF>(
-            _sv.v())) {
+  template <typename E, typename T, typename U>
+  static tree<E, U>
+  vmap(std::type_identity_t<crane::fn<tree<E, U>(tree<E, T>)>> k,
+       const tree<E, T> &u) {
+    auto &&_sv = observe<E, T>(u);
+    if (std::holds_alternative<typename treeF<E, T, tree<E, T>>::RetF>(_sv.v())) {
       return k(u);
     } else if (
-        std::holds_alternative<typename treeF<T1, T2, tree<T1, T2>>::TauF>(
-            _sv.v())) {
-      const auto &[t2] =
-          std::get<typename treeF<T1, T2, tree<T1, T2>>::TauF>(_sv.v());
-      return k(t2);
+        std::holds_alternative<typename treeF<E, T, tree<E, T>>::TauF>(_sv.v())) {
+      const auto &[t] =
+          std::get<typename treeF<E, T, tree<E, T>>::TauF>(_sv.v());
+      return k(t);
     } else {
-      const auto &[x, e0] =
-          std::get<typename treeF<T1, T2, tree<T1, T2>>::VisF>(_sv.v());
-      return tree<T1, T3>::go(treeF<T1, T3, tree<T1, T3>>::visf(
-          x, crane::fn<tree<T1, T3>(crane::obj)>(
-                 [=, e0 = e0, k = std::move(k)](const crane::obj &x0)
-                     -> tree<T1, T3> {
-                   return k(crane_call_erased(e0, x0));
-                 })));
+      const auto &[e, h] =
+          std::get<typename treeF<E, T, tree<E, T>>::VisF>(_sv.v());
+      return tree<E, U>::go(treeF<E, U, tree<E, U>>::visf(
+          e, crane::fn<tree<E, U>(crane::obj)>(
+                 [=, h = h, k = std::move(k)](const crane::obj &x)
+                     -> tree<E, U> { return k(crane_call_erased(h, x)); })));
     }
   }
 
@@ -314,9 +302,10 @@ struct VisContType {
   static inline const tree<noE, Nat> t1 =
       vmap<noE, Nat, Nat>([](tree<noE, Nat> t) { return t; }, t0);
   static inline const bool is_three = []() -> bool {
-    auto _cs = run(Nat::s(Nat::s(Nat::s(
-        Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))),
-                   t1);
+    auto _cs =
+        run(Nat::s(Nat::s(Nat::s(
+            Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))),
+            t1);
     if (_cs.has_value()) {
       const Nat &n = *_cs;
       return n.eqb(Nat::s(Nat::s(Nat::o())));

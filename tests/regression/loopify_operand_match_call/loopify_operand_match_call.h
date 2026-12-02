@@ -2,16 +2,15 @@
 /// @file
 /// A recursive call that ends a branch of a match standing as an operand.
 ///
-/// Normalize binds such a match to a temporary, and translation runs a
-/// bound match that is neither custom nor a record's in a lambda invoked
-/// in place, or as a conditional expression: the calls its branches end in
-/// are ordinary calls there, which no loop takes as turns.  ControlIR took
-/// them for points the machine resumes at, so `depthish` was entered by no
-/// call and `mirror` left calls its ControlIR said it took; both were
-/// declined, which `CRANE_CHECK_IR` reports of a loop the plan commits to.
-/// Normalize now copies what follows such a match into its branches, so
-/// the calls are turns and both functions are machines, on trees of any
-/// depth.
+/// Normalize binds such a match to a temporary, and translation runs a bound
+/// match that is neither custom nor a record's in a lambda invoked in place, or
+/// as a conditional expression: the calls its branches end in are ordinary
+/// calls there, which no loop takes as turns. ControlIR took them for points
+/// the machine resumes at, so `depthish` was entered by no call and `mirror`
+/// left calls its ControlIR said it took; both were declined, which
+/// `CRANE_CHECK_IR` reports of a loop the plan commits to. Normalize now copies
+/// what follows such a match into its branches, so the calls are turns and both
+/// functions are machines, on trees of any depth.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -98,65 +97,63 @@ struct LoopifyOperandMatchCall {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    // Explicit stack replaces the non-tail recursion of tree_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    // Explicit stack for the non-tail recursion of tree_rect.
     struct _call {
       const tree *t;
     };
 
-    struct _after_tree_rect_in_Node {
-      std::shared_ptr<tree> l0;
-      const tree *r0;
+    struct _after_first_tree_rect {
+      std::shared_ptr<tree> l;
+      const tree *r;
     };
 
-    struct _after_tree_rect_in_Node_2 {
-      std::shared_ptr<tree> l0;
-      const tree *r0;
-      T1 _tmp2;
+    struct _after_second_tree_rect {
+      std::shared_ptr<tree> l;
+      const tree *r;
+      P tree_rect_result;
     };
 
-    using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                _after_tree_rect_in_Node_2>;
-    T1 _result{};
+    using _frame =
+        std::variant<_call, _after_first_tree_rect, _after_second_tree_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&t});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [t_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree &t = *_f.t;
-        if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+        const tree &t = *t_ptr;
+        if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
-          const auto &[l0, r0] = std::get<typename tree::Node>(t.v());
-          _stack.emplace_back(_after_tree_rect_in_Node{l0, crane_raw(r0)});
-          _stack.emplace_back(_call{crane_raw(l0)});
+          const auto &[l, r] = std::get<tree::Node>(t.v());
+          _stack.emplace_back(_after_first_tree_rect{l, r.get()});
+          _stack.emplace_back(_call{l.get()});
         }
-      } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-        auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+      } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+        auto [l, r_ptr] = std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<tree> l0 = std::move(_f.l0);
-        const tree &r0 = *_f.r0;
+        const tree &r = *r_ptr;
         _stack.emplace_back(
-            _after_tree_rect_in_Node_2{std::move(l0), &r0, std::move(_result)});
-        _stack.emplace_back(_call{&r0});
+            _after_second_tree_rect{std::move(l), &r, std::move(_result)});
+        _stack.emplace_back(_call{&r});
       } else {
-        auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+        auto [l, r_ptr, tree_rect_result] =
+            std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<tree> l0 = std::move(_f.l0);
-        const tree &r0 = *_f.r0;
-        _result = f0(*l0, std::move(_f._tmp2), r0, std::move(_result));
+        const tree &r = *r_ptr;
+        _result = f0(*l, std::move(tree_rect_result), r, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   static uint64_t depthish(const tree &t);

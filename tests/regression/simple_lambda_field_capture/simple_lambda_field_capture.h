@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -13,12 +12,11 @@
 #include <variant>
 
 struct SimpleLambdaFieldCapture {
-  /// Control test: a SIMPLE lambda (not a local fixpoint) captures
-  /// pattern variables from a match on a value-type inductive.
+  /// Control test: a SIMPLE lambda (not a local fixpoint) captures pattern
+  /// variables from a match on a value-type inductive.
   ///
-  /// Simple lambdas should use `=` capture, so this SHOULD be safe.
-  /// If this test fails, it means even simple lambdas have the
-  /// dangling capture bug.
+  /// Simple lambdas should use `=` capture, so this SHOULD be safe. If this
+  /// test fails, it means even simple lambdas have the dangling capture bug.
   struct mylist {
     // TYPES
     struct Mynil {};
@@ -77,17 +75,17 @@ struct SimpleLambdaFieldCapture {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// Simple lambda captures `h` and `t` from match.
-    /// Should use `=` capture (safe).
+    /// Simple lambda captures `h` and `t` from match. Should use `=` capture
+    /// (safe).
     std::optional<crane::fn<uint64_t(uint64_t)>> head_adder() const {
-      if (std::holds_alternative<typename mylist::Mynil>(this->v())) {
+      if (std::holds_alternative<mylist::Mynil>(this->v())) {
         return std::optional<crane::fn<uint64_t(uint64_t)>>();
       } else {
-        const auto &[a0, a1] = std::get<typename mylist::Mycons>(this->v());
-        const mylist &a1_value = *a1;
+        const auto &[h, t] = std::get<mylist::Mycons>(this->v());
+        const mylist &t_value = *t;
         return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
-            crane::fn<uint64_t(uint64_t)>([=, a1_value = a1_value](uint64_t x) {
-              return x + a0 + a1_value.mylist_sum();
+            crane::fn<uint64_t(uint64_t)>([=, t_value = t_value](uint64_t x) {
+              return x + h + t_value.mylist_sum();
             }));
       }
     }
@@ -95,86 +93,79 @@ struct SimpleLambdaFieldCapture {
     uint64_t mylist_sum() const {
       const mylist *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of mylist_sum: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of mylist_sum.
       struct _call {
         const mylist *_self;
       };
 
-      struct _after_mylist_sum_in_Mycons {
-        uint64_t a0;
+      struct _after_mylist_sum {
+        uint64_t h;
       };
 
-      using _frame = std::variant<_call, _after_mylist_sum_in_Mycons>;
+      using _frame = std::variant<_call, _after_mylist_sum>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const mylist *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename mylist::Mynil>(_sv.v())) {
+          if (std::holds_alternative<mylist::Mynil>(_sv.v())) {
             _result = 0;
           } else {
-            const auto &[a0, a1] = std::get<typename mylist::Mycons>(_sv.v());
-            _stack.emplace_back(_after_mylist_sum_in_Mycons{a0});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[h, t] = std::get<mylist::Mycons>(_sv.v());
+            _stack.emplace_back(_after_mylist_sum{h});
+            _stack.emplace_back(_call{t.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_mylist_sum_in_Mycons>(_popped));
+          auto [h] = std::move(std::get<_after_mylist_sum>(_popped));
           _stack.pop_back();
-          uint64_t a0 = _f.a0;
-          _result = a0 + _result;
+          _result = h + _result;
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F1> T1 mylist_rec(T1 f, F1 &&f0) const {
-      return this->template mylist_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P mylist_rec(P f, F1 &&f0) const {
+      return this->template mylist_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P mylist_rect(P f, F1 &&f0) const {
       const mylist *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of mylist_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of mylist_rect.
       struct _call {
         const mylist *_self;
       };
 
-      struct _after_mylist_rect_in_Mycons {
-        uint64_t a0;
-        std::shared_ptr<mylist> a1;
+      struct _after_mylist_rect {
+        uint64_t n;
+        std::shared_ptr<mylist> m0;
       };
 
-      using _frame = std::variant<_call, _after_mylist_rect_in_Mycons>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_mylist_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const mylist *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename mylist::Mynil>(_sv.v())) {
+          if (std::holds_alternative<mylist::Mynil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] = std::get<typename mylist::Mycons>(_sv.v());
-            _stack.emplace_back(_after_mylist_rect_in_Mycons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[n, m0] = std::get<mylist::Mycons>(_sv.v());
+            _stack.emplace_back(_after_mylist_rect{n, m0});
+            _stack.emplace_back(_call{m0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_mylist_rect_in_Mycons>(_popped));
+          auto [n, m0] = std::move(std::get<_after_mylist_rect>(_popped));
           _stack.pop_back();
-          uint64_t a0 = _f.a0;
-          std::shared_ptr<mylist> a1 = std::move(_f.a1);
-          _result = f0(a0, *a1, std::move(_result));
+          _result = f0(n, *m0, std::move(_result));
         }
       }
       return _result;
@@ -192,20 +183,20 @@ struct SimpleLambdaFieldCapture {
     // CREATORS
     static tag mktag(uint64_t a0) { return {a0}; }
 
-    template <typename T1, typename F0> T1 tag_rec(F0 &&f) const {
-      return this->template tag_rect<T1>(f);
+    template <typename P, typename F0> P tag_rec(F0 &&f) const {
+      return this->template tag_rect<P>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-    T1 tag_rect(F0 &&f) const {
-      const auto &[a0] = *this;
-      return f(a0);
+    template <typename P, typename F0>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+    P tag_rect(F0 &&f) const {
+      const auto &[n] = *this;
+      return f(n);
     }
   };
 
-  /// test1: l = `10, 20, 30`, h=10, t=`20,30`, mylist_sum(t)=50.
-  /// f(5) = 5 + 10 + 50 = 65.
+  /// test1: l = `10, 20, 30`, h=10, t=`20,30`, mylist_sum(t)=50. f(5) = 5 + 10
+  /// + 50 = 65.
   static inline const uint64_t test1 = []() -> uint64_t {
     auto _cs =
         mylist::mycons(
@@ -221,9 +212,8 @@ struct SimpleLambdaFieldCapture {
       return 999;
     }
   }();
-  /// test2: With noise to clobber stack.
-  /// l = `100, 200`, h=100, t=`200`, mylist_sum(t)=200.
-  /// f(0) = 0 + 100 + 200 = 300.
+  /// test2: With noise to clobber stack. l = `100, 200`, h=100, t=`200`,
+  /// mylist_sum(t)=200. f(0) = 0 + 100 + 200 = 300.
   static inline const uint64_t test2 = []() {
     std::optional<crane::fn<uint64_t(uint64_t)>> opt =
         mylist::mycons(UINT64_C(100),

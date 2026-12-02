@@ -7,7 +7,6 @@
 #include <bsl_optional.h>
 #include <bsl_stdexcept.h>
 #include <bsl_string.h>
-#include <bsl_string_view.h>
 #include <bsl_type_traits.h>
 #include <bsl_variant.h>
 #include <bsl_vector.h>
@@ -18,17 +17,16 @@ bsl::optional<crane::fn<bsl::string(unsigned int)>>
 BdeLoopAccFnStdString::last_fn(
     bool b, const List<unsigned int> &l,
     bsl::optional<crane::fn<bsl::string(unsigned int)>> z) {
-  if (bsl::holds_alternative<typename List<unsigned int>::Nil>(l.v())) {
+  if (bsl::holds_alternative<List<unsigned int>::Nil>(l.v())) {
     return z;
   } else {
-    const auto &[d_a0, d_a1] =
-        bsl::get<typename List<unsigned int>::Cons>(l.v());
-    const List<unsigned int> &d_a1_value = *d_a1;
+    const auto &[d_a0, r] = bsl::get<List<unsigned int>::Cons>(l.v());
+    const List<unsigned int> &r_value = *r;
     return last_fn(
-        b, d_a1_value,
-        (b ? bsl::make_optional<crane::fn<bsl::string(unsigned int)>>(
-                 crane::fn<bsl::string(unsigned int)>(
-                     [](unsigned int) { return bsl::string("a"); }))
-           : z));
+        b, r_value,
+        b ? bsl::make_optional<crane::fn<bsl::string(unsigned int)>>(
+                crane::fn<bsl::string(unsigned int)>(
+                    [](unsigned int) { return bsl::string("a"); }))
+          : z);
   }
 }

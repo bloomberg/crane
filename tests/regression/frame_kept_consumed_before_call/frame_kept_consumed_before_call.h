@@ -1,23 +1,19 @@
 #pragma once
 /// @file
-/// A frame machine keeping a variable that a call made before the frame
-/// is saved consumes.
+/// A frame machine keeping a variable that a call made before the frame is
+/// saved consumes.
 ///
-/// Under Crane Reuse the list `pairs` walks is owned, so a field of its
-/// cell is the region's own.  The frame saving `x` across the recursive
-/// call reads it after `snoc x` does, and the plan did not count that
-/// read: `snoc` took `x` by move, and the frame kept the moved-from list.
-/// `again` passes `x` to the recursive call too, which, evaluated after
-/// the frame is saved, may take it.
+/// Under Crane Reuse the list `pairs` walks is owned, so a field of its cell is
+/// the region's own. The frame saving `x` across the recursive call reads it
+/// after `snoc x` does, and the plan did not count that read: `snoc` took `x`
+/// by move, and the frame kept the moved-from list. `again` passes `x` to the
+/// recursive call too, which, evaluated after the frame is saved, may take it.
 
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 #define CRANE_NON_ATOMIC_RC 1
-#include "crane_fn.h"
-#include "obj.h"
 #include "rc.h"
 #include "small_vector.h"
 
@@ -52,28 +48,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? crane::make_rc<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 

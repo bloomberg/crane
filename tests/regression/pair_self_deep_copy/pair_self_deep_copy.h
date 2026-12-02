@@ -9,11 +9,10 @@
 
 struct PairSelfDeepCopy {
   /// Like the `option` case, but the recursive occurrence is hidden under
-  /// `prod`.  The generated C++ currently represents the field as an owned
-  /// `std::pair` containing an owned recursive value.  Clone generation then
-  /// emits invalid C++ that calls <tt>\.clone()</tt> on the `std::pair` object
-  /// itself, so
-  /// this test fails at C++ compile time.
+  /// `prod`. The generated C++ currently represents the field as an owned
+  /// `std::pair` containing an owned recursive value. Clone generation then
+  /// emits invalid C++ that calls `.clone()` on the `std::pair` object itself,
+  /// so this test fails at C++ compile time.
   struct chain {
     // TYPES
     struct Stop {};
@@ -83,19 +82,19 @@ struct PairSelfDeepCopy {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 chain_rect(T1 f, F1 &&f0, const chain &c) {
-    if (std::holds_alternative<typename chain::Stop>(c.v())) {
+  template <typename P, typename F1>
+  static P chain_rect(P f, F1 &&f0, const chain &c) {
+    if (std::holds_alternative<chain::Stop>(c.v())) {
       return f;
     } else {
-      const auto &[a0] = std::get<typename chain::Link>(c.v());
-      return f0(*a0);
+      const auto &[p] = std::get<chain::Link>(c.v());
+      return f0(*p);
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 chain_rec(T1 f, F1 &&f0, const chain &c) {
-    return chain_rect<T1>(std::move(f), f0, c);
+  template <typename P, typename F1>
+  static P chain_rec(P f, F1 &&f0, const chain &c) {
+    return chain_rect<P>(std::move(f), f0, c);
   }
 
   static std::pair<chain, chain> dup_chain(const chain &c);

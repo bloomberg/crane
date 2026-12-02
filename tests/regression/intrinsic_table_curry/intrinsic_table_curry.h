@@ -1,44 +1,38 @@
 #pragma once
 /// @file
 /// Crane bug: in a list literal of pairs whose second component is a
-/// two-argument function alias (`semantic_function := list nat -> option ptr ->
-/// itree E (nat + nat)`), the inner cons cells spell the element
-/// type *curried* while the outer cells and the alias are uncurried.
+/// two-argument function alias
+/// (`semantic_function := list nat -> option ptr -> itree E (nat + nat)`), the
+/// inner cons cells spell the element type *curried* while the outer cells and
+/// the alias are uncurried.
 ///
-/// Observed (f049d191d):
-/// List\<std::pair\<Nat, std::function\<Itree\<T1, Sum\<Nat,
-/// Nat\>\>(List\<Nat\>, std::optional\<ptr\>)\>\>\>::cons( // outer: uncurried
-/// ...,
-/// List\<std::pair\<Nat, std::function\<std::function\<Itree\<T1, Sum\<Nat,
+/// Observed (f049d191d): List\<std::pair\<Nat, std::function\<Itree\<T1,
+/// Sum\<Nat, Nat\>\>(List\<Nat\>, std::optional\<ptr\>)\>\>\>::cons( // outer:
+/// uncurried ..., List\<std::pair\<Nat,
+/// std::function\<std::function\<Itree\<T1, Sum\<Nat,
 /// Nat\>\>(std::optional\<ptr\>)\>(List\<Nat\>)\>\>\>::cons( // inner: curried
-/// Diagnostics:
-/// error: no viable conversion from 'pair\<<tt>\.\.\.</tt>,
+/// Diagnostics: error: no viable conversion from 'pair\<`...`,
 /// function\<Itree\<FailE, Sum\<Nat, Nat\>\> (List\<Nat\>,
-/// std::optional\<Nat\>)\>\>'
-/// to 'pair\<<tt>\.\.\.</tt>, std::function\<std::function\<Itree\<FailE,
-/// Sum\<Nat, Nat\>\> (std::optional\<Nat\>)\> (List\<Nat\>)\>\>'
-/// error: no matching constructor for initialization of
-/// 'std::function\<std::function\<Itree\<...\>\> (std::optional\<Nat\>)\>
-/// (List\<Nat\>)\>'
-/// Needs the ingredients below (a Params section, a subevent-constrained
-/// family, elements from a function returning the alias mixed with a
-/// constant of the alias); a plain two-argument alias in a five-element
-/// list does not reproduce it.
+/// std::optional\<Nat\>)\>\>' to 'pair\<`...`,
+/// std::function\<std::function\<Itree\<FailE, Sum\<Nat, Nat\>\>
+/// (std::optional\<Nat\>)\> (List\<Nat\>)\>\>' error: no matching constructor
+/// for initialization of 'std::function\<std::function\<Itree\<...\>\>
+/// (std::optional\<Nat\>)\> (List\<Nat\>)\>' Needs the ingredients below (a
+/// Params section, a subevent-constrained family, elements from a function
+/// returning the alias mixed with a constant of the alias); a plain
+/// two-argument alias in a five-element list does not reproduce it.
 ///
-/// Reduced from Vellvm, <tt>Semantics/IntrinsicsDefinitions\.v:380, 629</tt>
-/// (`semantic_function`, <tt>defined_intrinsics := [ (fabs_32_decl,
-/// pure_base_to_semantic llvm_fabs_f32) ; \.\.\. ; (va_start_decl,
-/// llvm_va_start) ; \.\.\. ]</tt>): found behind Vellvm's last errors on
-/// f049d191d after hand-fixing them.
+/// Reduced from Vellvm, `Semantics/IntrinsicsDefinitions.v:380, 629`
+/// (`semantic_function`,
+/// <tt>defined_intrinsics := [ (fabs_32_decl, pure_base_to_semantic llvm_fabs_f32) ; \.\.\. ; (va_start_decl, llvm_va_start) ; \.\.\. ]</tt>):
+/// found behind Vellvm's last errors on f049d191d after hand-fixing them.
 ///
 /// (Aside, not this test: a definition named `va_start` collides with the
 /// \<cstdarg\> macro -- "too many arguments provided to function-like macro
 /// invocation" -- so the constant here is called `my_vastart`.)
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -46,13 +40,6 @@
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-struct Empty_set;
-struct Nat;
-template <typename A, typename B> struct Sum;
-template <typename A> struct List;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
 
 struct Function {
   /// The identity function.
@@ -65,9 +52,8 @@ struct Empty_set {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -124,26 +110,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -154,22 +139,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -283,8 +268,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -328,22 +313,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = Nat::o();
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
         auto _cell = typename Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a1);
+        cur = l_.get();
         continue;
       }
     }
@@ -352,25 +337,24 @@ public:
 };
 
 /// The identity morphism for the object `a : obj` is written `id_ a`.
-template <typename obj, typename c> using Id_ = crane::fn<c(obj)>;
-template <typename obj, typename c> using ReSum = c;
+template <typename Obj, typename C> using Id_ = crane::fn<C(Obj)>;
+template <typename Obj, typename C> using ReSum = C;
 
 struct CategoryOps {
-  template <typename T1, typename T2>
-  static T2 id_(const std::type_identity_t<Id_<T1, T2>> &id_0, const T1 &x0_);
-  template <typename T1, typename T2>
-  static T2 resum(const T1 &_x, const T1 &_x0, T2 reSum);
-  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that,
-  /// if you have a list `E +' E +' F` (associated to the right:
-  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
-  /// `E -< E +' E +' F`.
-  template <typename T1, typename T2>
-  static ReSum<T1, T2> ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
-                                const T1 &x1_);
+  template <typename Obj, typename C>
+  static C id_(const std::type_identity_t<Id_<Obj, C>> &id_0, const Obj &x);
+  template <typename Obj, typename C>
+  static C resum(const Obj &_x, const Obj &_x0, C reSum);
+  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that, if
+  /// you have a list `E +' E +' F` (associated to the right: `E +' (E +' F)`),
+  /// then the first one will be picked for the inclusion `E -< E +' E +' F`.
+  template <typename Obj, typename C>
+  static ReSum<Obj, C> ReSum_id(const std::type_identity_t<Id_<Obj, C>> &id_0,
+                                const Obj &a);
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -469,10 +453,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -522,89 +505,82 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
-/// These are meant to be imported qualified, e.g., ITree::bind,
-/// ITree::trigger, to avoid ambiguity with identifiers of the same
-/// name (some of which are overloaded generalizations of these).
+/// These are meant to be imported qualified, e.g., ITree::bind, ITree::trigger,
+/// to avoid ambiguity with identifiers of the same name (some of which are
+/// overloaded generalizations of these).
 struct ITree {
   /// ITree::bind: monadic composition, tree substitution, sequencing of
   /// computations. `bind t k` is also denoted by `t >>= k` and using
   /// "do-notation" `x <- t ;; k x`.
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
-        const Itree<T1, T2> &u) {
+  template <typename E, typename T, typename U>
+  static Itree<E, U> subst(std::type_identity_t<crane::fn<Itree<E, U>(T)>> k,
+                           const Itree<E, T> &u) {
     auto &&_sv = u.observe();
-    if (std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(
+    if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::RetF>(
             _sv.v())) {
-      const auto &[r0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(_sv.v());
-      return k(r0);
-    } else if (
-        std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(
-            _sv.v())) {
-      const auto &[t0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(_sv.v());
-      return Itree<T1, T3>::lazy_(
-          [=, k = std::move(k)]() mutable -> typename Itree<T1,
-                                                            T3>::Go {
-            return {ItreeF<T1, T3, Itree<T1, T3>>::tauf(
-                subst<T1, T2, T3>(std::move(k), t0))};
+      const auto &[r] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::RetF>(_sv.v());
+      return k(r);
+    } else if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::TauF>(
+                   _sv.v())) {
+      const auto &[t] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::TauF>(_sv.v());
+      return Itree<E, U>::lazy_(
+          [=, k = std::move(k)]() mutable -> typename Itree<E, U>::Go {
+            return {ItreeF<E, U, Itree<E, U>>::tauf(
+                subst<E, T, U>(std::move(k), t))};
           });
     } else {
-      const auto &[x, e0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::VisF>(_sv.v());
-      return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
-          x,
-          crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0) -> Itree<T1, T3> {
-            return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
-          })));
+      const auto &[e, h] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::VisF>(_sv.v());
+      return Itree<E, U>::go(ItreeF<E, U, Itree<E, U>>::visf(
+          e, crane::fn<Itree<E, U>(crane::obj)>([=, h = h, k = std::move(k)](
+                 const crane::obj &x) -> Itree<E, U> {
+               return subst<E, T, U>(k, crane_call_erased(h, x));
+             })));
     }
   }
 
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  bind(const Itree<T1, T2> &u,
-       std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k) {
-    return subst<T1, T2, T3>(std::move(k), u);
+  template <typename E, typename T, typename U>
+  static Itree<E, U> bind(const Itree<E, T> &u,
+                          std::type_identity_t<crane::fn<Itree<E, U>(T)>> k) {
+    return subst<E, T, U>(std::move(k), u);
   }
 
   /// Atomic itrees triggering a single event.
-  template <typename T1, typename T2>
-  static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
-    return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
+  template <typename E, typename T>
+  static Itree<E, T> trigger(crane::rebind_t<E, T> e) {
+    return Itree<E, T>::go(ItreeF<E, T, Itree<E, T>>::visf(
         std::move(e),
-        crane::fn<Itree<T1, T2>(crane::obj)>([](const crane::obj &x)
-                                                 -> Itree<T1, T2> {
-          return Itree<T1, T2>::go(
-              ItreeF<T1, T2, Itree<T1, T2>>::retf(crane_any_cast<T2>(x)));
+        crane::fn<Itree<E, T>(crane::obj)>([](const crane::obj &x)
+                                               -> Itree<E, T> {
+          return Itree<E, T>::go(
+              ItreeF<E, T, Itree<E, T>>::retf(crane_any_cast<T>(x)));
         })));
   }
 };
 
 /// The name of the category.
-template <typename e, typename f> using IFun = crane::fn<f(e)>;
+template <typename E, typename F> using IFun = crane::fn<F(E)>;
 
 struct Subevent {
-  template <typename T1, typename T2, typename T3>
-  static crane::rebind_t<T2, T3>
+  template <typename E, typename F, typename T>
+  static crane::rebind_t<F, T>
   subevent(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h,
-           crane::rebind_t<T1, T3> x);
+           crane::rebind_t<E, T> x);
 };
 
 template <typename I>
@@ -626,53 +602,50 @@ struct IntrinsicTableCurry {
   using ptr = crane::obj;
   enum class FailE { FAIL };
   using pure_function = crane::fn<std::optional<Sum<Nat, Nat>>(List<Nat>)>;
-  template <typename ptr, typename e>
+  template <typename ptr, typename E>
   using semantic_function =
-      crane::fn<Itree<e, Sum<Nat, Nat>>(List<Nat>, std::optional<ptr>)>;
-  template <typename ptr, typename e>
-  using intrinsic_definitions = List<std::pair<Nat, semantic_function<ptr, e>>>;
+      crane::fn<Itree<E, Sum<Nat, Nat>>(List<Nat>, std::optional<ptr>)>;
+  template <typename ptr, typename E>
+  using intrinsic_definitions = List<std::pair<Nat, semantic_function<ptr, E>>>;
 
-  template <typename T1>
-  static Itree<T1, Sum<Nat, Nat>>
+  template <typename E>
+  static Itree<E, Sum<Nat, Nat>>
   to_itree(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h,
            const std::optional<Sum<Nat, Nat>> &o) {
     if (o.has_value()) {
       const Sum<Nat, Nat> &r = *o;
-      return Itree<T1, Sum<Nat, Nat>>::go(
-          ItreeF<T1, Sum<Nat, Nat>, Itree<T1, Sum<Nat, Nat>>>::retf(r));
-    } else {
-      return ITree::template bind<T1, Empty_set, Sum<Nat, Nat>>(
-          ITree::template trigger<T1, Empty_set>(
-              Subevent::template subevent<FailE, T1, Empty_set>(std::move(h),
-                                                                FailE::FAIL)),
-          [](Empty_set) -> Itree<T1, Sum<Nat, Nat>> {
-            throw std::logic_error("absurd case");
-          });
+      return Itree<E, Sum<Nat, Nat>>::go(
+          ItreeF<E, Sum<Nat, Nat>, Itree<E, Sum<Nat, Nat>>>::retf(r));
     }
+    return ITree::bind<E, Empty_set, Sum<Nat, Nat>>(
+        ITree::trigger<E, Empty_set>(
+            Subevent::subevent<FailE, E, Empty_set>(std::move(h), FailE::FAIL)),
+        [](Empty_set) -> Itree<E, Sum<Nat, Nat>> {
+          throw std::logic_error("absurd case");
+        });
   }
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0, typename T1>
-  static semantic_function<typename _tcI0::ptr, T1>
+  template <Params ParamsI, typename E>
+  static semantic_function<typename ParamsI::ptr, E>
   pure_to_semantic(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h,
                    pure_function f) {
     return [=, f = std::move(f), h = std::move(h)](
         const List<Nat> &args,
-        std::optional<typename _tcI0::ptr>) {
-      return to_itree<T1>(h, f(args));
+        std::optional<typename ParamsI::ptr>) {
+      return to_itree<E>(h, f(args));
     };
   }
 
   [[gnu::used]] static inline const pure_function p1 =
       [](const List<Nat> &args) -> std::optional<Sum<Nat, Nat>> {
-        if (std::holds_alternative<typename List<Nat>::Nil>(args.v())) {
+        if (std::holds_alternative<List<Nat>::Nil>(args.v())) {
           return std::optional<Sum<Nat, Nat>>();
         } else {
-          const auto &[a0, a1] = std::get<typename List<Nat>::Cons>(args.v());
-          auto &&_sv = *a1;
-          if (std::holds_alternative<typename List<Nat>::Nil>(_sv.v())) {
+          const auto &[a, l] = std::get<List<Nat>::Cons>(args.v());
+          auto &&_sv = *l;
+          if (std::holds_alternative<List<Nat>::Nil>(_sv.v())) {
             return std::make_optional<Sum<Nat, Nat>>(
-                Sum<Nat, Nat>::inl(Nat::s(a0)));
+                Sum<Nat, Nat>::inl(Nat::s(a)));
           } else {
             return std::optional<Sum<Nat, Nat>>();
           }
@@ -680,96 +653,93 @@ struct IntrinsicTableCurry {
       };
   [[gnu::used]] static inline const pure_function p2 =
       [](const List<Nat> &args) -> std::optional<Sum<Nat, Nat>> {
-        if (std::holds_alternative<typename List<Nat>::Nil>(args.v())) {
+        if (std::holds_alternative<List<Nat>::Nil>(args.v())) {
           return std::optional<Sum<Nat, Nat>>();
         } else {
-          const auto &[a0, a1] = std::get<typename List<Nat>::Cons>(args.v());
-          auto &&_sv = *a1;
-          if (std::holds_alternative<typename List<Nat>::Nil>(_sv.v())) {
+          const auto &[a, l] = std::get<List<Nat>::Cons>(args.v());
+          auto &&_sv = *l;
+          if (std::holds_alternative<List<Nat>::Nil>(_sv.v())) {
             return std::make_optional<Sum<Nat, Nat>>(
-                Sum<Nat, Nat>::inl(a0.add(a0)));
+                Sum<Nat, Nat>::inl(a.add(a)));
           } else {
             return std::optional<Sum<Nat, Nat>>();
           }
         }
       };
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0, typename T1>
-  static semantic_function<typename _tcI0::ptr, T1>
+  template <Params ParamsI, typename E>
+  static semantic_function<typename ParamsI::ptr, E>
   my_vastart(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h) {
     return [=, h = std::move(h)](
         const List<Nat> &args,
-        const std::optional<typename _tcI0::ptr> &varargs)
-        -> Itree<T1, Sum<Nat, Nat>> {
-      if (std::holds_alternative<typename List<Nat>::Nil>(args.v())) {
-        return to_itree<T1>(h, std::optional<Sum<Nat, Nat>>());
+        const std::optional<typename ParamsI::ptr> &varargs)
+        -> Itree<E, Sum<Nat, Nat>> {
+      if (std::holds_alternative<List<Nat>::Nil>(args.v())) {
+        return to_itree<E>(h, std::optional<Sum<Nat, Nat>>());
       } else {
-        const auto &[a0, a1] = std::get<typename List<Nat>::Cons>(args.v());
-        auto &&_sv = *a1;
-        if (std::holds_alternative<typename List<Nat>::Nil>(_sv.v())) {
-          if (varargs.has_value()) {
-            const typename _tcI0::ptr &_x = *varargs;
-            return Itree<T1, Sum<Nat, Nat>>::go(
-                ItreeF<T1, Sum<Nat, Nat>, Itree<T1, Sum<Nat, Nat>>>::retf(
-                    Sum<Nat, Nat>::inl(a0)));
-          } else {
-            return to_itree<T1>(h, std::optional<Sum<Nat, Nat>>());
-          }
+        const auto &[a, l] = std::get<List<Nat>::Cons>(args.v());
+        auto &&_sv = *l;
+        if (std::holds_alternative<List<Nat>::Nil>(_sv.v())) {
+          return varargs.has_value()
+              ? Itree<E, Sum<Nat, Nat>>::go(
+                    ItreeF<E, Sum<Nat, Nat>, Itree<E, Sum<Nat, Nat>>>::retf(
+                        Sum<Nat, Nat>::inl(a)))
+              : to_itree<E>(h, std::optional<Sum<Nat, Nat>>());
         } else {
-          return to_itree<T1>(h, std::optional<Sum<Nat, Nat>>());
+          return to_itree<E>(h, std::optional<Sum<Nat, Nat>>());
         }
       }
     };
   }
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0, typename T1>
-  static intrinsic_definitions<typename _tcI0::ptr, T1>
+  template <Params ParamsI, typename E>
+  static intrinsic_definitions<typename ParamsI::ptr, E>
   defined(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h) {
     return List<
-        std::pair<Nat, crane::fn<Itree<T1, Sum<Nat, Nat>>(
+        std::pair<Nat, crane::fn<Itree<E, Sum<Nat, Nat>>(
                            List<Nat>,
-                           std::optional<typename _tcI0::ptr>)>>>::cons(
-        std::make_pair(Nat::s(Nat::o()), pure_to_semantic<_tcI0, T1>(h, p1)),
-        List<
-            std::pair<Nat, crane::fn<Itree<T1, Sum<Nat, Nat>>(
-                               List<Nat>,
-                               std::optional<typename _tcI0::ptr>)>>>::cons(
+                           std::optional<typename ParamsI::ptr>)>>>::cons(
+        std::make_pair(Nat::s(Nat::o()), pure_to_semantic<ParamsI, E>(h, p1)),
+        List<std::pair<Nat,
+                       crane::fn<Itree<E, Sum<Nat, Nat>>(
+                           List<Nat>,
+                           std::optional<typename ParamsI::ptr>)>>>::cons(
             std::make_pair(Nat::s(Nat::s(Nat::o())),
-                           pure_to_semantic<_tcI0, T1>(h, p2)),
-            List<std::pair<Nat,
-                           crane::fn<Itree<T1, Sum<Nat, Nat>>(
-                               List<Nat>,
-                               std::optional<typename _tcI0::ptr>)>>>::cons(
+                           pure_to_semantic<ParamsI, E>(h, p2)),
+            List<std::pair<
+                Nat, crane::fn<Itree<E, Sum<Nat, Nat>>(
+                         List<Nat>,
+                         std::optional<typename ParamsI::ptr>)>>>::cons(
                 std::make_pair(Nat::s(Nat::s(Nat::s(Nat::o()))),
-                               pure_to_semantic<_tcI0, T1>(h, p1)),
+                               pure_to_semantic<ParamsI, E>(h, p1)),
                 List<std::pair<
-                    Nat, crane::fn<Itree<T1, Sum<Nat, Nat>>(
+                    Nat, crane::fn<Itree<E, Sum<Nat, Nat>>(
                              List<Nat>,
-                             std::optional<typename _tcI0::ptr>)>>>::cons(
+                             std::optional<typename ParamsI::ptr>)>>>::cons(
                     std::make_pair(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))),
-                                   pure_to_semantic<_tcI0, T1>(h, p2)),
+                                   pure_to_semantic<ParamsI, E>(h, p2)),
                     List<std::pair<
                         Nat,
-                        crane::fn<Itree<T1, Sum<Nat, Nat>>(
+                        crane::fn<Itree<E, Sum<Nat, Nat>>(
                             List<Nat>,
-                            std::optional<typename _tcI0::ptr>)>>>::cons(
+                            std::optional<typename ParamsI::ptr>)>>>::cons(
                         std::make_pair(
                             Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))),
-                            my_vastart<_tcI0, T1>(h)),
-                        List<
-                            std::pair<Nat,
-                                      crane::fn<Itree<T1, Sum<Nat, Nat>>(
-                                          List<Nat>,
-                                          std::optional<typename _tcI0::ptr>)>>>::cons(
-                            std::make_pair(Nat::s(Nat::s(
-                                Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))),
-                                           pure_to_semantic<_tcI0, T1>(h, p1)),
-                            List<std::pair<
-                                Nat, crane::fn<Itree<T1, Sum<Nat, Nat>>(
-                                         List<Nat>,
-                                         std::optional<typename _tcI0::ptr>)>>>::nil()))))));
+                            my_vastart<ParamsI, E>(h)),
+                        List<std::pair<
+                            Nat, crane::fn<Itree<E, Sum<Nat, Nat>>(
+                                     List<Nat>,
+                                     std::optional<typename ParamsI::ptr>)>>>::cons(
+                            std::make_pair(
+                                Nat::s(Nat::s(
+                                    Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))),
+                                pure_to_semantic<ParamsI, E>(h, p1)),
+                            List<
+                                std::pair<
+                                    Nat,
+                                    crane::fn<Itree<E, Sum<Nat, Nat>>(
+                                        List<Nat>,
+                                        std::optional<typename ParamsI::ptr>)>>>::nil()))))));
   }
 
   struct natParams {
@@ -780,39 +750,39 @@ struct IntrinsicTableCurry {
 
   static_assert(Params<natParams>);
   static inline const Nat count =
-      defined<natParams, FailE>(CategoryOps::template ReSum_id<
-          crane::obj, crane::fn<crane::obj(crane::obj)>>(
-          [](crane::obj) {
-            return crane_erase_global<Function::Id_IFun, crane::obj>();
-          },
-          crane::obj()))
+      defined<natParams, FailE>(
+          CategoryOps::ReSum_id<crane::obj, crane::fn<crane::obj(crane::obj)>>(
+              [](crane::obj) {
+                return crane_erase_global<Function::Id_IFun, crane::obj>();
+              },
+              crane::obj()))
           .length();
   static inline const bool is_six =
       count.eqb(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))));
 };
 
-template <typename T1, typename T2>
-T2 CategoryOps::id_(const std::type_identity_t<Id_<T1, T2>> &id_0,
-                    const T1 &x0_) {
-  return id_0(x0_);
+template <typename Obj, typename C>
+C CategoryOps::id_(const std::type_identity_t<Id_<Obj, C>> &id_0,
+                   const Obj &x) {
+  return id_0(x);
 }
 
-template <typename T1, typename T2>
-T2 CategoryOps::resum(const T1 &, const T1 &, T2 reSum) {
+template <typename Obj, typename C>
+C CategoryOps::resum(const Obj &, const Obj &, C reSum) {
   return reSum;
 }
 
-template <typename T1, typename T2>
-ReSum<T1, T2>
-CategoryOps::ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
-                      const T1 &x1_) {
-  return CategoryOps::template id_<T1, T2>(x0_, x1_);
+template <typename Obj, typename C>
+ReSum<Obj, C>
+CategoryOps::ReSum_id(const std::type_identity_t<Id_<Obj, C>> &id_0,
+                      const Obj &a) {
+  return id_<Obj, C>(id_0, a);
 }
 
-template <typename T1, typename T2, typename T3>
-crane::rebind_t<T2, T3>
+template <typename E, typename F, typename T>
+crane::rebind_t<F, T>
 Subevent::subevent(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h,
-                   crane::rebind_t<T1, T3> x) {
-  return crane_any_cast<crane::rebind_t<T2, T3>>(CategoryOps::resum(
+                   crane::rebind_t<E, T> x) {
+  return crane_any_cast<crane::rebind_t<F, T>>(CategoryOps::resum(
       crane::obj(), crane::obj(), std::move(h))(std::move(x)));
 }

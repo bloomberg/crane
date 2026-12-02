@@ -1,25 +1,18 @@
 #pragma once
 /// @file
-/// `Set Crane SharedVariant` on inductives that hold themselves other than
-/// as a direct field: a rose tree's children in a list, an optional child,
-/// and mutual inductives holding each other; and on a large one that does
-/// not hold itself at all.
+/// `Set Crane SharedVariant` on inductives that hold themselves other than as a
+/// direct field: a rose tree's children in a list, an optional child, and
+/// mutual inductives holding each other; and on a large one that does not hold
+/// itself at all.
 
-#include "crane_fn.h"
 #include "crane_variant.h"
-#include "obj.h"
-#include "shared_block.h"
 #include "shared_variant.h"
-#include "small_vector.h"
-#include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -45,29 +38,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (crane::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                crane::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? crane::shared_box<List<A>>::make(
-                         crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, List<A> l) {
@@ -84,18 +54,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = crane::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = crane::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -107,9 +76,9 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     crane::shared_box<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write =
@@ -117,14 +86,14 @@ public:
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = crane::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = crane::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write =
-                            crane::shared_box<List<T1>>::make(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write =
+                           crane::shared_box<List<T1>>::make(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &crane::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -164,39 +133,40 @@ struct SharedVariantNested {
     const variant_t &v() const { return v_; }
 
     rose rbump() const {
-      const auto &[a0, a1] = crane::get<typename rose::RNode>(this->v());
-      return rose::rnode(
-          (a0 + 1),
-          a1->template map<rose>([](const rose &_x) { return _x.rbump(); }));
+      const auto &[n, ts] = crane::get<rose::RNode>(this->v());
+      return rose::rnode(n + 1, ts->template map<rose>(
+                                    [](const rose &_x) { return _x.rbump(); }));
     }
 
     uint64_t rsum() const {
-      const auto &[a0, a1] = crane::get<typename rose::RNode>(this->v());
-      const List<rose> &a1_value = *a1;
-      return a0 +
-             a1_value.template fold_left<uint64_t>(
+      const auto &[n, ts] = crane::get<rose::RNode>(this->v());
+      const List<rose> &ts_value = *ts;
+      return n +
+             ts_value.template fold_left<uint64_t>(
                  [](uint64_t acc, const rose &t0) { return acc + t0.rsum(); },
                  UINT64_C(0));
     }
 
-    template <typename T1, typename F0> T1 rose_rec(F0 &&f) const {
-      return this->template rose_rect<T1>(f);
+    template <typename P, typename F0> P rose_rec(F0 &&f) const {
+      return this->template rose_rect<P>(f);
     }
 
-    template <typename T1, typename F0> T1 rose_rect(F0 &&f) const {
-      const auto &[a0, a1] = crane::get<typename rose::RNode>(this->v());
-      return f(a0, *a1);
+    template <typename P, typename F0> P rose_rect(F0 &&f) const {
+      const auto &[n, l] = crane::get<rose::RNode>(this->v());
+      return f(n, *l);
     }
   };
 
   static inline const rose r0 = crane::immortal(rose::rnode(
-      UINT64_C(1), List<rose>::cons(rose::rnode(UINT64_C(2), List<rose>::nil()),
-                                    List<rose>::cons(rose::rnode(
-                                        UINT64_C(3),
-                                        List<rose>::cons(rose::rnode(
-                                            UINT64_C(4), List<rose>::nil()),
-                                                         List<rose>::nil())),
-                                                     List<rose>::nil()))));
+      UINT64_C(1),
+      List<rose>::cons(
+          rose::rnode(UINT64_C(2), List<rose>::nil()),
+          List<rose>::cons(
+              rose::rnode(
+                  UINT64_C(3),
+                  List<rose>::cons(rose::rnode(UINT64_C(4), List<rose>::nil()),
+                                   List<rose>::nil())),
+              List<rose>::nil()))));
   static inline const rose r1 = crane::immortal(r0.rbump());
 
   struct chain {
@@ -230,51 +200,34 @@ struct SharedVariantNested {
     const variant_t &v() const { return v_; }
 
     uint64_t clen() const {
-      const chain *_self = this;
-
-      // Explicit stack replaces the non-tail recursion of clen: _call frames
-      // are pending calls, _after frames resume a caller.
-      struct _call {
-        const chain *_self;
-      };
-
-      struct _after_clen_in_Some {};
-
-      using _frame = std::variant<_call, _after_clen_in_Some>;
-      uint64_t _result{};
-      crane::small_vector<_frame> _stack;
-      _stack.emplace_back(_call{_self});
-      while (!_stack.empty()) {
-        _frame &_popped = _stack.back();
-        if (crane::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(crane::get<_call>(_popped));
-          _stack.pop_back();
-          const chain *_self = _f._self;
-          auto &&_sv = *_self;
-          const auto &[_, a1] = crane::get<typename chain::Link>(_sv.v());
-          if ((*a1).has_value()) {
-            const chain &c_ = *(*a1);
-            _stack.emplace_back(_after_clen_in_Some{});
-            _stack.emplace_back(_call{&c_});
-          } else {
-            _result = 1;
-          }
+      // Loop replaces the recursion; _pending counts the calls still to finish.
+      std::size_t _pending = 0;
+      const chain *cur = this;
+      while (true) {
+        auto &&_sv = *cur;
+        const auto &[_, o] = crane::get<chain::Link>(_sv.v());
+        if ((*o).has_value()) {
+          const chain &c_ = **o;
+          ++_pending;
+          cur = &c_;
         } else {
-          auto _f = std::move(crane::get<_after_clen_in_Some>(_popped));
-          _stack.pop_back();
-          _result = (_result + 1);
+          uint64_t _result = 1;
+          while (_pending != 0) {
+            ++_result;
+            --_pending;
+          }
+          return _result;
         }
       }
-      return _result;
     }
 
-    template <typename T1, typename F0> T1 chain_rec(F0 &&f) const {
-      return this->template chain_rect<T1>(f);
+    template <typename P, typename F0> P chain_rec(F0 &&f) const {
+      return this->template chain_rect<P>(f);
     }
 
-    template <typename T1, typename F0> T1 chain_rect(F0 &&f) const {
-      const auto &[a0, a1] = crane::get<typename chain::Link>(this->v());
-      return f(a0, *a1);
+    template <typename P, typename F0> P chain_rect(F0 &&f) const {
+      const auto &[n, o] = crane::get<chain::Link>(this->v());
+      return f(n, *o);
     }
   };
 
@@ -385,53 +338,54 @@ struct SharedVariantNested {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-  static T1 stmt_rect(F0 &&f, F1 &&f0, T1 f1, const stmt &s) {
-    if (crane::holds_alternative<typename stmt::Assign>(s.v())) {
-      const auto &[a0, a1] = crane::get<typename stmt::Assign>(s.v());
-      return f(a0, *a1);
-    } else if (crane::holds_alternative<typename stmt::Seq>(s.v())) {
-      const auto &[a0, a1] = crane::get<typename stmt::Seq>(s.v());
-      return f0(*a0, stmt_rect<T1>(f, f0, f1, *a0), *a1,
-                stmt_rect<T1>(f, f0, f1, *a1));
+  template <typename P, typename F0, typename F1>
+  static P stmt_rect(F0 &&f, F1 &&f0, P f1, const stmt &s) {
+    if (crane::holds_alternative<stmt::Assign>(s.v())) {
+      const auto &[n, e] = crane::get<stmt::Assign>(s.v());
+      return f(n, *e);
+    } else if (crane::holds_alternative<stmt::Seq>(s.v())) {
+      const auto &[s1, s2] = crane::get<stmt::Seq>(s.v());
+      return f0(*s1, stmt_rect<P>(f, f0, f1, *s1), *s2,
+                stmt_rect<P>(f, f0, f1, *s2));
     } else {
       return f1;
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 stmt_rec(F0 &&f, F1 &&f0, T1 f1, const stmt &s) {
-    return stmt_rect<T1>(f, f0, std::move(f1), s);
+  template <typename P, typename F0, typename F1>
+  static P stmt_rec(F0 &&f, F1 &&f0, P f1, const stmt &s) {
+    return stmt_rect<P>(f, f0, std::move(f1), s);
   }
 
-  template <typename T1, typename F0, typename F1, typename F2>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 expr_rect(F0 &&f, F1 &&f0, F2 &&f1, const expr &e) {
-    if (crane::holds_alternative<typename expr::Num>(e.v())) {
-      const auto &[a0] = crane::get<typename expr::Num>(e.v());
-      return f(a0);
-    } else if (crane::holds_alternative<typename expr::Add>(e.v())) {
-      const auto &[a0, a1] = crane::get<typename expr::Add>(e.v());
-      return f0(*a0, expr_rect<T1>(f, f0, f1, *a0), *a1,
-                expr_rect<T1>(f, f0, f1, *a1));
+  template <typename P, typename F0, typename F1, typename F2>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P expr_rect(F0 &&f, F1 &&f0, F2 &&f1, const expr &e) {
+    if (crane::holds_alternative<expr::Num>(e.v())) {
+      const auto &[n] = crane::get<expr::Num>(e.v());
+      return f(n);
+    } else if (crane::holds_alternative<expr::Add>(e.v())) {
+      const auto &[e0, e1] = crane::get<expr::Add>(e.v());
+      return f0(*e0, expr_rect<P>(f, f0, f1, *e0), *e1,
+                expr_rect<P>(f, f0, f1, *e1));
     } else {
-      const auto &[a0, a1] = crane::get<typename expr::Block>(e.v());
-      return f1(*a0, *a1, expr_rect<T1>(f, f0, f1, *a1));
+      const auto &[s, e0] = crane::get<expr::Block>(e.v());
+      return f1(*s, *e0, expr_rect<P>(f, f0, f1, *e0));
     }
   }
 
-  template <typename T1, typename F0, typename F1, typename F2>
-  static T1 expr_rec(F0 &&f, F1 &&f0, F2 &&f1, const expr &e) {
-    return expr_rect<T1>(f, f0, f1, e);
+  template <typename P, typename F0, typename F1, typename F2>
+  static P expr_rec(F0 &&f, F1 &&f0, F2 &&f1, const expr &e) {
+    return expr_rect<P>(f, f0, f1, e);
   }
 
   static uint64_t ssize(const stmt &s);
   static uint64_t esize(const expr &e);
-  static inline const stmt s0 = crane::immortal(stmt::seq(stmt::assign(
-      UINT64_C(1), expr::add(expr::num(UINT64_C(2)),
+  static inline const stmt s0 = crane::immortal(stmt::seq(
+      stmt::assign(UINT64_C(1),
+                   expr::add(expr::num(UINT64_C(2)),
                              expr::block(stmt::skip(),
                                          expr::num(UINT64_C(3))))),
-                                                          stmt::skip()));
+      stmt::skip()));
 
   /// Not recursive, but large: a value is one word all the same.
   struct shape {
@@ -471,27 +425,27 @@ struct SharedVariantNested {
     const variant_t &v() const { return v_; }
 
     uint64_t volume() const {
-      if (crane::holds_alternative<typename shape::Point>(this->v())) {
+      if (crane::holds_alternative<shape::Point>(this->v())) {
         return 0;
       } else {
-        const auto &[a0, a1, a2] = crane::get<typename shape::Box3>(this->v());
-        return a0 * a1 * a2;
+        const auto &[a, b, c] = crane::get<shape::Box3>(this->v());
+        return a * b * c;
       }
     }
 
-    template <typename T1, typename F1> T1 shape_rec(T1 f, F1 &&f0) const {
-      return this->template shape_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P shape_rec(P f, F1 &&f0) const {
+      return this->template shape_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1>
-      requires std::is_invocable_r_v<T1, F1 &, const uint64_t &,
+    template <typename P, typename F1>
+      requires std::is_invocable_r_v<P, F1 &, const uint64_t &,
                                      const uint64_t &, const uint64_t &>
-    T1 shape_rect(T1 f, F1 &&f0) const {
-      if (crane::holds_alternative<typename shape::Point>(this->v())) {
+    P shape_rect(P f, F1 &&f0) const {
+      if (crane::holds_alternative<shape::Point>(this->v())) {
         return f;
       } else {
-        const auto &[a0, a1, a2] = crane::get<typename shape::Box3>(this->v());
-        return f0(a0, a1, a2);
+        const auto &[n, n0, n1] = crane::get<shape::Box3>(this->v());
+        return f0(n, n0, n1);
       }
     }
   };

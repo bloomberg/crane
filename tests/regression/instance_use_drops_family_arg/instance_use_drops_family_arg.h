@@ -1,33 +1,27 @@
 #pragma once
 /// @file
 /// Crane bug: a use of an instance parametric over a family (fixed as a
-/// `template <typename T1> struct Monad_box` in 0b2cfbbd5) names the
-/// instance without its family argument.
+/// `template <typename T1> struct Monad_box` in 0b2cfbbd5) names the instance
+/// without its family argument.
 ///
-/// Observed:
-/// template \<typename T1\>
-/// static box\<AllE\<T1, std::any\>, Nat\> incr(const Nat \&n) {
-/// return bind\<Monad_box, Nat, Nat\>(ret\<Monad_box, Nat\>(n), [](Nat m) {
-/// return ret\<Monad_box, Nat\>(Nat::s(m)); });
-/// It should be `Monad_box<AllE<T1, std::any>>`.  Diagnostic:
-/// error: no matching function for call to 'ret'
-/// (Vellvm: "candidate template ignored: invalid explicitly-specified
-/// argument for template parameter '_tcI0'")
+/// Observed: template \<typename T1\> static box\<AllE\<T1, std::any\>, Nat\>
+/// incr(const Nat \&n) { return bind\<Monad_box, Nat, Nat\>(ret\<Monad_box,
+/// Nat\>(n), [](Nat m) { return ret\<Monad_box, Nat\>(Nat::s(m)); }); It should
+/// be `Monad_box<AllE<T1, std::any>>`. Diagnostic: error: no matching function
+/// for call to 'ret' (Vellvm: "candidate template ignored: invalid
+/// explicitly-specified argument for template parameter '_tcI0'")
 ///
 /// The family here is an alias over a section variable (`AllE` under
 /// `Context {P : Type}`), as in Vellvm, where the events are
-/// <tt>CFGEtop := CallE +' \.\.\.</tt> inside the `Params` section and code
-/// runs in
-/// `CFGtop := itree CFGEtop`.  (instance_family_param's use at a closed
-/// family, `box noE`, passes.)
+/// `CFGEtop := CallE +' ...` inside the `Params` section and code runs in
+/// `CFGtop := itree CFGEtop`. (instance_family_param's use at a closed family,
+/// `box noE`, passes.)
 ///
-/// Reduced from Vellvm, <tt>Semantics/Libraries\.v</tt> (`i8_str_index`'s
-/// <tt>ITree\.iter</tt> body <tt>ret (inl \.\.\.)</tt>), emitted as
-/// <tt>Monad0::template ret\<Monad_itree, \.\.\.\></tt> (30 errors).
+/// Reduced from Vellvm, `Semantics/Libraries.v` (`i8_str_index`'s `ITree.iter`
+/// body `ret (inl ...)`), emitted as `Monad0::template ret<Monad_itree, ...>`
+/// (30 errors).
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -36,13 +30,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A, typename B> struct Sum;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -99,26 +89,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -204,17 +193,15 @@ concept Monad = requires {
 };
 
 struct InstanceUseDropsFamilyArg {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template M<T2> ret(const T2 &x) {
-    return _tcI0::template ret<T2>(x);
+  template <Monad MonadI, typename A>
+  static typename MonadI::template M<A> ret(const A &x) {
+    return MonadI::template ret<A>(x);
   }
 
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template M<T3> bind(typename _tcI0::template M<T2> x,
+  template <Monad MonadI, typename A, typename B, typename F1>
+  static typename MonadI::template M<B> bind(typename MonadI::template M<A> x,
                                              F1 &&x0) {
-    return _tcI0::template bind<T2, T3>(std::move(x), x0);
+    return MonadI::template bind<A, B>(std::move(x), x0);
   }
 
   template <typename E, typename A> struct box {
@@ -240,16 +227,16 @@ struct InstanceUseDropsFamilyArg {
     static box<E, A> box0(A a) { return {std::move(a)}; }
   };
 
-  template <typename T1, typename T2, typename T3, typename F0>
-    requires std::is_invocable_r_v<T3, F0 &, const T2 &>
-  static T3 box_rect(F0 &&f, const box<T1, T2> &b) {
-    const auto &[a0] = b;
-    return f(a0);
+  template <typename E, typename A, typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const A &>
+  static P box_rect(F0 &&f, const box<E, A> &b) {
+    const auto &[a] = b;
+    return f(a);
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-  static T3 box_rec(F0 &&f, const box<T1, T2> &b) {
-    return box_rect<T1, T2, T3>(f, b);
+  template <typename E, typename A, typename P, typename F0>
+  static P box_rec(F0 &&f, const box<E, A> &b) {
+    return box_rect<E, A, P>(f, b);
   }
 
   template <typename T1> struct Monad_box {
@@ -262,8 +249,8 @@ struct InstanceUseDropsFamilyArg {
     template <typename CraneA0, typename CraneA1>
     static box<T1, CraneA1> bind(box<T1, CraneA0> m,
                                  crane::fn<box<T1, CraneA1>(CraneA0)> k) {
-      auto &[a0] = m;
-      return k(std::move(a0));
+      auto &[a] = m;
+      return k(std::move(a));
     }
   };
 
@@ -290,15 +277,14 @@ struct InstanceUseDropsFamilyArg {
   };
 
   enum class BE { B };
-  template <typename p, typename x = void> using AllE = Sum<aE<p>, BE>;
-  template <typename p, typename x> using top = box<AllE<p, crane::obj>, x>;
+  template <typename P, typename X = void> using AllE = Sum<aE<P>, BE>;
+  template <typename P, typename X> using top = box<AllE<P, crane::obj>, X>;
 
-  template <typename T1>
-  static box<AllE<T1, crane::obj>, Nat> incr(const Nat &n) {
-    return Monad_box<AllE<T1, crane::obj>>::template bind<Nat, Nat>(
-        Monad_box<AllE<T1, crane::obj>>::template ret<Nat>(n),
-        [](const Nat &m) {
-          return Monad_box<AllE<T1, crane::obj>>::template ret<Nat>(Nat::s(m));
+  template <typename P>
+  static box<AllE<P, crane::obj>, Nat> incr(const Nat &n) {
+    return Monad_box<AllE<P, crane::obj>>::template bind<Nat, Nat>(
+        Monad_box<AllE<P, crane::obj>>::template ret<Nat>(n), [](const Nat &m) {
+          return Monad_box<AllE<P, crane::obj>>::template ret<Nat>(Nat::s(m));
         });
   }
 
@@ -306,7 +292,7 @@ struct InstanceUseDropsFamilyArg {
       incr<Nat>(Nat::s(Nat::s(Nat::o())));
   static inline const bool is_three = []() {
     const auto &_sv = r;
-    const auto &[a] = _sv;
-    return a.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
+    const auto &[n] = _sv;
+    return n.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
   }();
 };

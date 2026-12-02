@@ -2,18 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include <atomic>
 #include <memory>
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -75,7 +71,7 @@ struct FunctionReturnBranchProbe {
   /// expressions. Crane generates an inner lambda with no explicit return type,
   /// causing C++ to fail to deduce a common return type across the two distinct
   /// closure types.
-  static Nat make_adder(const Nat &n, Nat x0_);
+  static Nat make_adder(const Nat &n, Nat x);
   static inline const Nat sample = make_adder(
       Nat::s(Nat::s(Nat::o())),
       Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))))))))))))))))))))))))))))))))));

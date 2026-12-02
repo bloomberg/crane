@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -107,16 +81,16 @@ struct RocqBug11114 {
     static t t0(uint64_t k) { return {k}; }
   };
 
-  template <typename T1, typename F1>
-    requires std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-  static T1 t_rect(const List<uint64_t> &, F1 &&f, const t &t0) {
-    const auto &[k0] = t0;
-    return f(k0);
+  template <typename P, typename F1>
+    requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
+  static P t_rect(const List<uint64_t> &, F1 &&f, const t &t0) {
+    const auto &[k] = t0;
+    return f(k);
   }
 
-  template <typename T1, typename F1>
-  static T1 t_rec(const List<uint64_t> &_x, F1 &&f, const t &t0) {
-    return t_rect<T1>(_x, f, t0);
+  template <typename P, typename F1>
+  static P t_rec(const List<uint64_t> &_x, F1 &&f, const t &t0) {
+    return t_rect<P>(_x, f, t0);
   }
 
   struct pkg {
@@ -129,8 +103,8 @@ struct RocqBug11114 {
   static pkg map(F0 &&f, const pkg &p) {
     return pkg{p.sig_, [&]() {
       const auto &_sv = p.t_;
-      const auto &[k0] = _sv;
-      return t::t0(f(k0));
+      const auto &[k] = _sv;
+      return t::t0(f(k));
     }()};
   }
 

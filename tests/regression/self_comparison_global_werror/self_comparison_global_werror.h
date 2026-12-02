@@ -1,35 +1,26 @@
 #pragma once
 /// @file
 /// Found by Ephyra (round 21). A variant left by the fixes of
-/// `self_comparison_werror` (rounds 1 and 2): a self-comparison whose
-/// operand is a top-level constant, <tt>N\.eqb f1 f1</tt> and <tt>Nat\.leb k
-/// k</tt>.
+/// `self_comparison_werror` (rounds 1 and 2): a self-comparison whose operand
+/// is a top-level constant, `N.eqb f1 f1` and `Nat.leb k k`.
 ///
 /// Expected: compiles with the suite's flags; `result = 2`.
 ///
 /// Fixed: printed as `f1 == f1` and `k <= k`, which clang's
-/// `-Wtautological-compare` rejects under `-Werror` ("self-comparison
-/// always evaluates to true").  The self-comparison fold recognised only
-/// one variable or one projection of it; it now folds any two identical
-/// pure operands: variables, globals no mapping spells, literals, and
-/// constructors and calls over them.
+/// `-Wtautological-compare` rejects under `-Werror` ("self-comparison always
+/// evaluates to true"). The self-comparison fold recognised only one variable
+/// or one projection of it; it now folds any two identical pure operands:
+/// variables, globals no mapping spells, literals, and constructors and calls
+/// over them.
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-
-/// Every definitions and early properties about positive numbers
-/// are placed in a module `N` for qualification purpose.
-struct N {};
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -54,28 +45,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -118,26 +87,26 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<A>::nil();
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        if (f(a0)) {
-          auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        if (f(x)) {
+          auto _cell = typename List<A>::Cons(x, nullptr);
           List<A> &_node =
-              (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
+              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
           _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          _loop_self = crane_raw(a1);
+          cur = l0.get();
           continue;
         }
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -145,41 +114,24 @@ public:
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 

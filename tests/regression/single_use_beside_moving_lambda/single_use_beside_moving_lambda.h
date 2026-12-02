@@ -1,37 +1,32 @@
 #pragma once
 /// @file
-/// A value read from an array, used once as an argument beside a closure
-/// that takes the array by move (Ephyra round 35, FZ_ST + FZ_ARRAYS, seed
-/// 3505). `l` is <tt>ST\.array_to_list a</tt>, a call; the single-use pass
-/// wrote
-/// it into the `for_each_with` call it feeds, whose closure, the last use
-/// of `a`, captures it by move (`a = std::move(a)`): the two arguments are
-/// unsequenced, so the read may meet a moved-from pointer.  CRANE_CHECK_IR:
-/// "a is read after it is moved".  The pass looked for moves among the
-/// statement's `std::move` operands only; what a lambda takes by move now
-/// counts too.  New on branch no-crane-st, where `array_to_list` became a
-/// generated function's call.
+/// A value read from an array, used once as an argument beside a closure that
+/// takes the array by move (Ephyra round 35, FZ_ST + FZ_ARRAYS, seed 3505). `l`
+/// is `ST.array_to_list a`, a call; the single-use pass wrote it into the
+/// `for_each_with` call it feeds, whose closure, the last use of `a`, captures
+/// it by move (`a = std::move(a)`): the two arguments are unsequenced, so the
+/// read may meet a moved-from pointer. CRANE_CHECK_IR: "a is read after it is
+/// moved". The pass looked for moves among the statement's `std::move` operands
+/// only; what a lambda takes by move now counts too. New on branch no-crane-st,
+/// where `array_to_list` became a generated function's call.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <numeric>
 #include <optional>
 #include <span>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <valarray>
 #include <variant>
-#include <vector>
 
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers
-  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
+  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
@@ -40,8 +35,8 @@ struct SingleUseBesideMovingLambda {
   static uint64_t obs(bool v);
   /// A digest of a list of bools.
   static uint64_t obs_list(const List<bool> &l);
-  /// The cells of `a` counted by a closure, from a digest of a snapshot of
-  /// it less @p k.
+  /// The cells of `a` counted by a closure, from a digest of a snapshot of it
+  /// less @p k.
   static uint64_t count(uint64_t k);
 };
 
@@ -68,28 +63,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -129,73 +102,67 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
 };
 
 struct ST {
-  /// The elements of @p arr below position @p i, in order, in front of
-  /// @p acc: read from position `i - 1` down, each consed on, so the loop
-  /// builds the list in place.
-  template <typename T3>
-  static List<T3> read_below(std::span<const T3> arr, uint64_t i,
-                             const List<T3> &acc);
+  /// The elements of @p arr below position @p i, in order, in front of @p acc:
+  /// read from position `i - 1` down, each consed on, so the loop builds the
+  /// list in place.
+  template <typename A>
+  static List<A> read_below(std::span<const A> arr, uint64_t i,
+                            const List<A> &acc);
   /// A snapshot of the elements, in order; later writes do not change it.
-  template <typename T3> static List<T3> array_to_list(std::span<const T3> arr);
+  template <typename A> static List<A> array_to_list(std::span<const A> arr);
   /// Left fold of a monadic step over a list, threading an accumulator: the
   /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
   /// equivalent `foldM` does not extract well.
-  template <typename T2, typename T3, typename F2>
-  static T3 for_each_with(const List<T2> &xs, const T3 &v, F2 &&f);
+  template <typename A, typename B, typename F2>
+  static B for_each_with(const List<A> &xs, const B &v, F2 &&f);
 };
 
-template <typename T3>
-List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
-                        const List<T3> &acc) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  List<T3> _loop_acc = acc;
-  while (true) {
-    if (i <= 0) {
-      return _loop_acc;
-    }
+template <typename A>
+List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
+  // Tail recursion as a loop.
+  List<A> cur_acc = acc;
+  while (i != 0) {
     uint64_t i_ = i - 1;
-    _loop_acc = List<T3>::cons(arr[i_], std::move(_loop_acc));
+    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
     i = i_;
   }
+  return cur_acc;
 }
 
-template <typename T3> List<T3> ST::array_to_list(std::span<const T3> arr) {
+template <typename A> List<A> ST::array_to_list(std::span<const A> arr) {
   uint64_t n = static_cast<uint64_t>(arr.size());
-  return ST::template read_below<T3>(arr, n, List<T3>::nil());
+  return read_below<A>(arr, n, List<A>::nil());
 }
 
-template <typename T2, typename T3, typename F2>
-T3 ST::for_each_with(const List<T2> &xs, const T3 &v, F2 &&f) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  T3 _loop_v = v;
-  const List<T2> *_loop_xs = &xs;
+template <typename A, typename B, typename F2>
+B ST::for_each_with(const List<A> &xs, const B &v, F2 &&f) {
+  // Tail recursion as a loop.
+  B cur_v = v;
+  const List<A> *cur_xs = &xs;
   while (true) {
-    if (std::holds_alternative<typename List<T2>::Nil>(_loop_xs->v())) {
-      return _loop_v;
+    if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
+      return cur_v;
     } else {
-      const auto &[a0, a1] = std::get<typename List<T2>::Cons>(_loop_xs->v());
-      _loop_v = f(_loop_v, a0);
-      _loop_xs = crane_raw(a1);
+      const auto &[h, t] = std::get<typename List<A>::Cons>(cur_xs->v());
+      cur_v = f(cur_v, h);
+      cur_xs = t.get();
     }
   }
 }

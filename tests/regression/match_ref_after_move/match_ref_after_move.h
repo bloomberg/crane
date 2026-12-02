@@ -2,20 +2,19 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
 struct MatchRefAfterMove {
-  /// This test exercises patterns where a value is destructured
-  /// and then the original is also used, testing move/reference
-  /// interactions in the generated C++.
+  /// This test exercises patterns where a value is destructured and then the
+  /// original is also used, testing move/reference interactions in the
+  /// generated C++.
   template <typename A> struct mylist {
     // TYPES
     struct Mynil {};
@@ -38,31 +37,6 @@ struct MatchRefAfterMove {
     explicit mylist(Mynil _v) : v_(_v) {}
 
     explicit mylist(Mycons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    mylist(const mylist<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename mylist<CraneU>::Mynil>(
-                    _other.v())) {
-              return Mynil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename mylist<CraneU>::Mycons>(_other.v());
-              return Mycons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<mylist<A>>(
-                            crane_convert<mylist<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static mylist<A> mynil() { return mylist<A>(Mynil{}); }
 
@@ -99,46 +73,28 @@ struct MatchRefAfterMove {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// Pattern 1: Match on a list, return head AND apply a function
-    /// to the tail that also takes the head as argument.
-    /// The generated code must ensure `h` survives until both uses.
+    /// Pattern 1: Match on a list, return head AND apply a function to the tail
+    /// that also takes the head as argument. The generated code must ensure `h`
+    /// survives until both uses.
     uint64_t mylist_length() const {
-      const mylist<A> *_self = this;
-
-      // Explicit stack replaces the non-tail recursion of mylist_length: _call
-      // frames are pending calls, _after frames resume a caller.
-      struct _call {
-        const mylist<A> *_self;
-      };
-
-      struct _after_mylist_length_in_Mycons {};
-
-      using _frame = std::variant<_call, _after_mylist_length_in_Mycons>;
-      uint64_t _result{};
-      crane::small_vector<_frame> _stack;
-      _stack.emplace_back(_call{_self});
-      while (!_stack.empty()) {
-        _frame &_popped = _stack.back();
-        if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
-          _stack.pop_back();
-          const mylist<A> *_self = _f._self;
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
-            _result = 0;
-          } else {
-            const auto &[_, a1] = std::get<typename mylist<A>::Mycons>(_sv.v());
-            _stack.emplace_back(_after_mylist_length_in_Mycons{});
-            _stack.emplace_back(_call{crane_raw(a1)});
+      // Loop replaces the recursion; _pending counts the calls still to finish.
+      std::size_t _pending = 0;
+      const mylist<A> *cur = this;
+      while (true) {
+        auto &&_sv = *cur;
+        if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
+          uint64_t _result = 0;
+          while (_pending != 0) {
+            ++_result;
+            --_pending;
           }
+          return _result;
         } else {
-          auto _f =
-              std::move(std::get<_after_mylist_length_in_Mycons>(_popped));
-          _stack.pop_back();
-          _result = 1 + _result;
+          const auto &[_, t] = std::get<typename mylist<A>::Mycons>(_sv.v());
+          ++_pending;
+          cur = t.get();
         }
       }
-      return _result;
     }
 
     template <typename T1, typename F1> T1 mylist_rec(T1 f, F1 &&f0) const {
@@ -148,42 +104,37 @@ struct MatchRefAfterMove {
     template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
       const mylist<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of mylist_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of mylist_rect.
       struct _call {
         const mylist<A> *_self;
       };
 
-      struct _after_mylist_rect_in_Mycons {
-        A a0;
-        std::shared_ptr<mylist<A>> a1;
+      struct _after_mylist_rect {
+        A y;
+        std::shared_ptr<mylist<A>> m0;
       };
 
-      using _frame = std::variant<_call, _after_mylist_rect_in_Mycons>;
+      using _frame = std::variant<_call, _after_mylist_rect>;
       T1 _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const mylist<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] =
-                std::get<typename mylist<A>::Mycons>(_sv.v());
-            _stack.emplace_back(_after_mylist_rect_in_Mycons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(_sv.v());
+            _stack.emplace_back(_after_mylist_rect{y, m0});
+            _stack.emplace_back(_call{m0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_mylist_rect_in_Mycons>(_popped));
+          auto [y, m0] = std::move(std::get<_after_mylist_rect>(_popped));
           _stack.pop_back();
-          auto a0 = std::move(_f.a0);
-          std::shared_ptr<mylist<A>> a1 = std::move(_f.a1);
-          _result = f0(a0, *a1, std::move(_result));
+          _result = f0(y, *m0, std::move(_result));
         }
       }
       return _result;
@@ -198,26 +149,6 @@ struct MatchRefAfterMove {
     // ACCESSORS
     mypair<A, B> clone() const { return {a0, a1}; }
 
-    template <typename CraneU0, typename CraneU1>
-    operator mypair<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU0 {
-                if constexpr (crane_convertible<CraneU0, const A &>) {
-                  return crane_convert<CraneU0>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              [&]() -> CraneU1 {
-                if constexpr (crane_convertible<CraneU1, const B &>) {
-                  return crane_convert<CraneU1>(a1);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-    }
-
     // CREATORS
     static mypair<A, B> mkpair(A a0, B a1) {
       return {std::move(a0), std::move(a1)};
@@ -230,30 +161,29 @@ struct MatchRefAfterMove {
     template <typename T1, typename F0>
       requires std::is_invocable_r_v<T1, F0 &, const A &, const B &>
     T1 mypair_rect(F0 &&f) const {
-      const auto &[a0, a1] = *this;
-      return f(a0, a1);
+      const auto &[a, b] = *this;
+      return f(a, b);
     }
   };
 
   static mypair<uint64_t, uint64_t>
   head_and_tail_length(const mylist<uint64_t> &l);
-  /// Pattern 2: Nested match where inner match is on a field of outer.
-  /// After inner match, outer pattern variables are still used.
+  /// Pattern 2: Nested match where inner match is on a field of outer. After
+  /// inner match, outer pattern variables are still used.
   ///
-  /// BUG HYPOTHESIS: Outer match creates structured bindings into the
-  /// outer value. Inner match on the tail might consume/move the tail.
-  /// If the outer head `h` is a reference into the outer value, and
-  /// the outer value is freed because the inner match consumes the
-  /// tail (sole remaining reference), `h` dangles.
+  /// BUG HYPOTHESIS: Outer match creates structured bindings into the outer
+  /// value. Inner match on the tail might consume/move the tail. If the outer
+  /// head `h` is a reference into the outer value, and the outer value is freed
+  /// because the inner match consumes the tail (sole remaining reference), `h`
+  /// dangles.
   static uint64_t nested_match_probe(const mylist<uint64_t> &l);
-  /// Pattern 3: Build a pair where one element is from a match
-  /// and the other is a function of the matched value.
-  /// Tests evaluation order in pair construction.
+  /// Pattern 3: Build a pair where one element is from a match and the other is
+  /// a function of the matched value. Tests evaluation order in pair
+  /// construction.
   static mypair<uint64_t, mylist<uint64_t>>
   match_into_pair(const mylist<uint64_t> &l);
-  /// Pattern 4: Double match on same value.
-  /// First match extracts head, second match extracts tail.
-  /// Between matches, the value might be moved.
+  /// Pattern 4: Double match on same value. First match extracts head, second
+  /// match extracts tail. Between matches, the value might be moved.
   static mypair<uint64_t, mylist<uint64_t>>
   double_match(const mylist<uint64_t> &l);
   static uint64_t mylist_sum(const mylist<uint64_t> &l);
@@ -265,8 +195,8 @@ struct MatchRefAfterMove {
             mylist<uint64_t>::mycons(
                 UINT64_C(20), mylist<uint64_t>::mycons(
                                   UINT64_C(30), mylist<uint64_t>::mynil()))));
-    const auto &[a0, a1] = _sv;
-    return a0 + a1;
+    const auto &[h, len] = _sv;
+    return h + len;
   }();
   /// test2: nested_match_probe `10,20,30` = 10+20+1 = 31
   static inline const uint64_t test2 =
@@ -281,8 +211,8 @@ struct MatchRefAfterMove {
     const auto &_sv = match_into_pair(mylist<uint64_t>::mycons(
         UINT64_C(5),
         mylist<uint64_t>::mycons(UINT64_C(10), mylist<uint64_t>::mynil())));
-    const auto &[a0, a1] = _sv;
-    return a0 + mylist_sum(a1);
+    const auto &[h, l] = _sv;
+    return h + mylist_sum(l);
   }();
   /// test4: double_match `7,8,9` = (7, `8,9`)
   static inline const uint64_t test4 = []() {
@@ -291,19 +221,19 @@ struct MatchRefAfterMove {
         mylist<uint64_t>::mycons(
             UINT64_C(8),
             mylist<uint64_t>::mycons(UINT64_C(9), mylist<uint64_t>::mynil()))));
-    const auto &[a0, a1] = _sv;
-    return a0 + mylist_sum(a1);
+    const auto &[h, t] = _sv;
+    return h + mylist_sum(t);
   }();
 
-  /// Pattern 5: CPS with explicit continuation that captures from match.
-  /// The continuation is a SIMPLE lambda, not a fixpoint.
+  /// Pattern 5: CPS with explicit continuation that captures from match. The
+  /// continuation is a SIMPLE lambda, not a fixpoint.
   template <typename F1>
   static uint64_t match_with_cont(const mylist<uint64_t> &l, F1 &&k) {
-    if (std::holds_alternative<typename mylist<uint64_t>::Mynil>(l.v())) {
+    if (std::holds_alternative<mylist<uint64_t>::Mynil>(l.v())) {
       return k(UINT64_C(0), UINT64_C(0));
     } else {
-      const auto &[a0, a1] = std::get<typename mylist<uint64_t>::Mycons>(l.v());
-      return k(a0, a1->mylist_length());
+      const auto &[h, t] = std::get<mylist<uint64_t>::Mycons>(l.v());
+      return k(h, t->mylist_length());
     }
   }
 
@@ -341,35 +271,6 @@ struct MatchRefAfterMove {
 
     explicit either(Right _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU0, typename CraneU1>
-    either(const either<CraneU0, CraneU1> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename either<CraneU0, CraneU1>::Left>(
-                    _other.v())) {
-              const auto &[a0] =
-                  std::get<typename either<CraneU0, CraneU1>::Left>(_other.v());
-              return Left{[&]() -> A {
-                if constexpr (crane_convertible<A, const CraneU0 &>) {
-                  return crane_convert<A>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              const auto &[a0] = std::get<
-                  typename either<CraneU0, CraneU1>::Right>(_other.v());
-              return Right{[&]() -> B {
-                if constexpr (crane_convertible<B, const CraneU1 &>) {
-                  return crane_convert<B>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            }
-          }()) {}
-
     static either<A, B> left(A a0) { return either<A, B>(Left{std::move(a0)}); }
 
     static either<A, B> right(B a0) {
@@ -392,11 +293,11 @@ struct MatchRefAfterMove {
                std::is_invocable_r_v<T1, F1 &, const B &>
     T1 either_rect(F0 &&f, F1 &&f0) const {
       if (std::holds_alternative<typename either<A, B>::Left>(this->v())) {
-        const auto &[a0] = std::get<typename either<A, B>::Left>(this->v());
-        return f(a0);
+        const auto &[a] = std::get<typename either<A, B>::Left>(this->v());
+        return f(a);
       } else {
-        const auto &[a0] = std::get<typename either<A, B>::Right>(this->v());
-        return f0(a0);
+        const auto &[b] = std::get<typename either<A, B>::Right>(this->v());
+        return f0(b);
       }
     }
   };

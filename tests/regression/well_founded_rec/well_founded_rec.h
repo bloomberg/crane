@@ -2,18 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -99,15 +70,15 @@ public:
 
 struct WellFoundedRec {
   static List<uint64_t> countdown_acc(uint64_t n);
-  static List<uint64_t> countdown(uint64_t x0_);
+  static List<uint64_t> countdown(uint64_t acc);
   static uint64_t div2_wf(uint64_t x);
   static uint64_t gcd_wf(uint64_t x, uint64_t b);
-  static inline const uint64_t test_div2_0 = div2_wf(UINT64_C(0));
-  static inline const uint64_t test_div2_1 = div2_wf(UINT64_C(1));
-  static inline const uint64_t test_div2_7 = div2_wf(UINT64_C(7));
-  static inline const uint64_t test_div2_10 = div2_wf(UINT64_C(10));
-  static inline const List<uint64_t> test_countdown = countdown(UINT64_C(5));
-  static inline const uint64_t test_gcd_1 = gcd_wf(UINT64_C(12), UINT64_C(8));
-  static inline const uint64_t test_gcd_2 = gcd_wf(UINT64_C(35), UINT64_C(14));
-  static inline const uint64_t test_gcd_3 = gcd_wf(UINT64_C(0), UINT64_C(5));
+  static inline const uint64_t test_div2_0 = div2_wf(0);
+  static inline const uint64_t test_div2_1 = div2_wf(1);
+  static inline const uint64_t test_div2_7 = div2_wf(7);
+  static inline const uint64_t test_div2_10 = div2_wf(10);
+  static inline const List<uint64_t> test_countdown = countdown(5);
+  static inline const uint64_t test_gcd_1 = gcd_wf(12, 8);
+  static inline const uint64_t test_gcd_2 = gcd_wf(35, 14);
+  static inline const uint64_t test_gcd_3 = gcd_wf(0, 5);
 };

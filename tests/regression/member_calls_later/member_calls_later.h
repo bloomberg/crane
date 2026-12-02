@@ -2,15 +2,15 @@
 /// @file
 /// A method hoisted onto a datatype struct calls a module emitted later.
 ///
-/// Vellvm hits this twice.  <tt>List\.list\<A\>::maximumByOpt</tt> calls
+/// Vellvm hits this twice. `List.list<A>::maximumByOpt` calls
 /// `ListUtil::option_pick_large`, and `Z::Z_le_dec` calls `BinInt::compare`;
 /// both callees are emitted thousands of lines after the struct whose member
-/// calls them.  Reordering cannot fix either one: `ListUtil` mentions
-/// `List::list` and `BinInt` mentions `Z`, so the dependency is a cycle
-/// between the two emitted structs, created by hoisting the function into the
-/// type.  Crane already has the shape that solves it -- free functions are
-/// declared and then defined out of line -- so the missing piece is the same
-/// treatment for hoisted members.
+/// calls them. Reordering cannot fix either one: `ListUtil` mentions
+/// `List::list` and `BinInt` mentions `Z`, so the dependency is a cycle between
+/// the two emitted structs, created by hoisting the function into the type.
+/// Crane already has the shape that solves it -- free functions are declared
+/// and then defined out of line -- so the missing piece is the same treatment
+/// for hoisted members.
 ///
 /// Expected: deeper is a member of tree, and its body names `Helper`, so
 /// `Helper` must be at least declared before tree is defined.
@@ -23,16 +23,14 @@
 #include <variant>
 
 struct Nat;
-struct Tree;
 
 struct Helper {
   static Nat pick(Nat a, Nat b);
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -174,49 +172,47 @@ public:
 inline Nat Tree::deeper() const {
   const Tree *_self = this;
 
-  // Explicit stack replaces the non-tail recursion of deeper: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of deeper.
   struct _call {
     const Tree *_self;
   };
 
-  struct _after_deeper_in_Node {
-    const Tree *a1;
+  struct _after_first_deeper {
+    const Tree *r;
   };
 
-  struct _after_deeper_in_Node_2 {
-    Nat _tmp2;
+  struct _after_second_deeper {
+    Nat deeper_result;
   };
 
-  using _frame =
-      std::variant<_call, _after_deeper_in_Node, _after_deeper_in_Node_2>;
+  using _frame = std::variant<_call, _after_first_deeper, _after_second_deeper>;
   Nat _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{_self});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [_self] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const Tree *_self = _f._self;
       auto &&_sv = *_self;
-      if (std::holds_alternative<typename Tree::Leaf>(_sv.v())) {
+      if (std::holds_alternative<Tree::Leaf>(_sv.v())) {
         _result = Nat::o();
       } else {
-        const auto &[a0, a1] = std::get<typename Tree::Node>(_sv.v());
-        _stack.emplace_back(_after_deeper_in_Node{crane_raw(a1)});
-        _stack.emplace_back(_call{crane_raw(a0)});
+        const auto &[l, r] = std::get<Tree::Node>(_sv.v());
+        _stack.emplace_back(_after_first_deeper{r.get()});
+        _stack.emplace_back(_call{l.get()});
       }
-    } else if (std::holds_alternative<_after_deeper_in_Node>(_popped)) {
-      auto _f = std::move(std::get<_after_deeper_in_Node>(_popped));
+    } else if (std::holds_alternative<_after_first_deeper>(_popped)) {
+      auto [r_ptr] = std::move(std::get<_after_first_deeper>(_popped));
       _stack.pop_back();
-      const Tree &a1 = *_f.a1;
-      _stack.emplace_back(_after_deeper_in_Node_2{std::move(_result)});
-      _stack.emplace_back(_call{_f.a1});
+      const Tree &r = *r_ptr;
+      _stack.emplace_back(_after_second_deeper{std::move(_result)});
+      _stack.emplace_back(_call{r_ptr});
     } else {
-      auto _f = std::move(std::get<_after_deeper_in_Node_2>(_popped));
+      auto [deeper_result] = std::move(std::get<_after_second_deeper>(_popped));
       _stack.pop_back();
-      _result = Nat::s(Helper::pick(std::move(_f._tmp2), std::move(_result)));
+      _result =
+          Nat::s(Helper::pick(std::move(deeper_result), std::move(_result)));
     }
   }
   return _result;

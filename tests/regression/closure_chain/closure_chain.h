@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -88,58 +87,58 @@ struct ClosureChain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
+                tree_rect<P>(f, f0, *t1));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   static uint64_t tree_sum(const tree &t);
-  /// Build a chain of closures via recursion.
-  /// Each level wraps the previous closure in a new one.
+  /// Build a chain of closures via recursion. Each level wraps the previous
+  /// closure in a new one.
   ///
-  /// make_chain 0 t = fun x =\> tree_sum t + x
-  /// make_chain 1 t = fun x =\> (fun x =\> tree_sum t + x) (x + 1)
-  /// make_chain n t = fun x =\> (make_chain (n-1) t) (x + 1)
+  /// make_chain 0 t = fun x =\> tree_sum t + x make_chain 1 t = fun x =\> (fun
+  /// x =\> tree_sum t + x) (x + 1) make_chain n t = fun x =\> (make_chain (n-1)
+  /// t) (x + 1)
   ///
-  /// BUG HYPOTHESIS: make_chain (S n') t creates a local binding
-  /// f := make_chain n' t, then returns fun x =\> f (x + 1).
-  /// If f is captured by `&`, it dies when make_chain returns.
-  static uint64_t make_chain(uint64_t n, const tree &t, uint64_t x0_);
+  /// BUG HYPOTHESIS: make_chain (S n') t creates a local binding f :=
+  /// make_chain n' t, then returns fun x =\> f (x + 1). If f is captured by
+  /// `&`, it dies when make_chain returns.
+  static uint64_t make_chain(uint64_t n, const tree &t, uint64_t x);
   /// Test: make_chain 0 t 5 = tree_sum(t) + 5 = 10 + 5 = 15
   static inline const uint64_t chain_0 = []() {
     tree t = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
-    return make_chain(UINT64_C(0), std::move(t), UINT64_C(5));
+    return make_chain(0, t, 5);
   }();
   /// Test: make_chain 1 t 5 = (make_chain 0 t) (5 + 1) = 10 + 6 = 16
   static inline const uint64_t chain_1 = []() {
     tree t = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
-    return make_chain(UINT64_C(1), std::move(t), UINT64_C(5));
+    return make_chain(1, t, 5);
   }();
   /// Test: make_chain 3 t 0 = (make_chain 0 t) 3 = 10 + 3 = 13
   static inline const uint64_t chain_3 = []() {
     tree t = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
-    return make_chain(UINT64_C(3), std::move(t), UINT64_C(0));
+    return make_chain(3, t, 0);
   }();
-  /// Store the chain result and call it twice.
-  /// If make_chain returns a chain with dangling references,
-  /// the second call through clobbered stack would give wrong result.
+  /// Store the chain result and call it twice. If make_chain returns a chain
+  /// with dangling references, the second call through clobbered stack would
+  /// give wrong result.
   static inline const uint64_t chain_double_call = []() {
     return []() {
       tree t = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
       crane::fn<uint64_t(uint64_t)> f =
           [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-            return make_chain(UINT64_C(2), std::move(t), _x0);
+            return make_chain(2, t, _x0);
           };
       return f(UINT64_C(0)) + f(UINT64_C(100));
     }();

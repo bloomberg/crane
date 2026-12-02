@@ -1,7 +1,6 @@
 #pragma once
 /// @file
 
-#include "fn.h"
 #include "lazy.h"
 #include <cstdint>
 #include <utility>
@@ -56,7 +55,7 @@ struct Coinductive {
   static stream smap(const crane::fn<uint64_t(uint64_t)> &f, const stream &s);
   static stream interleave(const stream &s1, const stream &s2);
   static inline const stream get_zeros = zeros();
-  static inline const stream get_count = count_from(UINT64_C(0));
+  static inline const stream get_count = count_from(0);
   static inline const uint64_t test_hd = hd(get_zeros);
   static inline const stream test_count = get_count;
 

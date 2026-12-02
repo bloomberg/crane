@@ -2,6 +2,6 @@
 
 Nat StatedPreconditionParamUnused::get(const Nat &, const Sig<Nat> &b) {
   // Precondition: b <= _x
-  const auto &[x] = b;
-  return x;
+  const auto &[a] = b;
+  return a;
 }

@@ -2,18 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +34,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -110,19 +84,17 @@ struct LoopifyListAccess {
   lookup_all(uint64_t key, const List<std::pair<uint64_t, uint64_t>> &l);
 
   template <typename F0> static uint64_t find(F0 &&p, const List<uint64_t> &l) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<uint64_t> *_loop_l = &l;
+    // Tail recursion as a loop.
+    const List<uint64_t> *cur_l = &l;
     while (true) {
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
         return 0;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-        if (p(a0)) {
-          return a0;
+        const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+        if (p(x)) {
+          return x;
         }
-        _loop_l = crane_raw(a1);
+        cur_l = xs.get();
       }
     }
   }
@@ -131,43 +103,28 @@ struct LoopifyListAccess {
 
   template <typename F0>
   static uint64_t count_matching(F0 &&p, const List<uint64_t> &l) {
-    // Explicit stack replaces the non-tail recursion of count_matching: _call
-    // frames are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<uint64_t> *l;
-    };
-
-    struct _after_count_matching_in_true {};
-
-    using _frame = std::variant<_call, _after_count_matching_in_true>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{&l});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<uint64_t> &l = *_f.l;
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
-          _result = 0;
-        } else {
-          const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-          if (p(a0)) {
-            _stack.emplace_back(_after_count_matching_in_true{});
-          }
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<uint64_t> *cur_l = &l;
+    while (true) {
+      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_count_matching_in_true>(_popped));
-        _stack.pop_back();
-        _result = 1 + _result;
+        const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+        if (p(x)) {
+          ++_pending;
+        }
+        cur_l = xs.get();
       }
     }
-    return _result;
   }
 
   static bool elem_at_eq(uint64_t idx, uint64_t val, const List<uint64_t> &l);
-  static uint64_t nth_default(uint64_t n, uint64_t default0,
+  static uint64_t nth_default(uint64_t n, uint64_t default_,
                               const List<uint64_t> &l);
 };

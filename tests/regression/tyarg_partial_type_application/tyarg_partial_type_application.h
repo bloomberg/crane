@@ -1,17 +1,15 @@
 #pragma once
 /// @file
 /// A call that writes only some of its callee's type arguments, and a
-/// polymorphic global used as a value with none written.  The supplied
-/// arguments keep their variables; the rest are open, to be found from the
-/// values or left to deduction -- never a neighbour's argument.
+/// polymorphic global used as a value with none written. The supplied arguments
+/// keep their variables; the rest are open, to be found from the values or left
+/// to deduction -- never a neighbour's argument.
 /// - `bindo {A B}` applied to one type argument, then its values.
-/// - `liftO`, a monadic map through a class over a type constructor, named
-/// with its carrier only.
-/// - <tt>List\.map</tt> handed the bare polymorphic `twice`.
+/// - `liftO`, a monadic map through a class over a type constructor, named with
+/// its carrier only.
+/// - `List.map` handed the bare polymorphic `twice`.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
@@ -21,8 +19,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -65,8 +61,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -112,22 +108,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -149,36 +145,33 @@ concept Mon = requires {
 };
 
 struct TyargPartialTypeApplication {
-  template <typename T1, typename T2, typename F1>
-  static std::optional<T2> bindo(const std::optional<T1> &o, F1 &&k) {
+  template <typename A, typename B, typename F1>
+  static std::optional<B> bindo(const std::optional<A> &o, F1 &&k) {
     if (o.has_value()) {
-      const T1 &a = *o;
+      const A &a = *o;
       return k(a);
-    } else {
-      return std::optional<T2>();
     }
+    return std::optional<B>();
   }
 
-  template <typename T1, typename F1>
-  static std::optional<T1> bind_nat(std::optional<uint64_t> x0_, F1 &&x1_) {
-    return bindo<uint64_t, T1>(x0_, x1_);
+  template <typename B, typename F1>
+  static std::optional<B> bind_nat(std::optional<uint64_t> o, F1 &&k) {
+    return bindo<uint64_t, B>(o, k);
   }
 
   static inline const std::optional<bool> bound = bind_nat<bool>(
       std::make_optional<uint64_t>(UINT64_C(3)),
       [](uint64_t n) { return std::make_optional<bool>(n == 3); });
 
-  /// @tparam _tcI0 instance of class Mon
-  template <Mon _tcI0, typename T2>
-  static typename _tcI0::template M<T2> ret(const T2 &x) {
-    return _tcI0::template ret<T2>(x);
+  template <Mon MonI, typename A>
+  static typename MonI::template M<A> ret(const A &x) {
+    return MonI::template ret<A>(x);
   }
 
-  /// @tparam _tcI0 instance of class Mon
-  template <Mon _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template M<T3> bnd(typename _tcI0::template M<T2> x,
-                                            F1 &&x0) {
-    return _tcI0::template bnd<T2, T3>(std::move(x), x0);
+  template <Mon MonI, typename A, typename B, typename F1>
+  static typename MonI::template M<B> bnd(typename MonI::template M<A> x,
+                                          F1 &&x0) {
+    return MonI::template bnd<A, B>(std::move(x), x0);
   }
 
   struct Mon_option {
@@ -195,35 +188,33 @@ struct TyargPartialTypeApplication {
       if (o.has_value()) {
         const CraneA0 &a = *o;
         return k(a);
-      } else {
-        return std::optional<CraneA1>();
       }
+      return std::optional<CraneA1>();
     }
   };
 
   static_assert(Mon<Mon_option>);
 
-  /// @tparam _tcI0 instance of class Mon
-  template <Mon _tcI0, typename T2, typename T3>
-  static typename _tcI0::template M<T3>
-  liftO(const std::type_identity_t<crane::fn<T3(T2)>> &f,
-        typename _tcI0::template M<T2> m) {
-    return _tcI0::template bnd<T2, T3>(std::move(m), [=, f = f](const T2 &a) {
-      return _tcI0::template ret<T3>(f(a));
+  template <Mon MonI, typename A, typename B>
+  static typename MonI::template M<B>
+  liftO(const std::type_identity_t<crane::fn<B(A)>> &f,
+        typename MonI::template M<A> m) {
+    return MonI::template bnd<A, B>(std::move(m), [=, f = f](const A &a) {
+      return MonI::template ret<B>(f(a));
     });
   }
 
-  template <typename T1, typename T2, typename F0>
-  static std::optional<T2> lift_opt(F0 &&f, const std::optional<T1> &m) {
-    return liftO<Mon_option, T1, T2>(f, m);
+  template <typename A, typename B, typename F0>
+  static std::optional<B> lift_opt(F0 &&f, const std::optional<A> &m) {
+    return liftO<Mon_option, A, B>(f, m);
   }
 
   static inline const std::optional<uint64_t> lifted =
       lift_opt<uint64_t, uint64_t>(
-          [](uint64_t x) { return (x + 1); },
+          [](uint64_t x) { return x + 1; },
           std::make_optional<uint64_t>(UINT64_C(4)));
 
-  template <typename T1> static std::pair<T1, T1> twice(const T1 &x) {
+  template <typename A> static std::pair<A, A> twice(const A &x) {
     return std::make_pair(x, x);
   }
 
@@ -235,13 +226,13 @@ struct TyargPartialTypeApplication {
           .template map<std::pair<uint64_t, uint64_t>>(twice<uint64_t>);
   static inline const uint64_t first_of_doubled = []() {
     auto &&_sv = doubled;
-    if (std::holds_alternative<
-            typename List<std::pair<uint64_t, uint64_t>>::Nil>(_sv.v())) {
+    if (std::holds_alternative<List<std::pair<uint64_t, uint64_t>>::Nil>(
+            _sv.v())) {
       return UINT64_C(0);
     } else {
-      const auto &[a0, _] =
-          std::get<typename List<std::pair<uint64_t, uint64_t>>::Cons>(_sv.v());
-      const auto &[a, _] = a0;
+      const auto &[p, _] =
+          std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_sv.v());
+      const auto &[a, _] = p;
       return a;
     }
   }();

@@ -1,11 +1,11 @@
 #pragma once
 /// @file
-/// Under the default pointer, `std::shared_ptr`, a node rebuilt around a
-/// child read out of a matched value shares that child's cell, as OCaml
-/// shares the pointer, instead of copying the child into a new cell: an
-/// insertion allocates only the nodes on its path.  A child that is a
-/// constructor without fields shares one cell with every other such child,
-/// as OCaml's immediates do.
+/// Under the default pointer, `std::shared_ptr`, a node rebuilt around a child
+/// read out of a matched value shares that child's cell, as OCaml shares the
+/// pointer, instead of copying the child into a new cell: an insertion
+/// allocates only the nodes on its path. A child that is a constructor without
+/// fields shares one cell with every other such child, as OCaml's immediates
+/// do.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -14,9 +14,6 @@
 #include <memory>
 #include <utility>
 #include <variant>
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 struct SharedChildCells {
   struct tree {
@@ -96,20 +93,19 @@ struct SharedChildCells {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[l0, k0, r0] = std::get<typename tree::Node>(t.v());
-      return f0(*l0, tree_rect<T1>(f, f0, *l0), k0, *r0,
-                tree_rect<T1>(f, f0, *r0));
+      const auto &[l, k, r] = std::get<tree::Node>(t.v());
+      return f0(*l, tree_rect<P>(f, f0, *l), k, *r, tree_rect<P>(f, f0, *r));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   static tree insert(uint64_t x, const tree &t);

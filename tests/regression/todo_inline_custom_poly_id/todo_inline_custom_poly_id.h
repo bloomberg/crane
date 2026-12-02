@@ -9,7 +9,7 @@ struct TodoInlineCustomPolyId {
     uint64_t kept_nat = inline_id_impl(UINT64_C(4));
     bool kept_bool = inline_id_impl(true);
     if (kept_bool) {
-      return (kept_nat + 1);
+      return kept_nat + 1;
     } else {
       return UINT64_C(0);
     }

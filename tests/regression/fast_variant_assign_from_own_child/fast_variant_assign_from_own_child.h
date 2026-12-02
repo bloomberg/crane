@@ -4,9 +4,9 @@
 ///
 /// `l = *tail`, where `tail` is a field of `l`, is ordinary C++ for a value
 /// type, and std::shared_ptr makes it work: its assignment takes the new
-/// pointer before it releases the old one.  crane::rc released first, which
+/// pointer before it releases the old one. crane::rc released first, which
 /// freed the cell holding the very pointer it was about to copy, so the list
-/// lost its tail.  The pool crane::rc allocates from keeps the freed memory
+/// lost its tail. The pool crane::rc allocates from keeps the freed memory
 /// mapped, so AddressSanitizer saw nothing; the null pointer read back did.
 
 #include <cstdint>
@@ -78,21 +78,21 @@ struct FastVariantAssignFromOwnChild {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 chain_rect(F0 &&f, F1 &&f0, const chain &c) {
-    if (crane::holds_alternative<typename chain::Last>(c.v())) {
-      const auto &[a0] = crane::get<typename chain::Last>(c.v());
-      return f(a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P chain_rect(F0 &&f, F1 &&f0, const chain &c) {
+    if (crane::holds_alternative<chain::Last>(c.v())) {
+      const auto &[n] = crane::get<chain::Last>(c.v());
+      return f(n);
     } else {
-      const auto &[a0, a1] = crane::get<typename chain::Link>(c.v());
-      return f0(a0, *a1, chain_rect<T1>(f, f0, *a1));
+      const auto &[n, c0] = crane::get<chain::Link>(c.v());
+      return f0(n, *c0, chain_rect<P>(f, f0, *c0));
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 chain_rec(F0 &&f, F1 &&f0, const chain &c) {
-    return chain_rect<T1>(f, f0, c);
+  template <typename P, typename F0, typename F1>
+  static P chain_rec(F0 &&f, F1 &&f0, const chain &c) {
+    return chain_rect<P>(f, f0, c);
   }
 
   static uint64_t total(const chain &c);

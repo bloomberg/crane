@@ -1,8 +1,6 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
@@ -10,10 +8,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename iptr> struct Dval;
-template <typename iptr> struct TopE;
-struct natIPtr;
 using iptr = crane::obj;
 template <typename I>
 concept IPtr = requires {
@@ -31,9 +25,8 @@ concept IPtr = requires {
 });
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -116,12 +109,11 @@ template <typename iptr> struct TopE {
   static TopE<iptr> fail(Dval<iptr> a0) { return {std::move(a0)}; }
 };
 
-template <typename iptr, typename r> using Top = std::shared_ptr<ITree<r>>;
+template <typename iptr, typename R> using Top = std::shared_ptr<ITree<R>>;
 
-/// @tparam _tcI0 instance of class IPtr
-template <IPtr _tcI0>
-Top<typename _tcI0::iptr, Dval<typename _tcI0::iptr>> seed() {
-  return itree_ret(Dval<typename _tcI0::iptr>::diptr(_tcI0::zero_iptr()));
+template <IPtr IPtrI>
+Top<typename IPtrI::iptr, Dval<typename IPtrI::iptr>> seed() {
+  return itree_ret(Dval<typename IPtrI::iptr>::diptr(IPtrI::zero_iptr()));
 }
 
 struct natIPtr {
@@ -133,6 +125,6 @@ struct natIPtr {
 static_assert(IPtr<natIPtr>);
 
 struct PartialAppAliasValueSlot {
-  static inline const Top<typename natIPtr::iptr,
-                          Dval<typename natIPtr::iptr>> go = seed<natIPtr>();
+  static inline const Top<natIPtr::iptr, Dval<natIPtr::iptr>> go =
+      seed<natIPtr>();
 };

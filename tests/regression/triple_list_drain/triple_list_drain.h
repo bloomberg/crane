@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -129,14 +103,14 @@ struct TripleListDrain {
           if (_alt->a1 && _alt->a1.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             crane::small_vector<std::shared_ptr<List<List<List<t>>>>> _hw1;
-            if (auto *_ha20 = std::get_if<typename List<List<List<t>>>::Cons>(
-                    &(*_alt->a1).v_mut())) {
+            if (auto *_ha20 =
+                    std::get_if<List<List<List<t>>>::Cons>(&_alt->a1->v_mut())) {
               crane::small_vector<std::shared_ptr<List<List<t>>>> _hw21;
-              if (auto *_ha30 = std::get_if<typename List<List<t>>::Cons>(
-                      &_ha20->a.v_mut())) {
+              if (auto *_ha30 =
+                      std::get_if<List<List<t>>::Cons>(&_ha20->a.v_mut())) {
                 crane::small_vector<std::shared_ptr<List<t>>> _hw31;
                 if (auto *_ha35 =
-                        std::get_if<typename List<t>::Cons>(&_ha30->a.v_mut())) {
+                        std::get_if<List<t>::Cons>(&_ha30->a.v_mut())) {
                   _stack.push_back(std::make_shared<t>(std::move(_ha35->a)));
                   _hw31.push_back(std::move(_ha35->l));
                 }
@@ -149,7 +123,7 @@ struct TripleListDrain {
                   std::atomic_thread_fence(std::memory_order_acquire);
                   auto &_hw31e = *_hw31p;
                   if (auto *_ha33 =
-                          std::get_if<typename List<t>::Cons>(&_hw31e.v_mut())) {
+                          std::get_if<List<t>::Cons>(&_hw31e.v_mut())) {
                     _stack.push_back(std::make_shared<t>(std::move(_ha33->a)));
                     _hw31.push_back(std::move(_ha33->l));
                   }
@@ -164,11 +138,11 @@ struct TripleListDrain {
                 }
                 std::atomic_thread_fence(std::memory_order_acquire);
                 auto &_hw21e = *_hw21p;
-                if (auto *_ha23 = std::get_if<typename List<List<t>>::Cons>(
-                        &_hw21e.v_mut())) {
+                if (auto *_ha23 =
+                        std::get_if<List<List<t>>::Cons>(&_hw21e.v_mut())) {
                   crane::small_vector<std::shared_ptr<List<t>>> _hw24;
-                  if (auto *_ha28 = std::get_if<typename List<t>::Cons>(
-                          &_ha23->a.v_mut())) {
+                  if (auto *_ha28 =
+                          std::get_if<List<t>::Cons>(&_ha23->a.v_mut())) {
                     _stack.push_back(std::make_shared<t>(std::move(_ha28->a)));
                     _hw24.push_back(std::move(_ha28->l));
                   }
@@ -180,8 +154,8 @@ struct TripleListDrain {
                     }
                     std::atomic_thread_fence(std::memory_order_acquire);
                     auto &_hw24e = *_hw24p;
-                    if (auto *_ha26 = std::get_if<typename List<t>::Cons>(
-                            &_hw24e.v_mut())) {
+                    if (auto *_ha26 =
+                            std::get_if<List<t>::Cons>(&_hw24e.v_mut())) {
                       _stack.push_back(std::make_shared<t>(std::move(_ha26->a)));
                       _hw24.push_back(std::move(_ha26->l));
                     }
@@ -199,14 +173,14 @@ struct TripleListDrain {
               }
               std::atomic_thread_fence(std::memory_order_acquire);
               auto &_hw1e = *_hw1p;
-              if (auto *_ha3 = std::get_if<typename List<List<List<t>>>::Cons>(
-                      &_hw1e.v_mut())) {
+              if (auto *_ha3 =
+                      std::get_if<List<List<List<t>>>::Cons>(&_hw1e.v_mut())) {
                 crane::small_vector<std::shared_ptr<List<List<t>>>> _hw4;
-                if (auto *_ha13 = std::get_if<typename List<List<t>>::Cons>(
-                        &_ha3->a.v_mut())) {
+                if (auto *_ha13 =
+                        std::get_if<List<List<t>>::Cons>(&_ha3->a.v_mut())) {
                   crane::small_vector<std::shared_ptr<List<t>>> _hw14;
-                  if (auto *_ha18 = std::get_if<typename List<t>::Cons>(
-                          &_ha13->a.v_mut())) {
+                  if (auto *_ha18 =
+                          std::get_if<List<t>::Cons>(&_ha13->a.v_mut())) {
                     _stack.push_back(std::make_shared<t>(std::move(_ha18->a)));
                     _hw14.push_back(std::move(_ha18->l));
                   }
@@ -218,8 +192,8 @@ struct TripleListDrain {
                     }
                     std::atomic_thread_fence(std::memory_order_acquire);
                     auto &_hw14e = *_hw14p;
-                    if (auto *_ha16 = std::get_if<typename List<t>::Cons>(
-                            &_hw14e.v_mut())) {
+                    if (auto *_ha16 =
+                            std::get_if<List<t>::Cons>(&_hw14e.v_mut())) {
                       _stack.push_back(std::make_shared<t>(std::move(_ha16->a)));
                       _hw14.push_back(std::move(_ha16->l));
                     }
@@ -234,11 +208,11 @@ struct TripleListDrain {
                   }
                   std::atomic_thread_fence(std::memory_order_acquire);
                   auto &_hw4e = *_hw4p;
-                  if (auto *_ha6 = std::get_if<typename List<List<t>>::Cons>(
-                          &_hw4e.v_mut())) {
+                  if (auto *_ha6 =
+                          std::get_if<List<List<t>>::Cons>(&_hw4e.v_mut())) {
                     crane::small_vector<std::shared_ptr<List<t>>> _hw7;
-                    if (auto *_ha11 = std::get_if<typename List<t>::Cons>(
-                            &_ha6->a.v_mut())) {
+                    if (auto *_ha11 =
+                            std::get_if<List<t>::Cons>(&_ha6->a.v_mut())) {
                       _stack.push_back(std::make_shared<t>(std::move(_ha11->a)));
                       _hw7.push_back(std::move(_ha11->l));
                     }
@@ -250,8 +224,8 @@ struct TripleListDrain {
                       }
                       std::atomic_thread_fence(std::memory_order_acquire);
                       auto &_hw7e = *_hw7p;
-                      if (auto *_ha9 = std::get_if<typename List<t>::Cons>(
-                              &_hw7e.v_mut())) {
+                      if (auto *_ha9 =
+                              std::get_if<List<t>::Cons>(&_hw7e.v_mut())) {
                         _stack.push_back(
                             std::make_shared<t>(std::move(_ha9->a)));
                         _hw7.push_back(std::move(_ha9->l));
@@ -289,13 +263,13 @@ struct TripleListDrain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0> static T1 t_rect(F0 &&f, const t &t0) {
-    const auto &[a0, a1] = std::get<typename t::Node>(t0.v());
-    return f(a0, *a1);
+  template <typename P, typename F0> static P t_rect(F0 &&f, const t &t0) {
+    const auto &[n, l] = std::get<t::Node>(t0.v());
+    return f(n, *l);
   }
 
-  template <typename T1, typename F0> static T1 t_rec(F0 &&f, const t &t0) {
-    return t_rect<T1>(f, t0);
+  template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+    return t_rect<P>(f, t0);
   }
 
   static t wrap(uint64_t k, const t &acc);

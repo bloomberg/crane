@@ -1,33 +1,25 @@
 #pragma once
 /// @file
-/// Rank-2 parameters whose quantified variable C++ deduces.  `h` takes a
+/// Rank-2 parameters whose quantified variable C++ deduces. `h` takes a
 /// `box X`, so a use `h nat b` is the call `h(b)`, with no type tag, and
 /// `unbox` passed for it is a generic lambda over `X` deduced from its
-/// argument.  The same holds for a monad morphism between two generated
-/// types, `option ~> list`: its first parameter, `option X`, names `X` as
-/// a template argument.
+/// argument. The same holds for a monad morphism between two generated types,
+/// `option ~> list`: its first parameter, `option X`, names `X` as a template
+/// argument.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-enum class Bool0;
-struct Nat;
-template <typename A> struct Option;
-template <typename A, typename B> struct Prod;
-template <typename A> struct List;
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -107,25 +99,6 @@ public:
 
   explicit Option(None _v) : v_(_v) {}
 
-  template <typename CraneU>
-  Option(const Option<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Option<CraneU>::Some>(_other.v())) {
-            const auto &[a] =
-                std::get<typename Option<CraneU>::Some>(_other.v());
-            return Some{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU &>) {
-                return crane_convert<A>(a);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            return None{};
-          }
-        }()) {}
-
   static Option<A> some(A a) { return Option<A>(Some{std::move(a)}); }
 
   static Option<A> none() { return Option<A>(None{}); }
@@ -137,8 +110,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// `prod A B`, written `A * B`, is the product of `A` and `B`;
-/// the pair `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -146,26 +119,6 @@ template <typename A, typename B> struct Prod {
 
   // ACCESSORS
   Prod<A, B> clone() const { return {a0, a1}; }
-
-  template <typename CraneU0, typename CraneU1>
-  operator Prod<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const B &>) {
-                return crane_convert<CraneU1>(a1);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-  }
 
   // CREATORS
   static Prod<A, B> pair(A a0, B a1) { return {std::move(a0), std::move(a1)}; }
@@ -194,28 +147,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -261,66 +192,53 @@ struct Rank2DeducedMorphism {
     // ACCESSORS
     box<A> clone() const { return {a0}; }
 
-    template <typename CraneU> operator box<CraneU>() const {
-      return {[&]() -> CraneU {
-        if constexpr (crane_convertible<CraneU, const A &>) {
-          return crane_convert<CraneU>(a0);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
-
     // CREATORS
     static box<A> box0(A a0) { return {std::move(a0)}; }
   };
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, const T1 &>
-  static T2 box_rect(F0 &&f, const box<T1> &b) {
-    const auto &[a0] = b;
-    return f(a0);
+  template <typename A, typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const A &>
+  static P box_rect(F0 &&f, const box<A> &b) {
+    const auto &[a] = b;
+    return f(a);
   }
 
-  template <typename T1, typename T2, typename F0>
-  static T2 box_rec(F0 &&f, const box<T1> &b) {
-    return box_rect<T1, T2>(f, b);
+  template <typename A, typename P, typename F0>
+  static P box_rec(F0 &&f, const box<A> &b) {
+    return box_rect<A, P>(f, b);
   }
 
-  template <typename T1> static T1 unbox(const box<T1> &b) {
-    const auto &[a0] = b;
-    return a0;
+  template <typename X> static X unbox(const box<X> &b) {
+    const auto &[x] = b;
+    return x;
   }
 
-  template <typename F0> static Prod<Nat, Bool0> both(F0 &&h) {
-    return Prod<Nat, Bool0>::pair(
+  template <typename F0> static Prod<Nat, Bool_> both(F0 &&h) {
+    return Prod<Nat, Bool_>::pair(
         h(box<Nat>::box0(Nat::s(Nat::s(Nat::s(Nat::o()))))),
-        h(box<Bool0>::box0(Bool0::TRUE_)));
+        h(box<Bool_>::box0(Bool_::TRUE_)));
   }
 
-  static inline const Prod<Nat, Bool0> test =
-      both([]<typename X>(const box<X> &x0_) -> X { return unbox<X>(x0_); });
+  static inline const Prod<Nat, Bool_> test =
+      both([]<typename X>(const box<X> &x) -> X { return unbox<X>(x); });
 
-  template <typename T1> static List<T1> to_list(const Option<T1> &o) {
-    if (std::holds_alternative<typename Option<T1>::Some>(o.v())) {
-      const auto &[a0] = std::get<typename Option<T1>::Some>(o.v());
-      return List<T1>::cons(a0, List<T1>::nil());
+  template <typename X> static List<X> to_list(const Option<X> &o) {
+    if (std::holds_alternative<typename Option<X>::Some>(o.v())) {
+      const auto &[x] = std::get<typename Option<X>::Some>(o.v());
+      return List<X>::cons(x, List<X>::nil());
     } else {
-      return List<T1>::nil();
+      return List<X>::nil();
     }
   }
 
   /// A monad morphism applied at two types.
   template <typename F0>
-  static Prod<List<Nat>, List<Bool0>> morph_both(F0 &&m) {
-    return Prod<List<Nat>, List<Bool0>>::pair(
+  static Prod<List<Nat>, List<Bool_>> morph_both(F0 &&m) {
+    return Prod<List<Nat>, List<Bool_>>::pair(
         m(Option<Nat>::some(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))),
-        m(Option<Bool0>::none()));
+        m(Option<Bool_>::none()));
   }
 
-  static inline const Prod<List<Nat>, List<Bool0>> morphed =
-      morph_both([]<typename X>(const Option<X> &x0_) -> List<X> {
-        return to_list<X>(x0_);
-      });
+  static inline const Prod<List<Nat>, List<Bool_>> morphed = morph_both(
+      []<typename X>(const Option<X> &x) -> List<X> { return to_list<X>(x); });
 };

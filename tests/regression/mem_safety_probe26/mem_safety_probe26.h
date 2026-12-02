@@ -2,25 +2,22 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
 struct MemSafetyProbe26 {
   /// Probe 26: Closures stored in inductives capturing match-bound tree data.
   ///
-  /// Attack vector: Force creation of actual closure objects (not inlined)
-  /// by storing them in inductive constructors. The closures capture
-  /// tree children from match bindings, which are structured binding
-  /// references to unique_ptr fields. If Crane fails to create explicit
-  /// value copies, the closures hold dangling references.
+  /// Attack vector: Force creation of actual closure objects (not inlined) by
+  /// storing them in inductive constructors. The closures capture tree children
+  /// from match bindings, which are structured binding references to unique_ptr
+  /// fields. If Crane fails to create explicit value copies, the closures hold
+  /// dangling references.
   struct tree {
     // TYPES
     struct Leaf {};
@@ -97,281 +94,272 @@ struct MemSafetyProbe26 {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// TEST 8: Conditional closure creation — match result determines
-    /// which closure to store. Both branches create closures that
-    /// capture tree data.
+    /// TEST 8: Conditional closure creation — match result determines which
+    /// closure to store. Both branches create closures that capture tree data.
     std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t>
     conditional_closure(uint64_t n) const {
-      if (std::holds_alternative<typename tree::Leaf>(this->v())) {
+      if (std::holds_alternative<tree::Leaf>(this->v())) {
         return std::make_pair(
             crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x; }),
             UINT64_C(0));
       } else {
-        const auto &[a0, a1, a2] = std::get<typename tree::Node>(this->v());
-        const tree &a0_value = *a0;
-        const tree &a2_value = *a2;
-        if (n <= a1) {
+        const auto &[l, v, r] = std::get<tree::Node>(this->v());
+        const tree &l_value = *l;
+        const tree &r_value = *r;
+        if (n <= v) {
           return std::make_pair(
-              crane::fn<uint64_t(uint64_t)>(
-                  [=, a0_value = a0_value](uint64_t x) {
-                    return x + a0_value.tree_sum();
-                  }),
-              a1);
+              crane::fn<uint64_t(uint64_t)>([=, l_value = l_value](uint64_t x) {
+                return x + l_value.tree_sum();
+              }),
+              v);
         }
         return std::make_pair(
-            crane::fn<uint64_t(uint64_t)>([=, a2_value = a2_value](uint64_t x) {
-              return x + a2_value.tree_sum();
+            crane::fn<uint64_t(uint64_t)>([=, r_value = r_value](uint64_t x) {
+              return x + r_value.tree_sum();
             }),
-            a1);
+            v);
       }
     }
 
-    /// TEST 7: Closure captures tree child and also uses it immediately
-    /// in an expression — tests clone independence under shared access.
+    /// TEST 7: Closure captures tree child and also uses it immediately in an
+    /// expression — tests clone independence under shared access.
     std::pair<crane::fn<uint64_t(uint64_t)>, tree>
     shared_child_closure() const {
-      if (std::holds_alternative<typename tree::Leaf>(this->v())) {
+      if (std::holds_alternative<tree::Leaf>(this->v())) {
         return std::make_pair(
             crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x; }),
             tree::leaf());
       } else {
-        const auto &[a0, _, _] = std::get<typename tree::Node>(this->v());
-        const tree &a0_value = *a0;
+        const auto &[l, _, _] = std::get<tree::Node>(this->v());
+        const tree &l_value = *l;
         return std::make_pair(
-            crane::fn<uint64_t(uint64_t)>([=, a0_value = a0_value](uint64_t x) {
-              return x + a0_value.tree_sum();
+            crane::fn<uint64_t(uint64_t)>([=, l_value = l_value](uint64_t x) {
+              return x + l_value.tree_sum();
             }),
-            a0_value);
+            l_value);
       }
     }
 
-    /// TEST 6: Closure captures grandchild — two levels of deref.
-    /// ll is accessed via l which is accessed via t.
+    /// TEST 6: Closure captures grandchild — two levels of deref. ll is
+    /// accessed via l which is accessed via t.
     std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t>
     deep_closure_pair() const {
-      if (std::holds_alternative<typename tree::Leaf>(this->v())) {
+      if (std::holds_alternative<tree::Leaf>(this->v())) {
         return std::make_pair(
             crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x; }),
             UINT64_C(0));
       } else {
-        const auto &[a0, a1, _] = std::get<typename tree::Node>(this->v());
-        const tree &a0_value = *a0;
-        if (std::holds_alternative<typename tree::Leaf>(a0_value.v())) {
+        const auto &[l, v, _] = std::get<tree::Node>(this->v());
+        const tree &l_value = *l;
+        if (std::holds_alternative<tree::Leaf>(l_value.v())) {
           return std::make_pair(
-              crane::fn<uint64_t(uint64_t)>([=](uint64_t x) { return x + a1; }),
+              crane::fn<uint64_t(uint64_t)>([=](uint64_t x) { return x + v; }),
               UINT64_C(0));
         } else {
-          const auto &[a00, a10, a20] =
-              std::get<typename tree::Node>(a0_value.v());
-          const tree &a00_value = *a00;
-          const tree &a20_value = *a20;
+          const auto &[ll, lv, lr] = std::get<tree::Node>(l_value.v());
+          const tree &ll_value = *ll;
+          const tree &lr_value = *lr;
           return std::make_pair(
-              crane::fn<uint64_t(uint64_t)>([=, a00_value = a00_value](
-                  uint64_t x) { return x + a00_value.tree_sum() + a10; }),
-              a1 + a20_value.tree_sum());
+              crane::fn<uint64_t(uint64_t)>(
+                  [=, ll_value = ll_value](uint64_t x) {
+                    return x + ll_value.tree_sum() + lv;
+                  }),
+              v + lr_value.tree_sum());
         }
       }
     }
 
-    /// TEST 5: Closure captures tree child, then child is also used
-    /// elsewhere in the same expression. Tests whether clone is
-    /// independent of the original.
+    /// TEST 5: Closure captures tree child, then child is also used elsewhere
+    /// in the same expression. Tests whether clone is independent of the
+    /// original.
     std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> closure_and_sum() const {
-      if (std::holds_alternative<typename tree::Leaf>(this->v())) {
+      if (std::holds_alternative<tree::Leaf>(this->v())) {
         return std::make_pair(
             crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x; }),
             UINT64_C(0));
       } else {
-        const auto &[a0, a1, a2] = std::get<typename tree::Node>(this->v());
-        const tree &a0_value = *a0;
-        const tree &a2_value = *a2;
+        const auto &[l, v, r] = std::get<tree::Node>(this->v());
+        const tree &l_value = *l;
+        const tree &r_value = *r;
         return std::make_pair(
-            crane::fn<uint64_t(uint64_t)>([=, a0_value = a0_value](uint64_t x) {
-              return x + a0_value.tree_sum();
+            crane::fn<uint64_t(uint64_t)>([=, l_value = l_value](uint64_t x) {
+              return x + l_value.tree_sum();
             }),
-            a0_value.tree_sum() + a1 + a2_value.tree_sum());
+            l_value.tree_sum() + v + r_value.tree_sum());
       }
     }
 
-    /// TEST 3: Closure stored in option, captures tree children.
-    /// The option prevents inlining.
+    /// TEST 3: Closure stored in option, captures tree children. The option
+    /// prevents inlining.
     std::optional<crane::fn<uint64_t(uint64_t)>> match_to_option() const {
-      if (std::holds_alternative<typename tree::Leaf>(this->v())) {
+      if (std::holds_alternative<tree::Leaf>(this->v())) {
         return std::optional<crane::fn<uint64_t(uint64_t)>>();
       } else {
-        const auto &[a0, a1, a2] = std::get<typename tree::Node>(this->v());
-        const tree &a0_value = *a0;
-        const tree &a2_value = *a2;
+        const auto &[l, v, r] = std::get<tree::Node>(this->v());
+        const tree &l_value = *l;
+        const tree &r_value = *r;
         return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
             crane::fn<uint64_t(uint64_t)>(
-                [=, a0_value = a0_value, a2_value = a2_value](uint64_t x) {
-                  return x + a0_value.tree_sum() + a1 + a2_value.tree_sum();
+                [=, l_value = l_value, r_value = r_value](uint64_t x) {
+                  return x + l_value.tree_sum() + v + r_value.tree_sum();
                 }));
       }
     }
 
-    /// TEST 2: Two closures in a pair, each captures a different child.
-    /// Tests that both children are correctly cloned into their
-    /// respective closures.
+    /// TEST 2: Two closures in a pair, each captures a different child. Tests
+    /// that both children are correctly cloned into their respective closures.
     std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>>
     split_closures() const {
-      if (std::holds_alternative<typename tree::Leaf>(this->v())) {
+      if (std::holds_alternative<tree::Leaf>(this->v())) {
         return std::make_pair(
             crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x; }),
             crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x; }));
       } else {
-        const auto &[a0, a1, a2] = std::get<typename tree::Node>(this->v());
-        const tree &a0_value = *a0;
-        const tree &a2_value = *a2;
+        const auto &[l, v, r] = std::get<tree::Node>(this->v());
+        const tree &l_value = *l;
+        const tree &r_value = *r;
         return std::make_pair(
-            crane::fn<uint64_t(uint64_t)>([=, a0_value = a0_value](uint64_t x) {
-              return x + a0_value.tree_sum() + a1;
+            crane::fn<uint64_t(uint64_t)>([=, l_value = l_value](uint64_t x) {
+              return x + l_value.tree_sum() + v;
             }),
-            crane::fn<uint64_t(uint64_t)>([=, a2_value = a2_value](uint64_t x) {
-              return x + a1 + a2_value.tree_sum();
+            crane::fn<uint64_t(uint64_t)>([=, r_value = r_value](uint64_t x) {
+              return x + v + r_value.tree_sum();
             }));
       }
     }
 
-    /// TEST 1: Closure stored in pair, captures tree children from match.
-    /// The closure captures l and r — tree children accessed via unique_ptr.
-    /// The test constructs the pair, then calls the closure after the
-    /// original tree temporary is destroyed.
+    /// TEST 1: Closure stored in pair, captures tree children from match. The
+    /// closure captures l and r — tree children accessed via unique_ptr. The
+    /// test constructs the pair, then calls the closure after the original tree
+    /// temporary is destroyed.
     std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> match_to_pair() const {
-      if (std::holds_alternative<typename tree::Leaf>(this->v())) {
+      if (std::holds_alternative<tree::Leaf>(this->v())) {
         return std::make_pair(
             crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x; }),
             UINT64_C(0));
       } else {
-        const auto &[a0, a1, a2] = std::get<typename tree::Node>(this->v());
-        const tree &a0_value = *a0;
-        const tree &a2_value = *a2;
+        const auto &[l, v, r] = std::get<tree::Node>(this->v());
+        const tree &l_value = *l;
+        const tree &r_value = *r;
         return std::make_pair(
             crane::fn<uint64_t(uint64_t)>(
-                [=, a0_value = a0_value, a2_value = a2_value](uint64_t x) {
-                  return x + a0_value.tree_sum() + a2_value.tree_sum();
+                [=, l_value = l_value, r_value = r_value](uint64_t x) {
+                  return x + l_value.tree_sum() + r_value.tree_sum();
                 }),
-            a1);
+            v);
       }
     }
 
     uint64_t tree_sum() const {
       const tree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree_sum: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of tree_sum.
       struct _call {
         const tree *_self;
       };
 
-      struct _after_tree_sum_in_Node {
-        uint64_t a1;
-        const tree *a2;
+      struct _after_first_tree_sum {
+        uint64_t v;
+        const tree *r;
       };
 
-      struct _after_tree_sum_in_Node_2 {
-        uint64_t a1;
-        uint64_t _tmp2;
+      struct _after_second_tree_sum {
+        uint64_t v;
+        uint64_t tree_sum_result;
       };
 
-      using _frame = std::variant<_call, _after_tree_sum_in_Node,
-                                  _after_tree_sum_in_Node_2>;
+      using _frame =
+          std::variant<_call, _after_first_tree_sum, _after_second_tree_sum>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
             _result = 0;
           } else {
-            const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
-            _stack.emplace_back(_after_tree_sum_in_Node{a1, crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            _stack.emplace_back(_after_first_tree_sum{v, r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_tree_sum_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree_sum_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree_sum>(_popped)) {
+          auto [v, r_ptr] = std::move(std::get<_after_first_tree_sum>(_popped));
           _stack.pop_back();
-          uint64_t a1 = _f.a1;
-          const tree &a2 = *_f.a2;
-          _stack.emplace_back(_after_tree_sum_in_Node_2{a1, _result});
-          _stack.emplace_back(_call{_f.a2});
+          const tree &r = *r_ptr;
+          _stack.emplace_back(_after_second_tree_sum{v, _result});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree_sum_in_Node_2>(_popped));
+          auto [v, tree_sum_result] =
+              std::move(std::get<_after_second_tree_sum>(_popped));
           _stack.pop_back();
-          uint64_t a1 = _f.a1;
-          _result = _f._tmp2 + a1 + _result;
+          _result = tree_sum_result + v + _result;
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F1> T1 tree_rec(T1 f, F1 &&f0) const {
-      return this->template tree_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+      return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 tree_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of tree_rect.
       struct _call {
         const tree *_self;
       };
 
-      struct _after_tree_rect_in_Node {
-        std::shared_ptr<tree> a0;
-        uint64_t a1;
-        const tree *a2;
+      struct _after_first_tree_rect {
+        std::shared_ptr<tree> t0;
+        uint64_t n;
+        const tree *t1;
       };
 
-      struct _after_tree_rect_in_Node_2 {
-        std::shared_ptr<tree> a0;
-        uint64_t a1;
-        const tree *a2;
-        T1 _tmp2;
+      struct _after_second_tree_rect {
+        std::shared_ptr<tree> t0;
+        uint64_t n;
+        const tree *t1;
+        P tree_rect_result;
       };
 
-      using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                  _after_tree_rect_in_Node_2>;
-      T1 _result{};
+      using _frame =
+          std::variant<_call, _after_first_tree_rect, _after_second_tree_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
-            _stack.emplace_back(_after_tree_rect_in_Node{a0, a1,
-                                                         crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
+            _stack.emplace_back(_call{t0.get()});
           }
-        } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+          auto [t0, n, t1_ptr] =
+              std::move(std::get<_after_first_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree> a0 = std::move(_f.a0);
-          uint64_t a1 = _f.a1;
-          const tree &a2 = *_f.a2;
-          _stack.emplace_back(_after_tree_rect_in_Node_2{std::move(a0), a1, &a2,
-                                                         std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+          const tree &t1 = *t1_ptr;
+          _stack.emplace_back(_after_second_tree_rect{std::move(t0), n, &t1,
+                                                      std::move(_result)});
+          _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+          auto [t0, n, t1_ptr, tree_rect_result] =
+              std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree> a0 = std::move(_f.a0);
-          uint64_t a1 = _f.a1;
-          const tree &a2 = *_f.a2;
-          _result = f0(*a0, std::move(_f._tmp2), a1, a2, std::move(_result));
+          const tree &t1 = *t1_ptr;
+          _result =
+              f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
@@ -411,8 +399,8 @@ struct MemSafetyProbe26 {
     }
   }();
 
-  /// TEST 4: Recursive function building list of closures.
-  /// Each closure captures tree children from its level.
+  /// TEST 4: Recursive function building list of closures. Each closure
+  /// captures tree children from its level.
   template <typename A> struct mylist {
     // TYPES
     struct Mynil {};
@@ -435,31 +423,6 @@ struct MemSafetyProbe26 {
     explicit mylist(Mynil _v) : v_(_v) {}
 
     explicit mylist(Mycons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    mylist(const mylist<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename mylist<CraneU>::Mynil>(
-                    _other.v())) {
-              return Mynil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename mylist<CraneU>::Mycons>(_other.v());
-              return Mycons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<mylist<A>>(
-                            crane_convert<mylist<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static mylist<A> mynil() { return mylist<A>(Mynil{}); }
 
@@ -503,42 +466,37 @@ struct MemSafetyProbe26 {
     template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
       const mylist<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of mylist_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of mylist_rect.
       struct _call {
         const mylist<A> *_self;
       };
 
-      struct _after_mylist_rect_in_Mycons {
-        A a0;
-        std::shared_ptr<mylist<A>> a1;
+      struct _after_mylist_rect {
+        A y;
+        std::shared_ptr<mylist<A>> m0;
       };
 
-      using _frame = std::variant<_call, _after_mylist_rect_in_Mycons>;
+      using _frame = std::variant<_call, _after_mylist_rect>;
       T1 _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const mylist<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] =
-                std::get<typename mylist<A>::Mycons>(_sv.v());
-            _stack.emplace_back(_after_mylist_rect_in_Mycons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(_sv.v());
+            _stack.emplace_back(_after_mylist_rect{y, m0});
+            _stack.emplace_back(_call{m0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_mylist_rect_in_Mycons>(_popped));
+          auto [y, m0] = std::move(std::get<_after_mylist_rect>(_popped));
           _stack.pop_back();
-          auto a0 = std::move(_f.a0);
-          std::shared_ptr<mylist<A>> a1 = std::move(_f.a1);
-          _result = f0(a0, *a1, std::move(_result));
+          _result = f0(y, *m0, std::move(_result));
         }
       }
       return _result;
@@ -555,7 +513,7 @@ struct MemSafetyProbe26 {
         build_tree_closures(tree::node(
             tree::node(tree::leaf(), UINT64_C(4), tree::leaf()), UINT64_C(6),
             tree::node(tree::leaf(), UINT64_C(9), tree::leaf())));
-    return apply_first_closure(std::move(closures), UINT64_C(100));
+    return apply_first_closure(closures, 100);
   }();
   static inline const uint64_t test_closure_and_sum = []() {
     std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p =
@@ -568,10 +526,11 @@ struct MemSafetyProbe26 {
   }();
   static inline const uint64_t test_deep_closure_pair = []() {
     std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p =
-        tree::node(tree::node(
-            tree::node(tree::leaf(), UINT64_C(1), tree::leaf()), UINT64_C(2),
-            tree::node(tree::leaf(), UINT64_C(3), tree::leaf())),
-                   UINT64_C(10), tree::leaf())
+        tree::node(
+            tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
+                       UINT64_C(2),
+                       tree::node(tree::leaf(), UINT64_C(3), tree::leaf())),
+            UINT64_C(10), tree::leaf())
             .deep_closure_pair();
     return p.first(UINT64_C(100)) + p.second;
   }();

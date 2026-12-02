@@ -4,9 +4,8 @@
 #include <concepts>
 #include <utility>
 
-enum class Bool0;
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 template <typename I, typename A>
 concept Factory = requires {
   { I::make(std::declval<A>(), std::declval<A>()) } -> std::convertible_to<A>;
@@ -14,12 +13,12 @@ concept Factory = requires {
 
 struct TypeclassMethodFunctionReturnProbe {
   struct boolFactory {
-    constexpr static Bool0 make(Bool0 x, Bool0 y) {
+    constexpr static Bool_ make(Bool_ x, Bool_ y) {
       switch (x) {
-      case Bool0::TRUE_: {
+      case Bool_::TRUE_: {
         return y;
       }
-      case Bool0::FALSE_: {
+      case Bool_::FALSE_: {
         return x;
       }
       default:
@@ -28,7 +27,7 @@ struct TypeclassMethodFunctionReturnProbe {
     }
   };
 
-  static_assert(Factory<boolFactory, Bool0>);
-  static Bool0 partial(Bool0 x0_);
-  static inline const Bool0 sample = partial(Bool0::FALSE_);
+  static_assert(Factory<boolFactory, Bool_>);
+  static Bool_ partial(Bool_ x);
+  static inline const Bool_ sample = partial(Bool_::FALSE_);
 };

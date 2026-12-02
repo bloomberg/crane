@@ -1,13 +1,11 @@
 #pragma once
 /// @file
-/// WIP: When a function type is computed by a Fixpoint (via
-/// symbols_semty) and stored in a sigT, retrieving it with projT2
-/// yields std::any.  Crane either generates a "throw logic_error"
-/// stub or code that calls std::any as a function.
+/// WIP: When a function type is computed by a Fixpoint (via symbols_semty) and
+/// stored in a sigT, retrieving it with projT2 yields std::any. Crane either
+/// generates a "throw logic_error" stub or code that calls std::any as a
+/// function.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <utility>
 
 #include "Datatypes.h"
@@ -36,8 +34,8 @@ template <SymTypes Ty> struct Actions {
         crane::fn<bool(crane::obj)>>::existt(gamma, crane_erase_fn<bool>(f));
   }
 
-  static bool apply_entry(const entry &x0_, symbols_semty x1_) {
-    return x0_.projT2()(std::move(x1_));
+  static bool apply_entry(const entry &p, symbols_semty x) {
+    return p.projT2()(std::move(x));
   }
 };
 } // namespace SepExtAnyFunCall

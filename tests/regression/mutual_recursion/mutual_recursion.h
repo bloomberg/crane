@@ -118,34 +118,33 @@ struct MutualRecursion {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1, typename F2>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 expr_rect(F0 &&f, F1 &&f0, F2 &&f4, const expr &e) {
-    if (std::holds_alternative<typename expr::Val>(e.v())) {
-      const auto &[a0] = std::get<typename expr::Val>(e.v());
-      return f(a0);
-    } else if (std::holds_alternative<typename expr::BinOp>(e.v())) {
-      const auto &[a0, a1, a2] = std::get<typename expr::BinOp>(e.v());
-      return f0(a0, *a1, expr_rect<T1>(f, f0, f4, *a1), *a2,
-                expr_rect<T1>(f, f0, f4, *a2));
+  template <typename P, typename F0, typename F1, typename F2>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P expr_rect(F0 &&f, F1 &&f0, F2 &&f4, const expr &e) {
+    if (std::holds_alternative<expr::Val>(e.v())) {
+      const auto &[n] = std::get<expr::Val>(e.v());
+      return f(n);
+    } else if (std::holds_alternative<expr::BinOp>(e.v())) {
+      const auto &[n, e0, e1] = std::get<expr::BinOp>(e.v());
+      return f0(n, *e0, expr_rect<P>(f, f0, f4, *e0), *e1,
+                expr_rect<P>(f, f0, f4, *e1));
     } else {
-      const auto &[a0, a1] = std::get<typename expr::UnOp>(e.v());
-      return f4(a0, *a1, expr_rect<T1>(f, f0, f4, *a1));
+      const auto &[n, e0] = std::get<expr::UnOp>(e.v());
+      return f4(n, *e0, expr_rect<P>(f, f0, f4, *e0));
     }
   }
 
-  template <typename T1, typename F0, typename F1, typename F2>
-  static T1 expr_rec(F0 &&f, F1 &&f0, F2 &&f4, const expr &e) {
-    return expr_rect<T1>(f, f0, f4, e);
+  template <typename P, typename F0, typename F1, typename F2>
+  static P expr_rec(F0 &&f, F1 &&f0, F2 &&f4, const expr &e) {
+    return expr_rect<P>(f, f0, f4, e);
   }
 
   static uint64_t eval_expr(const expr &e);
   static uint64_t f1(uint64_t n);
   static uint64_t f2(uint64_t n);
   static uint64_t f3(uint64_t n);
-  static inline const bool test_even = even(UINT64_C(10));
-  static inline const uint64_t test_sum =
-      sum_even_indices(UINT64_C(5), UINT64_C(0));
+  static inline const bool test_even = even(10);
+  static inline const uint64_t test_sum = sum_even_indices(5, 0);
   static inline const uint64_t test_eval =
       eval_expr(expr::binop(UINT64_C(0), expr::val(UINT64_C(5)),
                             expr::val(UINT64_C(10))));

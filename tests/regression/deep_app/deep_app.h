@@ -2,13 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -36,31 +35,6 @@ struct DeepApp {
     explicit mylist(Mynil _v) : v_(_v) {}
 
     explicit mylist(Mycons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    mylist(const mylist<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename mylist<CraneU>::Mynil>(
-                    _other.v())) {
-              return Mynil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename mylist<CraneU>::Mycons>(_other.v());
-              return Mycons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<mylist<A>>(
-                            crane_convert<mylist<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static mylist<A> mynil() { return mylist<A>(Mynil{}); }
 
@@ -98,80 +72,76 @@ struct DeepApp {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rect(T2 f, F1 &&f0, const mylist<T1> &m) {
-    // Explicit stack replaces the non-tail recursion of mylist_rect: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename A, typename P, typename F1>
+  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
+    // Explicit stack for the non-tail recursion of mylist_rect.
     struct _call {
-      const mylist<T1> *m;
+      const mylist<A> *m;
     };
 
-    struct _after_mylist_rect_in_Mycons {
-      T1 a0;
-      std::shared_ptr<mylist<T1>> a1;
+    struct _after_mylist_rect {
+      A y;
+      std::shared_ptr<mylist<A>> m0;
     };
 
-    using _frame = std::variant<_call, _after_mylist_rect_in_Mycons>;
-    T2 _result{};
+    using _frame = std::variant<_call, _after_mylist_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&m});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [m_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const mylist<T1> &m = *_f.m;
-        if (std::holds_alternative<typename mylist<T1>::Mynil>(m.v())) {
+        const mylist<A> &m = *m_ptr;
+        if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
           _result = f;
         } else {
-          const auto &[a0, a1] = std::get<typename mylist<T1>::Mycons>(m.v());
-          _stack.emplace_back(_after_mylist_rect_in_Mycons{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+          _stack.emplace_back(_after_mylist_rect{y, m0});
+          _stack.emplace_back(_call{m0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_mylist_rect_in_Mycons>(_popped));
+        auto [y, m0] = std::move(std::get<_after_mylist_rect>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        std::shared_ptr<mylist<T1>> a1 = std::move(_f.a1);
-        _result = f0(a0, *a1, std::move(_result));
+        _result = f0(y, *m0, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rec(T2 f, F1 &&f0, const mylist<T1> &m) {
-    return mylist_rect<T1, T2>(std::move(f), f0, m);
+  template <typename A, typename P, typename F1>
+  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+    return mylist_rect<A, P>(std::move(f), f0, m);
   }
 
   /// Tail-recursive builder — loopified.
   static mylist<uint64_t> build(uint64_t n, mylist<uint64_t> acc);
 
-  /// Recursive app — NOT tail-recursive, so loopification won't help
-  /// unless TMC kicks in.  Even with TMC, the destructor chain for
-  /// the result is still deep.
-  template <typename T1>
-  static mylist<T1> app(const mylist<T1> &l1, mylist<T1> l2) {
+  /// Recursive app — NOT tail-recursive, so loopification won't help unless TMC
+  /// kicks in. Even with TMC, the destructor chain for the result is still
+  /// deep.
+  template <typename A>
+  static mylist<A> app(const mylist<A> &l1, mylist<A> l2) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
-    std::optional<mylist<T1>> _root{};
-    std::shared_ptr<mylist<T1>> *_write = nullptr;
-    const mylist<T1> *_loop_l1 = &l1;
+    std::optional<mylist<A>> _root{};
+    std::shared_ptr<mylist<A>> *_write = nullptr;
+    const mylist<A> *cur_l1 = &l1;
     while (true) {
-      if (std::holds_alternative<typename mylist<T1>::Mynil>(_loop_l1->v())) {
+      if (std::holds_alternative<typename mylist<A>::Mynil>(cur_l1->v())) {
         auto _value = std::move(l2);
-        (_write ? *(*_write = std::make_shared<mylist<T1>>(std::move(_value)))
+        (_write ? *(*_write = std::make_shared<mylist<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename mylist<T1>::Mycons>(_loop_l1->v());
-        auto _cell = typename mylist<T1>::Mycons(a0, nullptr);
-        mylist<T1> &_node = (
-            _write ? *(*_write = std::make_shared<mylist<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename mylist<T1>::Mycons>(_node.v_mut()).a1;
-        _loop_l1 = crane_raw(a1);
+        const auto &[x, xs] = std::get<typename mylist<A>::Mycons>(cur_l1->v());
+        auto _cell = typename mylist<A>::Mycons(x, nullptr);
+        mylist<A> &_node =
+            _write ? *(*_write = std::make_shared<mylist<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<typename mylist<A>::Mycons>(_node.v_mut()).a1;
+        cur_l1 = xs.get();
         continue;
       }
     }
@@ -181,29 +151,28 @@ struct DeepApp {
   /// Recursive map — same issue.
   ///
   /// @tparam F0 callable for parameter @p f
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, const T1 &>
-  static mylist<T2> map(F0 &&f, const mylist<T1> &l) {
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, const A &>
+  static mylist<B> map(F0 &&f, const mylist<A> &l) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
-    std::optional<mylist<T2>> _root{};
-    std::shared_ptr<mylist<T2>> *_write = nullptr;
-    const mylist<T1> *_loop_l = &l;
+    std::optional<mylist<B>> _root{};
+    std::shared_ptr<mylist<B>> *_write = nullptr;
+    const mylist<A> *cur_l = &l;
     while (true) {
-      if (std::holds_alternative<typename mylist<T1>::Mynil>(_loop_l->v())) {
-        auto _value = mylist<T2>::mynil();
-        (_write ? *(*_write = std::make_shared<mylist<T2>>(std::move(_value)))
+      if (std::holds_alternative<typename mylist<A>::Mynil>(cur_l->v())) {
+        auto _value = mylist<B>::mynil();
+        (_write ? *(*_write = std::make_shared<mylist<B>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename mylist<T1>::Mycons>(_loop_l->v());
-        auto _cell = typename mylist<T2>::Mycons(f(a0), nullptr);
-        mylist<T2> &_node = (
-            _write ? *(*_write = std::make_shared<mylist<T2>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename mylist<T2>::Mycons>(_node.v_mut()).a1;
-        _loop_l = crane_raw(a1);
+        const auto &[x, xs] = std::get<typename mylist<A>::Mycons>(cur_l->v());
+        auto _cell = typename mylist<B>::Mycons(f(x), nullptr);
+        mylist<B> &_node =
+            _write ? *(*_write = std::make_shared<mylist<B>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<typename mylist<B>::Mycons>(_node.v_mut()).a1;
+        cur_l = xs.get();
         continue;
       }
     }
@@ -213,42 +182,27 @@ struct DeepApp {
   /// Identity map to force traversal.
   static mylist<uint64_t> map_id(const mylist<uint64_t> &l);
   /// Append two lists.
-  static mylist<uint64_t> append_lists(const mylist<uint64_t> &x0_,
-                                       mylist<uint64_t> x1_);
+  static mylist<uint64_t> append_lists(const mylist<uint64_t> &l1,
+                                       mylist<uint64_t> l2);
   static uint64_t head_or_zero(const mylist<uint64_t> &l);
 
-  template <typename T1> static uint64_t length(const mylist<T1> &l) {
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const mylist<T1> *l;
-    };
-
-    struct _after_length_in_Mycons {};
-
-    using _frame = std::variant<_call, _after_length_in_Mycons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{&l});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const mylist<T1> &l = *_f.l;
-        if (std::holds_alternative<typename mylist<T1>::Mynil>(l.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename mylist<T1>::Mycons>(l.v());
-          _stack.emplace_back(_after_length_in_Mycons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+  template <typename A> static uint64_t length(const mylist<A> &l) {
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const mylist<A> *cur_l = &l;
+    while (true) {
+      if (std::holds_alternative<typename mylist<A>::Mynil>(cur_l->v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Mycons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, xs] = std::get<typename mylist<A>::Mycons>(cur_l->v());
+        ++_pending;
+        cur_l = xs.get();
       }
     }
-    return _result;
   }
 };

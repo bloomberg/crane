@@ -1,30 +1,23 @@
 #pragma once
 /// @file
 /// Found by Ephyra (round 21, BDE flavour). A coinductive stream under
-/// <tt>Mapping\.BDE</tt>, compiled the way BDE tests are
-/// (<tt>scripts/compile-bde\.sh</tt>,
+/// `Mapping.BDE`, compiled the way BDE tests are (`scripts/compile-bde.sh`,
 /// `-std=c++20`).
 ///
 /// Expected: compiles; `total = 3 + 4 + 5 + 6 = 18`.
 ///
 /// Fixed: two compile errors, both reached by any coinductive type:
-/// - <tt>theories/cpp/lazy\.h</tt> includes <tt>word\.h</tt>, which read an
-/// aggregate's
-/// fields with a structured binding pack (<tt>auto \&[\.\.\. fs] = x;</tt>), a
-/// C++26
-/// feature.  The runtime now reads an aggregate's fields through
-/// <tt>aggregate\.h</tt>, which binds them as a pack under C++26 and counts and
-/// binds them by name under C++20 (<tt>word\.h</tt>,
-/// <tt>shared_variant\.h</tt>,
-/// <tt>shared_block\.h</tt> and <tt>crane_bake\.h</tt> use it).
+/// - `theories/cpp/lazy.h` includes `word.h`, which read an aggregate's fields
+/// with a structured binding pack (<tt>auto \&[\.\.\. fs] = x;</tt>), a C++26
+/// feature. The runtime now reads an aggregate's fields through `aggregate.h`,
+/// which binds them as a pack under C++26 and counts and binds them by name
+/// under C++20 (`word.h`, `shared_variant.h`, `shared_block.h` and
+/// `crane_bake.h` use it).
 /// - the generated `lazy_` factory forwarded its thunk with
-/// `bsl::forward<F>(thunk)`, which BDE does not declare; both flavours
-/// now write `std::forward`.
+/// `bsl::forward<F>(thunk)`, which BDE does not declare; both flavours now
+/// write `std::forward`.
 
-#include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <bsl_concepts.h>
 #include <bsl_functional.h>
@@ -43,8 +36,6 @@ concept convertible_to = bsl::is_convertible<From, To>::value;
 
 template <class T, class U>
 concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
-
-template <typename t_A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename t_A> struct List {
@@ -69,29 +60,6 @@ public:
   explicit List(Nil _v) : d_v_(_v) {}
 
   explicit List(Cons _v) : d_v_(bsl::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : d_v_([&]() -> variant_t {
-          if (bsl::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[d_a, d_l] =
-                bsl::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> t_A {
-                  if constexpr (crane_convertible<t_A, const CraneU &>) {
-                    return crane_convert<t_A>(d_a);
-                  } else {
-                    throw bsl::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (d_l ? bsl::make_shared<List<t_A>>(
-                           crane_convert<List<t_A>>(*d_l))
-                     : nullptr)};
-          }
-        }()) {}
 
   static List<t_A> nil() { return List<t_A>(Nil{}); }
 
@@ -129,21 +97,20 @@ public:
   // ACCESSORS
   const variant_t &v() const { return d_v_; }
 
-  template <typename T1, typename F0>
-    requires bsl::is_invocable_r_v<T1, F0 &, T1 &&, const t_A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<t_A> *_loop_self = this;
-    T1 _loop_a0 = bsl::move(a0);
+  template <typename A, typename F0>
+    requires bsl::is_invocable_r_v<A, F0 &, A &&, const t_A &>
+  A fold_left(F0 &&f, A a0) const {
+    // Tail recursion as a loop.
+    const List<t_A> *cur = this;
+    A cur_a0 = bsl::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (bsl::holds_alternative<typename List<t_A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[d_a0, d_a1] = bsl::get<typename List<t_A>::Cons>(_sv.v());
-        _loop_self = crane_raw(d_a1);
-        _loop_a0 = f(bsl::move(_loop_a0), d_a0);
+        const auto &[b, l0] = bsl::get<typename List<t_A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(bsl::move(cur_a0), b);
       }
     }
   }
@@ -196,7 +163,8 @@ struct CoinductiveBde {
   static List<unsigned int> take(unsigned int k, const stream &s);
   static inline const unsigned int total =
       take(4u, from(3u)).template fold_left<unsigned int>(
-          [](unsigned int _x0,
-             unsigned int _x1) -> unsigned int { return _x0 + _x1; },
+          [](unsigned int _x0, unsigned int _x1) -> unsigned int {
+            return _x0 + _x1;
+          },
           0u);
 };

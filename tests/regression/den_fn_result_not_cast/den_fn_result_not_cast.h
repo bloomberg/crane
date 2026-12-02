@@ -1,16 +1,14 @@
 #pragma once
 /// @file
-/// Crane bug: calling a function-typed `den t` value after a match has
-/// refined `t` does not cast the call's result back.  In `app`, the match
-/// on `V (TFun TNat TNat) f` makes `f : nat -> nat`; the generated code
-/// casts `f` out of its `std::any` box to a
-/// `crane::fn<crane::obj(crane::obj)>` and calls it, and returns the
-/// `crane::obj` it yields from a function declared to return `uint64_t`:
-/// "no viable conversion from returned value of type 'crane::obj'".
+/// Crane bug: calling a function-typed `den t` value after a match has refined
+/// `t` does not cast the call's result back. In `app`, the match on
+/// `V (TFun TNat TNat) f` makes `f : nat -> nat`; the generated code casts `f`
+/// out of its `std::any` box to a `crane::fn<crane::obj(crane::obj)>` and calls
+/// it, and returns the `crane::obj` it yields from a function declared to
+/// return `uint64_t`: "no viable conversion from returned value of type
+/// 'crane::obj'".
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -96,63 +94,61 @@ struct DenFnResultNotCast {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 ty_rec(T1 f, F1 &&f0) const {
-      return this->template ty_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P ty_rec(P f, F1 &&f0) const {
+      return this->template ty_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 ty_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P ty_rect(P f, F1 &&f0) const {
       const ty *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of ty_rect: _call frames
-      // are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of ty_rect.
       struct _call {
         const ty *_self;
       };
 
-      struct _after_ty_rect_in_TFun {
-        std::shared_ptr<ty> a0;
-        const ty *a1;
+      struct _after_first_ty_rect {
+        std::shared_ptr<ty> t0;
+        const ty *t1;
       };
 
-      struct _after_ty_rect_in_TFun_2 {
-        std::shared_ptr<ty> a0;
-        const ty *a1;
-        T1 _tmp2;
+      struct _after_second_ty_rect {
+        std::shared_ptr<ty> t0;
+        const ty *t1;
+        P ty_rect_result;
       };
 
       using _frame =
-          std::variant<_call, _after_ty_rect_in_TFun, _after_ty_rect_in_TFun_2>;
-      T1 _result{};
+          std::variant<_call, _after_first_ty_rect, _after_second_ty_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const ty *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename ty::TNat>(_sv.v())) {
+          if (std::holds_alternative<ty::TNat>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] = std::get<typename ty::TFun>(_sv.v());
-            _stack.emplace_back(_after_ty_rect_in_TFun{a0, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[t0, t1] = std::get<ty::TFun>(_sv.v());
+            _stack.emplace_back(_after_first_ty_rect{t0, t1.get()});
+            _stack.emplace_back(_call{t0.get()});
           }
-        } else if (std::holds_alternative<_after_ty_rect_in_TFun>(_popped)) {
-          auto _f = std::move(std::get<_after_ty_rect_in_TFun>(_popped));
+        } else if (std::holds_alternative<_after_first_ty_rect>(_popped)) {
+          auto [t0, t1_ptr] =
+              std::move(std::get<_after_first_ty_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<ty> a0 = std::move(_f.a0);
-          const ty &a1 = *_f.a1;
+          const ty &t1 = *t1_ptr;
           _stack.emplace_back(
-              _after_ty_rect_in_TFun_2{std::move(a0), &a1, std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
+              _after_second_ty_rect{std::move(t0), &t1, std::move(_result)});
+          _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_ty_rect_in_TFun_2>(_popped));
+          auto [t0, t1_ptr, ty_rect_result] =
+              std::move(std::get<_after_second_ty_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<ty> a0 = std::move(_f.a0);
-          const ty &a1 = *_f.a1;
-          _result = f0(*a0, std::move(_f._tmp2), a1, std::move(_result));
+          const ty &t1 = *t1_ptr;
+          _result = f0(*t0, std::move(ty_rect_result), t1, std::move(_result));
         }
       }
       return _result;
@@ -173,17 +169,17 @@ struct DenFnResultNotCast {
     static val V_(ty t, den a1) { return {std::move(t), std::move(a1)}; }
 
     uint64_t app(uint64_t n) const {
-      const auto &[t0, a1] = *this;
-      if (std::holds_alternative<typename ty::TNat>(t0.v())) {
+      const auto &[t, f] = *this;
+      if (std::holds_alternative<ty::TNat>(t.v())) {
         return 0;
       } else {
-        const auto &[a00, a10] = std::get<typename ty::TFun>(t0.v());
-        auto &&_sv = *a00;
-        if (std::holds_alternative<typename ty::TNat>(_sv.v())) {
-          auto &&_sv = *a10;
-          if (std::holds_alternative<typename ty::TNat>(_sv.v())) {
+        const auto &[t0, t1] = std::get<ty::TFun>(t.v());
+        auto &&_sv = *t0;
+        if (std::holds_alternative<ty::TNat>(_sv.v())) {
+          auto &&_sv = *t1;
+          if (std::holds_alternative<ty::TNat>(_sv.v())) {
             return crane::any_cast<uint64_t>(
-                crane::any_cast<crane::fn<crane::obj(crane::obj)>>(a1)(n));
+                crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(n));
           } else {
             return 0;
           }
@@ -194,20 +190,20 @@ struct DenFnResultNotCast {
     }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const ty &, const den &>
-  static T1 val_rect(F0 &&f, const val &v) {
-    const auto &[t0, a1] = v;
-    return f(t0, a1);
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const ty &, const den &>
+  static P val_rect(F0 &&f, const val &v) {
+    const auto &[t, d] = v;
+    return f(t, d);
   }
 
-  template <typename T1, typename F0> static T1 val_rec(F0 &&f, const val &v) {
-    return val_rect<T1>(f, v);
+  template <typename P, typename F0> static P val_rec(F0 &&f, const val &v) {
+    return val_rect<P>(f, v);
   }
 
   static inline const uint64_t result =
       val::V_(ty::tfun(ty::tnat(), ty::tnat()),
-              crane_erase_fn([](uint64_t x) { return (x + 1); }))
+              crane_erase_fn([](uint64_t x) { return x + 1; }))
           .app(UINT64_C(4)) +
       val::V_(ty::tfun(ty::tnat(), ty::tnat()),
               crane_erase_fn([](uint64_t x) { return x * 2; }))

@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -95,59 +69,41 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
-/// `f` calls its partner `g` at `bool`, not at its own `A`, passing a
-/// lambda over `bool`.  Extraction typed a call within the recursive group
-/// at the group's own variables whatever it was written at, so the
-/// lambda's binder took `f`'s variable: <tt>[](const T1 \&b) { if (b) \.\.\.
-/// }</tt>,
-/// no C++ once `f` is called at a list.  A type argument written as a
-/// ground type instantiates the partner like any other constant.  `g`
-/// calls back with a named function, whose type is the same at every
-/// instance; a lambda there is `mutual_lambda_other_instance`.
+/// `f` calls its partner `g` at `bool`, not at its own `A`, passing a lambda
+/// over `bool`. Extraction typed a call within the recursive group at the
+/// group's own variables whatever it was written at, so the lambda's binder
+/// took `f`'s variable: <tt>[](const T1 \&b) { if (b) \.\.\. }</tt>, no C++
+/// once `f` is called at a list. A type argument written as a ground type
+/// instantiates the partner like any other constant. `g` calls back with a
+/// named function, whose type is the same at every instance; a lambda there is
+/// `mutual_lambda_other_instance`.
 struct MutualLambdaGroundInstance {
   static uint64_t dbl(uint64_t k);
 
-  template <typename T1, typename F0>
-  static uint64_t f(F0 &&h, const T1 &y, uint64_t n) {
-    if (n <= 0) {
+  template <typename A, typename F0>
+  static uint64_t f(F0 &&h, const A &y, uint64_t n) {
+    if (n == 0) {
       return h(y);
     }
     uint64_t m = n - 1;
@@ -162,9 +118,9 @@ struct MutualLambdaGroundInstance {
         m);
   }
 
-  template <typename T1, typename F0>
-  static uint64_t g(F0 &&h, const T1 &x, uint64_t n) {
-    if (n <= 0) {
+  template <typename A, typename F0>
+  static uint64_t g(F0 &&h, const A &x, uint64_t n) {
+    if (n == 0) {
       return h(x) + 1;
     }
     uint64_t m = n - 1;

@@ -1,7 +1,6 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
 #include <atomic>
 #include <crane_itree.h>
 #include <memory>
@@ -9,17 +8,14 @@
 #include <variant>
 
 struct Nat;
-enum class AE;
-enum class BE;
 
 struct TranslateCalleeHasNoName {
   static std::shared_ptr<ITree<Nat>> use(const Nat &n);
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -79,7 +75,6 @@ public:
 enum class AE { A0 };
 enum class BE { B0 };
 
-template <typename T1>
-std::shared_ptr<ITree<T1>> w(std::shared_ptr<ITree<T1>> x) {
+template <typename T> std::shared_ptr<ITree<T>> w(std::shared_ptr<ITree<T>> x) {
   return itree_translate([](AE x0) { return sum1_inl(x0); }, std::move(x));
 }

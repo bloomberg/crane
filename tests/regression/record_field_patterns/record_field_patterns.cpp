@@ -4,26 +4,22 @@ uint64_t
 RecordFieldPatterns::classify_point(const RecordFieldPatterns::Point &p) {
   uint64_t x = p.px;
   uint64_t y = p.py;
-  if (x <= 0) {
-    if (y <= 0) {
+  if (x == 0) {
+    if (y == 0) {
       return 0;
-    } else {
-      uint64_t _x = y - 1;
-      return 1;
     }
-  } else {
-    uint64_t _x = x - 1;
-    if (y <= 0) {
-      return 2;
-    }
-    return x + y;
+    return 1;
   }
+  if (y == 0) {
+    return 2;
+  }
+  return x + y;
 }
 
 uint64_t RecordFieldPatterns::zero_x(const RecordFieldPatterns::Point &p) {
   uint64_t px0 = p.px;
   uint64_t n = p.py;
-  if (px0 <= 0) {
+  if (px0 == 0) {
     return n;
   }
   uint64_t m = px0 - 1;
@@ -31,8 +27,8 @@ uint64_t RecordFieldPatterns::zero_x(const RecordFieldPatterns::Point &p) {
 }
 
 RecordFieldPatterns::Point
-RecordFieldPatterns::id_point(RecordFieldPatterns::Point x0_) {
-  return identity<RecordFieldPatterns::Point>(std::move(x0_));
+RecordFieldPatterns::id_point(RecordFieldPatterns::Point x) {
+  return identity<RecordFieldPatterns::Point>(std::move(x));
 }
 
 std::pair<uint64_t, uint64_t>
@@ -91,8 +87,9 @@ RecordFieldPatterns::bounded_range(const RecordFieldPatterns::Bounded &b) {
 uint64_t
 RecordFieldPatterns::sum_px(const List<RecordFieldPatterns::Point> &points) {
   return points.template fold_left<uint64_t>(
-      [](uint64_t acc,
-         const RecordFieldPatterns::Point &p) { return acc + p.px; },
+      [](uint64_t acc, const RecordFieldPatterns::Point &p) {
+        return acc + p.px;
+      },
       UINT64_C(0));
 }
 

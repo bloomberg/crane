@@ -39,11 +39,11 @@ std::pair<std::string, std::string> EffectUnitStress::pair_of_effects() {
 }
 
 std::string EffectUnitStress::nat_dispatch(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return "zero";
   }
   uint64_t n0 = n - 1;
-  if (n0 <= 0) {
+  if (n0 == 0) {
     return "one";
   }
   return "many";
@@ -72,11 +72,11 @@ std::string EffectUnitStress::nested_if_monadic(bool b1, bool b2) {
 }
 
 std::optional<uint64_t> EffectUnitStress::safe_head(const List<uint64_t> &xs) {
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
     std::cout << std::string("empty!") << '\n';
     return std::optional<uint64_t>();
   } else {
-    const auto &[a0, _] = std::get<typename List<uint64_t>::Cons>(xs.v());
-    return std::make_optional<uint64_t>(a0);
+    const auto &[x, _] = std::get<List<uint64_t>::Cons>(xs.v());
+    return std::make_optional<uint64_t>(x);
   }
 }

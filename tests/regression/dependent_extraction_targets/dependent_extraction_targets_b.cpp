@@ -2,6 +2,6 @@
 
 uint64_t
 DependentExtractionTargets::A::get(const DependentExtractionTargets::A::t &x) {
-  const auto &[a0] = x;
-  return a0;
+  const auto &[n] = x;
+  return n;
 }

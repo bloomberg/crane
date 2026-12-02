@@ -4,49 +4,47 @@ uint64_t ItreeRetFamilyFromResult::result(
     uint64_t fuel, const Itree<Sum1<ItreeRetFamilyFromResult::AE,
                                     ItreeRetFamilyFromResult::BE, crane::obj>,
                                Sum<uint64_t, uint64_t>> &t) {
-  if (fuel <= 0) {
+  if (fuel == 0) {
     return 0;
   }
   uint64_t f = fuel - 1;
   auto &&_sv = t.observe();
-  if (std::holds_alternative<typename ItreeF<
-          Sum1<ItreeRetFamilyFromResult::AE, ItreeRetFamilyFromResult::BE,
-               crane::obj>,
-          Sum<uint64_t, uint64_t>,
-          Itree<Sum1<ItreeRetFamilyFromResult::AE, ItreeRetFamilyFromResult::BE,
-                     crane::obj>,
-                Sum<uint64_t, uint64_t>>>::RetF>(_sv.v())) {
-    const auto &[r0] = std::get<typename ItreeF<
-        Sum1<ItreeRetFamilyFromResult::AE, ItreeRetFamilyFromResult::BE,
-             crane::obj>,
-        Sum<uint64_t, uint64_t>,
-        Itree<Sum1<ItreeRetFamilyFromResult::AE, ItreeRetFamilyFromResult::BE,
-                   crane::obj>,
-              Sum<uint64_t, uint64_t>>>::RetF>(_sv.v());
-    if (std::holds_alternative<typename Sum<uint64_t, uint64_t>::Inl>(r0.v())) {
-      const auto &[a00] =
-          std::get<typename Sum<uint64_t, uint64_t>::Inl>(r0.v());
-      return 100 + a00;
+  if (std::holds_alternative<
+          ItreeF<Sum1<ItreeRetFamilyFromResult::AE,
+                      ItreeRetFamilyFromResult::BE, crane::obj>,
+                 Sum<uint64_t, uint64_t>,
+                 Itree<Sum1<ItreeRetFamilyFromResult::AE,
+                            ItreeRetFamilyFromResult::BE, crane::obj>,
+                       Sum<uint64_t, uint64_t>>>::RetF>(_sv.v())) {
+    const auto &[r] = std::get<
+        ItreeF<Sum1<ItreeRetFamilyFromResult::AE, ItreeRetFamilyFromResult::BE,
+                    crane::obj>,
+               Sum<uint64_t, uint64_t>,
+               Itree<Sum1<ItreeRetFamilyFromResult::AE,
+                          ItreeRetFamilyFromResult::BE, crane::obj>,
+                     Sum<uint64_t, uint64_t>>>::RetF>(_sv.v());
+    if (std::holds_alternative<Sum<uint64_t, uint64_t>::Inl>(r.v())) {
+      const auto &[n] = std::get<Sum<uint64_t, uint64_t>::Inl>(r.v());
+      return 100 + n;
     } else {
-      const auto &[a00] =
-          std::get<typename Sum<uint64_t, uint64_t>::Inr>(r0.v());
-      return a00;
+      const auto &[n] = std::get<Sum<uint64_t, uint64_t>::Inr>(r.v());
+      return n;
     }
-  } else if (std::holds_alternative<typename ItreeF<
+  } else if (std::holds_alternative<ItreeF<
                  Sum1<ItreeRetFamilyFromResult::AE,
                       ItreeRetFamilyFromResult::BE, crane::obj>,
                  Sum<uint64_t, uint64_t>,
                  Itree<Sum1<ItreeRetFamilyFromResult::AE,
                             ItreeRetFamilyFromResult::BE, crane::obj>,
                        Sum<uint64_t, uint64_t>>>::TauF>(_sv.v())) {
-    const auto &[t0] = std::get<typename ItreeF<
-        Sum1<ItreeRetFamilyFromResult::AE, ItreeRetFamilyFromResult::BE,
-             crane::obj>,
-        Sum<uint64_t, uint64_t>,
-        Itree<Sum1<ItreeRetFamilyFromResult::AE, ItreeRetFamilyFromResult::BE,
-                   crane::obj>,
-              Sum<uint64_t, uint64_t>>>::TauF>(_sv.v());
-    return result(f, t0);
+    const auto &[t_] = std::get<
+        ItreeF<Sum1<ItreeRetFamilyFromResult::AE, ItreeRetFamilyFromResult::BE,
+                    crane::obj>,
+               Sum<uint64_t, uint64_t>,
+               Itree<Sum1<ItreeRetFamilyFromResult::AE,
+                          ItreeRetFamilyFromResult::BE, crane::obj>,
+                     Sum<uint64_t, uint64_t>>>::TauF>(_sv.v());
+    return result(f, t_);
   } else {
     return 0;
   }

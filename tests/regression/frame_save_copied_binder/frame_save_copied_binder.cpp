@@ -3,11 +3,9 @@
 bool FrameSaveCopiedBinder::accepting(const crane::list<uint64_t> &st) {
   if (st.empty()) {
     return false;
-  } else {
-    const uint64_t &x = st.front();
-    crane::list<uint64_t> _x = st.tail();
-    return Nat::even(x);
   }
+  const uint64_t &x = st.front();
+  return Nat::even(x);
 }
 
 crane::list<uint64_t>
@@ -29,10 +27,9 @@ FrameSaveCopiedBinder::lookup(std::optional<uint64_t> m, uint64_t a) {
     }
     return std::optional<std::optional<std::pair<
         std::pair<crane::list<uint64_t>, crane::list<uint64_t>>, uint64_t>>>();
-  } else {
-    return std::optional<std::optional<std::pair<
-        std::pair<crane::list<uint64_t>, crane::list<uint64_t>>, uint64_t>>>();
   }
+  return std::optional<std::optional<std::pair<
+      std::pair<crane::list<uint64_t>, crane::list<uint64_t>>, uint64_t>>>();
 }
 
 std::pair<uint64_t, std::optional<std::pair<
@@ -41,15 +38,14 @@ std::pair<uint64_t, std::optional<std::pair<
 FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
                             const crane::list<uint64_t> &s, uint64_t i,
                             const crane::list<uint64_t> &st) {
-  // Explicit stack replaces the non-tail recursion of scan: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of scan.
   struct _call {
     crane::list<uint64_t> st;
     uint64_t i;
     crane::list<uint64_t> s;
   };
 
-  struct _after_scan_in_None {
+  struct _after_scan {
     uint64_t i;
     uint64_t a;
     crane::list<uint64_t> s_;
@@ -58,7 +54,7 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
     crane::list<uint64_t> st;
   };
 
-  using _frame = std::variant<_call, _after_scan_in_None>;
+  using _frame = std::variant<_call, _after_scan>;
   std::pair<
       uint64_t,
       std::optional<std::pair<
@@ -69,33 +65,33 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [st, i, s] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      crane::list<uint64_t> st = std::move(_f.st);
-      uint64_t i = _f.i;
-      crane::list<uint64_t> s = std::move(_f.s);
       if (s.empty()) {
-        if (accepting(std::move(st))) {
+        if (accepting(st)) {
           _result = std::make_pair(
               UINT64_C(0),
               std::make_optional<std::pair<
                   std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
-                  uint64_t>>(std::make_pair(std::make_pair(
-                  crane::list<uint64_t>{}, crane::list<uint64_t>{}),
-                                            i)));
+                  uint64_t>>(
+                  std::make_pair(std::make_pair(crane::list<uint64_t>{},
+                                                crane::list<uint64_t>{}),
+                                 i)));
         } else {
           _result = std::make_pair(
-              UINT64_C(1), std::optional<std::pair<std::pair<
-                               crane::list<uint64_t>, crane::list<uint64_t>>,
-                                                   uint64_t>>());
+              UINT64_C(1),
+              std::optional<std::pair<
+                  std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
+                  uint64_t>>());
         }
       } else {
         const uint64_t &a = s.front();
         crane::list<uint64_t> s_ = s.tail();
         crane::list<uint64_t> st_ = step(a, st);
-        std::pair<uint64_t, std::optional<std::pair<std::pair<
-                                crane::list<uint64_t>, crane::list<uint64_t>>,
-                                                    uint64_t>>> mp;
+        std::pair<uint64_t,
+                  std::optional<std::pair<
+                      std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
+                      uint64_t>>> mp;
         auto _cs = lookup(m, a);
         if (_cs.has_value()) {
           const std::optional<
@@ -110,55 +106,49 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
                   uint64_t> &p0 = *o;
               const auto &[p1, qi] = p0;
               const auto &[p, q] = p1;
-              _result =
-                  std::make_pair(
-                      c, std::make_optional<std::pair<std::pair<
-                             crane::list<uint64_t>, crane::list<uint64_t>>,
-                                                      uint64_t>>(std::make_pair(
-                             std::make_pair(crane::cons(a, p), q), qi)));
+              _result = std::make_pair(
+                  c,
+                  std::make_optional<std::pair<
+                      std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
+                      uint64_t>>(
+                      std::make_pair(std::make_pair(crane::cons(a, p), q),
+                                     qi)));
+            } else if (accepting(st_)) {
+              _result = std::make_pair(
+                  c,
+                  std::make_optional<std::pair<
+                      std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
+                      uint64_t>>(std::make_pair(
+                      std::make_pair(crane::cons(a, crane::list<uint64_t>{}),
+                                     std::move(s_)),
+                      std::sub_sat<uint64_t>(i, UINT64_C(1)))));
+            } else if (accepting(st)) {
+              _result = std::make_pair(
+                  c,
+                  std::make_optional<std::pair<
+                      std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
+                      uint64_t>>(std::make_pair(
+                      std::make_pair(crane::list<uint64_t>{}, std::move(s)),
+                      i)));
             } else {
-              if (accepting(std::move(st_))) {
-                _result = std::make_pair(
-                    c,
-                    std::make_optional<std::pair<
-                        std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
-                        uint64_t>>(std::make_pair(std::make_pair(
-                        crane::cons(a, crane::list<uint64_t>{}), std::move(s_)),
-                                                  std::sub_sat(i,
-                                                               UINT64_C(1)))));
-              } else if (accepting(std::move(st))) {
-                _result = std::make_pair(
-                    c,
-                    std::make_optional<std::pair<
-                        std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
-                        uint64_t>>(std::make_pair(
-                        std::make_pair(crane::list<uint64_t>{}, std::move(s)),
-                        i)));
-              } else {
-                _result = std::make_pair(
-                    (c + 1), std::optional<std::pair<std::pair<
-                                 crane::list<uint64_t>, crane::list<uint64_t>>,
-                                                     uint64_t>>());
-              }
+              _result = std::make_pair(
+                  c + 1,
+                  std::optional<std::pair<
+                      std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
+                      uint64_t>>());
             }
           }
         } else {
           _stack.emplace_back(
-              _after_scan_in_None{i, a, s_, st_, std::move(s), std::move(st)});
+              _after_scan{i, a, s_, st_, std::move(s), std::move(st)});
           _stack.emplace_back(
-              _call{std::move(st_), std::sub_sat(i, UINT64_C(1)),
+              _call{std::move(st_), std::sub_sat<uint64_t>(i, UINT64_C(1)),
                     std::move(s_)});
         }
       }
     } else {
-      auto _f = std::move(std::get<_after_scan_in_None>(_popped));
+      auto [i, a, s_, st_, s, st] = std::move(std::get<_after_scan>(_popped));
       _stack.pop_back();
-      uint64_t i = _f.i;
-      uint64_t a = _f.a;
-      crane::list<uint64_t> s_ = std::move(_f.s_);
-      crane::list<uint64_t> st_ = std::move(_f.st_);
-      crane::list<uint64_t> s = std::move(_f.s);
-      crane::list<uint64_t> st = std::move(_f.st);
       auto mp = std::move(_result);
       auto [c, o] = std::move(mp);
       if (o.has_value()) {
@@ -171,27 +161,25 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
                    std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
                    uint64_t>>(
                    std::make_pair(std::make_pair(crane::cons(a, p), q), qi)));
+      } else if (accepting(st_)) {
+        _result = std::make_pair(
+            c, std::make_optional<std::pair<
+                   std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
+                   uint64_t>>(std::make_pair(
+                   std::make_pair(crane::cons(a, crane::list<uint64_t>{}),
+                                  std::move(s_)),
+                   std::sub_sat<uint64_t>(i, UINT64_C(1)))));
+      } else if (accepting(st)) {
+        _result = std::make_pair(
+            c, std::make_optional<std::pair<
+                   std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
+                   uint64_t>>(std::make_pair(
+                   std::make_pair(crane::list<uint64_t>{}, std::move(s)), i)));
       } else {
-        if (accepting(std::move(st_))) {
-          _result = std::make_pair(
-              c, std::make_optional<std::pair<
-                     std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
-                     uint64_t>>(std::make_pair(std::make_pair(
-                     crane::cons(a, crane::list<uint64_t>{}), std::move(s_)),
-                                               std::sub_sat(i, UINT64_C(1)))));
-        } else if (accepting(std::move(st))) {
-          _result = std::make_pair(
-              c, std::make_optional<std::pair<
-                     std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
-                     uint64_t>>(std::make_pair(
-                     std::make_pair(crane::list<uint64_t>{}, std::move(s)),
-                     i)));
-        } else {
-          _result = std::make_pair(
-              (c + 1), std::optional<std::pair<std::pair<crane::list<uint64_t>,
-                                                         crane::list<uint64_t>>,
-                                               uint64_t>>());
-        }
+        _result = std::make_pair(
+            c + 1, std::optional<std::pair<
+                       std::pair<crane::list<uint64_t>, crane::list<uint64_t>>,
+                       uint64_t>>());
       }
     }
   }
@@ -199,17 +187,14 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
 }
 
 bool Nat::even(uint64_t n) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  while (true) {
-    if (n <= 0) {
-      return true;
-    }
+  // Tail recursion as a loop.
+  while (n != 0) {
     uint64_t n0 = n - 1;
-    if (n0 <= 0) {
+    if (n0 == 0) {
       return false;
     }
     uint64_t n_ = n0 - 1;
     n = n_;
   }
+  return true;
 }

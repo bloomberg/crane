@@ -61,18 +61,14 @@ CraneMoveHunt::match_reuse(const CraneMoveHunt::state &s0) {
   return s1;
 }
 
-void tick(const CraneMoveHunt::state &s) {
-  {
-    toy_tick(s);
-  }
-}
+void tick(const CraneMoveHunt::state &s) { toy_tick(s); }
 
 CraneMoveHunt::state effect_frame(const CraneMoveHunt::state &s0) {
   CraneMoveHunt::state s1 = CraneMoveHunt::render_state(s0);
   tick(s1);
   tick(s1);
   CraneMoveHunt::state s2 = CraneMoveHunt::resolve_state(s1);
-  tick(std::move(s1));
+  tick(s1);
   tick(s2);
   return s2;
 }
@@ -93,7 +89,7 @@ CraneMoveHunt::state effect_pair_frame(const CraneMoveHunt::state &s0) {
 CraneMoveHunt::state pure_pair_frame(const CraneMoveHunt::state &s0) {
   auto [quit, s1] = CraneMoveHunt::handle_state(s0);
   CraneMoveHunt::state s2 = CraneMoveHunt::resolve_state(s1);
-  CraneMoveHunt::state s3 = CraneMoveHunt::render_state(std::move(s1));
+  CraneMoveHunt::state s3 = CraneMoveHunt::render_state(s1);
   if (quit) {
     return s2;
   }
@@ -121,7 +117,7 @@ CraneMoveHunt::state axiom_nat_pair_frame(const CraneMoveHunt::state &s0) {
   auto [quit, s1] = CraneMoveHunt::handle_state(s0);
   CraneMoveHunt::state s2 = CraneMoveHunt::resolve_state(s1);
   uint64_t n = toy_tick_nat(s1);
-  if ((quit || (n == 0))) {
+  if (quit || n == 0) {
     return s2;
   }
   return std::move(s1);

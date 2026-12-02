@@ -2,40 +2,38 @@
 
 uint64_t
 InstanceForwardsDicts::sum_exp(const InstanceForwardsDicts::exp<uint64_t> &e) {
-  if (std::holds_alternative<typename InstanceForwardsDicts::exp<uint64_t>::Lit>(
-          e.v())) {
-    const auto &[a0, a1] =
-        std::get<typename InstanceForwardsDicts::exp<uint64_t>::Lit>(e.v());
-    switch (a0) {
+  if (std::holds_alternative<InstanceForwardsDicts::exp<uint64_t>::Lit>(e.v())) {
+    const auto &[t, x] =
+        std::get<InstanceForwardsDicts::exp<uint64_t>::Lit>(e.v());
+    switch (t) {
     case Tag::A: {
-      return a1;
+      return x;
     }
     case Tag::B: {
-      return 100 + a1;
+      return 100 + x;
     }
     default:
       std::unreachable();
     }
-  } else if (std::holds_alternative<
-                 typename InstanceForwardsDicts::exp<uint64_t>::Ops>(e.v())) {
+  } else if (
+      std::holds_alternative<InstanceForwardsDicts::exp<uint64_t>::Ops>(e.v())) {
     return 0;
-  } else if (std::holds_alternative<
-                 typename InstanceForwardsDicts::exp<uint64_t>::Neg>(e.v())) {
-    const auto &[a0, a1] =
-        std::get<typename InstanceForwardsDicts::exp<uint64_t>::Neg>(e.v());
-    return a0 + sum_exp(*a1);
+  } else if (
+      std::holds_alternative<InstanceForwardsDicts::exp<uint64_t>::Neg>(e.v())) {
+    const auto &[n, e_] =
+        std::get<InstanceForwardsDicts::exp<uint64_t>::Neg>(e.v());
+    return n + sum_exp(*e_);
   } else {
-    const auto &[a0] =
-        std::get<typename InstanceForwardsDicts::exp<uint64_t>::EMeta>(e.v());
-    auto &&_sv0 = *a0;
-    if (std::holds_alternative<
-            typename InstanceForwardsDicts::meta<uint64_t>::MNull>(_sv0.v())) {
+    const auto &[m] =
+        std::get<InstanceForwardsDicts::exp<uint64_t>::EMeta>(e.v());
+    auto &&_sv0 = *m;
+    if (std::holds_alternative<InstanceForwardsDicts::meta<uint64_t>::MNull>(
+            _sv0.v())) {
       return 0;
     } else {
-      const auto &[a00] =
-          std::get<typename InstanceForwardsDicts::meta<uint64_t>::MExp>(
-              _sv0.v());
-      return sum_exp(*a00);
+      const auto &[e_] =
+          std::get<InstanceForwardsDicts::meta<uint64_t>::MExp>(_sv0.v());
+      return sum_exp(*e_);
     }
   }
 }

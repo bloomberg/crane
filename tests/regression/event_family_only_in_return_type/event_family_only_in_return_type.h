@@ -1,8 +1,6 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <crane_itree.h>
 #include <memory>
@@ -10,15 +8,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-struct Vd;
-struct OOME;
-struct UBE;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -127,15 +119,15 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-template <typename T1, typename T2>
-std::shared_ptr<ITree<T2>> trigger_cast_(crane::rebind_t<T1, Vd> e) {
+template <typename E, typename A>
+std::shared_ptr<ITree<A>> trigger_cast_(crane::rebind_t<E, Vd> e) {
   return itree_bind(itree_trigger(std::move(e)),
                     [](const Vd &_x) { return _x.vd_elim(); });
 }
 
 struct EventFamilyOnlyInReturnType {
-  template <typename T2> static std::shared_ptr<ITree<T2>> raiseUB() {
-    return trigger_cast_<crane::obj, T2>(UBE::throwub(std::monostate{}));
+  template <typename X> static std::shared_ptr<ITree<X>> raiseUB() {
+    return trigger_cast_<crane::obj, X>(UBE::throwub(std::monostate{}));
   }
 
   static std::shared_ptr<ITree<Nat>> run();

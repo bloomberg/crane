@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -12,9 +10,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-struct Mon_option;
 template <typename I>
 concept Mon = requires {
   typename I::template m<crane::obj>;
@@ -22,11 +17,9 @@ concept Mon = requires {
     I::template mret<crane::obj>(std::declval<crane::obj>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
   {
-    I::template mbind<crane::obj, crane::obj>(std::declval<
-        typename I::template m<crane::obj>>(),
-                                              std::declval<crane::fn<
-                                                  typename I::template m<
-                                                      crane::obj>(crane::obj)>>())
+    I::template mbind<crane::obj, crane::obj>(
+        std::declval<typename I::template m<crane::obj>>(),
+        std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 template <typename I>
@@ -44,9 +37,8 @@ concept Fun = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -144,8 +136,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -185,34 +177,27 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// @tparam _tcI0 instance of class Mon
-template <Mon _tcI0, typename T2>
-typename _tcI0::template m<T2> mret(const T2 &x) {
-  return _tcI0::template mret<T2>(x);
+template <Mon MonI, typename A> typename MonI::template m<A> mret(const A &x) {
+  return MonI::template mret<A>(x);
 }
 
-/// @tparam _tcI0 instance of class Mon
-template <Mon _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> mbind(typename _tcI0::template m<T2> x,
-                                     F1 &&x0) {
-  return _tcI0::template mbind<T2, T3>(std::move(x), x0);
+template <Mon MonI, typename A, typename B, typename F1>
+typename MonI::template m<B> mbind(typename MonI::template m<A> x, F1 &&x0) {
+  return MonI::template mbind<A, B>(std::move(x), x0);
 }
 
-/// @tparam _tcI0 instance of class Mon
-template <Mon _tcI0, typename T2, typename T3>
-typename _tcI0::template m<T3>
-liftM(const std::type_identity_t<crane::fn<T3(T2)>> &f,
-      typename _tcI0::template m<T2> x) {
-  return _tcI0::template mbind<T2, T3>(std::move(x), [=, f = f](const T2 &a) {
-    return _tcI0::template mret<T3>(f(a));
+template <Mon MonI, typename A, typename B>
+typename MonI::template m<B>
+liftM(const std::type_identity_t<crane::fn<B(A)>> &f,
+      typename MonI::template m<A> x) {
+  return MonI::template mbind<A, B>(std::move(x), [=, f = f](const A &a) {
+    return MonI::template mret<B>(f(a));
   });
 }
 
-/// @tparam _tcI0 instance of class Fun
-template <Fun _tcI0, typename T2, typename T3, typename F0>
-typename _tcI0::template F<T3> ffmap(F0 &&x,
-                                     typename _tcI0::template F<T2> x0) {
-  return _tcI0::template ffmap<T2, T3>(x, std::move(x0));
+template <Fun FunI, typename A, typename B, typename F0>
+typename FunI::template F<B> ffmap(F0 &&x, typename FunI::template F<A> x0) {
+  return FunI::template ffmap<A, B>(x, std::move(x0));
 }
 
 struct Mon_option {
@@ -229,30 +214,28 @@ struct Mon_option {
     if (o.has_value()) {
       const CraneA0 &a = *o;
       return k(a);
-    } else {
-      return std::optional<CraneA1>();
     }
+    return std::optional<CraneA1>();
   }
 };
 
 static_assert(Mon<Mon_option>);
 
-template <Mon _tcI0> struct Fun_Mon {
-  template <typename CraneA0> using m = typename _tcI0::template m<CraneA0>;
-  template <typename CraneA0> using F = typename _tcI0::template m<CraneA0>;
+template <Mon MonI> struct Fun_Mon {
+  template <typename CraneA0> using m = typename MonI::template m<CraneA0>;
+  template <typename CraneA0> using F = typename MonI::template m<CraneA0>;
 
   template <typename CraneA0, typename CraneA1>
-  static typename _tcI0::template m<CraneA1>
-  ffmap(crane::fn<CraneA1(CraneA0)> a0,
-        typename _tcI0::template m<CraneA0> a1) {
-    return liftM<_tcI0, CraneA0, CraneA1>(std::move(a0), std::move(a1));
+  static typename MonI::template m<CraneA1>
+  ffmap(crane::fn<CraneA1(CraneA0)> a0, typename MonI::template m<CraneA0> a1) {
+    return liftM<MonI, CraneA0, CraneA1>(a0, std::move(a1));
   }
 
-  static typename _tcI0::template m<crane::obj> fconst(crane::obj a,
-                                                       crane::obj x) {
-    return liftM<_tcI0, crane::obj, crane::obj>(
+  static typename MonI::template m<crane::obj> fconst(crane::obj a,
+                                                      crane::obj x) {
+    return liftM<MonI, crane::obj, crane::obj>(
         [=](const auto &) { return a; },
-        crane_any_cast<typename _tcI0::template m<crane::obj>>(std::move(x)));
+        crane_any_cast<typename MonI::template m<crane::obj>>(std::move(x)));
   }
 };
 

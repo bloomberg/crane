@@ -6,7 +6,7 @@ bool ErasedUnitResult::is_tt() { return true; }
 
 bool ErasedUnitResult::through_sig(
     const SigT<crane::obj, std::pair<crane::obj, crane::obj>> &p) {
-  const auto &[_, a1] = p;
-  const auto &[_, _] = a1;
+  const auto &[_, p0] = p;
+  const auto &[_, _] = p0;
   return is_tt();
 }

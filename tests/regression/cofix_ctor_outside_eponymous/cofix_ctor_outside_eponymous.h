@@ -2,13 +2,11 @@
 /// @file
 /// A `CoFixpoint` declared outside a nested module eponymous with its
 /// coinductive spells the constructor's struct as a member of the type,
-/// `Stream::stream::Scons`.  A nested module is not promoted to its
-/// inductive; the implementation once counted it promoted, having no struct
-/// around it, and every reference spelled
-/// `CoindProjectionBorrow::Stream::Scons`,
-/// which names nothing.
+/// `Stream::stream::Scons`. A nested module is not promoted to its inductive;
+/// the implementation once counted it promoted, having no struct around it, and
+/// every reference spelled `CoindProjectionBorrow::Stream::Scons`, which names
+/// nothing.
 
-#include "fn.h"
 #include "lazy.h"
 #include <cstdint>
 #include <utility>
@@ -58,23 +56,23 @@ struct CofixCtorOutsideEponymous {
       const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
       const uint64_t &hd() const & {
-        const auto &[a0, _] = std::get<typename stream::Scons>(this->v());
-        return a0;
+        const auto &[x, _] = std::get<stream::Scons>(this->v());
+        return x;
       }
 
       uint64_t hd() const && {
-        const auto &[a0, _] = std::get<typename stream::Scons>(this->v());
-        return a0;
+        const auto &[x, _] = std::get<stream::Scons>(this->v());
+        return x;
       }
 
       const stream &tl() const & {
-        const auto &[_, a1] = std::get<typename stream::Scons>(this->v());
-        return a1;
+        const auto &[_, t] = std::get<stream::Scons>(this->v());
+        return t;
       }
 
       stream tl() const && {
-        const auto &[_, a1] = std::get<typename stream::Scons>(this->v());
-        return a1;
+        const auto &[_, t] = std::get<stream::Scons>(this->v());
+        return t;
       }
     };
   };

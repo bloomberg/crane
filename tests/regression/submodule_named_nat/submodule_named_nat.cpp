@@ -2,4 +2,4 @@
 
 ::Nat SubmoduleNamedNat::Nat::succ(const ::Nat &n) { return ::Nat::s(n); }
 
-::Nat SubmoduleNamedNat::run(const ::Nat &x0_) { return Nat::succ(x0_); }
+::Nat SubmoduleNamedNat::run(const ::Nat &n) { return Nat::succ(n); }

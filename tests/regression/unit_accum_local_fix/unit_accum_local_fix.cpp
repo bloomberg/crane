@@ -4,110 +4,91 @@ uint64_t UnitAccumLocalFix::fill(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> a =
       std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
                                               UINT64_C(0));
-  [&]() {
-    auto for_each_with =
-        [](const List<uint64_t> &xs, std::monostate,
-           const crane::fn<void(std::monostate, uint64_t)> &f) -> void {
-          // Loop replaces the tail recursion: each recursive call updates the
-          // loop variables.
-          const List<uint64_t> *_loop_xs = &xs;
-          while (true) {
-            if (std::holds_alternative<typename List<uint64_t>::Nil>(
-                    _loop_xs->v())) {
-              return;
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename List<uint64_t>::Cons>(_loop_xs->v());
-              f(std::monostate{}, a0);
-              _loop_xs = crane_raw(a1);
-            }
-          }
-          return;
+  {
+    const List<uint64_t> &xs = ListDef::seq(0, n);
+    const crane::fn<void(std::monostate, uint64_t)> &f =
+        [=](std::monostate, uint64_t i) {
+          (*a)[i] = i * 2;
+          return std::monostate{};
         };
-    return for_each_with(ListDef::seq(UINT64_C(0), n), std::monostate{},
-                         [=](std::monostate, uint64_t i) {
-                           (*a)[i] = (i * 2);
-                           return std::monostate{};
-                         });
-  }();
-  return std::as_const(*a)[std::sub_sat(n, UINT64_C(1))];
+    // Tail recursion as a loop.
+    const List<uint64_t> *cur_xs = &xs;
+    while (true) {
+      if (std::holds_alternative<List<uint64_t>::Nil>(cur_xs->v())) {
+        break;
+      } else {
+        const auto &[h, t] = std::get<List<uint64_t>::Cons>(cur_xs->v());
+        f(std::monostate{}, h);
+        cur_xs = t.get();
+      }
+    }
+  }
+  return (*a)[std::sub_sat(n, UINT64_C(1))];
 }
 
 uint64_t UnitAccumLocalFix::fill_top(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> a =
       std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
                                               UINT64_C(0));
-  each_unit(ListDef::seq(UINT64_C(0), n), [=](std::monostate, uint64_t i) {
-    (*a)[i] = (i * 3);
+  each_unit(ListDef::seq(0, n), [=](std::monostate, uint64_t i) {
+    (*a)[i] = i * 3;
     return std::monostate{};
   });
-  return std::as_const(*a)[std::sub_sat(n, UINT64_C(1))];
+  return (*a)[std::sub_sat(n, UINT64_C(1))];
 }
 
 void UnitAccumLocalFix::walk_top(const List<uint64_t> &xs) {
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
     return;
   } else {
-    const auto &[_, a1] = std::get<typename List<uint64_t>::Cons>(xs.v());
-    walk_top(*a1);
+    const auto &[_, t] = std::get<List<uint64_t>::Cons>(xs.v());
+    walk_top(*t);
   }
 }
 
 void UnitAccumLocalFix::walk(const List<uint64_t> &l) {
-  auto go = [](const List<uint64_t> &xs, std::monostate) -> void {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<uint64_t> *_loop_xs = &xs;
+  {
+    // Tail recursion as a loop.
+    const List<uint64_t> *cur_xs = &l;
     while (true) {
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_xs->v())) {
-        return;
+      if (std::holds_alternative<List<uint64_t>::Nil>(cur_xs->v())) {
+        break;
       } else {
-        const auto &[_, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_xs->v());
-        _loop_xs = crane_raw(a1);
+        const auto &[_, t] = std::get<List<uint64_t>::Cons>(cur_xs->v());
+        cur_xs = t.get();
       }
     }
-    return;
-  };
-  {
-    go(l, std::monostate{});
   }
 }
 
 std::pair<std::monostate, uint64_t>
 UnitAccumLocalFix::walk_pair(const List<uint64_t> &l) {
-  auto go = [](const List<uint64_t> &xs, std::monostate) -> void {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<uint64_t> *_loop_xs = &xs;
+  {
+    // Tail recursion as a loop.
+    const List<uint64_t> *cur_xs = &l;
     while (true) {
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_xs->v())) {
-        return;
+      if (std::holds_alternative<List<uint64_t>::Nil>(cur_xs->v())) {
+        break;
       } else {
-        const auto &[_, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_xs->v());
-        _loop_xs = crane_raw(a1);
+        const auto &[_, t] = std::get<List<uint64_t>::Cons>(cur_xs->v());
+        cur_xs = t.get();
       }
     }
-    return;
-  };
-  go(l, std::monostate{});
+  }
   return std::make_pair(std::monostate{}, l.length());
 }
 
 std::pair<std::monostate, std::monostate>
 UnitAccumLocalFix::walk_twice(const List<uint64_t> &l) {
   auto go = [](const List<uint64_t> &xs, std::monostate) -> void {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<uint64_t> *_loop_xs = &xs;
+    // Tail recursion as a loop.
+    const List<uint64_t> *cur_xs = &xs;
     while (true) {
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_xs->v())) {
+      if (std::holds_alternative<List<uint64_t>::Nil>(cur_xs->v())) {
         return;
       } else {
-        const auto &[_, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_xs->v());
-        _loop_xs = crane_raw(a1);
+        const auto &[_, t] = std::get<List<uint64_t>::Cons>(cur_xs->v());
+        cur_xs = t.get();
       }
     }
     return;
@@ -124,27 +105,25 @@ UnitAccumLocalFix::walk_twice(const List<uint64_t> &l) {
 }
 
 uint64_t UnitAccumLocalFix::sum_with_unit(const List<uint64_t> &l) {
-  uint64_t _lc1_acc = 0;
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  uint64_t _lc1_loop_acc = _lc1_acc;
-  const List<uint64_t> *_lc1_loop_xs = &l;
+  uint64_t acc = 0;
+  // Tail recursion as a loop.
+  uint64_t cur_acc = acc;
+  const List<uint64_t> *cur_xs = &l;
   while (true) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(_lc1_loop_xs->v())) {
-      return _lc1_loop_acc;
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_xs->v())) {
+      return cur_acc;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<uint64_t>::Cons>(_lc1_loop_xs->v());
-      _lc1_loop_acc = _lc1_loop_acc + a0;
-      _lc1_loop_xs = crane_raw(a1);
+      const auto &[x, t] = std::get<List<uint64_t>::Cons>(cur_xs->v());
+      cur_acc = cur_acc + x;
+      cur_xs = t.get();
     }
   }
 }
 
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
-  if (len <= 0) {
+  if (len == 0) {
     return List<uint64_t>::nil();
   }
   uint64_t len0 = len - 1;
-  return List<uint64_t>::cons(start, ListDef::seq((start + 1), len0));
+  return List<uint64_t>::cons(start, seq(start + 1, len0));
 }

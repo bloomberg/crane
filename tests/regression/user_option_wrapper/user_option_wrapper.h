@@ -1,13 +1,10 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -35,24 +32,6 @@ struct UserOptionWrapper {
 
     explicit opt(So _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    opt(const opt<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename opt<CraneU>::Non>(_other.v())) {
-              return Non{};
-            } else {
-              const auto &[a0] = std::get<typename opt<CraneU>::So>(_other.v());
-              return So{[&]() -> A {
-                if constexpr (crane_convertible<A, const CraneU &>) {
-                  return crane_convert<A>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            }
-          }()) {}
-
     static opt<A> non() { return opt<A>(Non{}); }
 
     static opt<A> so(A a0) { return opt<A>(So{std::move(a0)}); }
@@ -73,8 +52,8 @@ struct UserOptionWrapper {
       if (std::holds_alternative<typename opt<A>::Non>(this->v())) {
         return f;
       } else {
-        const auto &[a0] = std::get<typename opt<A>::So>(this->v());
-        return f0(a0);
+        const auto &[a] = std::get<typename opt<A>::So>(this->v());
+        return f0(a);
       }
     }
   };
@@ -111,8 +90,7 @@ struct UserOptionWrapper {
         if (auto *_alt = std::get_if<Node>(&_v)) {
           if (_alt->a1 && _alt->a1.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
-            if (auto *_ha2 =
-                    std::get_if<typename opt<t>::So>(&(*_alt->a1).v_mut())) {
+            if (auto *_ha2 = std::get_if<opt<t>::So>(&_alt->a1->v_mut())) {
               _stack.push_back(std::make_shared<t>(std::move(_ha2->a0)));
             }
             _alt->a1.reset();
@@ -142,13 +120,13 @@ struct UserOptionWrapper {
 
     t wrap(uint64_t k) const { return t::node(k, opt<t>::so(*this)); }
 
-    template <typename T1, typename F0> T1 t_rec(F0 &&f) const {
-      return this->template t_rect<T1>(f);
+    template <typename P, typename F0> P t_rec(F0 &&f) const {
+      return this->template t_rect<P>(f);
     }
 
-    template <typename T1, typename F0> T1 t_rect(F0 &&f) const {
-      const auto &[a0, a1] = std::get<typename t::Node>(this->v());
-      return f(a0, *a1);
+    template <typename P, typename F0> P t_rect(F0 &&f) const {
+      const auto &[n, o] = std::get<t::Node>(this->v());
+      return f(n, *o);
     }
   };
 

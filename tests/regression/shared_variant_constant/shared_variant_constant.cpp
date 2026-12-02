@@ -4,12 +4,12 @@ Positive Pos::succ(const Positive &x) {
   // Built on the first call and immortal: every thread reads it without
   // touching its counts.
   static const auto pos_2 = crane::immortal(Positive::xo(Positive::xh()));
-  if (crane::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = crane::get<typename Positive::XI>(x.v());
-    return Positive::xo(succ(*a0));
-  } else if (crane::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = crane::get<typename Positive::XO>(x.v());
-    return Positive::xi(*a0);
+  if (crane::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = crane::get<Positive::XI>(x.v());
+    return Positive::xo(succ(*p));
+  } else if (crane::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = crane::get<Positive::XO>(x.v());
+    return Positive::xi(*p);
   } else {
     return pos_2;
   }
@@ -19,35 +19,35 @@ Positive Pos::add(const Positive &x, const Positive &y) {
   // Built on the first call and immortal: every thread reads it without
   // touching its counts.
   static const auto pos_2 = crane::immortal(Positive::xo(Positive::xh()));
-  if (crane::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = crane::get<typename Positive::XI>(x.v());
-    if (crane::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = crane::get<typename Positive::XI>(y.v());
-      return Positive::xo(add_carry(*a0, *a00));
-    } else if (crane::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = crane::get<typename Positive::XO>(y.v());
-      return Positive::xi(add(*a0, *a00));
+  if (crane::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = crane::get<Positive::XI>(x.v());
+    if (crane::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = crane::get<Positive::XI>(y.v());
+      return Positive::xo(add_carry(*p, *q));
+    } else if (crane::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = crane::get<Positive::XO>(y.v());
+      return Positive::xi(add(*p, *q));
     } else {
-      return Positive::xo(succ(*a0));
+      return Positive::xo(succ(*p));
     }
-  } else if (crane::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = crane::get<typename Positive::XO>(x.v());
-    if (crane::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = crane::get<typename Positive::XI>(y.v());
-      return Positive::xi(add(*a0, *a00));
-    } else if (crane::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = crane::get<typename Positive::XO>(y.v());
-      return Positive::xo(add(*a0, *a00));
+  } else if (crane::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = crane::get<Positive::XO>(x.v());
+    if (crane::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = crane::get<Positive::XI>(y.v());
+      return Positive::xi(add(*p, *q));
+    } else if (crane::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = crane::get<Positive::XO>(y.v());
+      return Positive::xo(add(*p, *q));
     } else {
-      return Positive::xi(*a0);
+      return Positive::xi(*p);
     }
   } else {
-    if (crane::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = crane::get<typename Positive::XI>(y.v());
-      return Positive::xo(succ(*a00));
-    } else if (crane::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = crane::get<typename Positive::XO>(y.v());
-      return Positive::xi(*a00);
+    if (crane::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = crane::get<Positive::XI>(y.v());
+      return Positive::xo(succ(*q));
+    } else if (crane::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = crane::get<Positive::XO>(y.v());
+      return Positive::xi(*q);
     } else {
       return pos_2;
     }
@@ -58,35 +58,35 @@ Positive Pos::add_carry(const Positive &x, const Positive &y) {
   // Built on the first call and immortal: every thread reads it without
   // touching its counts.
   static const auto pos_3 = crane::immortal(Positive::xi(Positive::xh()));
-  if (crane::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = crane::get<typename Positive::XI>(x.v());
-    if (crane::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = crane::get<typename Positive::XI>(y.v());
-      return Positive::xi(add_carry(*a0, *a00));
-    } else if (crane::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = crane::get<typename Positive::XO>(y.v());
-      return Positive::xo(add_carry(*a0, *a00));
+  if (crane::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = crane::get<Positive::XI>(x.v());
+    if (crane::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = crane::get<Positive::XI>(y.v());
+      return Positive::xi(add_carry(*p, *q));
+    } else if (crane::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = crane::get<Positive::XO>(y.v());
+      return Positive::xo(add_carry(*p, *q));
     } else {
-      return Positive::xi(succ(*a0));
+      return Positive::xi(succ(*p));
     }
-  } else if (crane::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = crane::get<typename Positive::XO>(x.v());
-    if (crane::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = crane::get<typename Positive::XI>(y.v());
-      return Positive::xo(add_carry(*a0, *a00));
-    } else if (crane::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = crane::get<typename Positive::XO>(y.v());
-      return Positive::xi(add(*a0, *a00));
+  } else if (crane::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = crane::get<Positive::XO>(x.v());
+    if (crane::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = crane::get<Positive::XI>(y.v());
+      return Positive::xo(add_carry(*p, *q));
+    } else if (crane::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = crane::get<Positive::XO>(y.v());
+      return Positive::xi(add(*p, *q));
     } else {
-      return Positive::xo(succ(*a0));
+      return Positive::xo(succ(*p));
     }
   } else {
-    if (crane::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = crane::get<typename Positive::XI>(y.v());
-      return Positive::xi(succ(*a00));
-    } else if (crane::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = crane::get<typename Positive::XO>(y.v());
-      return Positive::xo(succ(*a00));
+    if (crane::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = crane::get<Positive::XI>(y.v());
+      return Positive::xi(succ(*q));
+    } else if (crane::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = crane::get<Positive::XO>(y.v());
+      return Positive::xo(succ(*q));
     } else {
       return pos_3;
     }
@@ -120,11 +120,11 @@ Positive SharedVariantConstant::add_ten(const Positive &p) {
 }
 
 Positive SharedVariantConstant::sum_tens(uint64_t n, Positive acc) {
-  if (n <= 0) {
+  if (n == 0) {
     return acc;
   }
   uint64_t m = n - 1;
-  return sum_tens(m, add_ten(std::move(acc)));
+  return sum_tens(m, add_ten(acc));
 }
 
 Positive SharedVariantConstant::huge() {

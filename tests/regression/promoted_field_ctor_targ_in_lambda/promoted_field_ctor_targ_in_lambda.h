@@ -1,18 +1,16 @@
 #pragma once
 /// @file
-/// Crane bug: a constructor whose type argument is a section-local
-/// instance's `Type` field, built inside a lambda, spells the instance at
-/// `std::any` instead of the declaration's own `_tcI0`:
-/// MemS\<typename MemoryModelStateV\<std::any\>::state, ...\>::mub(msg)
+/// Crane bug: a constructor whose type argument is a section-local instance's
+/// `Type` field, built inside a lambda, spells the instance at `std::any`
+/// instead of the declaration's own `_tcI0`: MemS\<typename
+/// MemoryModelStateV\<std::any\>::state, ...\>::mub(msg)
 /// (<tt>constraints not satisfied \.\.\. with _tcI0 = std::any</tt>).
 ///
-/// Reduced from Vellvm, <tt>Semantics/Implementations/Memory\.v</tt>
-/// `read_byte_raw`: <tt>s \<- get ;; match \.\.\. with Some b =\> ret b | None
-/// =\> Mub msg end</tt>, where `memM := memS state ptr provenance`.
+/// Reduced from Vellvm, `Semantics/Implementations/Memory.v` `read_byte_raw`:
+/// <tt>s \<- get ;; match \.\.\. with Some b =\> ret b | None =\> Mub msg end</tt>,
+/// where `memM := memS state ptr provenance`.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -21,8 +19,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -37,9 +33,8 @@ concept Monad = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -96,26 +91,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -163,8 +157,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -208,22 +202,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = Nat::o();
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
         auto _cell = typename Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a1);
+        cur = l_.get();
         continue;
       }
     }
@@ -232,12 +226,10 @@ public:
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
+  template <Monad MonadI, typename T, typename U, typename F1>
+  static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
                                              F1 &&x0);
 };
 
@@ -348,47 +340,46 @@ struct PromotedFieldCtorTargInLambda {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename T3>
-  static T3 memS_rect(
-      const std::type_identity_t<crane::fn<T3(T2)>> &f,
-      const std::type_identity_t<crane::fn<T3(Nat)>> &f0,
-      const std::type_identity_t<
-          crane::fn<T3(crane::fn<memS<T1, T2>(T1)>, crane::fn<T3(T1)>)>> &f1,
-      const memS<T1, T2> &m) {
-    if (std::holds_alternative<typename memS<T1, T2>::Mret>(m.v())) {
-      const auto &[a0] = std::get<typename memS<T1, T2>::Mret>(m.v());
-      return f(a0);
-    } else if (std::holds_alternative<typename memS<T1, T2>::Mub>(m.v())) {
-      const auto &[a0] = std::get<typename memS<T1, T2>::Mub>(m.v());
-      return f0(a0);
+  template <typename S, typename X, typename P>
+  static P memS_rect(const std::type_identity_t<crane::fn<P(X)>> &f,
+                     const std::type_identity_t<crane::fn<P(Nat)>> &f0,
+                     const std::type_identity_t<crane::fn<
+                         P(crane::fn<memS<S, X>(S)>, crane::fn<P(S)>)>> &f1,
+                     const memS<S, X> &m) {
+    if (std::holds_alternative<typename memS<S, X>::Mret>(m.v())) {
+      const auto &[y] = std::get<typename memS<S, X>::Mret>(m.v());
+      return f(y);
+    } else if (std::holds_alternative<typename memS<S, X>::Mub>(m.v())) {
+      const auto &[n] = std::get<typename memS<S, X>::Mub>(m.v());
+      return f0(n);
     } else {
-      const auto &[a0] = std::get<typename memS<T1, T2>::Mget>(m.v());
-      return f1(a0, [=, a0 = a0, f = f, f0 = f0, f1 = f1](const T1 &y) {
-        return memS_rect<T1, T2, T3>(f, f0, f1, a0(y));
+      const auto &[m0] = std::get<typename memS<S, X>::Mget>(m.v());
+      return f1(m0, [=, f = f, f0 = f0, f1 = f1, m0 = m0](const S &y) {
+        return memS_rect<S, X, P>(f, f0, f1, m0(y));
       });
     }
   }
 
-  template <typename T1, typename T2, typename T3, typename F0, typename F1,
+  template <typename S, typename X, typename P, typename F0, typename F1,
             typename F2>
-  static T3 memS_rec(F0 &&f, F1 &&f0, F2 &&f1, const memS<T1, T2> &m) {
-    return memS_rect<T1, T2, T3>(f, f0, f1, m);
+  static P memS_rec(F0 &&f, F1 &&f0, F2 &&f1, const memS<S, X> &m) {
+    return memS_rect<S, X, P>(f, f0, f1, m);
   }
 
-  template <typename T1, typename T2, typename T3>
-  static memS<T1, T3>
-  memS_bind(const memS<T1, T2> &c,
-            std::type_identity_t<crane::fn<memS<T1, T3>(T2)>> k) {
-    if (std::holds_alternative<typename memS<T1, T2>::Mret>(c.v())) {
-      const auto &[a0] = std::get<typename memS<T1, T2>::Mret>(c.v());
-      return k(a0);
-    } else if (std::holds_alternative<typename memS<T1, T2>::Mub>(c.v())) {
-      const auto &[a0] = std::get<typename memS<T1, T2>::Mub>(c.v());
-      return memS<T1, T3>::mub(a0);
+  template <typename S, typename X, typename Y>
+  static memS<S, Y>
+  memS_bind(const memS<S, X> &c,
+            std::type_identity_t<crane::fn<memS<S, Y>(X)>> k) {
+    if (std::holds_alternative<typename memS<S, X>::Mret>(c.v())) {
+      const auto &[x] = std::get<typename memS<S, X>::Mret>(c.v());
+      return k(x);
+    } else if (std::holds_alternative<typename memS<S, X>::Mub>(c.v())) {
+      const auto &[n] = std::get<typename memS<S, X>::Mub>(c.v());
+      return memS<S, Y>::mub(n);
     } else {
-      const auto &[a0] = std::get<typename memS<T1, T2>::Mget>(c.v());
-      return memS<T1, T3>::mget([=, a0 = a0, k = std::move(k)](const T1 &s) {
-        return memS_bind<T1, T2, T3>(a0(s), k);
+      const auto &[g] = std::get<typename memS<S, X>::Mget>(c.v());
+      return memS<S, Y>::mget([=, g = g, k = std::move(k)](const S &s) {
+        return memS_bind<S, X, Y>(g(s), k);
       });
     }
   }
@@ -403,7 +394,7 @@ struct PromotedFieldCtorTargInLambda {
     template <typename CraneA0, typename CraneA1>
     static memS<T1, CraneA1> bind(memS<T1, CraneA0> a0,
                                   crane::fn<memS<T1, CraneA1>(CraneA0)> a1) {
-      return memS_bind<T1, CraneA0, CraneA1>(std::move(a0), std::move(a1));
+      return memS_bind<T1, CraneA0, CraneA1>(a0, std::move(a1));
     }
   };
 
@@ -413,65 +404,63 @@ struct PromotedFieldCtorTargInLambda {
     return v;
   }
 
-  template <typename state, typename a> using memM = memS<state, a>;
+  template <typename state, typename A> using memM = memS<state, A>;
 
   template <typename ptr> struct St {
     List<ptr> mem;
   };
 
-  template <Params _tcI0> struct StateV {
-    using ptr = typename _tcI0::ptr;
-    using state = St<typename _tcI0::ptr>;
+  template <Params ParamsI> struct StateV {
+    using ptr = typename ParamsI::ptr;
+    using state = St<typename ParamsI::ptr>;
 
-    static St<typename _tcI0::ptr> initial_state() {
-      return St<typename _tcI0::ptr>{List<typename _tcI0::ptr>::nil()};
+    static St<typename ParamsI::ptr> initial_state() {
+      return St<typename ParamsI::ptr>{List<typename ParamsI::ptr>::nil()};
     }
 
-    static Nat size_of(St<typename _tcI0::ptr> s) {
+    static Nat size_of(St<typename ParamsI::ptr> s) {
       return std::move(s).mem.length();
     }
   };
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static memM<typename StateV<_tcI0>::state, Nat> read_size(const Nat &msg) {
-    return memS_mon<St<typename _tcI0::ptr>>::template bind<
-        St<typename _tcI0::ptr>, Nat>(
-        get<St<typename _tcI0::ptr>>(),
-        [=, msg = msg](const St<typename _tcI0::ptr> &s)
-            -> memS<typename StateV<_tcI0>::state, Nat> {
-          auto &&_sv = StateV<_tcI0>::size_of(s);
-          if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-            return memS<typename StateV<_tcI0>::state, Nat>::mub(msg);
+  template <Params ParamsI>
+  static memM<typename StateV<ParamsI>::state, Nat> read_size(const Nat &msg) {
+    return memS_mon<St<typename ParamsI::ptr>>::template bind<
+        St<typename ParamsI::ptr>, Nat>(
+        get<St<typename ParamsI::ptr>>(),
+        [=, msg = msg](const St<typename ParamsI::ptr> &s)
+            -> memS<typename StateV<ParamsI>::state, Nat> {
+          auto &&_sv = StateV<ParamsI>::size_of(s);
+          if (std::holds_alternative<Nat::O>(_sv.v())) {
+            return memS<typename StateV<ParamsI>::state, Nat>::mub(msg);
           } else {
-            const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-            return memS_mon<St<typename _tcI0::ptr>>::template ret<Nat>(*a0);
+            const auto &[k] = std::get<Nat::S>(_sv.v());
+            return memS_mon<St<typename ParamsI::ptr>>::template ret<Nat>(*k);
           }
         });
   }
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static std::optional<Nat> run(const memS<St<typename _tcI0::ptr>, Nat> &m,
-                                const St<typename _tcI0::ptr> &s) {
+  template <Params ParamsI>
+  static std::optional<Nat> run(const memS<St<typename ParamsI::ptr>, Nat> &m,
+                                const St<typename ParamsI::ptr> &s) {
     if (std::holds_alternative<
-            typename memS<St<typename _tcI0::ptr>, Nat>::Mret>(m.v())) {
-      const auto &[a0] =
-          std::get<typename memS<St<typename _tcI0::ptr>, Nat>::Mret>(m.v());
-      return std::make_optional<Nat>(a0);
+            typename memS<St<typename ParamsI::ptr>, Nat>::Mret>(m.v())) {
+      const auto &[x] =
+          std::get<typename memS<St<typename ParamsI::ptr>, Nat>::Mret>(m.v());
+      return std::make_optional<Nat>(x);
     } else if (std::holds_alternative<
-                   typename memS<St<typename _tcI0::ptr>, Nat>::Mub>(m.v())) {
+                   typename memS<St<typename ParamsI::ptr>, Nat>::Mub>(m.v())) {
       return std::optional<Nat>();
     } else {
-      const auto &[a0] =
-          std::get<typename memS<St<typename _tcI0::ptr>, Nat>::Mget>(m.v());
-      auto &&_sv0 = a0(s);
+      const auto &[k] =
+          std::get<typename memS<St<typename ParamsI::ptr>, Nat>::Mget>(m.v());
+      auto &&_sv0 = k(s);
       if (std::holds_alternative<
-              typename memS<St<typename _tcI0::ptr>, Nat>::Mret>(_sv0.v())) {
-        const auto &[a00] =
-            std::get<typename memS<St<typename _tcI0::ptr>, Nat>::Mret>(
+              typename memS<St<typename ParamsI::ptr>, Nat>::Mret>(_sv0.v())) {
+        const auto &[x] =
+            std::get<typename memS<St<typename ParamsI::ptr>, Nat>::Mret>(
                 _sv0.v());
-        return std::make_optional<Nat>(a00);
+        return std::make_optional<Nat>(x);
       } else {
         return std::optional<Nat>();
       }
@@ -498,13 +487,13 @@ struct PromotedFieldCtorTargInLambda {
   }();
 };
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }
 
-template <Monad _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> Monad0::bind(typename _tcI0::template m<T2> x,
+template <Monad MonadI, typename T, typename U, typename F1>
+typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
                                             F1 &&x0) {
-  return _tcI0::template bind<T2, T3>(std::move(x), x0);
+  return MonadI::template bind<T, U>(std::move(x), x0);
 }

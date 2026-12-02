@@ -1,9 +1,9 @@
 #include "projection_result_overapplied.h"
 
 uint64_t ProjectionResultOverapplied::getf(
-    const std::pair<crane::fn<uint64_t(uint64_t, uint64_t)>, uint64_t> &x0_,
-    uint64_t x1_, uint64_t x2_) {
-  return x0_.first(x1_, x2_);
+    const std::pair<crane::fn<uint64_t(uint64_t, uint64_t)>, uint64_t> &a,
+    uint64_t b, uint64_t p) {
+  return a.first(b, p);
 }
 
 uint64_t ProjectionResultOverapplied::apply_snd(

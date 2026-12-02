@@ -2,23 +2,17 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-template <typename A> struct List;
 struct Positive;
-struct Z;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 struct Pos {
   static Positive succ(const Positive &x);
@@ -51,28 +45,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -109,8 +81,8 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// find whether a boolean function can be satisfied by an
-  /// elements of the list.
+  /// find whether a boolean function can be satisfied by an elements of the
+  /// list.
   ///
   /// @tparam F0 callable for parameter @p f
   template <typename F0>
@@ -118,39 +90,36 @@ public:
   bool existsb(F0 &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of existsb: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of existsb.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_existsb_in_Cons {
-      A a0;
+    struct _after_existsb {
+      A a;
     };
 
-    using _frame = std::variant<_call, _after_existsb_in_Cons>;
+    using _frame = std::variant<_call, _after_existsb>;
     bool _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = false;
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_existsb_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_existsb{a});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_existsb_in_Cons>(_popped));
+        auto [a] = std::move(std::get<_after_existsb>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = (f(a0) || _result);
+        _result = f(a) || _result;
       }
     }
     return _result;
@@ -161,39 +130,36 @@ public:
   T1 fold_right(F0 &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of fold_right: _call
-    // frames are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of fold_right.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_fold_right_in_Cons {
-      A a1;
+    struct _after_fold_right {
+      A b;
     };
 
-    using _frame = std::variant<_call, _after_fold_right_in_Cons>;
+    using _frame = std::variant<_call, _after_fold_right>;
     T1 _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = a0;
         } else {
-          const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_fold_right_in_Cons{a1});
-          _stack.emplace_back(_call{crane_raw(a2)});
+          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_fold_right{b});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_fold_right_in_Cons>(_popped));
+        auto [b] = std::move(std::get<_after_fold_right>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        _result = f(a1, std::move(_result));
+        _result = f(b, std::move(_result));
       }
     }
     return _result;
@@ -207,39 +173,36 @@ public:
   List<T1> flat_map(F0 &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of flat_map: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of flat_map.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_flat_map_in_Cons {
-      A a0;
+    struct _after_flat_map {
+      A x;
     };
 
-    using _frame = std::variant<_call, _after_flat_map_in_Cons>;
+    using _frame = std::variant<_call, _after_flat_map>;
     List<T1> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = List<T1>::nil();
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_flat_map_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_flat_map{x});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_flat_map_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_flat_map>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = f(a0).app(std::move(_result));
+        _result = f(x).app(std::move(_result));
       }
     }
     return _result;
@@ -252,22 +215,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -275,41 +238,24 @@ public:
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 
   /// Concatenation of two lists
@@ -318,22 +264,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -341,11 +287,11 @@ public:
   }
 };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -420,12 +366,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way.
-/// An integer is either zero or a strictly positive number
-/// (coded as a positive) or a strictly negative number
-/// (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation;
-/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
+/// Z is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a positive) or a
+/// strictly negative number (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -468,8 +413,7 @@ public:
 };
 
 struct ListDef {
-  template <typename T1>
-  static T1 nth(uint64_t n, const List<T1> &l, T1 default0);
+  template <typename A> static A nth(uint64_t n, const List<A> &l, A default_);
 };
 
 struct BinInt {
@@ -484,7 +428,7 @@ struct BinInt {
 struct CoalitionBidHonorTraceCase {
   enum class Clan { CLANWOLF, CLANJADEFALCON, CLANGHOSTBEAR };
 
-  template <typename T1> static T1 Clan_rect(T1 f, T1 f0, T1 f1, Clan c) {
+  template <typename P> static P Clan_rect(P f, P f0, P f1, Clan c) {
     switch (c) {
     case Clan::CLANWOLF: {
       return f;
@@ -500,15 +444,15 @@ struct CoalitionBidHonorTraceCase {
     }
   }
 
-  template <typename T1> static T1 Clan_rec(T1 f, T1 f0, T1 f1, Clan c) {
-    return Clan_rect<T1>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P Clan_rec(P f, P f0, P f1, Clan c) {
+    return Clan_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
   }
 
   static bool clan_eq_dec(Clan c1, Clan c2);
   static bool clan_eqb(Clan c1, Clan c2);
   enum class Rank { WARRIOR, STARCAPTAIN, STARCOLONEL };
 
-  template <typename T1> static T1 Rank_rect(T1 f, T1 f0, T1 f1, Rank r) {
+  template <typename P> static P Rank_rect(P f, P f0, P f1, Rank r) {
     switch (r) {
     case Rank::WARRIOR: {
       return f;
@@ -524,8 +468,8 @@ struct CoalitionBidHonorTraceCase {
     }
   }
 
-  template <typename T1> static T1 Rank_rec(T1 f, T1 f0, T1 f1, Rank r) {
-    return Rank_rect<T1>(std::move(f), std::move(f0), std::move(f1), r);
+  template <typename P> static P Rank_rec(P f, P f0, P f1, Rank r) {
+    return Rank_rect<P>(std::move(f), std::move(f0), std::move(f1), r);
   }
 
   static uint64_t rank_to_nat(Rank r);
@@ -541,8 +485,7 @@ struct CoalitionBidHonorTraceCase {
   static bool may_issue_batchall(const Commander &c);
   enum class UnitClass { OMNIMECH, BATTLEMECH, ELEMENTAL };
 
-  template <typename T1>
-  static T1 UnitClass_rect(T1 f, T1 f0, T1 f1, UnitClass u) {
+  template <typename P> static P UnitClass_rect(P f, P f0, P f1, UnitClass u) {
     switch (u) {
     case UnitClass::OMNIMECH: {
       return f;
@@ -558,15 +501,14 @@ struct CoalitionBidHonorTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 UnitClass_rec(T1 f, T1 f0, T1 f1, UnitClass u) {
-    return UnitClass_rect<T1>(std::move(f), std::move(f0), std::move(f1), u);
+  template <typename P> static P UnitClass_rec(P f, P f0, P f1, UnitClass u) {
+    return UnitClass_rect<P>(std::move(f), std::move(f0), std::move(f1), u);
   }
 
   enum class WeightClass { LIGHT, HEAVY, ASSAULT };
 
-  template <typename T1>
-  static T1 WeightClass_rect(T1 f, T1 f0, T1 f1, WeightClass w) {
+  template <typename P>
+  static P WeightClass_rect(P f, P f0, P f1, WeightClass w) {
     switch (w) {
     case WeightClass::LIGHT: {
       return f;
@@ -582,9 +524,9 @@ struct CoalitionBidHonorTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 WeightClass_rec(T1 f, T1 f0, T1 f1, WeightClass w) {
-    return WeightClass_rect<T1>(std::move(f), std::move(f0), std::move(f1), w);
+  template <typename P>
+  static P WeightClass_rec(P f, P f0, P f1, WeightClass w) {
+    return WeightClass_rect<P>(std::move(f), std::move(f0), std::move(f1), w);
   }
 
   static uint64_t weight_class_value(WeightClass w);
@@ -628,7 +570,7 @@ struct CoalitionBidHonorTraceCase {
   static bool metrics_total_lt(const ForceMetrics &m1, const ForceMetrics &m2);
   enum class Side { ATTACKER, DEFENDER };
 
-  template <typename T1> static T1 Side_rect(T1 f, T1 f0, Side s) {
+  template <typename P> static P Side_rect(P f, P f0, Side s) {
     switch (s) {
     case Side::ATTACKER: {
       return f;
@@ -641,8 +583,8 @@ struct CoalitionBidHonorTraceCase {
     }
   }
 
-  template <typename T1> static T1 Side_rec(T1 f, T1 f0, Side s) {
-    return Side_rect<T1>(std::move(f), std::move(f0), s);
+  template <typename P> static P Side_rec(P f, P f0, Side s) {
+    return Side_rect<P>(std::move(f), std::move(f0), s);
   }
 
   struct CoalitionMember {
@@ -685,7 +627,7 @@ struct CoalitionBidHonorTraceCase {
                                            const CoalitionMemberBid &cbid);
   enum class TrialType { TRIALOFPOSSESSION, TRIALOFANNIHILATION };
 
-  template <typename T1> static T1 TrialType_rect(T1 f, T1 f0, TrialType t) {
+  template <typename P> static P TrialType_rect(P f, P f0, TrialType t) {
     switch (t) {
     case TrialType::TRIALOFPOSSESSION: {
       return f;
@@ -698,8 +640,8 @@ struct CoalitionBidHonorTraceCase {
     }
   }
 
-  template <typename T1> static T1 TrialType_rec(T1 f, T1 f0, TrialType t) {
-    return TrialType_rect<T1>(std::move(f), std::move(f0), t);
+  template <typename P> static P TrialType_rec(P f, P f0, TrialType t) {
+    return TrialType_rect<P>(std::move(f), std::move(f0), t);
   }
 
   struct Prize {
@@ -736,19 +678,18 @@ struct CoalitionBidHonorTraceCase {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 Prize_rec(T1 f, F1 &&f0) const {
-      return this->template Prize_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P Prize_rec(P f, F1 &&f0) const {
+      return this->template Prize_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1>
-      requires std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-    T1 Prize_rect(T1 f, F1 &&f0) const {
-      if (std::holds_alternative<typename Prize::PrizeHonor>(this->v())) {
+    template <typename P, typename F1>
+      requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
+    P Prize_rect(P f, F1 &&f0) const {
+      if (std::holds_alternative<Prize::PrizeHonor>(this->v())) {
         return f;
       } else {
-        const auto &[enclave_id0] =
-            std::get<typename Prize::PrizeEnclave>(this->v());
-        return f0(enclave_id0);
+        const auto &[enclave_id] = std::get<Prize::PrizeEnclave>(this->v());
+        return f0(enclave_id);
       }
     }
   };
@@ -792,24 +733,23 @@ struct CoalitionBidHonorTraceCase {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F0, typename F1>
-    T1 Location_rec(F0 &&f, F1 &&f0) const {
-      return this->template Location_rect<T1>(f, f0);
+    template <typename P, typename F0, typename F1>
+    P Location_rec(F0 &&f, F1 &&f0) const {
+      return this->template Location_rect<P>(f, f0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &,
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
                                      const uint64_t &> &&
-               std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-    T1 Location_rect(F0 &&f, F1 &&f0) const {
-      if (std::holds_alternative<typename Location::LocPlanetSurface>(this->v())) {
-        const auto &[world_id0, region_id0] =
-            std::get<typename Location::LocPlanetSurface>(this->v());
-        return f(world_id0, region_id0);
+               std::is_invocable_r_v<P, F1 &, const uint64_t &>
+    P Location_rect(F0 &&f, F1 &&f0) const {
+      if (std::holds_alternative<Location::LocPlanetSurface>(this->v())) {
+        const auto &[world_id, region_id] =
+            std::get<Location::LocPlanetSurface>(this->v());
+        return f(world_id, region_id);
       } else {
-        const auto &[enclave_id0] =
-            std::get<typename Location::LocEnclave>(this->v());
-        return f0(enclave_id0);
+        const auto &[enclave_id] = std::get<Location::LocEnclave>(this->v());
+        return f0(enclave_id);
       }
     }
   };
@@ -874,21 +814,19 @@ struct CoalitionBidHonorTraceCase {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1>
-    T1 RefusalReason_rec(T1 f, F1 &&f0) const {
-      return this->template RefusalReason_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P RefusalReason_rec(P f, F1 &&f0) const {
+      return this->template RefusalReason_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1>
-      requires std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-    T1 RefusalReason_rect(T1 f, F1 &&f0) const {
-      if (std::holds_alternative<
-              typename RefusalReason::RefusalInsufficientRank>(this->v())) {
+    template <typename P, typename F1>
+      requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
+    P RefusalReason_rect(P f, F1 &&f0) const {
+      if (std::holds_alternative<RefusalReason::RefusalInsufficientRank>(
+              this->v())) {
         return f;
       } else {
-        const auto &[note0] =
-            std::get<typename RefusalReason::RefusalOther>(this->v());
-        return f0(note0);
+        const auto &[note] = std::get<RefusalReason::RefusalOther>(this->v());
+        return f0(note);
       }
     }
   };
@@ -1000,65 +938,55 @@ struct CoalitionBidHonorTraceCase {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1, typename F2, typename F3,
+  template <typename P, typename F0, typename F1, typename F2, typename F3,
             typename F4, typename F5, typename F7, typename F8>
-    requires std::is_invocable_r_v<T1, F0 &, const BatchallChallenge &> &&
-             std::is_invocable_r_v<T1, F1 &, const BatchallResponse &> &&
-             std::is_invocable_r_v<T1, F2 &, const RefusalReason &> &&
-             std::is_invocable_r_v<T1, F3 &, const ForceBid &> &&
-             std::is_invocable_r_v<T1, F4 &, const CoalitionMemberBid &> &&
-             std::is_invocable_r_v<T1, F5 &, const Side &> &&
-             std::is_invocable_r_v<T1, F7 &, const Side &> &&
-             std::is_invocable_r_v<T1, F8 &, const Side &>
-  static T1 ProtocolAction_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3,
-                                F5 &&f4, T1 f5, F7 &&f6, F8 &&f7,
-                                const ProtocolAction &p) {
-    if (std::holds_alternative<typename ProtocolAction::ActChallenge>(p.v())) {
-      const auto &[chal0] =
-          std::get<typename ProtocolAction::ActChallenge>(p.v());
-      return f(chal0);
-    } else if (
-            std::holds_alternative<typename ProtocolAction::ActRespond>(p.v())) {
-      const auto &[resp0] =
-          std::get<typename ProtocolAction::ActRespond>(p.v());
-      return f0(resp0);
-    } else if (
-            std::holds_alternative<typename ProtocolAction::ActRefuse>(p.v())) {
-      const auto &[reason0] =
-          std::get<typename ProtocolAction::ActRefuse>(p.v());
-      return f1(reason0);
-    } else if (std::holds_alternative<typename ProtocolAction::ActBid>(p.v())) {
-      const auto &[bid0] = std::get<typename ProtocolAction::ActBid>(p.v());
-      return f2(bid0);
-    } else if (std::holds_alternative<typename ProtocolAction::ActCoalitionBid>(
-                   p.v())) {
-      const auto &[cbid0] =
-          std::get<typename ProtocolAction::ActCoalitionBid>(p.v());
-      return f3(cbid0);
-    } else if (std::holds_alternative<typename ProtocolAction::ActPass>(p.v())) {
-      const auto &[side0] = std::get<typename ProtocolAction::ActPass>(p.v());
-      return f4(side0);
-    } else if (std::holds_alternative<typename ProtocolAction::ActClose>(p.v())) {
+    requires std::is_invocable_r_v<P, F0 &, const BatchallChallenge &> &&
+             std::is_invocable_r_v<P, F1 &, const BatchallResponse &> &&
+             std::is_invocable_r_v<P, F2 &, const RefusalReason &> &&
+             std::is_invocable_r_v<P, F3 &, const ForceBid &> &&
+             std::is_invocable_r_v<P, F4 &, const CoalitionMemberBid &> &&
+             std::is_invocable_r_v<P, F5 &, const Side &> &&
+             std::is_invocable_r_v<P, F7 &, const Side &> &&
+             std::is_invocable_r_v<P, F8 &, const Side &>
+  static P ProtocolAction_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3,
+                               F5 &&f4, P f5, F7 &&f6, F8 &&f7,
+                               const ProtocolAction &p) {
+    if (std::holds_alternative<ProtocolAction::ActChallenge>(p.v())) {
+      const auto &[chal] = std::get<ProtocolAction::ActChallenge>(p.v());
+      return f(chal);
+    } else if (std::holds_alternative<ProtocolAction::ActRespond>(p.v())) {
+      const auto &[resp] = std::get<ProtocolAction::ActRespond>(p.v());
+      return f0(resp);
+    } else if (std::holds_alternative<ProtocolAction::ActRefuse>(p.v())) {
+      const auto &[reason] = std::get<ProtocolAction::ActRefuse>(p.v());
+      return f1(reason);
+    } else if (std::holds_alternative<ProtocolAction::ActBid>(p.v())) {
+      const auto &[bid] = std::get<ProtocolAction::ActBid>(p.v());
+      return f2(bid);
+    } else if (std::holds_alternative<ProtocolAction::ActCoalitionBid>(p.v())) {
+      const auto &[cbid] = std::get<ProtocolAction::ActCoalitionBid>(p.v());
+      return f3(cbid);
+    } else if (std::holds_alternative<ProtocolAction::ActPass>(p.v())) {
+      const auto &[side] = std::get<ProtocolAction::ActPass>(p.v());
+      return f4(side);
+    } else if (std::holds_alternative<ProtocolAction::ActClose>(p.v())) {
       return f5;
-    } else if (std::holds_alternative<typename ProtocolAction::ActWithdraw>(
-                   p.v())) {
-      const auto &[side0] =
-          std::get<typename ProtocolAction::ActWithdraw>(p.v());
-      return f6(side0);
+    } else if (std::holds_alternative<ProtocolAction::ActWithdraw>(p.v())) {
+      const auto &[side] = std::get<ProtocolAction::ActWithdraw>(p.v());
+      return f6(side);
     } else {
-      const auto &[side0] =
-          std::get<typename ProtocolAction::ActBreakBid>(p.v());
-      return f7(side0);
+      const auto &[side] = std::get<ProtocolAction::ActBreakBid>(p.v());
+      return f7(side);
     }
   }
 
-  template <typename T1, typename F0, typename F1, typename F2, typename F3,
+  template <typename P, typename F0, typename F1, typename F2, typename F3,
             typename F4, typename F5, typename F7, typename F8>
-  static T1 ProtocolAction_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3,
-                               F5 &&f4, T1 f5, F7 &&f6, F8 &&f7,
-                               const ProtocolAction &p) {
-    return ProtocolAction_rect<T1>(f, f0, f1, f2, f3, f4, std::move(f5), f6, f7,
-                                   p);
+  static P ProtocolAction_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3,
+                              F5 &&f4, P f5, F7 &&f6, F8 &&f7,
+                              const ProtocolAction &p) {
+    return ProtocolAction_rect<P>(f, f0, f1, f2, f3, f4, std::move(f5), f6, f7,
+                                  p);
   }
 
   enum class ReadyStatus {
@@ -1068,8 +996,8 @@ struct CoalitionBidHonorTraceCase {
     BOTHREADY
   };
 
-  template <typename T1>
-  static T1 ReadyStatus_rect(T1 f, T1 f0, T1 f1, T1 f2, ReadyStatus r) {
+  template <typename P>
+  static P ReadyStatus_rect(P f, P f0, P f1, P f2, ReadyStatus r) {
     switch (r) {
     case ReadyStatus::NEITHERREADY: {
       return f;
@@ -1088,10 +1016,10 @@ struct CoalitionBidHonorTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 ReadyStatus_rec(T1 f, T1 f0, T1 f1, T1 f2, ReadyStatus r) {
-    return ReadyStatus_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                                std::move(f2), r);
+  template <typename P>
+  static P ReadyStatus_rec(P f, P f0, P f1, P f2, ReadyStatus r) {
+    return ReadyStatus_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                               std::move(f2), r);
   }
 
   static bool is_ready(ReadyStatus rs, Side side);
@@ -1218,47 +1146,40 @@ struct CoalitionBidHonorTraceCase {
 
     std::optional<Commander>
     action_actor_in_phase(const ProtocolAction &action) const {
-      if (std::holds_alternative<typename ProtocolAction::ActChallenge>(
-              action.v())) {
-        const auto &[chal0] =
-            std::get<typename ProtocolAction::ActChallenge>(action.v());
-        return std::make_optional<Commander>(chal0.chal_challenger);
-      } else if (std::holds_alternative<typename ProtocolAction::ActRespond>(
-                     action.v())) {
-        const auto &[resp0] =
-            std::get<typename ProtocolAction::ActRespond>(action.v());
-        return std::make_optional<Commander>(resp0.resp_defender);
+      if (std::holds_alternative<ProtocolAction::ActChallenge>(action.v())) {
+        const auto &[chal] = std::get<ProtocolAction::ActChallenge>(action.v());
+        return std::make_optional<Commander>(chal.chal_challenger);
+      } else if (std::holds_alternative<ProtocolAction::ActRespond>(action.v())) {
+        const auto &[resp] = std::get<ProtocolAction::ActRespond>(action.v());
+        return std::make_optional<Commander>(resp.resp_defender);
+      } else if (std::holds_alternative<ProtocolAction::ActBid>(action.v())) {
+        const auto &[bid] = std::get<ProtocolAction::ActBid>(action.v());
+        return std::make_optional<Commander>(bid.bid_commander);
       } else if (
-          std::holds_alternative<typename ProtocolAction::ActBid>(action.v())) {
-        const auto &[bid0] =
-            std::get<typename ProtocolAction::ActBid>(action.v());
-        return std::make_optional<Commander>(bid0.bid_commander);
-      } else if (std::holds_alternative<typename ProtocolAction::ActWithdraw>(
-                     action.v())) {
-        const auto &[side0] =
-            std::get<typename ProtocolAction::ActWithdraw>(action.v());
-        return this->get_side_commander(side0);
-      } else if (std::holds_alternative<typename ProtocolAction::ActBreakBid>(
-                     action.v())) {
-        const auto &[side0] =
-            std::get<typename ProtocolAction::ActBreakBid>(action.v());
-        return this->get_side_commander(side0);
+                     std::holds_alternative<ProtocolAction::ActWithdraw>(
+                         action.v())) {
+        const auto &[side] = std::get<ProtocolAction::ActWithdraw>(action.v());
+        return this->get_side_commander(side);
+      } else if (
+                     std::holds_alternative<ProtocolAction::ActBreakBid>(
+                         action.v())) {
+        const auto &[side] = std::get<ProtocolAction::ActBreakBid>(action.v());
+        return this->get_side_commander(side);
       } else {
         return std::optional<Commander>();
       }
     }
 
     std::optional<Commander> get_side_commander(Side side) const {
-      if (std::holds_alternative<typename BatchallPhase::PhaseBidding>(
-              this->v())) {
-        const auto &[_, _, attacker_bid, defender_bid, _, _, _, _] =
-            std::get<typename BatchallPhase::PhaseBidding>(this->v());
+      if (std::holds_alternative<BatchallPhase::PhaseBidding>(this->v())) {
+        const auto &[_, _, atk, def, _, _, _, _] =
+            std::get<BatchallPhase::PhaseBidding>(this->v());
         switch (side) {
         case Side::ATTACKER: {
-          return std::make_optional<Commander>(attacker_bid.bid_commander);
+          return std::make_optional<Commander>(atk.bid_commander);
         }
         case Side::DEFENDER: {
-          return std::make_optional<Commander>(defender_bid.bid_commander);
+          return std::make_optional<Commander>(def.bid_commander);
         }
         default:
           std::unreachable();
@@ -1269,13 +1190,12 @@ struct CoalitionBidHonorTraceCase {
     }
 
     uint64_t get_bidding_measure() const {
-      if (std::holds_alternative<typename BatchallPhase::PhaseBidding>(
-              this->v())) {
-        const auto &[_, _, attacker_bid, defender_bid, _, _, _, ready0] =
-            std::get<typename BatchallPhase::PhaseBidding>(this->v());
-        return bid_metrics(attacker_bid).fm_total_ecr +
-               bid_metrics(defender_bid).fm_total_ecr + [&]() {
-                 switch (ready0) {
+      if (std::holds_alternative<BatchallPhase::PhaseBidding>(this->v())) {
+        const auto &[_, _, atk, def, _, _, _, ready] =
+            std::get<BatchallPhase::PhaseBidding>(this->v());
+        return bid_metrics(atk).fm_total_ecr + bid_metrics(def).fm_total_ecr +
+               [&]() {
+                 switch (ready) {
                  case ReadyStatus::NEITHERREADY: {
                    return UINT64_C(2);
                  }
@@ -1293,17 +1213,15 @@ struct CoalitionBidHonorTraceCase {
     }
 
     uint64_t phase_depth() const {
-      if (std::holds_alternative<typename BatchallPhase::PhaseIdle>(this->v())) {
+      if (std::holds_alternative<BatchallPhase::PhaseIdle>(this->v())) {
         return 4;
       } else if (
-          std::holds_alternative<typename BatchallPhase::PhaseChallenged>(
-              this->v())) {
+              std::holds_alternative<BatchallPhase::PhaseChallenged>(this->v())) {
         return 3;
-      } else if (std::holds_alternative<typename BatchallPhase::PhaseResponded>(
-                     this->v())) {
+      } else if (
+              std::holds_alternative<BatchallPhase::PhaseResponded>(this->v())) {
         return 2;
-      } else if (std::holds_alternative<typename BatchallPhase::PhaseBidding>(
-                     this->v())) {
+      } else if (std::holds_alternative<BatchallPhase::PhaseBidding>(this->v())) {
         return 1;
       } else {
         return 0;
@@ -1311,8 +1229,7 @@ struct CoalitionBidHonorTraceCase {
     }
 
     bool is_bidding() const {
-      if (std::holds_alternative<typename BatchallPhase::PhaseBidding>(
-              this->v())) {
+      if (std::holds_alternative<BatchallPhase::PhaseBidding>(this->v())) {
         return true;
       } else {
         return false;
@@ -1320,13 +1237,11 @@ struct CoalitionBidHonorTraceCase {
     }
 
     bool is_terminal() const {
-      if (std::holds_alternative<typename BatchallPhase::PhaseAgreed>(this->v())) {
+      if (std::holds_alternative<BatchallPhase::PhaseAgreed>(this->v())) {
         return true;
-      } else if (std::holds_alternative<typename BatchallPhase::PhaseRefused>(
-                     this->v())) {
+      } else if (std::holds_alternative<BatchallPhase::PhaseRefused>(this->v())) {
         return true;
-      } else if (std::holds_alternative<typename BatchallPhase::PhaseAborted>(
-                     this->v())) {
+      } else if (std::holds_alternative<BatchallPhase::PhaseAborted>(this->v())) {
         return true;
       } else {
         return false;
@@ -1334,68 +1249,60 @@ struct CoalitionBidHonorTraceCase {
     }
   };
 
-  template <typename T1, typename F1, typename F2, typename F3, typename F4,
+  template <typename P, typename F1, typename F2, typename F3, typename F4,
             typename F5, typename F6>
-    requires std::is_invocable_r_v<T1, F1 &, const BatchallChallenge &> &&
-             std::is_invocable_r_v<T1, F2 &, const BatchallChallenge &,
+    requires std::is_invocable_r_v<P, F1 &, const BatchallChallenge &> &&
+             std::is_invocable_r_v<P, F2 &, const BatchallChallenge &,
                                    const BatchallResponse &> &&
-             std::is_invocable_r_v<T1, F3 &, const BatchallChallenge &,
+             std::is_invocable_r_v<P, F3 &, const BatchallChallenge &,
                                    const BatchallResponse &, const ForceBid &,
                                    const ForceBid &,
                                    const std::optional<List<CoalitionMember>> &,
                                    const std::optional<List<CoalitionMember>> &,
                                    const List<ForceBid> &,
                                    const ReadyStatus &> &&
-             std::is_invocable_r_v<T1, F4 &, const BatchallChallenge &,
+             std::is_invocable_r_v<P, F4 &, const BatchallChallenge &,
                                    const BatchallResponse &, const ForceBid &,
                                    const ForceBid &> &&
-             std::is_invocable_r_v<T1, F5 &, const BatchallChallenge &,
+             std::is_invocable_r_v<P, F5 &, const BatchallChallenge &,
                                    const RefusalReason &> &&
-             std::is_invocable_r_v<T1, F6 &, const ProtocolAction &>
-  static T1 BatchallPhase_rect(T1 f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3,
-                               F5 &&f4, F6 &&f5, const BatchallPhase &b) {
-    if (std::holds_alternative<typename BatchallPhase::PhaseIdle>(b.v())) {
+             std::is_invocable_r_v<P, F6 &, const ProtocolAction &>
+  static P BatchallPhase_rect(P f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4,
+                              F6 &&f5, const BatchallPhase &b) {
+    if (std::holds_alternative<BatchallPhase::PhaseIdle>(b.v())) {
       return f;
-    } else if (std::holds_alternative<typename BatchallPhase::PhaseChallenged>(
-                   b.v())) {
-      const auto &[challenge0] =
-          std::get<typename BatchallPhase::PhaseChallenged>(b.v());
-      return f0(challenge0);
-    } else if (std::holds_alternative<typename BatchallPhase::PhaseResponded>(
-                   b.v())) {
-      const auto &[challenge0, response0] =
-          std::get<typename BatchallPhase::PhaseResponded>(b.v());
-      return f1(challenge0, response0);
-    } else if (
-            std::holds_alternative<typename BatchallPhase::PhaseBidding>(b.v())) {
-      const auto &[challenge0, response0, attacker_bid0, defender_bid0,
-                   attacker_coalition1, defender_coalition1, bid_history0,
-                   ready0] =
-          std::get<typename BatchallPhase::PhaseBidding>(b.v());
-      return f2(challenge0, response0, attacker_bid0, defender_bid0,
-                attacker_coalition1, defender_coalition1, bid_history0, ready0);
-    } else if (
-            std::holds_alternative<typename BatchallPhase::PhaseAgreed>(b.v())) {
-      const auto &[challenge0, response0, final_attacker0, final_defender0] =
-          std::get<typename BatchallPhase::PhaseAgreed>(b.v());
-      return f3(challenge0, response0, final_attacker0, final_defender0);
-    } else if (
-            std::holds_alternative<typename BatchallPhase::PhaseRefused>(b.v())) {
-      const auto &[challenge0, reason0] =
-          std::get<typename BatchallPhase::PhaseRefused>(b.v());
-      return f4(challenge0, reason0);
+    } else if (std::holds_alternative<BatchallPhase::PhaseChallenged>(b.v())) {
+      const auto &[challenge] = std::get<BatchallPhase::PhaseChallenged>(b.v());
+      return f0(challenge);
+    } else if (std::holds_alternative<BatchallPhase::PhaseResponded>(b.v())) {
+      const auto &[challenge, response] =
+          std::get<BatchallPhase::PhaseResponded>(b.v());
+      return f1(challenge, response);
+    } else if (std::holds_alternative<BatchallPhase::PhaseBidding>(b.v())) {
+      const auto &[challenge, response, attacker_bid, defender_bid,
+                   attacker_coalition0, defender_coalition0, bid_history,
+                   ready] = std::get<BatchallPhase::PhaseBidding>(b.v());
+      return f2(challenge, response, attacker_bid, defender_bid,
+                attacker_coalition0, defender_coalition0, bid_history, ready);
+    } else if (std::holds_alternative<BatchallPhase::PhaseAgreed>(b.v())) {
+      const auto &[challenge, response, final_attacker, final_defender] =
+          std::get<BatchallPhase::PhaseAgreed>(b.v());
+      return f3(challenge, response, final_attacker, final_defender);
+    } else if (std::holds_alternative<BatchallPhase::PhaseRefused>(b.v())) {
+      const auto &[challenge, reason] =
+          std::get<BatchallPhase::PhaseRefused>(b.v());
+      return f4(challenge, reason);
     } else {
-      const auto &[reason0] =
-          std::get<typename BatchallPhase::PhaseAborted>(b.v());
-      return f5(reason0);
+      const auto &[reason] = std::get<BatchallPhase::PhaseAborted>(b.v());
+      return f5(reason);
     }
   }
 
-  template <typename T1, typename F1, typename F2, typename F3, typename F4,
+  template <typename P, typename F1, typename F2, typename F3, typename F4,
             typename F5, typename F6>
-  static T1 BatchallPhase_rec(T1 f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4,
-                              F6 &&f5, const BatchallPhase &b) {
-    return BatchallPhase_rect<T1>(std::move(f), f0, f1, f2, f3, f4, f5, b);
+  static P BatchallPhase_rec(P f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4,
+                             F6 &&f5, const BatchallPhase &b) {
+    return BatchallPhase_rect<P>(std::move(f), f0, f1, f2, f3, f4, f5, b);
   }
 
   using Honor = Z;
@@ -1549,9 +1456,8 @@ struct CoalitionBidHonorTraceCase {
       coalition_tonnage(attacker_coalition);
   static inline const bool sample_attacker_ready_after_pass = is_ready(
       set_ready(ReadyStatus::NEITHERREADY, Side::ATTACKER), Side::ATTACKER);
-  static inline const bool sample_attacker_not_ready_after_clear =
-      !(is_ready(clear_ready(ReadyStatus::BOTHREADY, Side::ATTACKER),
-                 Side::ATTACKER));
+  static inline const bool sample_attacker_not_ready_after_clear = !is_ready(
+      clear_ready(ReadyStatus::BOTHREADY, Side::ATTACKER), Side::ATTACKER);
   static inline const bool sample_phase_is_bidding =
       phase_after_initial_bid.is_bidding();
   static inline const bool sample_agreed_terminal = phase_agreed.is_terminal();
@@ -1592,22 +1498,21 @@ struct CoalitionBidHonorTraceCase {
           .length();
 };
 
-template <typename T1>
-T1 ListDef::nth(uint64_t n, const List<T1> &l, T1 default0) {
-  if (n <= 0) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return default0;
+template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
+  if (n == 0) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return default_;
     } else {
-      const auto &[a0, _] = std::get<typename List<T1>::Cons>(l.v());
-      return a0;
+      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+      return x;
     }
   } else {
     uint64_t m = n - 1;
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return default0;
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return default_;
     } else {
-      const auto &[_, a10] = std::get<typename List<T1>::Cons>(l.v());
-      return ListDef::template nth<T1>(m, *a10, std::move(default0));
+      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+      return nth<A>(m, *l_, std::move(default_));
     }
   }
 }

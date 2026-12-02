@@ -32,9 +32,8 @@ void EffectMatchArg::set_option_value(const std::string &key,
         if (r.has_value()) {
           const std::string &v = *r;
           return v;
-        } else {
-          return "default";
         }
+        return "default";
       }().c_str(),
       1);
 }

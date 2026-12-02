@@ -1,12 +1,10 @@
 #pragma once
 /// @file
 
-#include "obj.h"
 #include <crane_itree.h>
 #include <cstdint>
-#include <utility>
+#include <memory>
 
-enum class AE;
 enum class AE { A0 };
 
 struct SumSideSurvivesVis {
@@ -14,7 +12,7 @@ struct SumSideSurvivesVis {
   static std::shared_ptr<ITree<uint64_t>> tr();
   static std::shared_ptr<ITree<uint64_t>> vr();
 
-  template <typename T1> static uint64_t side(const Sum1<AE, AE, T1> &e) {
+  template <typename X> static uint64_t side(const Sum1<AE, AE, X> &e) {
     if (std::holds_alternative<typename std::decay_t<decltype(e)>::Inl1>(e.v())) {
       const auto &_x =
           std::get<typename std::decay_t<decltype(e)>::Inl1>(e.v()).a0;

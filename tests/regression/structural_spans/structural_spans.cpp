@@ -1,16 +1,16 @@
 #include "structural_spans.h"
 
-uint64_t StructuralSpans::total(std::span<const uint64_t> x0_) {
-  return std::accumulate(x0_.begin(), x0_.end(), uint64_t{});
+uint64_t StructuralSpans::total(std::span<const uint64_t> x) {
+  return std::accumulate(x.begin(), x.end(), uint64_t{});
 }
 
 void StructuralSpans::bump(std::span<uint64_t> b, uint64_t i) {
   uint64_t x = b[i];
-  b[i] = (x + 1);
+  b[i] = x + 1;
 }
 
 void StructuralSpans::grow(std::vector<uint64_t> &b, uint64_t n) {
-  std::span{b}[UINT64_C(0)] = UINT64_C(7);
+  std::span{b}[0] = UINT64_C(7);
   b.resize(n, UINT64_C(1));
 }
 
@@ -47,7 +47,7 @@ void StructuralSpans::self_append(std::vector<uint64_t> &b) {
 std::pair<std::pair<std::pair<List<uint64_t>, uint64_t>, uint64_t>,
           List<uint64_t>> StructuralSpans::scenario(uint64_t n) {
   std::vector<uint64_t> b = std::vector<uint64_t>(UINT64_C(3), UINT64_C(1));
-  bump(std::span{b}, UINT64_C(1));
+  bump(std::span{b}, 1);
   grow(b, n);
   self_append(b);
   auto _once1 =
@@ -55,17 +55,13 @@ std::pair<std::pair<std::pair<List<uint64_t>, uint64_t>, uint64_t>,
   return std::make_pair(
       std::make_pair(
           std::make_pair(
-              std::accumulate((
-                  std::span<const std::ranges::range_value_t<decltype(b)>>{b})
-                                  .rbegin(),
-                              (std::span<const std::ranges::range_value_t<
-                                   decltype(b)>>{b})
-                                  .rend(),
-                              List<uint64_t>::nil(),
-                              [](List<uint64_t> acc,
-                                 const uint64_t &x) {
-                                return List<uint64_t>::cons(x, std::move(acc));
-                              }),
+              std::accumulate(
+                  (std::span<const std::ranges::range_value_t<decltype(b)>>{b}).rbegin(),
+                  (std::span<const std::ranges::range_value_t<decltype(b)>>{b}).rend(),
+                  List<uint64_t>::nil(),
+                  [](List<uint64_t> acc, const uint64_t &x) {
+                    return List<uint64_t>::cons(x, std::move(acc));
+                  }),
               total(std::span<const std::ranges::range_value_t<decltype(b)>>{b})),
           window_total(
               std::span<const std::ranges::range_value_t<decltype(b)>>{b})),
@@ -78,9 +74,7 @@ std::pair<std::pair<std::pair<List<uint64_t>, uint64_t>, uint64_t>,
               std::span<const std::ranges::range_value_t<decltype(_once1)>>{
                   _once1})
               .rend(),
-          List<uint64_t>::nil(),
-          [](List<uint64_t> acc,
-             const uint64_t &x) {
+          List<uint64_t>::nil(), [](List<uint64_t> acc, const uint64_t &x) {
             return List<uint64_t>::cons(x, std::move(acc));
           }));
 }

@@ -2,16 +2,15 @@
 
 std::optional<uint64_t> ProgramTargetsRegionScan::jump_target(
     const ProgramTargetsRegionScan::instruction &i) {
-  if (std::holds_alternative<
-          typename ProgramTargetsRegionScan::instruction::JUN>(i.v())) {
-    const auto &[a0] =
-        std::get<typename ProgramTargetsRegionScan::instruction::JUN>(i.v());
-    return std::make_optional<uint64_t>(a0);
-  } else if (std::holds_alternative<
-                 typename ProgramTargetsRegionScan::instruction::JMS>(i.v())) {
-    const auto &[a0] =
-        std::get<typename ProgramTargetsRegionScan::instruction::JMS>(i.v());
-    return std::make_optional<uint64_t>(a0);
+  if (std::holds_alternative<ProgramTargetsRegionScan::instruction::JUN>(i.v())) {
+    const auto &[a] =
+        std::get<ProgramTargetsRegionScan::instruction::JUN>(i.v());
+    return std::make_optional<uint64_t>(a);
+  } else if (
+      std::holds_alternative<ProgramTargetsRegionScan::instruction::JMS>(i.v())) {
+    const auto &[a] =
+        std::get<ProgramTargetsRegionScan::instruction::JMS>(i.v());
+    return std::make_optional<uint64_t>(a);
   } else {
     return std::optional<uint64_t>();
   }
@@ -19,7 +18,7 @@ std::optional<uint64_t> ProgramTargetsRegionScan::jump_target(
 
 bool ProgramTargetsRegionScan::addr_in_regionb(
     uint64_t addr, const ProgramTargetsRegionScan::layout &l) {
-  return ((l.base_addr <= addr) && (addr < l.base_addr + l.code_size));
+  return l.base_addr <= addr && addr < l.base_addr + l.code_size;
 }
 
 bool ProgramTargetsRegionScan::target_in_layoutb(
@@ -29,9 +28,8 @@ bool ProgramTargetsRegionScan::target_in_layoutb(
   if (_cs.has_value()) {
     const uint64_t &a = *_cs;
     return addr_in_regionb(a, l);
-  } else {
-    return true;
   }
+  return true;
 }
 
 bool ProgramTargetsRegionScan::program_targets_okb(

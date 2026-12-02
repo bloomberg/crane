@@ -9,12 +9,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -71,26 +68,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -101,22 +97,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -158,31 +154,31 @@ struct TailCallSameNameOtherModule {
       // ACCESSORS
       const variant_t &v() const { return v_; }
 
-      template <typename T1, typename F1>
-        requires std::is_invocable_r_v<T1, F1 &, const Nat &>
-      T1 t1_rect(T1 f, F1 &&f0) const {
-        if (std::holds_alternative<typename t1::Z1>(this->v())) {
+      template <typename P, typename F1>
+        requires std::is_invocable_r_v<P, F1 &, const Nat &>
+      P t1_rect(P f, F1 &&f0) const {
+        if (std::holds_alternative<t1::Z1>(this->v())) {
           return f;
         } else {
-          const auto &[a0] = std::get<typename t1::C1>(this->v());
-          return f0(a0);
+          const auto &[n] = std::get<t1::C1>(this->v());
+          return f0(n);
         }
       }
 
-      template <typename T1, typename F1> T1 t1_rec(T1 f, F1 &&f0) const {
-        return this->template t1_rect<T1>(std::move(f), f0);
+      template <typename P, typename F1> P t1_rec(P f, F1 &&f0) const {
+        return this->template t1_rect<P>(std::move(f), f0);
       }
 
       Nat cmp(const t1 &y) const {
-        if (std::holds_alternative<typename t1::Z1>(this->v())) {
+        if (std::holds_alternative<t1::Z1>(this->v())) {
           return Nat::o();
         } else {
-          const auto &[a0] = std::get<typename t1::C1>(this->v());
-          if (std::holds_alternative<typename t1::Z1>(y.v())) {
+          const auto &[a] = std::get<t1::C1>(this->v());
+          if (std::holds_alternative<t1::Z1>(y.v())) {
             return Nat::o();
           } else {
-            const auto &[a00] = std::get<typename t1::C1>(y.v());
-            return a0.add(a00);
+            const auto &[b] = std::get<t1::C1>(y.v());
+            return a.add(b);
           }
         }
       }
@@ -222,27 +218,27 @@ struct TailCallSameNameOtherModule {
       // ACCESSORS
       const variant_t &v() const { return v_; }
 
-      template <typename T1, typename F1>
-        requires std::is_invocable_r_v<T1, F1 &, const Nat &>
-      T1 t2_rect(T1 f, F1 &&f0) const {
-        if (std::holds_alternative<typename t2::Z2>(this->v())) {
+      template <typename P, typename F1>
+        requires std::is_invocable_r_v<P, F1 &, const Nat &>
+      P t2_rect(P f, F1 &&f0) const {
+        if (std::holds_alternative<t2::Z2>(this->v())) {
           return f;
         } else {
-          const auto &[a0] = std::get<typename t2::C2>(this->v());
-          return f0(a0);
+          const auto &[n] = std::get<t2::C2>(this->v());
+          return f0(n);
         }
       }
 
-      template <typename T1, typename F1> T1 t2_rec(T1 f, F1 &&f0) const {
-        return this->template t2_rect<T1>(std::move(f), f0);
+      template <typename P, typename F1> P t2_rec(P f, F1 &&f0) const {
+        return this->template t2_rect<P>(std::move(f), f0);
       }
 
       T1::t1 to1() const {
-        if (std::holds_alternative<typename t2::Z2>(this->v())) {
+        if (std::holds_alternative<t2::Z2>(this->v())) {
           return T1::t1::z1();
         } else {
-          const auto &[a0] = std::get<typename t2::C2>(this->v());
-          return T1::t1::c1(a0);
+          const auto &[n] = std::get<t2::C2>(this->v());
+          return T1::t1::c1(n);
         }
       }
 

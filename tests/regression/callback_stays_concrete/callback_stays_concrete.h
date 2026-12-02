@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -105,31 +79,28 @@ struct CallbackStaysConcrete {
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
   static uint64_t sum_map_acc(F0 &&f, const List<uint64_t> &l, uint64_t acc) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       return acc;
     } else {
-      const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-      return sum_map_acc(f, *a1, acc + f(a0));
+      const auto &[x, r] = std::get<List<uint64_t>::Cons>(l.v());
+      return sum_map_acc(f, *r, acc + f(x));
     }
   }
 
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
   static uint64_t better_sum(F0 &&f, const List<uint64_t> &l) {
-    uint64_t _lc1_acc = 0;
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    uint64_t _lc1_loop_acc = _lc1_acc;
-    const List<uint64_t> *_lc1_loop_l0 = &l;
+    uint64_t acc = 0;
+    // Tail recursion as a loop.
+    uint64_t cur_acc = acc;
+    const List<uint64_t> *cur_l0 = &l;
     while (true) {
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(
-              _lc1_loop_l0->v())) {
-        return _lc1_loop_acc;
+      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l0->v())) {
+        return cur_acc;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<uint64_t>::Cons>(_lc1_loop_l0->v());
-        _lc1_loop_acc = _lc1_loop_acc + f(a0);
-        _lc1_loop_l0 = crane_raw(a1);
+        const auto &[x, r] = std::get<List<uint64_t>::Cons>(cur_l0->v());
+        cur_acc = cur_acc + f(x);
+        cur_l0 = r.get();
       }
     }
   }

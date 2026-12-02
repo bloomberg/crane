@@ -1,61 +1,52 @@
 #include "loopify_gap_mutual3.h"
 
 uint64_t LoopifyGapMutual3::rot_a(uint64_t n) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  while (true) {
-    if (n <= 0) {
-      return 0;
-    }
+  // Tail recursion as a loop.
+  while (n != 0) {
     uint64_t k = n - 1;
-    if (k <= 0) {
+    if (k == 0) {
       return 1;
     }
     uint64_t k0 = k - 1;
-    if (k0 <= 0) {
+    if (k0 == 0) {
       return 2;
     }
     uint64_t k1 = k0 - 1;
     n = k1;
   }
+  return 0;
 }
 
 uint64_t LoopifyGapMutual3::rot_b(uint64_t n) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  while (true) {
-    if (n <= 0) {
-      return 1;
-    }
+  // Tail recursion as a loop.
+  while (n != 0) {
     uint64_t k = n - 1;
-    if (k <= 0) {
+    if (k == 0) {
       return 2;
     }
     uint64_t k0 = k - 1;
-    if (k0 <= 0) {
+    if (k0 == 0) {
       return 0;
     }
     uint64_t k1 = k0 - 1;
     n = k1;
   }
+  return 1;
 }
 
 uint64_t LoopifyGapMutual3::rot_c(uint64_t n) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  while (true) {
-    if (n <= 0) {
-      return 2;
-    }
+  // Tail recursion as a loop.
+  while (n != 0) {
     uint64_t k = n - 1;
-    if (k <= 0) {
+    if (k == 0) {
       return 0;
     }
     uint64_t k0 = k - 1;
-    if (k0 <= 0) {
+    if (k0 == 0) {
       return 1;
     }
     uint64_t k1 = k0 - 1;
     n = k1;
   }
+  return 2;
 }

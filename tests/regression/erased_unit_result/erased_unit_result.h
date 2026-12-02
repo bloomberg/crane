@@ -2,13 +2,10 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <cstdint>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A, typename P> struct SigT;
 
 /// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
 /// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
@@ -53,8 +50,7 @@ struct ErasedUnitResult {
       SigT<crane::obj, crane::obj>::existt(crane::obj(),
                                            crane_erase_global<touch>());
 
-  template <typename T1, typename F0>
-  static void run_twice(F0 &&f, const T1 &x) {
+  template <typename A, typename F0> static void run_twice(F0 &&f, const A &x) {
     f(x);
   }
 

@@ -60,6 +60,6 @@ TranslateAppliesHandler::side_of(const std::shared_ptr<ITree<uint64_t>> &t) {
     auto e = crane_event_as<Sum1<AE, AE, crane::obj>>(
         std::get_if<typename ITree<uint64_t>::Vis>(&_cs)->effect);
     auto _x = std::get_if<typename ITree<uint64_t>::Vis>(&_cs)->cont;
-    return which_side(std::move(e));
+    return which_side(e);
   }
 }

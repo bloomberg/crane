@@ -40,20 +40,20 @@ struct MatchFallbackNat {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 maybe_nat_rect(F0 &&f, T1 f0, const maybe_nat &m) {
-    if (std::holds_alternative<typename maybe_nat::SomeNat>(m.v())) {
-      const auto &[a0] = std::get<typename maybe_nat::SomeNat>(m.v());
-      return f(a0);
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P maybe_nat_rect(F0 &&f, P f0, const maybe_nat &m) {
+    if (std::holds_alternative<maybe_nat::SomeNat>(m.v())) {
+      const auto &[n] = std::get<maybe_nat::SomeNat>(m.v());
+      return f(n);
     } else {
       return f0;
     }
   }
 
-  template <typename T1, typename F0>
-  static T1 maybe_nat_rec(F0 &&f, T1 f0, const maybe_nat &m) {
-    return maybe_nat_rect<T1>(f, std::move(f0), m);
+  template <typename P, typename F0>
+  static P maybe_nat_rec(F0 &&f, P f0, const maybe_nat &m) {
+    return maybe_nat_rect<P>(f, std::move(f0), m);
   }
 
   static uint64_t fallback(const maybe_nat &x);

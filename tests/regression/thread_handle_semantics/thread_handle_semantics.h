@@ -1,33 +1,27 @@
 #pragma once
 /// @file
-/// Crane bug: <tt>Monads\.Thread</tt> maps a `thread` to `std::thread`, whose
-/// rules
-/// a Rocq program is not bound by.
-/// - A thread spawned and never joined: destroying a joinable
-/// `std::thread` calls `std::terminate`.
+/// Crane bug: `Monads.Thread` maps a `thread` to `std::thread`, whose rules a
+/// Rocq program is not bound by.
+/// - A thread spawned and never joined: destroying a joinable `std::thread`
+/// calls `std::terminate`.
 /// - A thread joined twice: the second `join` throws `std::system_error`
 /// ("thread::join failed: Invalid argument").
-/// - Threads kept in a `list` are `const` elements, and
-/// `std::thread::join` is not `const`: "'this' argument to member
-/// function 'join' has type 'const std::thread'".
-/// A handle shared by its copies, joining at most once (and on its last
-/// release), has the semantics the Rocq type has.
+/// - Threads kept in a `list` are `const` elements, and `std::thread::join` is
+/// not `const`: "'this' argument to member function 'join' has type 'const
+/// std::thread'". A handle shared by its copies, joining at most once (and on
+/// its last release), has the semantics the Rocq type has.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "shared_block.h"
 #include <atomic>
 #include <cstdint>
 #include <future>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 static_assert(crane::rc_is_atomic,
               "this unit runs on several threads, but a header included before "
               "it chose CRANE_NON_ATOMIC_RC");
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -52,28 +46,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -117,15 +89,15 @@ struct ThreadHandleSemantics {
   static uint64_t joined_twice(uint64_t n);
   static List<std::shared_future<void>> spawn_all(const List<uint64_t> &l);
   static void join_all(const List<std::shared_future<void>> &l);
-  static inline const uint64_t r1 = never_joined(UINT64_C(3));
-  static inline const uint64_t r2 = joined_twice(UINT64_C(4));
+  static inline const uint64_t r1 = never_joined(3);
+  static inline const uint64_t r2 = joined_twice(4);
   static inline const uint64_t r3 = []() {
     List<std::shared_future<void>> hs = spawn_all(List<uint64_t>::cons(
         UINT64_C(1), List<uint64_t>::cons(
                          UINT64_C(2), List<uint64_t>::cons(
                                           UINT64_C(3),
                                           List<uint64_t>::nil()))));
-    join_all(std::move(hs));
+    join_all(hs);
     return UINT64_C(7);
   }();
 };

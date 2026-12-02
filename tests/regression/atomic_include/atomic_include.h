@@ -1,12 +1,9 @@
 #pragma once
 /// @file
-/// `Set Crane NonAtomicRc` with `Set Crane SharedVariant` and
-/// `Set Crane Format Style "None"`: <tt>shared_variant\.h</tt> is emitted ahead of
-/// <tt>rc\.h</tt> (which clang-format would otherwise sort first) and must include
-/// `<atomic>` itself for `std::memory_order_acquire`.
+/// `Set Crane NonAtomicRc` with `Set Crane SharedVariant` and `Set Crane Format Style "None"`: `shared_variant.h` is emitted ahead of `rc.h` (which clang-format would otherwise sort first) and must include `<atomic>` itself for `std::memory_order_acquire`.
 
-#include <utility>
 #include <cstdint>
+#include <utility>
 #define CRANE_NON_ATOMIC_RC 1
 #include "crane_variant.h"
 #include "shared_variant.h"
@@ -45,13 +42,13 @@ return v_;}
   // ACCESSORS
 const variant_t& v() const {
 return v_;}
-};template <typename T1, typename F1>static T1 tree_rect(T1 f, F1&& f0, const tree& t){
-if (crane::holds_alternative<typename tree::Leaf>(t.v())) {
+};template <typename P, typename F1>static P tree_rect(P f, F1&& f0, const tree& t){
+if (crane::holds_alternative<tree::Leaf>(t.v())) {
 return f;
 } else {
-const auto& [l0, r0] = crane::get<typename tree::Node>(t.v());
-return f0(*l0, tree_rect<T1>(f, f0, *l0), *r0, tree_rect<T1>(f, f0, *r0));
-}}template <typename T1, typename F1>static T1 tree_rec(T1 f, F1&& f0, const tree& t){
-return tree_rect<T1>(std::move(f), f0, t);}static uint64_t size(const tree& t);
+const auto& [l, r] = crane::get<tree::Node>(t.v());
+return f0(*l, tree_rect<P>(f, f0, *l), *r, tree_rect<P>(f, f0, *r));
+}}template <typename P, typename F1>static P tree_rec(P f, F1&& f0, const tree& t){
+return tree_rect<P>(std::move(f), f0, t);}static uint64_t size(const tree& t);
 static inline const uint64_t sample = size(tree::node(tree::node(tree::leaf(), tree::leaf()), tree::leaf()));
 };

@@ -1,16 +1,16 @@
 #pragma once
 /// @file
-/// Perceus reuse over the Stdlib's own lists, under the options Vellvm
-/// extracts with: `combine` walks a second list beside the one it consumes
-/// and builds pairs, so neither input's cells fit its output; `firstn`
-/// counts down a `nat` beside its list; `list`'s tail field is named `l`;
-/// `take`'s arm may rebuild either `nil`, with no cell to recycle into, or
-/// `cons`; and a match on a local copied out of a record field -- by a
-/// `let` or by the record's own pattern -- rebuilds through that local; and
-/// `N`'s division, whose divisor reuse passes owned and whose recursion
-/// reads it again after a call it was passed to; and an ordered insert
-/// whose first branch returns the scrutinee itself under a new head, so
-/// the arm that would recycle its tail's cell must not.
+/// Perceus reuse over the Stdlib's own lists, under the options Vellvm extracts
+/// with: `combine` walks a second list beside the one it consumes and builds
+/// pairs, so neither input's cells fit its output; `firstn` counts down a `nat`
+/// beside its list; `list`'s tail field is named `l`; `take`'s arm may rebuild
+/// either `nil`, with no cell to recycle into, or `cons`; and a match on a
+/// local copied out of a record field -- by a `let` or by the record's own
+/// pattern -- rebuilds through that local; and `N`'s division, whose divisor
+/// reuse passes owned and whose recursion reads it again after a call it was
+/// passed to; and an ordered insert whose first branch returns the scrutinee
+/// itself under a new head, so the arm that would recycle its tail's cell must
+/// not.
 
 #include <cstdint>
 #include <memory>
@@ -22,13 +22,7 @@
 #include "crane_fn.h"
 #include "crane_variant.h"
 #include "field.h"
-#include "obj.h"
 #include "rc.h"
-
-template <typename A> struct List;
-enum class Comparison;
-struct Positive;
-struct N;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -71,8 +65,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? crane::make_rc<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? crane::make_rc<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -116,18 +110,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// combine is the opposite of split.
-  /// Lists given to combine are meant to be of same length.
-  /// If not, combine stops on the shorter list
+  /// combine is the opposite of split. Lists given to combine are meant to be
+  /// of same length. If not, combine stops on the shorter list
   template <typename T1> List<std::pair<A, T1>> combine(List<T1> l_) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<std::pair<A, T1>>> _root{};
     crane::rc<List<std::pair<A, T1>>> *_write = nullptr;
-    const List<A> *_loop_self = this;
-    const List<T1> *_loop_l_ = &l_;
+    const List<A> *cur = this;
+    const List<T1> *cur_l_ = &l_;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<std::pair<A, T1>>::nil();
         (_write ? *(*_write = crane::make_rc<List<std::pair<A, T1>>>(
@@ -135,26 +128,26 @@ public:
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = crane::get<typename List<A>::Cons>(_sv.v());
-        if (crane::holds_alternative<typename List<T1>::Nil>(_loop_l_->v())) {
+        const auto &[x, tl] = crane::get<typename List<A>::Cons>(_sv.v());
+        if (crane::holds_alternative<typename List<T1>::Nil>(cur_l_->v())) {
           auto _value = List<std::pair<A, T1>>::nil();
           (_write ? *(*_write = crane::make_rc<List<std::pair<A, T1>>>(
                           std::move(_value)))
                   : _root.emplace(std::move(_value)));
           break;
         } else {
-          const auto &[a00, a10] =
-              crane::get<typename List<T1>::Cons>(_loop_l_->v());
+          const auto &[y, tl_] =
+              crane::get<typename List<T1>::Cons>(cur_l_->v());
           auto _cell = typename List<std::pair<A, T1>>::Cons(
-              std::make_pair(crane::unbox(a0), crane::unbox(a00)), nullptr);
-          List<std::pair<A, T1>> &_node =
-              (_write ? *(*_write = crane::make_rc<List<std::pair<A, T1>>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
+              std::make_pair(crane::unbox(x), crane::unbox(y)), nullptr);
+          List<std::pair<A, T1>> &_node = _write
+              ? *(*_write =
+                      crane::make_rc<List<std::pair<A, T1>>>(std::move(_cell)))
+              : _root.emplace(std::move(_cell));
           _write =
               &crane::get<typename List<std::pair<A, T1>>::Cons>(_node.v_mut()).l;
-          _loop_self = crane_raw(a1);
-          _loop_l_ = crane_raw(a10);
+          cur = tl.get();
+          cur_l_ = tl_.get();
           continue;
         }
       }
@@ -165,18 +158,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, A>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = crane::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), crane::unbox(a1));
+        const auto &[b, l0] = crane::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), crane::unbox(b));
       }
     }
   }
@@ -186,29 +178,29 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     crane::rc<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      if (n <= 0) {
+      if (n == 0) {
         auto _value = List<A>::nil();
         (_write ? *(*_write = crane::make_rc<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       }
       uint64_t n0 = n - 1;
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<A>::nil();
         (_write ? *(*_write = crane::make_rc<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = crane::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(crane::unbox(a0), nullptr);
+        const auto &[a, l0] = crane::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(crane::unbox(a), nullptr);
         List<A> &_node =
-            (_write ? *(*_write = crane::make_rc<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = crane::make_rc<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &crane::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         n = n0;
         continue;
       }
@@ -219,11 +211,11 @@ public:
 
 enum class Comparison { EQ, LT, GT };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -306,10 +298,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// N is a datatype representing natural numbers in a binary way,
-/// by extending the positive datatype with a zero.
-/// Numbers in N will also be denoted using a decimal notation;
-/// e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
+/// N is a datatype representing natural numbers in a binary way, by extending
+/// the positive datatype with a zero. Numbers in N will also be denoted using a
+/// decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
 struct N {
   // TYPES
   struct N0 {};
@@ -396,18 +387,18 @@ struct Pos {
   static mask sub_mask_carry(const Positive &x, const Positive &y);
   static Comparison compare_cont(Comparison r, const Positive &x,
                                  const Positive &y);
-  static Comparison compare(const Positive &x0_, const Positive &x1_);
+  static Comparison compare(const Positive &x, const Positive &y);
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &, T1> &&
-             std::is_invocable_r_v<T1, F0 &, T1 &, T1 &>
-  static T1 iter_op(F0 &&op, const Positive &p, T1 a) {
-    if (crane::holds_alternative<typename Positive::XI>(p.v())) {
-      const auto &[a0] = crane::get<typename Positive::XI>(p.v());
-      return op(a, iter_op<T1>(op, *a0, op(a, a)));
-    } else if (crane::holds_alternative<typename Positive::XO>(p.v())) {
-      const auto &[a0] = crane::get<typename Positive::XO>(p.v());
-      return iter_op<T1>(op, *a0, op(a, a));
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
+             std::is_invocable_r_v<A, F0 &, A &, A &>
+  static A iter_op(F0 &&op, const Positive &p, A a) {
+    if (crane::holds_alternative<Positive::XI>(p.v())) {
+      const auto &[p0] = crane::get<Positive::XI>(p.v());
+      return op(a, iter_op<A>(op, *p0, op(a, a)));
+    } else if (crane::holds_alternative<Positive::XO>(p.v())) {
+      const auto &[p0] = crane::get<Positive::XO>(p.v());
+      return iter_op<A>(op, *p0, op(a, a));
     } else {
       return a;
     }
@@ -530,20 +521,20 @@ struct ReuseListShapes {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-  static T1 frames_rect(F0 &&f, F1 &&f0, const frames &f1) {
-    if (crane::holds_alternative<typename frames::Single>(f1.v())) {
-      const auto &[a0] = crane::get<typename frames::Single>(f1.v());
-      return f(*a0);
+  template <typename P, typename F0, typename F1>
+  static P frames_rect(F0 &&f, F1 &&f0, const frames &f1) {
+    if (crane::holds_alternative<frames::Single>(f1.v())) {
+      const auto &[l] = crane::get<frames::Single>(f1.v());
+      return f(*l);
     } else {
-      const auto &[a0, a1] = crane::get<typename frames::Push>(f1.v());
-      return f0(*a0, *a1, frames_rect<T1>(f, f0, *a1));
+      const auto &[l, f2] = crane::get<frames::Push>(f1.v());
+      return f0(*l, *f2, frames_rect<P>(f, f0, *f2));
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 frames_rec(F0 &&f, F1 &&f0, const frames &f1) {
-    return frames_rect<T1>(f, f0, f1);
+  template <typename P, typename F0, typename F1>
+  static P frames_rec(F0 &&f, F1 &&f0, const frames &f1) {
+    return frames_rect<P>(f, f0, f1);
   }
 
   struct mem {
@@ -571,41 +562,44 @@ struct ReuseListShapes {
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
           UINT64_C(0)) +
       []() {
-        auto &&_sv = add_to_frame(mem{frames::push(
-            List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()),
-            frames::single(
-                List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()))),
-                                      UINT64_C(0)},
-                                  UINT64_C(7));
-        if (crane::holds_alternative<typename frames::Single>(_sv.v())) {
+        auto &&_sv = add_to_frame(
+            mem{frames::push(
+                List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()),
+                frames::single(
+                    List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()))),
+                UINT64_C(0)},
+            7);
+        if (crane::holds_alternative<frames::Single>(_sv.v())) {
           return UINT64_C(0);
         } else {
-          const auto &[a0, _] = crane::get<typename frames::Push>(_sv.v());
-          const List<uint64_t> &a0_value = *a0;
-          return a0_value.template fold_left<uint64_t>(
+          const auto &[f, _] = crane::get<frames::Push>(_sv.v());
+          const List<uint64_t> &f_value = *f;
+          return f_value.template fold_left<uint64_t>(
               [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
               UINT64_C(0));
         }
-      }() +
-       take(UINT64_C(2),
-            List<uint64_t>::cons(
-                UINT64_C(4),
-                List<uint64_t>::cons(
-                    UINT64_C(5),
-                    List<uint64_t>::cons(UINT64_C(6),
-                                         List<uint64_t>::nil()))))
-           .template fold_left<uint64_t>(
-           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
-           UINT64_C(0)) +
+      }() + take(2,
+                 List<uint64_t>::cons(
+                     UINT64_C(4),
+                     List<uint64_t>::cons(
+                         UINT64_C(5), List<uint64_t>::cons(
+                                          UINT64_C(6),
+                                          List<uint64_t>::nil()))))
+                .template fold_left<uint64_t>(
+                [](uint64_t _x0, uint64_t _x1) -> uint64_t {
+                  return _x0 + _x1;
+                },
+                UINT64_C(0)) +
        []() {
-         auto &&_sv0 = add_to_frame_(mem{frames::single(
-             List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())),
-                                         UINT64_C(0)},
-                                     UINT64_C(9));
-         if (crane::holds_alternative<typename frames::Single>(_sv0.v())) {
-           const auto &[a00] = crane::get<typename frames::Single>(_sv0.v());
-           const List<uint64_t> &a00_value = *a00;
-           return a00_value.template fold_left<uint64_t>(
+         auto &&_sv0 = add_to_frame_(
+             mem{frames::single(
+                 List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())),
+                 UINT64_C(0)},
+             9);
+         if (crane::holds_alternative<frames::Single>(_sv0.v())) {
+           const auto &[f] = crane::get<frames::Single>(_sv0.v());
+           const List<uint64_t> &f_value = *f;
+           return f_value.template fold_left<uint64_t>(
                [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
                UINT64_C(0));
          } else {
@@ -618,11 +612,8 @@ struct ReuseListShapes {
                     Positive::xi(Positive::xo(Positive::xi(Positive::xi(
                         Positive::xi(Positive::xi(Positive::xh())))))))))),
             N::npos(Positive::xi(Positive::xi(Positive::xh()))))) +
-        ins(UINT64_C(1),
-            ins(UINT64_C(4),
-                ins(UINT64_C(2),
-                    ins(UINT64_C(3),
-                        List<uint64_t>::nil()))))
+        ins(1,
+            ins(4, ins(2, ins(3, List<uint64_t>::nil()))))
             .template fold_left<uint64_t>(
             [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
             UINT64_C(0));

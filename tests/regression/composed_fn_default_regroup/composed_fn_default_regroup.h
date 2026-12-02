@@ -4,27 +4,22 @@
 /// `twice_composed_fn_destination`: the step of `twice`, at
 /// `A := (nat -> nat) -> nat -> nat`, is `hd_or d []` whose default `d` is a
 /// `let` of a two-argument local function `cf` and a lambda composing it,
-/// `fun c => cf (cg c)`. The `let` was lowered as an immediately invoked
-/// lambda returning the curried closure its slot asks for, but typed at its
-/// Core type's flat spelling `fn(fn(nat)->nat, nat)->nat`, so the typed-fit
-/// check refused it in the curried argument slot (argument, regroup); the
-/// C++ compiled and was right.
+/// `fun c => cf (cg c)`. The `let` was lowered as an immediately invoked lambda
+/// returning the curried closure its slot asks for, but typed at its Core
+/// type's flat spelling `fn(fn(nat)->nat, nat)->nat`, so the typed-fit check
+/// refused it in the curried argument slot (argument, regroup); the C++
+/// compiled and was right.
 ///
-/// Fixed: an undeclared immediately invoked lambda is typed as what its
-/// returns are where they agree (<tt>Match_types\.value_iife_typed</tt>).
+/// Fixed: an undeclared immediately invoked lambda is typed as what its returns
+/// are where they agree (`Match_types.value_iife_typed`).
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -49,28 +44,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -109,19 +82,19 @@ public:
 };
 
 struct ComposedFnDefaultRegroup {
-  template <typename T1> static T1 hd_or(T1 d, const List<T1> &l) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
+  template <typename A> static A hd_or(A d, const List<A> &l) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return d;
     } else {
-      const auto &[a0, _] = std::get<typename List<T1>::Cons>(l.v());
-      return a0;
+      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+      return x;
     }
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1> &&
-             std::is_invocable_r_v<T1, F0 &, const T1 &>
-  static T1 twice(F0 &&f, const T1 &x) {
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, A> &&
+             std::is_invocable_r_v<A, F0 &, const A &>
+  static A twice(F0 &&f, const A &x) {
     return f(f(x));
   }
 

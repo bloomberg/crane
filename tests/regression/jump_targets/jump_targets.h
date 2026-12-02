@@ -2,18 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +34,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -97,41 +71,24 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
@@ -181,38 +138,32 @@ struct JumpTargets {
     const variant_t &v() const { return v_; }
 
     std::optional<uint64_t> jump_target_collection() const {
-      if (std::holds_alternative<typename instr_collection::JUN_coll>(this->v())) {
-        const auto &[a0] =
-            std::get<typename instr_collection::JUN_coll>(this->v());
-        return std::make_optional<uint64_t>(a0);
-      } else if (std::holds_alternative<typename instr_collection::JMS_coll>(
-                     this->v())) {
-        const auto &[a0] =
-            std::get<typename instr_collection::JMS_coll>(this->v());
-        return std::make_optional<uint64_t>(a0);
+      if (std::holds_alternative<instr_collection::JUN_coll>(this->v())) {
+        const auto &[a] = std::get<instr_collection::JUN_coll>(this->v());
+        return std::make_optional<uint64_t>(a);
+      } else if (std::holds_alternative<instr_collection::JMS_coll>(this->v())) {
+        const auto &[a] = std::get<instr_collection::JMS_coll>(this->v());
+        return std::make_optional<uint64_t>(a);
       } else {
         return std::optional<uint64_t>();
       }
     }
 
-    template <typename T1, typename F0, typename F1>
-    T1 instr_collection_rec(F0 &&f, F1 &&f0, T1 f1) const {
-      return this->template instr_collection_rect<T1>(f, f0, std::move(f1));
+    template <typename P, typename F0, typename F1>
+    P instr_collection_rec(F0 &&f, F1 &&f0, P f1) const {
+      return this->template instr_collection_rect<P>(f, f0, std::move(f1));
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-    T1 instr_collection_rect(F0 &&f, F1 &&f0, T1 f1) const {
-      if (std::holds_alternative<typename instr_collection::JUN_coll>(this->v())) {
-        const auto &[a0] =
-            std::get<typename instr_collection::JUN_coll>(this->v());
-        return f(a0);
-      } else if (std::holds_alternative<typename instr_collection::JMS_coll>(
-                     this->v())) {
-        const auto &[a0] =
-            std::get<typename instr_collection::JMS_coll>(this->v());
-        return f0(a0);
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+               std::is_invocable_r_v<P, F1 &, const uint64_t &>
+    P instr_collection_rect(F0 &&f, F1 &&f0, P f1) const {
+      if (std::holds_alternative<instr_collection::JUN_coll>(this->v())) {
+        const auto &[n] = std::get<instr_collection::JUN_coll>(this->v());
+        return f(n);
+      } else if (std::holds_alternative<instr_collection::JMS_coll>(this->v())) {
+        const auto &[n] = std::get<instr_collection::JMS_coll>(this->v());
+        return f0(n);
       } else {
         return f1;
       }
@@ -221,16 +172,15 @@ struct JumpTargets {
 
   static List<uint64_t> collect_targets(const List<instr_collection> &prog);
   static inline const uint64_t test_collection =
-      collect_targets(
-          List<instr_collection>::cons(instr_collection::jun_coll(UINT64_C(17)),
+      collect_targets(List<instr_collection>::cons(
+          instr_collection::jun_coll(UINT64_C(17)),
+          List<instr_collection>::cons(instr_collection::nop_coll(),
                                        List<instr_collection>::cons(
-                                           instr_collection::nop_coll(),
+                                           instr_collection::jms_coll(
+                                               UINT64_C(511)),
                                            List<instr_collection>::cons(
-                                               instr_collection::jms_coll(
-                                                   UINT64_C(511)),
-                                               List<instr_collection>::cons(
-                                                   instr_collection::nop_coll(),
-                                                   List<instr_collection>::nil())))))
+                                               instr_collection::nop_coll(),
+                                               List<instr_collection>::nil())))))
           .length();
 
   struct instr_region {
@@ -278,34 +228,32 @@ struct JumpTargets {
     const variant_t &v() const { return v_; }
 
     std::optional<uint64_t> jump_target_region() const {
-      if (std::holds_alternative<typename instr_region::JUN_reg>(this->v())) {
-        const auto &[a0] = std::get<typename instr_region::JUN_reg>(this->v());
-        return std::make_optional<uint64_t>(a0);
-      } else if (
-              std::holds_alternative<typename instr_region::JMS_reg>(this->v())) {
-        const auto &[a0] = std::get<typename instr_region::JMS_reg>(this->v());
-        return std::make_optional<uint64_t>(a0);
+      if (std::holds_alternative<instr_region::JUN_reg>(this->v())) {
+        const auto &[a] = std::get<instr_region::JUN_reg>(this->v());
+        return std::make_optional<uint64_t>(a);
+      } else if (std::holds_alternative<instr_region::JMS_reg>(this->v())) {
+        const auto &[a] = std::get<instr_region::JMS_reg>(this->v());
+        return std::make_optional<uint64_t>(a);
       } else {
         return std::optional<uint64_t>();
       }
     }
 
-    template <typename T1, typename F0, typename F1>
-    T1 instr_region_rec(F0 &&f, F1 &&f0, T1 f1) const {
-      return this->template instr_region_rect<T1>(f, f0, std::move(f1));
+    template <typename P, typename F0, typename F1>
+    P instr_region_rec(F0 &&f, F1 &&f0, P f1) const {
+      return this->template instr_region_rect<P>(f, f0, std::move(f1));
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-    T1 instr_region_rect(F0 &&f, F1 &&f0, T1 f1) const {
-      if (std::holds_alternative<typename instr_region::JUN_reg>(this->v())) {
-        const auto &[a0] = std::get<typename instr_region::JUN_reg>(this->v());
-        return f(a0);
-      } else if (
-              std::holds_alternative<typename instr_region::JMS_reg>(this->v())) {
-        const auto &[a0] = std::get<typename instr_region::JMS_reg>(this->v());
-        return f0(a0);
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+               std::is_invocable_r_v<P, F1 &, const uint64_t &>
+    P instr_region_rect(F0 &&f, F1 &&f0, P f1) const {
+      if (std::holds_alternative<instr_region::JUN_reg>(this->v())) {
+        const auto &[n] = std::get<instr_region::JUN_reg>(this->v());
+        return f(n);
+      } else if (std::holds_alternative<instr_region::JMS_reg>(this->v())) {
+        const auto &[n] = std::get<instr_region::JMS_reg>(this->v());
+        return f0(n);
       } else {
         return f1;
       }
@@ -363,32 +311,32 @@ struct JumpTargets {
     const variant_t &v() const { return v_; }
 
     std::optional<uint64_t> jump_target_jms() const {
-      if (std::holds_alternative<typename instr_jms::JUN_jms>(this->v())) {
-        const auto &[a0] = std::get<typename instr_jms::JUN_jms>(this->v());
-        return std::make_optional<uint64_t>(a0);
-      } else if (std::holds_alternative<typename instr_jms::JMS_jms>(this->v())) {
-        const auto &[a0] = std::get<typename instr_jms::JMS_jms>(this->v());
-        return std::make_optional<uint64_t>(a0);
+      if (std::holds_alternative<instr_jms::JUN_jms>(this->v())) {
+        const auto &[a] = std::get<instr_jms::JUN_jms>(this->v());
+        return std::make_optional<uint64_t>(a);
+      } else if (std::holds_alternative<instr_jms::JMS_jms>(this->v())) {
+        const auto &[a] = std::get<instr_jms::JMS_jms>(this->v());
+        return std::make_optional<uint64_t>(a);
       } else {
         return std::optional<uint64_t>();
       }
     }
 
-    template <typename T1, typename F0, typename F1>
-    T1 instr_jms_rec(F0 &&f, F1 &&f0, T1 f1) const {
-      return this->template instr_jms_rect<T1>(f, f0, std::move(f1));
+    template <typename P, typename F0, typename F1>
+    P instr_jms_rec(F0 &&f, F1 &&f0, P f1) const {
+      return this->template instr_jms_rect<P>(f, f0, std::move(f1));
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-    T1 instr_jms_rect(F0 &&f, F1 &&f0, T1 f1) const {
-      if (std::holds_alternative<typename instr_jms::JUN_jms>(this->v())) {
-        const auto &[a0] = std::get<typename instr_jms::JUN_jms>(this->v());
-        return f(a0);
-      } else if (std::holds_alternative<typename instr_jms::JMS_jms>(this->v())) {
-        const auto &[a0] = std::get<typename instr_jms::JMS_jms>(this->v());
-        return f0(a0);
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+               std::is_invocable_r_v<P, F1 &, const uint64_t &>
+    P instr_jms_rect(F0 &&f, F1 &&f0, P f1) const {
+      if (std::holds_alternative<instr_jms::JUN_jms>(this->v())) {
+        const auto &[n] = std::get<instr_jms::JUN_jms>(this->v());
+        return f(n);
+      } else if (std::holds_alternative<instr_jms::JMS_jms>(this->v())) {
+        const auto &[n] = std::get<instr_jms::JMS_jms>(this->v());
+        return f0(n);
       } else {
         return f1;
       }
@@ -440,32 +388,32 @@ struct JumpTargets {
     const variant_t &v() const { return v_; }
 
     std::optional<uint64_t> jump_target_jun() const {
-      if (std::holds_alternative<typename instr_jun::JUN_jun>(this->v())) {
-        const auto &[a0] = std::get<typename instr_jun::JUN_jun>(this->v());
-        return std::make_optional<uint64_t>(a0);
-      } else if (std::holds_alternative<typename instr_jun::JMS_jun>(this->v())) {
-        const auto &[a0] = std::get<typename instr_jun::JMS_jun>(this->v());
-        return std::make_optional<uint64_t>(a0);
+      if (std::holds_alternative<instr_jun::JUN_jun>(this->v())) {
+        const auto &[a] = std::get<instr_jun::JUN_jun>(this->v());
+        return std::make_optional<uint64_t>(a);
+      } else if (std::holds_alternative<instr_jun::JMS_jun>(this->v())) {
+        const auto &[a] = std::get<instr_jun::JMS_jun>(this->v());
+        return std::make_optional<uint64_t>(a);
       } else {
         return std::optional<uint64_t>();
       }
     }
 
-    template <typename T1, typename F0, typename F1>
-    T1 instr_jun_rec(F0 &&f, F1 &&f0, T1 f1) const {
-      return this->template instr_jun_rect<T1>(f, f0, std::move(f1));
+    template <typename P, typename F0, typename F1>
+    P instr_jun_rec(F0 &&f, F1 &&f0, P f1) const {
+      return this->template instr_jun_rect<P>(f, f0, std::move(f1));
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-    T1 instr_jun_rect(F0 &&f, F1 &&f0, T1 f1) const {
-      if (std::holds_alternative<typename instr_jun::JUN_jun>(this->v())) {
-        const auto &[a0] = std::get<typename instr_jun::JUN_jun>(this->v());
-        return f(a0);
-      } else if (std::holds_alternative<typename instr_jun::JMS_jun>(this->v())) {
-        const auto &[a0] = std::get<typename instr_jun::JMS_jun>(this->v());
-        return f0(a0);
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+               std::is_invocable_r_v<P, F1 &, const uint64_t &>
+    P instr_jun_rect(F0 &&f, F1 &&f0, P f1) const {
+      if (std::holds_alternative<instr_jun::JUN_jun>(this->v())) {
+        const auto &[n] = std::get<instr_jun::JUN_jun>(this->v());
+        return f(n);
+      } else if (std::holds_alternative<instr_jun::JMS_jun>(this->v())) {
+        const auto &[n] = std::get<instr_jun::JMS_jun>(this->v());
+        return f0(n);
       } else {
         return f1;
       }
@@ -476,7 +424,8 @@ struct JumpTargets {
   static inline const uint64_t test_jun =
       target_default(instr_jun::jun_jun(UINT64_C(511)).jump_target_jun());
   static inline const std::pair<std::pair<std::pair<uint64_t, bool>, uint64_t>,
-                                uint64_t> t = std::make_pair(std::make_pair(
-      std::make_pair(test_collection, test_region_check), test_jms),
-                                                             test_jun);
+                                uint64_t> t = std::make_pair(
+      std::make_pair(std::make_pair(test_collection, test_region_check),
+                     test_jms),
+      test_jun);
 };

@@ -2,27 +2,24 @@
 /// @file
 /// A class demoted to a struct, {e constructed} rather than only mentioned.
 ///
-/// `tests/regression/class_field_type_via_section_inductive` established that
-/// a class is parameterised by the promoted variables it mentions but does
-/// not declare, and threaded those arguments onto every use the {e type}
-/// printer writes: the concept constraint, the instance's `static_assert`,
-/// the alias, the declaration's return type.
+/// `tests/regression/class_field_type_via_section_inductive` established that a
+/// class is parameterised by the promoted variables it mentions but does not
+/// declare, and threaded those arguments onto every use the {e type} printer
+/// writes: the concept constraint, the instance's `static_assert`, the alias,
+/// the declaration's return type.
 ///
-/// A class used as data is demoted from a concept to a struct
-/// (see the `record-value-typeclass-demotion` note), and a struct is also
-/// {e built}.  A constructor call is a type mention that does not go through
-/// the type printer, so the threading cannot have seen it: the declaration
-/// says `ToDvalueBase<ptr, iptr, I>` and the <tt>return
-/// ToDvalueBase\<Nat\>{\.\.\.}</tt>
-/// beside it says one argument.
+/// A class used as data is demoted from a concept to a struct (see the
+/// `record-value-typeclass-demotion` note), and a struct is also {e built}. A
+/// constructor call is a type mention that does not go through the type
+/// printer, so the threading cannot have seen it: the declaration says
+/// `ToDvalueBase<ptr, iptr, I>` and the `return ToDvalueBase<Nat>{...}` beside
+/// it says one argument.
 ///
 /// Reduced from the Vellvm-side session's install \#14, which reported exactly
 /// this split within one function --- return type arity 3, return statement
 /// arity 1.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -30,10 +27,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename ptr, typename iptr> struct Dvalue_base;
-template <typename ptr, typename iptr, typename I> struct ToDvalueBase;
-struct natParams;
 using ptr = crane::obj;
 using iptr = crane::obj;
 template <typename I>
@@ -64,9 +57,8 @@ concept Params = requires {
   });
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -214,26 +206,23 @@ struct natParams {
 
 static_assert(Params<natParams>);
 
-/// Built and returned, so the class is data here and the struct is
-/// constructed in an expression position.
-///
-/// @tparam _tcI0 instance of class Params
-template <Params _tcI0, typename T1, typename F0>
-ToDvalueBase<typename _tcI0::ptr, typename _tcI0::iptr, T1> mk_to_base(F0 &&f) {
-  return ToDvalueBase<typename _tcI0::ptr, typename _tcI0::iptr, T1>{f};
+/// Built and returned, so the class is data here and the struct is constructed
+/// in an expression position.
+template <Params ParamsI, typename I, typename F0>
+ToDvalueBase<typename ParamsI::ptr, typename ParamsI::iptr, I>
+mk_to_base(F0 &&f) {
+  return ToDvalueBase<typename ParamsI::ptr, typename ParamsI::iptr, I>{f};
 }
 
-/// @tparam _tcI0 instance of class Params
-template <Params _tcI0, typename T1>
-Dvalue_base<typename _tcI0::ptr, typename _tcI0::iptr> apply_to_base(
-    const ToDvalueBase<typename _tcI0::ptr, typename _tcI0::iptr, T1> &d,
-    const T1 &x) {
+template <Params ParamsI, typename I>
+Dvalue_base<typename ParamsI::ptr, typename ParamsI::iptr> apply_to_base(
+    const ToDvalueBase<typename ParamsI::ptr, typename ParamsI::iptr, I> &d,
+    const I &x) {
   return d.tdb(x);
 }
 
 struct ClassValueCtorDropsPromoted {
-  static inline const Dvalue_base<typename natParams::ptr,
-                                  typename natParams::iptr> run =
+  static inline const Dvalue_base<natParams::ptr, natParams::iptr> run =
       apply_to_base<natParams, Nat>(
           mk_to_base<natParams, Nat>([](const Nat &n) {
             return Dvalue_base<Nat, Nat>::dvalue_iptr(n);

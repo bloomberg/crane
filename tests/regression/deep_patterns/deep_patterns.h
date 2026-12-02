@@ -2,9 +2,9 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
@@ -13,8 +13,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -57,8 +55,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -98,41 +96,24 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
@@ -193,13 +174,13 @@ struct DeepPatterns {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<outer>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<inner>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
             }
           }
@@ -253,39 +234,39 @@ struct DeepPatterns {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-  static T1 outer_rect(F0 &&f, F1 &&f0, const outer &o) {
-    if (std::holds_alternative<typename outer::OLeft>(o.v())) {
-      const auto &[a0] = std::get<typename outer::OLeft>(o.v());
-      return f(*a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
+  static P outer_rect(F0 &&f, F1 &&f0, const outer &o) {
+    if (std::holds_alternative<outer::OLeft>(o.v())) {
+      const auto &[i] = std::get<outer::OLeft>(o.v());
+      return f(*i);
     } else {
-      const auto &[a0] = std::get<typename outer::ORight>(o.v());
-      return f0(a0);
+      const auto &[n] = std::get<outer::ORight>(o.v());
+      return f0(n);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 outer_rec(F0 &&f, F1 &&f0, const outer &o) {
-    return outer_rect<T1>(f, f0, o);
+  template <typename P, typename F0, typename F1>
+  static P outer_rec(F0 &&f, F1 &&f0, const outer &o) {
+    return outer_rect<P>(f, f0, o);
   }
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F1 &, const bool &>
-  static T1 inner_rect(F0 &&f, F1 &&f0, const inner &i) {
-    if (std::holds_alternative<typename inner::ILeft>(i.v())) {
-      const auto &[a0] = std::get<typename inner::ILeft>(i.v());
-      return f(a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F1 &, const bool &>
+  static P inner_rect(F0 &&f, F1 &&f0, const inner &i) {
+    if (std::holds_alternative<inner::ILeft>(i.v())) {
+      const auto &[n] = std::get<inner::ILeft>(i.v());
+      return f(n);
     } else {
-      const auto &[a0] = std::get<typename inner::IRight>(i.v());
-      return f0(a0);
+      const auto &[b] = std::get<inner::IRight>(i.v());
+      return f0(b);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 inner_rec(F0 &&f, F1 &&f0, const inner &i) {
-    return inner_rect<T1>(f, f0, i);
+  template <typename P, typename F0, typename F1>
+  static P inner_rec(F0 &&f, F1 &&f0, const inner &i) {
+    return inner_rect<P>(f, f0, i);
   }
 
   static uint64_t deep_sum(const outer &o);
@@ -333,8 +314,8 @@ struct DeepPatterns {
     template <typename T1, typename F0>
       requires std::is_invocable_r_v<T1, F0 &, const A &, const B &>
     T1 pair_rect(F0 &&f) const {
-      const auto &[a0, a1] = *this;
-      return f(a0, a1);
+      const auto &[a, b] = *this;
+      return f(a, b);
     }
   };
 
@@ -379,9 +360,9 @@ struct DeepPatterns {
                                              "instantiation");
                     }
                   }(),
-                  (a1 ? std::make_shared<mylist<A>>(
-                            crane_convert<mylist<A>>(*a1))
-                      : nullptr)};
+                  a1 ? std::make_shared<mylist<A>>(
+                           crane_convert<mylist<A>>(*a1))
+                     : nullptr};
             }
           }()) {}
 
@@ -427,41 +408,37 @@ struct DeepPatterns {
     template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
       const mylist<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of mylist_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of mylist_rect.
       struct _call {
         const mylist<A> *_self;
       };
 
-      struct _after_mylist_rect_in_Cons {
-        A a0;
-        std::shared_ptr<mylist<A>> a1;
+      struct _after_mylist_rect {
+        A y;
+        std::shared_ptr<mylist<A>> m0;
       };
 
-      using _frame = std::variant<_call, _after_mylist_rect_in_Cons>;
+      using _frame = std::variant<_call, _after_mylist_rect>;
       T1 _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const mylist<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename mylist<A>::Nil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] = std::get<typename mylist<A>::Cons>(_sv.v());
-            _stack.emplace_back(_after_mylist_rect_in_Cons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[y, m0] = std::get<typename mylist<A>::Cons>(_sv.v());
+            _stack.emplace_back(_after_mylist_rect{y, m0});
+            _stack.emplace_back(_call{m0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_mylist_rect_in_Cons>(_popped));
+          auto [y, m0] = std::move(std::get<_after_mylist_rect>(_popped));
           _stack.pop_back();
-          auto a0 = std::move(_f.a0);
-          std::shared_ptr<mylist<A>> a1 = std::move(_f.a1);
-          _result = f0(a0, *a1, std::move(_result));
+          _result = f0(y, *m0, std::move(_result));
         }
       }
       return _result;

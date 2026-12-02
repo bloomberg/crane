@@ -1,23 +1,19 @@
 #pragma once
 /// @file
-/// Tests effect operations that return option types, combined with
-/// pattern matching on the result.  Targets the interaction between
-/// bind desugaring, match codegen, and option type handling.
+/// Tests effect operations that return option types, combined with pattern
+/// matching on the result. Targets the interaction between bind desugaring,
+/// match codegen, and option type handling.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -42,28 +38,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -104,7 +78,7 @@ public:
 struct EffectOptionMatch {
   /// 1. get_env returns option, match immediately
   static std::string show_or_default(const std::string &name,
-                                     const std::string &default0);
+                                     const std::string &default_);
   /// 2. get_env with effect in one branch
   static std::string show_or_ask(const std::string &name);
   /// 3. Multiple option matches in sequence

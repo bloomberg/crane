@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -13,8 +11,6 @@
 #include <utility>
 #include <variant>
 
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
 using domty = crane::obj;
 using pred_ty = crane::obj;
 using act_ty = crane::obj;
@@ -60,8 +56,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -135,20 +131,18 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 };
 
-/// `sigt_leaf_forward_string` reproduced the case where the destructured
-/// leaf is forwarded into a *functor/closure parameter* whose concrete type
-/// is only known at template instantiation, and got fixed via
-/// `crane_call_erased`. This test is different: the "consumer"
-/// (\`wrap_string : string -\> bool\`) is a plain TOP-LEVEL Coq function with
-/// an
-/// already fully concrete, statically-known signature at the point the
-/// literal action closure is *written* (domain \`domty 0\` is a concrete alias
-/// for \`string * unit\`, not behind any module abstraction) -- the erasure
-/// only shows up later, when a *different* piece of code (\`run\`) accesses the
-/// same closure generically through a value-dependent match on a
-/// runtime-varying index. This matches Parser.v's
-/// \`find_predicate_and_action\` / grammar-table shape far more closely than
-/// the functor version.
+/// `sigt_leaf_forward_string` reproduced the case where the destructured leaf
+/// is forwarded into a *functor/closure parameter* whose concrete type is only
+/// known at template instantiation, and got fixed via `crane_call_erased`. This
+/// test is different: the "consumer" (\`wrap_string : string -\> bool\`) is a
+/// plain TOP-LEVEL Coq function with an already fully concrete,
+/// statically-known signature at the point the literal action closure is
+/// *written* (domain \`domty 0\` is a concrete alias for \`string * unit\`, not
+/// behind any module abstraction) -- the erasure only shows up later, when a
+/// *different* piece of code (\`run\`) accesses the same closure generically
+/// through a value-dependent match on a runtime-varying index. This matches
+/// Parser.v's \`find_predicate_and_action\` / grammar-table shape far more
+/// closely than the functor version.
 ///
 /// This used to fail to *compile*: because the literal closure is stored via
 /// `existT` into an erased `std::any` field, `mark_own_param_for_pair_erasure`
@@ -159,8 +153,8 @@ template <typename A, typename P> struct SigT {
 /// literal index \`0\`, not an abstract parameter), so the lambda's C++
 /// parameter is rendered with its real concrete type -- and any_cast-ing an
 /// already-concrete pair as if it were `std::any` does not compile. Fixed by
-/// only forcing that rewrite when the lambda's own parameter type is
-/// actually erased/generic at this instantiation.
+/// only forcing that rewrite when the lambda's own parameter type is actually
+/// erased/generic at this instantiation.
 bool wrap_string(const std::string &s);
 using prod2 = std::pair<uint64_t, List<uint64_t>>;
 using psem = std::pair<pred_ty, act_ty>;

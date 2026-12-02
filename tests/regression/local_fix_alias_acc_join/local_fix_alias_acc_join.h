@@ -4,29 +4,24 @@
 /// `local_fix_alias_function_result`: a local fixpoint whose result is a
 /// function type ending in a function-type alias (`nat -> st nat`, with
 /// `st A := nat -> A * nat`) and whose accumulator has that type, passed on
-/// through an `if` that joins a lambda with the accumulator. The generated
-/// C++ was right, but the typed-fit check found an `st nat` value stored in
-/// a destination typed `nat * nat`: the `if`, an argument of the local
-/// fixpoint's self-call, was built at the enclosing function's result
-/// `st nat`, so its lambda branch returned into that type's pair.
+/// through an `if` that joins a lambda with the accumulator. The generated C++
+/// was right, but the typed-fit check found an `st nat` value stored in a
+/// destination typed `nat * nat`: the `if`, an argument of the local fixpoint's
+/// self-call, was built at the enclosing function's result `st nat`, so its
+/// lambda branch returned into that type's pair.
 ///
 /// Fixed: an argument of a call of a local function is generated with the
 /// parameter's declared type, not the enclosing function's result, as the
 /// return type in force, and a match there is built at it
-/// (<tt>Application\.eta_fun</tt>, a non-global callee), as for a global
-/// callee.
+/// (`Application.eta_fun`, a non-global callee), as for a global callee.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -69,8 +64,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -111,9 +106,9 @@ public:
 };
 
 struct LocalFixAliasAccJoin {
-  template <typename a> using st = crane::fn<std::pair<a, uint64_t>(uint64_t)>;
+  template <typename A> using st = crane::fn<std::pair<A, uint64_t>(uint64_t)>;
 
-  template <typename T1> static st<T1> sret(T1 a) {
+  template <typename A> static st<A> sret(A a) {
     return [=, a = std::move(a)](uint64_t s) { return std::make_pair(a, s); };
   }
 
@@ -122,24 +117,20 @@ struct LocalFixAliasAccJoin {
       crane::fn<st<uint64_t>(uint64_t)> f;
       auto go = [](List<uint64_t> l, crane::fn<st<uint64_t>(uint64_t)> acc,
                    uint64_t) -> st<uint64_t> {
-        // Loop replaces the tail recursion: each recursive call updates the
-        // loop variables.
-        crane::fn<st<uint64_t>(uint64_t)> _loop_acc = std::move(acc);
-        List<uint64_t> _loop_l = std::move(l);
+        // Tail recursion as a loop.
+        crane::fn<st<uint64_t>(uint64_t)> cur_acc = std::move(acc);
+        List<uint64_t> cur_l = std::move(l);
         while (true) {
-          if (std::holds_alternative<typename List<uint64_t>::Nil>(
-                  _loop_l.v_mut())) {
+          if (std::holds_alternative<List<uint64_t>::Nil>(cur_l.v_mut())) {
             return sret<uint64_t>(UINT64_C(7));
           } else {
-            auto &[_, a1] =
-                std::get<typename List<uint64_t>::Cons>(_loop_l.v_mut());
-            const List<uint64_t> &a1_value = *a1;
-            _loop_acc =
-                (false
-                     ? crane::fn<st<uint64_t>(uint64_t)>(
-                           [](uint64_t) { return sret<uint64_t>(UINT64_C(1)); })
-                     : crane::fn<st<uint64_t>(uint64_t)>(std::move(_loop_acc)));
-            _loop_l = List<uint64_t>(a1_value);
+            auto &[_, rest] = std::get<List<uint64_t>::Cons>(cur_l.v_mut());
+            const List<uint64_t> &rest_value = *rest;
+            cur_acc = false
+                ? crane::fn<st<uint64_t>(uint64_t)>(
+                      [](uint64_t) { return sret<uint64_t>(UINT64_C(1)); })
+                : crane::fn<st<uint64_t>(uint64_t)>(std::move(cur_acc));
+            cur_l = List<uint64_t>(rest_value);
           }
         }
       };

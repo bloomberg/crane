@@ -1,13 +1,10 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -15,18 +12,6 @@ struct RecordMediatedDrain {
   template <typename A> struct cell {
     uint64_t hd;
     A tl;
-
-    // ACCESSORS
-    template <typename CraneU> operator cell<CraneU>() const {
-      return {hd, [&]() -> CraneU {
-        if constexpr (crane_convertible<CraneU, const A &>) {
-          return crane_convert<CraneU>(tl);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
   };
 
   struct t {
@@ -96,19 +81,18 @@ struct RecordMediatedDrain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 t_rect(T1 f, F1 &&f0, const t &t0) {
-    if (std::holds_alternative<typename t::Stop>(t0.v())) {
+  template <typename P, typename F1>
+  static P t_rect(P f, F1 &&f0, const t &t0) {
+    if (std::holds_alternative<t::Stop>(t0.v())) {
       return f;
     } else {
-      const auto &[a0] = std::get<typename t::More>(t0.v());
-      return f0(*a0);
+      const auto &[c] = std::get<t::More>(t0.v());
+      return f0(*c);
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 t_rec(T1 f, F1 &&f0, const t &t0) {
-    return t_rect<T1>(std::move(f), f0, t0);
+  template <typename P, typename F1> static P t_rec(P f, F1 &&f0, const t &t0) {
+    return t_rect<P>(std::move(f), f0, t0);
   }
 
   static t wrap(uint64_t k, const t &acc);

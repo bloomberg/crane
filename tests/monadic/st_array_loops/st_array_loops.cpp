@@ -1,55 +1,46 @@
 #include "st_array_loops.h"
 
 void STArrayLoops::zero_from(std::span<uint64_t> arr, uint64_t i, uint64_t n) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  while (true) {
-    if (n <= 0) {
-      return;
-    }
-    uint64_t m = n - 1;
+  // Tail recursion as a loop.
+  while (n != 0) {
     arr[i] = UINT64_C(0);
-    n = m;
-    i = (i + 1);
+    --n;
+    ++i;
   }
 }
 
 uint64_t STArrayLoops::sum_from(std::span<const uint64_t> arr, uint64_t i,
                                 uint64_t n) {
-  // Explicit stack replaces the non-tail recursion of sum_from: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of sum_from.
   struct _call {
     uint64_t n;
     uint64_t i;
   };
 
-  struct _after_sum_from_in_S {
+  struct _after_sum_from {
     uint64_t x;
   };
 
-  using _frame = std::variant<_call, _after_sum_from_in_S>;
+  using _frame = std::variant<_call, _after_sum_from>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n, i});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n, i] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t i = _f.i;
-      if (n <= 0) {
+      if (n == 0) {
         _result = 0;
       } else {
         uint64_t m = n - 1;
         uint64_t x = arr[i];
-        _stack.emplace_back(_after_sum_from_in_S{x});
-        _stack.emplace_back(_call{m, (i + 1)});
+        _stack.emplace_back(_after_sum_from{x});
+        _stack.emplace_back(_call{m, i + 1});
       }
     } else {
-      auto _f = std::move(std::get<_after_sum_from_in_S>(_popped));
+      auto [x] = std::move(std::get<_after_sum_from>(_popped));
       _stack.pop_back();
-      uint64_t x = _f.x;
       _result = x + _result;
     }
   }
@@ -58,7 +49,7 @@ uint64_t STArrayLoops::sum_from(std::span<const uint64_t> arr, uint64_t i,
 
 std::pair<uint64_t, List<uint64_t>> STArrayLoops::loops_list(uint64_t n) {
   std::vector<uint64_t> arr(static_cast<std::size_t>(n), UINT64_C(2));
-  zero_from(arr, UINT64_C(1), UINT64_C(2));
-  uint64_t s = sum_from(arr, UINT64_C(0), n);
-  return std::make_pair(s, ST::template array_to_list<uint64_t>(arr));
+  zero_from(arr, 1, 2);
+  uint64_t s = sum_from(arr, 0, n);
+  return std::make_pair(s, ST::array_to_list<uint64_t>(arr));
 }

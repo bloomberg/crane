@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -11,13 +10,12 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
 using allocationId = crane::obj;
 using prov = crane::obj;
+struct Nat;
 /// A class with several `Type`-valued fields, reached through a second class
-/// that holds it as a promoted dictionary field.  Each associated type must
-/// keep its own name at a use site; they all collapse onto the last one.
+/// that holds it as a promoted dictionary field. Each associated type must keep
+/// its own name at a use site; they all collapse onto the last one.
 template <typename I>
 concept Prov = requires {
   typename I::provenance;
@@ -34,9 +32,8 @@ concept Params = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -97,22 +94,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -161,8 +158,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -203,12 +200,11 @@ public:
 };
 
 struct PromotedVarCollapse {
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static Nat takes_three(const typename _tcI0::PROV::allocationId &,
-                         const typename _tcI0::PROV::prov &,
-                         const List<typename _tcI0::PROV::prov> &,
+  template <Params ParamsI>
+  static Nat takes_three(const typename ParamsI::PROV::allocationId &,
+                         const typename ParamsI::PROV::prov &,
+                         const List<typename ParamsI::PROV::prov> &,
                          const Nat &n) {
-    return n.add(_tcI0::width());
+    return n.add(ParamsI::width());
   }
 };

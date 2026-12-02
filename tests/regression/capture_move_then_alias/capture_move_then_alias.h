@@ -1,33 +1,26 @@
 #pragma once
 /// @file
-/// Found by Ephyra (round 23, under SharedVariant; reduced without it).
-/// A closure reads both a pair `pp` and `sb := snd pp`.
+/// Found by Ephyra (round 23, under SharedVariant; reduced without it). A
+/// closure reads both a pair `pp` and `sb := snd pp`.
 ///
 /// Expected: `result = 2` (both elements pass the filter).
 ///
-/// Fixed: a segfault (wrong value 0 under SharedVariant).  `sb` was bound
-/// as a reference into the pair, <tt>const Sum\<\.\.\.\> \&sb =
-/// pp\.second;</tt>, while
-/// the closure's init-captures were `pp = std::move(pp), sb = std::move(sb)`:
-/// `pp` was moved first, so `sb` copied the moved-from <tt>pp\.second</tt>. The
-/// pass binding a member copy by reference (Simplify.bind_by_reference)
-/// checked that nothing later moves from `pp`, but did not count a lambda
-/// taking `pp` into its capture by move; it does now, so `sb` stays a
-/// copy.
+/// Fixed: a segfault (wrong value 0 under SharedVariant). `sb` was bound as a
+/// reference into the pair, `const Sum<...> &sb = pp.second;`, while the
+/// closure's init-captures were `pp = std::move(pp), sb = std::move(sb)`: `pp`
+/// was moved first, so `sb` copied the moved-from `pp.second`. The pass binding
+/// a member copy by reference (Simplify.bind_by_reference) checked that nothing
+/// later moves from `pp`, but did not count a lambda taking `pp` into its
+/// capture by move; it does now, so `sb` stays a copy.
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A, typename B> struct Sum;
-template <typename A> struct List;
 
 /// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
@@ -53,35 +46,6 @@ public:
   explicit Sum(Inl _v) : v_(std::move(_v)) {}
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
-            return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
-                return crane_convert<A>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
-            return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
-                return crane_convert<B>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          }
-        }()) {}
 
   static Sum<A, B> inl(A a0) { return Sum<A, B>(Inl{std::move(a0)}); }
 
@@ -117,28 +81,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -181,26 +123,26 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<A>::nil();
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        if (f(a0)) {
-          auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        if (f(x)) {
+          auto _cell = typename List<A>::Cons(x, nullptr);
           List<A> &_node =
-              (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
+              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
           _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          _loop_self = crane_raw(a1);
+          cur = l0.get();
           continue;
         }
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -208,41 +150,24 @@ public:
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
@@ -261,18 +186,19 @@ struct CaptureMoveThenAlias {
           std::optional<bool>(),
           List<std::optional<bool>>::cons(std::make_optional<bool>(true),
                                           List<std::optional<bool>>::nil()))
-                 .filter([=, pp = std::move(pp), sb = std::move(sb)](
-          std::optional<bool>) -> bool {
-        if (std::holds_alternative<typename Sum<List<uint64_t>, uint64_t>::Inl>(
-                sb.v())) {
-          const auto &[a0] =
-              std::get<typename Sum<List<uint64_t>, uint64_t>::Inl>(sb.v());
-          return a0.length() == UINT64_C(3);
-        } else {
-          const auto &[_, _] = pp;
-          return false;
-        }
-      })
+                 .filter(
+          [=, pp = std::move(pp), sb = std::move(sb)](std::optional<bool>)
+              -> bool {
+            if (std::holds_alternative<Sum<List<uint64_t>, uint64_t>::Inl>(
+                    sb.v())) {
+              const auto &[l] =
+                  std::get<Sum<List<uint64_t>, uint64_t>::Inl>(sb.v());
+              return l.length() == UINT64_C(3);
+            } else {
+              const auto &[_, _] = pp;
+              return false;
+            }
+          })
                  .length();
     }();
   }();

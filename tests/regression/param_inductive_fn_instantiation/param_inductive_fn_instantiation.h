@@ -1,7 +1,6 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
 #include "fn.h"
 #include <cstdint>
 #include <type_traits>
@@ -10,8 +9,7 @@
 
 /// A parameterised inductive with a function field
 /// (\`endo A := E : (A -\> A) -\> endo A\`) instantiated at a function type:
-/// the
-/// argument's nested binders must stay curried to match the field's
+/// the argument's nested binders must stay curried to match the field's
 /// \`std::function\<F(F)\>\` type.
 struct ParamInductiveFnInstantiation {
   template <typename A> struct endo {
@@ -21,29 +19,25 @@ struct ParamInductiveFnInstantiation {
     // ACCESSORS
     endo<A> clone() const { return {a0}; }
 
-    template <typename CraneU> operator endo<CraneU>() const {
-      return {crane_convert<crane::fn<CraneU(CraneU)>>(a0)};
-    }
-
     // CREATORS
     static endo<A> e(crane::fn<A(A)> a0) { return {std::move(a0)}; }
   };
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, const crane::fn<T1(T1)> &>
-  static T2 endo_rect(F0 &&f, const endo<T1> &e) {
-    const auto &[a0] = e;
-    return f(a0);
+  template <typename A, typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const crane::fn<A(A)> &>
+  static P endo_rect(F0 &&f, const endo<A> &e) {
+    const auto &[a] = e;
+    return f(a);
   }
 
-  template <typename T1, typename T2, typename F0>
-  static T2 endo_rec(F0 &&f, const endo<T1> &e) {
-    return endo_rect<T1, T2>(f, e);
+  template <typename A, typename P, typename F0>
+  static P endo_rec(F0 &&f, const endo<A> &e) {
+    return endo_rect<A, P>(f, e);
   }
 
-  template <typename T1> static T1 run(const endo<T1> &e, const T1 &x) {
-    const auto &[a0] = e;
-    return a0(x);
+  template <typename A> static A run(const endo<A> &e, const A &x) {
+    const auto &[f] = e;
+    return f(x);
   }
 
   static inline const endo<crane::fn<uint64_t(uint64_t)>> d = []() {

@@ -1,22 +1,17 @@
 #pragma once
 /// @file
-/// Crane bug: a function type that is an arrow only after a definition
-/// unfolds -- an alias `cont R A := (A -> R) -> R`, or a type computed by
-/// recursion such as `nfun n` -- is spelled with the wrong arity where a
-/// lambda meets it.
-/// - `callcc`'s argument is a function taking `esc : A -> cont R B`.  The
-/// lambda passed to it declares `esc` flat, as
-/// `crane::fn<R(A, crane::fn<R(B)>)>`, while `callcc`'s parameter
-/// expects it curried, as `crane::fn<cont<R, B>(A)>`: no matching call.
+/// Crane bug: a function type that is an arrow only after a definition unfolds
+/// -- an alias `cont R A := (A -> R) -> R`, or a type computed by recursion
+/// such as `nfun n` -- is spelled with the wrong arity where a lambda meets it.
+/// - `callcc`'s argument is a function taking `esc : A -> cont R B`. The lambda
+/// passed to it declares `esc` flat, as `crane::fn<R(A, crane::fn<R(B)>)>`,
+/// while `callcc`'s parameter expects it curried, as
+/// `crane::fn<cont<R, B>(A)>`: no matching call.
 /// - A two-argument lambda passed at `nfun 2` is erased flat,
-/// <tt>crane_erase_fn([](uint64_t, uint64_t) \.\.\.)</tt>, and read back
-/// curried,
-/// as a one-argument `crane::fn` returning another: `std::bad_any_cast`
-/// at run time.
+/// `crane_erase_fn([](uint64_t, uint64_t) ...)`, and read back curried, as a
+/// one-argument `crane::fn` returning another: `std::bad_any_cast` at run time.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -24,8 +19,6 @@
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -68,8 +61,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -110,30 +103,30 @@ public:
 };
 
 struct ArrowBehindTypeFunction {
-  template <typename r, typename a> using cont = crane::fn<r(crane::fn<r(a)>)>;
+  template <typename R, typename A> using cont = crane::fn<R(crane::fn<R(A)>)>;
 
-  template <typename T1, typename T2> static cont<T1, T2> cret(T2 a) {
-    return [=, a = std::move(a)](const crane::fn<T1(T2)> &k) { return k(a); };
+  template <typename R, typename A> static cont<R, A> cret(A a) {
+    return [=, a = std::move(a)](const crane::fn<R(A)> &k) { return k(a); };
   }
 
-  template <typename T1, typename T2, typename T3>
-  static cont<T1, T3>
-  cbind(std::type_identity_t<cont<T1, T2>> m,
-        std::type_identity_t<crane::fn<cont<T1, T3>(T2)>> f) {
-    return [=, f = std::move(f), m = std::move(m)](const crane::fn<T1(T3)> &k) {
-      return m(
-          [=, f = f, k = k](const T2 &a) { return crane::apply2(f, a, k); });
+  template <typename R, typename A, typename B>
+  static cont<R, B> cbind(std::type_identity_t<cont<R, A>> m,
+                          std::type_identity_t<crane::fn<cont<R, B>(A)>> f) {
+    return [=, f = std::move(f), m = std::move(m)](const crane::fn<R(B)> &k) {
+      return m([=, f = f, k = k](const A &a) {
+        return crane::apply2(f, a, k);
+      });
     };
   }
 
-  template <typename T1, typename T2, typename T3>
-  static cont<T1, T2> callcc(std::type_identity_t<
-      crane::fn<cont<T1, T2>(crane::fn<cont<T1, T3>(T2)>)>> f) {
-    return [=, f = std::move(f)](crane::fn<T1(T2)> k) {
+  template <typename R, typename A, typename B>
+  static cont<R, A> callcc(
+      std::type_identity_t<crane::fn<cont<R, A>(crane::fn<cont<R, B>(A)>)>> f) {
+    return [=, f = std::move(f)](crane::fn<R(A)> k) {
       return crane::apply2(
           f,
-          [=](T2 a) {
-            return [=, k = k, a = std::move(a)](crane::fn<T1(T3)>) {
+          [=](A a) {
+            return [=, k = k, a = std::move(a)](crane::fn<R(B)>) {
               return k(a);
             };
           },
@@ -150,7 +143,7 @@ struct ArrowBehindTypeFunction {
   using nfun = crane::obj;
   static uint64_t applyl(uint64_t n, nfun v, const List<uint64_t> &x);
   static inline const uint64_t product = applyl(
-      UINT64_C(2),
+      2,
       crane_erase_fn(
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 * _x1; }),
       List<uint64_t>::cons(

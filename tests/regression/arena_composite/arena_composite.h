@@ -12,15 +12,12 @@
 #include "crane_fn.h"
 #include "small_vector.h"
 
-enum class Bool0;
-struct Nat;
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -83,22 +80,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -107,8 +104,8 @@ public:
 };
 
 struct PeanoNat {
-  static Bool0 leb(const Nat &n, const Nat &m);
-  static Bool0 ltb(const Nat &n, const Nat &m);
+  static Bool_ leb(const Nat &n, const Nat &m);
+  static Bool_ ltb(const Nat &n, const Nat &m);
   static Nat max(const Nat &n, const Nat &m);
 };
 
@@ -193,50 +190,50 @@ struct Comp {
     Nat esize() const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of esize: _call frames
-      // are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of esize.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_esize_in_Add {
-        const expr *a1;
+      struct _after_first_esize {
+        const expr *b;
       };
 
-      struct _after_esize_in_Add_2 {
-        Nat _tmp2;
+      struct _after_second_esize {
+        Nat esize_result;
       };
 
       using _frame =
-          std::variant<_call, _after_esize_in_Add, _after_esize_in_Add_2>;
+          std::variant<_call, _after_first_esize, _after_second_esize>;
       Nat _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Lit>(_sv.v())) {
+          if (std::holds_alternative<expr::Lit>(_sv.v())) {
             _result = Nat::s(Nat::o());
           } else {
-            const auto &[a0, a1] = std::get<typename expr::Add>(_sv.v());
-            _stack.emplace_back(_after_esize_in_Add{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[a, b] = std::get<expr::Add>(_sv.v());
+            _stack.emplace_back(_after_first_esize{b.get()});
+            _stack.emplace_back(_call{a.get()});
           }
-        } else if (std::holds_alternative<_after_esize_in_Add>(_popped)) {
-          auto _f = std::move(std::get<_after_esize_in_Add>(_popped));
+        } else if (std::holds_alternative<_after_first_esize>(_popped)) {
+          auto [b_ptr] = std::move(std::get<_after_first_esize>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_esize_in_Add_2{std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
+          const expr &b = *b_ptr;
+          _stack.emplace_back(_after_second_esize{std::move(_result)});
+          _stack.emplace_back(_call{b_ptr});
         } else {
-          auto _f = std::move(std::get<_after_esize_in_Add_2>(_popped));
+          auto [esize_result] =
+              std::move(std::get<_after_second_esize>(_popped));
           _stack.pop_back();
           _result =
-              Nat::s(Nat::o()).add(std::move(_f._tmp2)).add(std::move(_result));
+              Nat::s(Nat::o()).add(std::move(esize_result)).add(
+                  std::move(_result));
         }
       }
       return _result;
@@ -245,117 +242,112 @@ struct Comp {
     Nat eval() const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of eval: _call frames
-      // are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of eval.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_eval_in_Add {
-        const expr *a1;
+      struct _after_first_eval {
+        const expr *b;
       };
 
-      struct _after_eval_in_Add_2 {
-        Nat _tmp2;
+      struct _after_second_eval {
+        Nat eval_result;
       };
 
-      using _frame =
-          std::variant<_call, _after_eval_in_Add, _after_eval_in_Add_2>;
+      using _frame = std::variant<_call, _after_first_eval, _after_second_eval>;
       Nat _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Lit>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Lit>(_sv.v());
-            _result = std::move(a0);
+          if (std::holds_alternative<expr::Lit>(_sv.v())) {
+            const auto &[n] = std::get<expr::Lit>(_sv.v());
+            _result = std::move(n);
           } else {
-            const auto &[a0, a1] = std::get<typename expr::Add>(_sv.v());
-            _stack.emplace_back(_after_eval_in_Add{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[a, b] = std::get<expr::Add>(_sv.v());
+            _stack.emplace_back(_after_first_eval{b.get()});
+            _stack.emplace_back(_call{a.get()});
           }
-        } else if (std::holds_alternative<_after_eval_in_Add>(_popped)) {
-          auto _f = std::move(std::get<_after_eval_in_Add>(_popped));
+        } else if (std::holds_alternative<_after_first_eval>(_popped)) {
+          auto [b_ptr] = std::move(std::get<_after_first_eval>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_eval_in_Add_2{std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
+          const expr &b = *b_ptr;
+          _stack.emplace_back(_after_second_eval{std::move(_result)});
+          _stack.emplace_back(_call{b_ptr});
         } else {
-          auto _f = std::move(std::get<_after_eval_in_Add_2>(_popped));
+          auto [eval_result] = std::move(std::get<_after_second_eval>(_popped));
           _stack.pop_back();
-          _result = _f._tmp2.add(std::move(_result));
+          _result = eval_result.add(std::move(_result));
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F0, typename F1>
-    T1 expr_rec(F0 &&f, F1 &&f0) const {
-      return this->template expr_rect<T1>(f, f0);
+    template <typename P, typename F0, typename F1>
+    P expr_rec(F0 &&f, F1 &&f0) const {
+      return this->template expr_rect<P>(f, f0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const Nat &>
-    T1 expr_rect(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const Nat &>
+    P expr_rect(F0 &&f, F1 &&f0) const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of expr_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of expr_rect.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_expr_rect_in_Add {
-        std::shared_ptr<expr> a0;
-        const expr *a1;
+      struct _after_first_expr_rect {
+        std::shared_ptr<expr> e0;
+        const expr *e1;
       };
 
-      struct _after_expr_rect_in_Add_2 {
-        std::shared_ptr<expr> a0;
-        const expr *a1;
-        T1 _tmp2;
+      struct _after_second_expr_rect {
+        std::shared_ptr<expr> e0;
+        const expr *e1;
+        P expr_rect_result;
       };
 
-      using _frame = std::variant<_call, _after_expr_rect_in_Add,
-                                  _after_expr_rect_in_Add_2>;
-      T1 _result{};
+      using _frame =
+          std::variant<_call, _after_first_expr_rect, _after_second_expr_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Lit>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Lit>(_sv.v());
-            _result = f(a0);
+          if (std::holds_alternative<expr::Lit>(_sv.v())) {
+            const auto &[n] = std::get<expr::Lit>(_sv.v());
+            _result = f(n);
           } else {
-            const auto &[a0, a1] = std::get<typename expr::Add>(_sv.v());
-            _stack.emplace_back(_after_expr_rect_in_Add{a0, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[e0, e1] = std::get<expr::Add>(_sv.v());
+            _stack.emplace_back(_after_first_expr_rect{e0, e1.get()});
+            _stack.emplace_back(_call{e0.get()});
           }
-        } else if (std::holds_alternative<_after_expr_rect_in_Add>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_rect_in_Add>(_popped));
+        } else if (std::holds_alternative<_after_first_expr_rect>(_popped)) {
+          auto [e0, e1_ptr] =
+              std::move(std::get<_after_first_expr_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          const expr &a1 = *_f.a1;
+          const expr &e1 = *e1_ptr;
           _stack.emplace_back(
-              _after_expr_rect_in_Add_2{std::move(a0), &a1,
-                                        std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
+              _after_second_expr_rect{std::move(e0), &e1, std::move(_result)});
+          _stack.emplace_back(_call{e1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_expr_rect_in_Add_2>(_popped));
+          auto [e0, e1_ptr, expr_rect_result] =
+              std::move(std::get<_after_second_expr_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          const expr &a1 = *_f.a1;
-          _result = f0(*a0, std::move(_f._tmp2), a1, std::move(_result));
+          const expr &e1 = *e1_ptr;
+          _result =
+              f0(*e0, std::move(expr_rect_result), e1, std::move(_result));
         }
       }
       return _result;
@@ -445,80 +437,75 @@ struct Comp {
     Nat size() const {
       const avl *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of size: _call frames
-      // are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of size.
       struct _call {
         const avl *_self;
       };
 
-      struct _after_size_in_Node {
-        const avl *a3;
+      struct _after_first_size {
+        const avl *r;
       };
 
-      struct _after_size_in_Node_2 {
-        Nat _tmp2;
+      struct _after_second_size {
+        Nat size_result;
       };
 
-      using _frame =
-          std::variant<_call, _after_size_in_Node, _after_size_in_Node_2>;
+      using _frame = std::variant<_call, _after_first_size, _after_second_size>;
       Nat _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const avl *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename avl::Leaf>(_sv.v())) {
+          if (std::holds_alternative<avl::Leaf>(_sv.v())) {
             _result = Nat::o();
           } else {
-            const auto &[a0, _, _, a3, _] =
-                std::get<typename avl::Node>(_sv.v());
-            _stack.emplace_back(_after_size_in_Node{crane_raw(a3)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, _, _, r, _] = std::get<avl::Node>(_sv.v());
+            _stack.emplace_back(_after_first_size{r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_size_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_size_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_size>(_popped)) {
+          auto [r_ptr] = std::move(std::get<_after_first_size>(_popped));
           _stack.pop_back();
-          const avl &a3 = *_f.a3;
-          _stack.emplace_back(_after_size_in_Node_2{std::move(_result)});
-          _stack.emplace_back(_call{_f.a3});
+          const avl &r = *r_ptr;
+          _stack.emplace_back(_after_second_size{std::move(_result)});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_size_in_Node_2>(_popped));
+          auto [size_result] = std::move(std::get<_after_second_size>(_popped));
           _stack.pop_back();
           _result =
-              Nat::s(Nat::o()).add(std::move(_f._tmp2)).add(std::move(_result));
+              Nat::s(Nat::o()).add(std::move(size_result)).add(
+                  std::move(_result));
         }
       }
       return _result;
     }
 
     expr find(const Nat &k) const {
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      const avl *_loop_self = this;
+      // Tail recursion as a loop.
+      const avl *cur = this;
       while (true) {
-        auto &&_sv = *_loop_self;
-        if (std::holds_alternative<typename avl::Leaf>(_sv.v())) {
+        auto &&_sv = *cur;
+        if (std::holds_alternative<avl::Leaf>(_sv.v())) {
           return expr::lit(Nat::o());
         } else {
-          const auto &[a0, a1, a2, a3, _] =
-              std::get<typename avl::Node>(_sv.v());
-          switch (PeanoNat::ltb(k, a1)) {
-          case Bool0::TRUE_: {
-            _loop_self = crane_raw(a0);
+          const auto &[l, k_, v_, r, _] = std::get<avl::Node>(_sv.v());
+          switch (PeanoNat::ltb(k, k_)) {
+          case Bool_::TRUE_: {
+            cur = l.get();
             break;
           }
-          case Bool0::FALSE_: {
-            switch (PeanoNat::ltb(a1, k)) {
-            case Bool0::TRUE_: {
-              _loop_self = crane_raw(a3);
+          case Bool_::FALSE_: {
+            switch (PeanoNat::ltb(k_, k)) {
+            case Bool_::TRUE_: {
+              cur = r.get();
               break;
             }
-            case Bool0::FALSE_: {
-              return a2;
+            case Bool_::FALSE_: {
+              return v_;
             }
             default:
               std::unreachable();
@@ -535,57 +522,53 @@ struct Comp {
     avl insert(const Nat &k, const expr &v) const {
       const avl *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of insert: _call frames
-      // are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of insert.
       struct _call {
         const avl *_self;
       };
 
+      struct _after_insert {
+        Nat k_;
+        expr v_;
+        std::shared_ptr<avl> r;
+      };
+
       struct _after_insert_in_Node {
-        Nat a1;
-        expr a2;
-        std::shared_ptr<avl> a3;
+        std::shared_ptr<avl> l;
+        Nat k_;
+        expr v_;
       };
 
-      struct _after_insert_in_Node_2 {
-        std::shared_ptr<avl> a0;
-        Nat a1;
-        expr a2;
-      };
-
-      using _frame =
-          std::variant<_call, _after_insert_in_Node, _after_insert_in_Node_2>;
+      using _frame = std::variant<_call, _after_insert, _after_insert_in_Node>;
       avl _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const avl *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename avl::Leaf>(_sv.v())) {
+          if (std::holds_alternative<avl::Leaf>(_sv.v())) {
             _result = avl::leaf().mk(k, v, avl::leaf());
           } else {
-            const auto &[a0, a1, a2, a3, a4] =
-                std::get<typename avl::Node>(_sv.v());
-            switch (PeanoNat::ltb(k, a1)) {
-            case Bool0::TRUE_: {
-              _stack.emplace_back(_after_insert_in_Node{a1, a2, a3});
-              _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, k_, v_, r, h] = std::get<avl::Node>(_sv.v());
+            switch (PeanoNat::ltb(k, k_)) {
+            case Bool_::TRUE_: {
+              _stack.emplace_back(_after_insert{k_, v_, r});
+              _stack.emplace_back(_call{l.get()});
               break;
             }
-            case Bool0::FALSE_: {
-              switch (PeanoNat::ltb(a1, k)) {
-              case Bool0::TRUE_: {
-                _stack.emplace_back(_after_insert_in_Node_2{a0, a1, a2});
-                _stack.emplace_back(_call{crane_raw(a3)});
+            case Bool_::FALSE_: {
+              switch (PeanoNat::ltb(k_, k)) {
+              case Bool_::TRUE_: {
+                _stack.emplace_back(_after_insert_in_Node{l, k_, v_});
+                _stack.emplace_back(_call{r.get()});
                 break;
               }
-              case Bool0::FALSE_: {
-                _result = avl::node(crane::shared_child(a0), k, v,
-                                    crane::shared_child(a3), a4);
+              case Bool_::FALSE_: {
+                _result = avl::node(crane::shared_child(l), k, v,
+                                    crane::shared_child(r), h);
                 break;
               }
               default:
@@ -597,20 +580,15 @@ struct Comp {
               std::unreachable();
             }
           }
-        } else if (std::holds_alternative<_after_insert_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_insert_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_insert>(_popped)) {
+          auto [k_, v_, r] = std::move(std::get<_after_insert>(_popped));
           _stack.pop_back();
-          Nat a1 = std::move(_f.a1);
-          expr a2 = std::move(_f.a2);
-          std::shared_ptr<avl> a3 = std::move(_f.a3);
-          _result = _result.balance(a1, a2, *a3);
+          _result = _result.balance(k_, v_, *r);
         } else {
-          auto _f = std::move(std::get<_after_insert_in_Node_2>(_popped));
+          auto [l, k_, v_] =
+              std::move(std::get<_after_insert_in_Node>(_popped));
           _stack.pop_back();
-          std::shared_ptr<avl> a0 = std::move(_f.a0);
-          Nat a1 = std::move(_f.a1);
-          expr a2 = std::move(_f.a2);
-          _result = a0->balance(a1, a2, std::move(_result));
+          _result = l->balance(k_, v_, std::move(_result));
         }
       }
       return _result;
@@ -620,15 +598,15 @@ struct Comp {
       Nat hl = this->height();
       Nat hr = r.height();
       switch (PeanoNat::ltb(Nat::s(Nat::s(hr)), hl)) {
-      case Bool0::TRUE_: {
+      case Bool_::TRUE_: {
         return this->rotate_right(k, v, r);
       }
-      case Bool0::FALSE_: {
-        switch (PeanoNat::ltb(Nat::s(Nat::s(std::move(hl))), std::move(hr))) {
-        case Bool0::TRUE_: {
+      case Bool_::FALSE_: {
+        switch (PeanoNat::ltb(Nat::s(Nat::s(std::move(hl))), hr)) {
+        case Bool_::TRUE_: {
           return this->rotate_left(k, v, r);
         }
-        case Bool0::FALSE_: {
+        case Bool_::FALSE_: {
           return this->mk(k, v, r);
         }
         default:
@@ -642,21 +620,20 @@ struct Comp {
     }
 
     avl rotate_left(const Nat &k, const expr &v, const avl &r) const {
-      if (std::holds_alternative<typename avl::Leaf>(r.v())) {
+      if (std::holds_alternative<avl::Leaf>(r.v())) {
         return this->mk(k, v, r);
       } else {
-        const auto &[a0, a1, a2, a3, _] = std::get<typename avl::Node>(r.v());
-        return this->mk(k, v, *a0).mk(a1, a2, *a3);
+        const auto &[rl, rk, rv, rr, _] = std::get<avl::Node>(r.v());
+        return this->mk(k, v, *rl).mk(rk, rv, *rr);
       }
     }
 
     avl rotate_right(const Nat &k, const expr &v, const avl &r) const {
-      if (std::holds_alternative<typename avl::Leaf>(this->v())) {
+      if (std::holds_alternative<avl::Leaf>(this->v())) {
         return this->mk(k, v, r);
       } else {
-        const auto &[a0, a1, a2, a3, _] =
-            std::get<typename avl::Node>(this->v());
-        return a0->mk(a1, a2, a3->mk(k, v, r));
+        const auto &[ll, lk, lv, lr, _] = std::get<avl::Node>(this->v());
+        return ll->mk(lk, lv, lr->mk(k, v, r));
       }
     }
 
@@ -667,87 +644,77 @@ struct Comp {
     }
 
     Nat height() const {
-      if (std::holds_alternative<typename avl::Leaf>(this->v())) {
+      if (std::holds_alternative<avl::Leaf>(this->v())) {
         return Nat::o();
       } else {
-        const auto &[_, _, _, _, a4] = std::get<typename avl::Node>(this->v());
-        return a4;
+        const auto &[_, _, _, _, h] = std::get<avl::Node>(this->v());
+        return h;
       }
     }
 
-    template <typename T1, typename F1> T1 avl_rec(T1 f, F1 &&f0) const {
-      return this->template avl_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P avl_rec(P f, F1 &&f0) const {
+      return this->template avl_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 avl_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P avl_rect(P f, F1 &&f0) const {
       const avl *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of avl_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of avl_rect.
       struct _call {
         const avl *_self;
       };
 
-      struct _after_avl_rect_in_Node {
-        std::shared_ptr<avl> a2;
-        Nat a3;
-        expr a4;
-        const avl *a5;
-        Nat a6;
+      struct _after_first_avl_rect {
+        std::shared_ptr<avl> a0;
+        Nat n;
+        expr e;
+        const avl *a1;
+        Nat n0;
       };
 
-      struct _after_avl_rect_in_Node_2 {
-        std::shared_ptr<avl> a2;
-        Nat a3;
-        expr a4;
-        const avl *a5;
-        Nat a6;
-        T1 _tmp2;
+      struct _after_second_avl_rect {
+        std::shared_ptr<avl> a0;
+        Nat n;
+        expr e;
+        const avl *a1;
+        Nat n0;
+        P avl_rect_result;
       };
 
-      using _frame = std::variant<_call, _after_avl_rect_in_Node,
-                                  _after_avl_rect_in_Node_2>;
-      T1 _result{};
+      using _frame =
+          std::variant<_call, _after_first_avl_rect, _after_second_avl_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const avl *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename avl::Leaf>(_sv.v())) {
+          if (std::holds_alternative<avl::Leaf>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a2, a3, a4, a5, a6] =
-                std::get<typename avl::Node>(_sv.v());
-            _stack.emplace_back(
-                _after_avl_rect_in_Node{a2, a3, a4, crane_raw(a5), a6});
-            _stack.emplace_back(_call{crane_raw(a2)});
+            const auto &[a0, n, e, a1, n0] = std::get<avl::Node>(_sv.v());
+            _stack.emplace_back(_after_first_avl_rect{a0, n, e, a1.get(), n0});
+            _stack.emplace_back(_call{a0.get()});
           }
-        } else if (std::holds_alternative<_after_avl_rect_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_avl_rect_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_avl_rect>(_popped)) {
+          auto [a0, n, e, a1_ptr, n0] =
+              std::move(std::get<_after_first_avl_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<avl> a2 = std::move(_f.a2);
-          Nat a3 = std::move(_f.a3);
-          expr a4 = std::move(_f.a4);
-          const avl &a5 = *_f.a5;
-          Nat a6 = std::move(_f.a6);
-          _stack.emplace_back(_after_avl_rect_in_Node_2{
-              std::move(a2), std::move(a3), std::move(a4), &a5, std::move(a6),
-              std::move(_result)});
-          _stack.emplace_back(_call{_f.a5});
+          const avl &a1 = *a1_ptr;
+          _stack.emplace_back(
+              _after_second_avl_rect{std::move(a0), std::move(n), std::move(e),
+                                     &a1, std::move(n0), std::move(_result)});
+          _stack.emplace_back(_call{a1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_avl_rect_in_Node_2>(_popped));
+          auto [a0, n, e, a1_ptr, n0, avl_rect_result] =
+              std::move(std::get<_after_second_avl_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<avl> a2 = std::move(_f.a2);
-          Nat a3 = std::move(_f.a3);
-          expr a4 = std::move(_f.a4);
-          const avl &a5 = *_f.a5;
-          Nat a6 = std::move(_f.a6);
-          _result =
-              f0(*a2, std::move(_f._tmp2), a3, a4, a5, std::move(_result), a6);
+          const avl &a1 = *a1_ptr;
+          _result = f0(*a0, std::move(avl_rect_result), n, e, a1,
+                       std::move(_result), n0);
         }
       }
       return _result;

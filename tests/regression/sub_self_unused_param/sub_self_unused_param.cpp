@@ -1,10 +1,9 @@
 #include "sub_self_unused_param.h"
 
 SubSelfUnusedParam::stream SubSelfUnusedParam::sconst(uint64_t n) {
-  return stream::lazy_(
-      [=]() mutable -> typename SubSelfUnusedParam::stream::SCons {
-        return {n, sconst(n)};
-      });
+  return stream::lazy_([=]() mutable -> SubSelfUnusedParam::stream::SCons {
+    return {n, sconst(n)};
+  });
 }
 
 uint64_t SubSelfUnusedParam::on_box(const SubSelfUnusedParam::box &) {

@@ -2,17 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-struct Rv;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -37,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -130,40 +103,41 @@ public:
 };
 
 struct Regs {
-  template <typename T1>
-  static std::optional<List<T1>> replace_nth(const List<T1> &l, uint64_t i,
-                                             const T1 &x);
-  static std::optional<List<Rv>> write_r(const List<Rv> &x0_, uint64_t x1_,
-                                         const Rv &x2_);
+  template <typename A>
+  static std::optional<List<A>> replace_nth(const List<A> &l, uint64_t i,
+                                            const A &x);
+  static std::optional<List<Rv>> write_r(const List<Rv> &l, uint64_t i,
+                                         const Rv &x);
 };
 
 /// As decl_order_method_alias, but without the type alias.
 ///
 /// `write_r` calls `Regs::replace_nth`, so it stays a static function of
 /// `struct Regs`: as an inline method of `struct Rv` it would call into a
-/// struct declared after it. Crane used to make it a method; the call alone
-/// was enough to break the header.
+/// struct declared after it. Crane used to make it a method; the call alone was
+/// enough to break the header.
 const uint64_t written_second = []() -> uint64_t {
-  auto _cs = Regs::write_r(List<Rv>::cons(
-      Rv::ru(), List<Rv>::cons(Rv::rs(UINT64_C(1)),
-                               List<Rv>::cons(Rv::ru(), List<Rv>::nil()))),
-                           UINT64_C(1), Rv::rs(UINT64_C(7)));
+  auto _cs = Regs::write_r(
+      List<Rv>::cons(Rv::ru(),
+                     List<Rv>::cons(Rv::rs(UINT64_C(1)),
+                                    List<Rv>::cons(Rv::ru(), List<Rv>::nil()))),
+      1, Rv::rs(UINT64_C(7)));
   if (_cs.has_value()) {
     const List<Rv> &l = *_cs;
-    if (std::holds_alternative<typename List<Rv>::Nil>(l.v())) {
+    if (std::holds_alternative<List<Rv>::Nil>(l.v())) {
       return 0;
     } else {
-      const auto &[_, a1] = std::get<typename List<Rv>::Cons>(l.v());
-      auto &&_sv0 = *a1;
-      if (std::holds_alternative<typename List<Rv>::Nil>(_sv0.v())) {
+      const auto &[_, l0] = std::get<List<Rv>::Cons>(l.v());
+      auto &&_sv0 = *l0;
+      if (std::holds_alternative<List<Rv>::Nil>(_sv0.v())) {
         return 0;
       } else {
-        const auto &[a00, _] = std::get<typename List<Rv>::Cons>(_sv0.v());
-        if (std::holds_alternative<typename Rv::RU>(a00.v())) {
+        const auto &[r0, _] = std::get<List<Rv>::Cons>(_sv0.v());
+        if (std::holds_alternative<Rv::RU>(r0.v())) {
           return 0;
         } else {
-          const auto &[n1] = std::get<typename Rv::RS>(a00.v());
-          return n1;
+          const auto &[n] = std::get<Rv::RS>(r0.v());
+          return n;
         }
       }
     }
@@ -172,34 +146,32 @@ const uint64_t written_second = []() -> uint64_t {
   }
 }();
 const bool out_of_range = []() -> bool {
-  auto _cs = Regs::write_r(List<Rv>::cons(Rv::ru(), List<Rv>::nil()),
-                           UINT64_C(5), Rv::ru());
+  auto _cs =
+      Regs::write_r(List<Rv>::cons(Rv::ru(), List<Rv>::nil()), 5, Rv::ru());
   if (_cs.has_value()) {
-    const List<Rv> &_x = *_cs;
     return false;
   } else {
     return true;
   }
 }();
 
-template <typename T1>
-std::optional<List<T1>> Regs::replace_nth(const List<T1> &l, uint64_t i,
-                                          const T1 &x) {
-  if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-    return std::optional<List<T1>>();
+template <typename A>
+std::optional<List<A>> Regs::replace_nth(const List<A> &l, uint64_t i,
+                                         const A &x) {
+  if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+    return std::optional<List<A>>();
   } else {
-    const auto &[a0, a1] = std::get<typename List<T1>::Cons>(l.v());
-    if (i <= 0) {
-      return std::make_optional<List<T1>>(
-          List<T1>::cons(x, crane::shared_child(a1)));
+    const auto &[y, t] = std::get<typename List<A>::Cons>(l.v());
+    if (i == 0) {
+      return std::make_optional<List<A>>(
+          List<A>::cons(x, crane::shared_child(t)));
     }
     uint64_t i_ = i - 1;
-    auto _cs = Regs::template replace_nth<T1>(*a1, i_, x);
+    auto _cs = replace_nth<A>(*t, i_, x);
     if (_cs.has_value()) {
-      const List<T1> &t_ = *_cs;
-      return std::make_optional<List<T1>>(List<T1>::cons(a0, t_));
-    } else {
-      return std::optional<List<T1>>();
+      const List<A> &t_ = *_cs;
+      return std::make_optional<List<A>>(List<A>::cons(y, t_));
     }
+    return std::optional<List<A>>();
   }
 }

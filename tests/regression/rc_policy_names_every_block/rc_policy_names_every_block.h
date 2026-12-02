@@ -8,12 +8,8 @@
 #include <variant>
 #define CRANE_NON_ATOMIC_RC 1
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include "rc.h"
-
-template <typename A, typename P> struct SigT;
 
 /// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
 /// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.

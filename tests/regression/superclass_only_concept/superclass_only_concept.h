@@ -5,10 +5,10 @@
 #include <cstdint>
 #include <utility>
 
-/// A class whose fields are all superclass instances has no methods of its
-/// own.  Each superclass field must still contribute a `typename I::field;`
-/// requirement, or the concept would have an empty — and therefore
-/// ill-formed — requires-expression.
+/// A class whose fields are all superclass instances has no methods of its own.
+/// Each superclass field must still contribute a `typename I::field;`
+/// requirement, or the concept would have an empty — and therefore ill-formed —
+/// requires-expression.
 template <typename I, typename A>
 concept Base = requires {
   { I::b0(std::declval<A>()) } -> std::convertible_to<uint64_t>;
@@ -61,11 +61,10 @@ struct SuperclassOnlyConcept {
 
   static_assert(Both<BothN, uint64_t>);
 
-  /// @tparam _tcI0 instance of class Both
-  template <typename _tcI0, typename T1>
-    requires Both<_tcI0, T1>
-  static uint64_t go(const T1 &x) {
-    return _tcI0::bl2::l2_base::b0(x) + _tcI0::bl1::l1(x) + _tcI0::bl2::l2(x);
+  template <typename BothI, typename A>
+    requires Both<BothI, A>
+  static uint64_t go(const A &x) {
+    return BothI::bl2::l2_base::b0(x) + BothI::bl1::l1(x) + BothI::bl2::l2(x);
   }
 
   static uint64_t run(uint64_t k);

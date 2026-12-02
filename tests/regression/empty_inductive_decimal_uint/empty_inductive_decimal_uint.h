@@ -1,14 +1,10 @@
 #pragma once
 /// @file
-/// <tt>Decimal\.uint</tt> is emitted as `struct Uint {};` -- an inductive with
-/// all of
+/// `Decimal.uint` is emitted as `struct Uint {};` -- an inductive with all of
 /// its constructors dropped -- and every use of it then fails:
 ///
-/// {v
-/// struct Uint {};
-/// unknown type name 'Uint'
-/// no viable conversion from 'std::string' to 'String'
-/// v}
+/// {v struct Uint {}; unknown type name 'Uint' no viable conversion from
+/// 'std::string' to 'String' v}
 
 #include "crane_fn.h"
 #include <atomic>
@@ -17,15 +13,14 @@
 #include <utility>
 #include <variant>
 
-enum class Bool0;
 struct Uint;
-struct Ascii;
-struct String;
 
 struct Little {
   /// Successor of little-endian numbers
   static Uint succ(const Uint &d);
 };
+
+struct String;
 
 /// Decimal/String conversion where `Nil` is `""`
 struct NilEmpty {
@@ -38,13 +33,12 @@ struct NilZero {
 };
 
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 struct Nat {
   /// nat is the datatype of natural numbers built from `O` and successor `S`;
-  /// note that the constructor name is the letter O.
-  /// Numbers in nat can be denoted using a decimal notation;
-  /// e.g. `3%nat` abbreviates `S (S (S O))`
+  /// note that the constructor name is the letter O. Numbers in nat can be
+  /// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
   struct nat {
     // TYPES
     struct O {};
@@ -107,8 +101,8 @@ struct Nat {
   static Uint to_uint(const Nat::nat &n);
 };
 
-/// Unsigned integers are just lists of digits.
-/// For instance, ten is (D1 (D0 Nil))
+/// Unsigned integers are just lists of digits. For instance, ten is (D1 (D0
+/// Nil))
 struct Uint {
   // TYPES
   struct Nil {};
@@ -310,57 +304,56 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// For conversions with binary numbers, it is easier to operate
-  /// on little-endian numbers.
+  /// For conversions with binary numbers, it is easier to operate on
+  /// little-endian numbers.
   Uint revapp(Uint d_) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Uint *_loop_self = this;
-    Uint _loop_d_ = std::move(d_);
+    // Tail recursion as a loop.
+    const Uint *cur = this;
+    Uint cur_d_ = std::move(d_);
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Uint::Nil>(_sv.v())) {
-        return _loop_d_;
-      } else if (std::holds_alternative<typename Uint::D0>(_sv.v())) {
-        const auto &[a0] = std::get<typename Uint::D0>(_sv.v());
-        _loop_self = crane_raw(a0);
-        _loop_d_ = Uint::d0(std::move(_loop_d_));
-      } else if (std::holds_alternative<typename Uint::D1>(_sv.v())) {
-        const auto &[a0] = std::get<typename Uint::D1>(_sv.v());
-        _loop_self = crane_raw(a0);
-        _loop_d_ = Uint::d1(std::move(_loop_d_));
-      } else if (std::holds_alternative<typename Uint::D2>(_sv.v())) {
-        const auto &[a0] = std::get<typename Uint::D2>(_sv.v());
-        _loop_self = crane_raw(a0);
-        _loop_d_ = Uint::d2(std::move(_loop_d_));
-      } else if (std::holds_alternative<typename Uint::D3>(_sv.v())) {
-        const auto &[a0] = std::get<typename Uint::D3>(_sv.v());
-        _loop_self = crane_raw(a0);
-        _loop_d_ = Uint::d3(std::move(_loop_d_));
-      } else if (std::holds_alternative<typename Uint::D4>(_sv.v())) {
-        const auto &[a0] = std::get<typename Uint::D4>(_sv.v());
-        _loop_self = crane_raw(a0);
-        _loop_d_ = Uint::d4(std::move(_loop_d_));
-      } else if (std::holds_alternative<typename Uint::D5>(_sv.v())) {
-        const auto &[a0] = std::get<typename Uint::D5>(_sv.v());
-        _loop_self = crane_raw(a0);
-        _loop_d_ = Uint::d5(std::move(_loop_d_));
-      } else if (std::holds_alternative<typename Uint::D6>(_sv.v())) {
-        const auto &[a0] = std::get<typename Uint::D6>(_sv.v());
-        _loop_self = crane_raw(a0);
-        _loop_d_ = Uint::d6(std::move(_loop_d_));
-      } else if (std::holds_alternative<typename Uint::D7>(_sv.v())) {
-        const auto &[a0] = std::get<typename Uint::D7>(_sv.v());
-        _loop_self = crane_raw(a0);
-        _loop_d_ = Uint::d7(std::move(_loop_d_));
-      } else if (std::holds_alternative<typename Uint::D8>(_sv.v())) {
-        const auto &[a0] = std::get<typename Uint::D8>(_sv.v());
-        _loop_self = crane_raw(a0);
-        _loop_d_ = Uint::d8(std::move(_loop_d_));
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Uint::Nil>(_sv.v())) {
+        return cur_d_;
+      } else if (std::holds_alternative<Uint::D0>(_sv.v())) {
+        const auto &[d0] = std::get<Uint::D0>(_sv.v());
+        cur = d0.get();
+        cur_d_ = Uint::d0(std::move(cur_d_));
+      } else if (std::holds_alternative<Uint::D1>(_sv.v())) {
+        const auto &[d0] = std::get<Uint::D1>(_sv.v());
+        cur = d0.get();
+        cur_d_ = Uint::d1(std::move(cur_d_));
+      } else if (std::holds_alternative<Uint::D2>(_sv.v())) {
+        const auto &[d0] = std::get<Uint::D2>(_sv.v());
+        cur = d0.get();
+        cur_d_ = Uint::d2(std::move(cur_d_));
+      } else if (std::holds_alternative<Uint::D3>(_sv.v())) {
+        const auto &[d0] = std::get<Uint::D3>(_sv.v());
+        cur = d0.get();
+        cur_d_ = Uint::d3(std::move(cur_d_));
+      } else if (std::holds_alternative<Uint::D4>(_sv.v())) {
+        const auto &[d0] = std::get<Uint::D4>(_sv.v());
+        cur = d0.get();
+        cur_d_ = Uint::d4(std::move(cur_d_));
+      } else if (std::holds_alternative<Uint::D5>(_sv.v())) {
+        const auto &[d0] = std::get<Uint::D5>(_sv.v());
+        cur = d0.get();
+        cur_d_ = Uint::d5(std::move(cur_d_));
+      } else if (std::holds_alternative<Uint::D6>(_sv.v())) {
+        const auto &[d0] = std::get<Uint::D6>(_sv.v());
+        cur = d0.get();
+        cur_d_ = Uint::d6(std::move(cur_d_));
+      } else if (std::holds_alternative<Uint::D7>(_sv.v())) {
+        const auto &[d0] = std::get<Uint::D7>(_sv.v());
+        cur = d0.get();
+        cur_d_ = Uint::d7(std::move(cur_d_));
+      } else if (std::holds_alternative<Uint::D8>(_sv.v())) {
+        const auto &[d0] = std::get<Uint::D8>(_sv.v());
+        cur = d0.get();
+        cur_d_ = Uint::d8(std::move(cur_d_));
       } else {
-        const auto &[a0] = std::get<typename Uint::D9>(_sv.v());
-        _loop_self = crane_raw(a0);
-        _loop_d_ = Uint::d9(std::move(_loop_d_));
+        const auto &[d0] = std::get<Uint::D9>(_sv.v());
+        cur = d0.get();
+        cur_d_ = Uint::d9(std::move(cur_d_));
       }
     }
   }
@@ -371,21 +364,21 @@ public:
 /// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
-  Bool0 a0;
-  Bool0 a1;
-  Bool0 a2;
-  Bool0 a3;
-  Bool0 a4;
-  Bool0 a5;
-  Bool0 a6;
-  Bool0 a7;
+  Bool_ a0;
+  Bool_ a1;
+  Bool_ a2;
+  Bool_ a3;
+  Bool_ a4;
+  Bool_ a5;
+  Bool_ a6;
+  Bool_ a7;
 
   // ACCESSORS
   Ascii clone() const { return {a0, a1, a2, a3, a4, a5, a6, a7}; }
 
   // CREATORS
-  static Ascii ascii0(Bool0 a0, Bool0 a1, Bool0 a2, Bool0 a3, Bool0 a4,
-                      Bool0 a5, Bool0 a6, Bool0 a7) {
+  static Ascii ascii0(Bool_ a0, Bool_ a1, Bool_ a2, Bool_ a3, Bool_ a4,
+                      Bool_ a5, Bool_ a6, Bool_ a7) {
     return {a0, a1, a2, a3, a4, a5, a6, a7};
   }
 };
@@ -455,22 +448,22 @@ public:
     // cell fills.
     std::optional<Nat::nat> _root{};
     std::shared_ptr<Nat::nat> *_write = nullptr;
-    const String *_loop_self = this;
+    const String *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename String::EmptyString>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
         auto _value = Nat::nat::o();
         (_write ? *(*_write = std::make_shared<Nat::nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[_, a1] = std::get<typename String::String0>(_sv.v());
-        auto _cell = typename Nat::nat::S(nullptr);
+        const auto &[_, s_] = std::get<String::String0>(_sv.v());
+        auto _cell = Nat::nat::S(nullptr);
         Nat::nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat::nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a1);
+            _write ? *(*_write = std::make_shared<Nat::nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::nat::S>(_node.v_mut()).a0;
+        cur = s_.get();
         continue;
       }
     }

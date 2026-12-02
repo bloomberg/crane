@@ -1,16 +1,16 @@
 #pragma once
 /// @file
-/// WIP test: Crane emits unqualified type name for an inductive defined
-/// inside a Module, when that type is referenced from outside the Module
-/// and separate extraction is used.
+/// WIP test: Crane emits unqualified type name for an inductive defined inside
+/// a Module, when that type is referenced from outside the Module and separate
+/// extraction is used.
 ///
 /// In parse-a-lot, \`Module Export Labels\` defines \`Inductive Label'\` and
-/// \`Definition Label := Label'\`. A functor application produces a type
-/// alias \`Rule := Label * regex\`. Definitions outside the module (e.g.
+/// \`Definition Label := Label'\`. A functor application produces a type alias
+/// \`Rule := Label * regex\`. Definitions outside the module (e.g.
 /// \`ru_float : Rule\`) reference \`Label\` which resolves to
-/// \`Labels.Label'\`.
-/// Under separate extraction, Crane generates \`Label_\` in the type
-/// annotation instead of \`Labels::Label_\`, causing a C++ compilation error.
+/// \`Labels.Label'\`. Under separate extraction, Crane generates \`Label_\` in
+/// the type annotation instead of \`Labels::Label_\`, causing a C++ compilation
+/// error.
 
 #include <concepts>
 #include <utility>
@@ -42,7 +42,7 @@ template <HasTag T> struct RuleMod {
 struct Tags {
   enum class Tag_ { FOO, BAR, BAZ };
 
-  template <typename T1> static T1 Tag_prect(T1 f, T1 f0, T1 f1, Tag_ t) {
+  template <typename P> static P Tag_prect(P f, P f0, P f1, Tag_ t) {
     switch (t) {
     case Tag_::FOO: {
       return f;
@@ -58,8 +58,8 @@ struct Tags {
     }
   }
 
-  template <typename T1> static T1 Tag_prec(T1 f, T1 f0, T1 f1, Tag_ t) {
-    return Tag_prect<T1>(std::move(f), std::move(f0), std::move(f1), t);
+  template <typename P> static P Tag_prec(P f, P f0, P f1, Tag_ t) {
+    return Tag_prect<P>(std::move(f), std::move(f0), std::move(f1), t);
   }
 
   using Tag = Tag_;
@@ -71,16 +71,15 @@ struct Tags {
 };
 
 using RM = RuleMod<Tags>;
-[[gnu::used]] inline const RM::Rule my_rule = Datatypes::template Prod<
-    Tags::Tag_, Datatypes::Nat>::pair(
-    Tags::Tag_::BAR,
-    Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())))))))))))))))))))))))))))))))))))))))))));
-const RM::Rule my_rule2 = Datatypes::template Prod<Tags::Tag_,
-                                                   Datatypes::Nat>::pair(
+[[gnu::used]] inline const RM::Rule my_rule =
+    Datatypes::Prod<Tags::Tag_, Datatypes::Nat>::pair(
+        Tags::Tag_::BAR,
+        Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())))))))))))))))))))))))))))))))))))))))))));
+const RM::Rule my_rule2 = Datatypes::Prod<Tags::Tag_, Datatypes::Nat>::pair(
     Tags::Tag_::BAZ,
     Datatypes::Nat::s(
         Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(
             Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o()))))))));
-Tags::Tag get_tag(const RM::Rule &x0_);
+Tags::Tag get_tag(const RM::Rule &p);
 const Tags::Tag test_tag = get_tag(my_rule);
 } // namespace NestedTypeScope

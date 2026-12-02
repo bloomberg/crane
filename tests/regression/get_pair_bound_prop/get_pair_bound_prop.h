@@ -2,18 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <numeric>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +34,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -97,23 +71,20 @@ public:
   const variant_t &v() const { return v_; }
 
   List<A> skipn(uint64_t n) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    while (true) {
-      if (n <= 0) {
-        return *_loop_self;
-      }
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    while (n != 0) {
       uint64_t n0 = n - 1;
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         return List<A>::nil();
       } else {
-        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a1);
+        const auto &[_, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
         n = n0;
       }
     }
+    return *cur;
   }
 
   List<A> firstn(uint64_t n) const {
@@ -121,29 +92,29 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      if (n <= 0) {
+      if (n == 0) {
         auto _value = List<A>::nil();
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       }
       uint64_t n0 = n - 1;
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<A>::nil();
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         n = n0;
         continue;
       }
@@ -153,27 +124,26 @@ public:
 };
 
 struct ListDef {
-  template <typename T1>
-  static T1 nth(uint64_t n, const List<T1> &l, T1 default0);
+  template <typename A> static A nth(uint64_t n, const List<A> &l, A default_);
 };
 
 struct GetPairBoundProp {
-  template <typename T1>
-  static List<T1> update_nth(uint64_t n, const T1 &x, const List<T1> &l) {
-    if (n <= 0) {
-      if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-        return List<T1>::nil();
+  template <typename A>
+  static List<A> update_nth(uint64_t n, const A &x, const List<A> &l) {
+    if (n == 0) {
+      if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+        return List<A>::nil();
       } else {
-        const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-        return List<T1>::cons(x, crane::shared_child(a1));
+        const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
+        return List<A>::cons(x, crane::shared_child(xs));
       }
     } else {
       uint64_t n_ = n - 1;
-      if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-        return List<T1>::nil();
+      if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+        return List<A>::nil();
       } else {
-        const auto &[a00, a10] = std::get<typename List<T1>::Cons>(l.v());
-        return List<T1>::cons(a00, update_nth<T1>(n_, x, *a10));
+        const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
+        return List<A>::cons(y, update_nth<A>(n_, x, *ys));
       }
     }
   }
@@ -424,126 +394,124 @@ struct GetPairBoundProp {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1, typename F2, typename F3, typename F4,
+  template <typename P, typename F1, typename F2, typename F3, typename F4,
             typename F5, typename F6, typename F20, typename F21, typename F22,
             typename F23, typename F24, typename F25, typename F26,
             typename F27, typename F28>
-    requires std::is_invocable_r_v<T1, F1 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F2 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F3 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F4 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F5 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F6 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F20 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F21 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F22 &, const uint64_t &,
+    requires std::is_invocable_r_v<P, F1 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F2 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F3 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F4 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F5 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F6 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F20 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F21 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F22 &, const uint64_t &,
                                    const uint64_t &> &&
-             std::is_invocable_r_v<T1, F23 &, const uint64_t &,
+             std::is_invocable_r_v<P, F23 &, const uint64_t &,
                                    const uint64_t &> &&
-             std::is_invocable_r_v<T1, F24 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F25 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F26 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F27 &, const uint64_t &,
+             std::is_invocable_r_v<P, F24 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F25 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F26 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F27 &, const uint64_t &,
                                    const uint64_t &> &&
-             std::is_invocable_r_v<T1, F28 &, const uint64_t &>
-  static T1 instr_rect(T1 f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4,
-                       F6 &&f5, T1 f6, T1 f7, T1 f8, T1 f9, T1 f10, T1 f11,
-                       T1 f12, T1 f13, T1 f14, T1 f15, T1 f16, T1 f17, T1 f18,
-                       F20 &&f19, F21 &&f20, F22 &&f21, F23 &&f22, F24 &&f23,
-                       F25 &&f24, F26 &&f25, F27 &&f26, F28 &&f27,
-                       const instr &i) {
-    if (std::holds_alternative<typename instr::NOP>(i.v())) {
+             std::is_invocable_r_v<P, F28 &, const uint64_t &>
+  static P instr_rect(P f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4, F6 &&f5,
+                      P f6, P f7, P f8, P f9, P f10, P f11, P f12, P f13, P f14,
+                      P f15, P f16, P f17, P f18, F20 &&f19, F21 &&f20,
+                      F22 &&f21, F23 &&f22, F24 &&f23, F25 &&f24, F26 &&f25,
+                      F27 &&f26, F28 &&f27, const instr &i) {
+    if (std::holds_alternative<instr::NOP>(i.v())) {
       return f;
-    } else if (std::holds_alternative<typename instr::LDM>(i.v())) {
-      const auto &[n0] = std::get<typename instr::LDM>(i.v());
-      return f0(n0);
-    } else if (std::holds_alternative<typename instr::LD>(i.v())) {
-      const auto &[r0] = std::get<typename instr::LD>(i.v());
-      return f1(r0);
-    } else if (std::holds_alternative<typename instr::XCH>(i.v())) {
-      const auto &[r0] = std::get<typename instr::XCH>(i.v());
-      return f2(r0);
-    } else if (std::holds_alternative<typename instr::INC>(i.v())) {
-      const auto &[r0] = std::get<typename instr::INC>(i.v());
-      return f3(r0);
-    } else if (std::holds_alternative<typename instr::ADD>(i.v())) {
-      const auto &[r0] = std::get<typename instr::ADD>(i.v());
-      return f4(r0);
-    } else if (std::holds_alternative<typename instr::SUB>(i.v())) {
-      const auto &[r0] = std::get<typename instr::SUB>(i.v());
-      return f5(r0);
-    } else if (std::holds_alternative<typename instr::IAC>(i.v())) {
+    } else if (std::holds_alternative<instr::LDM>(i.v())) {
+      const auto &[n] = std::get<instr::LDM>(i.v());
+      return f0(n);
+    } else if (std::holds_alternative<instr::LD>(i.v())) {
+      const auto &[r] = std::get<instr::LD>(i.v());
+      return f1(r);
+    } else if (std::holds_alternative<instr::XCH>(i.v())) {
+      const auto &[r] = std::get<instr::XCH>(i.v());
+      return f2(r);
+    } else if (std::holds_alternative<instr::INC>(i.v())) {
+      const auto &[r] = std::get<instr::INC>(i.v());
+      return f3(r);
+    } else if (std::holds_alternative<instr::ADD>(i.v())) {
+      const auto &[r] = std::get<instr::ADD>(i.v());
+      return f4(r);
+    } else if (std::holds_alternative<instr::SUB>(i.v())) {
+      const auto &[r] = std::get<instr::SUB>(i.v());
+      return f5(r);
+    } else if (std::holds_alternative<instr::IAC>(i.v())) {
       return f6;
-    } else if (std::holds_alternative<typename instr::DAC>(i.v())) {
+    } else if (std::holds_alternative<instr::DAC>(i.v())) {
       return f7;
-    } else if (std::holds_alternative<typename instr::CLC>(i.v())) {
+    } else if (std::holds_alternative<instr::CLC>(i.v())) {
       return f8;
-    } else if (std::holds_alternative<typename instr::STC>(i.v())) {
+    } else if (std::holds_alternative<instr::STC>(i.v())) {
       return f9;
-    } else if (std::holds_alternative<typename instr::CMC>(i.v())) {
+    } else if (std::holds_alternative<instr::CMC>(i.v())) {
       return f10;
-    } else if (std::holds_alternative<typename instr::CMA>(i.v())) {
+    } else if (std::holds_alternative<instr::CMA>(i.v())) {
       return f11;
-    } else if (std::holds_alternative<typename instr::CLB>(i.v())) {
+    } else if (std::holds_alternative<instr::CLB>(i.v())) {
       return f12;
-    } else if (std::holds_alternative<typename instr::RAL>(i.v())) {
+    } else if (std::holds_alternative<instr::RAL>(i.v())) {
       return f13;
-    } else if (std::holds_alternative<typename instr::RAR>(i.v())) {
+    } else if (std::holds_alternative<instr::RAR>(i.v())) {
       return f14;
-    } else if (std::holds_alternative<typename instr::TCC>(i.v())) {
+    } else if (std::holds_alternative<instr::TCC>(i.v())) {
       return f15;
-    } else if (std::holds_alternative<typename instr::TCS>(i.v())) {
+    } else if (std::holds_alternative<instr::TCS>(i.v())) {
       return f16;
-    } else if (std::holds_alternative<typename instr::DAA>(i.v())) {
+    } else if (std::holds_alternative<instr::DAA>(i.v())) {
       return f17;
-    } else if (std::holds_alternative<typename instr::KBP>(i.v())) {
+    } else if (std::holds_alternative<instr::KBP>(i.v())) {
       return f18;
-    } else if (std::holds_alternative<typename instr::JUN>(i.v())) {
-      const auto &[a0] = std::get<typename instr::JUN>(i.v());
-      return f19(a0);
-    } else if (std::holds_alternative<typename instr::JMS>(i.v())) {
-      const auto &[a0] = std::get<typename instr::JMS>(i.v());
-      return f20(a0);
-    } else if (std::holds_alternative<typename instr::JCN>(i.v())) {
-      const auto &[c0, a0] = std::get<typename instr::JCN>(i.v());
-      return f21(c0, a0);
-    } else if (std::holds_alternative<typename instr::FIM>(i.v())) {
-      const auto &[r0, d0] = std::get<typename instr::FIM>(i.v());
-      return f22(r0, d0);
-    } else if (std::holds_alternative<typename instr::SRC>(i.v())) {
-      const auto &[r0] = std::get<typename instr::SRC>(i.v());
-      return f23(r0);
-    } else if (std::holds_alternative<typename instr::FIN>(i.v())) {
-      const auto &[r0] = std::get<typename instr::FIN>(i.v());
-      return f24(r0);
-    } else if (std::holds_alternative<typename instr::JIN>(i.v())) {
-      const auto &[r0] = std::get<typename instr::JIN>(i.v());
-      return f25(r0);
-    } else if (std::holds_alternative<typename instr::ISZ>(i.v())) {
-      const auto &[r0, a0] = std::get<typename instr::ISZ>(i.v());
-      return f26(r0, a0);
+    } else if (std::holds_alternative<instr::JUN>(i.v())) {
+      const auto &[a] = std::get<instr::JUN>(i.v());
+      return f19(a);
+    } else if (std::holds_alternative<instr::JMS>(i.v())) {
+      const auto &[a] = std::get<instr::JMS>(i.v());
+      return f20(a);
+    } else if (std::holds_alternative<instr::JCN>(i.v())) {
+      const auto &[c, a] = std::get<instr::JCN>(i.v());
+      return f21(c, a);
+    } else if (std::holds_alternative<instr::FIM>(i.v())) {
+      const auto &[r, d] = std::get<instr::FIM>(i.v());
+      return f22(r, d);
+    } else if (std::holds_alternative<instr::SRC>(i.v())) {
+      const auto &[r] = std::get<instr::SRC>(i.v());
+      return f23(r);
+    } else if (std::holds_alternative<instr::FIN>(i.v())) {
+      const auto &[r] = std::get<instr::FIN>(i.v());
+      return f24(r);
+    } else if (std::holds_alternative<instr::JIN>(i.v())) {
+      const auto &[r] = std::get<instr::JIN>(i.v());
+      return f25(r);
+    } else if (std::holds_alternative<instr::ISZ>(i.v())) {
+      const auto &[r, a] = std::get<instr::ISZ>(i.v());
+      return f26(r, a);
     } else {
-      const auto &[d0] = std::get<typename instr::BBL>(i.v());
-      return f27(d0);
+      const auto &[d] = std::get<instr::BBL>(i.v());
+      return f27(d);
     }
   }
 
-  template <typename T1, typename F1, typename F2, typename F3, typename F4,
+  template <typename P, typename F1, typename F2, typename F3, typename F4,
             typename F5, typename F6, typename F20, typename F21, typename F22,
             typename F23, typename F24, typename F25, typename F26,
             typename F27, typename F28>
-  static T1
-  instr_rec(T1 f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4, F6 &&f5, T1 f6,
-            T1 f7, T1 f8, T1 f9, T1 f10, T1 f11, T1 f12, T1 f13, T1 f14, T1 f15,
-            T1 f16, T1 f17, T1 f18, F20 &&f19, F21 &&f20, F22 &&f21, F23 &&f22,
-            F24 &&f23, F25 &&f24, F26 &&f25, F27 &&f26, F28 &&f27,
-            const instr &i) {
-    return instr_rect<T1>(std::move(f), f0, f1, f2, f3, f4, f5, std::move(f6),
-                          std::move(f7), std::move(f8), std::move(f9),
-                          std::move(f10), std::move(f11), std::move(f12),
-                          std::move(f13), std::move(f14), std::move(f15),
-                          std::move(f16), std::move(f17), std::move(f18), f19,
-                          f20, f21, f22, f23, f24, f25, f26, f27, i);
+  static P instr_rec(P f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4, F6 &&f5,
+                     P f6, P f7, P f8, P f9, P f10, P f11, P f12, P f13, P f14,
+                     P f15, P f16, P f17, P f18, F20 &&f19, F21 &&f20,
+                     F22 &&f21, F23 &&f22, F24 &&f23, F25 &&f24, F26 &&f25,
+                     F27 &&f26, F28 &&f27, const instr &i) {
+    return instr_rect<P>(std::move(f), f0, f1, f2, f3, f4, f5, std::move(f6),
+                         std::move(f7), std::move(f8), std::move(f9),
+                         std::move(f10), std::move(f11), std::move(f12),
+                         std::move(f13), std::move(f14), std::move(f15),
+                         std::move(f16), std::move(f17), std::move(f18), f19,
+                         f20, f21, f22, f23, f24, f25, f26, f27, i);
   }
 
   static state execute(const state &s, const instr &i);
@@ -598,22 +566,21 @@ struct GetPairBoundProp {
                   List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil()))))};
 };
 
-template <typename T1>
-T1 ListDef::nth(uint64_t n, const List<T1> &l, T1 default0) {
-  if (n <= 0) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return default0;
+template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
+  if (n == 0) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return default_;
     } else {
-      const auto &[a0, _] = std::get<typename List<T1>::Cons>(l.v());
-      return a0;
+      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+      return x;
     }
   } else {
     uint64_t m = n - 1;
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return default0;
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return default_;
     } else {
-      const auto &[_, a10] = std::get<typename List<T1>::Cons>(l.v());
-      return ListDef::template nth<T1>(m, *a10, std::move(default0));
+      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+      return nth<A>(m, *l_, std::move(default_));
     }
   }
 }

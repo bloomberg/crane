@@ -2,8 +2,8 @@
 
 uint64_t ErasedPairFnCall::size(
     const SigT<crane::obj, std::pair<List<crane::obj>, crane::obj>> &b) {
-  const auto &[_, a1] = b;
-  const auto &[l, f] = a1;
+  const auto &[_, p] = b;
+  const auto &[l, f] = p;
   return crane::any_cast<uint64_t>(
       crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(l));
 }

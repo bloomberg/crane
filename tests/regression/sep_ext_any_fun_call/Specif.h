@@ -3,14 +3,11 @@
 /// Basic specifications : sets that may contain logical information
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <stdexcept>
 #include <utility>
 #include <variant>
 
 namespace Specif {
-template <typename A, typename P> struct SigT;
-
 /// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
 /// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
 template <typename A, typename P> struct SigT {
@@ -45,8 +42,8 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 
   P projT2() const {
-    const auto &[_, a1] = *this;
-    return a1;
+    const auto &[_, h] = *this;
+    return h;
   }
 };
 } // namespace Specif

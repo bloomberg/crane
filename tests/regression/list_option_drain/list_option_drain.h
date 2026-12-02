@@ -2,17 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -37,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -131,8 +105,8 @@ struct ListOptionDrain {
           if (_alt->a1 && _alt->a1.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             crane::small_vector<std::shared_ptr<List<std::optional<t>>>> _hw1;
-            if (auto *_ha5 = std::get_if<typename List<std::optional<t>>::Cons>(
-                    &(*_alt->a1).v_mut())) {
+            if (auto *_ha5 = std::get_if<List<std::optional<t>>::Cons>(
+                    &_alt->a1->v_mut())) {
               if (_ha5->a.has_value()) {
                 _stack.push_back(std::make_shared<t>(std::move(*_ha5->a)));
               }
@@ -147,8 +121,7 @@ struct ListOptionDrain {
               std::atomic_thread_fence(std::memory_order_acquire);
               auto &_hw1e = *_hw1p;
               if (auto *_ha3 =
-                      std::get_if<typename List<std::optional<t>>::Cons>(
-                          &_hw1e.v_mut())) {
+                      std::get_if<List<std::optional<t>>::Cons>(&_hw1e.v_mut())) {
                 if (_ha3->a.has_value()) {
                   _stack.push_back(std::make_shared<t>(std::move(*_ha3->a)));
                 }
@@ -181,13 +154,13 @@ struct ListOptionDrain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0> static T1 t_rect(F0 &&f, const t &t0) {
-    const auto &[a0, a1] = std::get<typename t::Node>(t0.v());
-    return f(a0, *a1);
+  template <typename P, typename F0> static P t_rect(F0 &&f, const t &t0) {
+    const auto &[n, l] = std::get<t::Node>(t0.v());
+    return f(n, *l);
   }
 
-  template <typename T1, typename F0> static T1 t_rec(F0 &&f, const t &t0) {
-    return t_rect<T1>(f, t0);
+  template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+    return t_rect<P>(f, t0);
   }
 
   static t wrap(uint64_t k, const t &acc);

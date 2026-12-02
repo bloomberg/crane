@@ -1,36 +1,29 @@
 #pragma once
 /// @file
 /// Crane bug (runtime): inside a definitional-class instance over an alias
-/// `mcfg T := @modul T (cfg T)` (<tt>ConvertTyp_mcfg : ConvertTyp mcfg := fun k
-/// =\> tfmap \.\.\.</tt>), the `tfmap` carrier is written with the inner
-/// `cfg T` erased: `modul<std::any, std::any>` instead of
-/// `modul<std::any, cfg<std::any>>` (= `mcfg<std::any>`).
+/// `mcfg T := @modul T (cfg T)`
+/// (`ConvertTyp_mcfg : ConvertTyp mcfg := fun k => tfmap ...`), the `tfmap`
+/// carrier is written with the inner `cfg T` erased:
+/// `modul<std::any, std::any>` instead of `modul<std::any, cfg<std::any>>` (=
+/// `mcfg<std::any>`).
 ///
-/// Observed (post-interp_state_after_interp HEAD):
-/// static inline const ConvertTyp\<mcfg\> ConvertTyp_mcfg = []() {
-/// return [](Nat k, mcfg\<Nat\> eta0_) {
-/// return tfmap\<modul\<std::any, std::any\>, Nat, Nat\>(
-/// []() { return [](..., const auto \&_x1) -\> modul\<std::any,
-/// cfg\<std::any\>\> {...}; }(), ...
-/// It compiles; at run time the conversion between the two modul
-/// instantiations any_casts a `cfg` out of a `std::any` that does not hold
-/// one:
-/// libc++abi: terminating due to uncaught exception of type
-/// std::bad_any_cast: bad any cast
-/// Calling `tfmap` at `mcfg nat` directly (not through the class instance)
-/// runs correctly.
+/// Observed (post-interp_state_after_interp HEAD): static inline const
+/// ConvertTyp\<mcfg\> ConvertTyp_mcfg = []() { return [](Nat k, mcfg\<Nat\>
+/// eta0_) { return tfmap\<modul\<std::any, std::any\>, Nat, Nat\>( []() {
+/// return [](..., const auto \&_x1) -\> modul\<std::any, cfg\<std::any\>\>
+/// {...}; }(), ... It compiles; at run time the conversion between the two
+/// modul instantiations any_casts a `cfg` out of a `std::any` that does not
+/// hold one: libc++abi: terminating due to uncaught exception of type
+/// std::bad_any_cast: bad any cast Calling `tfmap` at `mcfg nat` directly (not
+/// through the class instance) runs correctly.
 ///
-/// Reduced from Vellvm, <tt>Syntax/TypToDtyp\.v:341</tt> (`ConvertTyp_mcfg`),
-/// <tt>Syntax/CFG\.v:57-73</tt> (`modul`, `mcfg := @modul cfg`) and
-/// <tt>Syntax/Traversal\.v:883</tt> (`TFunctor_mcfg`): with the let-bound
-/// family
-/// hand-fixed, the Vellvm binary throws this from
-/// `TypToDtyp::convert_types` (`Traversal::tfmap<modul<std::any, std::any>,
-/// Typ, Dtyp>`).
+/// Reduced from Vellvm, `Syntax/TypToDtyp.v:341` (`ConvertTyp_mcfg`),
+/// `Syntax/CFG.v:57-73` (`modul`, `mcfg := @modul cfg`) and
+/// `Syntax/Traversal.v:883` (`TFunctor_mcfg`): with the let-bound family
+/// hand-fixed, the Vellvm binary throws this from `TypToDtyp::convert_types`
+/// (`Traversal::tfmap<modul<std::any, std::any>, Typ, Dtyp>`).
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -40,13 +33,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -103,26 +92,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -133,22 +121,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -197,8 +185,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -244,22 +232,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -286,11 +274,10 @@ concept ConvertTyp = requires {
 };
 
 struct TfunctorAliasOfApplied {
-  /// @tparam _tcI0 instance of class TFunctor
-  template <TFunctor _tcI0, typename T2, typename T3, typename F0>
-  static typename _tcI0::template T<T3>
-  tfmap(F0 &&f, typename _tcI0::template T<T2> x) {
-    return _tcI0::template tfmap<T2, T3>(f, std::move(x));
+  template <TFunctor TFunctorI, typename U, typename V, typename F0>
+  static typename TFunctorI::template T<V>
+  tfmap(F0 &&f, typename TFunctorI::template T<U> x) {
+    return TFunctorI::template tfmap<U, V>(f, std::move(x));
   }
 
   struct TFunctor_list {
@@ -305,18 +292,18 @@ struct TfunctorAliasOfApplied {
 
   static_assert(TFunctor<TFunctor_list>);
 
-  template <TFunctor _tcI0> struct TFunctor_list_ {
+  template <TFunctor TFunctorI> struct TFunctor_list_ {
     template <typename CraneA0>
-    using T = List<typename _tcI0::template T<CraneA0>>;
+    using T = List<typename TFunctorI::template T<CraneA0>>;
 
     template <typename CraneA0, typename CraneA1>
-    static List<typename _tcI0::template T<CraneA1>>
+    static List<typename TFunctorI::template T<CraneA1>>
     tfmap(crane::fn<CraneA1(CraneA0)> f,
-          List<typename _tcI0::template T<CraneA0>> a0) {
-      return a0.template map<typename _tcI0::template T<CraneA1>>(
-          [=, f = std::move(f)](typename _tcI0::template T<CraneA0> a1) {
-            return _tcI0::template tfmap<CraneA0, CraneA1>(f, std::move(a1));
-          });
+          List<typename TFunctorI::template T<CraneA0>> a0) {
+      return a0.template map<typename TFunctorI::template T<CraneA1>>([
+          =, f = std::move(f)](typename TFunctorI::template T<CraneA0> a1) {
+        return TFunctorI::template tfmap<CraneA0, CraneA1>(f, std::move(a1));
+      });
     }
   };
 
@@ -372,7 +359,7 @@ struct TfunctorAliasOfApplied {
     }
   };
 
-  template <typename t> using mcfg = modul<t, cfg<t>>;
+  template <typename T> using mcfg = modul<T, cfg<T>>;
 
   struct TFunctor_cfg {
     template <typename CraneA0> using T = cfg<CraneA0>;
@@ -385,38 +372,38 @@ struct TfunctorAliasOfApplied {
 
   static_assert(TFunctor<TFunctor_cfg>);
 
-  template <TFunctor _tcI0> struct TFunctor_definition {
+  template <TFunctor TFunctorI> struct TFunctor_definition {
     template <typename CraneA0>
-    using T = definition<CraneA0, typename _tcI0::template T<CraneA0>>;
+    using T = definition<CraneA0, typename TFunctorI::template T<CraneA0>>;
 
     template <typename CraneA0, typename CraneA1>
-    static definition<CraneA1, typename _tcI0::template T<CraneA1>>
+    static definition<CraneA1, typename TFunctorI::template T<CraneA1>>
     tfmap(crane::fn<CraneA1(CraneA0)> f,
-          definition<CraneA0, typename _tcI0::template T<CraneA0>> d) {
-      return definition<CraneA1, typename _tcI0::template T<CraneA1>>{
-          f(d.df_ty), _tcI0::template tfmap<CraneA0, CraneA1>(f, d.df_body)};
+          definition<CraneA0, typename TFunctorI::template T<CraneA0>> d) {
+      return definition<CraneA1, typename TFunctorI::template T<CraneA1>>{
+          f(d.df_ty),
+          TFunctorI::template tfmap<CraneA0, CraneA1>(f, d.df_body)};
     }
   };
 
-  template <TFunctor _tcI0, TFunctor _tcI1> struct TFunctor_mcfg {
+  template <TFunctor TFunctorI, TFunctor TFunctorI0> struct TFunctor_mcfg {
     template <typename CraneA0>
-    using T = modul<CraneA0, typename _tcI0::template T<CraneA0>>;
+    using T = modul<CraneA0, typename TFunctorI::template T<CraneA0>>;
 
     template <typename CraneA0, typename CraneA1>
-    static modul<CraneA1, typename _tcI0::template T<CraneA1>>
+    static modul<CraneA1, typename TFunctorI::template T<CraneA1>>
     tfmap(crane::fn<CraneA1(CraneA0)> f,
-          modul<CraneA0, typename _tcI0::template T<CraneA0>> p) {
-      return modul<CraneA1, typename _tcI0::template T<CraneA1>>{
-          TFunctor_list_<_tcI1>::template tfmap<CraneA0, CraneA1>(
+          modul<CraneA0, typename TFunctorI::template T<CraneA0>> p) {
+      return modul<CraneA1, typename TFunctorI::template T<CraneA1>>{
+          TFunctor_list_<TFunctorI0>::template tfmap<CraneA0, CraneA1>(
               std::move(f), std::move(p).m_defs)};
     }
   };
 
-  /// @tparam _tcI0 instance of class ConvertTyp
-  template <ConvertTyp _tcI0>
-  static typename _tcI0::template F<Nat>
-  convert_typ(const Nat &x0_, typename _tcI0::template F<Nat> x1_) {
-    return _tcI0::convert_typ(x0_, std::move(x1_));
+  template <ConvertTyp ConvertTypI>
+  static typename ConvertTypI::template F<Nat>
+  convert_typ(const Nat &x, typename ConvertTypI::template F<Nat> x0) {
+    return ConvertTypI::convert_typ(x, std::move(x0));
   }
 
   struct ConvertTyp_mcfg {
@@ -440,13 +427,12 @@ struct TfunctorAliasOfApplied {
           List<definition<Nat, cfg<Nat>>>::nil())};
   static inline const Nat total = []() {
     auto &&_sv = convert(m0).m_defs;
-    if (std::holds_alternative<typename List<definition<Nat, cfg<Nat>>>::Nil>(
-            _sv.v())) {
+    if (std::holds_alternative<List<definition<Nat, cfg<Nat>>>::Nil>(_sv.v())) {
       return Nat::o();
     } else {
-      const auto &[a0, _] =
-          std::get<typename List<definition<Nat, cfg<Nat>>>::Cons>(_sv.v());
-      return a0.df_ty.add(a0.df_body.blk);
+      const auto &[d, _] =
+          std::get<List<definition<Nat, cfg<Nat>>>::Cons>(_sv.v());
+      return d.df_ty.add(d.df_body.blk);
     }
   }();
   static inline const bool is_five =

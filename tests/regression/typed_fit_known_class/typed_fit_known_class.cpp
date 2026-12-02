@@ -3,34 +3,34 @@
 std::optional<uint64_t>
 TypedFitKnownClass::answer(uint64_t fuel,
                            const Itree<TypedFitKnownClass::AskE, uint64_t> &t) {
-  if (fuel <= 0) {
+  if (fuel == 0) {
     return std::optional<uint64_t>();
   }
   uint64_t f = fuel - 1;
   auto &&_sv = t.observe();
   if (std::holds_alternative<
-          typename ItreeF<TypedFitKnownClass::AskE, uint64_t,
-                          Itree<TypedFitKnownClass::AskE, uint64_t>>::RetF>(
-          _sv.v())) {
-    const auto &[r0] = std::get<
-        typename ItreeF<TypedFitKnownClass::AskE, uint64_t,
+          ItreeF<TypedFitKnownClass::AskE, uint64_t,
+                 Itree<TypedFitKnownClass::AskE, uint64_t>>::RetF>(_sv.v())) {
+    const auto &[r] =
+        std::get<ItreeF<TypedFitKnownClass::AskE, uint64_t,
                         Itree<TypedFitKnownClass::AskE, uint64_t>>::RetF>(
-        _sv.v());
-    return std::make_optional<uint64_t>(r0);
-  } else if (std::holds_alternative<typename ItreeF<
-                 TypedFitKnownClass::AskE, uint64_t,
+            _sv.v());
+    return std::make_optional<uint64_t>(r);
+  } else if (
+      std::holds_alternative<
+          ItreeF<TypedFitKnownClass::AskE, uint64_t,
                  Itree<TypedFitKnownClass::AskE, uint64_t>>::TauF>(_sv.v())) {
-    const auto &[t0] = std::get<
-        typename ItreeF<TypedFitKnownClass::AskE, uint64_t,
+    const auto &[t_] =
+        std::get<ItreeF<TypedFitKnownClass::AskE, uint64_t,
                         Itree<TypedFitKnownClass::AskE, uint64_t>>::TauF>(
-        _sv.v());
-    return answer(f, t0);
+            _sv.v());
+    return answer(f, t_);
   } else {
-    const auto &[_, e] = std::get<
-        typename ItreeF<TypedFitKnownClass::AskE, uint64_t,
+    const auto &[_, k] =
+        std::get<ItreeF<TypedFitKnownClass::AskE, uint64_t,
                         Itree<TypedFitKnownClass::AskE, uint64_t>>::VisF>(
-        _sv.v());
-    return answer(f, e(UINT64_C(3)));
+            _sv.v());
+    return answer(f, k(UINT64_C(3)));
   }
 }
 

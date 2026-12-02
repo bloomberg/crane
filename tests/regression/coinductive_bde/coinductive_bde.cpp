@@ -13,18 +13,17 @@
 namespace BloombergLP {}
 
 CoinductiveBde::stream CoinductiveBde::from(unsigned int n) {
-  return stream::lazy_([=]() mutable -> typename CoinductiveBde::stream::SCons {
-    return {n, from((n + 1))};
+  return stream::lazy_([=]() mutable -> CoinductiveBde::stream::SCons {
+    return {n, from(n + 1)};
   });
 }
 
 List<unsigned int> CoinductiveBde::take(unsigned int k,
                                         const CoinductiveBde::stream &s) {
-  if (k <= 0) {
+  if (k == 0) {
     return List<unsigned int>::nil();
   }
   unsigned int k_ = k - 1;
-  const auto &[d_a0, d_a1] =
-      bsl::get<typename CoinductiveBde::stream::SCons>(s.v());
-  return List<unsigned int>::cons(d_a0, take(k_, d_a1));
+  const auto &[x, r] = bsl::get<CoinductiveBde::stream::SCons>(s.v());
+  return List<unsigned int>::cons(x, take(k_, r));
 }

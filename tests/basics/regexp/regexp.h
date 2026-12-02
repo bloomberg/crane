@@ -4,17 +4,13 @@
 /// of Owens, Reppy, and Turon.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -39,28 +35,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -253,39 +227,39 @@ struct Matcher {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1, typename F3, typename F4, typename F6>
-    requires std::is_invocable_r_v<T1, F1 &, const int64_t &>
-  static T1 regexp_rect(T1 f, F1 &&f0, T1 f1, F3 &&f2, F4 &&f3, T1 f4, F6 &&f5,
-                        const regexp &r) {
-    if (std::holds_alternative<typename regexp::Any>(r.v())) {
+  template <typename P, typename F1, typename F3, typename F4, typename F6>
+    requires std::is_invocable_r_v<P, F1 &, const int64_t &>
+  static P regexp_rect(P f, F1 &&f0, P f1, F3 &&f2, F4 &&f3, P f4, F6 &&f5,
+                       const regexp &r) {
+    if (std::holds_alternative<regexp::Any>(r.v())) {
       return f;
-    } else if (std::holds_alternative<typename regexp::Char>(r.v())) {
-      const auto &[c0] = std::get<typename regexp::Char>(r.v());
-      return f0(c0);
-    } else if (std::holds_alternative<typename regexp::Eps>(r.v())) {
+    } else if (std::holds_alternative<regexp::Char>(r.v())) {
+      const auto &[c] = std::get<regexp::Char>(r.v());
+      return f0(c);
+    } else if (std::holds_alternative<regexp::Eps>(r.v())) {
       return f1;
-    } else if (std::holds_alternative<typename regexp::Cat>(r.v())) {
-      const auto &[r4, r5] = std::get<typename regexp::Cat>(r.v());
-      return f2(*r4, regexp_rect<T1>(f, f0, f1, f2, f3, f4, f5, *r4), *r5,
-                regexp_rect<T1>(f, f0, f1, f2, f3, f4, f5, *r5));
-    } else if (std::holds_alternative<typename regexp::Alt>(r.v())) {
-      const auto &[r4, r5] = std::get<typename regexp::Alt>(r.v());
-      return f3(*r4, regexp_rect<T1>(f, f0, f1, f2, f3, f4, f5, *r4), *r5,
-                regexp_rect<T1>(f, f0, f1, f2, f3, f4, f5, *r5));
-    } else if (std::holds_alternative<typename regexp::Zero>(r.v())) {
+    } else if (std::holds_alternative<regexp::Cat>(r.v())) {
+      const auto &[r2, r3] = std::get<regexp::Cat>(r.v());
+      return f2(*r2, regexp_rect<P>(f, f0, f1, f2, f3, f4, f5, *r2), *r3,
+                regexp_rect<P>(f, f0, f1, f2, f3, f4, f5, *r3));
+    } else if (std::holds_alternative<regexp::Alt>(r.v())) {
+      const auto &[r2, r3] = std::get<regexp::Alt>(r.v());
+      return f3(*r2, regexp_rect<P>(f, f0, f1, f2, f3, f4, f5, *r2), *r3,
+                regexp_rect<P>(f, f0, f1, f2, f3, f4, f5, *r3));
+    } else if (std::holds_alternative<regexp::Zero>(r.v())) {
       return f4;
     } else {
-      const auto &[r2] = std::get<typename regexp::Star>(r.v());
-      return f5(*r2, regexp_rect<T1>(std::move(f), f0, std::move(f1), f2, f3,
-                                     std::move(f4), f5, *r2));
+      const auto &[r0] = std::get<regexp::Star>(r.v());
+      return f5(*r0, regexp_rect<P>(std::move(f), f0, std::move(f1), f2, f3,
+                                    std::move(f4), f5, *r0));
     }
   }
 
-  template <typename T1, typename F1, typename F3, typename F4, typename F6>
-  static T1 regexp_rec(T1 f, F1 &&f0, T1 f1, F3 &&f2, F4 &&f3, T1 f4, F6 &&f5,
-                       const regexp &r) {
-    return regexp_rect<T1>(std::move(f), f0, std::move(f1), f2, f3,
-                           std::move(f4), f5, r);
+  template <typename P, typename F1, typename F3, typename F4, typename F6>
+  static P regexp_rec(P f, F1 &&f0, P f1, F3 &&f2, F4 &&f3, P f4, F6 &&f5,
+                      const regexp &r) {
+    return regexp_rect<P>(std::move(f), f0, std::move(f1), f2, f3,
+                          std::move(f4), f5, r);
   }
 
   static bool regexp_eq(const regexp &r, const regexp &x);
@@ -296,19 +270,18 @@ struct Matcher {
   /// If @p r accepts the empty string, return Eps, else return Zero.
   static regexp null(const regexp &r);
   static bool accepts_null(const regexp &r);
-  /// This is the heart of the algorithm.  It returns a regexp denoting
-  /// { cs | (c::cs) in r }.
+  /// This is the heart of the algorithm. It returns a regexp denoting { cs |
+  /// (c::cs) in r }.
   static regexp deriv(const regexp &r, int64_t c);
   /// This calculates the derivative of a regular expression with respect to a
   /// string.
   static regexp derivs(regexp r, const List<int64_t> &cs);
   /// To see if @p cs matches @p r, calculate the derivative of @p r with
-  /// respect
-  /// to `s`, and see if the resulting regexp accepts the empty string.
+  /// respect to `s`, and see if the resulting regexp accepts the empty string.
   static bool deriv_parse(regexp r, const List<int64_t> &cs);
   static bool NullEpsOrZero(const regexp &r);
-  /// From this, we can build a decidable regexp matcher by running
-  /// the derivative-based parser.
+  /// From this, we can build a decidable regexp matcher by running the
+  /// derivative-based parser.
   static bool parse(regexp r, const List<int64_t> &cs);
   static bool parse_bool(regexp r, const List<int64_t> &cs);
   static inline const regexp r1 = regexp::cat(

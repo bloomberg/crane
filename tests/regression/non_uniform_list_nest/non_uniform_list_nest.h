@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -10,8 +9,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -54,8 +51,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -154,27 +151,27 @@ struct NonUniformListNest {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const crane::obj &>
-  static T1 n2_rect(F0 &&f, F1 &&f0, const n2 &n) {
-    if (std::holds_alternative<typename n2::Z2>(n.v())) {
-      const auto &[a0] = std::get<typename n2::Z2>(n.v());
-      return crane_any_cast<T1>(f(a0));
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const crane::obj &>
+  static P n2_rect(F0 &&f, F1 &&f0, const n2 &n) {
+    if (std::holds_alternative<n2::Z2>(n.v())) {
+      const auto &[y] = std::get<n2::Z2>(n.v());
+      return crane_any_cast<P>(f(y));
     } else {
-      const auto &[a0] = std::get<typename n2::S2>(n.v());
-      return crane_any_cast<T1>(f0(*a0, n2_rect<T1>(f, f0, *a0)));
+      const auto &[n0] = std::get<n2::S2>(n.v());
+      return crane_any_cast<P>(f0(*n0, n2_rect<P>(f, f0, *n0)));
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const crane::obj &>
-  static T1 n2_rec(F0 &&f, F1 &&f0, const n2 &n) {
-    if (std::holds_alternative<typename n2::Z2>(n.v())) {
-      const auto &[a0] = std::get<typename n2::Z2>(n.v());
-      return crane_any_cast<T1>(f(a0));
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const crane::obj &>
+  static P n2_rec(F0 &&f, F1 &&f0, const n2 &n) {
+    if (std::holds_alternative<n2::Z2>(n.v())) {
+      const auto &[y] = std::get<n2::Z2>(n.v());
+      return crane_any_cast<P>(f(y));
     } else {
-      const auto &[a0] = std::get<typename n2::S2>(n.v());
-      return crane_any_cast<T1>(f0(*a0, n2_rec<T1>(f, f0, *a0)));
+      const auto &[n0] = std::get<n2::S2>(n.v());
+      return crane_any_cast<P>(f0(*n0, n2_rec<P>(f, f0, *n0)));
     }
   }
 

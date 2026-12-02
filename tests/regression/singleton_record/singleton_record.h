@@ -2,11 +2,8 @@
 /// @file
 /// Test singleton records (records with single field - special case)
 
-#include "crane_fn.h"
 #include "fn.h"
-#include "obj.h"
 #include <cstdint>
-#include <stdexcept>
 
 struct SingletonRecord {
   struct wrapper {
@@ -21,25 +18,11 @@ struct SingletonRecord {
 
   template <typename A> struct box {
     A contents;
-
-    // ACCESSORS
-    template <typename CraneU> operator box<CraneU>() const {
-      return {[&]() -> CraneU {
-        if constexpr (crane_convertible<CraneU, const A &>) {
-          return crane_convert<CraneU>(contents);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
   };
 
   static inline const box<uint64_t> boxed_three = box<uint64_t>{UINT64_C(3)};
 
-  template <typename T1> static T1 unbox(const box<T1> &b) {
-    return b.contents;
-  }
+  template <typename A> static A unbox(const box<A> &b) { return b.contents; }
 
   static inline const box<box<uint64_t>> nested_box =
       box<box<uint64_t>>{boxed_three};
@@ -58,6 +41,5 @@ struct SingletonRecord {
   static inline const uint64_t test_double = double_wrapped(wrapped_five).value;
   static inline const uint64_t test_unbox = unbox<uint64_t>(boxed_three);
   static inline const uint64_t test_double_unbox = double_unbox;
-  static inline const uint64_t test_fn =
-      apply_wrapped(my_fn_wrapper, UINT64_C(7));
+  static inline const uint64_t test_fn = apply_wrapped(my_fn_wrapper, 7);
 };

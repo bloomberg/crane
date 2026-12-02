@@ -3,13 +3,10 @@
 
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 #define CRANE_NON_ATOMIC_RC 1
-#include "crane_fn.h"
-#include "obj.h"
 #include "rc.h"
 
 /// Reuse bug: the Perceus reuse pass recycles a cell of the *input* type to
@@ -19,19 +16,18 @@
 /// rebuilds `lst B` while the recycled cell belongs to `lst A`, so codegen
 /// emits
 ///
-/// return lst\<T2\>::cons__reuse(std::move(std::get\<1\>(l.v_mut()).a1), ...)
-/// ^ crane::rc\<lst\<T1\>\>, parameter wants
-/// crane::rc\<lst\<T2\>\>
+/// return lst\<T2\>::cons__reuse(std::move(std::get\<1\>(l.v_mut()).a1), ...) ^
+/// crane::rc\<lst\<T1\>\>, parameter wants crane::rc\<lst\<T2\>\>
 ///
 /// and clang rejects it ("no viable conversion"). The types are not merely
 /// inconvenient: `lst<A>` and `lst<B>` have different size, alignment and
 /// destructor, so constructing one in the other's storage would be undefined
-/// behaviour even if the token were castable. The reuse candidate search
-/// never checks that the matched inductive and the rebuilt constructor agree
-/// on their type arguments.
+/// behaviour even if the token were castable. The reuse candidate search never
+/// checks that the matched inductive and the rebuilt constructor agree on their
+/// type arguments.
 ///
 /// `go1` (A = B = nat) compiles, so the failure needs a map that actually
-/// changes the element type. Removing <tt>Set Crane Reuse\.</tt> makes the file
+/// changes the element type. Removing `Set Crane Reuse.` makes the file
 /// compile.
 struct ReuseMapTypeChange {
   template <typename A> struct lst {
@@ -56,29 +52,6 @@ struct ReuseMapTypeChange {
     explicit lst(Nil _v) : v_(_v) {}
 
     explicit lst(Cons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    lst(const lst<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename lst<CraneU>::Nil>(_other.v())) {
-              return Nil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename lst<CraneU>::Cons>(_other.v());
-              return Cons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? crane::make_rc<lst<A>>(crane_convert<lst<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static lst<A> nil() { return lst<A>(Nil{}); }
 
@@ -120,32 +93,32 @@ struct ReuseMapTypeChange {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 lst_rect(T2 f, F1 &&f0, const lst<T1> &l) {
-    if (std::holds_alternative<typename lst<T1>::Nil>(l.v())) {
+  template <typename A, typename P, typename F1>
+  static P lst_rect(P f, F1 &&f0, const lst<A> &l) {
+    if (std::holds_alternative<typename lst<A>::Nil>(l.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename lst<T1>::Cons>(l.v());
-      return f0(a0, *a1, lst_rect<T1, T2>(std::move(f), f0, *a1));
+      const auto &[y, l0] = std::get<typename lst<A>::Cons>(l.v());
+      return f0(y, *l0, lst_rect<A, P>(std::move(f), f0, *l0));
     }
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 lst_rec(T2 f, F1 &&f0, const lst<T1> &l) {
-    return lst_rect<T1, T2>(std::move(f), f0, l);
+  template <typename A, typename P, typename F1>
+  static P lst_rec(P f, F1 &&f0, const lst<A> &l) {
+    return lst_rect<A, P>(std::move(f), f0, l);
   }
 
   static lst<uint64_t> build(uint64_t n, lst<uint64_t> acc);
   static uint64_t suml(const lst<uint64_t> &l);
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, T1 &&>
-  static lst<T2> mapl(F0 &&f, lst<T1> l) {
-    if (std::holds_alternative<typename lst<T1>::Nil>(l.v_mut())) {
-      return lst<T2>::nil();
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, A &&>
+  static lst<B> mapl(F0 &&f, lst<A> l) {
+    if (std::holds_alternative<typename lst<A>::Nil>(l.v_mut())) {
+      return lst<B>::nil();
     } else {
-      auto &[a0, a1] = std::get<typename lst<T1>::Cons>(l.v_mut());
-      return lst<T2>::cons(f(std::move(a0)), mapl<T1, T2>(f, *a1));
+      auto &[x, t] = std::get<typename lst<A>::Cons>(l.v_mut());
+      return lst<B>::cons(f(std::move(x)), mapl<A, B>(f, *t));
     }
   }
 

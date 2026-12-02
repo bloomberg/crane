@@ -1,24 +1,18 @@
 #pragma once
 /// @file
 /// Crane bug: `Crane Extraction Implicit f [ k ]` drops the `k`th parameter
-/// from `f`'s definition but not from its calls.  `count`'s recursive call
-/// and its caller still pass the dropped argument, and wrap the call in an
-/// eta lambda (<tt>[=](List\<\.\.\> _x0) { return count(a1_value, _x0); } +
-/// 1</tt>):
-/// "too many arguments to function call, expected single argument 'l',
-/// have 2 arguments".  The same for a polymorphic `walk` with its implicit
-/// named.
+/// from `f`'s definition but not from its calls. `count`'s recursive call and
+/// its caller still pass the dropped argument, and wrap the call in an eta
+/// lambda (`[=](List<..> _x0) { return count(a1_value, _x0); } + 1`): "too many
+/// arguments to function call, expected single argument 'l', have 2 arguments".
+/// The same for a polymorphic `walk` with its implicit named.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -43,28 +37,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -110,12 +82,12 @@ struct ExtractionImplicitCallSites {
           UINT64_C(2),
           List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))));
 
-  template <typename T1> static uint64_t walk(const List<T1> &l) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
+  template <typename A> static uint64_t walk(const List<A> &l) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return 0;
     } else {
-      const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-      return (walk<T1>(*a1) + 1);
+      const auto &[_, t] = std::get<typename List<A>::Cons>(l.v());
+      return walk<A>(*t) + 1;
     }
   }
 

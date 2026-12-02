@@ -76,25 +76,25 @@ struct NonatomicRcThreadRace {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 lst_rect(T1 f, F1 &&f0, const lst &l) {
-    if (std::holds_alternative<typename lst::Nil>(l.v())) {
+  template <typename P, typename F1>
+  static P lst_rect(P f, F1 &&f0, const lst &l) {
+    if (std::holds_alternative<lst::Nil>(l.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename lst::Cons>(l.v());
-      return f0(a0, *a1, lst_rect<T1>(std::move(f), f0, *a1));
+      const auto &[n, l0] = std::get<lst::Cons>(l.v());
+      return f0(n, *l0, lst_rect<P>(std::move(f), f0, *l0));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 lst_rec(T1 f, F1 &&f0, const lst &l) {
-    return lst_rect<T1>(std::move(f), f0, l);
+  template <typename P, typename F1>
+  static P lst_rec(P f, F1 &&f0, const lst &l) {
+    return lst_rect<P>(std::move(f), f0, l);
   }
 
   static lst build(uint64_t n);
   static uint64_t len(const lst &l);
   /// Shared between both threads; every NonatomicRcThreadRace::step copies it.
-  [[gnu::used]] static inline const lst shared = build(UINT64_C(4));
+  [[gnu::used]] static inline const lst shared = build(4);
   static uint64_t step(const lst &l);
   static uint64_t churn(uint64_t n, const lst &l);
   static void worker(uint64_t n);

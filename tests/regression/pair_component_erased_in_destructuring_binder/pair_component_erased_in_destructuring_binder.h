@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -11,10 +9,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-template <typename A> struct EOU;
-struct EOU_monad;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -29,9 +23,8 @@ concept Monad = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -129,8 +122,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -234,34 +227,34 @@ struct EOU_monad {
   template <typename CraneA0, typename CraneA1>
   static EOU<CraneA1> bind(EOU<CraneA0> m, crane::fn<EOU<CraneA1>(CraneA0)> k) {
     if (std::holds_alternative<typename EOU<CraneA0>::Ok>(m.v_mut())) {
-      auto &[a0] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
-      return k(std::move(a0));
+      auto &[a] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
+      return k(std::move(a));
     } else {
-      auto &[a0] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
-      return EOU<CraneA1>::err(std::move(a0));
+      auto &[c] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
+      return EOU<CraneA1>::err(std::move(c));
     }
   }
 };
 
 static_assert(Monad<EOU_monad>);
 
-template <typename T1, typename T2>
-EOU<std::pair<List<std::pair<T1, T2>>, List<T2>>> combine(const List<T2> &l) {
-  return EOU_monad::template ret<std::pair<List<std::pair<T1, T2>>, List<T2>>>(
-      std::make_pair(List<std::pair<T1, T2>>::nil(), l));
+template <typename A, typename B>
+EOU<std::pair<List<std::pair<A, B>>, List<B>>> combine(const List<B> &l) {
+  return EOU_monad::template ret<std::pair<List<std::pair<A, B>>, List<B>>>(
+      std::make_pair(List<std::pair<A, B>>::nil(), l));
 }
 
-template <typename T1, typename T2>
-EOU<std::pair<List<std::pair<T1, T2>>, List<T2>>> go(const T1 &a, const T2 &b,
-                                                     const List<T2> &l) {
-  return EOU_monad::template bind<std::pair<List<std::pair<T1, T2>>, List<T2>>,
-                                  std::pair<List<std::pair<T1, T2>>, List<T2>>>(
-      combine<T1, T2>(l),
-      [=, a = a, b = b](std::pair<List<std::pair<T1, T2>>, List<T2>> x) {
+template <typename A, typename B>
+EOU<std::pair<List<std::pair<A, B>>, List<B>>> go(const A &a, const B &b,
+                                                  const List<B> &l) {
+  return EOU_monad::template bind<std::pair<List<std::pair<A, B>>, List<B>>,
+                                  std::pair<List<std::pair<A, B>>, List<B>>>(
+      combine<A, B>(l),
+      [=, a = a, b = b](std::pair<List<std::pair<A, B>>, List<B>> x) {
         auto [p, vargs] = std::move(x);
         return EOU_monad::template ret<
-            std::pair<List<std::pair<T1, T2>>, List<T2>>>(std::make_pair(
-            List<std::pair<T1, T2>>::cons(std::make_pair(a, b), std::move(p)),
+            std::pair<List<std::pair<A, B>>, List<B>>>(std::make_pair(
+            List<std::pair<A, B>>::cons(std::make_pair(a, b), std::move(p)),
             std::move(vargs)));
       });
 }

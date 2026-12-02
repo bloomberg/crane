@@ -22,10 +22,9 @@ concept Mapper = requires {
 };
 
 struct ClassPolyMethodErasedFn {
-  /// @tparam _tcI0 instance of class Mapper
-  template <Mapper _tcI0, typename T1, typename F0>
-  static T1 mapf(F0 &&x, const T1 &x0) {
-    return _tcI0::template mapf<T1>(x, x0);
+  template <Mapper MapperI, typename A, typename F0>
+  static A mapf(F0 &&x, const A &x0) {
+    return MapperI::template mapf<A>(x, x0);
   }
 
   struct Twice {

@@ -1,13 +1,10 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -20,17 +17,6 @@ struct LoopifyWrapperReceiver {
     // ACCESSORS
     box<A> clone() const { return {a0}; }
 
-    template <typename CraneU> operator box<CraneU>() const {
-      return {[&]() -> CraneU {
-        if constexpr (crane_convertible<CraneU, const A &>) {
-          return crane_convert<CraneU>(a0);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
-
     // CREATORS
     static box<A> b(A a0) { return {std::move(a0)}; }
 
@@ -41,8 +27,8 @@ struct LoopifyWrapperReceiver {
     template <typename T1, typename F0>
       requires std::is_invocable_r_v<T1, F0 &, const A &>
     T1 box_rect(F0 &&f) const {
-      const auto &[a0] = *this;
-      return f(a0);
+      const auto &[a] = *this;
+      return f(a);
     }
   };
 
@@ -114,30 +100,26 @@ struct LoopifyWrapperReceiver {
 
     t build(uint64_t n) const {
       t _self_store;
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      const t *_loop_self = this;
-      while (true) {
-        if (n <= 0) {
-          return *_loop_self;
-        }
-        uint64_t m = n - 1;
-        _self_store = t::n(box<t>::b(*_loop_self));
-        _loop_self = &_self_store;
-        n = m;
+      // Tail recursion as a loop.
+      const t *cur = this;
+      while (n != 0) {
+        _self_store = t::n(box<t>::b(*cur));
+        cur = &_self_store;
+        --n;
       }
+      return *cur;
     }
 
-    template <typename T1, typename F1> T1 t_rec(T1 f, F1 &&f0) const {
-      return this->template t_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P t_rec(P f, F1 &&f0) const {
+      return this->template t_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 t_rect(T1 f, F1 &&f0) const {
-      if (std::holds_alternative<typename t::L>(this->v())) {
+    template <typename P, typename F1> P t_rect(P f, F1 &&f0) const {
+      if (std::holds_alternative<t::L>(this->v())) {
         return f;
       } else {
-        const auto &[a0] = std::get<typename t::N>(this->v());
-        return f0(*a0);
+        const auto &[b] = std::get<t::N>(this->v());
+        return f0(*b);
       }
     }
   };

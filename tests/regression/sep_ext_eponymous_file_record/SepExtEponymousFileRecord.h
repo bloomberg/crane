@@ -6,5 +6,5 @@
 #include "CFG.h"
 
 namespace SepExtEponymousFileRecord {
-std::pair<bool, bool> use_it(const CFG::template cfg<bool> &x0_);
+std::pair<bool, bool> use_it(const CFG::cfg<bool> &c);
 } // namespace SepExtEponymousFileRecord

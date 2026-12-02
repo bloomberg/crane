@@ -1,9 +1,9 @@
 #pragma once
 /// @file
 /// Workflow test: combines multiple effect types in complex patterns.
-/// Exercises: block templates, option matching, bool matching,
-/// effects inside match arms, recursive monadic functions,
-/// and functions returning complex types from effects.
+/// Exercises: block templates, option matching, bool matching, effects inside
+/// match arms, recursive monadic functions, and functions returning complex
+/// types from effects.
 
 #include <cerrno>
 #include <chrono>
@@ -22,7 +22,6 @@
 #include <system_error>
 #include <unistd.h>
 #include <utility>
-#include <variant>
 
 struct EffectWorkflow {
   /// 1. Use 5 different effect types in one function

@@ -1,18 +1,16 @@
 #pragma once
 /// @file
-/// Found by Ephyra round 24, fixed. A `match` on a case expression one of
-/// whose branches binds a `let`: the scrutinee is lowered to an immediately
-/// invoked lambda (<tt>auto \&\&_sv = [\&]() -\> t3 { \.\.\. }();</tt>), and
-/// the
-/// typed-fit check under `CRANE_CHECK_IR` put the values that lambda
-/// returns in the slot of the enclosing function's result.  The C++ was
-/// right; extraction failed.  The lambda's returns now go to its own result
-/// (<tt>Match\.iife_return</tt>).
+/// Found by Ephyra round 24, fixed. A `match` on a case expression one of whose
+/// branches binds a `let`: the scrutinee is lowered to an immediately invoked
+/// lambda (<tt>auto \&\&_sv = [\&]() -\> t3 { \.\.\. }();</tt>), and the
+/// typed-fit check under `CRANE_CHECK_IR` put the values that lambda returns in
+/// the slot of the enclosing function's result. The C++ was right; extraction
+/// failed. The lambda's returns now go to its own result (`Match.iife_return`).
 ///
 /// - `on_t3`: a two-constructor inductive; was "a value of type t3 put in a
 /// slot of type nat".
-/// - `on_z`: `Z` without a mapping, the shape the generator found (under
-/// BDE and std alike).
+/// - `on_z`: `Z` without a mapping, the shape the generator found (under BDE
+/// and std alike).
 ///
 /// Expected: extracts under `CRANE_CHECK_IR`; `on_t3 true 4 = 0`,
 /// `on_t3 false 4 = 1`, `on_z true 4 = 0`, `on_z false 4 = 1`.
@@ -26,21 +24,17 @@
 #include <variant>
 
 struct Positive;
-struct Z;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 struct Pos {
   static Positive succ(const Positive &x);
   static Positive of_succ_nat(uint64_t n);
 };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -115,12 +109,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way.
-/// An integer is either zero or a strictly positive number
-/// (coded as a positive) or a strictly negative number
-/// (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation;
-/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
+/// Z is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a positive) or a
+/// strictly negative number (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -201,20 +194,20 @@ struct TypedFitScrutineeLet {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-    requires std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-  static T1 t3_rect(T1 f, F1 &&f0, const t3 &t) {
-    if (std::holds_alternative<typename t3::A>(t.v())) {
+  template <typename P, typename F1>
+    requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
+  static P t3_rect(P f, F1 &&f0, const t3 &t) {
+    if (std::holds_alternative<t3::A>(t.v())) {
       return f;
     } else {
-      const auto &[n0] = std::get<typename t3::B>(t.v());
-      return f0(n0);
+      const auto &[n] = std::get<t3::B>(t.v());
+      return f0(n);
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 t3_rec(T1 f, F1 &&f0, const t3 &t) {
-    return t3_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P t3_rec(P f, F1 &&f0, const t3 &t) {
+    return t3_rect<P>(std::move(f), f0, t);
   }
 
   static uint64_t on_t3(bool b, uint64_t n);

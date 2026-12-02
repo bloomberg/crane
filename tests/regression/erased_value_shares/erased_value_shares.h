@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -11,11 +10,10 @@
 #include <variant>
 
 template <typename A> struct List;
-template <typename A, typename P> struct SigT;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers
-  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
+  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
@@ -60,8 +58,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -135,14 +133,13 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 };
 
-/// An erased value is shared, not copied.  The payload of a `sigT` over
-/// `Type` has no C++ type and is erased to `crane::obj`; copying the box
-/// must copy a handle, not the list it holds, and reading it back from a
-/// named box must not copy either.
+/// An erased value is shared, not copied. The payload of a `sigT` over `Type`
+/// has no C++ type and is erased to `crane::obj`; copying the box must copy a
+/// handle, not the list it holds, and reading it back from a named box must not
+/// copy either.
 struct ErasedValueShares {
   static inline const SigT<crane::obj, crane::obj> packed =
-      SigT<crane::obj, crane::obj>::existt(
-          crane::obj(), ListDef::seq(UINT64_C(0), UINT64_C(1000)));
+      SigT<crane::obj, crane::obj>::existt(crane::obj(), ListDef::seq(0, 1000));
   static inline const List<SigT<crane::obj, crane::obj>> boxes =
       List<SigT<crane::obj, crane::obj>>::cons(
           packed, List<SigT<crane::obj, crane::obj>>::cons(

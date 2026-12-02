@@ -2,18 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +34,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -99,253 +73,228 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
 };
 
-/// A machine adopting a local fixpoint that calls back into its function,
-/// the function's result written through a type abbreviation -- the shape
-/// of <tt>FMapList\.map2</tt> and `combine`.
+/// A machine adopting a local fixpoint that calls back into its function, the
+/// function's result written through a type abbreviation -- the shape of
+/// `FMapList.map2` and `combine`.
 ///
 /// The function returns `t C`; extraction gives the fixpoint the unfolded
 /// `list (nat * C)`, and the C++ spells the two `t<T3>` and
-/// `List<std::pair<uint64_t, T3>>`.  The frame transform once told
-/// them apart by that spelling, dropped the adoption the plan had made,
-/// and left `map2` the recursion it is.
+/// `List<std::pair<uint64_t, T3>>`. The frame transform once told them apart by
+/// that spelling, dropped the adoption the plan had made, and left `map2` the
+/// recursion it is.
 struct LoopifyAdoptedFixAliasResult {
-  template <typename a> using t = List<std::pair<uint64_t, a>>;
+  template <typename A> using t = List<std::pair<uint64_t, A>>;
 
-  template <typename T1>
-  static t<T1> option_cons(uint64_t k, const std::optional<T1> &o,
-                           List<std::pair<uint64_t, T1>> l) {
+  template <typename A>
+  static t<A> option_cons(uint64_t k, const std::optional<A> &o,
+                          List<std::pair<uint64_t, A>> l) {
     if (o.has_value()) {
-      const T1 &e = *o;
-      return List<std::pair<uint64_t, T1>>::cons(std::make_pair(k, e),
-                                                 std::move(l));
-    } else {
-      return l;
+      const A &e = *o;
+      return List<std::pair<uint64_t, A>>::cons(std::make_pair(k, e),
+                                                std::move(l));
     }
+    return l;
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-  static t<T3> map2_l(F0 &&f, const List<std::pair<uint64_t, T1>> &m) {
-    // Explicit stack replaces the non-tail recursion of map2_l: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename A, typename B, typename C, typename F0>
+  static t<C> map2_l(F0 &&f, const List<std::pair<uint64_t, A>> &m) {
+    // Explicit stack for the non-tail recursion of map2_l.
     struct _call {
-      const List<std::pair<uint64_t, T1>> *m;
+      const List<std::pair<uint64_t, A>> *m;
     };
 
-    struct _after_map2_l_in_pair {
+    struct _after_map2_l {
       uint64_t k;
-      T1 e;
+      A e;
     };
 
-    using _frame = std::variant<_call, _after_map2_l_in_pair>;
-    t<T3> _result{};
+    using _frame = std::variant<_call, _after_map2_l>;
+    t<C> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&m});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [m_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<std::pair<uint64_t, T1>> &m = *_f.m;
-        if (std::holds_alternative<typename List<std::pair<uint64_t, T1>>::Nil>(
+        const List<std::pair<uint64_t, A>> &m = *m_ptr;
+        if (std::holds_alternative<typename List<std::pair<uint64_t, A>>::Nil>(
                 m.v())) {
-          _result = List<std::pair<uint64_t, T3>>::nil();
+          _result = List<std::pair<uint64_t, C>>::nil();
         } else {
-          const auto &[a0, a1] =
-              std::get<typename List<std::pair<uint64_t, T1>>::Cons>(m.v());
-          const auto &[k, e] = a0;
-          _stack.emplace_back(_after_map2_l_in_pair{k, e});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[p, l] =
+              std::get<typename List<std::pair<uint64_t, A>>::Cons>(m.v());
+          const auto &[k, e] = p;
+          _stack.emplace_back(_after_map2_l{k, e});
+          _stack.emplace_back(_call{l.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_map2_l_in_pair>(_popped));
+        auto [k, e] = std::move(std::get<_after_map2_l>(_popped));
         _stack.pop_back();
-        uint64_t k = _f.k;
-        auto e = std::move(_f.e);
-        _result = option_cons<T3>(
-            k, f(std::make_optional<T1>(e), std::optional<T2>()),
-            std::move(_result));
+        _result =
+            option_cons<C>(k, f(std::make_optional<A>(e), std::optional<B>()),
+                           std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-  static t<T3> map2_r(F0 &&f, const List<std::pair<uint64_t, T2>> &m) {
-    // Explicit stack replaces the non-tail recursion of map2_r: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename A, typename B, typename C, typename F0>
+  static t<C> map2_r(F0 &&f, const List<std::pair<uint64_t, B>> &m) {
+    // Explicit stack for the non-tail recursion of map2_r.
     struct _call {
-      const List<std::pair<uint64_t, T2>> *m;
+      const List<std::pair<uint64_t, B>> *m;
     };
 
-    struct _after_map2_r_in_pair {
+    struct _after_map2_r {
       uint64_t k;
-      T2 e;
+      B e;
     };
 
-    using _frame = std::variant<_call, _after_map2_r_in_pair>;
-    t<T3> _result{};
+    using _frame = std::variant<_call, _after_map2_r>;
+    t<C> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&m});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [m_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<std::pair<uint64_t, T2>> &m = *_f.m;
-        if (std::holds_alternative<typename List<std::pair<uint64_t, T2>>::Nil>(
+        const List<std::pair<uint64_t, B>> &m = *m_ptr;
+        if (std::holds_alternative<typename List<std::pair<uint64_t, B>>::Nil>(
                 m.v())) {
-          _result = List<std::pair<uint64_t, T3>>::nil();
+          _result = List<std::pair<uint64_t, C>>::nil();
         } else {
-          const auto &[a0, a1] =
-              std::get<typename List<std::pair<uint64_t, T2>>::Cons>(m.v());
-          const auto &[k, e] = a0;
-          _stack.emplace_back(_after_map2_r_in_pair{k, e});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[p, l] =
+              std::get<typename List<std::pair<uint64_t, B>>::Cons>(m.v());
+          const auto &[k, e] = p;
+          _stack.emplace_back(_after_map2_r{k, e});
+          _stack.emplace_back(_call{l.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_map2_r_in_pair>(_popped));
+        auto [k, e] = std::move(std::get<_after_map2_r>(_popped));
         _stack.pop_back();
-        uint64_t k = _f.k;
-        auto e = std::move(_f.e);
-        _result = option_cons<T3>(
-            k, f(std::optional<T1>(), std::make_optional<T2>(e)),
-            std::move(_result));
+        _result =
+            option_cons<C>(k, f(std::optional<A>(), std::make_optional<B>(e)),
+                           std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-  static t<T3> map2(F0 &&f, List<std::pair<uint64_t, T1>> m, const t<T2> &x0_) {
-    // Explicit stack replaces the non-tail recursion of map2: _call frames are
-    // pending calls, _after frames resume a caller.
+  template <typename A, typename B, typename C, typename F0>
+  static t<C> map2(F0 &&f, List<std::pair<uint64_t, A>> m, const t<B> &x) {
+    // Explicit stack for the non-tail recursion of map2.
     struct _call {
-      const t<T2> *x0_;
-      List<std::pair<uint64_t, T1>> m;
+      const t<B> *x;
+      List<std::pair<uint64_t, A>> m;
     };
 
     struct _call_map2_aux {
-      const List<std::pair<uint64_t, T2>> *m_;
-      std::shared_ptr<List<std::pair<uint64_t, T1>>> a1;
-      T1 e;
+      const List<std::pair<uint64_t, B>> *m_;
+      A e;
       std::decay_t<F0> f;
       uint64_t k;
-      List<std::pair<uint64_t, T1>> m;
+      std::shared_ptr<List<std::pair<uint64_t, A>>> l;
+      List<std::pair<uint64_t, A>> m;
     };
 
-    struct _after_map2_aux_in_true {
+    struct _after_map2 {
+      std::decay_t<F0> f;
+      uint64_t k;
+      A e;
+    };
+
+    struct _after_map2_aux {
       std::decay_t<F0> f;
       uint64_t k_;
-      T2 e_;
+      B e_;
     };
 
     struct _after_map2_in_false {
       std::decay_t<F0> f;
       uint64_t k;
-      T1 e;
-      T2 e_;
+      A e;
+      B e_;
     };
 
-    struct _after_map2_in_true {
-      std::decay_t<F0> f;
-      uint64_t k;
-      T1 e;
-    };
-
-    using _frame = std::variant<_call, _call_map2_aux, _after_map2_aux_in_true,
-                                _after_map2_in_false, _after_map2_in_true>;
-    t<T3> _result{};
+    using _frame = std::variant<_call, _call_map2_aux, _after_map2,
+                                _after_map2_aux, _after_map2_in_false>;
+    t<C> _result{};
     crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{&x0_, std::move(m)});
+    _stack.emplace_back(_call{&x, std::move(m)});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [x_ptr, m] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const t<T2> &x0_ = *_f.x0_;
-        List<std::pair<uint64_t, T1>> m = std::move(_f.m);
-        if (std::holds_alternative<typename List<std::pair<uint64_t, T1>>::Nil>(
+        const t<B> &x = *x_ptr;
+        if (std::holds_alternative<typename List<std::pair<uint64_t, A>>::Nil>(
                 m.v_mut())) {
-          _result = map2_r<T1, T2, T3>(f, std::move(x0_));
+          _result = map2_r<A, B, C>(f, x);
         } else {
-          auto &[a0, a1] =
-              std::get<typename List<std::pair<uint64_t, T1>>::Cons>(m.v_mut());
-          const auto &[k, e] = a0;
-          _stack.emplace_back(_call_map2_aux{&x0_, a1, e, f, k, m});
+          auto &[p, l] =
+              std::get<typename List<std::pair<uint64_t, A>>::Cons>(m.v_mut());
+          const auto &[k, e] = p;
+          _stack.emplace_back(_call_map2_aux{&x, e, f, k, l, m});
         }
       } else if (std::holds_alternative<_call_map2_aux>(_popped)) {
-        auto _f = std::move(std::get<_call_map2_aux>(_popped));
+        auto [m_ptr_, e, f, k, l, m] =
+            std::move(std::get<_call_map2_aux>(_popped));
         _stack.pop_back();
-        const List<std::pair<uint64_t, T2>> &m_ = *_f.m_;
-        std::shared_ptr<List<std::pair<uint64_t, T1>>> a1 = std::move(_f.a1);
-        auto e = std::move(_f.e);
-        auto f = std::move(_f.f);
-        uint64_t k = _f.k;
-        List<std::pair<uint64_t, T1>> m = std::move(_f.m);
-        if (std::holds_alternative<typename List<std::pair<uint64_t, T2>>::Nil>(
+        const List<std::pair<uint64_t, B>> &m_ = *m_ptr_;
+        if (std::holds_alternative<typename List<std::pair<uint64_t, B>>::Nil>(
                 m_.v())) {
-          _result = map2_l<T1, T2, T3>(f, m);
+          _result = map2_l<A, B, C>(f, m);
         } else {
-          const auto &[a00, a10] =
-              std::get<typename List<std::pair<uint64_t, T2>>::Cons>(m_.v());
-          const auto &[k_, e_] = a00;
+          const auto &[p0, l_] =
+              std::get<typename List<std::pair<uint64_t, B>>::Cons>(m_.v());
+          const auto &[k_, e_] = p0;
           if (k < k_) {
-            _stack.emplace_back(_after_map2_in_true{f, k, std::move(e)});
-            _stack.emplace_back(_call{&m_, *a1});
+            _stack.emplace_back(_after_map2{f, k, std::move(e)});
+            _stack.emplace_back(_call{&m_, *l});
           } else if (k_ < k) {
-            _stack.emplace_back(_after_map2_aux_in_true{f, k_, e_});
-            _stack.emplace_back(
-                _call_map2_aux{crane_raw(a10), std::move(a1), std::move(e), f,
-                               k, std::move(m)});
+            _stack.emplace_back(_after_map2_aux{f, k_, e_});
+            _stack.emplace_back(_call_map2_aux{l_.get(), std::move(e), f, k,
+                                               std::move(l), std::move(m)});
           } else {
             _stack.emplace_back(_after_map2_in_false{f, k, std::move(e), e_});
-            _stack.emplace_back(_call{crane_raw(a10), *a1});
+            _stack.emplace_back(_call{l_.get(), *l});
           }
         }
-      } else if (std::holds_alternative<_after_map2_aux_in_true>(_popped)) {
-        auto _f = std::move(std::get<_after_map2_aux_in_true>(_popped));
+      } else if (std::holds_alternative<_after_map2>(_popped)) {
+        auto [f, k, e] = std::move(std::get<_after_map2>(_popped));
         _stack.pop_back();
-        std::decay_t<F0> f = std::move(_f.f);
-        uint64_t k_ = _f.k_;
-        auto e_ = std::move(_f.e_);
-        _result = option_cons<T3>(
-            k_, f(std::optional<T1>(), std::make_optional<T2>(e_)),
-            std::move(_result));
-      } else if (std::holds_alternative<_after_map2_in_false>(_popped)) {
-        auto _f = std::move(std::get<_after_map2_in_false>(_popped));
+        _result =
+            option_cons<C>(k, f(std::make_optional<A>(e), std::optional<B>()),
+                           std::move(_result));
+      } else if (std::holds_alternative<_after_map2_aux>(_popped)) {
+        auto [f, k_, e_] = std::move(std::get<_after_map2_aux>(_popped));
         _stack.pop_back();
-        std::decay_t<F0> f = std::move(_f.f);
-        uint64_t k = _f.k;
-        auto e = std::move(_f.e);
-        auto e_ = std::move(_f.e_);
-        _result = option_cons<T3>(
-            k, f(std::make_optional<T1>(e), std::make_optional<T2>(e_)),
-            std::move(_result));
+        _result =
+            option_cons<C>(k_, f(std::optional<A>(), std::make_optional<B>(e_)),
+                           std::move(_result));
       } else {
-        auto _f = std::move(std::get<_after_map2_in_true>(_popped));
+        auto [f, k, e, e_] = std::move(std::get<_after_map2_in_false>(_popped));
         _stack.pop_back();
-        std::decay_t<F0> f = std::move(_f.f);
-        uint64_t k = _f.k;
-        auto e = std::move(_f.e);
-        _result = option_cons<T3>(
-            k, f(std::make_optional<T1>(e), std::optional<T2>()),
+        _result = option_cons<C>(
+            k, f(std::make_optional<A>(e), std::make_optional<B>(e_)),
             std::move(_result));
       }
     }

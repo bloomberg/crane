@@ -1,51 +1,27 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <cstdint>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
 struct ConstrainedPoly {
-  template <typename T1> static T1 poly_id(T1 x) { return x; }
+  template <typename A> static A poly_id(A x) { return x; }
 
   template <typename A, typename B> struct UPair {
     A ufst;
     B usnd;
-
-    // ACCESSORS
-    template <typename CraneU0, typename CraneU1>
-    operator UPair<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU0 {
-                if constexpr (crane_convertible<CraneU0, const A &>) {
-                  return crane_convert<CraneU0>(ufst);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              [&]() -> CraneU1 {
-                if constexpr (crane_convertible<CraneU1, const B &>) {
-                  return crane_convert<CraneU1>(usnd);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-    }
   };
 
-  template <typename T1, typename T2>
-  static UPair<T2, T1> swap(const UPair<T1, T2> &p) {
-    return UPair<T2, T1>{p.usnd, p.ufst};
+  template <typename A, typename B>
+  static UPair<B, A> swap(const UPair<A, B> &p) {
+    return UPair<B, A>{p.usnd, p.ufst};
   }
 
-  template <typename T1, typename T2>
-  static UPair<T1, T2> wrap_pair(const T1 &a, const T2 &b) {
-    return UPair<T1, T2>{a, b};
+  template <typename A, typename B>
+  static UPair<A, B> wrap_pair(const A &a, const B &b) {
+    return UPair<A, B>{a, b};
   }
 
   template <typename A> struct UOption {
@@ -70,26 +46,6 @@ struct ConstrainedPoly {
 
     explicit UOption(UNone _v) : v_(_v) {}
 
-    template <typename CraneU>
-    UOption(const UOption<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename UOption<CraneU>::USome>(
-                    _other.v())) {
-              const auto &[a0] =
-                  std::get<typename UOption<CraneU>::USome>(_other.v());
-              return USome{[&]() -> A {
-                if constexpr (crane_convertible<A, const CraneU &>) {
-                  return crane_convert<A>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              return UNone{};
-            }
-          }()) {}
-
     static UOption<A> usome(A a0) { return UOption<A>(USome{std::move(a0)}); }
 
     static UOption<A> unone() { return UOption<A>(UNone{}); }
@@ -101,30 +57,30 @@ struct ConstrainedPoly {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, const T1 &>
-  static T2 UOption_rect(F0 &&f, T2 f0, const UOption<T1> &u) {
-    if (std::holds_alternative<typename UOption<T1>::USome>(u.v())) {
-      const auto &[a0] = std::get<typename UOption<T1>::USome>(u.v());
-      return f(a0);
+  template <typename A, typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const A &>
+  static P UOption_rect(F0 &&f, P f0, const UOption<A> &u) {
+    if (std::holds_alternative<typename UOption<A>::USome>(u.v())) {
+      const auto &[a] = std::get<typename UOption<A>::USome>(u.v());
+      return f(a);
     } else {
       return f0;
     }
   }
 
-  template <typename T1, typename T2, typename F0>
-  static T2 UOption_rec(F0 &&f, T2 f0, const UOption<T1> &u) {
-    return UOption_rect<T1, T2>(f, std::move(f0), u);
+  template <typename A, typename P, typename F0>
+  static P UOption_rec(F0 &&f, P f0, const UOption<A> &u) {
+    return UOption_rect<A, P>(f, std::move(f0), u);
   }
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, const T1 &>
-  static UOption<T2> uoption_map(F0 &&f, const UOption<T1> &o) {
-    if (std::holds_alternative<typename UOption<T1>::USome>(o.v())) {
-      const auto &[a0] = std::get<typename UOption<T1>::USome>(o.v());
-      return UOption<T2>::usome(f(a0));
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, const A &>
+  static UOption<B> uoption_map(F0 &&f, const UOption<A> &o) {
+    if (std::holds_alternative<typename UOption<A>::USome>(o.v())) {
+      const auto &[x] = std::get<typename UOption<A>::USome>(o.v());
+      return UOption<B>::usome(f(x));
     } else {
-      return UOption<T2>::unone();
+      return UOption<B>::unone();
     }
   }
 

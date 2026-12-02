@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -13,8 +11,6 @@
 #include <utility>
 #include <variant>
 
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
 using domty = crane::obj;
 using pred_ty = crane::obj;
 using act_ty = crane::obj;
@@ -72,8 +68,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -148,24 +144,22 @@ template <typename A, typename P> struct SigT {
 };
 
 /// Unlike `sigt_leaf_forward_topfn`, which writes the action closure directly
-/// at the entry's definition site, this test routes the action through a
-/// SINGLE shared dispatcher function (mk_action) with one `match` over the
-/// production id -- the shape of the REAL grammar table (Parser.v/Defs.v),
-/// which builds every production's predicate/action via
-/// <tt>production_action (p : production) : predicate_semty p * action_semty p
-/// := match p with \.\.\. end</tt> and only then stores `existT psem p
-/// (production_action p)` per entry.
+/// at the entry's definition site, this test routes the action through a SINGLE
+/// shared dispatcher function (mk_action) with one `match` over the production
+/// id -- the shape of the REAL grammar table (Parser.v/Defs.v), which builds
+/// every production's predicate/action via
+/// <tt>production_action (p : production) : predicate_semty p * action_semty p := match p with \.\.\. end</tt>
+/// and only then stores `existT psem p (production_action p)` per entry.
 ///
-/// The consumer of the dispatched closure (run, via mk_action) is generic
-/// over the runtime-varying index `n`, so it must read the closure's domain
-/// (`domty n`, a value-dependent alias) through the fully-erased
-/// representation `any_cast<pair<any,any>>`.  This forced two fixes: the
-/// producer (garg) must DEEP-erase the pair components it returns into the
-/// value-dependent `std::any` slot (so the stored value is `pair<any,any>`,
-/// not `pair<string,unit>`), and the `pair_wrap`/`fst`/`snd` accessors must
-/// not synthesize out-of-scope template parameters when casting an erased
-/// field.  Both producer and consumer now agree on the deep-erased
-/// representation.
+/// The consumer of the dispatched closure (run, via mk_action) is generic over
+/// the runtime-varying index `n`, so it must read the closure's domain
+/// (`domty n`, a value-dependent alias) through the fully-erased representation
+/// `any_cast<pair<any,any>>`. This forced two fixes: the producer (garg) must
+/// DEEP-erase the pair components it returns into the value-dependent
+/// `std::any` slot (so the stored value is `pair<any,any>`, not
+/// `pair<string,unit>`), and the `pair_wrap`/`fst`/`snd` accessors must not
+/// synthesize out-of-scope template parameters when casting an erased field.
+/// Both producer and consumer now agree on the deep-erased representation.
 bool wrap_string(const std::string &s);
 using prod2 = std::pair<uint64_t, List<uint64_t>>;
 using psem = std::pair<pred_ty, act_ty>;
@@ -174,10 +168,14 @@ bool mk_action(uint64_t n, domty tup);
 [[gnu::used]] inline const entry my_entry = SigT<prod2, psem>::existt(
     std::make_pair(UINT64_C(0), List<uint64_t>::nil()),
     std::make_pair(
-        crane::obj(crane_erase_fn(
-            [](domty _x0) -> bool { return mk_action(UINT64_C(0), _x0); })),
-        crane::obj(crane_erase_fn(
-            [](domty _x0) -> bool { return mk_action(UINT64_C(0), _x0); }))));
+        crane::obj(
+            crane_erase_fn([](domty _x0) -> bool {
+              return mk_action(0, _x0);
+            })),
+        crane::obj(
+            crane_erase_fn([](domty _x0) -> bool {
+              return mk_action(0, _x0);
+            }))));
 domty garg(uint64_t n);
 bool run(const SigT<std::pair<uint64_t, List<uint64_t>>,
                     std::pair<crane::obj, crane::obj>> &e);

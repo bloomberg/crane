@@ -6,13 +6,12 @@
 #include <deque>
 #include <utility>
 
-/// A functor's parameter type inside a custom-mapped type: <tt>R\.String</tt>
-/// is
-/// <tt>list R\.Sigma</tt>, and `list` is a custom.  Extraction carried the type
-/// argument <tt>R\.Sigma</tt> among the custom's term arguments too, and the
-/// custom's conversion read it as a value -- a callee no callable plan
-/// exists for, an anomaly once a missing plan became one.  From ParseALot,
-/// whose `Matcher` parameter <tt>R\.Ty\.Sigma</tt> stopped its extraction.
+/// A functor's parameter type inside a custom-mapped type: `R.String` is
+/// `list R.Sigma`, and `list` is a custom. Extraction carried the type argument
+/// `R.Sigma` among the custom's term arguments too, and the custom's conversion
+/// read it as a value -- a callee no callable plan exists for, an anomaly once
+/// a missing plan became one. From ParseALot, whose `Matcher` parameter
+/// `R.Ty.Sigma` stopped its extraction.
 template <typename M>
 concept T = requires {
   typename M::Sigma;
@@ -29,7 +28,7 @@ struct FunctorParamCustomList {
         const typename R::Sigma &x = s.front();
         std::deque<typename R::Sigma> xs =
             std::deque<typename R::Sigma>(s.begin() + 1, s.end());
-        return (R::ok(x) && all_ok(std::move(xs)));
+        return R::ok(x) && all_ok(xs);
       }
     }
   };
@@ -41,5 +40,5 @@ struct FunctorParamCustomList {
   };
 
   using DigitsImpl = Impl<Digits>;
-  static bool all_digits(const std::deque<uint64_t> &x0_);
+  static bool all_digits(const std::deque<uint64_t> &s);
 };

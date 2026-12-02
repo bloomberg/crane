@@ -1,23 +1,19 @@
 #pragma once
 /// @file
-/// Regression test for switch-case break in loopified code.
-/// A recursive function matching on a 3+ constructor enum generates a
-/// switch statement.  Loopification replaces returns with _result
-/// assignments and stack pushes — without break after each case, the
-/// generated C++ falls through and produces wrong results or crashes.
+/// Regression test for switch-case break in loopified code. A recursive
+/// function matching on a 3+ constructor enum generates a switch statement.
+/// Loopification replaces returns with _result assignments and stack pushes —
+/// without break after each case, the generated C++ falls through and produces
+/// wrong results or crashes.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -42,28 +38,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -104,7 +78,7 @@ public:
 struct LoopifySwitchBreak {
   enum class Tag { ADD, MUL, KEEP };
 
-  template <typename T1> static T1 tag_rect(T1 f, T1 f0, T1 f1, Tag t) {
+  template <typename P> static P tag_rect(P f, P f0, P f1, Tag t) {
     switch (t) {
     case Tag::ADD: {
       return f;
@@ -120,28 +94,25 @@ struct LoopifySwitchBreak {
     }
   }
 
-  template <typename T1> static T1 tag_rec(T1 f, T1 f0, T1 f1, Tag t) {
-    return tag_rect<T1>(std::move(f), std::move(f0), std::move(f1), t);
+  template <typename P> static P tag_rec(P f, P f0, P f1, Tag t) {
+    return tag_rect<P>(std::move(f), std::move(f0), std::move(f1), t);
   }
 
   /// `eval_ops ops acc` folds a list of (tag, value) pairs into an accumulator.
-  /// Each tag selects a different operation:
-  /// Add  -\> acc + value
-  /// Mul  -\> acc * value
-  /// Keep -\> acc  (ignore value)
-  /// The function is structurally recursive on the list, and pattern-matches
-  /// on the tag inside the Cons branch.  Crane extracts the tag match as a
-  /// switch statement; loopification must emit break after each case.
+  /// Each tag selects a different operation: Add -\> acc + value Mul -\> acc *
+  /// value Keep -\> acc (ignore value) The function is structurally recursive
+  /// on the list, and pattern-matches on the tag inside the Cons branch. Crane
+  /// extracts the tag match as a switch statement; loopification must emit
+  /// break after each case.
   static uint64_t eval_ops(const List<std::pair<Tag, uint64_t>> &ops,
                            uint64_t acc);
-  /// A variant that builds a result list, so the recursive calls are
-  /// non-tail — this forces loopification to use continuation frames
-  /// (not just tail-call optimisation), exercising the break path in
-  /// non-tail switch branches.
+  /// A variant that builds a result list, so the recursive calls are non-tail —
+  /// this forces loopification to use continuation frames (not just tail-call
+  /// optimisation), exercising the break path in non-tail switch branches.
   static List<uint64_t> collect_ops(const List<std::pair<Tag, uint64_t>> &ops,
                                     uint64_t acc);
-  /// `count_tags tag ops` counts how many times a given tag appears.
-  /// All three branches of the switch recurse; without break, EQ would
-  /// fall through to the next case and produce an incorrect count.
+  /// `count_tags tag ops` counts how many times a given tag appears. All three
+  /// branches of the switch recurse; without break, EQ would fall through to
+  /// the next case and produce an incorrect count.
   static uint64_t count_tag(Tag t, const List<std::pair<Tag, uint64_t>> &ops);
 };

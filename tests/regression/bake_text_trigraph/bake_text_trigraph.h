@@ -1,27 +1,20 @@
 #pragma once
 /// @file
 /// Found by Ephyra round 23. `Crane Bake` of a list of primitive strings
-/// holding trigraph sequences (<tt>\?\?=</tt>, <tt>\?\?/</tt>, <tt>\?\?)</tt>,
-/// <tt>\?\?\?</tt>). A variant of
-/// `string_literal_trigraph` (round 19, fixed for string literals in
-/// generated code).
-/// Expected: compiles, `total = 24`.
-/// Fixed: the readable bake image (one node per row) wrote the baked
-/// strings' bytes into its text array of string literals unescaped,
-/// <tt>\.\.\._text[] = "\?\?" "a" "\?\?=";</tt>, and clang's `-Wtrigraphs`
-/// ("trigraph
-/// ignored") is an error under the suite's `-Werror`. The image writer
-/// (`crane::bake::detail::quoted`) now writes a <tt>\?</tt> after a <tt>\?</tt>
-/// as <tt>\\\?</tt>,
-/// as Crane's printer does (`escape_cpp_string`), in the text and in the
-/// rows' comments.
+/// holding trigraph sequences (`??=`, `??/`, `??)`, `???`). A variant of
+/// `string_literal_trigraph` (round 19, fixed for string literals in generated
+/// code). Expected: compiles, `total = 24`. Fixed: the readable bake image (one
+/// node per row) wrote the baked strings' bytes into its text array of string
+/// literals unescaped, `..._text[] = "??" "a" "??=";`, and clang's
+/// `-Wtrigraphs` ("trigraph ignored") is an error under the suite's `-Werror`.
+/// The image writer (`crane::bake::detail::quoted`) now writes a `?` after a
+/// `?` as `\?`, as Crane's printer does (`escape_cpp_string`), in the text and
+/// in the rows' comments.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -30,10 +23,6 @@
 
 #include "crane_bake.h"
 extern const crane::bake::image crane_baked_words_73eb7cade1a4;
-
-template <typename A> struct List;
-struct Positive;
-struct Z;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -58,28 +47,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -119,28 +86,27 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
 };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -215,12 +181,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way.
-/// An integer is either zero or a strictly positive number
-/// (coded as a positive) or a strictly negative number
-/// (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation;
-/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
+/// Z is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a positive) or a
+/// strictly negative number (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -265,16 +230,16 @@ public:
 struct Pos {
   static Positive pred_double(const Positive &x);
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &, T1> &&
-             std::is_invocable_r_v<T1, F0 &, T1 &, T1 &>
-  static T1 iter_op(F0 &&op, const Positive &p, T1 a) {
-    if (std::holds_alternative<typename Positive::XI>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XI>(p.v());
-      return op(a, iter_op<T1>(op, *a0, op(a, a)));
-    } else if (std::holds_alternative<typename Positive::XO>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XO>(p.v());
-      return iter_op<T1>(op, *a0, op(a, a));
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
+             std::is_invocable_r_v<A, F0 &, A &, A &>
+  static A iter_op(F0 &&op, const Positive &p, A a) {
+    if (std::holds_alternative<Positive::XI>(p.v())) {
+      const auto &[p0] = std::get<Positive::XI>(p.v());
+      return op(a, iter_op<A>(op, *p0, op(a, a)));
+    } else if (std::holds_alternative<Positive::XO>(p.v())) {
+      const auto &[p0] = std::get<Positive::XO>(p.v());
+      return iter_op<A>(op, *p0, op(a, a));
     } else {
       return a;
     }
@@ -299,15 +264,14 @@ struct Uint63Axioms {
   static bool is_zero(int64_t i);
   static bool is_even(int64_t i);
   static Z to_Z_rec(uint64_t n, int64_t i);
-  static Z to_Z(int64_t x0_);
+  static Z to_Z(int64_t i);
 };
 
 struct BakeTextTrigraph {
   static inline const List<std::string> words =
       crane::bake::read<List<std::string>>(crane_baked_words_73eb7cade1a4);
   static inline const uint64_t total = words.template fold_left<uint64_t>(
-      [](uint64_t a,
-         const std::string &s) {
+      [](uint64_t a, const std::string &s) {
         return a + BinInt::to_nat(Uint63Axioms::to_Z(
                        static_cast<int64_t>(std::string_view{s}.size())));
       },

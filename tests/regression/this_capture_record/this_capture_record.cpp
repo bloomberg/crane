@@ -2,7 +2,7 @@
 
 ThisCaptureRecord::callback_rec
 ThisCaptureRecord::tree_callbacks(ThisCaptureRecord::tree t, uint64_t flag) {
-  if (flag <= 0) {
+  if (flag == 0) {
     return callback_rec{
         [=](uint64_t x) { return x + t.tree_sum(); },
         [=](uint64_t x) { return x * t.tree_sum(); }};

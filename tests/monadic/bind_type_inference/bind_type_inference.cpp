@@ -40,5 +40,5 @@ List<int64_t> BindTypeInference::test5() {
 
 int64_t BindTypeInference::test6() {
   bool y = true;
-  return (y ? INT64_C(42) : INT64_C(0));
+  return y ? INT64_C(42) : INT64_C(0);
 }

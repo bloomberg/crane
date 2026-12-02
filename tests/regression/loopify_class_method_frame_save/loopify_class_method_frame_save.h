@@ -2,18 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -101,11 +74,9 @@ public:
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// Under Loopify, a non-tail recursive call passed to a type-class method
-/// (<tt>Nat\.leb 1 (sz (g r))</tt>) fails the ownership check under
-/// CRANE_CHECK_IR=1
-/// (the test suite's setting): "frame save: a frame save the plan decides
-/// keeps a local the C++ reading would move".  Without the check the C++ is
-/// right.
+/// (`Nat.leb 1 (sz (g r))`) fails the ownership check under CRANE_CHECK_IR=1
+/// (the test suite's setting): "frame save: a frame save the plan decides keeps
+/// a local the C++ reading would move". Without the check the C++ is right.
 
 template <typename I, typename A>
 concept Sz = requires {
@@ -130,7 +101,7 @@ struct LoopifyClassMethodFrameSave {
   /// binding the call's result is done, was planned as kept where the C++
   /// reading moves it ("frame save", as above).
   struct sz_nat {
-    constexpr static uint64_t sz(uint64_t n) { return (n + 1); }
+    constexpr static uint64_t sz(uint64_t n) { return n + 1; }
   };
 
   static_assert(Sz<sz_nat, uint64_t>);

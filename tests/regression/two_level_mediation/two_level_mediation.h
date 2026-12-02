@@ -2,17 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -37,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -105,10 +79,6 @@ struct TwoLevelMediation {
     // ACCESSORS
     w<A> clone() const { return {a0, a1}; }
 
-    template <typename CraneU> operator w<CraneU>() const {
-      return {a0, crane_convert<List<CraneU>>(a1)};
-    }
-
     // CREATORS
     static w<A> mkw(uint64_t a0, List<A> a1) { return {a0, std::move(a1)}; }
 
@@ -120,8 +90,8 @@ struct TwoLevelMediation {
       requires std::is_invocable_r_v<T1, F0 &, const uint64_t &,
                                      const List<A> &>
     T1 w_rect(F0 &&f) const {
-      const auto &[a0, a1] = *this;
-      return f(a0, a1);
+      const auto &[n, l] = *this;
+      return f(n, l);
     }
   };
 
@@ -158,7 +128,7 @@ struct TwoLevelMediation {
             std::atomic_thread_fence(std::memory_order_acquire);
             crane::small_vector<std::shared_ptr<List<t>>> _hw1;
             if (auto *_ha5 =
-                    std::get_if<typename List<t>::Cons>(&_alt->a0->a1.v_mut())) {
+                    std::get_if<List<t>::Cons>(&_alt->a0->a1.v_mut())) {
               _stack.push_back(std::make_shared<t>(std::move(_ha5->a)));
               _hw1.push_back(std::move(_ha5->l));
             }
@@ -170,8 +140,7 @@ struct TwoLevelMediation {
               }
               std::atomic_thread_fence(std::memory_order_acquire);
               auto &_hw1e = *_hw1p;
-              if (auto *_ha3 =
-                      std::get_if<typename List<t>::Cons>(&_hw1e.v_mut())) {
+              if (auto *_ha3 = std::get_if<List<t>::Cons>(&_hw1e.v_mut())) {
                 _stack.push_back(std::make_shared<t>(std::move(_ha3->a)));
                 _hw1.push_back(std::move(_ha3->l));
               }
@@ -205,13 +174,13 @@ struct TwoLevelMediation {
       return t::node(w<t>::mkw(k, List<t>::cons(*this, List<t>::nil())));
     }
 
-    template <typename T1, typename F0> T1 t_rec(F0 &&f) const {
-      return this->template t_rect<T1>(f);
+    template <typename P, typename F0> P t_rec(F0 &&f) const {
+      return this->template t_rect<P>(f);
     }
 
-    template <typename T1, typename F0> T1 t_rect(F0 &&f) const {
-      const auto &[a0] = std::get<typename t::Node>(this->v());
-      return f(*a0);
+    template <typename P, typename F0> P t_rect(F0 &&f) const {
+      const auto &[w0] = std::get<t::Node>(this->v());
+      return f(*w0);
     }
   };
 

@@ -2,19 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -39,28 +34,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -100,29 +73,28 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
 };
 
 struct CoinductiveTakeOverflow {
-  /// Taking a long prefix of a lazily forced stream.  Two `Cons` constructors
+  /// Taking a long prefix of a lazily forced stream. Two `Cons` constructors
   /// are in play -- this stream's and `list`'s -- and the loopified
-  /// CoinductiveTakeOverflow::take
-  /// writes into the tail field of the latter, so the constructor field names
-  /// have to stay told apart by their owning inductive.
+  /// CoinductiveTakeOverflow::take writes into the tail field of the latter, so
+  /// the constructor field names have to stay told apart by their owning
+  /// inductive.
   template <typename A> struct stream {
     // TYPES
     template <typename CraneS0 = stream<A>> struct Cons_ {
@@ -143,26 +115,6 @@ struct CoinductiveTakeOverflow {
 
     explicit stream(Cons _v)
         : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
-
-    template <typename CraneU>
-    stream(const stream<CraneU> &_other)
-        : lazy_v_(
-        crane::lazy<variant_t>::converted_from(
-            _other.lazy_cell(), [=]() -> variant_t {
-              const auto &[a0, a1] =
-                  std::get<typename stream<CraneU>::Cons>(_other.v());
-              return Cons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  crane_convert<stream<A>>(a1)};
-            })) {}
 
     explicit stream(crane::fn<variant_t()> _thunk)
         : lazy_v_(crane::lazy<variant_t>(std::move(_thunk))) {}
@@ -186,47 +138,46 @@ struct CoinductiveTakeOverflow {
 
   static stream<uint64_t> from(uint64_t n);
 
-  template <typename T1, typename T2>
-  static stream<T2> smap(const std::type_identity_t<crane::fn<T2(T1)>> &f,
-                         const stream<T1> &s) {
-    const auto &[a0, a1] = std::get<typename stream<T1>::Cons>(s.v());
-    return stream<T2>::lazy_(
-        [=, a0 = a0, f = f]() mutable -> typename stream<T2>::Cons {
-          return {f(a0), smap<T1, T2>(f, a1)};
+  template <typename A, typename B>
+  static stream<B> smap(const std::type_identity_t<crane::fn<B(A)>> &f,
+                        const stream<A> &s) {
+    const auto &[x, rest] = std::get<typename stream<A>::Cons>(s.v());
+    return stream<B>::lazy_(
+        [=, f = f, x = x]() mutable -> typename stream<B>::Cons {
+          return {f(x), smap<A, B>(f, rest)};
         });
   }
 
-  template <typename T1> static List<T1> take(uint64_t n, const stream<T1> &s) {
+  template <typename A> static List<A> take(uint64_t n, const stream<A> &s) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
-    std::optional<List<T1>> _root{};
-    std::shared_ptr<List<T1>> *_write = nullptr;
-    stream<T1> _loop_s = s;
-    while (true) {
-      if (n <= 0) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      }
+    std::optional<List<A>> _root{};
+    std::shared_ptr<List<A>> *_write = nullptr;
+    stream<A> cur_s = s;
+    while (n != 0) {
       uint64_t k = n - 1;
-      const auto &[a0, a1] = std::get<typename stream<T1>::Cons>(_loop_s.v());
-      auto _cell = typename List<T1>::Cons(a0, nullptr);
-      List<T1> &_node =
-          (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-      _loop_s = a1;
+      const auto &[x, rest] = std::get<typename stream<A>::Cons>(cur_s.v());
+      auto _cell = typename List<A>::Cons(x, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
+      cur_s = rest;
       n = k;
       continue;
     }
+    auto _value = List<A>::nil();
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
   static inline const uint64_t total =
-      take<uint64_t>(UINT64_C(50000), smap<uint64_t, uint64_t>(
-                                          [](uint64_t n) { return n * 2; },
-                                          from(UINT64_C(0))))
+      take<uint64_t>(
+          50000,
+          smap<uint64_t, uint64_t>(
+              [](uint64_t n) { return n * 2; },
+              from(0)))
           .template fold_left<uint64_t>(
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
           UINT64_C(0));

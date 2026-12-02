@@ -1,33 +1,31 @@
 #include "arena_composite.h"
 
-Bool0 PeanoNat::leb(const Nat &n, const Nat &m) {
-  if (std::holds_alternative<typename Nat::O>(n.v())) {
-    return Bool0::TRUE_;
+Bool_ PeanoNat::leb(const Nat &n, const Nat &m) {
+  if (std::holds_alternative<Nat::O>(n.v())) {
+    return Bool_::TRUE_;
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(n.v());
-    if (std::holds_alternative<typename Nat::O>(m.v())) {
-      return Bool0::FALSE_;
+    const auto &[n_] = std::get<Nat::S>(n.v());
+    if (std::holds_alternative<Nat::O>(m.v())) {
+      return Bool_::FALSE_;
     } else {
-      const auto &[a00] = std::get<typename Nat::S>(m.v());
-      return PeanoNat::leb(*a0, *a00);
+      const auto &[m_] = std::get<Nat::S>(m.v());
+      return leb(*n_, *m_);
     }
   }
 }
 
-Bool0 PeanoNat::ltb(const Nat &n, const Nat &m) {
-  return PeanoNat::leb(Nat::s(n), m);
-}
+Bool_ PeanoNat::ltb(const Nat &n, const Nat &m) { return leb(Nat::s(n), m); }
 
 Nat PeanoNat::max(const Nat &n, const Nat &m) {
-  if (std::holds_alternative<typename Nat::O>(n.v())) {
+  if (std::holds_alternative<Nat::O>(n.v())) {
     return m;
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(n.v());
-    if (std::holds_alternative<typename Nat::O>(m.v())) {
+    const auto &[n_] = std::get<Nat::S>(n.v());
+    if (std::holds_alternative<Nat::O>(m.v())) {
       return n;
     } else {
-      const auto &[a00] = std::get<typename Nat::S>(m.v());
-      return Nat::s(PeanoNat::max(*a0, *a00));
+      const auto &[m_] = std::get<Nat::S>(m.v());
+      return Nat::s(max(*n_, *m_));
     }
   }
 }

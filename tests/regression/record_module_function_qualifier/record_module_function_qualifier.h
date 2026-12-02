@@ -1,10 +1,10 @@
 #pragma once
 /// @file
-/// A record merged into its module's struct, the record of no parameters:
-/// the struct is no class template, but a function of the module was
-/// spelled as one of a template struct's, `Bag<>::zero`, which does not
-/// parse.  So was every use of a second inductive's recursor the module
-/// declares, `Bag<>::template kind_rect<T1>`.
+/// A record merged into its module's struct, the record of no parameters: the
+/// struct is no class template, but a function of the module was spelled as one
+/// of a template struct's, `Bag<>::zero`, which does not parse. So was every
+/// use of a second inductive's recursor the module declares,
+/// `Bag<>::template kind_rect<T1>`.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -12,12 +12,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -80,7 +77,7 @@ struct RecordModuleFunctionQualifier {
     bool full;
     enum class Kind { SMALL, LARGE };
 
-    template <typename T1> static T1 kind_rect(T1 f, T1 f0, Kind k) {
+    template <typename P> static P kind_rect(P f, P f0, Kind k) {
       switch (k) {
       case Kind::SMALL: {
         return f;
@@ -93,13 +90,13 @@ struct RecordModuleFunctionQualifier {
       }
     }
 
-    template <typename T1> static T1 kind_rec(T1 f, T1 f0, Kind k) {
+    template <typename P> static P kind_rec(P f, P f0, Kind k) {
       return kind_rect(std::move(f), std::move(f0), k);
     }
 
     static inline const Nat zero = Nat::o();
 
-    template <typename T1> static T1 pick(const Bag &b, T1 x, T1 y) {
+    template <typename A> static A pick(const Bag &b, A x, A y) {
       if (b.full) {
         return x;
       }

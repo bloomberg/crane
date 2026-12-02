@@ -2,17 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <cstdint>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A, typename B> struct Sum;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
 
 /// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
@@ -79,8 +73,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -179,10 +173,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -232,98 +225,89 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
-/// These are meant to be imported qualified, e.g., ITree::bind,
-/// ITree::trigger, to avoid ambiguity with identifiers of the same
-/// name (some of which are overloaded generalizations of these).
+/// These are meant to be imported qualified, e.g., ITree::bind, ITree::trigger,
+/// to avoid ambiguity with identifiers of the same name (some of which are
+/// overloaded generalizations of these).
 struct ITree {
   /// ITree::bind: monadic composition, tree substitution, sequencing of
   /// computations. `bind t k` is also denoted by `t >>= k` and using
   /// "do-notation" `x <- t ;; k x`.
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
-        const Itree<T1, T2> &u) {
+  template <typename E, typename T, typename U>
+  static Itree<E, U> subst(std::type_identity_t<crane::fn<Itree<E, U>(T)>> k,
+                           const Itree<E, T> &u) {
     auto &&_sv = u.observe();
-    if (std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(
+    if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::RetF>(
             _sv.v())) {
-      const auto &[r0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(_sv.v());
-      return k(r0);
-    } else if (
-        std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(
-            _sv.v())) {
-      const auto &[t0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(_sv.v());
-      return Itree<T1, T3>::lazy_(
-          [=, k = std::move(k)]() mutable -> typename Itree<T1,
-                                                            T3>::Go {
-            return {ItreeF<T1, T3, Itree<T1, T3>>::tauf(
-                subst<T1, T2, T3>(std::move(k), t0))};
+      const auto &[r] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::RetF>(_sv.v());
+      return k(r);
+    } else if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::TauF>(
+                   _sv.v())) {
+      const auto &[t] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::TauF>(_sv.v());
+      return Itree<E, U>::lazy_(
+          [=, k = std::move(k)]() mutable -> typename Itree<E, U>::Go {
+            return {ItreeF<E, U, Itree<E, U>>::tauf(
+                subst<E, T, U>(std::move(k), t))};
           });
     } else {
-      const auto &[x, e0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::VisF>(_sv.v());
-      return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
-          x,
-          crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0) -> Itree<T1, T3> {
-            return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
-          })));
+      const auto &[e, h] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::VisF>(_sv.v());
+      return Itree<E, U>::go(ItreeF<E, U, Itree<E, U>>::visf(
+          e, crane::fn<Itree<E, U>(crane::obj)>([=, h = h, k = std::move(k)](
+                 const crane::obj &x) -> Itree<E, U> {
+               return subst<E, T, U>(k, crane_call_erased(h, x));
+             })));
     }
   }
 
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  bind(const Itree<T1, T2> &u,
-       std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k) {
-    return subst<T1, T2, T3>(std::move(k), u);
+  template <typename E, typename T, typename U>
+  static Itree<E, U> bind(const Itree<E, T> &u,
+                          std::type_identity_t<crane::fn<Itree<E, U>(T)>> k) {
+    return subst<E, T, U>(std::move(k), u);
   }
 
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T2>
-  iter(const std::type_identity_t<crane::fn<Itree<T1, Sum<T3, T2>>(T3)>> &step,
-       const T3 &i) {
-    return bind<T1, Sum<T3, T2>, T2>(
-        step(i), [=, step = step](const Sum<T3, T2> &lr) -> Itree<T1, T2> {
-          if (std::holds_alternative<typename Sum<T3, T2>::Inl>(lr.v())) {
-            const auto &[a0] = std::get<typename Sum<T3, T2>::Inl>(lr.v());
-            return Itree<T1, T2>::lazy_(
-                [=, a0 = a0, step = step]() mutable -> typename Itree<T1,
-                                                                      T2>::Go {
-                  return {ItreeF<T1, T2, Itree<T1, T2>>::tauf(
-                      iter<T1, T2, T3>(step, a0))};
+  template <typename E, typename R, typename I>
+  static Itree<E, R>
+  iter(const std::type_identity_t<crane::fn<Itree<E, Sum<I, R>>(I)>> &step,
+       const I &i) {
+    return bind<E, Sum<I, R>, R>(
+        step(i), [=, step = step](const Sum<I, R> &lr) -> Itree<E, R> {
+          if (std::holds_alternative<typename Sum<I, R>::Inl>(lr.v())) {
+            const auto &[l] = std::get<typename Sum<I, R>::Inl>(lr.v());
+            return Itree<E, R>::lazy_(
+                [=, l = l, step = step]() mutable -> typename Itree<E, R>::Go {
+                  return {
+                      ItreeF<E, R, Itree<E, R>>::tauf(iter<E, R, I>(step, l))};
                 });
           } else {
-            const auto &[a0] = std::get<typename Sum<T3, T2>::Inr>(lr.v());
-            return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::retf(a0));
+            const auto &[r] = std::get<typename Sum<I, R>::Inr>(lr.v());
+            return Itree<E, R>::go(ItreeF<E, R, Itree<E, R>>::retf(r));
           }
         });
   }
 };
 
-/// A coinductive value is one heap node, shared by every copy.  An
-/// <tt>ITree\.iter</tt> loop suspends every step as a thunk that delegates to
-/// the
-/// next step's tree; forcing follows those delegations without copying
-/// trees, and retargets them, so walking the loop is linear in its length.
-/// The t.cpp walks 300000 steps, keeps the first node alive while it
-/// does so the whole forced chain is in memory at once, and then drops it:
-/// releasing the chain must not recurse once per step.
+/// A coinductive value is one heap node, shared by every copy. An `ITree.iter`
+/// loop suspends every step as a thunk that delegates to the next step's tree;
+/// forcing follows those delegations without copying trees, and retargets them,
+/// so walking the loop is linear in its length. The t.cpp walks 300000 steps,
+/// keeps the first node alive while it does so the whole forced chain is in
+/// memory at once, and then drops it: releasing the chain must not recurse once
+/// per step.
 struct CoinductiveNodeSharing {
   struct voidE {
     voidE() = delete;

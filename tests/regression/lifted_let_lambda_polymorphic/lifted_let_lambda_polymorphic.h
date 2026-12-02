@@ -1,30 +1,22 @@
 #pragma once
 /// @file
-/// Crane bug: a local function bound by `let` in a polymorphic definition,
-/// and applied there to fewer arguments than it takes, is lifted to a
-/// helper whose template parameters the call cannot deduce.  `compose` in
-/// `all` becomes `template <T1, T2, T3, F0, F1> T2 all_crane_compose(F0&&,
-/// F1&&, const T3)`: `T1` occurs only in a `requires` clause, and the
-/// partial application `compose op op` passes no explicit type arguments,
-/// so "no matching function for call to 'all_crane_compose'".  The
-/// monomorphic version compiles.  A section `Let` is the same lift, so
-/// `quad` and `all` in section `S` fail the same way.
+/// Crane bug: a local function bound by `let` in a polymorphic definition, and
+/// applied there to fewer arguments than it takes, is lifted to a helper whose
+/// template parameters the call cannot deduce. `compose` in `all` becomes
+/// `template <T1, T2, T3, F0, F1> T2 all_crane_compose(F0&&, F1&&, const T3)`:
+/// `T1` occurs only in a `requires` clause, and the partial application
+/// `compose op op` passes no explicit type arguments, so "no matching function
+/// for call to 'all_crane_compose'". The monomorphic version compiles. A
+/// section `Let` is the same lift, so `quad` and `all` in section `S` fail the
+/// same way.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -49,28 +41,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -110,34 +80,33 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
 };
 
 struct LiftedLetLambdaPolymorphic {
-  template <typename T1, typename F0>
-  static List<crane::fn<T1(T1)>> all(F0 &&op) {
-    crane::fn<T1(crane::fn<T1(T1)>, crane::fn<T1(T1)>, T1)> compose = [](
-        const crane::fn<T1(T1)> &f, const crane::fn<T1(T1)> &g,
-        const T1 &x) { return f(g(x)); };
-    return List<crane::fn<T1(T1)>>::cons(
-        [=, compose = std::move(compose)](T1 _pa0) {
+  template <typename A, typename F0> static List<crane::fn<A(A)>> all(F0 &&op) {
+    crane::fn<A(crane::fn<A(A)>, crane::fn<A(A)>, A)> compose =
+        [](const crane::fn<A(A)> &f, const crane::fn<A(A)> &g, const A &x) {
+          return f(g(x));
+        };
+    return List<crane::fn<A(A)>>::cons(
+        [=, compose = std::move(compose)](A _pa0) {
           return compose(op, op, _pa0);
         },
-        List<crane::fn<T1(T1)>>::cons(op, List<crane::fn<T1(T1)>>::nil()));
+        List<crane::fn<A(A)>>::cons(op, List<crane::fn<A(A)>>::nil()));
   }
 
   static inline const uint64_t from_let =
@@ -145,16 +114,16 @@ struct LiftedLetLambdaPolymorphic {
         return 2 * _x0;
       })
           .template fold_left<uint64_t>(
-          [](uint64_t a,
-             const crane::fn<uint64_t(uint64_t)> &f) { return f(a); },
+          [](uint64_t a, const crane::fn<uint64_t(uint64_t)> &f) {
+            return f(a);
+          },
           UINT64_C(1));
 
-  template <typename T1>
-  static T1 quad(std::type_identity_t<crane::fn<T1(T1, T1)>> op,
-                 const T1 &x0_) {
-    crane::fn<T1(T1)> twice =
-        [=, op = std::move(op)](const T1 &x) { return op(x, x); };
-    return twice(twice(x0_));
+  template <typename B>
+  static B quad(std::type_identity_t<crane::fn<B(B, B)>> op, const B &x) {
+    crane::fn<B(B)> twice =
+        [=, op = std::move(op)](const B &x0) { return op(x0, x0); };
+    return twice(twice(x));
   }
 
   static inline const uint64_t from_section = quad<uint64_t>(

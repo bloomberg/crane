@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -126,15 +125,15 @@ struct LargeMutual {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<stmt>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<expr>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
-              if (auto *_alt = std::get_if<typename expr::EAdd>(&_pv)) {
+              if (auto *_alt = std::get_if<expr::EAdd>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a0));
                 }
@@ -142,7 +141,7 @@ struct LargeMutual {
                   _stack.push_back(std::move(_alt->a1));
                 }
               }
-              if (auto *_alt = std::get_if<typename expr::EMul>(&_pv)) {
+              if (auto *_alt = std::get_if<expr::EMul>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a0));
                 }
@@ -150,7 +149,7 @@ struct LargeMutual {
                   _stack.push_back(std::move(_alt->a1));
                 }
               }
-              if (auto *_alt = std::get_if<typename expr::ECond>(&_pv)) {
+              if (auto *_alt = std::get_if<expr::ECond>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a0));
                 }
@@ -164,9 +163,9 @@ struct LargeMutual {
             }
           } else {
             if (auto *_sp = crane::any_cast<std::shared_ptr<bexpr>>(&_cur)) {
-              if (*_sp && (*_sp).use_count() == 1) {
+              if (*_sp && _sp->use_count() == 1) {
                 auto &_pv = (*_sp)->v_mut();
-                if (auto *_alt = std::get_if<typename bexpr::BEq>(&_pv)) {
+                if (auto *_alt = std::get_if<bexpr::BEq>(&_pv)) {
                   if (_alt->a0 && _alt->a0.use_count() == 1) {
                     _stack.push_back(std::move(_alt->a0));
                   }
@@ -174,7 +173,7 @@ struct LargeMutual {
                     _stack.push_back(std::move(_alt->a1));
                   }
                 }
-                if (auto *_alt = std::get_if<typename bexpr::BLt>(&_pv)) {
+                if (auto *_alt = std::get_if<bexpr::BLt>(&_pv)) {
                   if (_alt->a0 && _alt->a0.use_count() == 1) {
                     _stack.push_back(std::move(_alt->a0));
                   }
@@ -182,7 +181,7 @@ struct LargeMutual {
                     _stack.push_back(std::move(_alt->a1));
                   }
                 }
-                if (auto *_alt = std::get_if<typename bexpr::BAnd>(&_pv)) {
+                if (auto *_alt = std::get_if<bexpr::BAnd>(&_pv)) {
                   if (_alt->a0 && _alt->a0.use_count() == 1) {
                     _stack.push_back(std::move(_alt->a0));
                   }
@@ -190,7 +189,7 @@ struct LargeMutual {
                     _stack.push_back(std::move(_alt->a1));
                   }
                 }
-                if (auto *_alt = std::get_if<typename bexpr::BOr>(&_pv)) {
+                if (auto *_alt = std::get_if<bexpr::BOr>(&_pv)) {
                   if (_alt->a0 && _alt->a0.use_count() == 1) {
                     _stack.push_back(std::move(_alt->a0));
                   }
@@ -198,7 +197,7 @@ struct LargeMutual {
                     _stack.push_back(std::move(_alt->a1));
                   }
                 }
-                if (auto *_alt = std::get_if<typename bexpr::BNot>(&_pv)) {
+                if (auto *_alt = std::get_if<bexpr::BNot>(&_pv)) {
                   if (_alt->a0 && _alt->a0.use_count() == 1) {
                     _stack.push_back(std::move(_alt->a0));
                   }
@@ -326,20 +325,20 @@ struct LargeMutual {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<expr>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<stmt>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
-              if (auto *_alt = std::get_if<typename stmt::SAssign>(&_pv)) {
+              if (auto *_alt = std::get_if<stmt::SAssign>(&_pv)) {
                 if (_alt->a1 && _alt->a1.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a1));
                 }
               }
-              if (auto *_alt = std::get_if<typename stmt::SSeq>(&_pv)) {
+              if (auto *_alt = std::get_if<stmt::SSeq>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a0));
                 }
@@ -347,7 +346,7 @@ struct LargeMutual {
                   _stack.push_back(std::move(_alt->a1));
                 }
               }
-              if (auto *_alt = std::get_if<typename stmt::SIf>(&_pv)) {
+              if (auto *_alt = std::get_if<stmt::SIf>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a0));
                 }
@@ -358,7 +357,7 @@ struct LargeMutual {
                   _stack.push_back(std::move(_alt->a2));
                 }
               }
-              if (auto *_alt = std::get_if<typename stmt::SWhile>(&_pv)) {
+              if (auto *_alt = std::get_if<stmt::SWhile>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a0));
                 }
@@ -369,9 +368,9 @@ struct LargeMutual {
             }
           } else {
             if (auto *_sp = crane::any_cast<std::shared_ptr<bexpr>>(&_cur)) {
-              if (*_sp && (*_sp).use_count() == 1) {
+              if (*_sp && _sp->use_count() == 1) {
                 auto &_pv = (*_sp)->v_mut();
-                if (auto *_alt = std::get_if<typename bexpr::BEq>(&_pv)) {
+                if (auto *_alt = std::get_if<bexpr::BEq>(&_pv)) {
                   if (_alt->a0 && _alt->a0.use_count() == 1) {
                     _stack.push_back(std::move(_alt->a0));
                   }
@@ -379,7 +378,7 @@ struct LargeMutual {
                     _stack.push_back(std::move(_alt->a1));
                   }
                 }
-                if (auto *_alt = std::get_if<typename bexpr::BLt>(&_pv)) {
+                if (auto *_alt = std::get_if<bexpr::BLt>(&_pv)) {
                   if (_alt->a0 && _alt->a0.use_count() == 1) {
                     _stack.push_back(std::move(_alt->a0));
                   }
@@ -387,7 +386,7 @@ struct LargeMutual {
                     _stack.push_back(std::move(_alt->a1));
                   }
                 }
-                if (auto *_alt = std::get_if<typename bexpr::BAnd>(&_pv)) {
+                if (auto *_alt = std::get_if<bexpr::BAnd>(&_pv)) {
                   if (_alt->a0 && _alt->a0.use_count() == 1) {
                     _stack.push_back(std::move(_alt->a0));
                   }
@@ -395,7 +394,7 @@ struct LargeMutual {
                     _stack.push_back(std::move(_alt->a1));
                   }
                 }
-                if (auto *_alt = std::get_if<typename bexpr::BOr>(&_pv)) {
+                if (auto *_alt = std::get_if<bexpr::BOr>(&_pv)) {
                   if (_alt->a0 && _alt->a0.use_count() == 1) {
                     _stack.push_back(std::move(_alt->a0));
                   }
@@ -403,7 +402,7 @@ struct LargeMutual {
                     _stack.push_back(std::move(_alt->a1));
                   }
                 }
-                if (auto *_alt = std::get_if<typename bexpr::BNot>(&_pv)) {
+                if (auto *_alt = std::get_if<bexpr::BNot>(&_pv)) {
                   if (_alt->a0 && _alt->a0.use_count() == 1) {
                     _stack.push_back(std::move(_alt->a0));
                   }
@@ -557,20 +556,20 @@ struct LargeMutual {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<bexpr>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<stmt>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
-              if (auto *_alt = std::get_if<typename stmt::SAssign>(&_pv)) {
+              if (auto *_alt = std::get_if<stmt::SAssign>(&_pv)) {
                 if (_alt->a1 && _alt->a1.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a1));
                 }
               }
-              if (auto *_alt = std::get_if<typename stmt::SSeq>(&_pv)) {
+              if (auto *_alt = std::get_if<stmt::SSeq>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a0));
                 }
@@ -578,7 +577,7 @@ struct LargeMutual {
                   _stack.push_back(std::move(_alt->a1));
                 }
               }
-              if (auto *_alt = std::get_if<typename stmt::SIf>(&_pv)) {
+              if (auto *_alt = std::get_if<stmt::SIf>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a0));
                 }
@@ -589,7 +588,7 @@ struct LargeMutual {
                   _stack.push_back(std::move(_alt->a2));
                 }
               }
-              if (auto *_alt = std::get_if<typename stmt::SWhile>(&_pv)) {
+              if (auto *_alt = std::get_if<stmt::SWhile>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a0));
                 }
@@ -600,9 +599,9 @@ struct LargeMutual {
             }
           } else {
             if (auto *_sp = crane::any_cast<std::shared_ptr<expr>>(&_cur)) {
-              if (*_sp && (*_sp).use_count() == 1) {
+              if (*_sp && _sp->use_count() == 1) {
                 auto &_pv = (*_sp)->v_mut();
-                if (auto *_alt = std::get_if<typename expr::EAdd>(&_pv)) {
+                if (auto *_alt = std::get_if<expr::EAdd>(&_pv)) {
                   if (_alt->a0 && _alt->a0.use_count() == 1) {
                     _stack.push_back(std::move(_alt->a0));
                   }
@@ -610,7 +609,7 @@ struct LargeMutual {
                     _stack.push_back(std::move(_alt->a1));
                   }
                 }
-                if (auto *_alt = std::get_if<typename expr::EMul>(&_pv)) {
+                if (auto *_alt = std::get_if<expr::EMul>(&_pv)) {
                   if (_alt->a0 && _alt->a0.use_count() == 1) {
                     _stack.push_back(std::move(_alt->a0));
                   }
@@ -618,7 +617,7 @@ struct LargeMutual {
                     _stack.push_back(std::move(_alt->a1));
                   }
                 }
-                if (auto *_alt = std::get_if<typename expr::ECond>(&_pv)) {
+                if (auto *_alt = std::get_if<expr::ECond>(&_pv)) {
                   if (_alt->a0 && _alt->a0.use_count() == 1) {
                     _stack.push_back(std::move(_alt->a0));
                   }
@@ -647,100 +646,99 @@ struct LargeMutual {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1, typename F2, typename F3>
-  static T1 stmt_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, T1 f3, const stmt &s) {
-    if (std::holds_alternative<typename stmt::SAssign>(s.v())) {
-      const auto &[a0, a1] = std::get<typename stmt::SAssign>(s.v());
-      return f(a0, *a1);
-    } else if (std::holds_alternative<typename stmt::SSeq>(s.v())) {
-      const auto &[a0, a1] = std::get<typename stmt::SSeq>(s.v());
-      return f0(*a0, stmt_rect<T1>(f, f0, f1, f2, f3, *a0), *a1,
-                stmt_rect<T1>(f, f0, f1, f2, f3, *a1));
-    } else if (std::holds_alternative<typename stmt::SIf>(s.v())) {
-      const auto &[a0, a1, a2] = std::get<typename stmt::SIf>(s.v());
-      return f1(*a0, *a1, stmt_rect<T1>(f, f0, f1, f2, f3, *a1), *a2,
-                stmt_rect<T1>(f, f0, f1, f2, f3, *a2));
-    } else if (std::holds_alternative<typename stmt::SWhile>(s.v())) {
-      const auto &[a0, a1] = std::get<typename stmt::SWhile>(s.v());
-      return f2(*a0, *a1, stmt_rect<T1>(f, f0, f1, f2, std::move(f3), *a1));
+  template <typename P, typename F0, typename F1, typename F2, typename F3>
+  static P stmt_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, P f3, const stmt &s) {
+    if (std::holds_alternative<stmt::SAssign>(s.v())) {
+      const auto &[n, e] = std::get<stmt::SAssign>(s.v());
+      return f(n, *e);
+    } else if (std::holds_alternative<stmt::SSeq>(s.v())) {
+      const auto &[s0, s1] = std::get<stmt::SSeq>(s.v());
+      return f0(*s0, stmt_rect<P>(f, f0, f1, f2, f3, *s0), *s1,
+                stmt_rect<P>(f, f0, f1, f2, f3, *s1));
+    } else if (std::holds_alternative<stmt::SIf>(s.v())) {
+      const auto &[b, s0, s1] = std::get<stmt::SIf>(s.v());
+      return f1(*b, *s0, stmt_rect<P>(f, f0, f1, f2, f3, *s0), *s1,
+                stmt_rect<P>(f, f0, f1, f2, f3, *s1));
+    } else if (std::holds_alternative<stmt::SWhile>(s.v())) {
+      const auto &[b, s0] = std::get<stmt::SWhile>(s.v());
+      return f2(*b, *s0, stmt_rect<P>(f, f0, f1, f2, std::move(f3), *s0));
     } else {
       return f3;
     }
   }
 
-  template <typename T1, typename F0, typename F1, typename F2, typename F3>
-  static T1 stmt_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, T1 f3, const stmt &s) {
-    return stmt_rect<T1>(f, f0, f1, f2, std::move(f3), s);
+  template <typename P, typename F0, typename F1, typename F2, typename F3>
+  static P stmt_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, P f3, const stmt &s) {
+    return stmt_rect<P>(f, f0, f1, f2, std::move(f3), s);
   }
 
-  template <typename T1, typename F0, typename F1, typename F2, typename F3,
+  template <typename P, typename F0, typename F1, typename F2, typename F3,
             typename F4>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-  static T1 expr_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3,
-                      const expr &e) {
-    if (std::holds_alternative<typename expr::ENum>(e.v())) {
-      const auto &[a0] = std::get<typename expr::ENum>(e.v());
-      return f(a0);
-    } else if (std::holds_alternative<typename expr::EVar>(e.v())) {
-      const auto &[a0] = std::get<typename expr::EVar>(e.v());
-      return f0(a0);
-    } else if (std::holds_alternative<typename expr::EAdd>(e.v())) {
-      const auto &[a0, a1] = std::get<typename expr::EAdd>(e.v());
-      return f1(*a0, expr_rect<T1>(f, f0, f1, f2, f3, *a0), *a1,
-                expr_rect<T1>(f, f0, f1, f2, f3, *a1));
-    } else if (std::holds_alternative<typename expr::EMul>(e.v())) {
-      const auto &[a0, a1] = std::get<typename expr::EMul>(e.v());
-      return f2(*a0, expr_rect<T1>(f, f0, f1, f2, f3, *a0), *a1,
-                expr_rect<T1>(f, f0, f1, f2, f3, *a1));
-    } else {
-      const auto &[a0, a1, a2] = std::get<typename expr::ECond>(e.v());
-      return f3(*a0, *a1, expr_rect<T1>(f, f0, f1, f2, f3, *a1), *a2,
-                expr_rect<T1>(f, f0, f1, f2, f3, *a2));
-    }
-  }
-
-  template <typename T1, typename F0, typename F1, typename F2, typename F3,
-            typename F4>
-  static T1 expr_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3,
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F1 &, const uint64_t &>
+  static P expr_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3,
                      const expr &e) {
-    return expr_rect<T1>(f, f0, f1, f2, f3, e);
-  }
-
-  template <typename T1, typename F2, typename F3, typename F4, typename F5,
-            typename F6>
-  static T1 bexpr_rect(T1 f, T1 f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4, F6 &&f5,
-                       const bexpr &b) {
-    if (std::holds_alternative<typename bexpr::BTrue>(b.v())) {
-      return f;
-    } else if (std::holds_alternative<typename bexpr::BFalse>(b.v())) {
-      return f0;
-    } else if (std::holds_alternative<typename bexpr::BEq>(b.v())) {
-      const auto &[a0, a1] = std::get<typename bexpr::BEq>(b.v());
-      return f1(*a0, *a1);
-    } else if (std::holds_alternative<typename bexpr::BLt>(b.v())) {
-      const auto &[a0, a1] = std::get<typename bexpr::BLt>(b.v());
-      return f2(*a0, *a1);
-    } else if (std::holds_alternative<typename bexpr::BAnd>(b.v())) {
-      const auto &[a0, a1] = std::get<typename bexpr::BAnd>(b.v());
-      return f3(*a0, bexpr_rect<T1>(f, f0, f1, f2, f3, f4, f5, *a0), *a1,
-                bexpr_rect<T1>(f, f0, f1, f2, f3, f4, f5, *a1));
-    } else if (std::holds_alternative<typename bexpr::BOr>(b.v())) {
-      const auto &[a0, a1] = std::get<typename bexpr::BOr>(b.v());
-      return f4(*a0, bexpr_rect<T1>(f, f0, f1, f2, f3, f4, f5, *a0), *a1,
-                bexpr_rect<T1>(f, f0, f1, f2, f3, f4, f5, *a1));
+    if (std::holds_alternative<expr::ENum>(e.v())) {
+      const auto &[n] = std::get<expr::ENum>(e.v());
+      return f(n);
+    } else if (std::holds_alternative<expr::EVar>(e.v())) {
+      const auto &[n] = std::get<expr::EVar>(e.v());
+      return f0(n);
+    } else if (std::holds_alternative<expr::EAdd>(e.v())) {
+      const auto &[e0, e1] = std::get<expr::EAdd>(e.v());
+      return f1(*e0, expr_rect<P>(f, f0, f1, f2, f3, *e0), *e1,
+                expr_rect<P>(f, f0, f1, f2, f3, *e1));
+    } else if (std::holds_alternative<expr::EMul>(e.v())) {
+      const auto &[e0, e1] = std::get<expr::EMul>(e.v());
+      return f2(*e0, expr_rect<P>(f, f0, f1, f2, f3, *e0), *e1,
+                expr_rect<P>(f, f0, f1, f2, f3, *e1));
     } else {
-      const auto &[a0] = std::get<typename bexpr::BNot>(b.v());
-      return f5(*a0, bexpr_rect<T1>(std::move(f), std::move(f0), f1, f2, f3, f4,
-                                    f5, *a0));
+      const auto &[b, e0, e1] = std::get<expr::ECond>(e.v());
+      return f3(*b, *e0, expr_rect<P>(f, f0, f1, f2, f3, *e0), *e1,
+                expr_rect<P>(f, f0, f1, f2, f3, *e1));
     }
   }
 
-  template <typename T1, typename F2, typename F3, typename F4, typename F5,
+  template <typename P, typename F0, typename F1, typename F2, typename F3,
+            typename F4>
+  static P expr_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, const expr &e) {
+    return expr_rect<P>(f, f0, f1, f2, f3, e);
+  }
+
+  template <typename P, typename F2, typename F3, typename F4, typename F5,
             typename F6>
-  static T1 bexpr_rec(T1 f, T1 f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4, F6 &&f5,
+  static P bexpr_rect(P f, P f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4, F6 &&f5,
                       const bexpr &b) {
-    return bexpr_rect<T1>(std::move(f), std::move(f0), f1, f2, f3, f4, f5, b);
+    if (std::holds_alternative<bexpr::BTrue>(b.v())) {
+      return f;
+    } else if (std::holds_alternative<bexpr::BFalse>(b.v())) {
+      return f0;
+    } else if (std::holds_alternative<bexpr::BEq>(b.v())) {
+      const auto &[e, e0] = std::get<bexpr::BEq>(b.v());
+      return f1(*e, *e0);
+    } else if (std::holds_alternative<bexpr::BLt>(b.v())) {
+      const auto &[e, e0] = std::get<bexpr::BLt>(b.v());
+      return f2(*e, *e0);
+    } else if (std::holds_alternative<bexpr::BAnd>(b.v())) {
+      const auto &[b0, b1] = std::get<bexpr::BAnd>(b.v());
+      return f3(*b0, bexpr_rect<P>(f, f0, f1, f2, f3, f4, f5, *b0), *b1,
+                bexpr_rect<P>(f, f0, f1, f2, f3, f4, f5, *b1));
+    } else if (std::holds_alternative<bexpr::BOr>(b.v())) {
+      const auto &[b0, b1] = std::get<bexpr::BOr>(b.v());
+      return f4(*b0, bexpr_rect<P>(f, f0, f1, f2, f3, f4, f5, *b0), *b1,
+                bexpr_rect<P>(f, f0, f1, f2, f3, f4, f5, *b1));
+    } else {
+      const auto &[b0] = std::get<bexpr::BNot>(b.v());
+      return f5(*b0, bexpr_rect<P>(std::move(f), std::move(f0), f1, f2, f3, f4,
+                                   f5, *b0));
+    }
+  }
+
+  template <typename P, typename F2, typename F3, typename F4, typename F5,
+            typename F6>
+  static P bexpr_rec(P f, P f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4, F6 &&f5,
+                     const bexpr &b) {
+    return bexpr_rect<P>(std::move(f), std::move(f0), f1, f2, f3, f4, f5, b);
   }
 
   static uint64_t expr_size(const expr &e);
@@ -752,13 +750,11 @@ struct LargeMutual {
   static inline const bexpr test_bexpr = bexpr::band(
       bexpr::beq(expr::evar(UINT64_C(0)), expr::ENum_(UINT64_C(5))),
       bexpr::blt(expr::evar(UINT64_C(1)), expr::ENum_(UINT64_C(10))));
-  static inline const stmt test_stmt =
-      stmt::sseq(
-          stmt::sassign(UINT64_C(0), expr::ENum_(UINT64_C(42))),
-          stmt::sif(
-              bexpr::beq(expr::evar(UINT64_C(0)), expr::ENum_(UINT64_C(42))),
-              stmt::sskip(),
-              stmt::sassign(UINT64_C(0), expr::ENum_(UINT64_C(0)))));
+  static inline const stmt test_stmt = stmt::sseq(
+      stmt::sassign(UINT64_C(0), expr::ENum_(UINT64_C(42))),
+      stmt::sif(bexpr::beq(expr::evar(UINT64_C(0)), expr::ENum_(UINT64_C(42))),
+                stmt::sskip(),
+                stmt::sassign(UINT64_C(0), expr::ENum_(UINT64_C(0)))));
   static inline const uint64_t test_expr_size = expr_size(test_expr);
   static inline const uint64_t test_bexpr_size = bexpr_size(test_bexpr);
   static inline const uint64_t test_stmt_size = stmt_size(test_stmt);

@@ -1,15 +1,15 @@
 #include "sigma_assert.h"
 
 uint64_t Nat::div2(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t n0 = n - 1;
-  if (n0 <= 0) {
+  if (n0 == 0) {
     return 0;
   }
   uint64_t n_ = n0 - 1;
-  return (div2(n_) + 1);
+  return div2(n_) + 1;
 }
 
 uint64_t SigmaAssert::safe_pred(uint64_t n) {

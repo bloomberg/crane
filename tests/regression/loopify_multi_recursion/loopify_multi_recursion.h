@@ -110,122 +110,122 @@ struct LoopifyMultiRecursion {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 quadtree_rect(F0 &&f, F1 &&f0, const quadtree &q) {
-    // Explicit stack replaces the non-tail recursion of quadtree_rect: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P quadtree_rect(F0 &&f, F1 &&f0, const quadtree &q) {
+    // Explicit stack for the non-tail recursion of quadtree_rect.
     struct _call {
       const quadtree *q;
     };
 
-    struct _after_quadtree_rect_in_QQuad {
-      std::shared_ptr<quadtree> a0;
-      const quadtree *a1;
-      const quadtree *a2;
-      const quadtree *a3;
+    struct _after_first_quadtree_rect {
+      std::shared_ptr<quadtree> q0;
+      const quadtree *q1;
+      const quadtree *q2;
+      const quadtree *q3;
     };
 
-    struct _after_quadtree_rect_in_QQuad_2 {
-      std::shared_ptr<quadtree> a0;
-      const quadtree *a1;
-      const quadtree *a2;
-      const quadtree *a3;
-      T1 _tmp4;
+    struct _after_second_quadtree_rect {
+      std::shared_ptr<quadtree> q0;
+      const quadtree *q1;
+      const quadtree *q2;
+      const quadtree *q3;
+      P quadtree_rect_result;
     };
 
-    struct _after_quadtree_rect_in_QQuad_3 {
-      std::shared_ptr<quadtree> a0;
-      const quadtree *a1;
-      const quadtree *a2;
-      const quadtree *a3;
-      T1 _tmp4;
-      T1 _tmp3;
+    struct _after_third_quadtree_rect {
+      std::shared_ptr<quadtree> q0;
+      const quadtree *q1;
+      const quadtree *q2;
+      const quadtree *q3;
+      P quadtree_rect_result_0;
+      P quadtree_rect_result_1;
     };
 
-    struct _after_quadtree_rect_in_QQuad_4 {
-      std::shared_ptr<quadtree> a0;
-      const quadtree *a1;
-      const quadtree *a2;
-      const quadtree *a3;
-      T1 _tmp4;
-      T1 _tmp3;
-      T1 _tmp2;
+    struct _after_fourth_quadtree_rect {
+      std::shared_ptr<quadtree> q0;
+      const quadtree *q1;
+      const quadtree *q2;
+      const quadtree *q3;
+      P quadtree_rect_result_0;
+      P quadtree_rect_result_1;
+      P quadtree_rect_result_2;
     };
 
     using _frame = std::variant<
-        _call, _after_quadtree_rect_in_QQuad, _after_quadtree_rect_in_QQuad_2,
-        _after_quadtree_rect_in_QQuad_3, _after_quadtree_rect_in_QQuad_4>;
-    T1 _result{};
+        _call, _after_first_quadtree_rect, _after_second_quadtree_rect,
+        _after_third_quadtree_rect, _after_fourth_quadtree_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&q});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [q_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const quadtree &q = *_f.q;
-        if (std::holds_alternative<typename quadtree::QLeaf>(q.v())) {
-          const auto &[a0] = std::get<typename quadtree::QLeaf>(q.v());
-          _result = f(a0);
+        const quadtree &q = *q_ptr;
+        if (std::holds_alternative<quadtree::QLeaf>(q.v())) {
+          const auto &[n] = std::get<quadtree::QLeaf>(q.v());
+          _result = f(n);
         } else {
-          const auto &[a0, a1, a2, a3] =
-              std::get<typename quadtree::QQuad>(q.v());
-          _stack.emplace_back(_after_quadtree_rect_in_QQuad{
-              a0, crane_raw(a1), crane_raw(a2), crane_raw(a3)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[q0, q1, q2, q3] = std::get<quadtree::QQuad>(q.v());
+          _stack.emplace_back(
+              _after_first_quadtree_rect{q0, q1.get(), q2.get(), q3.get()});
+          _stack.emplace_back(_call{q0.get()});
         }
-      } else if (std::holds_alternative<_after_quadtree_rect_in_QQuad>(_popped)) {
-        auto _f = std::move(std::get<_after_quadtree_rect_in_QQuad>(_popped));
+      } else if (std::holds_alternative<_after_first_quadtree_rect>(_popped)) {
+        auto [q0, q1_ptr, q2_ptr, q3_ptr] =
+            std::move(std::get<_after_first_quadtree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<quadtree> a0 = std::move(_f.a0);
-        const quadtree &a1 = *_f.a1;
-        const quadtree &a2 = *_f.a2;
-        const quadtree &a3 = *_f.a3;
-        _stack.emplace_back(_after_quadtree_rect_in_QQuad_2{
-            std::move(a0), &a1, &a2, &a3, std::move(_result)});
-        _stack.emplace_back(_call{&a1});
-      } else if (
-              std::holds_alternative<_after_quadtree_rect_in_QQuad_2>(_popped)) {
-        auto _f = std::move(std::get<_after_quadtree_rect_in_QQuad_2>(_popped));
+        const quadtree &q1 = *q1_ptr;
+        const quadtree &q2 = *q2_ptr;
+        const quadtree &q3 = *q3_ptr;
+        _stack.emplace_back(
+            _after_second_quadtree_rect{std::move(q0), &q1, &q2, &q3,
+                                        std::move(_result)});
+        _stack.emplace_back(_call{&q1});
+      } else if (std::holds_alternative<_after_second_quadtree_rect>(_popped)) {
+        auto [q0, q1_ptr, q2_ptr, q3_ptr, quadtree_rect_result] =
+            std::move(std::get<_after_second_quadtree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<quadtree> a0 = std::move(_f.a0);
-        const quadtree &a1 = *_f.a1;
-        const quadtree &a2 = *_f.a2;
-        const quadtree &a3 = *_f.a3;
-        _stack.emplace_back(_after_quadtree_rect_in_QQuad_3{
-            std::move(a0), &a1, &a2, &a3, std::move(_f._tmp4),
+        const quadtree &q1 = *q1_ptr;
+        const quadtree &q2 = *q2_ptr;
+        const quadtree &q3 = *q3_ptr;
+        _stack.emplace_back(_after_third_quadtree_rect{
+            std::move(q0), &q1, &q2, &q3, std::move(quadtree_rect_result),
             std::move(_result)});
-        _stack.emplace_back(_call{&a2});
-      } else if (
-              std::holds_alternative<_after_quadtree_rect_in_QQuad_3>(_popped)) {
-        auto _f = std::move(std::get<_after_quadtree_rect_in_QQuad_3>(_popped));
+        _stack.emplace_back(_call{&q2});
+      } else if (std::holds_alternative<_after_third_quadtree_rect>(_popped)) {
+        auto [q0, q1_ptr, q2_ptr, q3_ptr, quadtree_rect_result_0,
+              quadtree_rect_result_1] =
+            std::move(std::get<_after_third_quadtree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<quadtree> a0 = std::move(_f.a0);
-        const quadtree &a1 = *_f.a1;
-        const quadtree &a2 = *_f.a2;
-        const quadtree &a3 = *_f.a3;
-        _stack.emplace_back(_after_quadtree_rect_in_QQuad_4{
-            std::move(a0), &a1, &a2, &a3, std::move(_f._tmp4),
-            std::move(_f._tmp3), std::move(_result)});
-        _stack.emplace_back(_call{&a3});
+        const quadtree &q1 = *q1_ptr;
+        const quadtree &q2 = *q2_ptr;
+        const quadtree &q3 = *q3_ptr;
+        _stack.emplace_back(_after_fourth_quadtree_rect{
+            std::move(q0), &q1, &q2, &q3, std::move(quadtree_rect_result_0),
+            std::move(quadtree_rect_result_1), std::move(_result)});
+        _stack.emplace_back(_call{&q3});
       } else {
-        auto _f = std::move(std::get<_after_quadtree_rect_in_QQuad_4>(_popped));
+        auto [q0, q1_ptr, q2_ptr, q3_ptr, quadtree_rect_result_0,
+              quadtree_rect_result_1, quadtree_rect_result_2] =
+            std::move(std::get<_after_fourth_quadtree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<quadtree> a0 = std::move(_f.a0);
-        const quadtree &a1 = *_f.a1;
-        const quadtree &a2 = *_f.a2;
-        const quadtree &a3 = *_f.a3;
-        _result = f0(*a0, std::move(_f._tmp4), a1, std::move(_f._tmp3), a2,
-                     std::move(_f._tmp2), a3, std::move(_result));
+        const quadtree &q1 = *q1_ptr;
+        const quadtree &q2 = *q2_ptr;
+        const quadtree &q3 = *q3_ptr;
+        _result = f0(*q0, std::move(quadtree_rect_result_0), q1,
+                     std::move(quadtree_rect_result_1), q2,
+                     std::move(quadtree_rect_result_2), q3, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 quadtree_rec(F0 &&f, F1 &&f0, const quadtree &q) {
-    return quadtree_rect<T1>(f, f0, q);
+  template <typename P, typename F0, typename F1>
+  static P quadtree_rec(F0 &&f, F1 &&f0, const quadtree &q) {
+    return quadtree_rect<P>(f, f0, q);
   }
 
   static uint64_t quad_count_leaves(const quadtree &t);

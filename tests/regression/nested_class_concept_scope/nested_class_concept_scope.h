@@ -11,9 +11,9 @@ concept C = requires {
 };
 
 /// A class declared inside a submodule has its concept hoisted to file scope,
-/// because a C++ concept cannot be a class member.  The `static_assert`
-/// checking the instance is not told about the hoist and still spells the
-/// concept with the submodule path, `Outer::Inner::C`.
+/// because a C++ concept cannot be a class member. The `static_assert` checking
+/// the instance is not told about the hoist and still spells the concept with
+/// the submodule path, `Outer::Inner::C`.
 struct NestedClassConceptScope {
   struct Outer {
     struct Inner {};

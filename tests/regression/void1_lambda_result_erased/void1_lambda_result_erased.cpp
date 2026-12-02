@@ -3,29 +3,29 @@
 std::optional<Nat> Void1LambdaResultErased::run(
     const Nat &fuel,
     const Void1LambdaResultErased::tree<Void1LambdaResultErased::noE, Nat> &t) {
-  if (std::holds_alternative<typename Nat::O>(fuel.v())) {
+  if (std::holds_alternative<Nat::O>(fuel.v())) {
     return std::optional<Nat>();
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(fuel.v());
+    const auto &[f] = std::get<Nat::S>(fuel.v());
     auto &&_sv0 = observe<Void1LambdaResultErased::noE, Nat>(t);
-    if (std::holds_alternative<typename Void1LambdaResultErased::treeF<
+    if (std::holds_alternative<Void1LambdaResultErased::treeF<
             Void1LambdaResultErased::noE, Nat,
             Void1LambdaResultErased::tree<Void1LambdaResultErased::noE,
                                           Nat>>::RetF>(_sv0.v())) {
-      const auto &[r0] = std::get<typename Void1LambdaResultErased::treeF<
+      const auto &[r] = std::get<Void1LambdaResultErased::treeF<
           Void1LambdaResultErased::noE, Nat,
           Void1LambdaResultErased::tree<Void1LambdaResultErased::noE,
                                         Nat>>::RetF>(_sv0.v());
-      return std::make_optional<Nat>(r0);
-    } else if (std::holds_alternative<typename Void1LambdaResultErased::treeF<
+      return std::make_optional<Nat>(r);
+    } else if (std::holds_alternative<Void1LambdaResultErased::treeF<
                    Void1LambdaResultErased::noE, Nat,
                    Void1LambdaResultErased::tree<Void1LambdaResultErased::noE,
                                                  Nat>>::TauF>(_sv0.v())) {
-      const auto &[t0] = std::get<typename Void1LambdaResultErased::treeF<
+      const auto &[t_] = std::get<Void1LambdaResultErased::treeF<
           Void1LambdaResultErased::noE, Nat,
           Void1LambdaResultErased::tree<Void1LambdaResultErased::noE,
                                         Nat>>::TauF>(_sv0.v());
-      return run(*a0, t0);
+      return run(*f, t_);
     } else {
       throw std::logic_error("absurd case");
     }
@@ -39,7 +39,7 @@ Void1LambdaResultErased::step(const std::pair<Nat, Nat> &p) {
                    Nat> pat)
           -> Void1LambdaResultErased::tree<crane::obj, Sum<std::pair<Nat, Nat>, Nat>> {
         auto [k, acc] = std::move(pat);
-        if (std::holds_alternative<typename Nat::O>(k.v_mut())) {
+        if (std::holds_alternative<Nat::O>(k.v_mut())) {
           return tree<crane::obj, Sum<std::pair<Nat, Nat>, Nat>>::go(treeF<
               crane::obj, Sum<std::pair<Nat, Nat>, Nat>,
               Void1LambdaResultErased::tree<crane::obj,
@@ -47,15 +47,15 @@ Void1LambdaResultErased::step(const std::pair<Nat, Nat> &p) {
                                                 Nat>>>::retf(
               Sum<std::pair<Nat, Nat>, Nat>::inr(std::move(acc))));
         } else {
-          auto &[a0] = std::get<typename Nat::S>(k.v_mut());
-          const Nat &a0_value = *a0;
+          auto &[k_] = std::get<Nat::S>(k.v_mut());
+          const Nat &k_value_ = *k_;
           return tree<crane::obj, Sum<std::pair<Nat, Nat>, Nat>>::go(treeF<
               crane::obj, Sum<std::pair<Nat, Nat>, Nat>,
               Void1LambdaResultErased::tree<crane::obj,
                                             Sum<std::pair<Nat, Nat>,
                                                 Nat>>>::retf(
               Sum<std::pair<Nat, Nat>, Nat>::inl(
-                  std::make_pair(a0_value, Nat::s(std::move(acc))))));
+                  std::make_pair(k_value_, Nat::s(std::move(acc))))));
         }
       },
       p);
@@ -63,26 +63,23 @@ Void1LambdaResultErased::step(const std::pair<Nat, Nat> &p) {
 
 Nat Void1LambdaResultErased::first(const std::pair<Nat, Nat> &p) {
   auto &&_sv = observe(step(p));
-  if (std::holds_alternative<typename Void1LambdaResultErased::treeF<
+  if (std::holds_alternative<Void1LambdaResultErased::treeF<
           crane::obj, Sum<std::pair<Nat, Nat>, Nat>,
           Void1LambdaResultErased::tree<crane::obj,
                                         Sum<std::pair<Nat, Nat>, Nat>>>::RetF>(
           _sv.v())) {
-    const auto &[r0] = std::get<typename Void1LambdaResultErased::treeF<
+    const auto &[r] = std::get<Void1LambdaResultErased::treeF<
         crane::obj, Sum<std::pair<Nat, Nat>, Nat>,
         Void1LambdaResultErased::tree<crane::obj,
                                       Sum<std::pair<Nat, Nat>, Nat>>>::RetF>(
         _sv.v());
-    if (std::holds_alternative<typename Sum<std::pair<Nat, Nat>, Nat>::Inl>(
-            r0.v())) {
-      const auto &[a00] =
-          std::get<typename Sum<std::pair<Nat, Nat>, Nat>::Inl>(r0.v());
-      const auto &[k, _] = a00;
+    if (std::holds_alternative<Sum<std::pair<Nat, Nat>, Nat>::Inl>(r.v())) {
+      const auto &[p0] = std::get<Sum<std::pair<Nat, Nat>, Nat>::Inl>(r.v());
+      const auto &[k, _] = p0;
       return k;
     } else {
-      const auto &[a00] =
-          std::get<typename Sum<std::pair<Nat, Nat>, Nat>::Inr>(r0.v());
-      return a00;
+      const auto &[a] = std::get<Sum<std::pair<Nat, Nat>, Nat>::Inr>(r.v());
+      return a;
     }
   } else {
     return Nat::o();

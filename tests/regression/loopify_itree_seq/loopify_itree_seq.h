@@ -2,12 +2,10 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -26,11 +24,10 @@ struct LoopifyItreeSeq {
   /// so this becomes a plain tail-recursive C++ function:
   /// `delay_ret(n, v) { if (n==0) return v; else return delay_ret(n-1, v); }`.
   /// Since itree is custom-extracted, `cofix_wrap` does not fire and there is
-  /// no
-  /// `lazy_` wrapper — the function is loopified normally as tail recursion.
+  /// no `lazy_` wrapper — the function is loopified normally as tail recursion.
   static uint64_t delay_ret(uint64_t n, uint64_t v);
-  /// Infinite loop — a program that runs forever, like a game or server.
-  /// Since Tau is erased in sequential mode, this should become
+  /// Infinite loop — a program that runs forever, like a game or server. Since
+  /// Tau is erased in sequential mode, this should become
   /// `void spin() { while (true) {} }`.
   static void spin();
   /// Infinite loop with evolving state. Should become
@@ -65,28 +62,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 

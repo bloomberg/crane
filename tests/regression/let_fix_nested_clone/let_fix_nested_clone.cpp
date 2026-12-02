@@ -1,71 +1,61 @@
 #include "let_fix_nested_clone.h"
 
 uint64_t LetFixNestedClone::sum_nested(const List<List<uint64_t>> &ll) {
-  uint64_t _lc1_acc = 0;
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  uint64_t _lc1_loop_acc = _lc1_acc;
-  const List<List<uint64_t>> *_lc1_loop_xss = &ll;
+  uint64_t acc = 0;
+  // Tail recursion as a loop.
+  uint64_t cur_acc = acc;
+  const List<List<uint64_t>> *cur_xss = &ll;
   while (true) {
-    if (std::holds_alternative<typename List<List<uint64_t>>::Nil>(
-            _lc1_loop_xss->v())) {
-      return _lc1_loop_acc;
+    if (std::holds_alternative<List<List<uint64_t>>::Nil>(cur_xss->v())) {
+      return cur_acc;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<List<uint64_t>>::Cons>(_lc1_loop_xss->v());
+      const auto &[xs, rest] =
+          std::get<List<List<uint64_t>>::Cons>(cur_xss->v());
       auto inner = [](const List<uint64_t> &ys, uint64_t a) -> uint64_t {
-        // Loop replaces the tail recursion: each recursive call updates the
-        // loop variables.
-        const List<uint64_t> *_loop_ys = &ys;
+        // Tail recursion as a loop.
+        const List<uint64_t> *cur_ys = &ys;
         while (true) {
-          if (std::holds_alternative<typename List<uint64_t>::Nil>(
-                  _loop_ys->v())) {
+          if (std::holds_alternative<List<uint64_t>::Nil>(cur_ys->v())) {
             return a;
           } else {
-            const auto &[a00, a10] =
-                std::get<typename List<uint64_t>::Cons>(_loop_ys->v());
-            a = a + a00;
-            _loop_ys = crane_raw(a10);
+            const auto &[y, ys_] = std::get<List<uint64_t>::Cons>(cur_ys->v());
+            a = a + y;
+            cur_ys = ys_.get();
           }
         }
       };
-      _lc1_loop_acc = inner(a0, UINT64_C(0)) + _lc1_loop_acc;
-      _lc1_loop_xss = crane_raw(a1);
+      cur_acc = inner(xs, UINT64_C(0)) + cur_acc;
+      cur_xss = rest.get();
     }
   }
 }
 
 uint64_t LetFixNestedClone::count_nested(const List<List<uint64_t>> &ll) {
-  uint64_t _lc1_acc = 0;
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  uint64_t _lc1_loop_acc = _lc1_acc;
-  const List<List<uint64_t>> *_lc1_loop_xss = &ll;
+  uint64_t acc = 0;
+  // Tail recursion as a loop.
+  uint64_t cur_acc = acc;
+  const List<List<uint64_t>> *cur_xss = &ll;
   while (true) {
-    if (std::holds_alternative<typename List<List<uint64_t>>::Nil>(
-            _lc1_loop_xss->v())) {
-      return _lc1_loop_acc;
+    if (std::holds_alternative<List<List<uint64_t>>::Nil>(cur_xss->v())) {
+      return cur_acc;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<List<uint64_t>>::Cons>(_lc1_loop_xss->v());
+      const auto &[xs, rest] =
+          std::get<List<List<uint64_t>>::Cons>(cur_xss->v());
       auto inner = [](const List<uint64_t> &ys, uint64_t n) -> uint64_t {
-        // Loop replaces the tail recursion: each recursive call updates the
-        // loop variables.
-        const List<uint64_t> *_loop_ys = &ys;
+        // Tail recursion as a loop.
+        const List<uint64_t> *cur_ys = &ys;
         while (true) {
-          if (std::holds_alternative<typename List<uint64_t>::Nil>(
-                  _loop_ys->v())) {
+          if (std::holds_alternative<List<uint64_t>::Nil>(cur_ys->v())) {
             return n;
           } else {
-            const auto &[_, a10] =
-                std::get<typename List<uint64_t>::Cons>(_loop_ys->v());
-            n = 1 + n;
-            _loop_ys = crane_raw(a10);
+            const auto &[_, ys_] = std::get<List<uint64_t>::Cons>(cur_ys->v());
+            ++n;
+            cur_ys = ys_.get();
           }
         }
       };
-      _lc1_loop_acc = inner(a0, UINT64_C(0)) + _lc1_loop_acc;
-      _lc1_loop_xss = crane_raw(a1);
+      cur_acc = inner(xs, UINT64_C(0)) + cur_acc;
+      cur_xss = rest.get();
     }
   }
 }

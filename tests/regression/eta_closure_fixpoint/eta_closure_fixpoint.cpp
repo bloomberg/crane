@@ -1,11 +1,11 @@
 #include "eta_closure_fixpoint.h"
 
 uint64_t EtaClosureFixpoint::adder(uint64_t n, uint64_t k) {
-  if (n <= 0) {
+  if (n == 0) {
     return k;
   }
   uint64_t j = n - 1;
-  return (adder(j, k) + 1);
+  return adder(j, k) + 1;
 }
 
 uint64_t EtaClosureFixpoint::run(uint64_t k) {

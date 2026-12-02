@@ -1,23 +1,20 @@
 #pragma once
 /// @file
-/// A parameterised typeclass instance reached through a generic function.
-/// The instance is passed as a dictionary, but is emitted as a template
+/// A parameterised typeclass instance reached through a generic function. The
+/// instance is passed as a dictionary, but is emitted as a template
 /// instantiation in expression position, which is not an expression.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -42,28 +39,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -105,80 +80,60 @@ public:
   T1 fold_right(F0 &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of fold_right: _call
-    // frames are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of fold_right.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_fold_right_in_Cons {
-      A a1;
+    struct _after_fold_right {
+      A b;
     };
 
-    using _frame = std::variant<_call, _after_fold_right_in_Cons>;
+    using _frame = std::variant<_call, _after_fold_right>;
     T1 _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = a0;
         } else {
-          const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_fold_right_in_Cons{a1});
-          _stack.emplace_back(_call{crane_raw(a2)});
+          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_fold_right{b});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_fold_right_in_Cons>(_popped));
+        auto [b] = std::move(std::get<_after_fold_right>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        _result = f(a1, std::move(_result));
+        _result = f(b, std::move(_result));
       }
     }
     return _result;
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 
   /// Concatenation of two lists
@@ -187,22 +142,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -233,25 +188,24 @@ struct MonoidClassArg {
     }
   };
 
-  template <typename _tcI0, typename _tcI1, typename T1, typename T2>
-    requires Monoid<_tcI0, T1> && Monoid<_tcI1, T2>
+  template <typename MonoidI, typename MonoidI0, typename T1, typename T2>
+    requires Monoid<MonoidI, T1> && Monoid<MonoidI0, T2>
   struct MPair {
     static std::pair<T1, T2> unit_() {
-      return std::make_pair(_tcI0::unit_(), _tcI1::unit_());
+      return std::make_pair(MonoidI::unit_(), MonoidI0::unit_());
     }
 
     static std::pair<T1, T2> op(std::pair<T1, T2> p, std::pair<T1, T2> q) {
-      return std::make_pair(_tcI0::op(std::move(p.first), std::move(q.first)),
-                            _tcI1::op(std::move(p.second),
-                                      std::move(q.second)));
+      return std::make_pair(
+          MonoidI::op(std::move(p.first), std::move(q.first)),
+          MonoidI0::op(std::move(p.second), std::move(q.second)));
     }
   };
 
-  /// @tparam _tcI0 instance of class Monoid
-  template <typename _tcI0, typename T1>
-    requires Monoid<_tcI0, T1>
-  static T1 mconcat(const List<T1> &l) {
-    return l.template fold_right<T1>(_tcI0::op, _tcI0::unit_());
+  template <typename MonoidI, typename A>
+    requires Monoid<MonoidI, A>
+  static A mconcat(const List<A> &l) {
+    return l.template fold_right<A>(MonoidI::op, MonoidI::unit_());
   }
 
   static inline const uint64_t run =
@@ -262,10 +216,11 @@ struct MonoidClassArg {
               List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())))) +
       mconcat<MList<uint64_t>, List<uint64_t>>(List<List<uint64_t>>::cons(
           List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()),
-          List<List<uint64_t>>::cons(List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())),
-                                     List<List<uint64_t>>::nil())))
+          List<List<uint64_t>>::cons(
+              List<uint64_t>::cons(
+                  UINT64_C(2),
+                  List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())),
+              List<List<uint64_t>>::nil())))
           .length() +
       mconcat<MPair<MNat, MList<uint64_t>, uint64_t, List<uint64_t>>,
               std::pair<uint64_t, List<uint64_t>>>(

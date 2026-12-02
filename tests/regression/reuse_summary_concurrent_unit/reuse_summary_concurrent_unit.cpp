@@ -1,7 +1,7 @@
 #include "reuse_summary_concurrent_unit.h"
 
 ReuseSummaryConcurrentUnit::lst ReuseSummaryConcurrentUnit::build(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return lst::nil();
   }
   uint64_t k = n - 1;
@@ -10,13 +10,11 @@ ReuseSummaryConcurrentUnit::lst ReuseSummaryConcurrentUnit::build(uint64_t n) {
 
 uint64_t
 ReuseSummaryConcurrentUnit::len(const ReuseSummaryConcurrentUnit::lst &l) {
-  if (std::holds_alternative<typename ReuseSummaryConcurrentUnit::lst::Nil>(
-          l.v())) {
+  if (std::holds_alternative<ReuseSummaryConcurrentUnit::lst::Nil>(l.v())) {
     return 0;
   } else {
-    const auto &[_, a1] =
-        std::get<typename ReuseSummaryConcurrentUnit::lst::Cons>(l.v());
-    return (len(*a1) + 1);
+    const auto &[_, r] = std::get<ReuseSummaryConcurrentUnit::lst::Cons>(l.v());
+    return len(*r) + 1;
   }
 }
 
@@ -28,7 +26,7 @@ ReuseSummaryConcurrentUnit::step(const ReuseSummaryConcurrentUnit::lst &l) {
 uint64_t
 ReuseSummaryConcurrentUnit::churn(uint64_t n,
                                   const ReuseSummaryConcurrentUnit::lst &l) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t k = n - 1;
@@ -36,17 +34,15 @@ ReuseSummaryConcurrentUnit::churn(uint64_t n,
 }
 
 void ReuseSummaryConcurrentUnit::worker(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return;
   }
   uint64_t k = n - 1;
-  []() -> void {
-    if (churn(UINT64_C(200), shared) == 0) {
+  {
+    if (churn(200, shared) == 0) {
       std::cout << std::string("unreachable") << '\n';
-      return;
     }
-    return;
-  }();
+  }
   worker(k);
 }
 
@@ -69,8 +65,4 @@ void ReuseSummaryConcurrentUnit::test() {
   t2.wait();
 }
 
-void ReuseSummaryConcurrentUnit::run() {
-  {
-    test();
-  }
-}
+void ReuseSummaryConcurrentUnit::run() { test(); }

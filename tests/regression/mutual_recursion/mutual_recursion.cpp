@@ -1,7 +1,7 @@
 #include "mutual_recursion.h"
 
 bool MutualRecursion::even(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return true;
   }
   uint64_t n_ = n - 1;
@@ -9,7 +9,7 @@ bool MutualRecursion::even(uint64_t n) {
 }
 
 bool MutualRecursion::odd(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return false;
   }
   uint64_t n_ = n - 1;
@@ -17,7 +17,7 @@ bool MutualRecursion::odd(uint64_t n) {
 }
 
 uint64_t MutualRecursion::sum_even_indices(uint64_t n, uint64_t acc) {
-  if (n <= 0) {
+  if (n == 0) {
     return acc;
   }
   uint64_t n_ = n - 1;
@@ -25,7 +25,7 @@ uint64_t MutualRecursion::sum_even_indices(uint64_t n, uint64_t acc) {
 }
 
 uint64_t MutualRecursion::sum_odd_indices(uint64_t n, uint64_t acc) {
-  if (n <= 0) {
+  if (n == 0) {
     return acc;
   }
   uint64_t n_ = n - 1;
@@ -33,7 +33,7 @@ uint64_t MutualRecursion::sum_odd_indices(uint64_t n, uint64_t acc) {
 }
 
 uint64_t MutualRecursion::process_a(uint64_t n, uint64_t m) {
-  if (n <= 0) {
+  if (n == 0) {
     return m;
   }
   uint64_t n_ = n - 1;
@@ -41,7 +41,7 @@ uint64_t MutualRecursion::process_a(uint64_t n, uint64_t m) {
 }
 
 uint64_t MutualRecursion::process_b(uint64_t n, uint64_t m) {
-  if (n <= 0) {
+  if (n == 0) {
     return m;
   }
   uint64_t n_ = n - 1;
@@ -49,33 +49,26 @@ uint64_t MutualRecursion::process_b(uint64_t n, uint64_t m) {
 }
 
 uint64_t MutualRecursion::eval_expr(const MutualRecursion::expr &e) {
-  if (std::holds_alternative<typename MutualRecursion::expr::Val>(e.v())) {
-    const auto &[a0] = std::get<typename MutualRecursion::expr::Val>(e.v());
-    return a0;
-  } else if (
-          std::holds_alternative<typename MutualRecursion::expr::BinOp>(e.v())) {
-    const auto &[a0, a1, a2] =
-        std::get<typename MutualRecursion::expr::BinOp>(e.v());
-    if (a0 <= 0) {
-      return eval_expr(*a1) + eval_expr(*a2);
-    } else {
-      uint64_t _x = a0 - 1;
-      return eval_expr(*a1) * eval_expr(*a2);
+  if (std::holds_alternative<MutualRecursion::expr::Val>(e.v())) {
+    const auto &[n] = std::get<MutualRecursion::expr::Val>(e.v());
+    return n;
+  } else if (std::holds_alternative<MutualRecursion::expr::BinOp>(e.v())) {
+    const auto &[op, l, r] = std::get<MutualRecursion::expr::BinOp>(e.v());
+    if (op == 0) {
+      return eval_expr(*l) + eval_expr(*r);
     }
+    return eval_expr(*l) * eval_expr(*r);
   } else {
-    const auto &[a0, a1] =
-        std::get<typename MutualRecursion::expr::UnOp>(e.v());
-    if (a0 <= 0) {
-      return eval_expr(*a1);
-    } else {
-      uint64_t _x = a0 - 1;
-      return 0;
+    const auto &[op, e_] = std::get<MutualRecursion::expr::UnOp>(e.v());
+    if (op == 0) {
+      return eval_expr(*e_);
     }
+    return 0;
   }
 }
 
 uint64_t MutualRecursion::f1(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t n_ = n - 1;
@@ -83,7 +76,7 @@ uint64_t MutualRecursion::f1(uint64_t n) {
 }
 
 uint64_t MutualRecursion::f2(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t n_ = n - 1;
@@ -91,7 +84,7 @@ uint64_t MutualRecursion::f2(uint64_t n) {
 }
 
 uint64_t MutualRecursion::f3(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t n_ = n - 1;

@@ -2,74 +2,67 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <algorithm>
 #include <cstdint>
 #include <deque>
 #include <utility>
 #include <variant>
 
-enum class Sym;
-/// Regression test (now fixed). This mirrors <tt>theories/Parser/Defs\.v</tt>'s
+/// Regression test (now fixed). This mirrors `theories/Parser/Defs.v`'s
 /// concat_tuple/rev_tuple family verbatim (same tactic-built
 /// dependent-case-split style, same
-/// `symbols_semty gamma := tuple (map symbol_semty gamma)` domain), with
-/// sym standing in for `symbol`. rev_tuple_cons_case calls
-/// `concat_tuple (rev xs') [x] (f xs' vs) (v, tt)` -- where `[x] : list sym`
-/// is a concrete singleton grammar-symbol list built in the SAME function
-/// that also builds the erased singleton value tuple
-/// `(v, tt) : syms_semty [x]`. check forces rev_tuple on a two-element
-/// list so Crane must extract rev_tuple_cons_case for real.
+/// `symbols_semty gamma := tuple (map symbol_semty gamma)` domain), with sym
+/// standing in for `symbol`. rev_tuple_cons_case calls
+/// `concat_tuple (rev xs') [x] (f xs' vs) (v, tt)` -- where `[x] : list sym` is
+/// a concrete singleton grammar-symbol list built in the SAME function that
+/// also builds the erased singleton value tuple `(v, tt) : syms_semty [x]`.
+/// check forces rev_tuple on a two-element list so Crane must extract
+/// rev_tuple_cons_case for real.
 ///
-/// Three bugs were fixed in <tt>src/translation\.ml</tt>'s
-/// `gen_expr_custom_cons`
-/// (the custom-cons codegen for `prod`/`list`) and `gen_custom_cpp_case`:
+/// Three bugs were fixed in `src/translation.ml`'s `gen_expr_custom_cons` (the
+/// custom-cons codegen for `prod`/`list`) and `gen_custom_cpp_case`:
 ///
 /// 1. `flows_into_erased_slot` boxed a constructor argument into `std::any`
-/// whenever the ENCLOSING function's return type resolved to `std::any`,
-/// even when the argument being built was an unrelated CONCRETE value
-/// (e.g. the singleton list `[x] : list sym` built inside a function
-/// that separately returns an erased syms_semty). This produced
-/// `std::any(x)` passed to the list's `push_front`, which only accepts
-/// a concrete `Sym` -- "no matching member function for call to
-/// 'push_front'". Fixed by excluding list-cons constructors from
-/// `flows_into_erased_slot` (the boxing is only meaningful for
-/// pair/tuple constructors).
+/// whenever the ENCLOSING function's return type resolved to `std::any`, even
+/// when the argument being built was an unrelated CONCRETE value (e.g. the
+/// singleton list `[x] : list sym` built inside a function that separately
+/// returns an erased syms_semty). This produced `std::any(x)` passed to the
+/// list's `push_front`, which only accepts a concrete `Sym` -- "no matching
+/// member function for call to 'push_front'". Fixed by excluding list-cons
+/// constructors from `flows_into_erased_slot` (the boxing is only meaningful
+/// for pair/tuple constructors).
 ///
 /// 2. Even after (1), matching on rev_tuple's result in check crashed at
 /// runtime with `std::bad_any_cast`. rev_tuple's Rocq-level type
-/// (`forall xs, syms_semty xs -> syms_semty (rev xs)`) is a single
-/// generic C++ function whose return type is the value-dependent-erased
-/// syms_semty (`std::any`) -- but Rocq's type-checker concretely
-/// reduces the call-site type ANNOTATION for a literal list argument
-/// (e.g. `A; B`), making `gen_custom_cpp_case` believe the match
-/// scrutinee was concretely typed and skip the `any_cast<pair<any,any>>`
-/// needed to safely destructure it. Fixed by adding
-/// `scrut_callee_ret_erased`, which looks up the callee's UN-INSTANTIATED
-/// type scheme via `find_type_opt` (rather than relying solely on the
-/// call-site-reduced annotation) to detect the erasure, together with a
+/// (`forall xs, syms_semty xs -> syms_semty (rev xs)`) is a single generic C++
+/// function whose return type is the value-dependent-erased syms_semty
+/// (`std::any`) -- but Rocq's type-checker concretely reduces the call-site
+/// type ANNOTATION for a literal list argument (e.g. `A; B`), making
+/// `gen_custom_cpp_case` believe the match scrutinee was concretely typed and
+/// skip the `any_cast<pair<any,any>>` needed to safely destructure it. Fixed by
+/// adding `scrut_callee_ret_erased`, which looks up the callee's
+/// UN-INSTANTIATED type scheme via `find_type_opt` (rather than relying solely
+/// on the call-site-reduced annotation) to detect the erasure, together with a
 /// `flatten_app` helper that strips curried `MLapp` nesting and
 /// `MLmagic`-wrapped callee heads so the callee's `MLglob` head can be
 /// recovered.
 ///
-/// 3. Once (1) and (2) compiled cleanly, a further `std::bad_any_cast`
-/// surfaced at runtime: the literal pair value `(n, (n, tt))` passed as
-/// an argument to rev_tuple (whose parameter type is the erased
-/// syms_semty) was boxed as a single `std::any` holding the full
-/// CONCRETE nested pair, instead of being erased component-by-component
-/// to match what generic consumers (e.g. rev_tuple_cons_case's
-/// `any_cast<pair<any,any>>`) expect at every nesting level -- and the
-/// same issue affected pair literals built INSIDE a custom-cons's own
-/// fields (e.g. `(v, tt)` in rev_tuple_cons_case, where `v` is itself
-/// already read out of an erased slot via `any_cast`). Fixed by (a)
-/// propagating the erased-return-slot context into nested prod-cons
-/// fields instead of resetting it, so a nested pair also self-boxes its
-/// own components, and (b) narrowing the "already erased, don't re-box"
-/// guard in `gen_expr_custom_cons` from "any `CPPany_cast`" to
-/// specifically "`CPPany_cast (Tany, _)`", since an `any_cast` to a
-/// CONCRETE type (e.g. `any_cast<uint64_t>(s)`) still produces a raw,
-/// un-boxed value that must be re-boxed to flow into a `pair<any,any>`
-/// slot.
+/// 3. Once (1) and (2) compiled cleanly, a further `std::bad_any_cast` surfaced
+/// at runtime: the literal pair value `(n, (n, tt))` passed as an argument to
+/// rev_tuple (whose parameter type is the erased syms_semty) was boxed as a
+/// single `std::any` holding the full CONCRETE nested pair, instead of being
+/// erased component-by-component to match what generic consumers (e.g.
+/// rev_tuple_cons_case's `any_cast<pair<any,any>>`) expect at every nesting
+/// level -- and the same issue affected pair literals built INSIDE a
+/// custom-cons's own fields (e.g. `(v, tt)` in rev_tuple_cons_case, where `v`
+/// is itself already read out of an erased slot via `any_cast`). Fixed by (a)
+/// propagating the erased-return-slot context into nested prod-cons fields
+/// instead of resetting it, so a nested pair also self-boxes its own
+/// components, and (b) narrowing the "already erased, don't re-box" guard in
+/// `gen_expr_custom_cons` from "any `CPPany_cast`" to specifically
+/// "`CPPany_cast (Tany, _)`", since an `any_cast` to a CONCRETE type (e.g.
+/// `any_cast<uint64_t>(s)`) still produces a raw, un-boxed value that must be
+/// re-boxed to flow into a `pair<any,any>` slot.
 using tuple = crane::obj;
 using syms_semty = tuple;
 enum class Sym { A, B };

@@ -1,30 +1,22 @@
 #pragma once
 /// @file
-/// References and arrays passed to a local loop helper that is called more
-/// than once, so that it cannot be inlined into its caller:
-/// - bump_twice passes the same reference to every call: the helper
-/// captures it by reference instead of taking it, and the reference is a
-/// local of bump_twice;
+/// References and arrays passed to a local loop helper that is called more than
+/// once, so that it cannot be inlined into its caller:
+/// - bump_twice passes the same reference to every call: the helper captures it
+/// by reference instead of taking it, and the reference is a local of
+/// bump_twice;
 /// - bump_each passes two references: the helper takes each by its view,
 /// `uint64_t*`, and both are locals of bump_each;
 /// - fill_each does the same with arrays, taken by `std::span`.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
-#include <crane_itree.h>
 #include <cstdint>
 #include <memory>
 #include <span>
-#include <stdexcept>
-#include <string>
-#include <string_view>
 #include <utility>
-#include <valarray>
 #include <variant>
 #include <vector>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -49,28 +41,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -109,14 +79,14 @@ public:
 };
 
 struct ST {
-  /// The elements of @p arr below position @p i, in order, in front of
-  /// @p acc: read from position `i - 1` down, each consed on, so the loop
-  /// builds the list in place.
-  template <typename T3>
-  static List<T3> read_below(std::span<const T3> arr, uint64_t i,
-                             const List<T3> &acc);
+  /// The elements of @p arr below position @p i, in order, in front of @p acc:
+  /// read from position `i - 1` down, each consed on, so the loop builds the
+  /// list in place.
+  template <typename A>
+  static List<A> read_below(std::span<const A> arr, uint64_t i,
+                            const List<A> &acc);
   /// A snapshot of the elements, in order; later writes do not change it.
-  template <typename T3> static List<T3> array_to_list(std::span<const T3> arr);
+  template <typename A> static List<A> array_to_list(std::span<const A> arr);
 };
 
 uint64_t bump_twice();
@@ -128,26 +98,22 @@ struct LocalLambdaRefs {
   static inline const std::pair<uint64_t, uint64_t> bump_each = ::bump_each();
   static inline const std::pair<List<uint64_t>, List<uint64_t>> fill_each =
       ::fill_each();
-  static uint64_t nth(uint64_t n, const List<uint64_t> &l, uint64_t default0);
+  static uint64_t nth(uint64_t n, const List<uint64_t> &l, uint64_t default_);
 };
 
-template <typename T3>
-List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
-                        const List<T3> &acc) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  List<T3> _loop_acc = acc;
-  while (true) {
-    if (i <= 0) {
-      return _loop_acc;
-    }
+template <typename A>
+List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
+  // Tail recursion as a loop.
+  List<A> cur_acc = acc;
+  while (i != 0) {
     uint64_t i_ = i - 1;
-    _loop_acc = List<T3>::cons(arr[i_], std::move(_loop_acc));
+    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
     i = i_;
   }
+  return cur_acc;
 }
 
-template <typename T3> List<T3> ST::array_to_list(std::span<const T3> arr) {
+template <typename A> List<A> ST::array_to_list(std::span<const A> arr) {
   uint64_t n = static_cast<uint64_t>(arr.size());
-  return ST::template read_below<T3>(arr, n, List<T3>::nil());
+  return read_below<A>(arr, n, List<A>::nil());
 }

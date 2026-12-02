@@ -6,15 +6,13 @@ BakeReadableImage::rose BakeReadableImage::leaf(const std::string &s,
 }
 
 std::string BakeReadableImage::labels(const BakeReadableImage::rose &r) {
-  const auto &[label, _, kids] =
-      std::get<typename BakeReadableImage::rose::Rose0>(r.v());
-  return List::template fold_left<std::string, BakeReadableImage::rose>(
-      [](const std::string &acc,
-         const BakeReadableImage::rose &k) {
+  const auto &[s, _, ks] = std::get<BakeReadableImage::rose::Rose0>(r.v());
+  return List::fold_left<std::string, BakeReadableImage::rose>(
+      [](const std::string &acc, const BakeReadableImage::rose &k) {
         return (acc + labels(k)).substr(0, 16777211);
       },
-      kids,
-      label);
+      ks,
+      s);
 }
 
 // Baked by crane::bake: the value of crane_baked_forest_ac321626c191.

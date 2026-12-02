@@ -9,8 +9,8 @@
 #include <variant>
 
 struct NameClashNestedDeep {
-  /// Deep nesting of pattern matches to stress name generation.
-  /// Each level creates d_a0, d_a00, d_a01, etc.
+  /// Deep nesting of pattern matches to stress name generation. Each level
+  /// creates d_a0, d_a00, d_a01, etc.
   struct mylist {
     // TYPES
     struct MyNil {};
@@ -70,19 +70,19 @@ struct NameClashNestedDeep {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 mylist_rect(T1 f, F1 &&f0, const mylist &m) {
-    if (std::holds_alternative<typename mylist::MyNil>(m.v())) {
+  template <typename P, typename F1>
+  static P mylist_rect(P f, F1 &&f0, const mylist &m) {
+    if (std::holds_alternative<mylist::MyNil>(m.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename mylist::MyCons>(m.v());
-      return f0(a0, *a1, mylist_rect<T1>(std::move(f), f0, *a1));
+      const auto &[n, m0] = std::get<mylist::MyCons>(m.v());
+      return f0(n, *m0, mylist_rect<P>(std::move(f), f0, *m0));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 mylist_rec(T1 f, F1 &&f0, const mylist &m) {
-    return mylist_rect<T1>(std::move(f), f0, m);
+  template <typename P, typename F1>
+  static P mylist_rec(P f, F1 &&f0, const mylist &m) {
+    return mylist_rect<P>(std::move(f), f0, m);
   }
 
   /// Four levels of nested matching.

@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -110,17 +84,6 @@ struct DoubleTypename {
       // ACCESSORS
       entry<A> clone() const { return {a0, a1}; }
 
-      template <typename CraneU> operator entry<CraneU>() const {
-        return {a0, [&]() -> CraneU {
-          if constexpr (crane_convertible<CraneU, const A &>) {
-            return crane_convert<CraneU>(a1);
-          } else {
-            throw std::logic_error("unreachable: inactive constructor field at "
-                                   "this instantiation");
-          }
-        }()};
-      }
-
       // CREATORS
       static entry<A> entry0(typename X::t a0, A a1) {
         return {std::move(a0), std::move(a1)};
@@ -131,8 +94,8 @@ struct DoubleTypename {
       requires std::is_invocable_r_v<T2, F0 &, const typename X::t &,
                                      const T1 &>
     static T2 entry_rect(F0 &&f, const entry<T1> &e) {
-      const auto &[a0, a1] = e;
-      return f(a0, a1);
+      const auto &[t0, a] = e;
+      return f(t0, a);
     }
 
     template <typename T1, typename T2, typename F0>
@@ -145,9 +108,9 @@ struct DoubleTypename {
       if (std::holds_alternative<typename List<entry<T1>>::Nil>(l.v())) {
         return List<typename X::t>::nil();
       } else {
-        const auto &[a0, _] = std::get<typename List<entry<T1>>::Cons>(l.v());
-        const auto &[a00, _] = a0;
-        return List<typename X::t>::cons(a00, List<typename X::t>::nil());
+        const auto &[e, _] = std::get<typename List<entry<T1>>::Cons>(l.v());
+        const auto &[k, _] = e;
+        return List<typename X::t>::cons(k, List<typename X::t>::nil());
       }
     }
   };
@@ -158,7 +121,7 @@ struct DoubleTypename {
 
   using NatMap = MakeMap<NatOrd>;
   static inline const List<uint64_t> test =
-      NatMap::template keys<uint64_t>(List<NatMap::entry<uint64_t>>::cons(
-          NatMap::template entry<uint64_t>::entry0(UINT64_C(1), UINT64_C(2)),
+      NatMap::keys<uint64_t>(List<NatMap::entry<uint64_t>>::cons(
+          NatMap::entry<uint64_t>::entry0(UINT64_C(1), UINT64_C(2)),
           List<NatMap::entry<uint64_t>>::nil()));
 };

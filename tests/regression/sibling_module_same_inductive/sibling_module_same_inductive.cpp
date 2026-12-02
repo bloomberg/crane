@@ -2,14 +2,14 @@
 
 Nat
 SiblingModuleSameInductive::A::get(const SiblingModuleSameInductive::A::t &x) {
-  const auto &[a0] = x;
-  return a0;
+  const auto &[n] = x;
+  return n;
 }
 
 bool
 SiblingModuleSameInductive::B::get(const SiblingModuleSameInductive::B::t &x) {
-  const auto &[a0] = x;
-  return a0;
+  const auto &[b] = x;
+  return b;
 }
 
 Nat SiblingModuleSameInductive::run(const Nat &n) {

@@ -5,58 +5,54 @@ ReuseArmFieldOrder::zero_heads(ReuseArmFieldOrder::lst l) {
   // Reuse the matched cell in place when this is its only owner; otherwise
   // rebuild.
   if (l.v().index() == 1) {
-    if (std::get<typename ReuseArmFieldOrder::lst::Cons>(l.v_mut()).a1.use_count() ==
+    if (std::get<ReuseArmFieldOrder::lst::Cons>(l.v_mut()).a1.use_count() ==
         1) {
-      ReuseArmFieldOrder::lst xs = std::move(
-          *std::get<typename ReuseArmFieldOrder::lst::Cons>(l.v_mut()).a1);
-      return lst::cons_crane_reuse(std::move(
-          std::get<typename ReuseArmFieldOrder::lst::Cons>(l.v_mut()).a1),
-                                   UINT64_C(0), zero_heads(std::move(xs)));
+      ReuseArmFieldOrder::lst xs =
+          std::move(*std::get<ReuseArmFieldOrder::lst::Cons>(l.v_mut()).a1);
+      return lst::cons_crane_reuse(
+          std::move(std::get<ReuseArmFieldOrder::lst::Cons>(l.v_mut()).a1),
+          UINT64_C(0), zero_heads(std::move(xs)));
     }
-    if (std::holds_alternative<typename ReuseArmFieldOrder::lst::Nil>(l.v_mut())) {
+    if (std::holds_alternative<ReuseArmFieldOrder::lst::Nil>(l.v_mut())) {
       return lst::nil();
     } else {
-      auto &[_, a1] =
-          std::get<typename ReuseArmFieldOrder::lst::Cons>(l.v_mut());
-      return lst::cons(UINT64_C(0), zero_heads(*a1));
+      auto &[_, xs] = std::get<ReuseArmFieldOrder::lst::Cons>(l.v_mut());
+      return lst::cons(UINT64_C(0), zero_heads(*xs));
     }
   } else {
-    if (std::holds_alternative<typename ReuseArmFieldOrder::lst::Nil>(l.v_mut())) {
+    if (std::holds_alternative<ReuseArmFieldOrder::lst::Nil>(l.v_mut())) {
       return lst::nil();
     } else {
-      auto &[_, a1] =
-          std::get<typename ReuseArmFieldOrder::lst::Cons>(l.v_mut());
-      return lst::cons(UINT64_C(0), zero_heads(*a1));
+      auto &[_, xs] = std::get<ReuseArmFieldOrder::lst::Cons>(l.v_mut());
+      return lst::cons(UINT64_C(0), zero_heads(*xs));
     }
   }
 }
 
 ReuseArmFieldOrder::lst
 ReuseArmFieldOrder::keep_head(ReuseArmFieldOrder::lst l) {
-  if (std::holds_alternative<typename ReuseArmFieldOrder::lst::Nil>(l.v_mut())) {
+  if (std::holds_alternative<ReuseArmFieldOrder::lst::Nil>(l.v_mut())) {
     return lst::nil();
   } else {
-    auto &[a0, _] = std::get<typename ReuseArmFieldOrder::lst::Cons>(l.v_mut());
-    return lst::cons(std::move(a0), lst::nil());
+    auto &[x, _] = std::get<ReuseArmFieldOrder::lst::Cons>(l.v_mut());
+    return lst::cons(std::move(x), lst::nil());
   }
 }
 
 uint64_t ReuseArmFieldOrder::sum(const ReuseArmFieldOrder::lst &l) {
-  if (std::holds_alternative<typename ReuseArmFieldOrder::lst::Nil>(l.v())) {
+  if (std::holds_alternative<ReuseArmFieldOrder::lst::Nil>(l.v())) {
     return 0;
   } else {
-    const auto &[a0, a1] =
-        std::get<typename ReuseArmFieldOrder::lst::Cons>(l.v());
-    return a0 + sum(*a1);
+    const auto &[x, xs] = std::get<ReuseArmFieldOrder::lst::Cons>(l.v());
+    return x + sum(*xs);
   }
 }
 
 uint64_t ReuseArmFieldOrder::len(const ReuseArmFieldOrder::lst &l) {
-  if (std::holds_alternative<typename ReuseArmFieldOrder::lst::Nil>(l.v())) {
+  if (std::holds_alternative<ReuseArmFieldOrder::lst::Nil>(l.v())) {
     return 0;
   } else {
-    const auto &[_, a1] =
-        std::get<typename ReuseArmFieldOrder::lst::Cons>(l.v());
-    return (len(*a1) + 1);
+    const auto &[_, xs] = std::get<ReuseArmFieldOrder::lst::Cons>(l.v());
+    return len(*xs) + 1;
   }
 }

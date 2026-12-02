@@ -1,29 +1,25 @@
 #pragma once
 /// @file
 /// Crane bug: an instance over a chain of class instances
-/// (`overlaps_ptoi {P : Provenance} {A : @Pointer P} {Pi : @PI P A}`)
-/// is constrained with the class's *type field* unresolved, so the
-/// constraint fails at any concrete instance.
+/// (`overlaps_ptoi {P : Provenance} {A : @Pointer P} {Pi : @PI P A}`) is
+/// constrained with the class's *type field* unresolved, so the constraint
+/// fails at any concrete instance.
 ///
-/// Observed (post-unapplied_subevent_handler install):
-/// template \<Provenance _tcI0, Pointer _tcI1, typename _tcI2\>
-/// requires PI\<_tcI2, ptr\>          // `ptr` = file-scope std::any fallback
-/// struct overlaps_ptoi { ... };
-/// The constraint should read `PI<_tcI2, typename _tcI1::ptr>`.
-/// Diagnostic at the use:
-/// error: constraints not satisfied for class template 'overlaps_ptoi'
-/// `with _tcI0 = provNat, _tcI1 = ptrNat, _tcI2 = piNat`
-/// (Vellvm: "because 'I::ptr_to_int(std::declval\<ptr\>())' would be
-/// invalid: no viable conversion from 'std::any' to 'typename
-/// PointerV\<IPZ\>::ptr'")
+/// Observed (post-unapplied_subevent_handler install): template \<Provenance
+/// _tcI0, Pointer _tcI1, typename _tcI2\> requires PI\<_tcI2, ptr\> // `ptr` =
+/// file-scope std::any fallback struct overlaps_ptoi { ... }; The constraint
+/// should read `PI<_tcI2, typename _tcI1::ptr>`. Diagnostic at the use: error:
+/// constraints not satisfied for class template 'overlaps_ptoi'
+/// `with _tcI0 = provNat, _tcI1 = ptrNat, _tcI2 = piNat` (Vellvm: "because
+/// 'I::ptr_to_int(std::declval\<ptr\>())' would be invalid: no viable
+/// conversion from 'std::any' to 'typename PointerV\<IPZ\>::ptr'")
 ///
-/// Reduced from Vellvm, <tt>Semantics/Interfaces/Pointer\.v:84</tt>
-/// (`Instance overlaps_ptoi {P : Provenance} {A : @Pointer P} {PI : @PI P A} :
-/// @Overlaps P A`), used by `Memory1::memcpy`'s `no_overlap`
+/// Reduced from Vellvm, `Semantics/Interfaces/Pointer.v:84`
+/// (`Instance overlaps_ptoi {P : Provenance} {A : @Pointer P} {PI : @PI P A} : @Overlaps P A`),
+/// used by `Memory1::memcpy`'s `no_overlap`
 /// (`requires Pointer<_tcI1, prov> && PI<_tcI2, ptr, prov>`).
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -31,12 +27,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -93,22 +86,21 @@ public:
   const variant_t &v() const { return v_; }
 
   bool leb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         return true;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -116,22 +108,21 @@ public:
 
   /// Truncated subtraction: `n-m` is `0` if `n<=m`
   Nat sub(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        return *_loop_self;
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        return *cur;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
-          return *_loop_self;
+        const auto &[k] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
+          return *cur;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[l] = std::get<Nat::S>(cur_m->v());
+          cur = k.get();
+          cur_m = l.get();
         }
       }
     }
@@ -142,22 +133,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -209,18 +200,18 @@ struct InstanceChainConstraint {
   using prov = crane::obj;
   using ptr = crane::obj;
 
-  template <Provenance _tcI0, Pointer _tcI1, typename _tcI2>
-    requires PI<_tcI2, typename _tcI1::ptr>
+  template <Provenance ProvenanceI, Pointer PointerI, typename PII>
+    requires PI<PII, typename PointerI::ptr>
   struct overlaps_ptoi {
-    using prov = typename _tcI0::prov;
-    using ptr = typename _tcI1::ptr;
+    using prov = typename ProvenanceI::prov;
+    using ptr = typename PointerI::ptr;
 
-    static bool overlaps(typename _tcI1::ptr a1, Nat sz1,
-                         typename _tcI1::ptr a2, Nat sz2) {
-      Nat s1 = _tcI2::ptr_to_int(std::move(a1));
-      Nat s2 = _tcI2::ptr_to_int(std::move(a2));
-      return (s1.leb(s2.add(std::move(sz2)).sub(Nat::s(Nat::o()))) &&
-              s2.leb(s1.add(std::move(sz1)).sub(Nat::s(Nat::o()))));
+    static bool overlaps(typename PointerI::ptr a1, Nat sz1,
+                         typename PointerI::ptr a2, Nat sz2) {
+      Nat s1 = PII::ptr_to_int(std::move(a1));
+      Nat s2 = PII::ptr_to_int(std::move(a2));
+      return s1.leb(s2.add(std::move(sz2)).sub(Nat::s(Nat::o()))) &&
+             s2.leb(s1.add(std::move(sz1)).sub(Nat::s(Nat::o())));
     }
   };
 
@@ -241,19 +232,18 @@ struct InstanceChainConstraint {
   static_assert(Pointer<ptrNat>);
 
   struct piNat {
-    static Nat ptr_to_int(typename ptrNat::ptr p) { return p; }
+    static Nat ptr_to_int(ptrNat::ptr p) { return p; }
   };
 
-  static_assert(PI<piNat, typename ptrNat::ptr>);
+  static_assert(PI<piNat, ptrNat::ptr>);
   static bool no_overlap(const Nat &a1, const Nat &sz1, const Nat &a2,
                          const Nat &sz2);
   static inline const bool is_ok =
-      (
-          no_overlap(Nat::o(), Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))),
-                     Nat::s(Nat::s(Nat::s(
-                         Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))),
-                     Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))) &&
-          !(no_overlap(Nat::o(), Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))),
-                       Nat::s(Nat::s(Nat::o())),
-                       Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))));
+      no_overlap(Nat::o(), Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))),
+                 Nat::s(Nat::s(
+                     Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))),
+                 Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))) &&
+      !no_overlap(Nat::o(), Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))),
+                  Nat::s(Nat::s(Nat::o())),
+                  Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))));
 };

@@ -6,9 +6,9 @@
 #include <cstdint>
 #include <utility>
 
-/// A type class with an associated `Type` field.  The instance's method
-/// parameter is correctly specialised to `std::pair<uint64_t, uint64_t>`,
-/// but its body still `any_cast`s the parameter as if it were erased, so the
+/// A type class with an associated `Type` field. The instance's method
+/// parameter is correctly specialised to `std::pair<uint64_t, uint64_t>`, but
+/// its body still `any_cast`s the parameter as if it were erased, so the
 /// generated instance does not compile.
 template <typename I>
 concept Wrap = requires {
@@ -34,9 +34,8 @@ struct AssocTypeAnyCast {
 
   static_assert(Wrap<PairWrap>);
 
-  /// @tparam _tcI0 instance of class Wrap
-  template <Wrap _tcI0> constexpr static uint64_t roundtrip(uint64_t n) {
-    return _tcI0::unwrap(_tcI0::wrap(n));
+  template <Wrap WrapI> constexpr static uint64_t roundtrip(uint64_t n) {
+    return WrapI::unwrap(WrapI::wrap(n));
   }
 
   static uint64_t run(uint64_t k);

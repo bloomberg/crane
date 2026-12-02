@@ -1,5 +1,5 @@
 #include "typeclass_method_function_return_probe.h"
 
-Bool0 TypeclassMethodFunctionReturnProbe::partial(Bool0 x0_) {
-  return boolFactory::make(Bool0::TRUE_, x0_);
+Bool_ TypeclassMethodFunctionReturnProbe::partial(Bool_ x) {
+  return boolFactory::make(Bool_::TRUE_, x);
 }

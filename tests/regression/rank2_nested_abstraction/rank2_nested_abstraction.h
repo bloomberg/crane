@@ -1,27 +1,21 @@
 #pragma once
 /// @file
-/// A type abstraction inside a type abstraction: the inner one reads a
-/// term variable the outer one bound, whose type is the outer
-/// abstraction's variable, not the inner one's.
+/// A type abstraction inside a type abstraction: the inner one reads a term
+/// variable the outer one bound, whose type is the outer abstraction's
+/// variable, not the inner one's.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-enum class Bool0;
-struct Nat;
-template <typename A, typename B> struct Prod;
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -78,8 +72,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// `prod A B`, written `A * B`, is the product of `A` and `B`;
-/// the pair `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -88,37 +82,17 @@ template <typename A, typename B> struct Prod {
   // ACCESSORS
   Prod<A, B> clone() const { return {a0, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator Prod<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const B &>) {
-                return crane_convert<CraneU1>(a1);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-  }
-
   // CREATORS
   static Prod<A, B> pair(A a0, B a1) { return {std::move(a0), std::move(a1)}; }
 
   A fst() const {
-    const auto &[a0, _] = *this;
-    return a0;
+    const auto &[x, _] = *this;
+    return x;
   }
 
   B snd() const {
-    const auto &[_, a1] = *this;
-    return a1;
+    const auto &[_, y] = *this;
+    return y;
   }
 };
 
@@ -127,7 +101,7 @@ struct Rank2NestedAbstraction {
     return h(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))));
   }
 
-  template <typename F0> static Nat outer(F0 &&k) { return k(Bool0::TRUE_); }
+  template <typename F0> static Nat outer(F0 &&k) { return k(Bool_::TRUE_); }
 
   static inline const Nat test = []() {
     return outer([]<typename T>(T x) -> Nat {
@@ -137,9 +111,9 @@ struct Rank2NestedAbstraction {
     });
   }();
 
-  template <typename F0> static Bool0 outer2(F0 &&k) { return k(Bool0::TRUE_); }
+  template <typename F0> static Bool_ outer2(F0 &&k) { return k(Bool_::TRUE_); }
 
-  static inline const Bool0 test2 = []() {
+  static inline const Bool_ test2 = []() {
     return outer2([]<typename T>(T x) -> T {
       return Prod<Nat, T>::pair(
           app1([=]<typename U>(const U &u) -> U {

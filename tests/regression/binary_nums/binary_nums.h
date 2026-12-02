@@ -10,9 +10,6 @@
 #include <variant>
 
 enum class Comparison;
-struct Positive;
-struct N;
-struct Z;
 
 struct Datatypes {
   static Comparison CompOpp(Comparison r);
@@ -20,11 +17,11 @@ struct Datatypes {
 
 enum class Comparison { EQ, LT, GT };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -99,10 +96,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// N is a datatype representing natural numbers in a binary way,
-/// by extending the positive datatype with a zero.
-/// Numbers in N will also be denoted using a decimal notation;
-/// e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
+/// N is a datatype representing natural numbers in a binary way, by extending
+/// the positive datatype with a zero. Numbers in N will also be denoted using a
+/// decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
 struct N {
   // TYPES
   struct N0 {};
@@ -136,12 +132,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way.
-/// An integer is either zero or a strictly positive number
-/// (coded as a positive) or a strictly negative number
-/// (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation;
-/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
+/// Z is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a positive) or a
+/// strictly negative number (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -183,24 +178,24 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Every definitions and early properties about positive numbers
-/// are placed in a module `Pos` for qualification purpose.
+/// Every definitions and early properties about positive numbers are placed in
+/// a module `Pos` for qualification purpose.
 struct Coq_Pos {
   static Positive succ(const Positive &x);
   static Positive add(const Positive &x, const Positive &y);
   static Positive add_carry(const Positive &x, const Positive &y);
   static Positive mul(const Positive &x, Positive y);
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &, T1> &&
-             std::is_invocable_r_v<T1, F0 &, T1 &, T1 &>
-  static T1 iter_op(F0 &&op, const Positive &p, T1 a) {
-    if (std::holds_alternative<typename Positive::XI>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XI>(p.v());
-      return op(a, iter_op<T1>(op, *a0, op(a, a)));
-    } else if (std::holds_alternative<typename Positive::XO>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XO>(p.v());
-      return iter_op<T1>(op, *a0, op(a, a));
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
+             std::is_invocable_r_v<A, F0 &, A &, A &>
+  static A iter_op(F0 &&op, const Positive &p, A a) {
+    if (std::holds_alternative<Positive::XI>(p.v())) {
+      const auto &[p0] = std::get<Positive::XI>(p.v());
+      return op(a, iter_op<A>(op, *p0, op(a, a)));
+    } else if (std::holds_alternative<Positive::XO>(p.v())) {
+      const auto &[p0] = std::get<Positive::XO>(p.v());
+      return iter_op<A>(op, *p0, op(a, a));
     } else {
       return a;
     }
@@ -263,18 +258,18 @@ struct Pos {
   static Positive mul(const Positive &x, Positive y);
   static Comparison compare_cont(Comparison r, const Positive &x,
                                  const Positive &y);
-  static Comparison compare(const Positive &x0_, const Positive &x1_);
+  static Comparison compare(const Positive &x, const Positive &y);
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &, T1> &&
-             std::is_invocable_r_v<T1, F0 &, T1 &, T1 &>
-  static T1 iter_op(F0 &&op, const Positive &p, T1 a) {
-    if (std::holds_alternative<typename Positive::XI>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XI>(p.v());
-      return op(a, iter_op<T1>(op, *a0, op(a, a)));
-    } else if (std::holds_alternative<typename Positive::XO>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XO>(p.v());
-      return iter_op<T1>(op, *a0, op(a, a));
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
+             std::is_invocable_r_v<A, F0 &, A &, A &>
+  static A iter_op(F0 &&op, const Positive &p, A a) {
+    if (std::holds_alternative<Positive::XI>(p.v())) {
+      const auto &[p0] = std::get<Positive::XI>(p.v());
+      return op(a, iter_op<A>(op, *p0, op(a, a)));
+    } else if (std::holds_alternative<Positive::XO>(p.v())) {
+      const auto &[p0] = std::get<Positive::XO>(p.v());
+      return iter_op<A>(op, *p0, op(a, a));
     } else {
       return a;
     }

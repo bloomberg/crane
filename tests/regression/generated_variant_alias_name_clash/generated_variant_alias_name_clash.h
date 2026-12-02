@@ -7,13 +7,11 @@
 
 struct GeneratedVariantAliasNameClash {
   /// Generated ADT classes contain an internal alias named
-  /// GeneratedVariantAliasNameClash::variant_t for the
-  /// backing `std::variant`. If the Rocq inductive itself is named
-  /// GeneratedVariantAliasNameClash::variant_t,
-  /// Crane generates a C++ class GeneratedVariantAliasNameClash::variant_t that
-  /// also declares
-  /// <tt>using variant_t = \.\.\.</tt> inside the class. C++ rejects this
-  /// because the
+  /// GeneratedVariantAliasNameClash::variant_t for the backing `std::variant`.
+  /// If the Rocq inductive itself is named
+  /// GeneratedVariantAliasNameClash::variant_t, Crane generates a C++ class
+  /// GeneratedVariantAliasNameClash::variant_t that also declares
+  /// `using variant_t = ...` inside the class. C++ rejects this because the
   /// nested type alias has the same name as the enclosing class.
   struct variant_t0 {
     // TYPES
@@ -48,20 +46,20 @@ struct GeneratedVariantAliasNameClash {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-    requires std::is_invocable_r_v<T1, F1 &, const bool &>
-  static T1 variant_t_rect(T1 f, F1 &&f0, const variant_t0 &v) {
-    if (std::holds_alternative<typename variant_t0::Empty>(v.v())) {
+  template <typename P, typename F1>
+    requires std::is_invocable_r_v<P, F1 &, const bool &>
+  static P variant_t_rect(P f, F1 &&f0, const variant_t0 &v) {
+    if (std::holds_alternative<variant_t0::Empty>(v.v())) {
       return f;
     } else {
-      const auto &[a0] = std::get<typename variant_t0::Flag>(v.v());
-      return f0(a0);
+      const auto &[b] = std::get<variant_t0::Flag>(v.v());
+      return f0(b);
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 variant_t_rec(T1 f, F1 &&f0, const variant_t0 &v) {
-    return variant_t_rect<T1>(std::move(f), f0, v);
+  template <typename P, typename F1>
+  static P variant_t_rec(P f, F1 &&f0, const variant_t0 &v) {
+    return variant_t_rect<P>(std::move(f), f0, v);
   }
 
   static bool is_flag(const variant_t0 &x);

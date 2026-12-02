@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -15,7 +14,7 @@
 struct AxiomTypes {
   using MysteryType = crane::obj /* AXIOM TO BE REALIZED */;
   static MysteryType mystery_value();
-  static MysteryType mystery_function(MysteryType x0_);
+  static MysteryType mystery_function(MysteryType x);
   static MysteryType use_axiom();
 
   struct AxiomRecord {
@@ -65,21 +64,21 @@ struct AxiomTypes {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 AxiomInductive_rect(F0 &&f, F1 &&f0, const AxiomInductive &a) {
-    if (std::holds_alternative<typename AxiomInductive::AxConstr1>(a.v())) {
-      const auto &[a0] = std::get<typename AxiomInductive::AxConstr1>(a.v());
-      return f(a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P AxiomInductive_rect(F0 &&f, F1 &&f0, const AxiomInductive &a) {
+    if (std::holds_alternative<AxiomInductive::AxConstr1>(a.v())) {
+      const auto &[n] = std::get<AxiomInductive::AxConstr1>(a.v());
+      return f(n);
     } else {
-      const auto &[a0] = std::get<typename AxiomInductive::AxConstr2>(a.v());
-      return crane_call_erased(f0, a0);
+      const auto &[m] = std::get<AxiomInductive::AxConstr2>(a.v());
+      return crane_call_erased(f0, m);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 AxiomInductive_rec(F0 &&f, F1 &&f0, const AxiomInductive &a) {
-    return AxiomInductive_rect<T1>(f, f0, a);
+  template <typename P, typename F0, typename F1>
+  static P AxiomInductive_rec(F0 &&f, F1 &&f0, const AxiomInductive &a) {
+    return AxiomInductive_rect<P>(f, f0, a);
   }
 
   static AxiomInductive use_axiom_inductive();
@@ -127,8 +126,8 @@ struct AxiomTypes {
                                              "instantiation");
                     }
                   }(),
-                  (a1 ? std::make_shared<list<A>>(crane_convert<list<A>>(*a1))
-                      : nullptr)};
+                  a1 ? std::make_shared<list<A>>(crane_convert<list<A>>(*a1))
+                     : nullptr};
             }
           }()) {}
 
@@ -174,41 +173,37 @@ struct AxiomTypes {
     template <typename T1, typename F1> T1 list_rect(T1 f, F1 &&f0) const {
       const list<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of list_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of list_rect.
       struct _call {
         const list<A> *_self;
       };
 
-      struct _after_list_rect_in_Cons {
-        A a0;
-        std::shared_ptr<list<A>> a1;
+      struct _after_list_rect {
+        A y;
+        std::shared_ptr<list<A>> l0;
       };
 
-      using _frame = std::variant<_call, _after_list_rect_in_Cons>;
+      using _frame = std::variant<_call, _after_list_rect>;
       T1 _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const list<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename list<A>::Nil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] = std::get<typename list<A>::Cons>(_sv.v());
-            _stack.emplace_back(_after_list_rect_in_Cons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[y, l0] = std::get<typename list<A>::Cons>(_sv.v());
+            _stack.emplace_back(_after_list_rect{y, l0});
+            _stack.emplace_back(_call{l0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_list_rect_in_Cons>(_popped));
+          auto [y, l0] = std::move(std::get<_after_list_rect>(_popped));
           _stack.pop_back();
-          auto a0 = std::move(_f.a0);
-          std::shared_ptr<list<A>> a1 = std::move(_f.a1);
-          _result = f0(a0, *a1, std::move(_result));
+          _result = f0(y, *l0, std::move(_result));
         }
       }
       return _result;
@@ -217,7 +212,7 @@ struct AxiomTypes {
 
   static list<MysteryType> axiom_list();
 
-  template <typename T1> static T1 poly_axiom(T1 x) { return x; }
+  template <typename A> static A poly_axiom(A x) { return x; }
 
   static MysteryType use_poly_axiom();
 };

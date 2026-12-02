@@ -6,9 +6,9 @@
 #include <variant>
 
 /// A module becomes a C++ struct, so a definition or an inductive named after
-/// its enclosing module becomes a member with the same name as its class,
-/// which C++ forbids.  Both spellings are here: `Inner` inside module `Inner`,
-/// and `NameMatchesModule` inside module `NameMatchesModule`.
+/// its enclosing module becomes a member with the same name as its class, which
+/// C++ forbids. Both spellings are here: `Inner` inside module `Inner`, and
+/// `NameMatchesModule` inside module `NameMatchesModule`.
 struct NameMatchesModule {
   struct Inner_Mod {
     struct Inner {
@@ -22,19 +22,19 @@ struct NameMatchesModule {
       static Inner i(uint64_t a0) { return {a0}; }
 
       uint64_t get() const {
-        const auto &[a0] = *this;
-        return a0;
+        const auto &[n] = *this;
+        return n;
       }
 
-      template <typename T1, typename F0> T1 Inner_rec(F0 &&f) const {
-        return this->template Inner_rect<T1>(f);
+      template <typename P, typename F0> P Inner_rec(F0 &&f) const {
+        return this->template Inner_rect<P>(f);
       }
 
-      template <typename T1, typename F0>
-        requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-      T1 Inner_rect(F0 &&f) const {
-        const auto &[a0] = *this;
-        return f(a0);
+      template <typename P, typename F0>
+        requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+      P Inner_rect(F0 &&f) const {
+        const auto &[n] = *this;
+        return f(n);
       }
     };
   };

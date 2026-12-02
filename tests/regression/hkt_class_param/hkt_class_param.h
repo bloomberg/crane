@@ -2,18 +2,16 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -56,8 +54,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -101,87 +99,67 @@ public:
   T1 fold_right(F0 &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of fold_right: _call
-    // frames are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of fold_right.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_fold_right_in_Cons {
-      A a1;
+    struct _after_fold_right {
+      A b;
     };
 
-    using _frame = std::variant<_call, _after_fold_right_in_Cons>;
+    using _frame = std::variant<_call, _after_fold_right>;
     T1 _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = a0;
         } else {
-          const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_fold_right_in_Cons{a1});
-          _stack.emplace_back(_call{crane_raw(a2)});
+          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_fold_right{b});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_fold_right_in_Cons>(_popped));
+        auto [b] = std::move(std::get<_after_fold_right>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        _result = f(a1, std::move(_result));
+        _result = f(b, std::move(_result));
       }
     }
     return _result;
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
 /// A type class parameterised over a type {i constructor} (`C : Type -> Type`).
-/// Crane emits the instance's methods against the shared `List` type but
-/// erases the element type, producing `List<std::any>` parameters where
-/// `List<Nat>` is required, which corrupts the mapped `List` type itself.
+/// Crane emits the instance's methods against the shared `List` type but erases
+/// the element type, producing `List<std::any>` parameters where `List<Nat>` is
+/// required, which corrupts the mapped `List` type itself.
 template <typename I>
 concept Container = requires {
   typename I::template C<crane::obj>;
@@ -200,23 +178,20 @@ concept Container = requires {
 };
 
 struct HktClassParam {
-  /// @tparam _tcI0 instance of class Container
-  template <Container _tcI0, typename T2>
-  static typename _tcI0::template C<T2> empty() {
-    return _tcI0::template empty<T2>();
+  template <Container ContainerI, typename A>
+  static typename ContainerI::template C<A> empty() {
+    return ContainerI::template empty<A>();
   }
 
-  /// @tparam _tcI0 instance of class Container
-  template <Container _tcI0, typename T2>
-  static typename _tcI0::template C<T2>
-  insert(const T2 &x, typename _tcI0::template C<T2> x0) {
-    return _tcI0::template insert<T2>(x, std::move(x0));
+  template <Container ContainerI, typename A>
+  static typename ContainerI::template C<A>
+  insert(const A &x, typename ContainerI::template C<A> x0) {
+    return ContainerI::template insert<A>(x, std::move(x0));
   }
 
-  /// @tparam _tcI0 instance of class Container
-  template <Container _tcI0, typename T2>
-  static List<T2> toList(typename _tcI0::template C<T2> x) {
-    return _tcI0::template toList<T2>(std::move(x));
+  template <Container ContainerI, typename A>
+  static List<A> toList(typename ContainerI::template C<A> x) {
+    return ContainerI::template toList<A>(std::move(x));
   }
 
   struct ListContainer {
@@ -238,15 +213,14 @@ struct HktClassParam {
 
   static_assert(Container<ListContainer>);
 
-  /// @tparam _tcI0 instance of class Container
-  template <Container _tcI0>
-  static typename _tcI0::template C<uint64_t> build(const List<uint64_t> &l) {
-    return l.template fold_right<typename _tcI0::template C<uint64_t>>(
-        [](uint64_t n,
-           typename _tcI0::template C<uint64_t> acc) {
-          return _tcI0::template insert<uint64_t>(n, std::move(acc));
+  template <Container ContainerI>
+  static typename ContainerI::template C<uint64_t>
+  build(const List<uint64_t> &l) {
+    return l.template fold_right<typename ContainerI::template C<uint64_t>>(
+        [](uint64_t n, typename ContainerI::template C<uint64_t> acc) {
+          return ContainerI::template insert<uint64_t>(n, std::move(acc));
         },
-        _tcI0::template empty<uint64_t>());
+        ContainerI::template empty<uint64_t>());
   }
 
   static uint64_t run(uint64_t k);

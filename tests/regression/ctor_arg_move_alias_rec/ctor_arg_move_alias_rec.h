@@ -2,12 +2,10 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -15,22 +13,19 @@
 /// reached through a tail-modulo-cons `Fixpoint` rather than a one-shot
 /// `Definition`, so every level of the recursion re-triggers it.
 ///
-/// `annotate` rebuilds the list, interleaving a running total.  Because `h`
+/// `annotate` rebuilds the list, interleaving a running total. Because `h`
 /// occurs exactly once and `o` is owned (it escapes through the `mynil`
 /// branch), Crane used to emit
 ///
-/// {<tt>auto\& [a0, a1] = std::get\<Mycons\>(o\.v_mut()); return
-/// mylist\<inner\>::mycons( std::move(a0),
-/// mylist\<inner\>::mycons(inner::icons(osum(o), inner::inil()), annotate( *a1
-/// )));</tt>}
+/// {`auto& [a0, a1] = std::get<Mycons>(o.v_mut()); return mylist<inner>::mycons( std::move(a0), mylist<inner>::mycons(inner::icons(osum(o), inner::inil()), annotate( *a1 )));`}
 ///
 /// `std::move(a0)` hollowed out `o`'s head element while the sibling argument
-/// computed `osum(o)` over that same `o`.  The two are unsequenced; clang
+/// computed `osum(o)` over that same `o`. The two are unsequenced; clang
 /// performed the move first, so `osum` walked a moved-from `inner` whose tail
 /// `shared_ptr` was null.
 ///
-/// The field move is now suppressed because the branch body still reads `o`,
-/// so `run 1 = 8`.
+/// The field move is now suppressed because the branch body still reads `o`, so
+/// `run 1 = 8`.
 struct CtorArgMoveAliasRec {
   struct inner {
     // TYPES
@@ -93,86 +88,79 @@ struct CtorArgMoveAliasRec {
     uint64_t isum() const {
       const inner *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of isum: _call frames
-      // are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of isum.
       struct _call {
         const inner *_self;
       };
 
-      struct _after_isum_in_ICons {
-        uint64_t a0;
+      struct _after_isum {
+        uint64_t x;
       };
 
-      using _frame = std::variant<_call, _after_isum_in_ICons>;
+      using _frame = std::variant<_call, _after_isum>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const inner *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename inner::INil>(_sv.v())) {
+          if (std::holds_alternative<inner::INil>(_sv.v())) {
             _result = 0;
           } else {
-            const auto &[a0, a1] = std::get<typename inner::ICons>(_sv.v());
-            _stack.emplace_back(_after_isum_in_ICons{a0});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[x, xs] = std::get<inner::ICons>(_sv.v());
+            _stack.emplace_back(_after_isum{x});
+            _stack.emplace_back(_call{xs.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_isum_in_ICons>(_popped));
+          auto [x] = std::move(std::get<_after_isum>(_popped));
           _stack.pop_back();
-          uint64_t a0 = _f.a0;
-          _result = a0 + _result;
+          _result = x + _result;
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F1> T1 inner_rec(T1 f, F1 &&f0) const {
-      return this->template inner_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P inner_rec(P f, F1 &&f0) const {
+      return this->template inner_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 inner_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P inner_rect(P f, F1 &&f0) const {
       const inner *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of inner_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of inner_rect.
       struct _call {
         const inner *_self;
       };
 
-      struct _after_inner_rect_in_ICons {
-        uint64_t a0;
-        std::shared_ptr<inner> a1;
+      struct _after_inner_rect {
+        uint64_t n;
+        std::shared_ptr<inner> i0;
       };
 
-      using _frame = std::variant<_call, _after_inner_rect_in_ICons>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_inner_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const inner *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename inner::INil>(_sv.v())) {
+          if (std::holds_alternative<inner::INil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] = std::get<typename inner::ICons>(_sv.v());
-            _stack.emplace_back(_after_inner_rect_in_ICons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[n, i0] = std::get<inner::ICons>(_sv.v());
+            _stack.emplace_back(_after_inner_rect{n, i0});
+            _stack.emplace_back(_call{i0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_inner_rect_in_ICons>(_popped));
+          auto [n, i0] = std::move(std::get<_after_inner_rect>(_popped));
           _stack.pop_back();
-          uint64_t a0 = _f.a0;
-          std::shared_ptr<inner> a1 = std::move(_f.a1);
-          _result = f0(a0, *a1, std::move(_result));
+          _result = f0(n, *i0, std::move(_result));
         }
       }
       return _result;
@@ -201,31 +189,6 @@ struct CtorArgMoveAliasRec {
     explicit mylist(Mynil _v) : v_(_v) {}
 
     explicit mylist(Mycons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    mylist(const mylist<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename mylist<CraneU>::Mynil>(
-                    _other.v())) {
-              return Mynil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename mylist<CraneU>::Mycons>(_other.v());
-              return Mycons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<mylist<A>>(
-                            crane_convert<mylist<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static mylist<A> mynil() { return mylist<A>(Mynil{}); }
 
@@ -269,42 +232,37 @@ struct CtorArgMoveAliasRec {
     template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
       const mylist<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of mylist_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of mylist_rect.
       struct _call {
         const mylist<A> *_self;
       };
 
-      struct _after_mylist_rect_in_Mycons {
-        A a0;
-        std::shared_ptr<mylist<A>> a1;
+      struct _after_mylist_rect {
+        A y;
+        std::shared_ptr<mylist<A>> m0;
       };
 
-      using _frame = std::variant<_call, _after_mylist_rect_in_Mycons>;
+      using _frame = std::variant<_call, _after_mylist_rect>;
       T1 _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const mylist<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] =
-                std::get<typename mylist<A>::Mycons>(_sv.v());
-            _stack.emplace_back(_after_mylist_rect_in_Mycons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(_sv.v());
+            _stack.emplace_back(_after_mylist_rect{y, m0});
+            _stack.emplace_back(_call{m0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_mylist_rect_in_Mycons>(_popped));
+          auto [y, m0] = std::move(std::get<_after_mylist_rect>(_popped));
           _stack.pop_back();
-          auto a0 = std::move(_f.a0);
-          std::shared_ptr<mylist<A>> a1 = std::move(_f.a1);
-          _result = f0(a0, *a1, std::move(_result));
+          _result = f0(y, *m0, std::move(_result));
         }
       }
       return _result;
@@ -316,7 +274,7 @@ struct CtorArgMoveAliasRec {
   /// sibling argument still reads @p o.
   static mylist<inner> annotate(const mylist<inner> &o);
   /// For `n = 1` the input is `ICons 1 INil; ICons 2 INil`, so
-  /// CtorArgMoveAliasRec::annotate yields `I 1; I 3; I 2; I 2` and `run 1 =
-  /// 1+3+2+2 = 8`.
+  /// CtorArgMoveAliasRec::annotate yields `I 1; I 3; I 2; I 2` and
+  /// `run 1 = 1+3+2+2 = 8`.
   static uint64_t run(uint64_t n);
 };

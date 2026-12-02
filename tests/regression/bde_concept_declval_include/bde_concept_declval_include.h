@@ -1,17 +1,16 @@
 #pragma once
 /// @file
-/// Found by Ephyra (round 23, BDE flavour; there inside a `Crane Bake`
-/// unit). A module type with a function parameter `op : t -> t -> t`
-/// becomes a concept whose requires-clause calls `M::op` on `declval`s.
+/// Found by Ephyra (round 23, BDE flavour; there inside a `Crane Bake` unit). A
+/// module type with a function parameter `op : t -> t -> t` becomes a concept
+/// whose requires-clause calls `M::op` on `declval`s.
 ///
 /// Expected: compiles, `result = 8`.
 ///
-/// Fixed: "no template named 'declval' in namespace 'bsl'".  The concept
-/// wrote `bsl::declval`, declared in \<bsl_utility.h\>, which nothing
-/// included, and the concept's include demands did not name the header
-/// `declval` is declared in.  A concept now demands \<utility\> for its
-/// `declval`s, which BDE writes `std::declval`, as it writes
-/// `std::forward`.
+/// Fixed: "no template named 'declval' in namespace 'bsl'". The concept wrote
+/// `bsl::declval`, declared in \<bsl_utility.h\>, which nothing included, and
+/// the concept's include demands did not name the header `declval` is declared
+/// in. A concept now demands \<utility\> for its `declval`s, which BDE writes
+/// `std::declval`, as it writes `std::forward`.
 
 #include <bsl_concepts.h>
 #include <bsl_functional.h>
@@ -42,7 +41,7 @@ concept SIG = requires {
 struct BdeConceptDeclvalInclude {
   struct N {
     using t = unsigned int;
-    static unsigned int op(unsigned int x0_, unsigned int x1_);
+    static unsigned int op(unsigned int n, unsigned int m);
   };
 
   template <SIG E> struct F {

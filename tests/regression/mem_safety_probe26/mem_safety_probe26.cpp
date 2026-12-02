@@ -2,16 +2,15 @@
 
 MemSafetyProbe26::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe26::build_tree_closures(const MemSafetyProbe26::tree &t) {
-  if (std::holds_alternative<typename MemSafetyProbe26::tree::Leaf>(t.v())) {
+  if (std::holds_alternative<MemSafetyProbe26::tree::Leaf>(t.v())) {
     return mylist<crane::fn<uint64_t(uint64_t)>>::mynil();
   } else {
-    const auto &[a0, a1, a2] =
-        std::get<typename MemSafetyProbe26::tree::Node>(t.v());
-    const MemSafetyProbe26::tree &a0_value = *a0;
-    const MemSafetyProbe26::tree &a2_value = *a2;
+    const auto &[l, v, r] = std::get<MemSafetyProbe26::tree::Node>(t.v());
+    const MemSafetyProbe26::tree &l_value = *l;
+    const MemSafetyProbe26::tree &r_value = *r;
     return mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
-        [=, a0_value = a0_value, a2_value = a2_value](uint64_t x) {
-          return x + a0_value.tree_sum() + a1 + a2_value.tree_sum();
+        [=, l_value = l_value, r_value = r_value](uint64_t x) {
+          return x + l_value.tree_sum() + v + r_value.tree_sum();
         },
         mylist<crane::fn<uint64_t(uint64_t)>>::mynil());
   }
@@ -20,12 +19,12 @@ MemSafetyProbe26::build_tree_closures(const MemSafetyProbe26::tree &t) {
 uint64_t MemSafetyProbe26::apply_first_closure(
     const MemSafetyProbe26::mylist<crane::fn<uint64_t(uint64_t)>> &l,
     uint64_t x) {
-  if (std::holds_alternative<typename MemSafetyProbe26::mylist<
-          crane::fn<uint64_t(uint64_t)>>::Mynil>(l.v())) {
+  if (std::holds_alternative<
+          MemSafetyProbe26::mylist<crane::fn<uint64_t(uint64_t)>>::Mynil>(l.v())) {
     return x;
   } else {
-    const auto &[a0, _] = std::get<typename MemSafetyProbe26::mylist<
-        crane::fn<uint64_t(uint64_t)>>::Mycons>(l.v());
-    return a0(x);
+    const auto &[f, _] = std::get<
+        MemSafetyProbe26::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(l.v());
+    return f(x);
   }
 }

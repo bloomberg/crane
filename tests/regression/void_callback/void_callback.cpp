@@ -17,16 +17,16 @@ void VoidCallback::side_effect_pure(uint64_t _x) { print_nat(_x); }
 
 void VoidCallback::void_in_match(bool b) {
   if (b) {
-    print_nat(UINT64_C(1));
+    print_nat(1);
   } else {
-    print_nat(UINT64_C(2));
+    print_nat(2);
   }
 }
 
 std::optional<std::monostate> VoidCallback::void_option(bool b) {
   if (b) {
     return std::make_optional<std::monostate>([]() {
-      print_nat(UINT64_C(1));
+      print_nat(1);
       return std::monostate{};
     }());
   }

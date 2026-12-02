@@ -7,12 +7,12 @@ MethodTypeNamesModuleAlias::Bag::get(const MethodTypeNamesModuleAlias::Bag &b) {
 
 MethodTypeNamesModuleAlias::Tree::size MethodTypeNamesModuleAlias::Tree::count(
     const MethodTypeNamesModuleAlias::Tree::tree &t) {
-  if (std::holds_alternative<
-          typename MethodTypeNamesModuleAlias::Tree::tree::Leaf>(t.v())) {
+  if (std::holds_alternative<MethodTypeNamesModuleAlias::Tree::tree::Leaf>(
+          t.v())) {
     return Nat::s(Nat::o());
   } else {
-    const auto &[l0, r0] =
-        std::get<typename MethodTypeNamesModuleAlias::Tree::tree::Node>(t.v());
-    return count(*l0).add(count(*r0));
+    const auto &[l, r] =
+        std::get<MethodTypeNamesModuleAlias::Tree::tree::Node>(t.v());
+    return count(*l).add(count(*r));
   }
 }

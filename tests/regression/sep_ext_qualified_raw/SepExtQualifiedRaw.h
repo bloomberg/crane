@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <stdexcept>
@@ -59,8 +58,8 @@ template <OrderedType X> struct Make {
                                              "instantiation");
                     }
                   }(),
-                  (a2 ? std::make_shared<Fmap<A>>(crane_convert<Fmap<A>>(*a2))
-                      : nullptr)};
+                  a2 ? std::make_shared<Fmap<A>>(crane_convert<Fmap<A>>(*a2))
+                     : nullptr};
             }
           }()) {}
 
@@ -106,8 +105,8 @@ template <OrderedType X> struct Make {
     if (std::holds_alternative<typename Fmap<T1>::Empty>(f1.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename Fmap<T1>::Node>(f1.v());
-      return f0(a0, a1, *a2, fmap_rect<T1, T2>(std::move(f), f0, *a2));
+      const auto &[t0, y, f2] = std::get<typename Fmap<T1>::Node>(f1.v());
+      return f0(t0, y, *f2, fmap_rect<T1, T2>(std::move(f), f0, *f2));
     }
   }
 

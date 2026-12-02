@@ -2,17 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -37,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -107,23 +80,23 @@ struct FixFoldEscape {
   static List<crane::fn<uint64_t(uint64_t)>>
   fold_left(F0 &&f, List<crane::fn<uint64_t(uint64_t)>> acc,
             const List<uint64_t> &l) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       return acc;
     } else {
-      const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-      return fold_left(f, f(std::move(acc), a0), *a1);
+      const auto &[h, t] = std::get<List<uint64_t>::Cons>(l.v());
+      return fold_left(f, f(std::move(acc), h), *t);
     }
   }
 
-  /// Collect fixpoint closures by folding over a list of nats.
-  /// Each iteration creates a new fixpoint `adder` that captures the
-  /// current element `n` from the fold callback's parameter.
+  /// Collect fixpoint closures by folding over a list of nats. Each iteration
+  /// creates a new fixpoint `adder` that captures the current element `n` from
+  /// the fold callback's parameter.
   ///
   /// BUG HYPOTHESIS: The callback lambda's parameter `n` lives on the
-  /// callback's stack frame. The fixpoint `adder` captures `n` by `&`.
-  /// The callback returns `cons adder acc`, storing the closure.
-  /// After the callback returns, `n` is destroyed. Later iterations and
-  /// the final result contain dangling closures.
+  /// callback's stack frame. The fixpoint `adder` captures `n` by `&`. The
+  /// callback returns `cons adder acc`, storing the closure. After the callback
+  /// returns, `n` is destroyed. Later iterations and the final result contain
+  /// dangling closures.
   static List<crane::fn<uint64_t(uint64_t)>>
   collect_adders(const List<uint64_t> &l);
   static uint64_t apply_head(const List<crane::fn<uint64_t(uint64_t)>> &l,
@@ -132,22 +105,22 @@ struct FixFoldEscape {
                             uint64_t x);
   /// test1: collect_adders `10; 20; 30` -\> `adder_30; adder_20; adder_10`
   /// (reversed by fold_left). apply_head picks adder_30, apply to 5 -\> 35.
-  static inline const uint64_t test1 =
-      apply_head(collect_adders(List<uint64_t>::cons(
+  static inline const uint64_t test1 = apply_head(
+      collect_adders(List<uint64_t>::cons(
           UINT64_C(10),
           List<uint64_t>::cons(
               UINT64_C(20),
               List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil())))),
-                 UINT64_C(5));
-  /// test2: Sum all adders applied to 0.
-  /// adder_30(0) + adder_20(0) + adder_10(0) = 30 + 20 + 10 = 60.
-  static inline const uint64_t test2 =
-      sum_apply(collect_adders(List<uint64_t>::cons(
+      5);
+  /// test2: Sum all adders applied to 0. adder_30(0) + adder_20(0) +
+  /// adder_10(0) = 30 + 20 + 10 = 60.
+  static inline const uint64_t test2 = sum_apply(
+      collect_adders(List<uint64_t>::cons(
           UINT64_C(10),
           List<uint64_t>::cons(
               UINT64_C(20),
               List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil())))),
-                UINT64_C(0));
+      0);
   /// test3: With noise between collection and use.
   static inline const uint64_t test3 = []() {
     List<crane::fn<uint64_t(uint64_t)>> fns =
@@ -155,6 +128,6 @@ struct FixFoldEscape {
             UINT64_C(100),
             List<uint64_t>::cons(UINT64_C(200), List<uint64_t>::nil())));
     uint64_t noise = UINT64_C(99) + UINT64_C(33);
-    return apply_head(std::move(fns), UINT64_C(0)) + noise;
+    return apply_head(fns, 0) + noise;
   }();
 };

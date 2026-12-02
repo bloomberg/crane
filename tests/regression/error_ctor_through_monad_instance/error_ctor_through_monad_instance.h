@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -11,11 +9,6 @@
 #include <utility>
 #include <variant>
 
-enum class Bool0;
-struct Nat;
-template <typename A> struct EOU;
-struct EOU_monad;
-struct Dv;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -29,12 +22,11 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -92,17 +84,15 @@ public:
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
+  template <Monad MonadI, typename T, typename U, typename F1>
+  static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
                                              F1 &&x0);
 };
 
 struct PeanoNat {
-  static Bool0 eqb(const Nat &n, const Nat &m);
+  static Bool_ eqb(const Nat &n, const Nat &m);
 };
 
 template <typename A> struct EOU {
@@ -169,11 +159,11 @@ struct EOU_monad {
   template <typename CraneA0, typename CraneA1>
   static EOU<CraneA1> bind(EOU<CraneA0> m, crane::fn<EOU<CraneA1>(CraneA0)> k) {
     if (std::holds_alternative<typename EOU<CraneA0>::Ok>(m.v_mut())) {
-      auto &[a0] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
-      return k(std::move(a0));
+      auto &[a] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
+      return k(std::move(a));
     } else {
-      auto &[a0] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
-      return EOU<CraneA1>::err(std::move(a0));
+      auto &[c] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
+      return EOU<CraneA1>::err(std::move(c));
     }
   }
 };
@@ -183,7 +173,7 @@ static_assert(Monad<EOU_monad>);
 struct Dv {
   // TYPES
   struct DvBool {
-    Bool0 a0;
+    Bool_ a0;
   };
 
   struct DvNat {
@@ -204,7 +194,7 @@ public:
 
   explicit Dv(DvNat _v) : v_(std::move(_v)) {}
 
-  static Dv dvbool(Bool0 a0) { return Dv(DvBool{a0}); }
+  static Dv dvbool(Bool_ a0) { return Dv(DvBool{a0}); }
 
   static Dv dvnat(Nat a0) { return Dv(DvNat{std::move(a0)}); }
 
@@ -219,15 +209,15 @@ struct ErrorCtorThroughMonadInstance {
   static EOU<Dv> eval_icmp(const Nat &x, const Nat &y);
   static inline const Nat run = []() {
     auto &&_sv = eval_icmp(Nat::s(Nat::o()), Nat::s(Nat::o()));
-    if (std::holds_alternative<typename EOU<Dv>::Ok>(_sv.v())) {
-      const auto &[a0] = std::get<typename EOU<Dv>::Ok>(_sv.v());
-      if (std::holds_alternative<typename Dv::DvBool>(a0.v())) {
-        const auto &[a00] = std::get<typename Dv::DvBool>(a0.v());
-        switch (a00) {
-        case Bool0::TRUE_: {
+    if (std::holds_alternative<EOU<Dv>::Ok>(_sv.v())) {
+      const auto &[d] = std::get<EOU<Dv>::Ok>(_sv.v());
+      if (std::holds_alternative<Dv::DvBool>(d.v())) {
+        const auto &[b] = std::get<Dv::DvBool>(d.v());
+        switch (b) {
+        case Bool_::TRUE_: {
           return Nat::s(Nat::o());
         }
-        case Bool0::FALSE_: {
+        case Bool_::FALSE_: {
           return Nat::o();
         }
         default:
@@ -242,13 +232,13 @@ struct ErrorCtorThroughMonadInstance {
   }();
 };
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }
 
-template <Monad _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> Monad0::bind(typename _tcI0::template m<T2> x,
+template <Monad MonadI, typename T, typename U, typename F1>
+typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
                                             F1 &&x0) {
-  return _tcI0::template bind<T2, T3>(std::move(x), x0);
+  return MonadI::template bind<T, U>(std::move(x), x0);
 }

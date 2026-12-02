@@ -2,12 +2,9 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -15,15 +12,13 @@ struct Nat;
 template <typename A> struct List;
 
 /// A `match` in argument position becomes an immediately invoked lambda,
-/// <tt>std::make_optional\<Nat\>([\.\.\.]() { \.\.\. n\.v_mut() \.\.\.
-/// }())</tt>. The
-/// scrutinee `n` is an owned local, so the match destructures it through
-/// `v_mut()`.  `return_captures_by_value` made that lambda a `Closure`
-/// because it sits in a returned expression, and a closure's captures are
-/// `const` since a0357147d, so `v_mut()` on the captured `Nat` did not
-/// compile.  A lambda invoked where it is written is never stored: it stays
-/// `Immediate` and captures by reference.  Found in Vellvm's
-/// <tt>FMapFacts\.cardinal_inv_2b</tt>.
+/// <tt>std::make_optional\<Nat\>([\.\.\.]() { \.\.\. n\.v_mut() \.\.\. }())</tt>.
+/// The scrutinee `n` is an owned local, so the match destructures it through
+/// `v_mut()`. `return_captures_by_value` made that lambda a `Closure` because
+/// it sits in a returned expression, and a closure's captures are `const` since
+/// a0357147d, so `v_mut()` on the captured `Nat` did not compile. A lambda
+/// invoked where it is written is never stored: it stays `Immediate` and
+/// captures by reference. Found in Vellvm's `FMapFacts.cardinal_inv_2b`.
 struct ImmediateMatchOwnedScrutinee {
   static Nat count(const List<Nat> &l);
   static std::optional<Nat> pred_count(List<Nat> l);
@@ -31,9 +26,8 @@ struct ImmediateMatchOwnedScrutinee {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -113,28 +107,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 

@@ -2,15 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -35,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -95,20 +69,20 @@ public:
 };
 
 /// Eliminators applied directly are lifted into anonymous helpers, and every
-/// one of them is named `_anon_F`.  Two in the same file collide — here
-/// `nat_rect` and `list_rect` become one overload set and neither call
-/// matches — and one used from a sibling module is not visible there at all
-/// ("use of undeclared identifier '_anon_F'").  A single lifted helper in a
-/// single module works, so the defect is the name, not the lifting.
+/// one of them is named `_anon_F`. Two in the same file collide — here
+/// `nat_rect` and `list_rect` become one overload set and neither call matches
+/// — and one used from a sibling module is not visible there at all ("use of
+/// undeclared identifier '_anon_F'"). A single lifted helper in a single module
+/// works, so the defect is the name, not the lifting.
 struct Helper {
   static inline const uint64_t count = []() {
     return []() {
       auto f_impl = [](auto &_self_f, uint64_t n) -> uint64_t {
-        if (n <= 0) {
+        if (n == 0) {
           return 0;
         } else {
           uint64_t n0 = n - 1;
-          return (_self_f(_self_f, n0) + 1);
+          return _self_f(_self_f, n0) + 1;
         }
       };
       auto f = [&](uint64_t n) -> uint64_t { return f_impl(f_impl, n); };
@@ -121,11 +95,11 @@ struct AnonLiftNameCollision {
   static inline const uint64_t run = []() {
     return Helper::count + []() {
       auto f_impl = [](auto &_self_f, const List<uint64_t> &l) -> uint64_t {
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           return 0;
         } else {
-          const auto &[_, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-          return (_self_f(_self_f, *a1) + 1);
+          const auto &[_, l0] = std::get<List<uint64_t>::Cons>(l.v());
+          return _self_f(_self_f, *l0) + 1;
         }
       };
       auto f = [&](const List<uint64_t> &l) -> uint64_t {

@@ -1,16 +1,16 @@
 #pragma once
 /// @file
 /// Crane bug: a call's result entering a slot whose type is computed from an
-/// index (`den t`) is converted to the erased shape only one level deep,
-/// and the generic consumer throws `std::bad_any_cast`. `mk n : den (TList
-/// (TPair TNat TNat))` builds a `List<std::pair<uint64_t, uint64_t>>`; the
-/// conversion (`box_list_for_family`) boxes each element whole, as a
+/// index (`den t`) is converted to the erased shape only one level deep, and
+/// the generic consumer throws `std::bad_any_cast`.
+/// `mk n : den (TList (TPair TNat TNat))` builds a
+/// `List<std::pair<uint64_t, uint64_t>>`; the conversion
+/// (`box_list_for_family`) boxes each element whole, as a
 /// `std::pair<uint64_t, uint64_t>`, where the consumer reads a
-/// `std::pair<crane::obj, crane::obj>`.  A literal of the same type is
-/// built at the erased shape and works.
+/// `std::pair<crane::obj, crane::obj>`. A literal of the same type is built at
+/// the erased shape and works.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -24,8 +24,8 @@
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers
-  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
+  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
@@ -70,8 +70,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -113,18 +113,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -136,22 +135,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -256,28 +255,28 @@ struct FamilyCallResultDeepShape {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1, typename F2>
-  static T1 ty_rect(T1 f, F1 &&f0, F2 &&f1, const ty &t) {
-    if (std::holds_alternative<typename ty::TNat>(t.v())) {
+  template <typename P, typename F1, typename F2>
+  static P ty_rect(P f, F1 &&f0, F2 &&f1, const ty &t) {
+    if (std::holds_alternative<ty::TNat>(t.v())) {
       return f;
-    } else if (std::holds_alternative<typename ty::TPair>(t.v())) {
-      const auto &[a0, a1] = std::get<typename ty::TPair>(t.v());
-      return f0(*a0, ty_rect<T1>(f, f0, f1, *a0), *a1,
-                ty_rect<T1>(f, f0, f1, *a1));
+    } else if (std::holds_alternative<ty::TPair>(t.v())) {
+      const auto &[t0, t1] = std::get<ty::TPair>(t.v());
+      return f0(*t0, ty_rect<P>(f, f0, f1, *t0), *t1,
+                ty_rect<P>(f, f0, f1, *t1));
     } else {
-      const auto &[a0] = std::get<typename ty::TList>(t.v());
-      return f1(*a0, ty_rect<T1>(std::move(f), f0, f1, *a0));
+      const auto &[t0] = std::get<ty::TList>(t.v());
+      return f1(*t0, ty_rect<P>(std::move(f), f0, f1, *t0));
     }
   }
 
-  template <typename T1, typename F1, typename F2>
-  static T1 ty_rec(T1 f, F1 &&f0, F2 &&f1, const ty &t) {
-    return ty_rect<T1>(std::move(f), f0, f1, t);
+  template <typename P, typename F1, typename F2>
+  static P ty_rec(P f, F1 &&f0, F2 &&f1, const ty &t) {
+    return ty_rect<P>(std::move(f), f0, f1, t);
   }
 
   using den = crane::obj;
   static uint64_t sz(const ty &t, den n);
   static den mk(uint64_t n);
   static inline const uint64_t result =
-      sz(ty::tlist(ty::tpair(ty::tnat(), ty::tnat())), mk(UINT64_C(3)));
+      sz(ty::tlist(ty::tpair(ty::tnat(), ty::tnat())), mk(3));
 };

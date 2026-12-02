@@ -3,23 +3,19 @@
 /// Crane bug: with `Unset Crane Extraction Optimize` -- exactly, with the
 /// `opt_fix_fun` bit of `Crane Extraction Flag` cleared -- any `fold_left`
 /// whose accumulator type differs from the list's element type fails to
-/// compile.  The standard `fold_left` then stays a lambda around a local
-/// fixpoint, is turned into a method of `List`, and its accumulator is
-/// declared at the list's own element type, `const A &x1_`, instead of a
-/// type parameter of its own: "no matching member function for call to
-/// 'fold_left'".  A user-written copy is not methodified and compiles.
+/// compile. The standard `fold_left` then stays a lambda around a local
+/// fixpoint, is turned into a method of `List`, and its accumulator is declared
+/// at the list's own element type, `const A &x1_`, instead of a type parameter
+/// of its own: "no matching member function for call to 'fold_left'". A
+/// user-written copy is not methodified and compiles.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -44,28 +40,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -104,21 +78,19 @@ public:
 
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, const T1 &x1_) const {
-    const List<A> &_lc1_l = *this;
-    T1 _lc1_a0 = x1_;
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    T1 _lc1_loop_a0 = std::move(_lc1_a0);
-    const List<A> *_lc1_loop_l = &_lc1_l;
+  T1 fold_left(F0 &&f, const T1 &x0) const {
+    const List<A> &l = *this;
+    T1 a0 = x0;
+    // Tail recursion as a loop.
+    T1 cur_a0 = std::move(a0);
+    const List<A> *cur_l = &l;
     while (true) {
-      if (std::holds_alternative<typename List<A>::Nil>(_lc1_loop_l->v())) {
-        return _lc1_loop_a0;
+      if (std::holds_alternative<typename List<A>::Nil>(cur_l->v())) {
+        return cur_a0;
       } else {
-        const auto &[a1, a2] =
-            std::get<typename List<A>::Cons>(_lc1_loop_l->v());
-        _lc1_loop_a0 = f(std::move(_lc1_loop_a0), a1);
-        _lc1_loop_l = crane_raw(a2);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(cur_l->v());
+        cur_a0 = f(std::move(cur_a0), b);
+        cur_l = l0.get();
       }
     }
   }
@@ -128,12 +100,12 @@ public:
       if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
         return 0;
       } else {
-        const auto &[_, a1] = std::get<typename List<A>::Cons>(l.v());
-        return (_self_length0(_self_length0, *a1) + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+        return _self_length0(_self_length0, *l_) + 1;
       }
     };
-    const List<A> &_lc1_l = *this;
-    return length0_impl(length0_impl, _lc1_l);
+    const List<A> &l0 = *this;
+    return length0_impl(length0_impl, l0);
   }
 };
 

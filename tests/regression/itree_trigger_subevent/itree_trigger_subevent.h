@@ -2,41 +2,36 @@
 /// @file
 /// Crane bug(s): ITree's subevent machinery (`trigger`, `subevent`,
 /// `ReSum IFun`, the `ReSum_inl`/`ReSum_id` instances over `Cat_IFun`/
-/// `Id_IFun`) does not compile under vanilla extraction.  This is one
-/// library feature rather than one defect; the layers seen:
+/// `Id_IFun`) does not compile under vanilla extraction. This is one library
+/// feature rather than one defect; the layers seen:
 ///
 /// 1. `IFun E F := forall T, E T -> F T` is declared with template-template
-/// parameters,
-/// template \<template \<typename\> class e, template \<typename\> class f\>
-/// using IFun = std::function\<f\<std::any\>(e\<std::any\>)\>;
-/// but every use passes erased families: `IFun<std::any, std::any>`.
-/// error: template argument for template template parameter must be a
-/// class template or type alias template
-/// In Vellvm this one message accounts for ~2440 of ~5580 errors.
-/// 2. `Subevent::subevent` takes `template <typename> class T2` for the
-/// target family while callers pass the family as a plain type
-/// (after coind_family_param, `Itree<E, R>` takes `E` as a typename):
-/// error: call to non-static member function without an object argument
-/// (clang's message when no candidate's template parameters fit; ~2610
-/// of Vellvm's errors).
-/// 3. `template <typename obj = void, typename c> using ReSum = c;`
-/// error: template parameter missing a default argument
-/// error: no template named 'ReSum'
-/// and then `no matching function for call to 'ReSum_inl' / 'ReSum_id'`.
+/// parameters, template \<template \<typename\> class e, template \<typename\>
+/// class f\> using IFun = std::function\<f\<std::any\>(e\<std::any\>)\>; but
+/// every use passes erased families: `IFun<std::any, std::any>`. error:
+/// template argument for template template parameter must be a class template
+/// or type alias template In Vellvm this one message accounts for ~2440 of
+/// ~5580 errors.
+/// 2. `Subevent::subevent` takes `template <typename> class T2` for the target
+/// family while callers pass the family as a plain type (after
+/// coind_family_param, `Itree<E, R>` takes `E` as a typename): error: call to
+/// non-static member function without an object argument (clang's message when
+/// no candidate's template parameters fit; ~2610 of Vellvm's errors).
+/// 3. `template <typename obj = void, typename c> using ReSum = c;` error:
+/// template parameter missing a default argument error: no template named
+/// 'ReSum' and then
+/// `no matching function for call to 'ReSum_inl' / 'ReSum_id'`.
 ///
 /// Guess, labelled as one: with event families now plain typenames (the
-/// coind_family_param fix, point 2), a family applied at an index (`F T`)
-/// wants to be just `F` everywhere, as `VisF`'s field already is.
+/// coind_family_param fix, point 2), a family applied at an index (`F T`) wants
+/// to be just `F` everywhere, as `VisF`'s field already is.
 ///
-/// Reduced from Vellvm's vanilla-ITree extraction; every event-raising
-/// helper (e.g. <tt>LLVMEvents\.gwrite</tt>, <tt>Semantics/LLVMEvents\.v</tt>)
-/// is
-/// <tt>trigger (GlobalWrite \.\.\.)</tt> through `subevent`.
+/// Reduced from Vellvm's vanilla-ITree extraction; every event-raising helper
+/// (e.g. `LLVMEvents.gwrite`, `Semantics/LLVMEvents.v`) is
+/// `trigger (GlobalWrite ...)` through `subevent`.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <stdexcept>
@@ -44,15 +39,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-template <typename E1, typename E2, typename X> struct Sum1;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -109,26 +98,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -136,43 +124,42 @@ public:
 };
 
 /// The identity morphism for the object `a : obj` is written `id_ a`.
-template <typename obj, typename c> using Id_ = crane::fn<c(obj)>;
-/// Given two morphisms `f` and `g` with a common endpoint, their
-/// composition (or con(cat)enation) is written `cat f g` or `f >>> g`.
-template <typename obj, typename c>
-using Cat = crane::fn<c(obj, obj, obj, c, c)>;
+template <typename Obj, typename C> using Id_ = crane::fn<C(Obj)>;
+/// Given two morphisms `f` and `g` with a common endpoint, their composition
+/// (or con(cat)enation) is written `cat f g` or `f >>> g`.
+template <typename Obj, typename C>
+using Cat = crane::fn<C(Obj, Obj, Obj, C, C)>;
 /// Injection into the left component.
-template <typename obj, typename c> using Inl = crane::fn<c(obj, obj)>;
-template <typename obj, typename c> using ReSum = c;
+template <typename Obj, typename C> using Inl = crane::fn<C(Obj, Obj)>;
+template <typename Obj, typename C> using ReSum = C;
 
 struct CategoryOps {
-  template <typename T1, typename T2>
-  static T2 id_(const std::type_identity_t<Id_<T1, T2>> &id_0, const T1 &x0_);
-  template <typename T1, typename T2>
-  static T2 cat(const std::type_identity_t<Cat<T1, T2>> &cat0, const T1 &x0_,
-                const T1 &x1_, const T1 &x2_, const T2 &x3_, const T2 &x4_);
-  template <typename T1, typename T2, typename F0>
-  static T2 inl_(F0 &&_x, const std::type_identity_t<Inl<T1, T2>> &inl,
-                 const T1 &x0_, const T1 &x1_);
-  template <typename T1, typename T2>
-  static T2 resum(const T1 &_x, const T1 &_x0, T2 reSum);
-  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that,
-  /// if you have a list `E +' E +' F` (associated to the right:
-  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
-  /// `E -< E +' E +' F`.
-  template <typename T1, typename T2>
-  static ReSum<T1, T2> ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
-                                const T1 &x1_);
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const T1 &, const T1 &>
-  static ReSum<T1, T2> ReSum_inl(F0 &&bif,
-                                 const std::type_identity_t<Cat<T1, T2>> &h0,
-                                 const std::type_identity_t<Inl<T1, T2>> &h2,
-                                 const T1 &a, const T1 &b, const T1 &c, T2 h4);
+  template <typename Obj, typename C>
+  static C id_(const std::type_identity_t<Id_<Obj, C>> &id_0, const Obj &x);
+  template <typename Obj, typename C>
+  static C cat(const std::type_identity_t<Cat<Obj, C>> &cat0, const Obj &x,
+               const Obj &x0, const Obj &x1, const C &x2, const C &x3);
+  template <typename Obj, typename C, typename F0>
+  static C inl_(F0 &&_x, const std::type_identity_t<Inl<Obj, C>> &inl,
+                const Obj &x, const Obj &x0);
+  template <typename Obj, typename C>
+  static C resum(const Obj &_x, const Obj &_x0, C reSum);
+  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that, if
+  /// you have a list `E +' E +' F` (associated to the right: `E +' (E +' F)`),
+  /// then the first one will be picked for the inclusion `E -< E +' E +' F`.
+  template <typename Obj, typename C>
+  static ReSum<Obj, C> ReSum_id(const std::type_identity_t<Id_<Obj, C>> &id_0,
+                                const Obj &a);
+  template <typename Obj, typename C, typename F0>
+    requires std::is_invocable_r_v<Obj, F0 &, const Obj &, const Obj &>
+  static ReSum<Obj, C>
+  ReSum_inl(F0 &&bif, const std::type_identity_t<Cat<Obj, C>> &h0,
+            const std::type_identity_t<Inl<Obj, C>> &h2, const Obj &a,
+            const Obj &b, const Obj &c, C h4);
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -271,10 +258,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -325,19 +311,19 @@ public:
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 };
 
-/// These are meant to be imported qualified, e.g., ITree::bind,
-/// ITree::trigger, to avoid ambiguity with identifiers of the same
-/// name (some of which are overloaded generalizations of these).
+/// These are meant to be imported qualified, e.g., ITree::bind, ITree::trigger,
+/// to avoid ambiguity with identifiers of the same name (some of which are
+/// overloaded generalizations of these).
 struct ITree {
   /// Atomic itrees triggering a single event.
-  template <typename T1, typename T2>
-  static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
-    return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
+  template <typename E, typename T>
+  static Itree<E, T> trigger(crane::rebind_t<E, T> e) {
+    return Itree<E, T>::go(ItreeF<E, T, Itree<E, T>>::visf(
         std::move(e),
-        crane::fn<Itree<T1, T2>(crane::obj)>([](const crane::obj &x)
-                                                 -> Itree<T1, T2> {
-          return Itree<T1, T2>::go(
-              ItreeF<T1, T2, Itree<T1, T2>>::retf(crane_any_cast<T2>(x)));
+        crane::fn<Itree<E, T>(crane::obj)>([](const crane::obj &x)
+                                               -> Itree<E, T> {
+          return Itree<E, T>::go(
+              ItreeF<E, T, Itree<E, T>>::retf(crane_any_cast<T>(x)));
         })));
   }
 };
@@ -417,7 +403,7 @@ public:
 };
 
 /// The name of the category.
-template <typename e, typename f> using IFun = crane::fn<f(e)>;
+template <typename E, typename F> using IFun = crane::fn<F(E)>;
 
 struct Function {
   /// The identity function.
@@ -430,10 +416,10 @@ struct Function {
 };
 
 struct Subevent {
-  template <typename T1, typename T2, typename T3>
-  static crane::rebind_t<T2, T3>
+  template <typename E, typename F, typename T>
+  static crane::rebind_t<F, T>
   subevent(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h,
-           crane::rebind_t<T1, T3> x);
+           crane::rebind_t<E, T> x);
 };
 
 struct ItreeTriggerSubevent {
@@ -450,58 +436,51 @@ struct ItreeTriggerSubevent {
 
   enum class BarE { BAR };
   static inline const Itree<Sum1<fooE, BarE, crane::obj>, Nat> t = []() {
-    return ITree::template trigger<Sum1<fooE, BarE, crane::obj>, Nat>(
-        Subevent::template subevent<fooE, Sum1<fooE, BarE, crane::obj>, Nat>(
-            CategoryOps::template ReSum_inl<crane::obj,
-                                            crane::fn<crane::obj(crane::obj)>>(
-                [](const auto &, const auto &) { return crane::obj(); },
-                [](crane::obj, crane::obj, crane::obj, const auto &x,
-                   crane::fn<crane::obj(crane::obj)> x0) {
-                  return [=, x0 = std::move(x0)](crane::obj _x0) -> crane::obj {
-                    return Function::Cat_IFun(
-                        x, crane::any_cast<IFun<crane::obj, crane::obj>>(
-                               std::move(x0)),
-                        _x0);
-                  };
+    return ITree::trigger<Sum1<fooE, BarE, crane::obj>, Nat>(Subevent::subevent<
+        fooE, Sum1<fooE, BarE, crane::obj>, Nat>(
+        CategoryOps::ReSum_inl<crane::obj, crane::fn<crane::obj(crane::obj)>>(
+            [](const auto &, const auto &) { return crane::obj(); },
+            [](crane::obj, crane::obj, crane::obj, const auto &x,
+               crane::fn<crane::obj(crane::obj)> x0) {
+              return [=, x0 = std::move(x0)](crane::obj _x0) -> crane::obj {
+                return Function::Cat_IFun(
+                    x, crane::any_cast<IFun<crane::obj, crane::obj>>(
+                           std::move(x0)),
+                    _x0);
+              };
+            },
+            [](crane::obj, crane::obj) {
+              return crane_erase_global<Function::Inl_sum1, crane::obj>();
+            },
+            crane::obj(),
+            crane::obj(),
+            crane::obj(),
+            CategoryOps::ReSum_id<crane::obj,
+                                  crane::fn<crane::obj(crane::obj)>>(
+                [](crane::obj) {
+                  return crane_erase_global<Function::Id_IFun, crane::obj>();
                 },
-                [](crane::obj,
-                   crane::obj) {
-                  return crane_erase_global<Function::Inl_sum1, crane::obj>();
-                },
-                crane::obj(),
-                crane::obj(),
-                crane::obj(),
-                CategoryOps::template ReSum_id<
-                    crane::obj, crane::fn<crane::obj(crane::obj)>>(
-                    [](crane::obj) {
-                      return crane_erase_global<Function::Id_IFun,
-                                                crane::obj>();
-                    },
-                    crane::obj())),
-            fooE::foo(Nat::s(Nat::s(Nat::o())))));
+                crane::obj())),
+        fooE::foo(Nat::s(Nat::s(Nat::o())))));
   }();
   static inline const bool is_foo_two = []() {
     auto &&_sv = []() {
       auto &&_sv0 = t;
-      const auto &[_observe0] =
-          std::get<typename Itree<Sum1<fooE, BarE, crane::obj>, Nat>::Go>(
-              _sv0.v());
-      return _observe0;
+      const auto &[observe_] =
+          std::get<Itree<Sum1<fooE, BarE, crane::obj>, Nat>::Go>(_sv0.v());
+      return observe_;
     }();
     if (std::holds_alternative<
-            typename ItreeF<Sum1<fooE, BarE, crane::obj>, Nat,
-                            Itree<Sum1<fooE, BarE, crane::obj>, Nat>>::VisF>(
-            _sv.v())) {
-      const auto &[x, _] = std::get<
-          typename ItreeF<Sum1<fooE, BarE, crane::obj>, Nat,
+            ItreeF<Sum1<fooE, BarE, crane::obj>, Nat,
+                   Itree<Sum1<fooE, BarE, crane::obj>, Nat>>::VisF>(_sv.v())) {
+      const auto &[e, _] =
+          std::get<ItreeF<Sum1<fooE, BarE, crane::obj>, Nat,
                           Itree<Sum1<fooE, BarE, crane::obj>, Nat>>::VisF>(
-          _sv.v());
-      if (std::holds_alternative<typename Sum1<fooE, BarE, crane::obj>::Inl1>(
-              x.v())) {
-        const auto &[a01] =
-            std::get<typename Sum1<fooE, BarE, crane::obj>::Inl1>(x.v());
-        const auto &[a02] = a01;
-        return a02.eqb(Nat::s(Nat::s(Nat::o())));
+              _sv.v());
+      if (std::holds_alternative<Sum1<fooE, BarE, crane::obj>::Inl1>(e.v())) {
+        const auto &[f] = std::get<Sum1<fooE, BarE, crane::obj>::Inl1>(e.v());
+        const auto &[n] = f;
+        return n.eqb(Nat::s(Nat::s(Nat::o())));
       } else {
         return false;
       }
@@ -511,53 +490,50 @@ struct ItreeTriggerSubevent {
   }();
 };
 
-template <typename T1, typename T2>
-T2 CategoryOps::id_(const std::type_identity_t<Id_<T1, T2>> &id_0,
-                    const T1 &x0_) {
-  return id_0(x0_);
+template <typename Obj, typename C>
+C CategoryOps::id_(const std::type_identity_t<Id_<Obj, C>> &id_0,
+                   const Obj &x) {
+  return id_0(x);
 }
 
-template <typename T1, typename T2>
-T2 CategoryOps::cat(const std::type_identity_t<Cat<T1, T2>> &cat0,
-                    const T1 &x0_, const T1 &x1_, const T1 &x2_, const T2 &x3_,
-                    const T2 &x4_) {
-  return cat0(x0_, x1_, x2_, x3_, x4_);
+template <typename Obj, typename C>
+C CategoryOps::cat(const std::type_identity_t<Cat<Obj, C>> &cat0, const Obj &x,
+                   const Obj &x0, const Obj &x1, const C &x2, const C &x3) {
+  return cat0(x, x0, x1, x2, x3);
 }
 
-template <typename T1, typename T2, typename F0>
-T2 CategoryOps::inl_(F0 &&, const std::type_identity_t<Inl<T1, T2>> &inl,
-                     const T1 &x0_, const T1 &x1_) {
-  return inl(x0_, x1_);
+template <typename Obj, typename C, typename F0>
+C CategoryOps::inl_(F0 &&, const std::type_identity_t<Inl<Obj, C>> &inl,
+                    const Obj &x, const Obj &x0) {
+  return inl(x, x0);
 }
 
-template <typename T1, typename T2>
-T2 CategoryOps::resum(const T1 &, const T1 &, T2 reSum) {
+template <typename Obj, typename C>
+C CategoryOps::resum(const Obj &, const Obj &, C reSum) {
   return reSum;
 }
 
-template <typename T1, typename T2>
-ReSum<T1, T2>
-CategoryOps::ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
-                      const T1 &x1_) {
-  return CategoryOps::template id_<T1, T2>(x0_, x1_);
+template <typename Obj, typename C>
+ReSum<Obj, C>
+CategoryOps::ReSum_id(const std::type_identity_t<Id_<Obj, C>> &id_0,
+                      const Obj &a) {
+  return id_<Obj, C>(id_0, a);
 }
 
-template <typename T1, typename T2, typename F0>
-  requires std::is_invocable_r_v<T1, F0 &, const T1 &, const T1 &>
-ReSum<T1, T2>
-CategoryOps::ReSum_inl(F0 &&bif, const std::type_identity_t<Cat<T1, T2>> &h0,
-                       const std::type_identity_t<Inl<T1, T2>> &h2, const T1 &a,
-                       const T1 &b, const T1 &c, T2 h4) {
-  return CategoryOps::template cat<T1, T2>(
-      h0, a, b, bif(b, c),
-      CategoryOps::template resum<T1, T2>(a, b, std::move(h4)),
-      CategoryOps::template inl_<T1, T2>(bif, h2, b, c));
+template <typename Obj, typename C, typename F0>
+  requires std::is_invocable_r_v<Obj, F0 &, const Obj &, const Obj &>
+ReSum<Obj, C>
+CategoryOps::ReSum_inl(F0 &&bif, const std::type_identity_t<Cat<Obj, C>> &h0,
+                       const std::type_identity_t<Inl<Obj, C>> &h2,
+                       const Obj &a, const Obj &b, const Obj &c, C h4) {
+  return cat<Obj, C>(h0, a, b, bif(b, c), resum<Obj, C>(a, b, std::move(h4)),
+                     inl_<Obj, C>(bif, h2, b, c));
 }
 
-template <typename T1, typename T2, typename T3>
-crane::rebind_t<T2, T3>
+template <typename E, typename F, typename T>
+crane::rebind_t<F, T>
 Subevent::subevent(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h,
-                   crane::rebind_t<T1, T3> x) {
-  return crane_any_cast<crane::rebind_t<T2, T3>>(CategoryOps::resum(
+                   crane::rebind_t<E, T> x) {
+  return crane_any_cast<crane::rebind_t<F, T>>(CategoryOps::resum(
       crane::obj(), crane::obj(), std::move(h))(std::move(x)));
 }

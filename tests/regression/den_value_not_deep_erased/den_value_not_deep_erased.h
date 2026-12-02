@@ -1,19 +1,16 @@
 #pragma once
 /// @file
-/// Crane bug: a value of a type computed from an index, `den t`, is not
-/// erased all the way down where it is produced, and the generic consumer
-/// that reads it back throws `std::bad_any_cast`.  `size` reads a
-/// `den (TList a)` as a `List<crane::obj>`, since `den a` has no static
-/// type; but
-/// - the result of a call, `mk n : den (TList TNat) := seq 0 n`, is stored
-/// as the `List<uint64_t>` it was built as;
-/// - the nested literal `[[1;2];[3]] : den (TList (TList TNat))` is built
-/// as `List<List<crane::obj>>`, erased at the leaves but not at the
-/// inner lists.
-/// A one-level literal at `den (TList TNat)` is erased correctly.
+/// Crane bug: a value of a type computed from an index, `den t`, is not erased
+/// all the way down where it is produced, and the generic consumer that reads
+/// it back throws `std::bad_any_cast`. `size` reads a `den (TList a)` as a
+/// `List<crane::obj>`, since `den a` has no static type; but
+/// - the result of a call, `mk n : den (TList TNat) := seq 0 n`, is stored as
+/// the `List<uint64_t>` it was built as;
+/// - the nested literal `[[1;2];[3]] : den (TList (TList TNat))` is built as
+/// `List<List<crane::obj>>`, erased at the leaves but not at the inner lists. A
+/// one-level literal at `den (TList TNat)` is erased correctly.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -25,8 +22,8 @@
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers
-  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
+  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
@@ -71,8 +68,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -114,18 +111,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -190,26 +186,25 @@ struct DenValueNotDeepErased {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 ty_rect(T1 f, F1 &&f0, const ty &t) {
-    if (std::holds_alternative<typename ty::TNat>(t.v())) {
+  template <typename P, typename F1>
+  static P ty_rect(P f, F1 &&f0, const ty &t) {
+    if (std::holds_alternative<ty::TNat>(t.v())) {
       return f;
     } else {
-      const auto &[a0] = std::get<typename ty::TList>(t.v());
-      return f0(*a0, ty_rect<T1>(std::move(f), f0, *a0));
+      const auto &[t0] = std::get<ty::TList>(t.v());
+      return f0(*t0, ty_rect<P>(std::move(f), f0, *t0));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 ty_rec(T1 f, F1 &&f0, const ty &t) {
-    return ty_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P ty_rec(P f, F1 &&f0, const ty &t) {
+    return ty_rect<P>(std::move(f), f0, t);
   }
 
   using den = crane::obj;
   static uint64_t size(const ty &t, den n);
   static den mk(uint64_t n);
-  static inline const uint64_t from_call =
-      size(ty::tlist(ty::tnat()), mk(UINT64_C(4)));
+  static inline const uint64_t from_call = size(ty::tlist(ty::tnat()), mk(4));
   static inline const den nested = List<crane::obj>::cons(
       List<crane::obj>::cons(
           UINT64_C(1),

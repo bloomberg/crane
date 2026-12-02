@@ -4,16 +4,16 @@
 #include <cstdint>
 #include <utility>
 
-/// Crane capitalises an inductive's name to form its C++ type, so the
-/// inductive `bar` and the definition `Bar` both want to be `Bar`.  The
-/// generated code then has to say `enum Bar` to name the type at all, and the
-/// two are indistinguishable at the use site.
+/// Crane capitalises an inductive's name to form its C++ type, so the inductive
+/// `bar` and the definition `Bar` both want to be `Bar`. The generated code
+/// then has to say `enum Bar` to name the type at all, and the two are
+/// indistinguishable at the use site.
 struct CaseInsensitiveCollision {
   static constexpr uint64_t foo = 1;
   static constexpr uint64_t Foo = 2;
   enum class Bar { B1, B2 };
 
-  template <typename T1> static T1 bar_rect(T1 f, T1 f0, Bar b) {
+  template <typename P> static P bar_rect(P f, P f0, Bar b) {
     switch (b) {
     case Bar::B1: {
       return f;
@@ -26,8 +26,8 @@ struct CaseInsensitiveCollision {
     }
   }
 
-  template <typename T1> static T1 bar_rec(T1 f, T1 f0, Bar b) {
-    return bar_rect<T1>(std::move(f), std::move(f0), b);
+  template <typename P> static P bar_rec(P f, P f0, Bar b) {
+    return bar_rect<P>(std::move(f), std::move(f0), b);
   }
 
   static uint64_t Bar0(Bar b);

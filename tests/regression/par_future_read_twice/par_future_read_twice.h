@@ -1,33 +1,27 @@
 #pragma once
 /// @file
-/// Crane bug: <tt>Monads\.Par</tt> maps a `future` to `std::future`, which can
-/// be
-/// read once and only by its owner, while a Rocq future is an ordinary
-/// value.
-/// - Reading a future twice, `get_thread t` then `get_thread t` again,
-/// calls `get()` on a `std::future` the first call emptied: a member call
-/// on a null shared state, undefined behaviour that UndefinedBehavior
-/// Sanitizer, which this test is compiled with, reports.
-/// - Futures kept in a `list` are `const` elements, and `std::future::get`
-/// is not `const`: "'this' argument to member function 'get' has type
-/// 'const std::future\<unsigned long long\>'".
-/// `std::shared_future` has the value semantics the Rocq type has.
+/// Crane bug: `Monads.Par` maps a `future` to `std::future`, which can be read
+/// once and only by its owner, while a Rocq future is an ordinary value.
+/// - Reading a future twice, `get_thread t` then `get_thread t` again, calls
+/// `get()` on a `std::future` the first call emptied: a member call on a null
+/// shared state, undefined behaviour that UndefinedBehavior Sanitizer, which
+/// this test is compiled with, reports.
+/// - Futures kept in a `list` are `const` elements, and `std::future::get` is
+/// not `const`: "'this' argument to member function 'get' has type 'const
+/// std::future\<unsigned long long\>'". `std::shared_future` has the value
+/// semantics the Rocq type has.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "shared_block.h"
 #include <atomic>
 #include <cstdint>
 #include <future>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 static_assert(crane::rc_is_atomic,
               "this unit runs on several threads, but a header included before "
               "it chose CRANE_NON_ATOMIC_RC");
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -52,28 +46,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -123,6 +95,6 @@ struct ParFutureReadTwice {
             List<uint64_t>::cons(
                 UINT64_C(2),
                 List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))));
-    return join_all(std::move(_bind_result));
+    return join_all(_bind_result);
   }();
 };

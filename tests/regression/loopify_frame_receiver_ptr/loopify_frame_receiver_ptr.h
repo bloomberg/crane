@@ -1,30 +1,23 @@
 #pragma once
 /// @file
-/// A loopified function methodified onto `String`.  The resume frame declares
+/// A loopified function methodified onto `String`. The resume frame declares
 /// the saved receiver as a pointer but the value pushed into it is an object:
 ///
-/// {v
-/// no viable conversion from 'const String' to 'const String *'
-/// member reference type 'const String *' is a pointer; did you mean to use
-/// '-\>'?
-/// v}
+/// {v no viable conversion from 'const String' to 'const String *' member
+/// reference type 'const String *' is a pointer; did you mean to use '-\>'? v}
 ///
-/// `concat`'s calls pass its receiver back unchanged, so its frames no
-/// longer save it at all; `mem_safety_probe24` saves a receiver that
-/// varies.
+/// `concat`'s calls pass its receiver back unchanged, so its frames no longer
+/// save it at all; `mem_safety_probe24` saves a receiver that varies.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
 template <typename A> struct List;
-struct Ascii;
 struct String;
 
 struct LoopifyFrameReceiverPtr {
@@ -54,28 +47,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -199,70 +170,68 @@ public:
     // cell fills.
     std::optional<String> _root{};
     std::shared_ptr<String> *_write = nullptr;
-    const String *_loop_self = this;
+    const String *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename String::EmptyString>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
         auto _value = std::move(s2);
         (_write ? *(*_write = std::make_shared<String>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename String::String0>(_sv.v());
-        auto _cell = typename String::String0(a0, nullptr);
+        const auto &[c, s1_] = std::get<String::String0>(_sv.v());
+        auto _cell = String::String0(c, nullptr);
         String &_node =
-            (_write ? *(*_write = std::make_shared<String>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename String::String0>(_node.v_mut()).a1;
-        _loop_self = crane_raw(a1);
+            _write ? *(*_write = std::make_shared<String>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<String::String0>(_node.v_mut()).a1;
+        cur = s1_.get();
         continue;
       }
     }
     return std::move(*_root);
   }
 
-  /// `concat sep sl` concatenates the list of strings `sl`, inserting
-  /// the separator string `sep` between each.
+  /// `concat sep sl` concatenates the list of strings `sl`, inserting the
+  /// separator string `sep` between each.
   String concat(const List<String> &ls) const {
     const String *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of concat: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of concat.
     struct _call {
       const List<String> *ls;
     };
 
-    struct _after_concat_in_Cons {
-      String a0;
+    struct _after_concat {
+      String x;
     };
 
-    using _frame = std::variant<_call, _after_concat_in_Cons>;
+    using _frame = std::variant<_call, _after_concat>;
     String _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&ls});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [ls_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<String> &ls = *_f.ls;
-        if (std::holds_alternative<typename List<String>::Nil>(ls.v())) {
+        const List<String> &ls = *ls_ptr;
+        if (std::holds_alternative<List<String>::Nil>(ls.v())) {
           _result = String::emptystring();
         } else {
-          const auto &[a0, a1] = std::get<typename List<String>::Cons>(ls.v());
-          auto &&_sv = *a1;
-          if (std::holds_alternative<typename List<String>::Nil>(_sv.v())) {
-            _result = std::move(a0);
+          const auto &[x, xs] = std::get<List<String>::Cons>(ls.v());
+          auto &&_sv = *xs;
+          if (std::holds_alternative<List<String>::Nil>(_sv.v())) {
+            _result = std::move(x);
           } else {
-            _stack.emplace_back(_after_concat_in_Cons{a0});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            _stack.emplace_back(_after_concat{x});
+            _stack.emplace_back(_call{xs.get()});
           }
         }
       } else {
-        auto _f = std::move(std::get<_after_concat_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_concat>(_popped));
         _stack.pop_back();
-        String a0 = std::move(_f.a0);
-        _result = a0.append(_self->append(std::move(_result)));
+        _result = x.append(_self->append(std::move(_result)));
       }
     }
     return _result;

@@ -1,17 +1,17 @@
 #pragma once
 /// @file
-/// A typed mapping's copy and access models decide how a parameter that
-/// is only read is passed, with no list of C++ type names involved:
+/// A typed mapping's copy and access models decide how a parameter that is only
+/// read is passed, with no list of C++ type names involved:
 ///
 /// - Flag, mapped to `bool` with `BitCopy` and `ReadByValue`: by value.
-/// - `Bag A`, mapped to `std::vector<%stored(element)>` with
-/// `DuplicateValue` and `ReadByConstReference`: by `const&`.
+/// - `Bag A`, mapped to `std::vector<%stored(element)>` with `DuplicateValue`
+/// and `ReadByConstReference`: by `const&`.
 /// - `Cell A`, mapped to `std::array<%stored(element), 1>` with
-/// `CopyComponents ["element"]` and `ReadByComponents ["element"]`: by
-/// value at `Cell Flag`, by `const&` at `Cell (Bag nat)`.
+/// `CopyComponents ["element"]` and `ReadByComponents ["element"]`: by value at
+/// `Cell Flag`, by `const&` at `Cell (Bag nat)`.
 ///
 /// The program also uses `option`, mapped by the typed mapping of
-/// <tt>Mapping\.Std</tt>.
+/// `Mapping.Std`.
 
 #include <array>
 #include <cstdint>

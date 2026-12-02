@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <memory>
@@ -11,15 +9,12 @@
 #include <utility>
 #include <variant>
 
-enum class Bool0;
-struct Nat;
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -80,22 +75,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -126,8 +121,8 @@ struct RocqBug13581 {
     }
   };
 
-  template <typename T1>
-  static Nat y(const Nat &, const Nat &, const R<T1> &r0) {
+  template <typename T0>
+  static Nat y(const Nat &, const Nat &, const R<T0> &r0) {
     return r0.x.add(r0.x);
   }
 
@@ -164,8 +159,8 @@ struct RocqBug13581 {
               return C{};
             } else {
               const auto &[a0] = std::get<typename I<CraneU>::D>(_other.v());
-              return D{(a0 ? std::make_shared<J<T>>(crane_convert<J<T>>(*a0))
-                           : nullptr)};
+              return D{a0 ? std::make_shared<J<T>>(crane_convert<J<T>>(*a0))
+                          : nullptr};
             }
           }()) {}
 
@@ -192,13 +187,13 @@ struct RocqBug13581 {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<I<T>>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<J<T>>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
               if (auto *_alt = std::get_if<typename J<T>::E>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
@@ -244,8 +239,8 @@ struct RocqBug13581 {
     J(const J<CraneU> &_other)
         : v_([&]() -> variant_t {
             const auto &[a0] = std::get<typename J<CraneU>::E>(_other.v());
-            return E{(a0 ? std::make_shared<I<T>>(crane_convert<I<T>>(*a0))
-                         : nullptr)};
+            return E{a0 ? std::make_shared<I<T>>(crane_convert<I<T>>(*a0))
+                        : nullptr};
           }()) {}
 
     static J<T> e(I<T> a0) {
@@ -269,13 +264,13 @@ struct RocqBug13581 {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<J<T>>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<I<T>>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
               if (auto *_alt = std::get_if<typename I<T>::D>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
@@ -299,33 +294,32 @@ struct RocqBug13581 {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F3>
-  static T2 I_rect(const T1 &, const T1 &, T2 f, F3 &&f0, const Nat &,
-                   const I<T1> &i) {
-    if (std::holds_alternative<typename I<T1>::C>(i.v())) {
+  template <typename T, typename P, typename F3>
+  static P I_rect(const T &, const T &, P f, F3 &&f0, const Nat &,
+                  const I<T> &i) {
+    if (std::holds_alternative<typename I<T>::C>(i.v())) {
       return f;
     } else {
-      const auto &[a0] = std::get<typename I<T1>::D>(i.v());
-      return f0(*a0);
+      const auto &[j] = std::get<typename I<T>::D>(i.v());
+      return f0(*j);
     }
   }
 
-  template <typename T1, typename T2, typename F3>
-  static T2 I_rec(const T1 &_x, const T1 &_x0, T2 f, F3 &&f0, const Nat &_x1,
-                  const I<T1> &i) {
-    return I_rect<T1, T2>(_x, _x0, std::move(f), f0, _x1, i);
+  template <typename T, typename P, typename F3>
+  static P I_rec(const T &_x, const T &_x0, P f, F3 &&f0, const Nat &_x1,
+                 const I<T> &i) {
+    return I_rect<T, P>(_x, _x0, std::move(f), f0, _x1, i);
   }
 
-  template <typename T1, typename T2, typename F2>
-  static T2 J_rect(const T1 &, const T1 &, F2 &&f, Bool0, const J<T1> &j) {
-    const auto &[a0] = std::get<typename J<T1>::E>(j.v());
-    return f(*a0);
+  template <typename T, typename P, typename F2>
+  static P J_rect(const T &, const T &, F2 &&f, Bool_, const J<T> &j) {
+    const auto &[i] = std::get<typename J<T>::E>(j.v());
+    return f(*i);
   }
 
-  template <typename T1, typename T2, typename F2>
-  static T2 J_rec(const T1 &_x, const T1 &_x0, F2 &&f, Bool0 _x1,
-                  const J<T1> &j) {
-    return J_rect<T1, T2>(_x, _x0, f, _x1, j);
+  template <typename T, typename P, typename F2>
+  static P J_rec(const T &_x, const T &_x0, F2 &&f, Bool_ _x1, const J<T> &j) {
+    return J_rect<T, P>(_x, _x0, f, _x1, j);
   }
 
   static inline const I<Nat> c = I<Nat>::d(J<Nat>::e(I<Nat>::c()));

@@ -16,6 +16,6 @@ struct WrapperDeclMerge {
     };
   };
 
-  static inline const uint64_t x = A::Nat::fa(UINT64_C(4));
-  static inline const uint64_t y = B::Nat::fb(UINT64_C(4));
+  static inline const uint64_t x = A::Nat::fa(4);
+  static inline const uint64_t y = B::Nat::fb(4);
 };

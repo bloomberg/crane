@@ -1,26 +1,23 @@
 #pragma once
 /// @file
-/// The typed-fit check under `CRANE_CHECK_IR` lets a pair of a known
-/// defect class through by its structure (<tt>Typed_checks\.known_class</tt>),
-/// whatever declaration it is in: the test suite's allowlist names its
-/// declarations, and a program of its own meets the same classes under
-/// names of its own.  Found by Ephyra round 24, which hit allowlisted
-/// classes under new declarations and failed extraction.
+/// The typed-fit check under `CRANE_CHECK_IR` lets a pair of a known defect
+/// class through by its structure (`Typed_checks.known_class`), whatever
+/// declaration it is in: the test suite's allowlist names its declarations, and
+/// a program of its own meets the same classes under names of its own. Found by
+/// Ephyra round 24, which hit allowlisted classes under new declarations and
+/// failed extraction.
 ///
-/// - `event`: `trigger Ask` passes the family `askE` where the slot reads
-/// it applied to its index;
-/// - `carrier`: a class over a type constructor, `Measured F`, whose
-/// method is called at `list`: the argument `list nat` is put in a slot
-/// spelled as the instance's carrier applied, `app(ML)<nat>`.
+/// - `event`: `trigger Ask` passes the family `askE` where the slot reads it
+/// applied to its index;
+/// - `carrier`: a class over a type constructor, `Measured F`, whose method is
+/// called at `list`: the argument `list nat` is put in a slot spelled as the
+/// instance's carrier applied, `app(ML)<nat>`.
 ///
 /// Expected: extracts under `CRANE_CHECK_IR`; `answered = true`,
 /// `measure_three = 3`.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
-#include "shared_block.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
@@ -29,10 +26,6 @@
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
 
 struct Function {
   /// The identity function.
@@ -80,8 +73,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -122,25 +115,24 @@ public:
 };
 
 /// The identity morphism for the object `a : obj` is written `id_ a`.
-template <typename obj, typename c> using Id_ = crane::fn<c(obj)>;
-template <typename obj, typename c> using ReSum = c;
+template <typename Obj, typename C> using Id_ = crane::fn<C(Obj)>;
+template <typename Obj, typename C> using ReSum = C;
 
 struct CategoryOps {
-  template <typename T1, typename T2>
-  static T2 id_(const std::type_identity_t<Id_<T1, T2>> &id_0, const T1 &x0_);
-  template <typename T1, typename T2>
-  static T2 resum(const T1 &_x, const T1 &_x0, T2 reSum);
-  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that,
-  /// if you have a list `E +' E +' F` (associated to the right:
-  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
-  /// `E -< E +' E +' F`.
-  template <typename T1, typename T2>
-  static ReSum<T1, T2> ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
-                                const T1 &x1_);
+  template <typename Obj, typename C>
+  static C id_(const std::type_identity_t<Id_<Obj, C>> &id_0, const Obj &x);
+  template <typename Obj, typename C>
+  static C resum(const Obj &_x, const Obj &_x0, C reSum);
+  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that, if
+  /// you have a list `E +' E +' F` (associated to the right: `E +' (E +' F)`),
+  /// then the first one will be picked for the inclusion `E -< E +' E +' F`.
+  template <typename Obj, typename C>
+  static ReSum<Obj, C> ReSum_id(const std::type_identity_t<Id_<Obj, C>> &id_0,
+                                const Obj &a);
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -239,10 +231,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -292,89 +283,82 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
-/// These are meant to be imported qualified, e.g., ITree::bind,
-/// ITree::trigger, to avoid ambiguity with identifiers of the same
-/// name (some of which are overloaded generalizations of these).
+/// These are meant to be imported qualified, e.g., ITree::bind, ITree::trigger,
+/// to avoid ambiguity with identifiers of the same name (some of which are
+/// overloaded generalizations of these).
 struct ITree {
   /// ITree::bind: monadic composition, tree substitution, sequencing of
   /// computations. `bind t k` is also denoted by `t >>= k` and using
   /// "do-notation" `x <- t ;; k x`.
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
-        const Itree<T1, T2> &u) {
+  template <typename E, typename T, typename U>
+  static Itree<E, U> subst(std::type_identity_t<crane::fn<Itree<E, U>(T)>> k,
+                           const Itree<E, T> &u) {
     auto &&_sv = u.observe();
-    if (std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(
+    if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::RetF>(
             _sv.v())) {
-      const auto &[r0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(_sv.v());
-      return k(r0);
-    } else if (
-        std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(
-            _sv.v())) {
-      const auto &[t0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(_sv.v());
-      return Itree<T1, T3>::lazy_(
-          [=, k = std::move(k)]() mutable -> typename Itree<T1,
-                                                            T3>::Go {
-            return {ItreeF<T1, T3, Itree<T1, T3>>::tauf(
-                subst<T1, T2, T3>(std::move(k), t0))};
+      const auto &[r] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::RetF>(_sv.v());
+      return k(r);
+    } else if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::TauF>(
+                   _sv.v())) {
+      const auto &[t] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::TauF>(_sv.v());
+      return Itree<E, U>::lazy_(
+          [=, k = std::move(k)]() mutable -> typename Itree<E, U>::Go {
+            return {ItreeF<E, U, Itree<E, U>>::tauf(
+                subst<E, T, U>(std::move(k), t))};
           });
     } else {
-      const auto &[x, e0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::VisF>(_sv.v());
-      return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
-          x,
-          crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0) -> Itree<T1, T3> {
-            return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
-          })));
+      const auto &[e, h] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::VisF>(_sv.v());
+      return Itree<E, U>::go(ItreeF<E, U, Itree<E, U>>::visf(
+          e, crane::fn<Itree<E, U>(crane::obj)>([=, h = h, k = std::move(k)](
+                 const crane::obj &x) -> Itree<E, U> {
+               return subst<E, T, U>(k, crane_call_erased(h, x));
+             })));
     }
   }
 
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  bind(const Itree<T1, T2> &u,
-       std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k) {
-    return subst<T1, T2, T3>(std::move(k), u);
+  template <typename E, typename T, typename U>
+  static Itree<E, U> bind(const Itree<E, T> &u,
+                          std::type_identity_t<crane::fn<Itree<E, U>(T)>> k) {
+    return subst<E, T, U>(std::move(k), u);
   }
 
   /// Atomic itrees triggering a single event.
-  template <typename T1, typename T2>
-  static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
-    return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
+  template <typename E, typename T>
+  static Itree<E, T> trigger(crane::rebind_t<E, T> e) {
+    return Itree<E, T>::go(ItreeF<E, T, Itree<E, T>>::visf(
         std::move(e),
-        crane::fn<Itree<T1, T2>(crane::obj)>([](const crane::obj &x)
-                                                 -> Itree<T1, T2> {
-          return Itree<T1, T2>::go(
-              ItreeF<T1, T2, Itree<T1, T2>>::retf(crane_any_cast<T2>(x)));
+        crane::fn<Itree<E, T>(crane::obj)>([](const crane::obj &x)
+                                               -> Itree<E, T> {
+          return Itree<E, T>::go(
+              ItreeF<E, T, Itree<E, T>>::retf(crane_any_cast<T>(x)));
         })));
   }
 };
 
 /// The name of the category.
-template <typename e, typename f> using IFun = crane::fn<f(e)>;
+template <typename E, typename F> using IFun = crane::fn<F(E)>;
 
 struct Subevent {
-  template <typename T1, typename T2, typename T3>
-  static crane::rebind_t<T2, T3>
+  template <typename E, typename F, typename T>
+  static crane::rebind_t<F, T>
   subevent(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h,
-           crane::rebind_t<T1, T3> x);
+           crane::rebind_t<E, T> x);
 };
 
 template <typename I>
@@ -389,11 +373,10 @@ concept Measured = requires {
 struct TypedFitKnownClass {
   enum class AskE { ASK };
   static inline const Itree<AskE, uint64_t> program = []() {
-    return ITree::template bind<AskE, uint64_t, uint64_t>(
-        ITree::template trigger<AskE, uint64_t>(Subevent::template subevent<
-            AskE, AskE, uint64_t>(
-            CategoryOps::template ReSum_id<crane::obj,
-                                           crane::fn<crane::obj(crane::obj)>>(
+    return ITree::bind<AskE, uint64_t, uint64_t>(
+        ITree::trigger<AskE, uint64_t>(Subevent::subevent<AskE, AskE, uint64_t>(
+            CategoryOps::ReSum_id<crane::obj,
+                                  crane::fn<crane::obj(crane::obj)>>(
                 [](crane::obj) {
                   return crane_erase_global<Function::Id_IFun, crane::obj>();
                 },
@@ -402,17 +385,16 @@ struct TypedFitKnownClass {
         [](uint64_t x) {
           // Built on the first call and immortal: every thread reads it without
           // touching its counts.
-          static const auto resum_id =
-              crane::immortal(CategoryOps::template ReSum_id<
-                  crane::obj, crane::fn<crane::obj(crane::obj)>>(
-                  [](crane::obj) {
-                    return crane_erase_global<Function::Id_IFun, crane::obj>();
-                  },
-                  crane::obj()));
-          return ITree::template bind<AskE, uint64_t, uint64_t>(
-              ITree::template trigger<AskE, uint64_t>(
-                  Subevent::template subevent<AskE, AskE, uint64_t>(resum_id,
-                                                                    AskE::ASK)),
+          static const auto resum_id = crane::immortal(CategoryOps::ReSum_id<
+              crane::obj, crane::fn<crane::obj(crane::obj)>>(
+              [](crane::obj) {
+                return crane_erase_global<Function::Id_IFun, crane::obj>();
+              },
+              crane::obj()));
+          return ITree::bind<AskE, uint64_t, uint64_t>(
+              ITree::trigger<AskE, uint64_t>(
+                  Subevent::subevent<AskE, AskE, uint64_t>(resum_id,
+                                                           AskE::ASK)),
               [=](uint64_t y) {
                 return Itree<AskE, uint64_t>::go(
                     ItreeF<AskE, uint64_t, Itree<AskE, uint64_t>>::retf(x + y));
@@ -422,27 +404,26 @@ struct TypedFitKnownClass {
   static std::optional<uint64_t> answer(uint64_t fuel,
                                         const Itree<AskE, uint64_t> &t);
   static inline const bool answered = []() -> bool {
-    auto _cs = answer(UINT64_C(100), program);
+    auto _cs = answer(100, program);
     if (_cs.has_value()) {
       const uint64_t &n = *_cs;
-      return n == 6;
+      return n == UINT64_C(6);
     } else {
       return false;
     }
   }();
 
-  /// @tparam _tcI0 instance of class Measured
-  template <Measured _tcI0, typename T2>
-  static uint64_t measure(typename _tcI0::template F<T2> x) {
-    return _tcI0::template measure<T2>(std::move(x));
+  template <Measured MeasuredI, typename A>
+  static uint64_t measure(typename MeasuredI::template F<A> x) {
+    return MeasuredI::template measure<A>(std::move(x));
   }
 
-  template <typename T1> static uint64_t count(const List<T1> &l) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
+  template <typename A> static uint64_t count(const List<A> &l) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return 0;
     } else {
-      const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-      return (count<T1>(*a1) + 1);
+      const auto &[_, r] = std::get<typename List<A>::Cons>(l.v());
+      return count<A>(*r) + 1;
     }
   }
 
@@ -450,7 +431,7 @@ struct TypedFitKnownClass {
     template <typename CraneA0> using F = List<CraneA0>;
 
     template <typename CraneA0> static uint64_t measure(List<CraneA0> a0) {
-      return count<CraneA0>(std::move(a0));
+      return count<CraneA0>(a0);
     }
   };
 
@@ -464,28 +445,28 @@ struct TypedFitKnownClass {
               List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))));
 };
 
-template <typename T1, typename T2>
-T2 CategoryOps::id_(const std::type_identity_t<Id_<T1, T2>> &id_0,
-                    const T1 &x0_) {
-  return id_0(x0_);
+template <typename Obj, typename C>
+C CategoryOps::id_(const std::type_identity_t<Id_<Obj, C>> &id_0,
+                   const Obj &x) {
+  return id_0(x);
 }
 
-template <typename T1, typename T2>
-T2 CategoryOps::resum(const T1 &, const T1 &, T2 reSum) {
+template <typename Obj, typename C>
+C CategoryOps::resum(const Obj &, const Obj &, C reSum) {
   return reSum;
 }
 
-template <typename T1, typename T2>
-ReSum<T1, T2>
-CategoryOps::ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
-                      const T1 &x1_) {
-  return CategoryOps::template id_<T1, T2>(x0_, x1_);
+template <typename Obj, typename C>
+ReSum<Obj, C>
+CategoryOps::ReSum_id(const std::type_identity_t<Id_<Obj, C>> &id_0,
+                      const Obj &a) {
+  return id_<Obj, C>(id_0, a);
 }
 
-template <typename T1, typename T2, typename T3>
-crane::rebind_t<T2, T3>
+template <typename E, typename F, typename T>
+crane::rebind_t<F, T>
 Subevent::subevent(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h,
-                   crane::rebind_t<T1, T3> x) {
-  return crane_any_cast<crane::rebind_t<T2, T3>>(CategoryOps::resum(
+                   crane::rebind_t<E, T> x) {
+  return crane_any_cast<crane::rebind_t<F, T>>(CategoryOps::resum(
       crane::obj(), crane::obj(), std::move(h))(std::move(x)));
 }

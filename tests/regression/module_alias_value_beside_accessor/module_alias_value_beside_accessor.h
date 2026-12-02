@@ -1,11 +1,9 @@
 #pragma once
 /// @file
-/// <tt>Inner\.z</tt> is a constant, written as a static data member, and
-/// <tt>P\.z</tt>,
-/// defined in a functor, is written as an accessor.  Inside `F`, `I` is an
-/// alias of `Inner`, so <tt>I\.z</tt> is <tt>Inner\.z</tt>, read as a data
-/// member; that
-/// another module has an accessor of the same name says nothing about it.
+/// `Inner.z` is a constant, written as a static data member, and `P.z`, defined
+/// in a functor, is written as an accessor. Inside `F`, `I` is an alias of
+/// `Inner`, so `I.z` is `Inner.z`, read as a data member; that another module
+/// has an accessor of the same name says nothing about it.
 
 #include <concepts>
 #include <cstdint>

@@ -1,39 +1,36 @@
 #include "bake_mapped_values.h"
 
 uint64_t BakeMappedValues::weight(const BakeMappedValues::spine &s) {
-  // Explicit stack replaces the non-tail recursion of weight: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of weight.
   struct _call {
     const BakeMappedValues::spine *s;
   };
 
-  struct _after_weight_in_Grow {
-    uint64_t x0;
+  struct _after_weight {
+    uint64_t x;
   };
 
-  using _frame = std::variant<_call, _after_weight_in_Grow>;
+  using _frame = std::variant<_call, _after_weight>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&s});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [s_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const BakeMappedValues::spine &s = *_f.s;
-      if (std::holds_alternative<typename BakeMappedValues::spine::Root>(s.v())) {
+      const BakeMappedValues::spine &s = *s_ptr;
+      if (std::holds_alternative<BakeMappedValues::spine::Root>(s.v())) {
         _result = 0;
       } else {
-        const auto &[rest, x0] =
-            std::get<typename BakeMappedValues::spine::Grow>(s.v());
-        _stack.emplace_back(_after_weight_in_Grow{x0});
-        _stack.emplace_back(_call{crane_raw(rest)});
+        const auto &[r, x] = std::get<BakeMappedValues::spine::Grow>(s.v());
+        _stack.emplace_back(_after_weight{x});
+        _stack.emplace_back(_call{r.get()});
       }
     } else {
-      auto _f = std::move(std::get<_after_weight_in_Grow>(_popped));
+      auto [x] = std::move(std::get<_after_weight>(_popped));
       _stack.pop_back();
-      uint64_t x0 = _f.x0;
-      _result = x0 + _result;
+      _result = x + _result;
     }
   }
   return _result;

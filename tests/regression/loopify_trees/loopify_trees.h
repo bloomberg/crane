@@ -2,19 +2,15 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <numeric>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -39,28 +35,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -103,22 +77,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -151,31 +125,6 @@ struct LoopifyTrees {
     explicit tree(Leaf _v) : v_(_v) {}
 
     explicit tree(Node _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    tree(const tree<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename tree<CraneU>::Leaf>(_other.v())) {
-              return Leaf{};
-            } else {
-              const auto &[l, x, r] =
-                  std::get<typename tree<CraneU>::Node>(_other.v());
-              return Node{
-                  (l ? std::make_shared<tree<A>>(crane_convert<tree<A>>(*l))
-                     : nullptr),
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(x);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (r ? std::make_shared<tree<A>>(crane_convert<tree<A>>(*r))
-                     : nullptr)};
-            }
-          }()) {}
 
     static tree<A> leaf() { return tree<A>(Leaf{}); }
 
@@ -237,56 +186,52 @@ struct LoopifyTrees {
     tree<T1> tree_map(F0 &&f) const {
       const tree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree_map: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of tree_map.
       struct _call {
         const tree<A> *_self;
       };
 
-      struct _after_tree_map_in_Node {
-        A a1;
-        const tree<A> *a2;
+      struct _after_first_tree_map {
+        A x;
+        const tree<A> *r;
       };
 
-      struct _after_tree_map_in_Node_2 {
-        A a1;
-        tree<T1> _tmp2;
+      struct _after_second_tree_map {
+        A x;
+        tree<T1> tree_map_result;
       };
 
-      using _frame = std::variant<_call, _after_tree_map_in_Node,
-                                  _after_tree_map_in_Node_2>;
+      using _frame =
+          std::variant<_call, _after_first_tree_map, _after_second_tree_map>;
       tree<T1> _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
             _result = tree<T1>::leaf();
           } else {
-            const auto &[a0, a1, a2] =
-                std::get<typename tree<A>::Node>(_sv.v());
-            _stack.emplace_back(_after_tree_map_in_Node{a1, crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, x, r] = std::get<typename tree<A>::Node>(_sv.v());
+            _stack.emplace_back(_after_first_tree_map{x, r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_tree_map_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree_map_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree_map>(_popped)) {
+          auto [x, r_ptr] = std::move(std::get<_after_first_tree_map>(_popped));
           _stack.pop_back();
-          auto a1 = std::move(_f.a1);
-          const tree<A> &a2 = *_f.a2;
+          const tree<A> &r = *r_ptr;
           _stack.emplace_back(
-              _after_tree_map_in_Node_2{std::move(a1), std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+              _after_second_tree_map{std::move(x), std::move(_result)});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree_map_in_Node_2>(_popped));
+          auto [x, tree_map_result] =
+              std::move(std::get<_after_second_tree_map>(_popped));
           _stack.pop_back();
-          auto a1 = std::move(_f.a1);
-          _result =
-              tree<T1>::node(std::move(_f._tmp2), f(a1), std::move(_result));
+          _result = tree<T1>::node(std::move(tree_map_result), f(x),
+                                   std::move(_result));
         }
       }
       return _result;
@@ -296,34 +241,32 @@ struct LoopifyTrees {
     bool mirror_equal(const tree<A> &t2) const {
       const tree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of mirror_equal: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of mirror_equal.
       struct _call {
         const tree<A> *_self;
         const tree<A> *t2;
       };
 
-      struct _after_mirror_equal_in_Node {
-        const tree<A> *a2;
-        const tree<A> *a00;
+      struct _after_first_mirror_equal {
+        const tree<A> *r1;
+        const tree<A> *l2;
       };
 
-      struct _after_mirror_equal_in_Node_2 {
-        bool _tmp2;
+      struct _after_second_mirror_equal {
+        bool mirror_equal_result;
       };
 
-      using _frame = std::variant<_call, _after_mirror_equal_in_Node,
-                                  _after_mirror_equal_in_Node_2>;
+      using _frame = std::variant<_call, _after_first_mirror_equal,
+                                  _after_second_mirror_equal>;
       bool _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self, &t2});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self, t2_ptr] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree<A> *_self = _f._self;
-          const tree<A> &t2 = *_f.t2;
+          const tree<A> &t2 = *t2_ptr;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
             if (std::holds_alternative<typename tree<A>::Leaf>(t2.v())) {
@@ -332,28 +275,30 @@ struct LoopifyTrees {
               _result = false;
             }
           } else {
-            const auto &[a0, _, a2] = std::get<typename tree<A>::Node>(_sv.v());
+            const auto &[l1, _, r1] = std::get<typename tree<A>::Node>(_sv.v());
             if (std::holds_alternative<typename tree<A>::Leaf>(t2.v())) {
               _result = false;
             } else {
-              const auto &[a00, _, a20] =
+              const auto &[l2, _, r2] =
                   std::get<typename tree<A>::Node>(t2.v());
-              _stack.emplace_back(
-                  _after_mirror_equal_in_Node{crane_raw(a2), crane_raw(a00)});
-              _stack.emplace_back(_call{crane_raw(a0), crane_raw(a20)});
+              _stack.emplace_back(_after_first_mirror_equal{r1.get(),
+                                                            l2.get()});
+              _stack.emplace_back(_call{l1.get(), r2.get()});
             }
           }
-        } else if (std::holds_alternative<_after_mirror_equal_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_mirror_equal_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_mirror_equal>(_popped)) {
+          auto [r1_ptr, l2_ptr] =
+              std::move(std::get<_after_first_mirror_equal>(_popped));
           _stack.pop_back();
-          const tree<A> &a2 = *_f.a2;
-          const tree<A> &a00 = *_f.a00;
-          _stack.emplace_back(_after_mirror_equal_in_Node_2{_result});
-          _stack.emplace_back(_call{_f.a2, &a00});
+          const tree<A> &r1 = *r1_ptr;
+          const tree<A> &l2 = *l2_ptr;
+          _stack.emplace_back(_after_second_mirror_equal{_result});
+          _stack.emplace_back(_call{r1_ptr, &l2});
         } else {
-          auto _f = std::move(std::get<_after_mirror_equal_in_Node_2>(_popped));
+          auto [mirror_equal_result] =
+              std::move(std::get<_after_second_mirror_equal>(_popped));
           _stack.pop_back();
-          _result = ((_f._tmp2 && _result) && true);
+          _result = mirror_equal_result && _result && true;
         }
       }
       return _result;
@@ -363,55 +308,53 @@ struct LoopifyTrees {
     List<A> tree_to_list() const {
       const tree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree_to_list: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of tree_to_list.
       struct _call {
         const tree<A> *_self;
       };
 
-      struct _after_tree_to_list_in_Node {
-        A a1;
-        const tree<A> *a2;
+      struct _after_first_tree_to_list {
+        A x;
+        const tree<A> *r;
       };
 
-      struct _after_tree_to_list_in_Node_2 {
-        A a1;
-        List<A> _tmp2;
+      struct _after_second_tree_to_list {
+        A x;
+        List<A> tree_to_list_result;
       };
 
-      using _frame = std::variant<_call, _after_tree_to_list_in_Node,
-                                  _after_tree_to_list_in_Node_2>;
+      using _frame = std::variant<_call, _after_first_tree_to_list,
+                                  _after_second_tree_to_list>;
       List<A> _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
             _result = List<A>::nil();
           } else {
-            const auto &[a0, a1, a2] =
-                std::get<typename tree<A>::Node>(_sv.v());
-            _stack.emplace_back(_after_tree_to_list_in_Node{a1, crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, x, r] = std::get<typename tree<A>::Node>(_sv.v());
+            _stack.emplace_back(_after_first_tree_to_list{x, r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_tree_to_list_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree_to_list_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree_to_list>(_popped)) {
+          auto [x, r_ptr] =
+              std::move(std::get<_after_first_tree_to_list>(_popped));
           _stack.pop_back();
-          auto a1 = std::move(_f.a1);
-          const tree<A> &a2 = *_f.a2;
+          const tree<A> &r = *r_ptr;
           _stack.emplace_back(
-              _after_tree_to_list_in_Node_2{std::move(a1), std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+              _after_second_tree_to_list{std::move(x), std::move(_result)});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree_to_list_in_Node_2>(_popped));
+          auto [x, tree_to_list_result] =
+              std::move(std::get<_after_second_tree_to_list>(_popped));
           _stack.pop_back();
-          _result =
-              _f._tmp2.app(List<A>::cons(std::move(_f.a1), std::move(_result)));
+          _result = tree_to_list_result.app(
+              List<A>::cons(std::move(x), std::move(_result)));
         }
       }
       return _result;
@@ -421,90 +364,88 @@ struct LoopifyTrees {
     uint64_t count_leaves() const {
       const tree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of count_leaves: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of count_leaves.
       struct _call {
         const tree<A> *_self;
       };
 
-      struct _after_count_leaves_in_Node {
-        const tree<A> *a2;
+      struct _after_first_count_leaves {
+        const tree<A> *r;
       };
 
-      struct _after_count_leaves_in_Node_2 {
-        uint64_t _tmp2;
+      struct _after_second_count_leaves {
+        uint64_t count_leaves_result;
       };
 
-      using _frame = std::variant<_call, _after_count_leaves_in_Node,
-                                  _after_count_leaves_in_Node_2>;
+      using _frame = std::variant<_call, _after_first_count_leaves,
+                                  _after_second_count_leaves>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
             _result = 1;
           } else {
-            const auto &[a0, _, a2] = std::get<typename tree<A>::Node>(_sv.v());
-            _stack.emplace_back(_after_count_leaves_in_Node{crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, _, r] = std::get<typename tree<A>::Node>(_sv.v());
+            _stack.emplace_back(_after_first_count_leaves{r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_count_leaves_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_count_leaves_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_count_leaves>(_popped)) {
+          auto [r_ptr] =
+              std::move(std::get<_after_first_count_leaves>(_popped));
           _stack.pop_back();
-          const tree<A> &a2 = *_f.a2;
-          _stack.emplace_back(_after_count_leaves_in_Node_2{_result});
-          _stack.emplace_back(_call{_f.a2});
+          const tree<A> &r = *r_ptr;
+          _stack.emplace_back(_after_second_count_leaves{_result});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_count_leaves_in_Node_2>(_popped));
+          auto [count_leaves_result] =
+              std::move(std::get<_after_second_count_leaves>(_popped));
           _stack.pop_back();
-          _result = _f._tmp2 + _result;
+          _result = count_leaves_result + _result;
         }
       }
       return _result;
     }
 
-    A rightmost(A default0) const {
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      const tree<A> *_loop_self = this;
+    A rightmost(A default_) const {
+      // Tail recursion as a loop.
+      const tree<A> *cur = this;
       while (true) {
-        auto &&_sv = *_loop_self;
+        auto &&_sv = *cur;
         if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
-          return default0;
+          return default_;
         } else {
-          const auto &[_, a1, a2] = std::get<typename tree<A>::Node>(_sv.v());
-          auto &&_sv = *a2;
+          const auto &[_, x, r] = std::get<typename tree<A>::Node>(_sv.v());
+          auto &&_sv = *r;
           if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
-            return a1;
+            return x;
           } else {
-            _loop_self = crane_raw(a2);
+            cur = r.get();
           }
         }
       }
     }
 
     /// `leftmost/rightmost` finds edge values.
-    A leftmost(A default0) const {
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      const tree<A> *_loop_self = this;
+    A leftmost(A default_) const {
+      // Tail recursion as a loop.
+      const tree<A> *cur = this;
       while (true) {
-        auto &&_sv = *_loop_self;
+        auto &&_sv = *cur;
         if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
-          return default0;
+          return default_;
         } else {
-          const auto &[a0, a1, _] = std::get<typename tree<A>::Node>(_sv.v());
-          auto &&_sv = *a0;
+          const auto &[l, x, _] = std::get<typename tree<A>::Node>(_sv.v());
+          auto &&_sv = *l;
           if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
-            return a1;
+            return x;
           } else {
-            _loop_self = crane_raw(a0);
+            cur = l.get();
           }
         }
       }
@@ -514,29 +455,27 @@ struct LoopifyTrees {
     template <typename T1> bool same_shape(const tree<T1> &t2) const {
       const tree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of same_shape: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of same_shape.
       struct _call {
         const tree<A> *_self;
         const tree<T1> *t2;
       };
 
-      struct _after_same_shape_in_Node {
-        const tree<A> *a2;
-        const tree<T1> *a20;
+      struct _after_first_same_shape {
+        const tree<A> *r1;
+        const tree<T1> *r2;
       };
 
-      using _frame = std::variant<_call, _after_same_shape_in_Node>;
+      using _frame = std::variant<_call, _after_first_same_shape>;
       bool _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self, &t2});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self, t2_ptr] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree<A> *_self = _f._self;
-          const tree<T1> &t2 = *_f.t2;
+          const tree<T1> &t2 = *t2_ptr;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
             if (std::holds_alternative<typename tree<T1>::Leaf>(t2.v())) {
@@ -545,24 +484,24 @@ struct LoopifyTrees {
               _result = false;
             }
           } else {
-            const auto &[a0, _, a2] = std::get<typename tree<A>::Node>(_sv.v());
+            const auto &[l1, _, r1] = std::get<typename tree<A>::Node>(_sv.v());
             if (std::holds_alternative<typename tree<T1>::Leaf>(t2.v())) {
               _result = false;
             } else {
-              const auto &[a00, _, a20] =
+              const auto &[l2, _, r2] =
                   std::get<typename tree<T1>::Node>(t2.v());
-              _stack.emplace_back(
-                  _after_same_shape_in_Node{crane_raw(a2), crane_raw(a20)});
-              _stack.emplace_back(_call{crane_raw(a0), crane_raw(a00)});
+              _stack.emplace_back(_after_first_same_shape{r1.get(), r2.get()});
+              _stack.emplace_back(_call{l1.get(), l2.get()});
             }
           }
         } else {
-          auto _f = std::move(std::get<_after_same_shape_in_Node>(_popped));
+          auto [r1_ptr, r2_ptr] =
+              std::move(std::get<_after_first_same_shape>(_popped));
           _stack.pop_back();
-          const tree<A> &a2 = *_f.a2;
-          const tree<T1> &a20 = *_f.a20;
+          const tree<A> &r1 = *r1_ptr;
+          const tree<T1> &r2 = *r2_ptr;
           if (_result) {
-            _stack.emplace_back(_call{_f.a2, &a20});
+            _stack.emplace_back(_call{r1_ptr, &r2});
           } else {
             _result = false;
           }
@@ -574,53 +513,51 @@ struct LoopifyTrees {
     tree<A> mirror() const {
       const tree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of mirror: _call frames
-      // are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of mirror.
       struct _call {
         const tree<A> *_self;
       };
 
-      struct _after_mirror_in_Node {
-        const tree<A> *a0;
-        A a1;
+      struct _after_first_mirror {
+        const tree<A> *l;
+        A x;
       };
 
-      struct _after_mirror_in_Node_2 {
-        A a1;
-        tree<A> _tmp2;
+      struct _after_second_mirror {
+        A x;
+        tree<A> mirror_result;
       };
 
       using _frame =
-          std::variant<_call, _after_mirror_in_Node, _after_mirror_in_Node_2>;
+          std::variant<_call, _after_first_mirror, _after_second_mirror>;
       tree<A> _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
             _result = tree<A>::leaf();
           } else {
-            const auto &[a0, a1, a2] =
-                std::get<typename tree<A>::Node>(_sv.v());
-            _stack.emplace_back(_after_mirror_in_Node{crane_raw(a0), a1});
-            _stack.emplace_back(_call{crane_raw(a2)});
+            const auto &[l, x, r] = std::get<typename tree<A>::Node>(_sv.v());
+            _stack.emplace_back(_after_first_mirror{l.get(), x});
+            _stack.emplace_back(_call{r.get()});
           }
-        } else if (std::holds_alternative<_after_mirror_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_mirror_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_mirror>(_popped)) {
+          auto [l_ptr, x] = std::move(std::get<_after_first_mirror>(_popped));
           _stack.pop_back();
-          const tree<A> &a0 = *_f.a0;
+          const tree<A> &l = *l_ptr;
           _stack.emplace_back(
-              _after_mirror_in_Node_2{std::move(_f.a1), std::move(_result)});
-          _stack.emplace_back(_call{_f.a0});
+              _after_second_mirror{std::move(x), std::move(_result)});
+          _stack.emplace_back(_call{l_ptr});
         } else {
-          auto _f = std::move(std::get<_after_mirror_in_Node_2>(_popped));
+          auto [x, mirror_result] =
+              std::move(std::get<_after_second_mirror>(_popped));
           _stack.pop_back();
-          _result = tree<A>::node(std::move(_f._tmp2), std::move(_f.a1),
+          _result = tree<A>::node(std::move(mirror_result), std::move(x),
                                   std::move(_result));
         }
       }
@@ -630,49 +567,48 @@ struct LoopifyTrees {
     uint64_t tree_size() const {
       const tree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree_size: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of tree_size.
       struct _call {
         const tree<A> *_self;
       };
 
-      struct _after_tree_size_in_Node {
-        const tree<A> *a2;
+      struct _after_first_tree_size {
+        const tree<A> *r;
       };
 
-      struct _after_tree_size_in_Node_2 {
-        uint64_t _tmp2;
+      struct _after_second_tree_size {
+        uint64_t tree_size_result;
       };
 
-      using _frame = std::variant<_call, _after_tree_size_in_Node,
-                                  _after_tree_size_in_Node_2>;
+      using _frame =
+          std::variant<_call, _after_first_tree_size, _after_second_tree_size>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
             _result = 0;
           } else {
-            const auto &[a0, _, a2] = std::get<typename tree<A>::Node>(_sv.v());
-            _stack.emplace_back(_after_tree_size_in_Node{crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, _, r] = std::get<typename tree<A>::Node>(_sv.v());
+            _stack.emplace_back(_after_first_tree_size{r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_tree_size_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree_size_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree_size>(_popped)) {
+          auto [r_ptr] = std::move(std::get<_after_first_tree_size>(_popped));
           _stack.pop_back();
-          const tree<A> &a2 = *_f.a2;
-          _stack.emplace_back(_after_tree_size_in_Node_2{_result});
-          _stack.emplace_back(_call{_f.a2});
+          const tree<A> &r = *r_ptr;
+          _stack.emplace_back(_after_second_tree_size{_result});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree_size_in_Node_2>(_popped));
+          auto [tree_size_result] =
+              std::move(std::get<_after_second_tree_size>(_popped));
           _stack.pop_back();
-          _result = ((_f._tmp2 + _result) + 1);
+          _result = tree_size_result + _result + 1;
         }
       }
       return _result;
@@ -681,51 +617,48 @@ struct LoopifyTrees {
     uint64_t tree_height() const {
       const tree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree_height: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of tree_height.
       struct _call {
         const tree<A> *_self;
       };
 
-      struct _after_tree_height_in_Node {
-        const tree<A> *a2;
+      struct _after_first_tree_height {
+        const tree<A> *r;
       };
 
-      struct _after_tree_height_in_Node_2 {
-        uint64_t lh;
+      struct _after_second_tree_height {
+        uint64_t tree_height_result;
       };
 
-      using _frame = std::variant<_call, _after_tree_height_in_Node,
-                                  _after_tree_height_in_Node_2>;
+      using _frame = std::variant<_call, _after_first_tree_height,
+                                  _after_second_tree_height>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
             _result = 0;
           } else {
-            const auto &[a0, _, a2] = std::get<typename tree<A>::Node>(_sv.v());
-            _stack.emplace_back(_after_tree_height_in_Node{crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, _, r] = std::get<typename tree<A>::Node>(_sv.v());
+            _stack.emplace_back(_after_first_tree_height{r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_tree_height_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree_height_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree_height>(_popped)) {
+          auto [r_ptr] = std::move(std::get<_after_first_tree_height>(_popped));
           _stack.pop_back();
-          const tree<A> &a2 = *_f.a2;
+          const tree<A> &r = *r_ptr;
           uint64_t lh = _result;
-          _stack.emplace_back(_after_tree_height_in_Node_2{lh});
-          _stack.emplace_back(_call{_f.a2});
+          _stack.emplace_back(_after_second_tree_height{lh});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree_height_in_Node_2>(_popped));
+          auto [lh] = std::move(std::get<_after_second_tree_height>(_popped));
           _stack.pop_back();
-          uint64_t lh = _f.lh;
-          _result = ((lh <= _result ? _result : lh) + 1);
+          _result = (lh <= _result ? _result : lh) + 1;
         }
       }
       return _result;
@@ -738,62 +671,57 @@ struct LoopifyTrees {
     template <typename T1, typename F1> T1 tree_rect(T1 f, F1 &&f0) const {
       const tree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of tree_rect.
       struct _call {
         const tree<A> *_self;
       };
 
-      struct _after_tree_rect_in_Node {
-        std::shared_ptr<tree<A>> a0;
-        A a1;
-        const tree<A> *a2;
+      struct _after_first_tree_rect {
+        std::shared_ptr<tree<A>> t0;
+        A y;
+        const tree<A> *t1;
       };
 
-      struct _after_tree_rect_in_Node_2 {
-        std::shared_ptr<tree<A>> a0;
-        A a1;
-        const tree<A> *a2;
-        T1 _tmp2;
+      struct _after_second_tree_rect {
+        std::shared_ptr<tree<A>> t0;
+        A y;
+        const tree<A> *t1;
+        T1 tree_rect_result;
       };
 
-      using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                  _after_tree_rect_in_Node_2>;
+      using _frame =
+          std::variant<_call, _after_first_tree_rect, _after_second_tree_rect>;
       T1 _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tree<A>::Leaf>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1, a2] =
-                std::get<typename tree<A>::Node>(_sv.v());
-            _stack.emplace_back(_after_tree_rect_in_Node{a0, a1,
-                                                         crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[t0, y, t1] = std::get<typename tree<A>::Node>(_sv.v());
+            _stack.emplace_back(_after_first_tree_rect{t0, y, t1.get()});
+            _stack.emplace_back(_call{t0.get()});
           }
-        } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+          auto [t0, y, t1_ptr] =
+              std::move(std::get<_after_first_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree<A>> a0 = std::move(_f.a0);
-          auto a1 = std::move(_f.a1);
-          const tree<A> &a2 = *_f.a2;
-          _stack.emplace_back(_after_tree_rect_in_Node_2{
-              std::move(a0), std::move(a1), &a2, std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+          const tree<A> &t1 = *t1_ptr;
+          _stack.emplace_back(_after_second_tree_rect{
+              std::move(t0), std::move(y), &t1, std::move(_result)});
+          _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+          auto [t0, y, t1_ptr, tree_rect_result] =
+              std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree<A>> a0 = std::move(_f.a0);
-          auto a1 = std::move(_f.a1);
-          const tree<A> &a2 = *_f.a2;
-          _result = f0(*a0, std::move(_f._tmp2), a1, a2, std::move(_result));
+          const tree<A> &t1 = *t1_ptr;
+          _result =
+              f0(*t0, std::move(tree_rect_result), y, t1, std::move(_result));
         }
       }
       return _result;
@@ -895,75 +823,67 @@ struct LoopifyTrees {
     uint64_t ternary_depth() const {
       const ternary *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of ternary_depth: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of ternary_depth.
       struct _call {
         const ternary *_self;
       };
 
-      struct _after_ternary_depth_in_TNode {
-        const ternary *a1;
-        const ternary *a2;
+      struct _after_first_ternary_depth {
+        const ternary *t2;
+        const ternary *t3;
       };
 
-      struct _after_ternary_depth_in_TNode_2 {
-        const ternary *a2;
-        uint64_t d1;
+      struct _after_second_ternary_depth {
+        const ternary *t3;
+        uint64_t ternary_depth_result;
       };
 
-      struct _after_ternary_depth_in_TNode_3 {
-        uint64_t d1;
-        uint64_t d2;
+      struct _after_third_ternary_depth {
+        uint64_t ternary_depth_result_0;
+        uint64_t ternary_depth_result_1;
       };
 
-      using _frame = std::variant<_call, _after_ternary_depth_in_TNode,
-                                  _after_ternary_depth_in_TNode_2,
-                                  _after_ternary_depth_in_TNode_3>;
+      using _frame =
+          std::variant<_call, _after_first_ternary_depth,
+                       _after_second_ternary_depth, _after_third_ternary_depth>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const ternary *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename ternary::TLeaf>(_sv.v())) {
+          if (std::holds_alternative<ternary::TLeaf>(_sv.v())) {
             _result = 0;
           } else {
-            const auto &[a0, a1, a2, _] =
-                std::get<typename ternary::TNode>(_sv.v());
-            _stack.emplace_back(
-                _after_ternary_depth_in_TNode{crane_raw(a1), crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[t1, t2, t3, _] = std::get<ternary::TNode>(_sv.v());
+            _stack.emplace_back(_after_first_ternary_depth{t2.get(), t3.get()});
+            _stack.emplace_back(_call{t1.get()});
           }
-        } else if (
-                std::holds_alternative<_after_ternary_depth_in_TNode>(_popped)) {
-          auto _f = std::move(std::get<_after_ternary_depth_in_TNode>(_popped));
+        } else if (std::holds_alternative<_after_first_ternary_depth>(_popped)) {
+          auto [t2_ptr, t3_ptr] =
+              std::move(std::get<_after_first_ternary_depth>(_popped));
           _stack.pop_back();
-          const ternary &a1 = *_f.a1;
-          const ternary &a2 = *_f.a2;
+          const ternary &t2 = *t2_ptr;
+          const ternary &t3 = *t3_ptr;
           uint64_t d1 = _result;
-          _stack.emplace_back(_after_ternary_depth_in_TNode_2{&a2, d1});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_ternary_depth_in_TNode_2>(
-                       _popped)) {
-          auto _f =
-              std::move(std::get<_after_ternary_depth_in_TNode_2>(_popped));
+          _stack.emplace_back(_after_second_ternary_depth{&t3, d1});
+          _stack.emplace_back(_call{t2_ptr});
+        } else if (std::holds_alternative<_after_second_ternary_depth>(_popped)) {
+          auto [t3_ptr, d1] =
+              std::move(std::get<_after_second_ternary_depth>(_popped));
           _stack.pop_back();
-          const ternary &a2 = *_f.a2;
-          uint64_t d1 = _f.d1;
+          const ternary &t3 = *t3_ptr;
           uint64_t d2 = _result;
-          _stack.emplace_back(_after_ternary_depth_in_TNode_3{d1, d2});
-          _stack.emplace_back(_call{_f.a2});
+          _stack.emplace_back(_after_third_ternary_depth{d1, d2});
+          _stack.emplace_back(_call{t3_ptr});
         } else {
-          auto _f =
-              std::move(std::get<_after_ternary_depth_in_TNode_3>(_popped));
+          auto [d1, d2] =
+              std::move(std::get<_after_third_ternary_depth>(_popped));
           _stack.pop_back();
-          uint64_t d1 = _f.d1;
-          uint64_t d2 = _f.d2;
-          _result = ([&]() -> uint64_t {
+          _result = [&]() -> uint64_t {
             if ((d1 <= d2 ? d2 : d1) <= _result) {
               return _result;
             }
@@ -971,7 +891,7 @@ struct LoopifyTrees {
               return d2;
             }
             return d1;
-          }() + 1);
+          }() + 1;
         }
       }
       return _result;
@@ -980,173 +900,161 @@ struct LoopifyTrees {
     uint64_t ternary_sum() const {
       const ternary *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of ternary_sum: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of ternary_sum.
       struct _call {
         const ternary *_self;
       };
 
-      struct _after_ternary_sum_in_TNode {
-        const ternary *a1;
-        const ternary *a2;
-        uint64_t a3;
+      struct _after_first_ternary_sum {
+        const ternary *t2;
+        const ternary *t3;
+        uint64_t x;
       };
 
-      struct _after_ternary_sum_in_TNode_2 {
-        const ternary *a2;
-        uint64_t a3;
-        uint64_t _tmp3;
+      struct _after_second_ternary_sum {
+        const ternary *t3;
+        uint64_t x;
+        uint64_t ternary_sum_result;
       };
 
-      struct _after_ternary_sum_in_TNode_3 {
-        uint64_t a3;
-        uint64_t _tmp3;
-        uint64_t _tmp2;
+      struct _after_third_ternary_sum {
+        uint64_t x;
+        uint64_t ternary_sum_result_0;
+        uint64_t ternary_sum_result_1;
       };
 
-      using _frame = std::variant<_call, _after_ternary_sum_in_TNode,
-                                  _after_ternary_sum_in_TNode_2,
-                                  _after_ternary_sum_in_TNode_3>;
+      using _frame =
+          std::variant<_call, _after_first_ternary_sum,
+                       _after_second_ternary_sum, _after_third_ternary_sum>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const ternary *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename ternary::TLeaf>(_sv.v())) {
+          if (std::holds_alternative<ternary::TLeaf>(_sv.v())) {
             _result = 0;
           } else {
-            const auto &[a0, a1, a2, a3] =
-                std::get<typename ternary::TNode>(_sv.v());
-            _stack.emplace_back(
-                _after_ternary_sum_in_TNode{crane_raw(a1), crane_raw(a2), a3});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[t1, t2, t3, x] = std::get<ternary::TNode>(_sv.v());
+            _stack.emplace_back(_after_first_ternary_sum{t2.get(), t3.get(),
+                                                         x});
+            _stack.emplace_back(_call{t1.get()});
           }
-        } else if (std::holds_alternative<_after_ternary_sum_in_TNode>(_popped)) {
-          auto _f = std::move(std::get<_after_ternary_sum_in_TNode>(_popped));
+        } else if (std::holds_alternative<_after_first_ternary_sum>(_popped)) {
+          auto [t2_ptr, t3_ptr, x] =
+              std::move(std::get<_after_first_ternary_sum>(_popped));
           _stack.pop_back();
-          const ternary &a1 = *_f.a1;
-          const ternary &a2 = *_f.a2;
-          uint64_t a3 = _f.a3;
-          _stack.emplace_back(_after_ternary_sum_in_TNode_2{&a2, a3, _result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (
-                std::holds_alternative<_after_ternary_sum_in_TNode_2>(_popped)) {
-          auto _f = std::move(std::get<_after_ternary_sum_in_TNode_2>(_popped));
+          const ternary &t2 = *t2_ptr;
+          const ternary &t3 = *t3_ptr;
+          _stack.emplace_back(_after_second_ternary_sum{&t3, x, _result});
+          _stack.emplace_back(_call{t2_ptr});
+        } else if (std::holds_alternative<_after_second_ternary_sum>(_popped)) {
+          auto [t3_ptr, x, ternary_sum_result] =
+              std::move(std::get<_after_second_ternary_sum>(_popped));
           _stack.pop_back();
-          const ternary &a2 = *_f.a2;
-          uint64_t a3 = _f.a3;
+          const ternary &t3 = *t3_ptr;
           _stack.emplace_back(
-              _after_ternary_sum_in_TNode_3{a3, _f._tmp3, _result});
-          _stack.emplace_back(_call{_f.a2});
+              _after_third_ternary_sum{x, ternary_sum_result, _result});
+          _stack.emplace_back(_call{t3_ptr});
         } else {
-          auto _f = std::move(std::get<_after_ternary_sum_in_TNode_3>(_popped));
+          auto [x, ternary_sum_result_0, ternary_sum_result_1] =
+              std::move(std::get<_after_third_ternary_sum>(_popped));
           _stack.pop_back();
-          uint64_t a3 = _f.a3;
-          _result = a3 + (_f._tmp3 + (_f._tmp2 + _result));
+          _result =
+              x + (ternary_sum_result_0 + (ternary_sum_result_1 + _result));
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F1> T1 ternary_rec(T1 f, F1 &&f0) const {
-      return this->template ternary_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P ternary_rec(P f, F1 &&f0) const {
+      return this->template ternary_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 ternary_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P ternary_rect(P f, F1 &&f0) const {
       const ternary *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of ternary_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of ternary_rect.
       struct _call {
         const ternary *_self;
       };
 
-      struct _after_ternary_rect_in_TNode {
-        std::shared_ptr<ternary> a0;
-        const ternary *a1;
-        const ternary *a2;
-        uint64_t a3;
+      struct _after_first_ternary_rect {
+        std::shared_ptr<ternary> t0;
+        const ternary *t1;
+        const ternary *t2;
+        uint64_t n;
       };
 
-      struct _after_ternary_rect_in_TNode_2 {
-        std::shared_ptr<ternary> a0;
-        const ternary *a1;
-        const ternary *a2;
-        uint64_t a3;
-        T1 _tmp3;
+      struct _after_second_ternary_rect {
+        std::shared_ptr<ternary> t0;
+        const ternary *t1;
+        const ternary *t2;
+        uint64_t n;
+        P ternary_rect_result;
       };
 
-      struct _after_ternary_rect_in_TNode_3 {
-        std::shared_ptr<ternary> a0;
-        const ternary *a1;
-        const ternary *a2;
-        uint64_t a3;
-        T1 _tmp3;
-        T1 _tmp2;
+      struct _after_third_ternary_rect {
+        std::shared_ptr<ternary> t0;
+        const ternary *t1;
+        const ternary *t2;
+        uint64_t n;
+        P ternary_rect_result_0;
+        P ternary_rect_result_1;
       };
 
-      using _frame = std::variant<_call, _after_ternary_rect_in_TNode,
-                                  _after_ternary_rect_in_TNode_2,
-                                  _after_ternary_rect_in_TNode_3>;
-      T1 _result{};
+      using _frame =
+          std::variant<_call, _after_first_ternary_rect,
+                       _after_second_ternary_rect, _after_third_ternary_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const ternary *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename ternary::TLeaf>(_sv.v())) {
+          if (std::holds_alternative<ternary::TLeaf>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1, a2, a3] =
-                std::get<typename ternary::TNode>(_sv.v());
-            _stack.emplace_back(_after_ternary_rect_in_TNode{a0, crane_raw(a1),
-                                                             crane_raw(a2),
-                                                             a3});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[t0, t1, t2, n] = std::get<ternary::TNode>(_sv.v());
+            _stack.emplace_back(
+                _after_first_ternary_rect{t0, t1.get(), t2.get(), n});
+            _stack.emplace_back(_call{t0.get()});
           }
-        } else if (
-                std::holds_alternative<_after_ternary_rect_in_TNode>(_popped)) {
-          auto _f = std::move(std::get<_after_ternary_rect_in_TNode>(_popped));
+        } else if (std::holds_alternative<_after_first_ternary_rect>(_popped)) {
+          auto [t0, t1_ptr, t2_ptr, n] =
+              std::move(std::get<_after_first_ternary_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<ternary> a0 = std::move(_f.a0);
-          const ternary &a1 = *_f.a1;
-          const ternary &a2 = *_f.a2;
-          uint64_t a3 = _f.a3;
-          _stack.emplace_back(_after_ternary_rect_in_TNode_2{
-              std::move(a0), &a1, &a2, a3, std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (
-                std::holds_alternative<_after_ternary_rect_in_TNode_2>(_popped)) {
-          auto _f =
-              std::move(std::get<_after_ternary_rect_in_TNode_2>(_popped));
+          const ternary &t1 = *t1_ptr;
+          const ternary &t2 = *t2_ptr;
+          _stack.emplace_back(_after_second_ternary_rect{
+              std::move(t0), &t1, &t2, n, std::move(_result)});
+          _stack.emplace_back(_call{t1_ptr});
+        } else if (std::holds_alternative<_after_second_ternary_rect>(_popped)) {
+          auto [t0, t1_ptr, t2_ptr, n, ternary_rect_result] =
+              std::move(std::get<_after_second_ternary_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<ternary> a0 = std::move(_f.a0);
-          const ternary &a1 = *_f.a1;
-          const ternary &a2 = *_f.a2;
-          uint64_t a3 = _f.a3;
-          _stack.emplace_back(_after_ternary_rect_in_TNode_3{
-              std::move(a0), &a1, &a2, a3, std::move(_f._tmp3),
+          const ternary &t1 = *t1_ptr;
+          const ternary &t2 = *t2_ptr;
+          _stack.emplace_back(_after_third_ternary_rect{
+              std::move(t0), &t1, &t2, n, std::move(ternary_rect_result),
               std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+          _stack.emplace_back(_call{t2_ptr});
         } else {
-          auto _f =
-              std::move(std::get<_after_ternary_rect_in_TNode_3>(_popped));
+          auto [t0, t1_ptr, t2_ptr, n, ternary_rect_result_0,
+                ternary_rect_result_1] =
+              std::move(std::get<_after_third_ternary_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<ternary> a0 = std::move(_f.a0);
-          const ternary &a1 = *_f.a1;
-          const ternary &a2 = *_f.a2;
-          uint64_t a3 = _f.a3;
-          _result = f0(*a0, std::move(_f._tmp3), a1, std::move(_f._tmp2), a2,
-                       std::move(_result), a3);
+          const ternary &t1 = *t1_ptr;
+          const ternary &t2 = *t2_ptr;
+          _result =
+              f0(*t0, std::move(ternary_rect_result_0), t1,
+                 std::move(ternary_rect_result_1), t2, std::move(_result), n);
         }
       }
       return _result;
@@ -1187,8 +1095,8 @@ struct LoopifyTrees {
           if (_alt->a1 && _alt->a1.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             auto _lp = _alt->a1.get();
-            while (std::holds_alternative<typename List<rose>::Cons>(_lp->v())) {
-              auto &_lc = std::get<typename List<rose>::Cons>(_lp->v_mut());
+            while (std::holds_alternative<List<rose>::Cons>(_lp->v())) {
+              auto &_lc = std::get<List<rose>::Cons>(_lp->v_mut());
               _stack.push_back(std::make_shared<rose>(std::move(_lc.a)));
               if (_lc.l && _lc.l.use_count() == 1) {
                 std::atomic_thread_fence(std::memory_order_acquire);
@@ -1224,15 +1132,14 @@ struct LoopifyTrees {
 
     /// `rose_depth t` computes the depth of a rose tree.
     uint64_t rose_depth() const {
-      const auto &[_, a1] = std::get<typename rose::RNode>(this->v());
-      return (depth_rose_list_fuel(UINT64_C(1000), *a1) + 1);
+      const auto &[_, children] = std::get<rose::RNode>(this->v());
+      return depth_rose_list_fuel(1000, *children) + 1;
     }
 
     /// `rose_flatten t` flattens a rose tree to a list (pre-order).
     List<uint64_t> rose_flatten() const {
-      const auto &[a0, a1] = std::get<typename rose::RNode>(this->v());
-      return List<uint64_t>::cons(a0,
-                                  flatten_rose_list_fuel(UINT64_C(1000), *a1));
+      const auto &[x, children] = std::get<rose::RNode>(this->v());
+      return List<uint64_t>::cons(x, flatten_rose_list_fuel(1000, *children));
     }
 
     /// `rose_map f t` applies f to all values in a rose tree.
@@ -1241,23 +1148,23 @@ struct LoopifyTrees {
     template <typename F0>
       requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
     rose rose_map(F0 &&f) const {
-      const auto &[a0, a1] = std::get<typename rose::RNode>(this->v());
-      return rose::rnode(f(a0), map_rose_list_fuel(UINT64_C(1000), f, *a1));
+      const auto &[x, children] = std::get<rose::RNode>(this->v());
+      return rose::rnode(f(x), map_rose_list_fuel(1000, f, *children));
     }
 
     /// `rose_sum t` sums all values in a rose tree.
     uint64_t rose_sum() const {
-      const auto &[a0, a1] = std::get<typename rose::RNode>(this->v());
-      return a0 + sum_rose_list_fuel(UINT64_C(1000), *a1);
+      const auto &[x, children] = std::get<rose::RNode>(this->v());
+      return x + sum_rose_list_fuel(1000, *children);
     }
 
-    template <typename T1, typename F0> T1 rose_rec(F0 &&f) const {
-      return this->template rose_rect<T1>(f);
+    template <typename P, typename F0> P rose_rec(F0 &&f) const {
+      return this->template rose_rect<P>(f);
     }
 
-    template <typename T1, typename F0> T1 rose_rect(F0 &&f) const {
-      const auto &[a0, a1] = std::get<typename rose::RNode>(this->v());
-      return f(a0, *a1);
+    template <typename P, typename F0> P rose_rect(F0 &&f) const {
+      const auto &[n, l] = std::get<rose::RNode>(this->v());
+      return f(n, *l);
     }
   };
 
@@ -1272,68 +1179,64 @@ struct LoopifyTrees {
     requires std::is_invocable_r_v<uint64_t, F1 &, uint64_t &>
   static List<rose> map_rose_list_fuel(uint64_t fuel, F1 &&f,
                                        const List<rose> &cs) {
-    // Explicit stack replaces the non-tail recursion of map_rose_list_fuel:
-    // _call frames are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of map_rose_list_fuel.
     struct _call {
       const List<rose> *cs;
       uint64_t fuel;
     };
 
-    struct _after_map_rose_list_fuel_in_RNode {
+    struct _after_first_map_rose_list_fuel {
       uint64_t g;
-      const List<rose> *a1;
-      uint64_t a00;
+      const List<rose> *rest;
+      uint64_t x;
     };
 
-    struct _after_map_rose_list_fuel_in_RNode_2 {
-      uint64_t a00;
-      List<rose> _tmp2;
+    struct _after_second_map_rose_list_fuel {
+      uint64_t x;
+      List<rose> map_rose_list_fuel_result;
     };
 
-    using _frame = std::variant<_call, _after_map_rose_list_fuel_in_RNode,
-                                _after_map_rose_list_fuel_in_RNode_2>;
+    using _frame = std::variant<_call, _after_first_map_rose_list_fuel,
+                                _after_second_map_rose_list_fuel>;
     List<rose> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&cs, fuel});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [cs_ptr, fuel] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<rose> &cs = *_f.cs;
-        uint64_t fuel = _f.fuel;
-        if (fuel <= 0) {
+        const List<rose> &cs = *cs_ptr;
+        if (fuel == 0) {
           _result = List<rose>::nil();
         } else {
           uint64_t g = fuel - 1;
-          if (std::holds_alternative<typename List<rose>::Nil>(cs.v())) {
+          if (std::holds_alternative<List<rose>::Nil>(cs.v())) {
             _result = List<rose>::nil();
           } else {
-            const auto &[a0, a1] = std::get<typename List<rose>::Cons>(cs.v());
-            const auto &[a00, a10] = std::get<typename rose::RNode>(a0.v());
+            const auto &[c, rest] = std::get<List<rose>::Cons>(cs.v());
+            const auto &[x, children] = std::get<rose::RNode>(c.v());
             _stack.emplace_back(
-                _after_map_rose_list_fuel_in_RNode{g, crane_raw(a1), a00});
-            _stack.emplace_back(_call{crane_raw(a10), g});
+                _after_first_map_rose_list_fuel{g, rest.get(), x});
+            _stack.emplace_back(_call{children.get(), g});
           }
         }
-      } else if (std::holds_alternative<_after_map_rose_list_fuel_in_RNode>(
-                     _popped)) {
-        auto _f =
-            std::move(std::get<_after_map_rose_list_fuel_in_RNode>(_popped));
+      } else if (
+              std::holds_alternative<_after_first_map_rose_list_fuel>(_popped)) {
+        auto [g, rest_ptr, x] =
+            std::move(std::get<_after_first_map_rose_list_fuel>(_popped));
         _stack.pop_back();
-        uint64_t g = _f.g;
-        const List<rose> &a1 = *_f.a1;
-        uint64_t a00 = _f.a00;
+        const List<rose> &rest = *rest_ptr;
         _stack.emplace_back(
-            _after_map_rose_list_fuel_in_RNode_2{a00, std::move(_result)});
-        _stack.emplace_back(_call{&a1, g});
+            _after_second_map_rose_list_fuel{x, std::move(_result)});
+        _stack.emplace_back(_call{&rest, g});
       } else {
-        auto _f =
-            std::move(std::get<_after_map_rose_list_fuel_in_RNode_2>(_popped));
+        auto [x, map_rose_list_fuel_result] =
+            std::move(std::get<_after_second_map_rose_list_fuel>(_popped));
         _stack.pop_back();
-        uint64_t a00 = _f.a00;
-        _result = List<rose>::cons(rose::rnode(f(a00), std::move(_f._tmp2)),
-                                   std::move(_result));
+        _result = List<rose>::cons(
+            rose::rnode(f(x), std::move(map_rose_list_fuel_result)),
+            std::move(_result));
       }
     }
     return _result;
@@ -1376,53 +1279,52 @@ struct LoopifyTrees {
   /// `or_search p t` searches tree for element satisfying predicate.
   template <typename F0>
   static bool or_search(F0 &&p, const tree<uint64_t> &t) {
-    // Explicit stack replaces the non-tail recursion of or_search: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of or_search.
     struct _call {
       const tree<uint64_t> *t;
     };
 
-    struct _after_or_search_in_false {
-      const tree<uint64_t> *a2;
+    struct _after_first_or_search {
+      const tree<uint64_t> *r;
     };
 
-    struct _after_or_search_in_false_2 {
-      bool _tmp2;
+    struct _after_second_or_search {
+      bool or_search_result;
     };
 
-    using _frame = std::variant<_call, _after_or_search_in_false,
-                                _after_or_search_in_false_2>;
+    using _frame =
+        std::variant<_call, _after_first_or_search, _after_second_or_search>;
     bool _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&t});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [t_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree<uint64_t> &t = *_f.t;
-        if (std::holds_alternative<typename tree<uint64_t>::Leaf>(t.v())) {
+        const tree<uint64_t> &t = *t_ptr;
+        if (std::holds_alternative<tree<uint64_t>::Leaf>(t.v())) {
           _result = false;
         } else {
-          const auto &[a0, a1, a2] =
-              std::get<typename tree<uint64_t>::Node>(t.v());
-          if (p(a1)) {
+          const auto &[l, x, r] = std::get<tree<uint64_t>::Node>(t.v());
+          if (p(x)) {
             _result = true;
           } else {
-            _stack.emplace_back(_after_or_search_in_false{crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            _stack.emplace_back(_after_first_or_search{r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
         }
-      } else if (std::holds_alternative<_after_or_search_in_false>(_popped)) {
-        auto _f = std::move(std::get<_after_or_search_in_false>(_popped));
+      } else if (std::holds_alternative<_after_first_or_search>(_popped)) {
+        auto [r_ptr] = std::move(std::get<_after_first_or_search>(_popped));
         _stack.pop_back();
-        const tree<uint64_t> &a2 = *_f.a2;
-        _stack.emplace_back(_after_or_search_in_false_2{_result});
-        _stack.emplace_back(_call{&a2});
+        const tree<uint64_t> &r = *r_ptr;
+        _stack.emplace_back(_after_second_or_search{_result});
+        _stack.emplace_back(_call{&r});
       } else {
-        auto _f = std::move(std::get<_after_or_search_in_false_2>(_popped));
+        auto [or_search_result] =
+            std::move(std::get<_after_second_or_search>(_popped));
         _stack.pop_back();
-        _result = (_f._tmp2 || _result);
+        _result = or_search_result || _result;
       }
     }
     return _result;
@@ -1521,85 +1423,88 @@ struct LoopifyTrees {
     uint64_t quad_depth() const {
       const quadtree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of quad_depth: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of quad_depth.
       struct _call {
         const quadtree *_self;
       };
 
-      struct _after_quad_depth_in_Quad {
-        const quadtree *a1;
-        const quadtree *a2;
-        const quadtree *a3;
+      struct _after_first_quad_depth {
+        const quadtree *ne;
+        const quadtree *sw;
+        const quadtree *se;
       };
 
-      struct _after_quad_depth_in_Quad_2 {
-        const quadtree *a2;
-        const quadtree *a3;
-        uint64_t _tmp4;
+      struct _after_second_quad_depth {
+        const quadtree *sw;
+        const quadtree *se;
+        uint64_t quad_depth_result;
       };
 
-      struct _after_quad_depth_in_Quad_3 {
-        const quadtree *a3;
-        uint64_t _tmp4;
-        uint64_t _tmp3;
+      struct _after_third_quad_depth {
+        const quadtree *se;
+        uint64_t quad_depth_result_0;
+        uint64_t quad_depth_result_1;
       };
 
-      struct _after_quad_depth_in_Quad_4 {
-        uint64_t _tmp4;
-        uint64_t _tmp3;
-        uint64_t _tmp2;
+      struct _after_fourth_quad_depth {
+        uint64_t quad_depth_result_0;
+        uint64_t quad_depth_result_1;
+        uint64_t quad_depth_result_2;
       };
 
-      using _frame = std::variant<
-          _call, _after_quad_depth_in_Quad, _after_quad_depth_in_Quad_2,
-          _after_quad_depth_in_Quad_3, _after_quad_depth_in_Quad_4>;
+      using _frame =
+          std::variant<_call, _after_first_quad_depth, _after_second_quad_depth,
+                       _after_third_quad_depth, _after_fourth_quad_depth>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const quadtree *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename quadtree::QLeaf>(_sv.v())) {
+          if (std::holds_alternative<quadtree::QLeaf>(_sv.v())) {
             _result = 0;
           } else {
-            const auto &[a0, a1, a2, a3] =
-                std::get<typename quadtree::Quad>(_sv.v());
-            _stack.emplace_back(_after_quad_depth_in_Quad{
-                crane_raw(a1), crane_raw(a2), crane_raw(a3)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[nw, ne, sw, se] = std::get<quadtree::Quad>(_sv.v());
+            _stack.emplace_back(
+                _after_first_quad_depth{ne.get(), sw.get(), se.get()});
+            _stack.emplace_back(_call{nw.get()});
           }
-        } else if (std::holds_alternative<_after_quad_depth_in_Quad>(_popped)) {
-          auto _f = std::move(std::get<_after_quad_depth_in_Quad>(_popped));
+        } else if (std::holds_alternative<_after_first_quad_depth>(_popped)) {
+          auto [ne_ptr, sw_ptr, se_ptr] =
+              std::move(std::get<_after_first_quad_depth>(_popped));
           _stack.pop_back();
-          const quadtree &a1 = *_f.a1;
-          const quadtree &a2 = *_f.a2;
-          const quadtree &a3 = *_f.a3;
-          _stack.emplace_back(_after_quad_depth_in_Quad_2{&a2, &a3, _result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_quad_depth_in_Quad_2>(_popped)) {
-          auto _f = std::move(std::get<_after_quad_depth_in_Quad_2>(_popped));
+          const quadtree &ne = *ne_ptr;
+          const quadtree &sw = *sw_ptr;
+          const quadtree &se = *se_ptr;
+          _stack.emplace_back(_after_second_quad_depth{&sw, &se, _result});
+          _stack.emplace_back(_call{ne_ptr});
+        } else if (std::holds_alternative<_after_second_quad_depth>(_popped)) {
+          auto [sw_ptr, se_ptr, quad_depth_result] =
+              std::move(std::get<_after_second_quad_depth>(_popped));
           _stack.pop_back();
-          const quadtree &a2 = *_f.a2;
-          const quadtree &a3 = *_f.a3;
+          const quadtree &sw = *sw_ptr;
+          const quadtree &se = *se_ptr;
           _stack.emplace_back(
-              _after_quad_depth_in_Quad_3{&a3, _f._tmp4, _result});
-          _stack.emplace_back(_call{_f.a2});
-        } else if (std::holds_alternative<_after_quad_depth_in_Quad_3>(_popped)) {
-          auto _f = std::move(std::get<_after_quad_depth_in_Quad_3>(_popped));
+              _after_third_quad_depth{&se, quad_depth_result, _result});
+          _stack.emplace_back(_call{sw_ptr});
+        } else if (std::holds_alternative<_after_third_quad_depth>(_popped)) {
+          auto [se_ptr, quad_depth_result_0, quad_depth_result_1] =
+              std::move(std::get<_after_third_quad_depth>(_popped));
           _stack.pop_back();
-          const quadtree &a3 = *_f.a3;
-          _stack.emplace_back(
-              _after_quad_depth_in_Quad_4{_f._tmp4, _f._tmp3, _result});
-          _stack.emplace_back(_call{_f.a3});
+          const quadtree &se = *se_ptr;
+          _stack.emplace_back(_after_fourth_quad_depth{
+              quad_depth_result_0, quad_depth_result_1, _result});
+          _stack.emplace_back(_call{se_ptr});
         } else {
-          auto _f = std::move(std::get<_after_quad_depth_in_Quad_4>(_popped));
+          auto [quad_depth_result_0, quad_depth_result_1, quad_depth_result_2] =
+              std::move(std::get<_after_fourth_quad_depth>(_popped));
           _stack.pop_back();
-          _result = (max4_impl(_f._tmp4, _f._tmp3, _f._tmp2, _result) + 1);
+          _result = max4_impl(quad_depth_result_0, quad_depth_result_1,
+                              quad_depth_result_2, _result) +
+                    1;
         }
       }
       return _result;
@@ -1609,211 +1514,209 @@ struct LoopifyTrees {
     uint64_t quad_sum() const {
       const quadtree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of quad_sum: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of quad_sum.
       struct _call {
         const quadtree *_self;
       };
 
-      struct _after_quad_sum_in_Quad {
-        const quadtree *a1;
-        const quadtree *a2;
-        const quadtree *a3;
+      struct _after_first_quad_sum {
+        const quadtree *ne;
+        const quadtree *sw;
+        const quadtree *se;
       };
 
-      struct _after_quad_sum_in_Quad_2 {
-        const quadtree *a2;
-        const quadtree *a3;
-        uint64_t _tmp4;
+      struct _after_second_quad_sum {
+        const quadtree *sw;
+        const quadtree *se;
+        uint64_t quad_sum_result;
       };
 
-      struct _after_quad_sum_in_Quad_3 {
-        const quadtree *a3;
-        uint64_t _tmp4;
-        uint64_t _tmp3;
+      struct _after_third_quad_sum {
+        const quadtree *se;
+        uint64_t quad_sum_result_0;
+        uint64_t quad_sum_result_1;
       };
 
-      struct _after_quad_sum_in_Quad_4 {
-        uint64_t _tmp4;
-        uint64_t _tmp3;
-        uint64_t _tmp2;
+      struct _after_fourth_quad_sum {
+        uint64_t quad_sum_result_0;
+        uint64_t quad_sum_result_1;
+        uint64_t quad_sum_result_2;
       };
 
-      using _frame = std::variant<
-          _call, _after_quad_sum_in_Quad, _after_quad_sum_in_Quad_2,
-          _after_quad_sum_in_Quad_3, _after_quad_sum_in_Quad_4>;
+      using _frame =
+          std::variant<_call, _after_first_quad_sum, _after_second_quad_sum,
+                       _after_third_quad_sum, _after_fourth_quad_sum>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const quadtree *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename quadtree::QLeaf>(_sv.v())) {
-            const auto &[a0] = std::get<typename quadtree::QLeaf>(_sv.v());
-            _result = std::move(a0);
+          if (std::holds_alternative<quadtree::QLeaf>(_sv.v())) {
+            const auto &[x] = std::get<quadtree::QLeaf>(_sv.v());
+            _result = std::move(x);
           } else {
-            const auto &[a0, a1, a2, a3] =
-                std::get<typename quadtree::Quad>(_sv.v());
-            _stack.emplace_back(_after_quad_sum_in_Quad{
-                crane_raw(a1), crane_raw(a2), crane_raw(a3)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[nw, ne, sw, se] = std::get<quadtree::Quad>(_sv.v());
+            _stack.emplace_back(
+                _after_first_quad_sum{ne.get(), sw.get(), se.get()});
+            _stack.emplace_back(_call{nw.get()});
           }
-        } else if (std::holds_alternative<_after_quad_sum_in_Quad>(_popped)) {
-          auto _f = std::move(std::get<_after_quad_sum_in_Quad>(_popped));
+        } else if (std::holds_alternative<_after_first_quad_sum>(_popped)) {
+          auto [ne_ptr, sw_ptr, se_ptr] =
+              std::move(std::get<_after_first_quad_sum>(_popped));
           _stack.pop_back();
-          const quadtree &a1 = *_f.a1;
-          const quadtree &a2 = *_f.a2;
-          const quadtree &a3 = *_f.a3;
-          _stack.emplace_back(_after_quad_sum_in_Quad_2{&a2, &a3, _result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_quad_sum_in_Quad_2>(_popped)) {
-          auto _f = std::move(std::get<_after_quad_sum_in_Quad_2>(_popped));
+          const quadtree &ne = *ne_ptr;
+          const quadtree &sw = *sw_ptr;
+          const quadtree &se = *se_ptr;
+          _stack.emplace_back(_after_second_quad_sum{&sw, &se, _result});
+          _stack.emplace_back(_call{ne_ptr});
+        } else if (std::holds_alternative<_after_second_quad_sum>(_popped)) {
+          auto [sw_ptr, se_ptr, quad_sum_result] =
+              std::move(std::get<_after_second_quad_sum>(_popped));
           _stack.pop_back();
-          const quadtree &a2 = *_f.a2;
-          const quadtree &a3 = *_f.a3;
-          _stack.emplace_back(_after_quad_sum_in_Quad_3{&a3, _f._tmp4,
-                                                        _result});
-          _stack.emplace_back(_call{_f.a2});
-        } else if (std::holds_alternative<_after_quad_sum_in_Quad_3>(_popped)) {
-          auto _f = std::move(std::get<_after_quad_sum_in_Quad_3>(_popped));
-          _stack.pop_back();
-          const quadtree &a3 = *_f.a3;
+          const quadtree &sw = *sw_ptr;
+          const quadtree &se = *se_ptr;
           _stack.emplace_back(
-              _after_quad_sum_in_Quad_4{_f._tmp4, _f._tmp3, _result});
-          _stack.emplace_back(_call{_f.a3});
-        } else {
-          auto _f = std::move(std::get<_after_quad_sum_in_Quad_4>(_popped));
+              _after_third_quad_sum{&se, quad_sum_result, _result});
+          _stack.emplace_back(_call{sw_ptr});
+        } else if (std::holds_alternative<_after_third_quad_sum>(_popped)) {
+          auto [se_ptr, quad_sum_result_0, quad_sum_result_1] =
+              std::move(std::get<_after_third_quad_sum>(_popped));
           _stack.pop_back();
-          _result = _f._tmp4 + (_f._tmp3 + (_f._tmp2 + _result));
+          const quadtree &se = *se_ptr;
+          _stack.emplace_back(
+              _after_fourth_quad_sum{quad_sum_result_0, quad_sum_result_1,
+                                     _result});
+          _stack.emplace_back(_call{se_ptr});
+        } else {
+          auto [quad_sum_result_0, quad_sum_result_1, quad_sum_result_2] =
+              std::move(std::get<_after_fourth_quad_sum>(_popped));
+          _stack.pop_back();
+          _result = quad_sum_result_0 +
+                    (quad_sum_result_1 + (quad_sum_result_2 + _result));
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F0, typename F1>
-    T1 quadtree_rec(F0 &&f, F1 &&f0) const {
-      return this->template quadtree_rect<T1>(f, f0);
+    template <typename P, typename F0, typename F1>
+    P quadtree_rec(F0 &&f, F1 &&f0) const {
+      return this->template quadtree_rect<P>(f, f0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-    T1 quadtree_rect(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+    P quadtree_rect(F0 &&f, F1 &&f0) const {
       const quadtree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of quadtree_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of quadtree_rect.
       struct _call {
         const quadtree *_self;
       };
 
-      struct _after_quadtree_rect_in_Quad {
-        std::shared_ptr<quadtree> a0;
-        const quadtree *a1;
-        const quadtree *a2;
-        const quadtree *a3;
+      struct _after_first_quadtree_rect {
+        std::shared_ptr<quadtree> q0;
+        const quadtree *q1;
+        const quadtree *q2;
+        const quadtree *q3;
       };
 
-      struct _after_quadtree_rect_in_Quad_2 {
-        std::shared_ptr<quadtree> a0;
-        const quadtree *a1;
-        const quadtree *a2;
-        const quadtree *a3;
-        T1 _tmp4;
+      struct _after_second_quadtree_rect {
+        std::shared_ptr<quadtree> q0;
+        const quadtree *q1;
+        const quadtree *q2;
+        const quadtree *q3;
+        P quadtree_rect_result;
       };
 
-      struct _after_quadtree_rect_in_Quad_3 {
-        std::shared_ptr<quadtree> a0;
-        const quadtree *a1;
-        const quadtree *a2;
-        const quadtree *a3;
-        T1 _tmp4;
-        T1 _tmp3;
+      struct _after_third_quadtree_rect {
+        std::shared_ptr<quadtree> q0;
+        const quadtree *q1;
+        const quadtree *q2;
+        const quadtree *q3;
+        P quadtree_rect_result_0;
+        P quadtree_rect_result_1;
       };
 
-      struct _after_quadtree_rect_in_Quad_4 {
-        std::shared_ptr<quadtree> a0;
-        const quadtree *a1;
-        const quadtree *a2;
-        const quadtree *a3;
-        T1 _tmp4;
-        T1 _tmp3;
-        T1 _tmp2;
+      struct _after_fourth_quadtree_rect {
+        std::shared_ptr<quadtree> q0;
+        const quadtree *q1;
+        const quadtree *q2;
+        const quadtree *q3;
+        P quadtree_rect_result_0;
+        P quadtree_rect_result_1;
+        P quadtree_rect_result_2;
       };
 
       using _frame = std::variant<
-          _call, _after_quadtree_rect_in_Quad, _after_quadtree_rect_in_Quad_2,
-          _after_quadtree_rect_in_Quad_3, _after_quadtree_rect_in_Quad_4>;
-      T1 _result{};
+          _call, _after_first_quadtree_rect, _after_second_quadtree_rect,
+          _after_third_quadtree_rect, _after_fourth_quadtree_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const quadtree *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename quadtree::QLeaf>(_sv.v())) {
-            const auto &[a0] = std::get<typename quadtree::QLeaf>(_sv.v());
-            _result = f(a0);
+          if (std::holds_alternative<quadtree::QLeaf>(_sv.v())) {
+            const auto &[n] = std::get<quadtree::QLeaf>(_sv.v());
+            _result = f(n);
           } else {
-            const auto &[a0, a1, a2, a3] =
-                std::get<typename quadtree::Quad>(_sv.v());
-            _stack.emplace_back(_after_quadtree_rect_in_Quad{
-                a0, crane_raw(a1), crane_raw(a2), crane_raw(a3)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[q0, q1, q2, q3] = std::get<quadtree::Quad>(_sv.v());
+            _stack.emplace_back(
+                _after_first_quadtree_rect{q0, q1.get(), q2.get(), q3.get()});
+            _stack.emplace_back(_call{q0.get()});
           }
-        } else if (
-                std::holds_alternative<_after_quadtree_rect_in_Quad>(_popped)) {
-          auto _f = std::move(std::get<_after_quadtree_rect_in_Quad>(_popped));
+        } else if (std::holds_alternative<_after_first_quadtree_rect>(_popped)) {
+          auto [q0, q1_ptr, q2_ptr, q3_ptr] =
+              std::move(std::get<_after_first_quadtree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<quadtree> a0 = std::move(_f.a0);
-          const quadtree &a1 = *_f.a1;
-          const quadtree &a2 = *_f.a2;
-          const quadtree &a3 = *_f.a3;
-          _stack.emplace_back(_after_quadtree_rect_in_Quad_2{
-              std::move(a0), &a1, &a2, &a3, std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (
-                std::holds_alternative<_after_quadtree_rect_in_Quad_2>(_popped)) {
-          auto _f =
-              std::move(std::get<_after_quadtree_rect_in_Quad_2>(_popped));
+          const quadtree &q1 = *q1_ptr;
+          const quadtree &q2 = *q2_ptr;
+          const quadtree &q3 = *q3_ptr;
+          _stack.emplace_back(_after_second_quadtree_rect{
+              std::move(q0), &q1, &q2, &q3, std::move(_result)});
+          _stack.emplace_back(_call{q1_ptr});
+        } else if (std::holds_alternative<_after_second_quadtree_rect>(_popped)) {
+          auto [q0, q1_ptr, q2_ptr, q3_ptr, quadtree_rect_result] =
+              std::move(std::get<_after_second_quadtree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<quadtree> a0 = std::move(_f.a0);
-          const quadtree &a1 = *_f.a1;
-          const quadtree &a2 = *_f.a2;
-          const quadtree &a3 = *_f.a3;
-          _stack.emplace_back(_after_quadtree_rect_in_Quad_3{
-              std::move(a0), &a1, &a2, &a3, std::move(_f._tmp4),
+          const quadtree &q1 = *q1_ptr;
+          const quadtree &q2 = *q2_ptr;
+          const quadtree &q3 = *q3_ptr;
+          _stack.emplace_back(_after_third_quadtree_rect{
+              std::move(q0), &q1, &q2, &q3, std::move(quadtree_rect_result),
               std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
-        } else if (
-                std::holds_alternative<_after_quadtree_rect_in_Quad_3>(_popped)) {
-          auto _f =
-              std::move(std::get<_after_quadtree_rect_in_Quad_3>(_popped));
+          _stack.emplace_back(_call{q2_ptr});
+        } else if (std::holds_alternative<_after_third_quadtree_rect>(_popped)) {
+          auto [q0, q1_ptr, q2_ptr, q3_ptr, quadtree_rect_result_0,
+                quadtree_rect_result_1] =
+              std::move(std::get<_after_third_quadtree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<quadtree> a0 = std::move(_f.a0);
-          const quadtree &a1 = *_f.a1;
-          const quadtree &a2 = *_f.a2;
-          const quadtree &a3 = *_f.a3;
-          _stack.emplace_back(_after_quadtree_rect_in_Quad_4{
-              std::move(a0), &a1, &a2, &a3, std::move(_f._tmp4),
-              std::move(_f._tmp3), std::move(_result)});
-          _stack.emplace_back(_call{_f.a3});
+          const quadtree &q1 = *q1_ptr;
+          const quadtree &q2 = *q2_ptr;
+          const quadtree &q3 = *q3_ptr;
+          _stack.emplace_back(_after_fourth_quadtree_rect{
+              std::move(q0), &q1, &q2, &q3, std::move(quadtree_rect_result_0),
+              std::move(quadtree_rect_result_1), std::move(_result)});
+          _stack.emplace_back(_call{q3_ptr});
         } else {
-          auto _f =
-              std::move(std::get<_after_quadtree_rect_in_Quad_4>(_popped));
+          auto [q0, q1_ptr, q2_ptr, q3_ptr, quadtree_rect_result_0,
+                quadtree_rect_result_1, quadtree_rect_result_2] =
+              std::move(std::get<_after_fourth_quadtree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<quadtree> a0 = std::move(_f.a0);
-          const quadtree &a1 = *_f.a1;
-          const quadtree &a2 = *_f.a2;
-          const quadtree &a3 = *_f.a3;
-          _result = f0(*a0, std::move(_f._tmp4), a1, std::move(_f._tmp3), a2,
-                       std::move(_f._tmp2), a3, std::move(_result));
+          const quadtree &q1 = *q1_ptr;
+          const quadtree &q2 = *q2_ptr;
+          const quadtree &q3 = *q3_ptr;
+          _result =
+              f0(*q0, std::move(quadtree_rect_result_0), q1,
+                 std::move(quadtree_rect_result_1), q2,
+                 std::move(quadtree_rect_result_2), q3, std::move(_result));
         }
       }
       return _result;
@@ -1905,68 +1808,63 @@ struct LoopifyTrees {
     uint64_t count_paths_simple(uint64_t n) const {
       const simple_tree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of count_paths_simple:
-      // _call frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of count_paths_simple.
       struct _call {
         const simple_tree *_self;
         uint64_t n;
       };
 
-      struct _after_count_paths_simple_in_false {
+      struct _after_first_count_paths_simple {
         uint64_t n;
-        const simple_tree *a1;
+        const simple_tree *r;
       };
 
-      struct _after_count_paths_simple_in_false_2 {
-        uint64_t _tmp2;
+      struct _after_second_count_paths_simple {
+        uint64_t count_paths_simple_result;
       };
 
-      using _frame = std::variant<_call, _after_count_paths_simple_in_false,
-                                  _after_count_paths_simple_in_false_2>;
+      using _frame = std::variant<_call, _after_first_count_paths_simple,
+                                  _after_second_count_paths_simple>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self, n});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self, n] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const simple_tree *_self = _f._self;
-          uint64_t n = _f.n;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename simple_tree::SLeaf>(_sv.v())) {
-            const auto &[a0] = std::get<typename simple_tree::SLeaf>(_sv.v());
-            if (a0 == n) {
+          if (std::holds_alternative<simple_tree::SLeaf>(_sv.v())) {
+            const auto &[x] = std::get<simple_tree::SLeaf>(_sv.v());
+            if (x == n) {
               _result = 1;
             } else {
               _result = 0;
             }
           } else {
-            const auto &[a0, a1] =
-                std::get<typename simple_tree::SNode>(_sv.v());
-            if (n <= 0) {
+            const auto &[l, r] = std::get<simple_tree::SNode>(_sv.v());
+            if (n <= UINT64_C(0)) {
               _result = 0;
             } else {
+              _stack.emplace_back(_after_first_count_paths_simple{n, r.get()});
               _stack.emplace_back(
-                  _after_count_paths_simple_in_false{n, crane_raw(a1)});
-              _stack.emplace_back(
-                  _call{crane_raw(a0), std::sub_sat(n, UINT64_C(1))});
+                  _call{l.get(), std::sub_sat<uint64_t>(n, UINT64_C(1))});
             }
           }
-        } else if (std::holds_alternative<_after_count_paths_simple_in_false>(
+        } else if (std::holds_alternative<_after_first_count_paths_simple>(
                        _popped)) {
-          auto _f =
-              std::move(std::get<_after_count_paths_simple_in_false>(_popped));
+          auto [n, r_ptr] =
+              std::move(std::get<_after_first_count_paths_simple>(_popped));
           _stack.pop_back();
-          uint64_t n = _f.n;
-          const simple_tree &a1 = *_f.a1;
-          _stack.emplace_back(_after_count_paths_simple_in_false_2{_result});
-          _stack.emplace_back(_call{_f.a1, std::sub_sat(n, UINT64_C(1))});
+          const simple_tree &r = *r_ptr;
+          _stack.emplace_back(_after_second_count_paths_simple{_result});
+          _stack.emplace_back(
+              _call{r_ptr, std::sub_sat<uint64_t>(n, UINT64_C(1))});
         } else {
-          auto _f = std::move(
-              std::get<_after_count_paths_simple_in_false_2>(_popped));
+          auto [count_paths_simple_result] =
+              std::move(std::get<_after_second_count_paths_simple>(_popped));
           _stack.pop_back();
-          _result = _f._tmp2 + _result;
+          _result = count_paths_simple_result + _result;
         }
       }
       return _result;
@@ -1976,125 +1874,118 @@ struct LoopifyTrees {
     uint64_t simple_tree_sum() const {
       const simple_tree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of simple_tree_sum:
-      // _call frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of simple_tree_sum.
       struct _call {
         const simple_tree *_self;
       };
 
-      struct _after_simple_tree_sum_in_SNode {
-        const simple_tree *a1;
+      struct _after_first_simple_tree_sum {
+        const simple_tree *r;
       };
 
-      struct _after_simple_tree_sum_in_SNode_2 {
-        uint64_t _tmp2;
+      struct _after_second_simple_tree_sum {
+        uint64_t simple_tree_sum_result;
       };
 
-      using _frame = std::variant<_call, _after_simple_tree_sum_in_SNode,
-                                  _after_simple_tree_sum_in_SNode_2>;
+      using _frame = std::variant<_call, _after_first_simple_tree_sum,
+                                  _after_second_simple_tree_sum>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const simple_tree *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename simple_tree::SLeaf>(_sv.v())) {
-            const auto &[a0] = std::get<typename simple_tree::SLeaf>(_sv.v());
-            _result = std::move(a0);
+          if (std::holds_alternative<simple_tree::SLeaf>(_sv.v())) {
+            const auto &[x] = std::get<simple_tree::SLeaf>(_sv.v());
+            _result = std::move(x);
           } else {
-            const auto &[a0, a1] =
-                std::get<typename simple_tree::SNode>(_sv.v());
-            _stack.emplace_back(_after_simple_tree_sum_in_SNode{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, r] = std::get<simple_tree::SNode>(_sv.v());
+            _stack.emplace_back(_after_first_simple_tree_sum{r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_simple_tree_sum_in_SNode>(
-                       _popped)) {
-          auto _f =
-              std::move(std::get<_after_simple_tree_sum_in_SNode>(_popped));
+        } else if (
+                std::holds_alternative<_after_first_simple_tree_sum>(_popped)) {
+          auto [r_ptr] =
+              std::move(std::get<_after_first_simple_tree_sum>(_popped));
           _stack.pop_back();
-          const simple_tree &a1 = *_f.a1;
-          _stack.emplace_back(_after_simple_tree_sum_in_SNode_2{_result});
-          _stack.emplace_back(_call{_f.a1});
+          const simple_tree &r = *r_ptr;
+          _stack.emplace_back(_after_second_simple_tree_sum{_result});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f =
-              std::move(std::get<_after_simple_tree_sum_in_SNode_2>(_popped));
+          auto [simple_tree_sum_result] =
+              std::move(std::get<_after_second_simple_tree_sum>(_popped));
           _stack.pop_back();
-          _result = _f._tmp2 + _result;
+          _result = simple_tree_sum_result + _result;
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F0, typename F1>
-    T1 simple_tree_rec(F0 &&f, F1 &&f0) const {
-      return this->template simple_tree_rect<T1>(f, f0);
+    template <typename P, typename F0, typename F1>
+    P simple_tree_rec(F0 &&f, F1 &&f0) const {
+      return this->template simple_tree_rect<P>(f, f0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-    T1 simple_tree_rect(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+    P simple_tree_rect(F0 &&f, F1 &&f0) const {
       const simple_tree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of simple_tree_rect:
-      // _call frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of simple_tree_rect.
       struct _call {
         const simple_tree *_self;
       };
 
-      struct _after_simple_tree_rect_in_SNode {
-        std::shared_ptr<simple_tree> a0;
-        const simple_tree *a1;
+      struct _after_first_simple_tree_rect {
+        std::shared_ptr<simple_tree> s0;
+        const simple_tree *s1;
       };
 
-      struct _after_simple_tree_rect_in_SNode_2 {
-        std::shared_ptr<simple_tree> a0;
-        const simple_tree *a1;
-        T1 _tmp2;
+      struct _after_second_simple_tree_rect {
+        std::shared_ptr<simple_tree> s0;
+        const simple_tree *s1;
+        P simple_tree_rect_result;
       };
 
-      using _frame = std::variant<_call, _after_simple_tree_rect_in_SNode,
-                                  _after_simple_tree_rect_in_SNode_2>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_first_simple_tree_rect,
+                                  _after_second_simple_tree_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const simple_tree *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename simple_tree::SLeaf>(_sv.v())) {
-            const auto &[a0] = std::get<typename simple_tree::SLeaf>(_sv.v());
-            _result = f(a0);
+          if (std::holds_alternative<simple_tree::SLeaf>(_sv.v())) {
+            const auto &[n] = std::get<simple_tree::SLeaf>(_sv.v());
+            _result = f(n);
           } else {
-            const auto &[a0, a1] =
-                std::get<typename simple_tree::SNode>(_sv.v());
-            _stack.emplace_back(
-                _after_simple_tree_rect_in_SNode{a0, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[s0, s1] = std::get<simple_tree::SNode>(_sv.v());
+            _stack.emplace_back(_after_first_simple_tree_rect{s0, s1.get()});
+            _stack.emplace_back(_call{s0.get()});
           }
-        } else if (std::holds_alternative<_after_simple_tree_rect_in_SNode>(
-                       _popped)) {
-          auto _f =
-              std::move(std::get<_after_simple_tree_rect_in_SNode>(_popped));
+        } else if (
+                std::holds_alternative<_after_first_simple_tree_rect>(_popped)) {
+          auto [s0, s1_ptr] =
+              std::move(std::get<_after_first_simple_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<simple_tree> a0 = std::move(_f.a0);
-          const simple_tree &a1 = *_f.a1;
-          _stack.emplace_back(_after_simple_tree_rect_in_SNode_2{
-              std::move(a0), &a1, std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
+          const simple_tree &s1 = *s1_ptr;
+          _stack.emplace_back(
+              _after_second_simple_tree_rect{std::move(s0), &s1,
+                                             std::move(_result)});
+          _stack.emplace_back(_call{s1_ptr});
         } else {
-          auto _f =
-              std::move(std::get<_after_simple_tree_rect_in_SNode_2>(_popped));
+          auto [s0, s1_ptr, simple_tree_rect_result] =
+              std::move(std::get<_after_second_simple_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<simple_tree> a0 = std::move(_f.a0);
-          const simple_tree &a1 = *_f.a1;
-          _result = f0(*a0, std::move(_f._tmp2), a1, std::move(_result));
+          const simple_tree &s1 = *s1_ptr;
+          _result = f0(*s0, std::move(simple_tree_rect_result), s1,
+                       std::move(_result));
         }
       }
       return _result;

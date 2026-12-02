@@ -2,17 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -37,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -98,18 +72,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -123,48 +96,41 @@ public:
 /// instead of the outer one.
 ///
 /// - `t`: inner `list nat`, outer `nat`: `-> List<uint64_t>` does not compile.
-/// - `g`: inner `bool`, outer `nat` under <tt>Nat\.leb</tt>: `-> bool` compiles
-/// and
+/// - `g`: inner `bool`, outer `nat` under `Nat.leb`: `-> bool` compiles and
 /// turns `12` into `true` (1); `g 3 4` is `true` in Rocq, `false` in C++.
 /// - `u`: same at a top-level constant: Rocq `12`, C++ `1`.
 /// - `v`: a projection of a match on a `fold_left` pair: `-> pt` on a lambda
 /// returning `px`; does not compile.
-/// - `w`: a match whose branches are all lambdas, applied to `k`: the
-/// lambdas move out of the match and the branches kept their arrow type,
+/// - `w`: a match whose branches are all lambdas, applied to `k`: the lambdas
+/// move out of the match and the branches kept their arrow type,
 /// `-> crane::fn<uint64_t(uint64_t)>`; does not compile.
 /// - `t2`: the `bool` match inside a pair in a match branch: Rocq
 /// `t2 1 = (0, 151)`, C++ `(0, 1)`.
 ///
-/// The wrong values have no diagnostic (with a literal left operand clang
-/// flags `g` via -Wtautological-constant-out-of-range-compare).
+/// The wrong values have no diagnostic (with a literal left operand clang flags
+/// `g` via -Wtautological-constant-out-of-range-compare).
 struct CaseOfCaseResultType {
   static uint64_t h(uint64_t n);
   static inline const uint64_t t = []() -> uint64_t {
     auto _cs = []() {
       List<bool> m = List<bool>::nil();
       uint64_t acc = 0;
-      if (std::holds_alternative<typename List<bool>::Nil>(m.v_mut())) {
+      if (std::holds_alternative<List<bool>::Nil>(m.v_mut())) {
         return UINT64_C(0);
       } else {
         return acc;
       }
     }();
-    if (_cs <= 0) {
-      return h(UINT64_C(1));
+    if (_cs == 0) {
+      return h(1);
     } else {
-      uint64_t _x = _cs - 1;
       return 0;
     }
   }();
   static bool g(uint64_t k, uint64_t n);
   static inline const uint64_t u = []() -> uint64_t {
-    auto _cs = h(UINT64_C(0));
-    if (_cs <= 0) {
-      return h(UINT64_C(5));
-    } else {
-      uint64_t _x = _cs - 1;
-      return h(UINT64_C(5));
-    }
+    auto _cs = h(0);
+    return _cs == 0 ? h(5) : h(5);
   }();
 
   struct pt {
@@ -175,19 +141,18 @@ struct CaseOfCaseResultType {
   static inline const uint64_t v = []() -> uint64_t {
     auto [_, _] = List<List<bool>>::nil().template fold_left<
         std::pair<std::optional<uint64_t>, pt>>(
-        [](std::pair<std::optional<uint64_t>, pt>,
-           List<bool>) {
+        [](std::pair<std::optional<uint64_t>, pt>, List<bool>) {
           return std::make_pair(std::optional<uint64_t>(),
                                 pt{UINT64_C(0), true});
         },
         std::make_pair(std::optional<uint64_t>(), pt{UINT64_C(0), true}));
     return 3;
   }();
-  /// A match applied to an argument: the argument is pushed into the
-  /// branches, which then return what their functions did.
+  /// A match applied to an argument: the argument is pushed into the branches,
+  /// which then return what their functions did.
   static bool w(uint64_t k, uint64_t n);
-  /// The `bool` match sits in the second component of a pair in a branch
-  /// of an outer match: after case-of-case its IIFE kept `-> bool` and
-  /// `t2 1` gave `(0, 1)`.
+  /// The `bool` match sits in the second component of a pair in a branch of an
+  /// outer match: after case-of-case its IIFE kept `-> bool` and `t2 1` gave
+  /// `(0, 1)`.
   static std::pair<uint64_t, uint64_t> t2(uint64_t n);
 };

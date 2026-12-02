@@ -19,13 +19,12 @@ LoadProgram::state LoadProgram::execute_wpm(const LoadProgram::state &s) {
 LoadProgram::state
 LoadProgram::load_program(LoadProgram::state s, uint64_t base,
                           const List<uint64_t> &bytes) {
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(bytes.v())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(bytes.v())) {
     return s;
   } else {
-    const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(bytes.v());
-    return load_program(
-        execute_wpm(set_prom_params(std::move(s), base, a0, true)), base + 1,
-        *a1);
+    const auto &[b, rest] = std::get<List<uint64_t>::Cons>(bytes.v());
+    return load_program(execute_wpm(set_prom_params(s, base, b, true)),
+                        base + 1, *rest);
   }
 }
 
@@ -50,16 +49,16 @@ LoadProgram::execute_wpm_ext(const LoadProgram::state_extended &s) {
 
 LoadProgram::state_simple
 LoadProgram::write_byte(const LoadProgram::state_simple &s, uint64_t b) {
-  return state_simple{update_nth<uint64_t>(s.ptr_, b, s.rom_), (s.ptr_ + 1)};
+  return state_simple{update_nth<uint64_t>(s.ptr_, b, s.rom_), s.ptr_ + 1};
 }
 
 LoadProgram::state_simple
 LoadProgram::load_program_simple(LoadProgram::state_simple s,
                                  const List<uint64_t> &bytes) {
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(bytes.v())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(bytes.v())) {
     return s;
   } else {
-    const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(bytes.v());
-    return load_program_simple(write_byte(std::move(s), a0), *a1);
+    const auto &[b, rest] = std::get<List<uint64_t>::Cons>(bytes.v());
+    return load_program_simple(write_byte(s, b), *rest);
   }
 }

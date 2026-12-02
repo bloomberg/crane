@@ -1,7 +1,7 @@
 #include "ram_write.h"
 
 uint64_t RamWrite::get_main(const RamWrite::ram_reg &rg, uint64_t i) {
-  return ListDef::template nth<uint64_t>(i, rg.reg_main, UINT64_C(0));
+  return ListDef::nth<uint64_t>(i, rg.reg_main, UINT64_C(0));
 }
 
 RamWrite::ram_reg RamWrite::upd_main_in_reg(const RamWrite::ram_reg &rg,
@@ -16,7 +16,7 @@ RamWrite::ram_reg RamWrite::upd_stat_in_reg(const RamWrite::ram_reg &rg,
 
 RamWrite::ram_reg RamWrite::get_regRAM(const RamWrite::ram_chip &ch,
                                        uint64_t r) {
-  return ListDef::template nth<RamWrite::ram_reg>(r, ch.chip_regs, empty_reg);
+  return ListDef::nth<RamWrite::ram_reg>(r, ch.chip_regs, empty_reg);
 }
 
 RamWrite::ram_chip
@@ -28,8 +28,7 @@ RamWrite::upd_reg_in_chip(const RamWrite::ram_chip &ch, uint64_t r,
 
 RamWrite::ram_chip RamWrite::get_chip(const RamWrite::ram_bank &bk,
                                       uint64_t c) {
-  return ListDef::template nth<RamWrite::ram_chip>(c, bk.bank_chips,
-                                                   empty_chip);
+  return ListDef::nth<RamWrite::ram_chip>(c, bk.bank_chips, empty_chip);
 }
 
 RamWrite::ram_bank
@@ -40,7 +39,7 @@ RamWrite::upd_chip_in_bank(const RamWrite::ram_bank &bk, uint64_t c,
 
 RamWrite::ram_bank
 RamWrite::get_bank_from_sys(const List<RamWrite::ram_bank> &sys, uint64_t b) {
-  return ListDef::template nth<RamWrite::ram_bank>(b, sys, empty_bank);
+  return ListDef::nth<RamWrite::ram_bank>(b, sys, empty_bank);
 }
 
 List<RamWrite::ram_bank>
@@ -70,13 +69,12 @@ List<RamWrite::ram_bank> RamWrite::ram_write_main_sys(const RamWrite::state &s,
   RamWrite::ram_reg rg = current_reg(s);
   RamWrite::ram_chip ch = current_chip(s);
   RamWrite::ram_bank bk = current_bank(s);
-  return upd_bank_in_sys(s, s.state_sel.sel_bank,
-                         upd_chip_in_bank(
-                             std::move(bk), s.state_sel.sel_chip,
-                             upd_reg_in_chip(
-                                 std::move(ch), s.state_sel.sel_reg,
-                                 upd_main_in_reg(std::move(rg),
-                                                 s.state_sel.sel_char, v))));
+  return upd_bank_in_sys(
+      s, s.state_sel.sel_bank,
+      upd_chip_in_bank(
+          bk, s.state_sel.sel_chip,
+          upd_reg_in_chip(ch, s.state_sel.sel_reg,
+                          upd_main_in_reg(rg, s.state_sel.sel_char, v))));
 }
 
 List<RamWrite::ram_bank>
@@ -87,8 +85,7 @@ RamWrite::ram_write_status_sys(const RamWrite::state &s, uint64_t idx,
   RamWrite::ram_bank bk = current_bank(s);
   return upd_bank_in_sys(s, s.state_sel.sel_bank,
                          upd_chip_in_bank(
-                             std::move(bk), s.state_sel.sel_chip,
-                             upd_reg_in_chip(
-                                 std::move(ch), s.state_sel.sel_reg,
-                                 upd_stat_in_reg(std::move(rg), idx, v))));
+                             bk, s.state_sel.sel_chip,
+                             upd_reg_in_chip(ch, s.state_sel.sel_reg,
+                                             upd_stat_in_reg(rg, idx, v))));
 }

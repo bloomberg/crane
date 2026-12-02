@@ -2,17 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -37,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -100,17 +74,17 @@ struct MemSafetyProbe28 {
   /// Probe 28: Move optimization in loopified code.
   ///
   /// Attack vector: The flatten optimization (make_owned_param_matches +
-  /// optimize_frame_push_args) moves *(d_child) into _Enter frames when
-  /// the parameter is non-pointer-safe. A function with TWO tree params
-  /// where t1 is the structural argument and t2 varies non-structurally
-  /// makes t2 NOT pointer-safe. If t2's children are moved via the
-  /// optimization but t2 is also used non-recursively (e.g. tree_sum t2),
-  /// the _After frame references corrupted data.
+  /// optimize_frame_push_args) moves *(d_child) into _Enter frames when the
+  /// parameter is non-pointer-safe. A function with TWO tree params where t1 is
+  /// the structural argument and t2 varies non-structurally makes t2 NOT
+  /// pointer-safe. If t2's children are moved via the optimization but t2 is
+  /// also used non-recursively (e.g. tree_sum t2), the _After frame references
+  /// corrupted data.
   ///
   /// Key insight: Coq's structural recursion guarantees that single-tree
-  /// recursion always passes CPPderef sub-terms, making the param
-  /// pointer-safe. Two-param functions break this when the non-structural
-  /// param varies non-uniformly.
+  /// recursion always passes CPPderef sub-terms, making the param pointer-safe.
+  /// Two-param functions break this when the non-structural param varies
+  /// non-uniformly.
   struct tree {
     // TYPES
     struct Leaf {};
@@ -188,78 +162,76 @@ struct MemSafetyProbe28 {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    // Explicit stack replaces the non-tail recursion of tree_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    // Explicit stack for the non-tail recursion of tree_rect.
     struct _call {
       const tree *t;
     };
 
-    struct _after_tree_rect_in_Node {
-      std::shared_ptr<tree> a0;
-      uint64_t a1;
-      const tree *a2;
+    struct _after_first_tree_rect {
+      std::shared_ptr<tree> t0;
+      uint64_t n;
+      const tree *t1;
     };
 
-    struct _after_tree_rect_in_Node_2 {
-      std::shared_ptr<tree> a0;
-      uint64_t a1;
-      const tree *a2;
-      T1 _tmp2;
+    struct _after_second_tree_rect {
+      std::shared_ptr<tree> t0;
+      uint64_t n;
+      const tree *t1;
+      P tree_rect_result;
     };
 
-    using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                _after_tree_rect_in_Node_2>;
-    T1 _result{};
+    using _frame =
+        std::variant<_call, _after_first_tree_rect, _after_second_tree_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&t});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [t_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree &t = *_f.t;
-        if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+        const tree &t = *t_ptr;
+        if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
-          const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-          _stack.emplace_back(_after_tree_rect_in_Node{a0, a1, crane_raw(a2)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+          _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
+          _stack.emplace_back(_call{t0.get()});
         }
-      } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-        auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+      } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+        auto [t0, n, t1_ptr] =
+            std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<tree> a0 = std::move(_f.a0);
-        uint64_t a1 = _f.a1;
-        const tree &a2 = *_f.a2;
-        _stack.emplace_back(_after_tree_rect_in_Node_2{std::move(a0), a1, &a2,
-                                                       std::move(_result)});
-        _stack.emplace_back(_call{&a2});
+        const tree &t1 = *t1_ptr;
+        _stack.emplace_back(
+            _after_second_tree_rect{std::move(t0), n, &t1, std::move(_result)});
+        _stack.emplace_back(_call{&t1});
       } else {
-        auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+        auto [t0, n, t1_ptr, tree_rect_result] =
+            std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<tree> a0 = std::move(_f.a0);
-        uint64_t a1 = _f.a1;
-        const tree &a2 = *_f.a2;
-        _result = f0(*a0, std::move(_f._tmp2), a1, a2, std::move(_result));
+        const tree &t1 = *t1_ptr;
+        _result =
+            f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   static uint64_t tree_sum(const tree &t);
   static uint64_t tree_depth(const tree &t);
-  /// TEST 1: zip_trees - Two tree params, t1 structural, t2 non-structural.
-  /// t2 is NOT pointer-safe because some calls pass Leaf (not CPPderef).
-  /// In the Node/Node branch, t2's children are used for recursion AND
-  /// tree_sum t2 uses the whole tree. If the optimization moves *(l2),
-  /// tree_sum t2 might see corrupted data.
+  /// TEST 1: zip_trees - Two tree params, t1 structural, t2 non-structural. t2
+  /// is NOT pointer-safe because some calls pass Leaf (not CPPderef). In the
+  /// Node/Node branch, t2's children are used for recursion AND tree_sum t2
+  /// uses the whole tree. If the optimization moves *(l2), tree_sum t2 might
+  /// see corrupted data.
   static uint64_t zip_trees(const tree &t1, const tree &t2);
   static inline const uint64_t test_zip_trees = zip_trees(
       tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
@@ -268,8 +240,8 @@ struct MemSafetyProbe28 {
       tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
                  UINT64_C(20),
                  tree::node(tree::leaf(), UINT64_C(30), tree::leaf())));
-  /// TEST 2: zip_depth - Similar but uses tree_depth on t2.
-  /// Tests a different tree traversal on the non-pointer-safe param.
+  /// TEST 2: zip_depth - Similar but uses tree_depth on t2. Tests a different
+  /// tree traversal on the non-pointer-safe param.
   static uint64_t zip_depth(const tree &t1, const tree &t2);
   static inline const uint64_t test_zip_depth = zip_depth(
       tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
@@ -286,16 +258,16 @@ struct MemSafetyProbe28 {
       tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
                  UINT64_C(20),
                  tree::node(tree::leaf(), UINT64_C(30), tree::leaf())));
-  /// TEST 4: double_zip - Both t1 and t2 are trees, but t2 is used
-  /// in a different way for each call. Makes t2 non-pointer-safe.
+  /// TEST 4: double_zip - Both t1 and t2 are trees, but t2 is used in a
+  /// different way for each call. Makes t2 non-pointer-safe.
   static uint64_t double_zip(const tree &t1, const tree &t2);
   static inline const uint64_t test_double_zip = double_zip(
       tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
                  UINT64_C(2),
                  tree::node(tree::leaf(), UINT64_C(3), tree::leaf())),
       tree::node(tree::leaf(), UINT64_C(10), tree::leaf()));
-  /// TEST 5: zip with list accumulator. t2 is tree, acc is list.
-  /// t2 non-pointer-safe due to Leaf in some calls.
+  /// TEST 5: zip with list accumulator. t2 is tree, acc is list. t2
+  /// non-pointer-safe due to Leaf in some calls.
   static List<uint64_t> zip_collect(const tree &t1, const tree &t2,
                                     List<uint64_t> acc);
   static uint64_t list_sum(const List<uint64_t> &l);
@@ -311,7 +283,7 @@ struct MemSafetyProbe28 {
   /// TEST 7: Deep trees to stress the optimization.
   static tree build_balanced(uint64_t n);
   static inline const uint64_t test_deep_zip =
-      zip_trees(build_balanced(UINT64_C(5)), build_balanced(UINT64_C(5)));
+      zip_trees(build_balanced(5), build_balanced(5));
   /// TEST 8: Nested zip where result of one zip feeds into another.
   static inline const uint64_t test_nested_zip = []() {
     tree t1 = tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),

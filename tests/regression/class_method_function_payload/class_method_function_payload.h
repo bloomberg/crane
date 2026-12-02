@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
@@ -14,8 +12,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -58,8 +54,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -101,18 +97,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -125,39 +120,36 @@ public:
   List<T1> flat_map(F0 &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of flat_map: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of flat_map.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_flat_map_in_Cons {
-      A a0;
+    struct _after_flat_map {
+      A x;
     };
 
-    using _frame = std::variant<_call, _after_flat_map_in_Cons>;
+    using _frame = std::variant<_call, _after_flat_map>;
     List<T1> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = List<T1>::nil();
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_flat_map_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_flat_map{x});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_flat_map_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_flat_map>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = f(a0).app(std::move(_result));
+        _result = f(x).app(std::move(_result));
       }
     }
     return _result;
@@ -169,22 +161,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -193,7 +185,7 @@ public:
 };
 
 /// `twiceM` instantiates `bind`'s second type argument at a *function* type,
-/// `M (nat -> nat)`.  The instance bodies do not recover that: `MOpt`'s `bind`
+/// `M (nat -> nat)`. The instance bodies do not recover that: `MOpt`'s `bind`
 /// types its payload as `uint64_t`, so the returned `std::function` does not
 /// convert, and the caller then tries to call a `uint64_t`.
 
@@ -211,17 +203,15 @@ concept Monad = requires {
 };
 
 struct ClassMethodFunctionPayload {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template M<T2> ret(const T2 &x) {
-    return _tcI0::template ret<T2>(x);
+  template <Monad MonadI, typename A>
+  static typename MonadI::template M<A> ret(const A &x) {
+    return MonadI::template ret<A>(x);
   }
 
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template M<T3> bind(typename _tcI0::template M<T2> x,
+  template <Monad MonadI, typename A, typename B, typename F1>
+  static typename MonadI::template M<B> bind(typename MonadI::template M<A> x,
                                              F1 &&x0) {
-    return _tcI0::template bind<T2, T3>(std::move(x), x0);
+    return MonadI::template bind<A, B>(std::move(x), x0);
   }
 
   struct MOpt {
@@ -238,9 +228,8 @@ struct ClassMethodFunctionPayload {
       if (m.has_value()) {
         const CraneA0 &x = *m;
         return f(x);
-      } else {
-        return std::optional<CraneA1>();
       }
+      return std::optional<CraneA1>();
     }
   };
 
@@ -262,13 +251,12 @@ struct ClassMethodFunctionPayload {
 
   static_assert(Monad<MList>);
 
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0>
-  static typename _tcI0::template M<crane::fn<uint64_t(uint64_t)>>
-  adders(typename _tcI0::template M<uint64_t> x) {
-    return _tcI0::template bind<uint64_t, crane::fn<uint64_t(uint64_t)>>(
+  template <Monad MonadI>
+  static typename MonadI::template M<crane::fn<uint64_t(uint64_t)>>
+  adders(typename MonadI::template M<uint64_t> x) {
+    return MonadI::template bind<uint64_t, crane::fn<uint64_t(uint64_t)>>(
         std::move(x), [](uint64_t n) {
-          return _tcI0::template ret<crane::fn<uint64_t(uint64_t)>>(
+          return MonadI::template ret<crane::fn<uint64_t(uint64_t)>>(
               [=](uint64_t k) { return k + n; });
         });
   }
@@ -286,8 +274,7 @@ struct ClassMethodFunctionPayload {
             List<uint64_t>::cons(UINT64_C(2),
                                  List<uint64_t>::nil())))
             .template fold_left<uint64_t>(
-            [](uint64_t a,
-               const crane::fn<uint64_t(uint64_t)> &f) {
+            [](uint64_t a, const crane::fn<uint64_t(uint64_t)> &f) {
               return a + f(UINT64_C(1));
             },
             UINT64_C(0));

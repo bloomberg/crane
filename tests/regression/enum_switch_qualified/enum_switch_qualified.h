@@ -8,7 +8,7 @@ struct EnumSwitchQualified {
   struct Outer {
     enum class Color { RED, BLUE };
 
-    template <typename T1> static T1 color_rect(T1 f, T1 f0, Color c) {
+    template <typename P> static P color_rect(P f, P f0, Color c) {
       switch (c) {
       case Color::RED: {
         return f;
@@ -21,8 +21,8 @@ struct EnumSwitchQualified {
       }
     }
 
-    template <typename T1> static T1 color_rec(T1 f, T1 f0, Color c) {
-      return color_rect<T1>(std::move(f), std::move(f0), c);
+    template <typename P> static P color_rec(P f, P f0, Color c) {
+      return color_rect<P>(std::move(f), std::move(f0), c);
     }
 
     static Color flip(Color c);

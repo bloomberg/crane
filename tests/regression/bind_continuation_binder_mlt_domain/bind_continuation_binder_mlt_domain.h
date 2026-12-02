@@ -2,46 +2,41 @@
 /// @file
 /// One variable against `bind_continuation_binder_field_order`: the enclosing
 /// `Fixpoint` gains a parameter whose type is the class's {e second} `Type`
-/// field (`a : addr`, where Params declares tag first).  Nothing else
-/// moves --- the field order, dv, `DAddr`, the two nested `bind`s and the
-/// inline `fix` are the file next door.
+/// field (`a : addr`, where Params declares tag first). Nothing else moves ---
+/// the field order, dv, `DAddr`, the two nested `bind`s and the inline `fix`
+/// are the file next door.
 ///
-/// {b The question it was built to answer.}  The Vellvm session's rule was
-/// "the filler is the class's first-declared `Type` field", derived from two
-/// reorder experiments.  That rule is about the expected type `mlt` at the
-/// lambda, not about the fill, and its positional character is inherited from
-/// whoever builds `mlt`.  Putting the second field in the enclosing
-/// signature's domain separates the two candidate sources: a filler that
-/// stayed tag would mean `mlt` never reads the enclosing signature, and one
-/// that flipped to addr would mean the reorder experiments measured a
-/// coincidence of two files in which the first field was also the only field
-/// in scope.
+/// {b The question it was built to answer.} The Vellvm session's rule was "the
+/// filler is the class's first-declared `Type` field", derived from two reorder
+/// experiments. That rule is about the expected type `mlt` at the lambda, not
+/// about the fill, and its positional character is inherited from whoever
+/// builds `mlt`. Putting the second field in the enclosing signature's domain
+/// separates the two candidate sources: a filler that stayed tag would mean
+/// `mlt` never reads the enclosing signature, and one that flipped to addr
+/// would mean the reorder experiments measured a coincidence of two files in
+/// which the first field was also the only field in scope.
 ///
-/// {b The question is void, and the file is kept for a different one.}  Both
+/// {b The question is void, and the file is kept for a different one.} Both
 /// branches were about where a guess reads its answer, and the guess
-/// (<tt>Gen_decls\.rewrite_ml_ast_types</tt>) is deleted in crane `a290bbbab`;
-/// there
-/// is no filler left to be positional.  What survives is the input, and it is
-/// a good one on its own terms: an enclosing recursive function whose {e own
+/// (`Gen_decls.rewrite_ml_ast_types`) is deleted in crane `a290bbbab`; there is
+/// no filler left to be positional. What survives is the input, and it is a
+/// good one on its own terms: an enclosing recursive function whose {e own
 /// domain} mentions a class field, threaded through the inline `fix`'s
-/// self-calls.  That is a position `ml_app_result_type` has to instantiate
+/// self-calls. That is a position `ml_app_result_type` has to instantiate
 /// correctly --- the recursive call `bytes_to_dv a k bs0` now carries a
 /// class-dependent argument --- and nothing else in the corpus exercises it.
 ///
-/// So: not a reduction, and not the discriminator it was built as.  A
-/// widening, labelled as one.
+/// So: not a reduction, and not the discriminator it was built as. A widening,
+/// labelled as one.
 ///
 /// The control is unchanged and still internal: the `bind` outside the inline
-/// `fix`, eleven lines from the sites of interest in the same emitted
-/// function.
+/// `fix`, eleven lines from the sites of interest in the same emitted function.
 ///
 /// Ported from the Vellvm session's
 /// `src/crane/reductions/bind_continuation_binder_mlt_domain` (`65656e00`),
 /// unchanged in substance.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -50,13 +45,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-template <typename A> struct EOU;
-struct EOU_monad;
-template <typename tag, typename addr> struct Dv;
-struct Byte;
-struct natParams;
 using tag = crane::obj;
 using addr = crane::obj;
 template <typename I>
@@ -100,9 +88,8 @@ concept Params = requires {
   });
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -200,8 +187,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -245,22 +232,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = Nat::o();
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
         auto _cell = typename Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a1);
+        cur = l_.get();
         continue;
       }
     }
@@ -269,12 +256,10 @@ public:
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
+  template <Monad MonadI, typename T, typename U, typename F1>
+  static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
                                              F1 &&x0);
 };
 
@@ -342,11 +327,11 @@ struct EOU_monad {
   template <typename CraneA0, typename CraneA1>
   static EOU<CraneA1> bind(EOU<CraneA0> m, crane::fn<EOU<CraneA1>(CraneA0)> k) {
     if (std::holds_alternative<typename EOU<CraneA0>::Ok>(m.v_mut())) {
-      auto &[a0] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
-      return k(std::move(a0));
+      auto &[a] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
+      return k(std::move(a));
     } else {
-      auto &[a0] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
-      return EOU<CraneA1>::err(std::move(a0));
+      auto &[c] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
+      return EOU<CraneA1>::err(std::move(c));
     }
   }
 };
@@ -435,76 +420,77 @@ struct Byte {
   static Byte b(Nat a0) { return {std::move(a0)}; }
 };
 
-/// The variable: `a : addr` in the enclosing `Fixpoint`'s domain.  In the file
+/// The variable: `a : addr` in the enclosing `Fixpoint`'s domain. In the file
 /// next door this parameter does not exist and the domain mentions no field of
 /// Params at all.
-///
-/// @tparam _tcI0 instance of class Params
-template <Params _tcI0>
-EOU<Dv<typename _tcI0::tag, typename _tcI0::addr>>
-bytes_to_dv(typename _tcI0::addr a, const Nat &n, const List<Byte> &bs) {
-  if (std::holds_alternative<typename Nat::O>(n.v())) {
+template <Params ParamsI>
+EOU<Dv<typename ParamsI::tag, typename ParamsI::addr>>
+bytes_to_dv(typename ParamsI::addr a, const Nat &n, const List<Byte> &bs) {
+  if (std::holds_alternative<Nat::O>(n.v())) {
     return EOU_monad::template ret<
-        Dv<typename _tcI0::tag, typename _tcI0::addr>>(
-        Dv<typename _tcI0::tag, typename _tcI0::addr>::dnum(Nat::o()));
+        Dv<typename ParamsI::tag, typename ParamsI::addr>>(
+        Dv<typename ParamsI::tag, typename ParamsI::addr>::dnum(Nat::o()));
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(n.v());
-    const Nat &a0_value = *a0;
-    if (std::holds_alternative<typename List<Byte>::Nil>(bs.v())) {
+    const auto &[k] = std::get<Nat::S>(n.v());
+    const Nat &k_value = *k;
+    if (std::holds_alternative<List<Byte>::Nil>(bs.v())) {
       return EOU_monad::template ret<
-          Dv<typename _tcI0::tag, typename _tcI0::addr>>(
-          Dv<typename _tcI0::tag, typename _tcI0::addr>::daddr(_tcI0::t0(),
-                                                               std::move(a)));
+          Dv<typename ParamsI::tag, typename ParamsI::addr>>(
+          Dv<typename ParamsI::tag, typename ParamsI::addr>::daddr(
+              ParamsI::t0(), std::move(a)));
     } else {
-      const auto &[a00, a10] = std::get<typename List<Byte>::Cons>(bs.v());
-      const List<Byte> &a10_value = *a10;
-      const auto &[a01] = a00;
-      auto go_impl = [=, a0_value = a0_value, a = std::move(a)](
-          auto &_self_go, List<Nat> ds,
-          List<Byte> bs0)
-          -> EOU<List<Dv<typename _tcI0::tag, typename _tcI0::addr>>> {
-        if (std::holds_alternative<typename List<Nat>::Nil>(ds.v_mut())) {
-          return EOU_monad::template ret<
-              List<Dv<typename _tcI0::tag, typename _tcI0::addr>>>(
-              List<Dv<typename _tcI0::tag, typename _tcI0::addr>>::nil());
-        } else {
-          auto &[_, a12] = std::get<typename List<Nat>::Cons>(ds.v_mut());
-          const List<Nat> &a12_value = *a12;
-          return EOU_monad::template bind<
-              Dv<typename _tcI0::tag, typename _tcI0::addr>,
-              List<Dv<typename _tcI0::tag, typename _tcI0::addr>>>(
-              bytes_to_dv<_tcI0>(a, a0_value, bs0),
-              [=, a12_value = a12_value](
-                  const Dv<typename _tcI0::tag, typename _tcI0::addr> &f) {
-                return EOU_monad::template bind<
-                    List<Dv<typename _tcI0::tag, typename _tcI0::addr>>,
-                    List<Dv<typename _tcI0::tag, typename _tcI0::addr>>>(
-                    _self_go(_self_go, a12_value, bs0),
-                    [=, f = f](const List<
-                        Dv<typename _tcI0::tag,
-                           typename _tcI0::addr>> &r) {
-                      return EOU_monad::template ret<
-                          List<Dv<typename _tcI0::tag, typename _tcI0::addr>>>(
-                          List<Dv<typename _tcI0::tag,
-                                  typename _tcI0::addr>>::cons(f, r));
-                    });
-              });
-        }
-      };
+      const auto &[b, rest] = std::get<List<Byte>::Cons>(bs.v());
+      const List<Byte> &rest_value = *rest;
+      const auto &[v] = b;
+      auto go_impl =
+          [=, k_value = k_value, a = std::move(a)](auto &_self_go, List<Nat> ds,
+                                                   List<Byte> bs0)
+              -> EOU<List<Dv<typename ParamsI::tag, typename ParamsI::addr>>> {
+            if (std::holds_alternative<List<Nat>::Nil>(ds.v_mut())) {
+              return EOU_monad::template ret<
+                  List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(List<
+                  Dv<typename ParamsI::tag, typename ParamsI::addr>>::nil());
+            } else {
+              auto &[_, ds_] = std::get<List<Nat>::Cons>(ds.v_mut());
+              const List<Nat> &ds_value_ = *ds_;
+              return EOU_monad::template bind<
+                  Dv<typename ParamsI::tag, typename ParamsI::addr>,
+                  List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
+                  bytes_to_dv<ParamsI>(a, k_value, bs0),
+                  [=, ds_value_ = ds_value_](
+                      const Dv<typename ParamsI::tag,
+                               typename ParamsI::addr> &f) {
+                    return EOU_monad::template bind<
+                        List<Dv<typename ParamsI::tag, typename ParamsI::addr>>,
+                        List<Dv<typename ParamsI::tag,
+                                typename ParamsI::addr>>>(
+                        _self_go(_self_go, ds_value_, bs0),
+                        [=, f = f](
+                            const List<Dv<typename ParamsI::tag,
+                                          typename ParamsI::addr>> &r) {
+                          return EOU_monad::template ret<
+                              List<Dv<typename ParamsI::tag,
+                                      typename ParamsI::addr>>>(
+                              List<Dv<typename ParamsI::tag,
+                                      typename ParamsI::addr>>::cons(f, r));
+                        });
+                  });
+            }
+          };
       auto go = [=, go_impl = std::move(go_impl)](List<Nat> ds,
                                                   List<Byte> bs0)
-          -> EOU<List<Dv<typename _tcI0::tag, typename _tcI0::addr>>> {
+          -> EOU<List<Dv<typename ParamsI::tag, typename ParamsI::addr>>> {
         return go_impl(go_impl, std::move(ds), std::move(bs0));
       };
       return EOU_monad::template bind<
-          List<Dv<typename _tcI0::tag, typename _tcI0::addr>>,
-          Dv<typename _tcI0::tag, typename _tcI0::addr>>(
-          go(List<Nat>::cons(a01, List<Nat>::nil()), a10_value),
-          [](const List<Dv<typename _tcI0::tag,
-                           typename _tcI0::addr>> &r) {
+          List<Dv<typename ParamsI::tag, typename ParamsI::addr>>,
+          Dv<typename ParamsI::tag, typename ParamsI::addr>>(
+          go(List<Nat>::cons(v, List<Nat>::nil()), rest_value),
+          [](const List<Dv<typename ParamsI::tag, typename ParamsI::addr>> &r) {
             return EOU_monad::template ret<
-                Dv<typename _tcI0::tag, typename _tcI0::addr>>(
-                Dv<typename _tcI0::tag, typename _tcI0::addr>::dnum(r.length()));
+                Dv<typename ParamsI::tag, typename ParamsI::addr>>(
+                Dv<typename ParamsI::tag, typename ParamsI::addr>::dnum(
+                    r.length()));
           });
     }
   }
@@ -522,20 +508,19 @@ struct natParams {
 static_assert(Params<natParams>);
 
 struct BindContinuationBinderMltDomain {
-  static inline const EOU<Dv<typename natParams::tag,
-                             typename natParams::addr>> run =
+  static inline const EOU<Dv<natParams::tag, natParams::addr>> run =
       bytes_to_dv<natParams>(
           Nat::o(), Nat::s(Nat::s(Nat::o())),
           List<Byte>::cons(Byte::b(Nat::s(Nat::o())), List<Byte>::nil()));
 };
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }
 
-template <Monad _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> Monad0::bind(typename _tcI0::template m<T2> x,
+template <Monad MonadI, typename T, typename U, typename F1>
+typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
                                             F1 &&x0) {
-  return _tcI0::template bind<T2, T3>(std::move(x), x0);
+  return MonadI::template bind<T, U>(std::move(x), x0);
 }

@@ -1,31 +1,31 @@
 #include "poly_sum_payload_obj.h"
 
 unsigned int Ascii0::N_of_digits(const List<bool> &l) {
-  if (std::holds_alternative<typename List<bool>::Nil>(l.v())) {
+  if (std::holds_alternative<List<bool>::Nil>(l.v())) {
     return 0;
   } else {
-    const auto &[a0, a1] = std::get<typename List<bool>::Cons>(l.v());
-    return (a0 ? 1u : 0u) + 2 * Ascii0::N_of_digits(*a1);
+    const auto &[b, l_] = std::get<List<bool>::Cons>(l.v());
+    return (b ? 1u : 0u) + 2 * N_of_digits(*l_);
   }
 }
 
 unsigned int Ascii0::N_of_ascii(const Ascii &a) {
-  const auto &[a8, a9, a10, a11, a12, a13, a14, a15] = a;
-  return Ascii0::N_of_digits(List<bool>::cons(
-      a8,
+  const auto &[a0, a1, a2, a3, a4, a5, a6, a7] = a;
+  return N_of_digits(List<bool>::cons(
+      a0,
       List<bool>::cons(
-          a9,
+          a1,
           List<bool>::cons(
-              a10,
+              a2,
               List<bool>::cons(
-                  a11, List<bool>::cons(
-                           a12, List<bool>::cons(
-                                    a13, List<bool>::cons(
-                                             a14, List<bool>::cons(
-                                                      a15,
-                                                      List<bool>::nil())))))))));
+                  a3, List<bool>::cons(
+                          a4, List<bool>::cons(
+                                  a5, List<bool>::cons(
+                                          a6, List<bool>::cons(
+                                                  a7,
+                                                  List<bool>::nil())))))))));
 }
 
 uint64_t Ascii0::nat_of_ascii(const Ascii &a) {
-  return static_cast<uint64_t>(Ascii0::N_of_ascii(a));
+  return static_cast<uint64_t>(N_of_ascii(a));
 }

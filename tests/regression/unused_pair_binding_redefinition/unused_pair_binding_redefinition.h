@@ -2,25 +2,20 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// Two sequential matches on pairs whose fields are unused, each scrutinee a
-/// local fixpoint call, lower to two <tt>auto [_x, _x0] = \.\.\.;</tt>
-/// structured
-/// bindings in one scope: "redefinition of '_x'".  `g` is the same with the
-/// fields read: "redefinition of 'p'".  The let's body now avoids the names
-/// its value's statements declare in the shared scope.
+/// local fixpoint call, lower to two `auto [_x, _x0] = ...;` structured
+/// bindings in one scope: "redefinition of '_x'". `g` is the same with the
+/// fields read: "redefinition of 'p'". The let's body now avoids the names its
+/// value's statements declare in the shared scope.
 struct UnusedPairBindingRedefinition {
   static uint64_t f(uint64_t a);
   static uint64_t g(uint64_t a);
@@ -49,28 +44,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 

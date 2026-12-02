@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -12,9 +10,6 @@
 #include <utility>
 #include <variant>
 
-struct Monad_option;
-struct Nat;
-template <typename A> struct List;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -27,15 +22,16 @@ concept Monad = requires {
         std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
+struct Nat;
+template <typename A> struct List;
 
 struct MonadMethodTargMisnumbered {
   static std::optional<Nat> use(const List<Nat> &l);
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -96,22 +92,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -160,8 +156,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -215,26 +211,25 @@ struct Monad_option {
     if (c1.has_value()) {
       const CraneA0 &v = *c1;
       return c2(v);
-    } else {
-      return std::optional<CraneA1>();
     }
+    return std::optional<CraneA1>();
   }
 };
 
 static_assert(Monad<Monad_option>);
 
-/// @tparam _tcI0 instance of class Monad
-template <Monad _tcI0, typename T2, typename T3>
-typename _tcI0::template m<T3> monad_fold_right(const std::type_identity_t<
-    crane::fn<typename _tcI0::template m<T3>(T3, T2)>> &f,
-                                                const List<T2> &l, T3 b) {
-  if (std::holds_alternative<typename List<T2>::Nil>(l.v())) {
-    return _tcI0::template ret<T3>(std::move(b));
+template <Monad MonadI, typename A, typename B>
+typename MonadI::template m<B> monad_fold_right(
+    const std::type_identity_t<crane::fn<typename MonadI::template m<B>(B,
+                                                                        A)>> &f,
+    const List<A> &l, B b) {
+  if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+    return MonadI::template ret<B>(std::move(b));
   } else {
-    const auto &[a0, a1] = std::get<typename List<T2>::Cons>(l.v());
-    const List<T2> &a1_value = *a1;
-    return _tcI0::template bind<T3, T3>(
-        monad_fold_right<_tcI0, T2, T3>(f, a1_value, std::move(b)),
-        [=, a0 = a0, f = f](const T3 &r) { return f(r, a0); });
+    const auto &[x, xs] = std::get<typename List<A>::Cons>(l.v());
+    const List<A> &xs_value = *xs;
+    return MonadI::template bind<B, B>(
+        monad_fold_right<MonadI, A, B>(f, xs_value, std::move(b)),
+        [=, f = f, x = x](const B &r) { return f(r, x); });
   }
 }

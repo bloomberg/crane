@@ -1,16 +1,16 @@
 #include "function_vernac.h"
 
 uint64_t FunctionVernac::div2_terminate(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t n0 = n - 1;
-  if (n0 <= 0) {
+  if (n0 == 0) {
     return 0;
   }
   uint64_t n1 = n0 - 1;
   const uint64_t &x = div2_terminate(n1);
-  return (x + 1);
+  return x + 1;
 }
 
 uint64_t FunctionVernac::div2(uint64_t n) {
@@ -37,12 +37,12 @@ FunctionVernac::R_div2 FunctionVernac::R_div2_correct(uint64_t n,
 }
 
 uint64_t FunctionVernac::list_sum_terminate(const List<uint64_t> &l) {
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return 0;
   } else {
-    const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-    const uint64_t &x = list_sum_terminate(*a1);
-    return a0 + x;
+    const auto &[n, l0] = std::get<List<uint64_t>::Cons>(l.v());
+    const uint64_t &x = list_sum_terminate(*l0);
+    return n + x;
   }
 }
 

@@ -2,12 +2,10 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -20,23 +18,12 @@ struct PolyInductive {
     // ACCESSORS
     pbox<A> clone() const { return {a0}; }
 
-    template <typename CraneU> operator pbox<CraneU>() const {
-      return {[&]() -> CraneU {
-        if constexpr (crane_convertible<CraneU, const A &>) {
-          return crane_convert<CraneU>(a0);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
-
     // CREATORS
     static pbox<A> pbox0(A a0) { return {std::move(a0)}; }
 
     A punbox() const {
-      const auto &[a0] = *this;
-      return a0;
+      const auto &[x] = *this;
+      return x;
     }
 
     template <typename T1, typename F0> T1 pbox_rec(F0 &&f) const {
@@ -46,8 +33,8 @@ struct PolyInductive {
     template <typename T1, typename F0>
       requires std::is_invocable_r_v<T1, F0 &, const A &>
     T1 pbox_rect(F0 &&f) const {
-      const auto &[a0] = *this;
-      return f(a0);
+      const auto &[a] = *this;
+      return f(a);
     }
   };
 
@@ -59,39 +46,19 @@ struct PolyInductive {
     // ACCESSORS
     ppair<A, B> clone() const { return {a0, a1}; }
 
-    template <typename CraneU0, typename CraneU1>
-    operator ppair<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU0 {
-                if constexpr (crane_convertible<CraneU0, const A &>) {
-                  return crane_convert<CraneU0>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              [&]() -> CraneU1 {
-                if constexpr (crane_convertible<CraneU1, const B &>) {
-                  return crane_convert<CraneU1>(a1);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-    }
-
     // CREATORS
     static ppair<A, B> ppair0(A a0, B a1) {
       return {std::move(a0), std::move(a1)};
     }
 
     B psnd() const {
-      const auto &[_, a1] = *this;
-      return a1;
+      const auto &[_, b] = *this;
+      return b;
     }
 
     A pfst() const {
-      const auto &[a0, _] = *this;
-      return a0;
+      const auto &[a, _] = *this;
+      return a;
     }
 
     template <typename T1, typename F0> T1 ppair_rec(F0 &&f) const {
@@ -101,8 +68,8 @@ struct PolyInductive {
     template <typename T1, typename F0>
       requires std::is_invocable_r_v<T1, F0 &, const A &, const B &>
     T1 ppair_rect(F0 &&f) const {
-      const auto &[a0, a1] = *this;
-      return f(a0, a1);
+      const auto &[a, b] = *this;
+      return f(a, b);
     }
   };
 
@@ -128,26 +95,6 @@ struct PolyInductive {
 
     explicit pmaybe(PJust _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    pmaybe(const pmaybe<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename pmaybe<CraneU>::PNothing>(
-                    _other.v())) {
-              return PNothing{};
-            } else {
-              const auto &[a0] =
-                  std::get<typename pmaybe<CraneU>::PJust>(_other.v());
-              return PJust{[&]() -> A {
-                if constexpr (crane_convertible<A, const CraneU &>) {
-                  return crane_convert<A>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            }
-          }()) {}
-
     static pmaybe<A> pnothing() { return pmaybe<A>(PNothing{}); }
 
     static pmaybe<A> pjust(A a0) { return pmaybe<A>(PJust{std::move(a0)}); }
@@ -162,8 +109,8 @@ struct PolyInductive {
       if (std::holds_alternative<typename pmaybe<A>::PNothing>(this->v())) {
         return d;
       } else {
-        const auto &[a0] = std::get<typename pmaybe<A>::PJust>(this->v());
-        return a0;
+        const auto &[x] = std::get<typename pmaybe<A>::PJust>(this->v());
+        return x;
       }
     }
 
@@ -173,8 +120,8 @@ struct PolyInductive {
       if (std::holds_alternative<typename pmaybe<A>::PNothing>(this->v())) {
         return pmaybe<T1>::pnothing();
       } else {
-        const auto &[a0] = std::get<typename pmaybe<A>::PJust>(this->v());
-        return pmaybe<T1>::pjust(f(a0));
+        const auto &[x] = std::get<typename pmaybe<A>::PJust>(this->v());
+        return pmaybe<T1>::pjust(f(x));
       }
     }
 
@@ -188,8 +135,8 @@ struct PolyInductive {
       if (std::holds_alternative<typename pmaybe<A>::PNothing>(this->v())) {
         return f;
       } else {
-        const auto &[a0] = std::get<typename pmaybe<A>::PJust>(this->v());
-        return f0(a0);
+        const auto &[a] = std::get<typename pmaybe<A>::PJust>(this->v());
+        return f0(a);
       }
     }
   };
@@ -218,32 +165,6 @@ struct PolyInductive {
     explicit ptree(PLeaf _v) : v_(std::move(_v)) {}
 
     explicit ptree(PNode _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    ptree(const ptree<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename ptree<CraneU>::PLeaf>(
-                    _other.v())) {
-              const auto &[a0] =
-                  std::get<typename ptree<CraneU>::PLeaf>(_other.v());
-              return PLeaf{[&]() -> A {
-                if constexpr (crane_convertible<A, const CraneU &>) {
-                  return crane_convert<A>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename ptree<CraneU>::PNode>(_other.v());
-              return PNode{
-                  (a0 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a0))
-                      : nullptr),
-                  (a1 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static ptree<A> pleaf(A a0) { return ptree<A>(PLeaf{std::move(a0)}); }
 
@@ -300,49 +221,48 @@ struct PolyInductive {
     uint64_t ptree_size() const {
       const ptree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of ptree_size: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of ptree_size.
       struct _call {
         const ptree<A> *_self;
       };
 
-      struct _after_ptree_size_in_PNode {
-        const ptree<A> *a1;
+      struct _after_first_ptree_size {
+        const ptree<A> *r;
       };
 
-      struct _after_ptree_size_in_PNode_2 {
-        uint64_t _tmp2;
+      struct _after_second_ptree_size {
+        uint64_t ptree_size_result;
       };
 
-      using _frame = std::variant<_call, _after_ptree_size_in_PNode,
-                                  _after_ptree_size_in_PNode_2>;
+      using _frame = std::variant<_call, _after_first_ptree_size,
+                                  _after_second_ptree_size>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const ptree<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
             _result = 1;
           } else {
-            const auto &[a0, a1] = std::get<typename ptree<A>::PNode>(_sv.v());
-            _stack.emplace_back(_after_ptree_size_in_PNode{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, r] = std::get<typename ptree<A>::PNode>(_sv.v());
+            _stack.emplace_back(_after_first_ptree_size{r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_ptree_size_in_PNode>(_popped)) {
-          auto _f = std::move(std::get<_after_ptree_size_in_PNode>(_popped));
+        } else if (std::holds_alternative<_after_first_ptree_size>(_popped)) {
+          auto [r_ptr] = std::move(std::get<_after_first_ptree_size>(_popped));
           _stack.pop_back();
-          const ptree<A> &a1 = *_f.a1;
-          _stack.emplace_back(_after_ptree_size_in_PNode_2{_result});
-          _stack.emplace_back(_call{_f.a1});
+          const ptree<A> &r = *r_ptr;
+          _stack.emplace_back(_after_second_ptree_size{_result});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_ptree_size_in_PNode_2>(_popped));
+          auto [ptree_size_result] =
+              std::move(std::get<_after_second_ptree_size>(_popped));
           _stack.pop_back();
-          _result = ((_f._tmp2 + _result) + 1);
+          _result = ptree_size_result + _result + 1;
         }
       }
       return _result;
@@ -358,57 +278,56 @@ struct PolyInductive {
     T1 ptree_rect(F0 &&f, F1 &&f0) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of ptree_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of ptree_rect.
       struct _call {
         const ptree<A> *_self;
       };
 
-      struct _after_ptree_rect_in_PNode {
-        std::shared_ptr<ptree<A>> a0;
-        const ptree<A> *a1;
+      struct _after_first_ptree_rect {
+        std::shared_ptr<ptree<A>> p0;
+        const ptree<A> *p1;
       };
 
-      struct _after_ptree_rect_in_PNode_2 {
-        std::shared_ptr<ptree<A>> a0;
-        const ptree<A> *a1;
-        T1 _tmp2;
+      struct _after_second_ptree_rect {
+        std::shared_ptr<ptree<A>> p0;
+        const ptree<A> *p1;
+        T1 ptree_rect_result;
       };
 
-      using _frame = std::variant<_call, _after_ptree_rect_in_PNode,
-                                  _after_ptree_rect_in_PNode_2>;
+      using _frame = std::variant<_call, _after_first_ptree_rect,
+                                  _after_second_ptree_rect>;
       T1 _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const ptree<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
-            const auto &[a0] = std::get<typename ptree<A>::PLeaf>(_sv.v());
-            _result = f(a0);
+            const auto &[y] = std::get<typename ptree<A>::PLeaf>(_sv.v());
+            _result = f(y);
           } else {
-            const auto &[a0, a1] = std::get<typename ptree<A>::PNode>(_sv.v());
-            _stack.emplace_back(_after_ptree_rect_in_PNode{a0, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[p0, p1] = std::get<typename ptree<A>::PNode>(_sv.v());
+            _stack.emplace_back(_after_first_ptree_rect{p0, p1.get()});
+            _stack.emplace_back(_call{p0.get()});
           }
-        } else if (std::holds_alternative<_after_ptree_rect_in_PNode>(_popped)) {
-          auto _f = std::move(std::get<_after_ptree_rect_in_PNode>(_popped));
+        } else if (std::holds_alternative<_after_first_ptree_rect>(_popped)) {
+          auto [p0, p1_ptr] =
+              std::move(std::get<_after_first_ptree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<ptree<A>> a0 = std::move(_f.a0);
-          const ptree<A> &a1 = *_f.a1;
-          _stack.emplace_back(_after_ptree_rect_in_PNode_2{std::move(a0), &a1,
-                                                           std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
+          const ptree<A> &p1 = *p1_ptr;
+          _stack.emplace_back(
+              _after_second_ptree_rect{std::move(p0), &p1, std::move(_result)});
+          _stack.emplace_back(_call{p1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_ptree_rect_in_PNode_2>(_popped));
+          auto [p0, p1_ptr, ptree_rect_result] =
+              std::move(std::get<_after_second_ptree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<ptree<A>> a0 = std::move(_f.a0);
-          const ptree<A> &a1 = *_f.a1;
-          _result = f0(*a0, std::move(_f._tmp2), a1, std::move(_result));
+          const ptree<A> &p1 = *p1_ptr;
+          _result =
+              f0(*p0, std::move(ptree_rect_result), p1, std::move(_result));
         }
       }
       return _result;
@@ -427,7 +346,7 @@ struct PolyInductive {
       pmaybe<uint64_t>::pnothing().pmaybe_default(UINT64_C(0));
   static inline const uint64_t test_pmap =
       pmaybe<uint64_t>::pjust(UINT64_C(5)).template pmaybe_map<uint64_t>(
-          [](uint64_t x) { return (x + 1); })
+          [](uint64_t x) { return x + 1; })
           .pmaybe_default(UINT64_C(0));
   static inline const uint64_t test_ptree =
       ptree<uint64_t>::pnode(

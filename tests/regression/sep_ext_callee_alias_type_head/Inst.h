@@ -2,7 +2,6 @@
 /// @file
 
 #include <cstdint>
-#include <utility>
 
 #include "Lib.h"
 

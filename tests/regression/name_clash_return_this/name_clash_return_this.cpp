@@ -4,15 +4,12 @@ NameClashReturnThis::shape
 NameClashReturnThis::maybe_transform(bool flag,
                                      const NameClashReturnThis::shape &s) {
   if (flag) {
-    if (std::holds_alternative<typename NameClashReturnThis::shape::Circle>(
-            s.v())) {
-      const auto &[a0] =
-          std::get<typename NameClashReturnThis::shape::Circle>(s.v());
-      return shape::square(a0, a0);
+    if (std::holds_alternative<NameClashReturnThis::shape::Circle>(s.v())) {
+      const auto &[r] = std::get<NameClashReturnThis::shape::Circle>(s.v());
+      return shape::square(r, r);
     } else {
-      const auto &[a0, a1] =
-          std::get<typename NameClashReturnThis::shape::Square>(s.v());
-      return shape::circle(a0 + a1);
+      const auto &[w, h] = std::get<NameClashReturnThis::shape::Square>(s.v());
+      return shape::circle(w + h);
     }
   } else {
     return s;
@@ -21,22 +18,19 @@ NameClashReturnThis::maybe_transform(bool flag,
 
 NameClashReturnThis::shape
 NameClashReturnThis::identity_or_double(const NameClashReturnThis::shape &s) {
-  if (std::holds_alternative<typename NameClashReturnThis::shape::Circle>(s.v())) {
-    const auto &[a0] =
-        std::get<typename NameClashReturnThis::shape::Circle>(s.v());
-    return shape::circle(a0 * 2);
+  if (std::holds_alternative<NameClashReturnThis::shape::Circle>(s.v())) {
+    const auto &[r] = std::get<NameClashReturnThis::shape::Circle>(s.v());
+    return shape::circle(r * 2);
   } else {
-    const auto &[a0, a1] =
-        std::get<typename NameClashReturnThis::shape::Square>(s.v());
-    return shape::square(a0, a1);
+    const auto &[w, h] = std::get<NameClashReturnThis::shape::Square>(s.v());
+    return shape::square(w, h);
   }
 }
 
 NameClashReturnThis::shape
 NameClashReturnThis::pick_shape(const NameClashReturnThis::shape &s1,
                                 NameClashReturnThis::shape s2) {
-  if (std::holds_alternative<typename NameClashReturnThis::shape::Circle>(
-          s1.v())) {
+  if (std::holds_alternative<NameClashReturnThis::shape::Circle>(s1.v())) {
     return s2;
   } else {
     return s1;
@@ -45,14 +39,11 @@ NameClashReturnThis::pick_shape(const NameClashReturnThis::shape &s1,
 
 uint64_t NameClashReturnThis::nested_this(const NameClashReturnThis::shape &s) {
   auto &&_sv = identity_or_double(s);
-  if (std::holds_alternative<typename NameClashReturnThis::shape::Circle>(
-          _sv.v())) {
-    const auto &[a0] =
-        std::get<typename NameClashReturnThis::shape::Circle>(_sv.v());
-    return a0;
+  if (std::holds_alternative<NameClashReturnThis::shape::Circle>(_sv.v())) {
+    const auto &[r] = std::get<NameClashReturnThis::shape::Circle>(_sv.v());
+    return r;
   } else {
-    const auto &[a0, a1] =
-        std::get<typename NameClashReturnThis::shape::Square>(_sv.v());
-    return a0 + a1;
+    const auto &[w, h] = std::get<NameClashReturnThis::shape::Square>(_sv.v());
+    return w + h;
   }
 }

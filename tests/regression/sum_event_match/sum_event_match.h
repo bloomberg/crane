@@ -1,7 +1,6 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
 #include <atomic>
 #include <crane_itree.h>
 #include <memory>
@@ -9,17 +8,14 @@
 #include <variant>
 
 struct Nat;
-enum class AE;
-enum class BE;
 
 struct SumEventMatch {
   static std::shared_ptr<ITree<Nat>> use();
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -79,8 +75,8 @@ public:
 enum class AE { A0 };
 enum class BE { B0 };
 
-template <typename T1>
-std::shared_ptr<ITree<T1>> handle(const Sum1<AE, BE, T1> &e) {
+template <typename X>
+std::shared_ptr<ITree<X>> handle(const Sum1<AE, BE, X> &e) {
   if (std::holds_alternative<typename std::decay_t<decltype(e)>::Inl1>(e.v())) {
     const auto &a =
         std::get<typename std::decay_t<decltype(e)>::Inl1>(e.v()).a0;

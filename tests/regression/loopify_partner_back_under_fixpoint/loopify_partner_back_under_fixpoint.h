@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -10,8 +9,6 @@
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -54,8 +51,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -95,14 +92,13 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// `tree_size`'s partner `forest_size` calls it back only from a local
-/// fixpoint over a list of trees, and `tree_size` calls `forest_size` as
-/// the operand of an addition.  No machine can enter `forest_size`, so its
-/// body is spliced in place of the call.  The addition is then copied into
-/// the one branch of the match the body is, which applies the local
-/// fixpoint where `tree_size`'s machine runs it as a loop of its own: the
-/// calls of `tree_size` in it are turns, and a chain of any depth runs in
-/// one C++ frame.
+/// `tree_size`'s partner `forest_size` calls it back only from a local fixpoint
+/// over a list of trees, and `tree_size` calls `forest_size` as the operand of
+/// an addition. No machine can enter `forest_size`, so its body is spliced in
+/// place of the call. The addition is then copied into the one branch of the
+/// match the body is, which applies the local fixpoint where `tree_size`'s
+/// machine runs it as a loop of its own: the calls of `tree_size` in it are
+/// turns, and a chain of any depth runs in one C++ frame.
 struct LoopifyPartnerBackUnderFixpoint {
   struct tree;
   struct forest;
@@ -147,22 +143,20 @@ struct LoopifyPartnerBackUnderFixpoint {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<tree>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<forest>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
-              if (auto *_alt = std::get_if<typename forest::Forest0>(&_pv)) {
+              if (auto *_alt = std::get_if<forest::Forest0>(&_pv)) {
                 if (_alt->ts && _alt->ts.use_count() == 1) {
                   std::atomic_thread_fence(std::memory_order_acquire);
                   auto _lp = _alt->ts.get();
-                  while (std::holds_alternative<typename List<tree>::Cons>(
-                             _lp->v())) {
-                    auto &_lc =
-                        std::get<typename List<tree>::Cons>(_lp->v_mut());
+                  while (std::holds_alternative<List<tree>::Cons>(_lp->v())) {
+                    auto &_lc = std::get<List<tree>::Cons>(_lp->v_mut());
                     _stack.push_back(std::make_shared<tree>(std::move(_lc.a)));
                     if (_lc.l && _lc.l.use_count() == 1) {
                       std::atomic_thread_fence(std::memory_order_acquire);
@@ -220,26 +214,24 @@ struct LoopifyPartnerBackUnderFixpoint {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-  static T1 tree_rect(F0 &&f, const tree &t) {
-    const auto &[n0, kids0] = std::get<typename tree::Node>(t.v());
-    return f(n0, *kids0);
+  template <typename P, typename F0> static P tree_rect(F0 &&f, const tree &t) {
+    const auto &[n, kids] = std::get<tree::Node>(t.v());
+    return f(n, *kids);
   }
 
-  template <typename T1, typename F0>
-  static T1 tree_rec(F0 &&f, const tree &t) {
-    return tree_rect<T1>(f, t);
+  template <typename P, typename F0> static P tree_rec(F0 &&f, const tree &t) {
+    return tree_rect<P>(f, t);
   }
 
-  template <typename T1, typename F0>
-  static T1 forest_rect(F0 &&f, const forest &f0) {
-    const auto &[ts0] = std::get<typename forest::Forest0>(f0.v());
-    return f(*ts0);
+  template <typename P, typename F0>
+  static P forest_rect(F0 &&f, const forest &f0) {
+    const auto &[ts] = std::get<forest::Forest0>(f0.v());
+    return f(*ts);
   }
 
-  template <typename T1, typename F0>
-  static T1 forest_rec(F0 &&f, const forest &f0) {
-    return forest_rect<T1>(f, f0);
+  template <typename P, typename F0>
+  static P forest_rec(F0 &&f, const forest &f0) {
+    return forest_rect<P>(f, f0);
   }
 
   static uint64_t tree_size(const tree &t);

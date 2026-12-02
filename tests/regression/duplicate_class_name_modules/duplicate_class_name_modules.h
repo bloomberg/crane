@@ -5,9 +5,9 @@
 #include <cstdint>
 #include <utility>
 
-/// Two modules each declare a class called `C`.  A class is emitted as a
-/// concept at file scope rather than inside its module's struct, so the second
-/// one is a redefinition of the first.
+/// Two modules each declare a class called `C`. A class is emitted as a concept
+/// at file scope rather than inside its module's struct, so the second one is a
+/// redefinition of the first.
 
 template <typename I, typename A>
 concept M1_C = requires {

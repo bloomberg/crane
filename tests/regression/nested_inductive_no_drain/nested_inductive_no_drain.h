@@ -2,12 +2,10 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -34,29 +32,6 @@ struct NestedInductiveNoDrain {
     explicit lst(Nil _v) : v_(_v) {}
 
     explicit lst(Cons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    lst(const lst<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename lst<CraneU>::Nil>(_other.v())) {
-              return Nil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename lst<CraneU>::Cons>(_other.v());
-              return Cons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<lst<A>>(crane_convert<lst<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static lst<A> nil() { return lst<A>(Nil{}); }
 
@@ -100,41 +75,37 @@ struct NestedInductiveNoDrain {
     template <typename T1, typename F1> T1 lst_rect(T1 f, F1 &&f0) const {
       const lst<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of lst_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of lst_rect.
       struct _call {
         const lst<A> *_self;
       };
 
-      struct _after_lst_rect_in_Cons {
-        A a0;
-        std::shared_ptr<lst<A>> a1;
+      struct _after_lst_rect {
+        A y;
+        std::shared_ptr<lst<A>> l0;
       };
 
-      using _frame = std::variant<_call, _after_lst_rect_in_Cons>;
+      using _frame = std::variant<_call, _after_lst_rect>;
       T1 _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const lst<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename lst<A>::Nil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] = std::get<typename lst<A>::Cons>(_sv.v());
-            _stack.emplace_back(_after_lst_rect_in_Cons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[y, l0] = std::get<typename lst<A>::Cons>(_sv.v());
+            _stack.emplace_back(_after_lst_rect{y, l0});
+            _stack.emplace_back(_call{l0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_lst_rect_in_Cons>(_popped));
+          auto [y, l0] = std::move(std::get<_after_lst_rect>(_popped));
           _stack.pop_back();
-          auto a0 = std::move(_f.a0);
-          std::shared_ptr<lst<A>> a1 = std::move(_f.a1);
-          _result = f0(a0, *a1, std::move(_result));
+          _result = f0(y, *l0, std::move(_result));
         }
       }
       return _result;
@@ -174,8 +145,8 @@ struct NestedInductiveNoDrain {
           if (_alt->a1 && _alt->a1.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             auto _lp = _alt->a1.get();
-            while (std::holds_alternative<typename lst<tree>::Cons>(_lp->v())) {
-              auto &_lc = std::get<typename lst<tree>::Cons>(_lp->v_mut());
+            while (std::holds_alternative<lst<tree>::Cons>(_lp->v())) {
+              auto &_lc = std::get<lst<tree>::Cons>(_lp->v_mut());
               _stack.push_back(std::make_shared<tree>(std::move(_lc.a0)));
               if (_lc.a1 && _lc.a1.use_count() == 1) {
                 std::atomic_thread_fence(std::memory_order_acquire);
@@ -210,46 +181,41 @@ struct NestedInductiveNoDrain {
     const variant_t &v() const { return v_; }
 
     uint64_t tsum() const {
-      const auto &[a0, a1] = std::get<typename tree::Node>(this->v());
+      const auto &[x, l] = std::get<tree::Node>(this->v());
       uint64_t _tmp3;
       auto go0_impl = [](auto &_self_go0, const lst<tree> &m) -> uint64_t {
-        if (std::holds_alternative<typename lst<tree>::Nil>(m.v())) {
+        if (std::holds_alternative<lst<tree>::Nil>(m.v())) {
           return 0;
         } else {
-          const auto &[a00, a10] = std::get<typename lst<tree>::Cons>(m.v());
-          return a00.tsum() + _self_go0(_self_go0, *a10);
+          const auto &[u, r] = std::get<lst<tree>::Cons>(m.v());
+          return u.tsum() + _self_go0(_self_go0, *r);
         }
       };
       auto go0 =
           [&](const lst<tree> &m) -> uint64_t { return go0_impl(go0_impl, m); };
-      _tmp3 = go0(*a1);
-      return a0 + _tmp3;
+      _tmp3 = go0(*l);
+      return x + _tmp3;
     }
 
     tree spine(uint64_t n) const {
       tree _self_store;
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      const tree *_loop_self = this;
-      while (true) {
-        if (n <= 0) {
-          return *_loop_self;
-        }
-        uint64_t m = n - 1;
-        _self_store =
-            tree::node(n, lst<tree>::cons(*_loop_self, lst<tree>::nil()));
-        _loop_self = &_self_store;
-        n = m;
+      // Tail recursion as a loop.
+      const tree *cur = this;
+      while (n != 0) {
+        _self_store = tree::node(n, lst<tree>::cons(*cur, lst<tree>::nil()));
+        cur = &_self_store;
+        --n;
       }
+      return *cur;
     }
 
-    template <typename T1, typename F0> T1 tree_rec(F0 &&f) const {
-      return this->template tree_rect<T1>(f);
+    template <typename P, typename F0> P tree_rec(F0 &&f) const {
+      return this->template tree_rect<P>(f);
     }
 
-    template <typename T1, typename F0> T1 tree_rect(F0 &&f) const {
-      const auto &[a0, a1] = std::get<typename tree::Node>(this->v());
-      return f(a0, *a1);
+    template <typename P, typename F0> P tree_rect(F0 &&f) const {
+      const auto &[n, l] = std::get<tree::Node>(this->v());
+      return f(n, *l);
     }
   };
 

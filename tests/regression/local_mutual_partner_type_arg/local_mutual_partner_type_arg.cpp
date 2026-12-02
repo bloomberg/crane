@@ -2,7 +2,7 @@
 
 uint64_t LocalMutualPartnerTypeArg::run(uint64_t, uint64_t n) {
   auto f_impl = [](auto &_self_f, auto &_self_g, uint64_t n0) -> uint64_t {
-    if (n0 <= 0) {
+    if (n0 == 0) {
       return 1;
     } else {
       uint64_t m = n0 - 1;
@@ -12,7 +12,7 @@ uint64_t LocalMutualPartnerTypeArg::run(uint64_t, uint64_t n) {
   auto g_impl =
       [](auto &_self_f, auto &_self_g, const crane::fn<uint64_t(uint64_t)> &h,
          uint64_t x, uint64_t n0) -> uint64_t {
-        if (n0 <= 0) {
+        if (n0 == 0) {
           return h(x);
         } else {
           uint64_t m = n0 - 1;

@@ -2,19 +2,15 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -83,16 +79,15 @@ struct RocqBug7228 {
     static data data0(crane::obj t) { return {std::move(t)}; }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const crane::obj &>
-  static T1 data_rect(F0 &&f, const data &d) {
-    const auto &[t0] = d;
-    return crane_any_cast<T1>(f(t0));
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const crane::obj &>
+  static P data_rect(F0 &&f, const data &d) {
+    const auto &[t] = d;
+    return crane_any_cast<P>(f(t));
   }
 
-  template <typename T1, typename F0>
-  static T1 data_rec(F0 &&f, const data &d) {
-    return data_rect<T1>(f, d);
+  template <typename P, typename F0> static P data_rec(F0 &&f, const data &d) {
+    return data_rect<P>(f, d);
   }
 
   using t_of = crane::obj;

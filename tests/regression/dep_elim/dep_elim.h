@@ -2,9 +2,9 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -12,8 +12,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -56,8 +54,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -158,94 +156,70 @@ struct DepElim {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    uint64_t fin_to_nat(uint64_t _x) const {
-      const fin *_self = this;
-
-      // Explicit stack replaces the non-tail recursion of fin_to_nat: _call
-      // frames are pending calls, _after frames resume a caller.
-      struct _call {
-        const fin *_self;
-        uint64_t _x;
-      };
-
-      struct _after_fin_to_nat_in_FS {};
-
-      using _frame = std::variant<_call, _after_fin_to_nat_in_FS>;
-      uint64_t _result{};
-      crane::small_vector<_frame> _stack;
-      _stack.emplace_back(_call{_self, _x});
-      while (!_stack.empty()) {
-        _frame &_popped = _stack.back();
-        if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
-          _stack.pop_back();
-          const fin *_self = _f._self;
-          uint64_t _x = _f._x;
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename fin::FZ>(_sv.v())) {
-            _result = 0;
-          } else {
-            const auto &[n, a1] = std::get<typename fin::FS>(_sv.v());
-            _stack.emplace_back(_after_fin_to_nat_in_FS{});
-            _stack.emplace_back(_call{crane_raw(a1), n});
+    uint64_t fin_to_nat(uint64_t) const {
+      // Loop replaces the recursion; _pending counts the calls still to finish.
+      std::size_t _pending = 0;
+      const fin *cur = this;
+      while (true) {
+        auto &&_sv = *cur;
+        if (std::holds_alternative<fin::FZ>(_sv.v())) {
+          uint64_t _result = 0;
+          while (_pending != 0) {
+            ++_result;
+            --_pending;
           }
+          return _result;
         } else {
-          auto _f = std::move(std::get<_after_fin_to_nat_in_FS>(_popped));
-          _stack.pop_back();
-          _result = (_result + 1);
+          const auto &[_, f_] = std::get<fin::FS>(_sv.v());
+          ++_pending;
+          cur = f_.get();
         }
       }
-      return _result;
     }
 
-    template <typename T1, typename F0, typename F1>
-    T1 fin_rec(F0 &&f, F1 &&f0, uint64_t _x) const {
-      return this->template fin_rect<T1>(f, f0, _x);
+    template <typename P, typename F0, typename F1>
+    P fin_rec(F0 &&f, F1 &&f0, uint64_t _x) const {
+      return this->template fin_rect<P>(f, f0, _x);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-    T1 fin_rect(F0 &&f, F1 &&f0, uint64_t _x) const {
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+    P fin_rect(F0 &&f, F1 &&f0, uint64_t _x) const {
       const fin *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of fin_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of fin_rect.
       struct _call {
         const fin *_self;
         uint64_t _x;
       };
 
-      struct _after_fin_rect_in_FS {
-        uint64_t n0;
-        std::shared_ptr<fin> a1;
+      struct _after_fin_rect {
+        uint64_t n;
+        std::shared_ptr<fin> f2;
       };
 
-      using _frame = std::variant<_call, _after_fin_rect_in_FS>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_fin_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self, _x});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self, _x] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const fin *_self = _f._self;
-          uint64_t _x = _f._x;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename fin::FZ>(_sv.v())) {
-            const auto &[n0] = std::get<typename fin::FZ>(_sv.v());
-            _result = f(n0);
+          if (std::holds_alternative<fin::FZ>(_sv.v())) {
+            const auto &[n] = std::get<fin::FZ>(_sv.v());
+            _result = f(n);
           } else {
-            const auto &[n0, a1] = std::get<typename fin::FS>(_sv.v());
-            _stack.emplace_back(_after_fin_rect_in_FS{n0, a1});
-            _stack.emplace_back(_call{crane_raw(a1), n0});
+            const auto &[n, f2] = std::get<fin::FS>(_sv.v());
+            _stack.emplace_back(_after_fin_rect{n, f2});
+            _stack.emplace_back(_call{f2.get(), n});
           }
         } else {
-          auto _f = std::move(std::get<_after_fin_rect_in_FS>(_popped));
+          auto [n, f2] = std::move(std::get<_after_fin_rect>(_popped));
           _stack.pop_back();
-          uint64_t n0 = _f.n0;
-          std::shared_ptr<fin> a1 = std::move(_f.a1);
-          _result = f0(n0, *a1, std::move(_result));
+          _result = f0(n, *f2, std::move(_result));
         }
       }
       return _result;
@@ -295,8 +269,8 @@ struct DepElim {
                                              "instantiation");
                     }
                   }(),
-                  (a2 ? std::make_shared<vec<A>>(crane_convert<vec<A>>(*a2))
-                      : nullptr)};
+                  a2 ? std::make_shared<vec<A>>(crane_convert<vec<A>>(*a2))
+                     : nullptr};
             }
           }()) {}
 
@@ -340,8 +314,8 @@ struct DepElim {
         return crane::any_cast<vec<crane::obj>>(
             ([]() -> crane::obj { throw std::logic_error("unreachable"); })());
       } else {
-        const auto &[_, _, a2] = std::get<typename vec<A>::Vcons>(this->v());
-        return *a2;
+        const auto &[_, _, xs] = std::get<typename vec<A>::Vcons>(this->v());
+        return *xs;
       }
     }
 
@@ -350,8 +324,8 @@ struct DepElim {
         return crane_any_cast<A>(
             ([]() -> crane::obj { throw std::logic_error("unreachable"); })());
       } else {
-        const auto &[_, a1, _] = std::get<typename vec<A>::Vcons>(this->v());
-        return a1;
+        const auto &[_, x, _] = std::get<typename vec<A>::Vcons>(this->v());
+        return x;
       }
     }
 
@@ -362,22 +336,22 @@ struct DepElim {
       // next cell fills.
       std::optional<vec<T1>> _root{};
       std::shared_ptr<vec<T1>> *_write = nullptr;
-      const vec<A> *_loop_self = this;
+      const vec<A> *cur = this;
       while (true) {
-        auto &&_sv = *_loop_self;
+        auto &&_sv = *cur;
         if (std::holds_alternative<typename vec<A>::Vnil>(_sv.v())) {
           auto _value = vec<T1>::vnil();
           (_write ? *(*_write = std::make_shared<vec<T1>>(std::move(_value)))
                   : _root.emplace(std::move(_value)));
           break;
         } else {
-          const auto &[n, a1, a2] = std::get<typename vec<A>::Vcons>(_sv.v());
-          auto _cell = typename vec<T1>::Vcons(n, f(a1), nullptr);
+          const auto &[n0, x, xs] = std::get<typename vec<A>::Vcons>(_sv.v());
+          auto _cell = typename vec<T1>::Vcons(n0, f(x), nullptr);
           vec<T1> &_node =
-              (_write ? *(*_write = std::make_shared<vec<T1>>(std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
+              _write ? *(*_write = std::make_shared<vec<T1>>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
           _write = &std::get<typename vec<T1>::Vcons>(_node.v_mut()).a2;
-          _loop_self = crane_raw(a2);
+          cur = xs.get();
           continue;
         }
       }
@@ -389,22 +363,22 @@ struct DepElim {
       // next cell fills.
       std::optional<List<A>> _root{};
       std::shared_ptr<List<A>> *_write = nullptr;
-      const vec<A> *_loop_self = this;
+      const vec<A> *cur = this;
       while (true) {
-        auto &&_sv = *_loop_self;
+        auto &&_sv = *cur;
         if (std::holds_alternative<typename vec<A>::Vnil>(_sv.v())) {
           auto _value = List<A>::nil();
           (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                   : _root.emplace(std::move(_value)));
           break;
         } else {
-          const auto &[_, a1, a2] = std::get<typename vec<A>::Vcons>(_sv.v());
-          auto _cell = typename List<A>::Cons(a1, nullptr);
+          const auto &[_, x, xs] = std::get<typename vec<A>::Vcons>(_sv.v());
+          auto _cell = typename List<A>::Cons(x, nullptr);
           List<A> &_node =
-              (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
+              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
           _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          _loop_self = crane_raw(a2);
+          cur = xs.get();
           continue;
         }
       }
@@ -420,46 +394,39 @@ struct DepElim {
     T1 vec_rect(T1 f, F1 &&f0, uint64_t _x) const {
       const vec<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of vec_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of vec_rect.
       struct _call {
         const vec<A> *_self;
         uint64_t _x;
       };
 
-      struct _after_vec_rect_in_Vcons {
-        uint64_t n0;
-        A a1;
-        std::shared_ptr<vec<A>> a2;
+      struct _after_vec_rect {
+        uint64_t n;
+        A y;
+        std::shared_ptr<vec<A>> v0;
       };
 
-      using _frame = std::variant<_call, _after_vec_rect_in_Vcons>;
+      using _frame = std::variant<_call, _after_vec_rect>;
       T1 _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self, _x});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self, _x] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const vec<A> *_self = _f._self;
-          uint64_t _x = _f._x;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename vec<A>::Vnil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[n0, a1, a2] =
-                std::get<typename vec<A>::Vcons>(_sv.v());
-            _stack.emplace_back(_after_vec_rect_in_Vcons{n0, a1, a2});
-            _stack.emplace_back(_call{crane_raw(a2), n0});
+            const auto &[n, y, v0] = std::get<typename vec<A>::Vcons>(_sv.v());
+            _stack.emplace_back(_after_vec_rect{n, y, v0});
+            _stack.emplace_back(_call{v0.get(), n});
           }
         } else {
-          auto _f = std::move(std::get<_after_vec_rect_in_Vcons>(_popped));
+          auto [n, y, v0] = std::move(std::get<_after_vec_rect>(_popped));
           _stack.pop_back();
-          uint64_t n0 = _f.n0;
-          auto a1 = std::move(_f.a1);
-          std::shared_ptr<vec<A>> a2 = std::move(_f.a2);
-          _result = f0(n0, a1, *a2, std::move(_result));
+          _result = f0(n, y, *v0, std::move(_result));
         }
       }
       return _result;
@@ -499,26 +466,26 @@ struct DepElim {
     const variant_t &v() const { return v_; }
 
     uint64_t get_present() const {
-      if (std::holds_alternative<typename avail::Present>(this->v())) {
-        const auto &[a0] = std::get<typename avail::Present>(this->v());
-        return a0;
+      if (std::holds_alternative<avail::Present>(this->v())) {
+        const auto &[n] = std::get<avail::Present>(this->v());
+        return n;
       } else {
         return crane::any_cast<uint64_t>(
             ([]() -> crane::obj { throw std::logic_error("unreachable"); })());
       }
     }
 
-    template <typename T1, typename F0>
-    T1 avail_rec(F0 &&f, T1 f0, bool _x) const {
-      return this->template avail_rect<T1>(f, std::move(f0), _x);
+    template <typename P, typename F0>
+    P avail_rec(F0 &&f, P f0, bool _x) const {
+      return this->template avail_rect<P>(f, std::move(f0), _x);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-    T1 avail_rect(F0 &&f, T1 f0, bool) const {
-      if (std::holds_alternative<typename avail::Present>(this->v())) {
-        const auto &[a0] = std::get<typename avail::Present>(this->v());
-        return f(a0);
+    template <typename P, typename F0>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+    P avail_rect(F0 &&f, P f0, bool) const {
+      if (std::holds_alternative<avail::Present>(this->v())) {
+        const auto &[n] = std::get<avail::Present>(this->v());
+        return f(n);
       } else {
         return f0;
       }

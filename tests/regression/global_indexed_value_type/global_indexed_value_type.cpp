@@ -3,8 +3,8 @@
 List<List<uint64_t>> Programs::lists_concrete(uint64_t n) {
   std::vector<List<uint64_t>> arr(static_cast<std::size_t>(n),
                                   List<uint64_t>::nil());
-  arr[UINT64_C(0)] = List<uint64_t>::cons(UINT64_C(7), List<uint64_t>::nil());
-  return ST::template array_to_list<List<uint64_t>>(arr);
+  arr[0] = List<uint64_t>::cons(UINT64_C(7), List<uint64_t>::nil());
+  return ST::array_to_list<List<uint64_t>>(arr);
 }
 
 List<List<uint64_t>> Programs::via_notation(uint64_t n) {
@@ -17,16 +17,16 @@ List<List<uint64_t>> Programs::via_definition(uint64_t n) {
 
 uint64_t Programs::number() { return number_definition<uint64_t>(UINT64_C(9)); }
 
-List<List<uint64_t>> GlobalIndexedValueType::lists_concrete(uint64_t x0_) {
-  return Programs::lists_concrete(x0_);
+List<List<uint64_t>> GlobalIndexedValueType::lists_concrete(uint64_t n) {
+  return Programs::lists_concrete(n);
 }
 
-List<List<uint64_t>> GlobalIndexedValueType::via_notation(uint64_t x0_) {
-  return Programs::via_notation(x0_);
+List<List<uint64_t>> GlobalIndexedValueType::via_notation(uint64_t n) {
+  return Programs::via_notation(n);
 }
 
-List<List<uint64_t>> GlobalIndexedValueType::via_definition(uint64_t x0_) {
-  return Programs::via_definition(x0_);
+List<List<uint64_t>> GlobalIndexedValueType::via_definition(uint64_t n) {
+  return Programs::via_definition(n);
 }
 
 uint64_t GlobalIndexedValueType::number() { return Programs::number(); }

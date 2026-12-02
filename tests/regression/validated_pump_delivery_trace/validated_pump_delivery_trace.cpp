@@ -2,7 +2,7 @@
 
 bool ValidatedPumpDeliveryTraceCase::bg_in_meter_range(
     const ValidatedPumpDeliveryTraceCase::Mg_dL &bg) {
-  return ((BG_METER_MIN <= bg.mg_dL_val) && (bg.mg_dL_val <= BG_METER_MAX));
+  return BG_METER_MIN <= bg.mg_dL_val && bg.mg_dL_val <= BG_METER_MAX;
 }
 
 bool ValidatedPumpDeliveryTraceCase::carbs_reasonable(
@@ -79,7 +79,7 @@ uint64_t ValidatedPumpDeliveryTraceCase::div_ceil(uint64_t a, uint64_t b) {
   if (b == 0) {
     return 0;
   }
-  return (b ? std::sub_sat(a + b, UINT64_C(1)) / b : 0);
+  return b != 0 ? std::sub_sat(a + b, UINT64_C(1)) / b : 0;
 }
 
 bool ValidatedPumpDeliveryTraceCase::event_time_valid(
@@ -91,14 +91,13 @@ bool ValidatedPumpDeliveryTraceCase::history_times_valid(
     uint64_t now,
     const List<ValidatedPumpDeliveryTraceCase::BolusEvent> &events) {
   if (std::holds_alternative<
-          typename List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Nil>(
-          events.v())) {
+          List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Nil>(events.v())) {
     return true;
   } else {
-    const auto &[a0, a1] = std::get<
-        typename List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Cons>(
-        events.v());
-    return (event_time_valid(now, a0) && history_times_valid(now, *a1));
+    const auto &[e, rest] =
+        std::get<List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Cons>(
+            events.v());
+    return event_time_valid(now, e) && history_times_valid(now, *rest);
   }
 }
 
@@ -106,36 +105,34 @@ bool ValidatedPumpDeliveryTraceCase::history_sorted_from(
     uint64_t prev,
     const List<ValidatedPumpDeliveryTraceCase::BolusEvent> &events) {
   if (std::holds_alternative<
-          typename List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Nil>(
-          events.v())) {
+          List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Nil>(events.v())) {
     return true;
   } else {
-    const auto &[a0, a1] = std::get<
-        typename List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Cons>(
-        events.v());
-    return ((a0.be_time_minutes <= prev) &&
-            history_sorted_from(a0.be_time_minutes, *a1));
+    const auto &[e, rest] =
+        std::get<List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Cons>(
+            events.v());
+    return e.be_time_minutes <= prev &&
+           history_sorted_from(e.be_time_minutes, *rest);
   }
 }
 
 bool ValidatedPumpDeliveryTraceCase::history_sorted_desc(
     const List<ValidatedPumpDeliveryTraceCase::BolusEvent> &events) {
   if (std::holds_alternative<
-          typename List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Nil>(
-          events.v())) {
+          List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Nil>(events.v())) {
     return true;
   } else {
-    const auto &[a0, a1] = std::get<
-        typename List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Cons>(
-        events.v());
-    return history_sorted_from(a0.be_time_minutes, *a1);
+    const auto &[e, rest] =
+        std::get<List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Cons>(
+            events.v());
+    return history_sorted_from(e.be_time_minutes, *rest);
   }
 }
 
 bool ValidatedPumpDeliveryTraceCase::history_valid(
     uint64_t now,
     const List<ValidatedPumpDeliveryTraceCase::BolusEvent> &events) {
-  return (history_times_valid(now, events) && history_sorted_desc(events));
+  return history_times_valid(now, events) && history_sorted_desc(events);
 }
 
 uint64_t ValidatedPumpDeliveryTraceCase::bilinear_iob_fraction(
@@ -152,13 +149,14 @@ uint64_t ValidatedPumpDeliveryTraceCase::bilinear_iob_fraction(
     return 0;
   }
   if (elapsed <= pt) {
-    return std::sub_sat<uint64_t>(UINT64_C(100), pt ? elapsed * 25 / pt : 0);
+    return std::sub_sat<uint64_t>(UINT64_C(100),
+                                  pt != 0 ? elapsed * 25 / pt : 0);
   }
   if (dia <= pt) {
     return 0;
   }
   auto _once1 = std::sub_sat<uint64_t>(dia, pt);
-  return (_once1 ? std::sub_sat(dia, elapsed) * 75 / _once1 : 0);
+  return _once1 != 0 ? std::sub_sat(dia, elapsed) * 75 / _once1 : 0;
 }
 
 ValidatedPumpDeliveryTraceCase::Insulin_twentieth
@@ -172,7 +170,7 @@ ValidatedPumpDeliveryTraceCase::bilinear_iob_from_bolus(
       event.be_dose_twentieths *
       bilinear_iob_fraction(std::sub_sat<uint64_t>(now, event.be_time_minutes),
                             dia, itype),
-      UINT64_C(100));
+      100);
 }
 
 ValidatedPumpDeliveryTraceCase::Insulin_twentieth
@@ -181,15 +179,14 @@ ValidatedPumpDeliveryTraceCase::total_bilinear_iob(
     const List<ValidatedPumpDeliveryTraceCase::BolusEvent> &events,
     uint64_t dia, ValidatedPumpDeliveryTraceCase::InsulinType itype) {
   if (std::holds_alternative<
-          typename List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Nil>(
-          events.v())) {
+          List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Nil>(events.v())) {
     return UINT64_C(0);
   } else {
-    const auto &[a0, a1] = std::get<
-        typename List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Cons>(
-        events.v());
-    return bilinear_iob_from_bolus(now, a0, dia, itype) +
-           total_bilinear_iob(now, *a1, dia, itype);
+    const auto &[e, rest] =
+        std::get<List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Cons>(
+            events.v());
+    return bilinear_iob_from_bolus(now, e, dia, itype) +
+           total_bilinear_iob(now, *rest, dia, itype);
   }
 }
 
@@ -227,10 +224,10 @@ ValidatedPumpDeliveryTraceCase::correction_twentieths_full(
   if (current_bg.mg_dL_val <= target_bg.mg_dL_val) {
     return UINT64_C(0);
   }
-  return (eff_isf ? std::sub_sat<uint64_t>(current_bg.mg_dL_val,
-                                           target_bg.mg_dL_val) *
-                    200 / eff_isf
-                  : 0);
+  return eff_isf != 0 ? std::sub_sat<uint64_t>(current_bg.mg_dL_val,
+                                               target_bg.mg_dL_val) *
+                        200 / eff_isf
+                      : 0;
 }
 
 ValidatedPumpDeliveryTraceCase::Insulin_twentieth
@@ -245,7 +242,7 @@ ValidatedPumpDeliveryTraceCase::apply_reverse_correction_twentieths(
     if (isf_tenths == 0) {
       reverse_units = 0;
     } else {
-      reverse_units = (isf_tenths ? reverse_drop * 200 / isf_tenths : 0);
+      reverse_units = isf_tenths != 0 ? reverse_drop * 200 / isf_tenths : 0;
     }
     if (carb <= reverse_units) {
       return UINT64_C(0);
@@ -316,12 +313,11 @@ ValidatedPumpDeliveryTraceCase::suspend_check_tenths_with_cob(
       safe_drop =
           std::sub_sat<uint64_t>(current_bg.mg_dL_val, effective_target);
     }
-    uint64_t safe_insulin = (isf_tenths ? safe_drop * 200 / isf_tenths : 0);
-    if (safe_insulin <= iob_twentieths) {
-      return SuspendDecision::suspend_withhold();
-    }
-    return SuspendDecision::suspend_reduce(
-        std::sub_sat(safe_insulin, iob_twentieths));
+    uint64_t safe_insulin = isf_tenths != 0 ? safe_drop * 200 / isf_tenths : 0;
+    return safe_insulin <= iob_twentieths
+        ? SuspendDecision::suspend_withhold()
+        : SuspendDecision::suspend_reduce(
+              std::sub_sat(safe_insulin, iob_twentieths));
   }
   return SuspendDecision::suspend_none();
 }
@@ -331,20 +327,20 @@ ValidatedPumpDeliveryTraceCase::apply_suspend(
     uint64_t proposed,
     const ValidatedPumpDeliveryTraceCase::SuspendDecision &decision) {
   if (std::holds_alternative<
-          typename ValidatedPumpDeliveryTraceCase::SuspendDecision::Suspend_None>(
+          ValidatedPumpDeliveryTraceCase::SuspendDecision::Suspend_None>(
           decision.v())) {
     return proposed;
   } else if (
       std::holds_alternative<
-          typename ValidatedPumpDeliveryTraceCase::SuspendDecision::Suspend_Reduce>(
+          ValidatedPumpDeliveryTraceCase::SuspendDecision::Suspend_Reduce>(
           decision.v())) {
-    const auto &[a0] = std::get<
-        typename ValidatedPumpDeliveryTraceCase::SuspendDecision::Suspend_Reduce>(
+    const auto &[cap] = std::get<
+        ValidatedPumpDeliveryTraceCase::SuspendDecision::Suspend_Reduce>(
         decision.v());
-    if (proposed <= a0) {
+    if (proposed <= cap) {
       return proposed;
     }
-    return a0;
+    return cap;
   } else {
     return UINT64_C(0);
   }
@@ -366,14 +362,13 @@ ValidatedPumpDeliveryTraceCase::cap_pediatric(uint64_t bolus,
 
 bool ValidatedPumpDeliveryTraceCase::prec_params_valid(
     const ValidatedPumpDeliveryTraceCase::PrecisionParams &p) {
-  return ((((((((UINT64_C(20) <= p.prec_icr_tenths) &&
-                (p.prec_icr_tenths <= UINT64_C(1000))) &&
-               (UINT64_C(100) <= p.prec_isf_tenths)) &&
-              (p.prec_isf_tenths <= UINT64_C(4000))) &&
-             (BG_HYPO <= p.prec_target_bg.mg_dL_val)) &&
-            (p.prec_target_bg.mg_dL_val <= BG_HYPER)) &&
-           (UINT64_C(120) <= p.prec_dia)) &&
-          (p.prec_dia <= UINT64_C(360)));
+  return UINT64_C(20) <= p.prec_icr_tenths &&
+         p.prec_icr_tenths <= UINT64_C(1000) &&
+         UINT64_C(100) <= p.prec_isf_tenths &&
+         p.prec_isf_tenths <= UINT64_C(4000) &&
+         BG_HYPO <= p.prec_target_bg.mg_dL_val &&
+         p.prec_target_bg.mg_dL_val <= BG_HYPER &&
+         UINT64_C(120) <= p.prec_dia && p.prec_dia <= UINT64_C(360);
 }
 
 ValidatedPumpDeliveryTraceCase::Insulin_twentieth
@@ -382,7 +377,7 @@ ValidatedPumpDeliveryTraceCase::carb_bolus_twentieths(uint64_t carbs_g,
   if (icr_tenths == 0) {
     return UINT64_C(0);
   }
-  return (icr_tenths ? carbs_g * 200 / icr_tenths : 0);
+  return icr_tenths != 0 ? carbs_g * 200 / icr_tenths : 0;
 }
 
 ValidatedPumpDeliveryTraceCase::Insulin_twentieth
@@ -406,8 +401,8 @@ ValidatedPumpDeliveryTraceCase::calculate_precision_bolus(
           carb_bolus_twentieths(input.pi_carbs_g.grams_val, activity_icr),
           eff_bg, params.prec_target_bg, activity_isf);
   ValidatedPumpDeliveryTraceCase::Insulin_twentieth corr =
-      correction_twentieths_full(input.pi_now, std::move(eff_bg),
-                                 params.prec_target_bg, activity_isf);
+      correction_twentieths_full(input.pi_now, eff_bg, params.prec_target_bg,
+                                 activity_isf);
   ValidatedPumpDeliveryTraceCase::Insulin_twentieth iob =
       total_bilinear_iob(input.pi_now, input.pi_bolus_history, params.prec_dia,
                          params.prec_insulin_type);
@@ -424,11 +419,11 @@ bool ValidatedPumpDeliveryTraceCase::time_reasonable(uint64_t now) {
 
 bool ValidatedPumpDeliveryTraceCase::history_extraction_safe(
     const List<ValidatedPumpDeliveryTraceCase::BolusEvent> &events) {
-  return (
-      (events.length() <= UINT64_C(100)) &&
-      events.forallb([](const ValidatedPumpDeliveryTraceCase::BolusEvent &e) {
-        return e.be_dose_twentieths <= UINT64_C(500);
-      }));
+  return events.length() <= UINT64_C(100) &&
+         events.forallb(
+             [](const ValidatedPumpDeliveryTraceCase::BolusEvent &e) {
+               return e.be_dose_twentieths <= UINT64_C(500);
+             });
 }
 
 uint64_t ValidatedPumpDeliveryTraceCase::iob_high_threshold(
@@ -444,17 +439,16 @@ bool ValidatedPumpDeliveryTraceCase::bolus_too_soon(
     uint64_t now,
     const List<ValidatedPumpDeliveryTraceCase::BolusEvent> &history) {
   if (std::holds_alternative<
-          typename List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Nil>(
-          history.v())) {
+          List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Nil>(history.v())) {
     return false;
   } else {
-    const auto &[a0, _] = std::get<
-        typename List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Cons>(
-        history.v());
-    if (now < a0.be_time_minutes) {
+    const auto &[e, _] =
+        std::get<List<ValidatedPumpDeliveryTraceCase::BolusEvent>::Cons>(
+            history.v());
+    if (now < e.be_time_minutes) {
       return false;
     }
-    return std::sub_sat<uint64_t>(now, a0.be_time_minutes) < 15;
+    return std::sub_sat<uint64_t>(now, e.be_time_minutes) < 15;
   }
 }
 
@@ -470,20 +464,20 @@ ValidatedPumpDeliveryTraceCase::PrecisionResult
 ValidatedPumpDeliveryTraceCase::validated_precision_bolus(
     ValidatedPumpDeliveryTraceCase::PrecisionInput input,
     const ValidatedPumpDeliveryTraceCase::PrecisionParams &params) {
-  if (!(prec_params_valid(params))) {
+  if (!prec_params_valid(params)) {
     return PrecisionResult::precerror(prec_error_invalid_params);
   }
-  if (!((bg_in_meter_range(input.pi_current_bg) &&
-         carbs_reasonable(input.pi_carbs_g)))) {
+  if (!(bg_in_meter_range(input.pi_current_bg) &&
+        carbs_reasonable(input.pi_carbs_g))) {
     return PrecisionResult::precerror(prec_error_invalid_input);
   }
-  if (!(time_reasonable(input.pi_now))) {
+  if (!time_reasonable(input.pi_now)) {
     return PrecisionResult::precerror(prec_error_invalid_time);
   }
-  if (!(history_valid(input.pi_now, input.pi_bolus_history))) {
+  if (!history_valid(input.pi_now, input.pi_bolus_history)) {
     return PrecisionResult::precerror(prec_error_invalid_history);
   }
-  if (!(history_extraction_safe(input.pi_bolus_history))) {
+  if (!history_extraction_safe(input.pi_bolus_history)) {
     return PrecisionResult::precerror(prec_error_extraction_unsafe);
   }
   if (bolus_too_soon(input.pi_now, input.pi_bolus_history)) {
@@ -498,17 +492,16 @@ ValidatedPumpDeliveryTraceCase::validated_precision_bolus(
   ValidatedPumpDeliveryTraceCase::Insulin_twentieth iob =
       total_bilinear_iob(input.pi_now, input.pi_bolus_history, params.prec_dia,
                          params.prec_insulin_type);
-  if ((iob_dangerously_high(iob) &&
-       (input.pi_carbs_g.grams_val == UINT64_C(0)))) {
+  if (iob_dangerously_high(iob) && input.pi_carbs_g.grams_val == UINT64_C(0)) {
     return PrecisionResult::precerror(prec_error_iob_high);
   }
   const auto &input_pi_now = input.pi_now;
   uint64_t tdd_current = input.pi_bolus_history.template fold_left<uint64_t>(
       [=](uint64_t acc,
           const ValidatedPumpDeliveryTraceCase::BolusEvent &e) -> uint64_t {
-        if (((std::sub_sat<uint64_t>(input_pi_now, UINT64_C(1440)) <=
-              e.be_time_minutes) &&
-             (e.be_time_minutes <= input_pi_now))) {
+        if (std::sub_sat<uint64_t>(input_pi_now, UINT64_C(1440)) <=
+            e.be_time_minutes &&
+            e.be_time_minutes <= input_pi_now) {
           return acc + e.be_dose_twentieths;
         }
         return acc;
@@ -542,12 +535,11 @@ ValidatedPumpDeliveryTraceCase::validated_precision_bolus(
     eff_bg = input.pi_current_bg;
   }
   ValidatedPumpDeliveryTraceCase::SuspendDecision suspend_decision =
-      suspend_check_tenths_with_cob(default_config, std::move(eff_bg),
-                                    std::move(iob), input.pi_carbs_g.grams_val,
-                                    activity_isf, tdd_capped);
+      suspend_check_tenths_with_cob(default_config, eff_bg, std::move(iob),
+                                    input.pi_carbs_g.grams_val, activity_isf,
+                                    tdd_capped);
   ValidatedPumpDeliveryTraceCase::Insulin_twentieth adult_capped =
-      cap_twentieths(
-          apply_suspend(std::move(tdd_capped), std::move(suspend_decision)));
+      cap_twentieths(apply_suspend(std::move(tdd_capped), suspend_decision));
   ValidatedPumpDeliveryTraceCase::Insulin_twentieth capped;
   if (input.pi_weight_kg.has_value()) {
     const uint64_t &w = *input.pi_weight_kg;
@@ -563,13 +555,10 @@ std::optional<ValidatedPumpDeliveryTraceCase::Insulin_twentieth>
 ValidatedPumpDeliveryTraceCase::prec_result_twentieths(
     const ValidatedPumpDeliveryTraceCase::PrecisionResult &r) {
   if (std::holds_alternative<
-          typename ValidatedPumpDeliveryTraceCase::PrecisionResult::PrecOK>(
-          r.v())) {
-    const auto &[a0, _] =
-        std::get<
-            typename ValidatedPumpDeliveryTraceCase::PrecisionResult::PrecOK>(
-            r.v());
-    return std::make_optional<uint64_t>(a0);
+          ValidatedPumpDeliveryTraceCase::PrecisionResult::PrecOK>(r.v())) {
+    const auto &[t, _] = std::get<
+        ValidatedPumpDeliveryTraceCase::PrecisionResult::PrecOK>(r.v());
+    return std::make_optional<uint64_t>(t);
   } else {
     return std::optional<uint64_t>();
   }
@@ -603,7 +592,7 @@ ValidatedPumpDeliveryTraceCase::round_down_to_increment(uint64_t t,
   if (increment == 0) {
     return t;
   }
-  return (increment ? t / increment : 0) * increment;
+  return (increment != 0 ? t / increment : 0) * increment;
 }
 
 ValidatedPumpDeliveryTraceCase::Insulin_twentieth
@@ -614,10 +603,10 @@ ValidatedPumpDeliveryTraceCase::apply_rounding(
     return t;
   }
   case RoundingMode::ROUNDTENTH: {
-    return round_down_to_increment(t, UINT64_C(2));
+    return round_down_to_increment(t, 2);
   }
   case RoundingMode::ROUNDHALF: {
-    return round_down_to_increment(t, UINT64_C(10));
+    return round_down_to_increment(t, 10);
   }
   case RoundingMode::ROUNDUNIT: {
     return round_down_to_increment(t, ONE_UNIT);
@@ -632,12 +621,11 @@ ValidatedPumpDeliveryTraceCase::final_delivery(
     ValidatedPumpDeliveryTraceCase::RoundingMode mode,
     const ValidatedPumpDeliveryTraceCase::PrecisionResult &result) {
   if (std::holds_alternative<
-          typename ValidatedPumpDeliveryTraceCase::PrecisionResult::PrecOK>(
-          result.v())) {
-    const auto &[a0, _] = std::get<
-        typename ValidatedPumpDeliveryTraceCase::PrecisionResult::PrecOK>(
-        result.v());
-    return std::make_optional<uint64_t>(apply_rounding(mode, a0));
+          ValidatedPumpDeliveryTraceCase::PrecisionResult::PrecOK>(result.v())) {
+    const auto &[t, _] =
+        std::get<ValidatedPumpDeliveryTraceCase::PrecisionResult::PrecOK>(
+            result.v());
+    return std::make_optional<uint64_t>(apply_rounding(mode, t));
   } else {
     return std::optional<uint64_t>();
   }
@@ -645,10 +633,9 @@ ValidatedPumpDeliveryTraceCase::final_delivery(
 
 bool ValidatedPumpDeliveryTraceCase::pump_can_deliver(
     const ValidatedPumpDeliveryTraceCase::PumpState &state, uint64_t dose) {
-  return (((!(state.ps_occlusion_detected) &&
-            (dose <= state.ps_reservoir_twentieths)) &&
-           (dose <= 500)) &&
-          (UINT64_C(5) <= state.ps_battery_percent));
+  return !state.ps_occlusion_detected &&
+         dose <= state.ps_reservoir_twentieths && dose <= 500 &&
+         UINT64_C(5) <= state.ps_battery_percent;
 }
 
 uint64_t ValidatedPumpDeliveryTraceCase::reservoir_after_bolus(
@@ -665,9 +652,8 @@ ValidatedPumpDeliveryTraceCase::option_nat_default(std::optional<uint64_t> x,
   if (x.has_value()) {
     const uint64_t &v = *x;
     return v;
-  } else {
-    return d;
   }
+  return d;
 }
 
 bool ValidatedPumpDeliveryTraceCase::pump_accepts_result(
@@ -678,9 +664,8 @@ bool ValidatedPumpDeliveryTraceCase::pump_accepts_result(
   if (_cs.has_value()) {
     const uint64_t &dose = *_cs;
     return pump_can_deliver(pump, dose);
-  } else {
-    return false;
   }
+  return false;
 }
 
 uint64_t ValidatedPumpDeliveryTraceCase::pump_reservoir_after_result(
@@ -691,7 +676,6 @@ uint64_t ValidatedPumpDeliveryTraceCase::pump_reservoir_after_result(
   if (_cs.has_value()) {
     const uint64_t &dose = *_cs;
     return reservoir_after_bolus(pump, dose);
-  } else {
-    return pump.ps_reservoir_twentieths;
   }
+  return pump.ps_reservoir_twentieths;
 }

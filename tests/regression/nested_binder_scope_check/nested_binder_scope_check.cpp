@@ -12,9 +12,8 @@ bool NestedBinderScopeCheck::g(uint64_t) {
   bool acc;
   List<uint64_t> l0 = List<uint64_t>::nil();
   bool acc0 = true;
-  acc = (std::holds_alternative<typename List<uint64_t>::Nil>(l0.v()) ? true
-                                                                      : acc0);
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v_mut())) {
+  acc = std::holds_alternative<List<uint64_t>::Nil>(l0.v()) ? true : acc0;
+  if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
     return acc;
   } else {
     return true;

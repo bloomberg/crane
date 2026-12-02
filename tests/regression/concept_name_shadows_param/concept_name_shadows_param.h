@@ -1,13 +1,10 @@
 #pragma once
 /// @file
-/// A module type whose name is a single letter.  Crane emits the concept with
-/// a template parameter of the same name, which shadows the concept itself:
+/// A module type whose name is a single letter. Crane emits the concept with a
+/// template parameter of the same name, which shadows the concept itself:
 ///
-/// {v
-/// template \<typename M\> concept M = requires { ... };
-/// redefinition of 'M' as different kind of symbol
-/// unknown type name 'M'
-/// v}
+/// {v template \<typename M\> concept M = requires { ... }; redefinition of 'M'
+/// as different kind of symbol unknown type name 'M' v}
 
 #include "crane_fn.h"
 #include <atomic>
@@ -16,12 +13,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -85,7 +79,7 @@ concept M_ = requires {
 
 struct ConceptNameShadowsParam {
   template <M_ X> struct Use {
-    static Nat g(const Nat &x0_) { return X::f(x0_); }
+    static Nat g(const Nat &x) { return X::f(x); }
   };
 
   struct Id {

@@ -1,13 +1,11 @@
 #pragma once
 /// @file
 /// A `sigT` whose payload pairs a witness with a function over that same
-/// witness.  The payload type erases to `std::any`, so the pair components
-/// and the function must agree on the boxed representation; they do not, and
-/// the extracted code fails to recover the function from the box.
+/// witness. The payload type erases to `std::any`, so the pair components and
+/// the function must agree on the boxed representation; they do not, and the
+/// extracted code fails to recover the function from the box.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <functional>
@@ -18,14 +16,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -86,22 +79,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -150,8 +143,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -195,39 +188,36 @@ public:
   T1 fold_right(F0 &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of fold_right: _call
-    // frames are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of fold_right.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_fold_right_in_Cons {
-      A a1;
+    struct _after_fold_right {
+      A b;
     };
 
-    using _frame = std::variant<_call, _after_fold_right_in_Cons>;
+    using _frame = std::variant<_call, _after_fold_right>;
     T1 _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = a0;
         } else {
-          const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_fold_right_in_Cons{a1});
-          _stack.emplace_back(_call{crane_raw(a2)});
+          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_fold_right{b});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_fold_right_in_Cons>(_popped));
+        auto [b] = std::move(std::get<_after_fold_right>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        _result = f(a1, std::move(_result));
+        _result = f(b, std::move(_result));
       }
     }
     return _result;
@@ -271,7 +261,7 @@ template <typename A, typename P> struct SigT {
 struct SigtHeteroPayload {
   using item = SigT<crane::obj, std::pair<crane::obj, crane::obj>>;
 
-  template <typename T1, typename F1> static item mk(const T1 &v, F1 &&f) {
+  template <typename T, typename F1> static item mk(const T &v, F1 &&f) {
     return SigT<crane::obj, std::pair<crane::obj, crane::obj>>::existt(
         crane::obj(),
         std::make_pair(crane::obj(v), crane::obj(crane_erase_fn(f))));
@@ -282,18 +272,14 @@ struct SigtHeteroPayload {
               [](Nat n) { return n; }),
       List<item>::cons(
           mk<bool>(true, [](bool b) -> Nat {
-            if (b) {
-              return Nat::s(Nat::o());
-            } else {
-              return Nat::o();
-            }
+            return b ? Nat::s(Nat::o()) : Nat::o();
           }),
           List<item>::nil()));
   static inline const Nat run =
       items.template fold_right<Nat>(
           [](const auto &i, Nat acc) {
-            const auto &[_, a1] = i;
-            const auto &[v, f] = a1;
+            const auto &[_, y] = i;
+            const auto &[v, f] = y;
             return crane::any_cast<Nat>(
                 crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(v))
                        .add(std::move(acc));

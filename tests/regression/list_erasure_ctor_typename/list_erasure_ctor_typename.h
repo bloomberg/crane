@@ -2,13 +2,10 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -36,32 +33,6 @@ struct List {
     explicit list(Nil _v) : v_(_v) {}
 
     explicit list(Cons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    list(const typename List::template list<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<
-                    typename List::template list<CraneU>::Nil>(_other.v())) {
-              return Nil{};
-            } else {
-              const auto &[a, l] =
-                  std::get<typename List::template list<CraneU>::Cons>(
-                      _other.v());
-              return Cons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (l ? std::make_shared<typename List::template list<A>>(
-                           crane_convert<typename List::template list<A>>(*l))
-                     : nullptr)};
-            }
-          }()) {}
 
     static typename List::template list<A> nil() {
       return typename List::template list<A>(Nil{});
@@ -103,19 +74,19 @@ struct List {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1>
-  static std::optional<T1> nth_error(const List::list<T1> &l, uint64_t n);
+  template <typename A>
+  static std::optional<A> nth_error(const List::list<A> &l, uint64_t n);
 };
 
 /// Using `nth_error` on a `list (nat -> nat)` instantiates the
 /// erasure-converting `List` constructor, whose body names the source
-/// instantiation's constructor structs.  Because `list` is not merged into
-/// its `List` wrapper struct, those names are dependent and must be spelled
+/// instantiation's constructor structs. Because `list` is not merged into its
+/// `List` wrapper struct, those names are dependent and must be spelled
 /// `typename List::template list<_U>::Nil`.
 struct ListErasureCtorTypename {
   static std::optional<crane::fn<uint64_t(uint64_t)>> pick(uint64_t n);
   static inline const uint64_t go = []() -> uint64_t {
-    auto _cs = pick(UINT64_C(1));
+    auto _cs = pick(1);
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(21));
@@ -125,22 +96,22 @@ struct ListErasureCtorTypename {
   }();
 };
 
-template <typename T1>
-std::optional<T1> List::nth_error(const List::list<T1> &l, uint64_t n) {
-  if (n <= 0) {
-    if (std::holds_alternative<typename List::list<T1>::Nil>(l.v())) {
-      return std::optional<T1>();
+template <typename A>
+std::optional<A> List::nth_error(const List::list<A> &l, uint64_t n) {
+  if (n == 0) {
+    if (std::holds_alternative<typename List::list<A>::Nil>(l.v())) {
+      return std::optional<A>();
     } else {
-      const auto &[a0, _] = std::get<typename List::list<T1>::Cons>(l.v());
-      return std::make_optional<T1>(a0);
+      const auto &[x, _] = std::get<typename List::list<A>::Cons>(l.v());
+      return std::make_optional<A>(x);
     }
   } else {
     uint64_t n0 = n - 1;
-    if (std::holds_alternative<typename List::list<T1>::Nil>(l.v())) {
-      return std::optional<T1>();
+    if (std::holds_alternative<typename List::list<A>::Nil>(l.v())) {
+      return std::optional<A>();
     } else {
-      const auto &[_, a10] = std::get<typename List::list<T1>::Cons>(l.v());
-      return List::template nth_error<T1>(*a10, n0);
+      const auto &[_, l_] = std::get<typename List::list<A>::Cons>(l.v());
+      return nth_error<A>(*l_, n0);
     }
   }
 }

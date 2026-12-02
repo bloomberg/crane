@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -12,10 +10,8 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-template <typename I> struct VLike;
 using iptr = crane::obj;
+template <typename I> struct VLike;
 template <typename I>
 concept Ptr = requires {
   typename I::iptr;
@@ -33,9 +29,8 @@ concept Ptr = requires {
 });
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -96,22 +91,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -160,8 +155,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -202,9 +197,9 @@ public:
 };
 
 /// A class that is also used in value position comes out as a struct, not a
-/// concept.  A field of that type is then an ordinary value field, so
-/// promoting it to an associated type leaves the concept asking for one name
-/// both as a type and as a function -- which no instance can satisfy.
+/// concept. A field of that type is then an ordinary value field, so promoting
+/// it to an associated type leaves the concept asking for one name both as a
+/// type and as a function -- which no instance can satisfy.
 template <typename I> struct VLike {
   I vzero;
   crane::fn<I(I, I)> vadd;
@@ -224,8 +219,8 @@ template <typename I> struct VLike {
 };
 
 /// These two put VLike in value position, which demotes it to a struct.
-template <typename T1, typename F1> VLike<T1> mk_vlike(const T1 &z, F1 &&f) {
-  return VLike<T1>{z, f};
+template <typename I, typename F1> VLike<I> mk_vlike(const I &z, F1 &&f) {
+  return VLike<I>{z, f};
 }
 
 const List<VLike<Nat>> dicts = List<VLike<Nat>>::cons(
@@ -234,19 +229,18 @@ const List<VLike<Nat>> dicts = List<VLike<Nat>>::cons(
     List<VLike<Nat>>::nil());
 
 struct ValuePositionClassPromoted {
-  /// @tparam _tcI0 instance of class Ptr
-  template <Ptr _tcI0> static typename _tcI0::iptr twice() {
-    return _tcI0::VLike_iptr().vadd(_tcI0::one_iptr(), _tcI0::one_iptr());
+  template <Ptr PtrI> static typename PtrI::iptr twice() {
+    return PtrI::VLike_iptr().vadd(PtrI::one_iptr(), PtrI::one_iptr());
   }
 
   /// Reaches dicts, so the value-position use is not pruned.
   static inline const Nat ndicts = []() {
     auto &&_sv = dicts;
-    if (std::holds_alternative<typename List<VLike<Nat>>::Nil>(_sv.v())) {
+    if (std::holds_alternative<List<VLike<Nat>>::Nil>(_sv.v())) {
       return Nat::o();
     } else {
-      const auto &[a0, _] = std::get<typename List<VLike<Nat>>::Cons>(_sv.v());
-      return a0.vzero;
+      const auto &[d, _] = std::get<List<VLike<Nat>>::Cons>(_sv.v());
+      return d.vzero;
     }
   }();
 };

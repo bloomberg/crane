@@ -3,25 +3,16 @@
 
 #include "crane_fn.h"
 #include "field.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A, typename B> struct Sum;
-template <typename A> struct List;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 /// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
@@ -47,35 +38,6 @@ public:
   explicit Sum(Inl _v) : v_(std::move(_v)) {}
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
-            return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
-                return crane_convert<A>(crane::unbox(a0));
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
-            return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
-                return crane_convert<B>(crane::unbox(a0));
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          }
-        }()) {}
 
   static Sum<A, B> inl(A a0) {
     return Sum<A, B>(Inl{crane::field<A>(std::move(a0))});
@@ -116,28 +78,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(crane::unbox(a));
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -176,18 +116,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, A>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), crane::unbox(a1));
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), crane::unbox(b));
       }
     }
   }
@@ -200,39 +139,36 @@ public:
   List<T1> flat_map(F0 &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of flat_map: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of flat_map.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_flat_map_in_Cons {
-      A a0;
+    struct _after_flat_map {
+      A x;
     };
 
-    using _frame = std::variant<_call, _after_flat_map_in_Cons>;
+    using _frame = std::variant<_call, _after_flat_map>;
     List<T1> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = List<T1>::nil();
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_flat_map_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_flat_map{x});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_flat_map_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_flat_map>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = f(crane::unbox(a0)).app(std::move(_result));
+        _result = f(crane::unbox(x)).app(std::move(_result));
       }
     }
     return _result;
@@ -244,22 +180,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(crane::unbox(a0), nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(crane::unbox(a), nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -271,10 +207,10 @@ public:
 /// testing of Crane: generated program, shrunk by ephyra and delta-reduced
 /// (unrelated-looking declarations kept are needed for the trigger).
 ///
-/// A mutual fixpoint returning `sum (st nat) (option tree)` (with `st A := nat
-/// -> A * nat`) through a local fixpoint over `list (st pt)`: instantiating a
-/// `requires` clause in theories/cpp/obj.h fails, "substitution into constraint
-/// expression resulted in a non-constant expression".
+/// A mutual fixpoint returning `sum (st nat) (option tree)` (with
+/// `st A := nat -> A * nat`) through a local fixpoint over `list (st pt)`:
+/// instantiating a `requires` clause in theories/cpp/obj.h fails, "substitution
+/// into constraint expression resulted in a non-constant expression".
 
 template <typename I, typename A>
 concept Sz = requires {
@@ -364,20 +300,20 @@ struct ConstraintSubstitutionObj {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
+                tree_rect<P>(f, f0, *t1));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   struct pt {
@@ -404,12 +340,12 @@ struct ConstraintSubstitutionObj {
 
   static_assert(Sz<sz_bool, bool>);
 
-  template <typename _tcI0, typename _tcI1, typename T1, typename T2>
-    requires Sz<_tcI0, T1> && Sz<_tcI1, T2>
+  template <typename SzI, typename SzI0, typename T1, typename T2>
+    requires Sz<SzI, T1> && Sz<SzI0, T2>
   struct sz_pair {
     static uint64_t sz(std::pair<T1, T2> p) {
-      auto _once1 = _tcI0::sz(std::move(p.first)) * UINT64_C(3) +
-                    _tcI1::sz(std::move(p.second));
+      auto _once1 = SzI::sz(std::move(p.first)) * UINT64_C(3) +
+                    SzI0::sz(std::move(p.second));
       return _once1 % UINT64_C(10007);
     }
   };
@@ -459,13 +395,13 @@ struct ConstraintSubstitutionObj {
   struct mon_bool {
     constexpr static bool munit() { return false; }
 
-    constexpr static bool mop(bool a0, bool a1) { return (a0 || a1); }
+    constexpr static bool mop(bool a0, bool a1) { return a0 || a1; }
   };
 
   static_assert(Mon<mon_bool, bool>);
-  template <typename a> using st = crane::fn<std::pair<a, uint64_t>(uint64_t)>;
+  template <typename A> using st = crane::fn<std::pair<A, uint64_t>(uint64_t)>;
 
-  template <typename T1> static st<T1> sret(T1 a) {
+  template <typename A> static st<A> sret(A a) {
     return [=, a = std::move(a)](uint64_t s) { return std::make_pair(a, s); };
   }
 

@@ -1,12 +1,12 @@
 #include "sig_is_its_witness.h"
 
-uint64_t SigIsItsWitness::pos(uint64_t n) { return (n + 1); }
+uint64_t SigIsItsWitness::pos(uint64_t n) { return n + 1; }
 
 uint64_t SigIsItsWitness::pos_val(uint64_t n) { return pos(n); }
 
 uint64_t SigIsItsWitness::pos_match(uint64_t n) {
   const uint64_t &m = pos(n);
-  return m + 1;
+  return m + UINT64_C(1);
 }
 
 uint64_t SigIsItsWitness::nested(uint64_t n) { return pos(n); }
@@ -15,17 +15,14 @@ uint64_t SigIsItsWitness::nested_val(uint64_t n) { return nested(n); }
 
 uint64_t SigIsItsWitness::apply_fixes_zero(uint64_t n) { return fixes_zero(n); }
 
-uint64_t SigIsItsWitness::unit_sig_used(uint64_t n) {
-  const std::monostate &u = unit_sig;
-  return n;
-}
+uint64_t SigIsItsWitness::unit_sig_used(uint64_t n) { return n; }
 
 List<uint64_t> SigIsItsWitness::unwrap_list(const List<uint64_t> &xs) {
   return wrap<List<uint64_t>>(xs);
 }
 
 List<uint64_t> SigIsItsWitness::positives(uint64_t k) {
-  if (k <= 0) {
+  if (k == 0) {
     return List<uint64_t>::nil();
   }
   uint64_t k_ = k - 1;
@@ -39,12 +36,12 @@ uint64_t SigIsItsWitness::sum_positives(uint64_t k) {
 }
 
 uint64_t SigIsItsWitness::rt_sum(const SigIsItsWitness::rt &t) {
-  if (std::holds_alternative<typename SigIsItsWitness::rt::Leaf>(t.v())) {
+  if (std::holds_alternative<SigIsItsWitness::rt::Leaf>(t.v())) {
     return 0;
   } else {
-    const auto &[a0, a1] = std::get<typename SigIsItsWitness::rt::Node>(t.v());
-    const SigIsItsWitness::rt &r = (*a0);
-    return a1 + rt_sum(r);
+    const auto &[s, n] = std::get<SigIsItsWitness::rt::Node>(t.v());
+    const SigIsItsWitness::rt &r = *s;
+    return n + rt_sum(r);
   }
 }
 

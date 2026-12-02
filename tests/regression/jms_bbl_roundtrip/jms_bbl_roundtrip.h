@@ -15,5 +15,5 @@ struct JmsBblRoundtrip {
   static state execute_bbl(const state &s);
   static inline const state sample = state{UINT64_C(100), UINT64_C(0), false};
   static inline const bool t =
-      execute_bbl(execute_jms(sample, UINT64_C(200))).pc == UINT64_C(102);
+      execute_bbl(execute_jms(sample, 200)).pc == UINT64_C(102);
 };

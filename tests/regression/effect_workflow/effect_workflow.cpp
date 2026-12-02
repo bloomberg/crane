@@ -61,7 +61,7 @@ void EffectWorkflow::read_and_set() {
 }
 
 uint64_t EffectWorkflow::repeat_log(uint64_t n, const std::string &msg) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t n_ = n - 1;
@@ -71,7 +71,7 @@ uint64_t EffectWorkflow::repeat_log(uint64_t n, const std::string &msg) {
           .count());
   std::cout << msg << '\n';
   uint64_t r = repeat_log(n_, msg);
-  return (r + 1);
+  return r + 1;
 }
 
 std::string EffectWorkflow::env_or_create(const std::string &name,
@@ -83,15 +83,14 @@ std::string EffectWorkflow::env_or_create(const std::string &name,
   if (r.has_value()) {
     const std::string &v = *r;
     return v;
-  } else {
-    bool _x = [&]() -> bool {
-      std::error_code _ec;
-      std::filesystem::create_directories(std::filesystem::path(path), _ec);
-      return !_ec;
-    }();
-    setenv(name.c_str(), path.c_str(), 1);
-    return path;
   }
+  bool _x = [&]() -> bool {
+    std::error_code _ec;
+    std::filesystem::create_directories(std::filesystem::path(path), _ec);
+    return !_ec;
+  }();
+  setenv(name.c_str(), path.c_str(), 1);
+  return path;
 }
 
 int64_t EffectWorkflow::read_length() {

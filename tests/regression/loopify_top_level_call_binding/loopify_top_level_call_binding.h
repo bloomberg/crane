@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -95,15 +69,15 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// A recursive call bound at the top of a function's body, the rest of
-/// the body after it.
+/// A recursive call bound at the top of a function's body, the rest of the body
+/// after it.
 ///
-/// `csum`'s body matches nothing: it adds `key c` to a local fixpoint
-/// applied to `kids c`, which Normalize binds first.  The machine adopts
-/// the fixpoint, which calls back into `csum`, and reroutes the bound call
-/// to it.  The machine rewrote its body one top-level statement at a time,
-/// so the binding never resumed into the addition after it, and the
-/// rerouted call was left naming the entry, which is no function.
+/// `csum`'s body matches nothing: it adds `key c` to a local fixpoint applied
+/// to `kids c`, which Normalize binds first. The machine adopts the fixpoint,
+/// which calls back into `csum`, and reroutes the bound call to it. The machine
+/// rewrote its body one top-level statement at a time, so the binding never
+/// resumed into the addition after it, and the rerouted call was left naming
+/// the entry, which is no function.
 struct LoopifyTopLevelCallBinding {
   struct cell {
     // TYPES
@@ -138,8 +112,8 @@ struct LoopifyTopLevelCallBinding {
           if (_alt->kids && _alt->kids.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             auto _lp = _alt->kids.get();
-            while (std::holds_alternative<typename List<cell>::Cons>(_lp->v())) {
-              auto &_lc = std::get<typename List<cell>::Cons>(_lp->v_mut());
+            while (std::holds_alternative<List<cell>::Cons>(_lp->v())) {
+              auto &_lc = std::get<List<cell>::Cons>(_lp->v_mut());
               _stack.push_back(std::make_shared<cell>(std::move(_lc.a)));
               if (_lc.l && _lc.l.use_count() == 1) {
                 std::atomic_thread_fence(std::memory_order_acquire);
@@ -174,15 +148,13 @@ struct LoopifyTopLevelCallBinding {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-  static T1 cell_rect(F0 &&f, const cell &c) {
-    const auto &[key1, kids1] = std::get<typename cell::MkCell>(c.v());
-    return f(key1, *kids1);
+  template <typename P, typename F0> static P cell_rect(F0 &&f, const cell &c) {
+    const auto &[key0, kids0] = std::get<cell::MkCell>(c.v());
+    return f(key0, *kids0);
   }
 
-  template <typename T1, typename F0>
-  static T1 cell_rec(F0 &&f, const cell &c) {
-    return cell_rect<T1>(f, c);
+  template <typename P, typename F0> static P cell_rec(F0 &&f, const cell &c) {
+    return cell_rect<P>(f, c);
   }
 
   static uint64_t key(const cell &c);
@@ -194,9 +166,10 @@ struct LoopifyTopLevelCallBinding {
       UINT64_C(1),
       List<cell>::cons(
           cell::mkcell(UINT64_C(2), List<cell>::nil()),
-          List<cell>::cons(cell::mkcell(
-              UINT64_C(3),
-              List<cell>::cons(cell::mkcell(UINT64_C(4), List<cell>::nil()),
-                               List<cell>::nil())),
-                           List<cell>::nil())));
+          List<cell>::cons(
+              cell::mkcell(
+                  UINT64_C(3),
+                  List<cell>::cons(cell::mkcell(UINT64_C(4), List<cell>::nil()),
+                                   List<cell>::nil())),
+              List<cell>::nil())));
 };

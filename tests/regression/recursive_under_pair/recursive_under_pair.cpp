@@ -1,7 +1,7 @@
 #include "recursive_under_pair.h"
 
 RecursiveUnderPair::c RecursiveUnderPair::build(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return c::stop();
   }
   uint64_t m = n - 1;
@@ -9,10 +9,10 @@ RecursiveUnderPair::c RecursiveUnderPair::build(uint64_t n) {
 }
 
 uint64_t RecursiveUnderPair::depth(const RecursiveUnderPair::c &x) {
-  if (std::holds_alternative<typename RecursiveUnderPair::c::Stop>(x.v())) {
+  if (std::holds_alternative<RecursiveUnderPair::c::Stop>(x.v())) {
     return 0;
   } else {
-    const auto &[a0] = std::get<typename RecursiveUnderPair::c::N>(x.v());
-    return (depth(a0->second) + 1);
+    const auto &[p] = std::get<RecursiveUnderPair::c::N>(x.v());
+    return depth(p->second) + 1;
   }
 }

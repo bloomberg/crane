@@ -1,17 +1,16 @@
 #pragma once
 /// @file
 /// A definition of the `~>` (natural-transformation) form whose target is
-/// ITree's <tt>Basics\.Monads\.stateT</tt> loses the event-family template
-/// parameter
+/// ITree's `Basics.Monads.stateT` loses the event-family template parameter
 /// from its *head* but keeps referring to it in its *body*, so the emitted
 /// `Monad_itree<T1>` dictionary argument is unbound.
 ///
-/// Expected: the head declares every template parameter the body mentions,
-/// e.g. `template <Params _tcI0, typename T1, typename T2>`, and the call
-/// site's three arguments `<_tcI0, FailE, Nat>` line up with it.
+/// Expected: the head declares every template parameter the body mentions, e.g.
+/// `template <Params _tcI0, typename T1, typename T2>`, and the call site's
+/// three arguments `<_tcI0, FailE, Nat>` line up with it.
 ///
-/// Actual: the head is `template <Params _tcI0, typename T2>` -- the event
-/// slot is erased -- while the body still emits
+/// Actual: the head is `template <Params _tcI0, typename T2>` -- the event slot
+/// is erased -- while the body still emits
 /// `Monad_stateT<Monad_itree<T1>, env>`, giving
 ///
 /// error: use of undeclared identifier 'T1'
@@ -20,41 +19,33 @@
 /// the erased event kept its `T1` slot in the body's numbering.
 ///
 /// Using ExtLib's record `stateT` instead of ITree's function-shaped
-/// <tt>Basics\.Monads\.stateT</tt> does *not* reproduce -- there the head
-/// correctly
+/// `Basics.Monads.stateT` does *not* reproduce -- there the head correctly
 /// declares `T1`.
 ///
-/// Seen in Vellvm at <tt>vellvm_bench\.h:14705</tt>, from
-/// <tt>src/rocq/Semantics/Handlers/Global\.v:62</tt>:
+/// Seen in Vellvm at `vellvm_bench.h:14705`, from
+/// `src/rocq/Semantics/Handlers/Global.v:62`:
 ///
-/// Definition handle_global_debug {E} \`{FailureE -\< E}
-/// : GlobalE ~\> stateT map (itree E) :=
-/// fun _ e =\> (res \<- handle_global e;; update_globals_ref e;; ret
-/// res)\%monad.
+/// Definition handle_global_debug {E}
+/// \`{FailureE -\< E} : GlobalE ~\> stateT map (itree E) := fun _ e =\> (res \<- handle_global e;; update_globals_ref e;; ret res)\%monad.
 ///
 /// 11 of the 47 `use of undeclared identifier` errors in that build are this
 /// shape.
 ///
-/// Once the head declared `T1`, two further defects in handle were
-/// reachable, both on the `vis` with an absurd continuation:
+/// Once the head declared `T1`, two further defects in handle were reachable,
+/// both on the `vis` with an absurd continuation:
 ///
-/// - The continuation `fun x : void => match x with end` is a lambda whose
-/// body only throws, so its deduced return type is `void`, and
-/// `itree_vis` cannot read a tree type off it.  The lambda is annotated
-/// with its slot's codomain in that case, but the slot it was handed was
-/// the tree's {e result} type: `gen_expr_custom_cons` gave the i-th value
-/// argument the i-th type argument, which is right for `pair` and wrong
-/// for `VisF`, whose second field is `X -> itree E R`.
+/// - The continuation `fun x : void => match x with end` is a lambda whose body
+/// only throws, so its deduced return type is `void`, and `itree_vis` cannot
+/// read a tree type off it. The lambda is annotated with its slot's codomain in
+/// that case, but the slot it was handed was the tree's {e result} type:
+/// `gen_expr_custom_cons` gave the i-th value argument the i-th type argument,
+/// which is right for `pair` and wrong for `VisF`, whose second field is
+/// `X -> itree E R`.
 ///
-/// - The event reaching `itree_vis` is plain data -- the `subevent`
-/// injection into an abstract `E` leaves the bare FailE -- and
-/// `itree_vis` took only an event already spelled as a thunk, where
-/// `itree_trigger` reified plain data.
+/// - The event reaching `itree_vis` is plain data -- the `subevent` injection
+/// into an abstract `E` leaves the bare FailE -- and `itree_vis` took only an
+/// event already spelled as a thunk, where `itree_trigger` reified plain data.
 
-#include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "shared_block.h"
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
@@ -65,8 +56,6 @@
 #include <variant>
 
 struct Nat;
-struct FailE;
-enum class Ev;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -85,9 +74,8 @@ concept Params = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -144,26 +132,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -174,22 +161,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -198,35 +185,35 @@ public:
 };
 
 struct Monads {
-  template <typename s, template <typename> class m, typename a>
-  using stateT = crane::fn<m<std::pair<s, a>>(s)>;
+  template <typename S, template <typename> class M, typename A>
+  using stateT = crane::fn<M<std::pair<S, A>>(S)>;
 
-  template <Monad _tcI0, typename T1> struct Monad_stateT {
+  template <Monad MonadI, typename T1> struct Monad_stateT {
     template <typename CraneA0>
-    using m = crane::fn<typename _tcI0::template m<std::pair<T1, CraneA0>>(T1)>;
+    using m =
+        crane::fn<typename MonadI::template m<std::pair<T1, CraneA0>>(T1)>;
 
     template <typename CraneA0>
-    static crane::fn<typename _tcI0::template m<std::pair<T1, CraneA0>>(T1)>
+    static crane::fn<typename MonadI::template m<std::pair<T1, CraneA0>>(T1)>
     ret(CraneA0 a) {
       return [=, a = std::move(a)](const T1 &s) {
-        return _tcI0::template ret<std::pair<T1, CraneA0>>(std::make_pair(s,
-                                                                          a));
+        return MonadI::template ret<std::pair<T1, CraneA0>>(
+            std::make_pair(s, a));
       };
     }
 
     template <typename CraneA0, typename CraneA1>
-    static crane::fn<typename _tcI0::template m<std::pair<T1, CraneA1>>(T1)>
+    static crane::fn<typename MonadI::template m<std::pair<T1, CraneA1>>(T1)>
     bind(
-        crane::fn<typename _tcI0::template m<std::pair<T1, CraneA0>>(T1)> t,
+        crane::fn<typename MonadI::template m<std::pair<T1, CraneA0>>(T1)> t,
         crane::fn<crane::fn<
-            typename _tcI0::template m<std::pair<T1, CraneA1>>(T1)>(CraneA0)> k) {
+            typename MonadI::template m<std::pair<T1, CraneA1>>(T1)>(CraneA0)> k) {
       return [=, k = std::move(k), t = std::move(t)](const T1 &s) {
-        return _tcI0::template bind<std::pair<T1, CraneA0>,
-                                    std::pair<T1, CraneA1>>(
-            t(s), [=, k = k](const std::pair<T1,
-                                             CraneA0> &sa) {
-                    return crane::apply2(k, sa.second, sa.first);
-                  });
+        return MonadI::template bind<std::pair<T1, CraneA0>,
+                                     std::pair<T1, CraneA1>>(
+            t(s), [=, k = k](const std::pair<T1, CraneA0> &sa) {
+              return crane::apply2(k, sa.second, sa.first);
+            });
       };
     }
   };
@@ -250,15 +237,14 @@ using crane_carrier_tc_609e8855cd7ad294 = std::shared_ptr<ITree<CraneTcArg>>;
 
 /// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1>
-Monads::template stateT<env, crane_carrier_tc_609e8855cd7ad294, Nat>
-step(Nat n) {
+Monads::stateT<env, crane_carrier_tc_609e8855cd7ad294, Nat> step(Nat n) {
   return [=, n = std::move(n)](const Nat &s) {
     return itree_ret(std::make_pair(s, n.add(_tcI0::width())));
   };
 }
 
 template <typename T1, typename T2>
-Monads::template stateT<env, crane_carrier_tc_609e8855cd7ad294, T2> handle(Ev) {
+Monads::stateT<env, crane_carrier_tc_609e8855cd7ad294, T2> handle(Ev) {
   return [](const Nat &s)
       -> crane_carrier_tc_609e8855cd7ad294<std::pair<env, T2>> {
     if (s.eqb(Nat::o())) {
@@ -273,16 +259,14 @@ Monads::template stateT<env, crane_carrier_tc_609e8855cd7ad294, T2> handle(Ev) {
 
 /// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1, typename T2>
-Monads::template stateT<env, crane_carrier_tc_609e8855cd7ad294, T2>
-twice(Ev e) {
-  return Monads::template Monad_stateT<Monad_itree<T1>, env>::template bind<T2,
-                                                                            T2>(
+Monads::stateT<env, crane_carrier_tc_609e8855cd7ad294, T2> twice(Ev e) {
+  return Monads::Monad_stateT<Monad_itree<T1>, env>::template bind<T2, T2>(
       handle<T1, T2>(e), [](T2 res) {
-        return Monads::template Monad_stateT<Monad_itree<T1>,
-                                             env>::template bind<Nat, T2>(
+        return Monads::Monad_stateT<Monad_itree<T1>, env>::template bind<Nat,
+                                                                         T2>(
             step<_tcI0, T1>(Nat::s(Nat::o())), [=, res = std::move(res)](Nat) {
-              return Monads::template Monad_stateT<Monad_itree<T1>,
-                                                   env>::template ret<T2>(res);
+              return Monads::Monad_stateT<Monad_itree<T1>, env>::template ret<
+                  T2>(res);
             });
       });
 }

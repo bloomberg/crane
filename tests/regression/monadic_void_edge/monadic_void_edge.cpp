@@ -11,10 +11,7 @@ void MonadicVoidEdge::bind_void_void() {
 }
 
 uint64_t MonadicVoidEdge::let_bind_monadic_void() {
-  []() {
-    std::cout << std::string("side effect") << '\n';
-    return std::monostate{};
-  }();
+  std::cout << std::string("side effect") << '\n';
   return 99;
 }
 
@@ -22,7 +19,7 @@ void MonadicVoidEdge::unit_chain() { std::monostate{}; }
 
 uint64_t MonadicVoidEdge::match_after_bind() {
   bool b = true;
-  return (b ? UINT64_C(1) : UINT64_C(0));
+  return b ? UINT64_C(1) : UINT64_C(0);
 }
 
 std::string MonadicVoidEdge::void_nontail() {
@@ -46,7 +43,7 @@ void MonadicVoidEdge::test_apply_effect() {
         std::cout << std::string("applied") << '\n';
         return std::monostate{};
       },
-      UINT64_C(5));
+      5);
 }
 
 std::optional<std::monostate> MonadicVoidEdge::maybe_print(bool b) {

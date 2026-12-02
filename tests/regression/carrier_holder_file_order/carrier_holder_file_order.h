@@ -1,28 +1,22 @@
 #pragma once
 /// @file
 /// Crane bug: a carrier holder for `stateT _ (itree AllE)`, where the family
-/// alias `AllE` comes from another file, is declared at the top of the
-/// header, ahead of `AllE` itself:
-/// template \<typename _P0\> struct _crane_carrier_tch {
-/// template \<typename _CraneTcArg\>
-/// using c = Itree\<AllE\<typename _P0::ptr, std::any\>, _CraneTcArg\>; };
-/// ...
-/// template \<typename ptr, typename x\> using AllE = Sum1\<MemE\<ptr\>, FailE,
-/// x\>;
-/// giving `use of undeclared identifier 'AllE'`.  A single-file layout keeps
-/// `AllE` in the module struct and places the holder there correctly; only
-/// a family from another file is at namespace scope, reached by the
-/// wrapper struct of the file module that uses it (`HoStack`).
+/// alias `AllE` comes from another file, is declared at the top of the header,
+/// ahead of `AllE` itself: template \<typename _P0\> struct _crane_carrier_tch
+/// { template \<typename _CraneTcArg\> using c = Itree\<AllE\<typename
+/// _P0::ptr, std::any\>, _CraneTcArg\>; }; ... template \<typename ptr,
+/// typename x\> using AllE = Sum1\<MemE\<ptr\>, FailE, x\>; giving
+/// `use of undeclared identifier 'AllE'`. A single-file layout keeps `AllE` in
+/// the module struct and places the holder there correctly; only a family from
+/// another file is at namespace scope, reached by the wrapper struct of the
+/// file module that uses it (`HoStack`).
 ///
 /// Reduced from Vellvm: `_crane_carrier_tch1` over `MCFGEbot` (from the file
 /// LLVMEvents.v) is declared at h:1380, `MCFGEbot` at h:15664 -- Vellvm's one
 /// remaining parse error on bac0be39f.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
-#include "shared_block.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -31,13 +25,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-template <typename E1, typename E2, typename X> struct Sum1;
-template <typename ptr> struct MemE;
-enum class FailE;
-struct natParams;
 using ptr = crane::obj;
 template <typename I>
 concept Params = requires {
@@ -55,9 +42,8 @@ concept Params = requires {
 });
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -118,22 +104,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -141,8 +127,8 @@ public:
   }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -241,10 +227,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -383,9 +368,10 @@ template <typename ptr> struct MemE {
 };
 
 enum class FailE { FAIL };
-template <typename ptr, typename x> using AllE = Sum1<MemE<ptr>, FailE, x>;
-template <typename s, template <typename> class m, typename a>
-using stateT = crane::fn<m<std::pair<s, a>>(s)>;
+template <typename ptr, typename X> using AllE = Sum1<MemE<ptr>, FailE, X>;
+template <typename S, template <typename> class M, typename A>
+using stateT = crane::fn<M<std::pair<S, A>>(S)>;
+struct natParams;
 
 template <typename CraneP0> struct crane_carrier_tch_39cd911840c5c5a4 {
   template <typename CraneTcArg>
@@ -408,8 +394,7 @@ struct natParams {
 static_assert(Params<natParams>);
 
 struct CarrierHolderFileOrder {
-  static Itree<AllE<typename natParams::ptr, crane::obj>, std::pair<Nat, Nat>>
-  first();
+  static Itree<AllE<natParams::ptr, crane::obj>, std::pair<Nat, Nat>> first();
 };
 
 template <Params _tcI0>

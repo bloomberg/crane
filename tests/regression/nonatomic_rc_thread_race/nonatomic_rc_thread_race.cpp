@@ -1,7 +1,7 @@
 #include "nonatomic_rc_thread_race.h"
 
 NonatomicRcThreadRace::lst NonatomicRcThreadRace::build(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return lst::nil();
   }
   uint64_t k = n - 1;
@@ -9,12 +9,11 @@ NonatomicRcThreadRace::lst NonatomicRcThreadRace::build(uint64_t n) {
 }
 
 uint64_t NonatomicRcThreadRace::len(const NonatomicRcThreadRace::lst &l) {
-  if (std::holds_alternative<typename NonatomicRcThreadRace::lst::Nil>(l.v())) {
+  if (std::holds_alternative<NonatomicRcThreadRace::lst::Nil>(l.v())) {
     return 0;
   } else {
-    const auto &[_, a1] =
-        std::get<typename NonatomicRcThreadRace::lst::Cons>(l.v());
-    return (len(*a1) + 1);
+    const auto &[_, r] = std::get<NonatomicRcThreadRace::lst::Cons>(l.v());
+    return len(*r) + 1;
   }
 }
 
@@ -24,7 +23,7 @@ uint64_t NonatomicRcThreadRace::step(const NonatomicRcThreadRace::lst &l) {
 
 uint64_t NonatomicRcThreadRace::churn(uint64_t n,
                                       const NonatomicRcThreadRace::lst &l) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t k = n - 1;
@@ -32,17 +31,15 @@ uint64_t NonatomicRcThreadRace::churn(uint64_t n,
 }
 
 void NonatomicRcThreadRace::worker(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return;
   }
   uint64_t k = n - 1;
-  []() -> void {
-    if (churn(UINT64_C(2000), shared) == 0) {
+  {
+    if (churn(2000, shared) == 0) {
       std::cout << std::string("unreachable") << '\n';
-      return;
     }
-    return;
-  }();
+  }
   worker(k);
 }
 
@@ -65,8 +62,4 @@ void NonatomicRcThreadRace::test() {
   t2.wait();
 }
 
-void NonatomicRcThreadRace::run() {
-  {
-    test();
-  }
-}
+void NonatomicRcThreadRace::run() { test(); }

@@ -2,20 +2,15 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-template <typename A, typename B> struct Prod;
-template <typename A> struct List;
-
-/// `prod A B`, written `A * B`, is the product of `A` and `B`;
-/// the pair `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -23,26 +18,6 @@ template <typename A, typename B> struct Prod {
 
   // ACCESSORS
   Prod<A, B> clone() const { return {a0, a1}; }
-
-  template <typename CraneU0, typename CraneU1>
-  operator Prod<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const B &>) {
-                return crane_convert<CraneU1>(a1);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-  }
 
   // CREATORS
   static Prod<A, B> pair(A a0, B a1) { return {std::move(a0), std::move(a1)}; }
@@ -71,28 +46,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -132,39 +85,36 @@ public:
   List<A> rev() const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of rev: _call frames are
-    // pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of rev.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_rev_in_Cons {
-      A a0;
+    struct _after_rev {
+      A x;
     };
 
-    using _frame = std::variant<_call, _after_rev_in_Cons>;
+    using _frame = std::variant<_call, _after_rev>;
     List<A> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = List<A>::nil();
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_rev_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[x, l_] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_rev{x});
+          _stack.emplace_back(_call{l_.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_rev_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_rev>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = _result.app(List<A>::cons(a0, List<A>::nil()));
+        _result = _result.app(List<A>::cons(x, List<A>::nil()));
       }
     }
     return _result;
@@ -176,22 +126,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -199,29 +149,26 @@ public:
   }
 };
 
-template <typename T1, typename T2>
-List<Prod<T1, T2>> better_zip(const List<T1> &la, const List<T2> &lb) {
-  const List<Prod<T1, T2>> &_lc1_acc = List<Prod<T1, T2>>::nil();
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  List<Prod<T1, T2>> _lc1_loop_acc = _lc1_acc;
-  const List<T2> *_lc1_loop_lb0 = &lb;
-  const List<T1> *_lc1_loop_la0 = &la;
+template <typename A, typename B>
+List<Prod<A, B>> better_zip(const List<A> &la, const List<B> &lb) {
+  const List<Prod<A, B>> &acc = List<Prod<A, B>>::nil();
+  // Tail recursion as a loop.
+  List<Prod<A, B>> cur_acc = acc;
+  const List<B> *cur_lb0 = &lb;
+  const List<A> *cur_la0 = &la;
   while (true) {
-    if (std::holds_alternative<typename List<T1>::Nil>(_lc1_loop_la0->v())) {
-      return _lc1_loop_acc.rev();
+    if (std::holds_alternative<typename List<A>::Nil>(cur_la0->v())) {
+      return cur_acc.rev();
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<T1>::Cons>(_lc1_loop_la0->v());
-      if (std::holds_alternative<typename List<T2>::Nil>(_lc1_loop_lb0->v())) {
-        return _lc1_loop_acc.rev();
+      const auto &[x, xs] = std::get<typename List<A>::Cons>(cur_la0->v());
+      if (std::holds_alternative<typename List<B>::Nil>(cur_lb0->v())) {
+        return cur_acc.rev();
       } else {
-        const auto &[a00, a10] =
-            std::get<typename List<T2>::Cons>(_lc1_loop_lb0->v());
-        _lc1_loop_acc = List<Prod<T1, T2>>::cons(Prod<T1, T2>::pair(a0, a00),
-                                                 std::move(_lc1_loop_acc));
-        _lc1_loop_lb0 = crane_raw(a10);
-        _lc1_loop_la0 = crane_raw(a1);
+        const auto &[y, ys] = std::get<typename List<B>::Cons>(cur_lb0->v());
+        cur_acc =
+            List<Prod<A, B>>::cons(Prod<A, B>::pair(x, y), std::move(cur_acc));
+        cur_lb0 = ys.get();
+        cur_la0 = xs.get();
       }
     }
   }

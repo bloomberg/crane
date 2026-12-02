@@ -12,9 +12,8 @@ enum class Comparison;
 
 struct Nat {
   /// nat is the datatype of natural numbers built from `O` and successor `S`;
-  /// note that the constructor name is the letter O.
-  /// Numbers in nat can be denoted using a decimal notation;
-  /// e.g. `3%nat` abbreviates `S (S (S O))`
+  /// note that the constructor name is the letter O. Numbers in nat can be
+  /// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
   struct nat {
     // TYPES
     struct O {};
@@ -77,22 +76,22 @@ struct Nat {
       // next cell fills.
       std::optional<Nat::nat> _root{};
       std::shared_ptr<Nat::nat> *_write = nullptr;
-      const Nat::nat *_loop_self = this;
+      const Nat::nat *cur = this;
       while (true) {
-        auto &&_sv = *_loop_self;
-        if (std::holds_alternative<typename Nat::nat::O>(_sv.v())) {
+        auto &&_sv = *cur;
+        if (std::holds_alternative<Nat::nat::O>(_sv.v())) {
           auto _value = std::move(m);
           (_write ? *(*_write = std::make_shared<Nat::nat>(std::move(_value)))
                   : _root.emplace(std::move(_value)));
           break;
         } else {
-          const auto &[a0] = std::get<typename Nat::nat::S>(_sv.v());
-          auto _cell = typename Nat::nat::S(nullptr);
-          Nat::nat &_node = (
+          const auto &[p] = std::get<Nat::nat::S>(_sv.v());
+          auto _cell = Nat::nat::S(nullptr);
+          Nat::nat &_node =
               _write ? *(*_write = std::make_shared<Nat::nat>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename Nat::nat::S>(_node.v_mut()).a0;
-          _loop_self = crane_raw(a0);
+                     : _root.emplace(std::move(_cell));
+          _write = &std::get<Nat::nat::S>(_node.v_mut()).a0;
+          cur = p.get();
           continue;
         }
       }
@@ -109,7 +108,7 @@ enum class Comparison { EQ, LT, GT };
 /// whose member functions mention it, so the member declarations refer to an
 /// undeclared type.
 struct EnumAfterUse {
-  static Comparison c(const Nat::nat &x0_, const Nat::nat &x1_);
+  static Comparison c(const Nat::nat &n, const Nat::nat &m);
   static Nat::nat tonat(Comparison x);
   static inline const Nat::nat ex =
       tonat(c(Nat::nat::s(Nat::nat::o()),

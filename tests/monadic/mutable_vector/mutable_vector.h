@@ -2,7 +2,6 @@
 /// @file
 
 #include <cstdint>
-#include <variant>
 #include <vector>
 
 struct MutableVectorTest {

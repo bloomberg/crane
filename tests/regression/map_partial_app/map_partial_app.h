@@ -2,19 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -39,28 +34,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -104,22 +77,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -205,20 +178,20 @@ struct MapPartialApp {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
+                tree_rect<P>(f, f0, *t1));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   static uint64_t tree_sum(const tree &t);
@@ -226,28 +199,20 @@ struct MapPartialApp {
   static tree wrap(const tree &t, uint64_t v);
   /// Sum a list of nats.
   static uint64_t sum_list(const List<uint64_t> &l);
-  /// BUG HYPOTHESIS: Create a partial application (wrap t), store it,
-  /// then apply it to multiple values from a list via map.
-  /// The same closure is invoked repeatedly through list traversal.
-  /// If std::move(t) is inside the lambda, first invocation moves t,
-  /// subsequent ones get null.
+  /// BUG HYPOTHESIS: Create a partial application (wrap t), store it, then
+  /// apply it to multiple values from a list via map. The same closure is
+  /// invoked repeatedly through list traversal. If std::move(t) is inside the
+  /// lambda, first invocation moves t, subsequent ones get null.
   ///
-  /// Expected:
-  /// t = Node Leaf 10 Leaf (sum = 10)
-  /// f = wrap t
-  /// map (fun v =\> tree_sum (f v)) `1; 2; 3`
-  /// = `tree_sum(Node(t,1,Leaf)); tree_sum(Node(t,2,Leaf));
-  /// tree_sum(Node(t,3,Leaf))`
-  /// = `10+1; 10+2; 10+3`
-  /// = `11; 12; 13`
-  /// sum_list `11; 12; 13` = 36
+  /// Expected: t = Node Leaf 10 Leaf (sum = 10) f = wrap t map (fun v =\>
+  /// tree_sum (f v)) `1; 2; 3` =
+  /// `tree_sum(Node(t,1,Leaf)); tree_sum(Node(t,2,Leaf)); tree_sum(Node(t,3,Leaf))`
+  /// = `10+1; 10+2; 10+3` = `11; 12; 13` sum_list `11; 12; 13` = 36
   static inline const uint64_t map_partial_bug = []() {
     return []() {
       tree t = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
       crane::fn<tree(uint64_t)> f =
-          [=, t = std::move(t)](uint64_t _x0) -> tree {
-            return wrap(std::move(t), _x0);
-          };
+          [=, t = std::move(t)](uint64_t _x0) -> tree { return wrap(t, _x0); };
       List<uint64_t> results =
           List<uint64_t>::cons(
               UINT64_C(1),
@@ -257,18 +222,16 @@ struct MapPartialApp {
                                        List<uint64_t>::nil())))
               .template map<uint64_t>(
               [=, f = std::move(f)](uint64_t v) { return tree_sum(f(v)); });
-      return sum_list(std::move(results));
+      return sum_list(results);
     }();
   }();
-  /// Variation: store the partial app in a pair, extract it, then map.
-  /// Extra indirection through pair.
+  /// Variation: store the partial app in a pair, extract it, then map. Extra
+  /// indirection through pair.
   static inline const uint64_t map_partial_pair = []() {
     return []() {
       tree t = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
       crane::fn<tree(uint64_t)> f =
-          [=, t = std::move(t)](uint64_t _x0) -> tree {
-            return wrap(std::move(t), _x0);
-          };
+          [=, t = std::move(t)](uint64_t _x0) -> tree { return wrap(t, _x0); };
       std::pair<crane::fn<tree(uint64_t)>, uint64_t> p =
           std::make_pair(std::move(f), UINT64_C(0));
       List<uint64_t> results =
@@ -281,7 +244,7 @@ struct MapPartialApp {
               .template map<uint64_t>([=, p = std::move(p)](uint64_t v) {
             return tree_sum(p.first(v));
           });
-      return sum_list(std::move(results));
+      return sum_list(results);
     }();
   }();
   /// Variation: two closures mapped over same list.
@@ -291,11 +254,11 @@ struct MapPartialApp {
       tree t2 = tree::node(tree::leaf(), UINT64_C(20), tree::leaf());
       crane::fn<tree(uint64_t)> f1 =
           [=, t1 = std::move(t1)](uint64_t _x0) -> tree {
-            return wrap(std::move(t1), _x0);
+            return wrap(t1, _x0);
           };
       crane::fn<tree(uint64_t)> f2 =
           [=, t2 = std::move(t2)](uint64_t _x0) -> tree {
-            return wrap(std::move(t2), _x0);
+            return wrap(t2, _x0);
           };
       List<uint64_t> r1 =
           List<uint64_t>::cons(
@@ -311,7 +274,7 @@ struct MapPartialApp {
                                    List<uint64_t>::nil()))
               .template map<uint64_t>(
               [=, f2 = std::move(f2)](uint64_t v) { return tree_sum(f2(v)); });
-      return sum_list(std::move(r1)) + sum_list(std::move(r2));
+      return sum_list(r1) + sum_list(r2);
     }();
   }();
 };

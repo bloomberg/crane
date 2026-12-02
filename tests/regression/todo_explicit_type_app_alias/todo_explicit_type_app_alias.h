@@ -4,7 +4,7 @@
 #include <cstdint>
 
 struct TodoExplicitTypeAppAlias {
-  template <typename T1> static T1 id(T1 x) { return x; }
+  template <typename A> static A id(A x) { return x; }
 
   static inline const uint64_t test_value = []() {
     uint64_t kept_nat = id(UINT64_C(9));

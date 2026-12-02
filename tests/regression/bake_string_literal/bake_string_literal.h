@@ -1,20 +1,18 @@
 #pragma once
 /// @file
-/// Found by Ephyra (round 20). `Crane Bake` of a constant whose body is a
-/// bare primitive string literal (<tt>Mapping\.Std</tt>: `std::string`). A
-/// variant
-/// the round-19 fixes (`bake_prim_string`, `string_literal_as_char_pointer`)
-/// did not cover: those baked a `cat` and a list of literals.
+/// Found by Ephyra (round 20). `Crane Bake` of a constant whose body is a bare
+/// primitive string literal (`Mapping.Std`: `std::string`). A variant the
+/// round-19 fixes (`bake_prim_string`, `string_literal_as_char_pointer`) did
+/// not cover: those baked a `cat` and a list of literals.
 ///
 /// Expected: baked; `word = "abc"`, `word_ok = true`.
 ///
 /// Fixed: the bake driver did not compile ("crane::bake: no way to write a
-/// value of this type"): the bake unit declared
-/// `crane::bake::root("abc")`, whose template parameter was deduced from
-/// the literal as `const char*`.  The root is now handed over at the
-/// constant's declared type, <tt>crane::bake::template
-/// root\<std::string\>(\.\.\.)</tt>,
-/// whatever the initialiser deduces to.
+/// value of this type"): the bake unit declared `crane::bake::root("abc")`,
+/// whose template parameter was deduced from the literal as `const char*`. The
+/// root is now handed over at the constant's declared type,
+/// `crane::bake::template root<std::string>(...)`, whatever the initialiser
+/// deduces to.
 
 #include <cstdint>
 #include <string>

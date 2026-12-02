@@ -1,11 +1,10 @@
 #pragma once
 /// @file
-/// A function of a module whose eponymous record is merged into its struct,
-/// not made a method -- its type names an inductive declared after the
-/// record -- takes the record, and is defined out of line.  There the
-/// record is spelled as the struct it is merged into is, by the struct's
-/// own qualifier: qualified by the struct as well, `Rq::Bag::Bag`, it
-/// named the struct's constructor.
+/// A function of a module whose eponymous record is merged into its struct, not
+/// made a method -- its type names an inductive declared after the record --
+/// takes the record, and is defined out of line. There the record is spelled as
+/// the struct it is merged into is, by the struct's own qualifier: qualified by
+/// the struct as well, `Rq::Bag::Bag`, it named the struct's constructor.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -13,12 +12,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -81,7 +77,7 @@ struct RecordParamOutOfLine {
     bool full;
     enum class Kind { SMALL, LARGE };
 
-    template <typename T1> static T1 kind_rect(T1 f, T1 f0, Kind k) {
+    template <typename P> static P kind_rect(P f, P f0, Kind k) {
       switch (k) {
       case Kind::SMALL: {
         return f;
@@ -94,7 +90,7 @@ struct RecordParamOutOfLine {
       }
     }
 
-    template <typename T1> static T1 kind_rec(T1 f, T1 f0, Kind k) {
+    template <typename P> static P kind_rec(P f, P f0, Kind k) {
       return kind_rect(std::move(f), std::move(f0), k);
     }
 

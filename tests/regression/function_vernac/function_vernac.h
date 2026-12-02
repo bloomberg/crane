@@ -2,18 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -99,15 +72,15 @@ public:
 
 struct FunctionVernac {
   template <typename F0> static uint64_t div2_F(F0 &&div3, uint64_t n) {
-    if (n <= 0) {
+    if (n == 0) {
       return 0;
     }
     uint64_t n0 = n - 1;
-    if (n0 <= 0) {
+    if (n0 == 0) {
       return 0;
     }
     uint64_t p = n0 - 1;
-    return (div3(p) + 1);
+    return div3(p) + 1;
   }
 
   static uint64_t div2_terminate(uint64_t n);
@@ -184,106 +157,96 @@ struct FunctionVernac {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F0, typename F1, typename F2>
-    T1 R_div2_rec(F0 &&f, F1 &&f0, F2 &&f1, uint64_t _x, uint64_t _x0) const {
-      return this->template R_div2_rect<T1>(f, f0, f1, _x, _x0);
+    template <typename P, typename F0, typename F1, typename F2>
+    P R_div2_rec(F0 &&f, F1 &&f0, F2 &&f1, uint64_t _x, uint64_t _x0) const {
+      return this->template R_div2_rect<P>(f, f0, f1, _x, _x0);
     }
 
-    template <typename T1, typename F0, typename F1, typename F2>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-    T1 R_div2_rect(F0 &&f, F1 &&f0, F2 &&f1, uint64_t _x, uint64_t _x0) const {
+    template <typename P, typename F0, typename F1, typename F2>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+               std::is_invocable_r_v<P, F1 &, const uint64_t &>
+    P R_div2_rect(F0 &&f, F1 &&f0, F2 &&f1, uint64_t _x, uint64_t _x0) const {
       const R_div2 *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of R_div2_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of R_div2_rect.
       struct _call {
         const R_div2 *_self;
         uint64_t _x;
         uint64_t _x0;
       };
 
-      struct _after_R_div2_rect_in_R_div2_2 {
-        uint64_t n0;
-        uint64_t p0;
-        uint64_t a2;
-        std::shared_ptr<R_div2> _res;
+      struct _after_R_div2_rect {
+        uint64_t n;
+        uint64_t p;
+        uint64_t res_;
+        std::shared_ptr<R_div2> r0;
       };
 
-      using _frame = std::variant<_call, _after_R_div2_rect_in_R_div2_2>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_R_div2_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self, _x, _x0});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self, _x, _x0] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const R_div2 *_self = _f._self;
-          uint64_t _x = _f._x;
-          uint64_t _x0 = _f._x0;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename R_div2::R_div2_0>(_sv.v())) {
-            const auto &[n0] = std::get<typename R_div2::R_div2_0>(_sv.v());
-            _result = f(n0);
-          } else if (std::holds_alternative<typename R_div2::R_div2_1>(_sv.v())) {
-            const auto &[n0] = std::get<typename R_div2::R_div2_1>(_sv.v());
-            _result = f0(n0);
+          if (std::holds_alternative<R_div2::R_div2_0>(_sv.v())) {
+            const auto &[n] = std::get<R_div2::R_div2_0>(_sv.v());
+            _result = f(n);
+          } else if (std::holds_alternative<R_div2::R_div2_1>(_sv.v())) {
+            const auto &[n] = std::get<R_div2::R_div2_1>(_sv.v());
+            _result = f0(n);
           } else {
-            const auto &[n0, p0, a2, _res] =
-                std::get<typename R_div2::R_div2_2>(_sv.v());
-            _stack.emplace_back(
-                _after_R_div2_rect_in_R_div2_2{n0, p0, a2, _res});
-            _stack.emplace_back(_call{crane_raw(_res), p0, a2});
+            const auto &[n, p, res_, r0] = std::get<R_div2::R_div2_2>(_sv.v());
+            _stack.emplace_back(_after_R_div2_rect{n, p, res_, r0});
+            _stack.emplace_back(_call{r0.get(), p, res_});
           }
         } else {
-          auto _f =
-              std::move(std::get<_after_R_div2_rect_in_R_div2_2>(_popped));
+          auto [n, p, res_, r0] =
+              std::move(std::get<_after_R_div2_rect>(_popped));
           _stack.pop_back();
-          uint64_t n0 = _f.n0;
-          uint64_t p0 = _f.p0;
-          uint64_t a2 = _f.a2;
-          std::shared_ptr<R_div2> _res = std::move(_f._res);
-          _result = f1(n0, p0, a2, *_res, std::move(_result));
+          _result = f1(n, p, res_, *r0, std::move(_result));
         }
       }
       return _result;
     }
   };
 
-  template <typename T1, typename F0, typename F1, typename F2>
-  static T1 div2_rect(F0 &&f, F1 &&f0, F2 &&f1, uint64_t n) {
-    crane::fn<T1(uint64_t, T1)> f2 =
-        [=](uint64_t _pa0, T1 _pa1) { return f1(n, _pa0, _pa1); };
-    T1 f3 = f0(n);
-    T1 f4 = f(n);
-    if (n <= 0) {
+  template <typename P, typename F0, typename F1, typename F2>
+  static P div2_rect(F0 &&f, F1 &&f0, F2 &&f1, uint64_t n) {
+    crane::fn<P(uint64_t, P)> f2 =
+        [=](uint64_t _pa0, P _pa1) { return f1(n, _pa0, _pa1); };
+    P f3 = f0(n);
+    P f4 = f(n);
+    if (n == 0) {
       return f4;
     }
     uint64_t n0 = n - 1;
-    if (n0 <= 0) {
+    if (n0 == 0) {
       return f3;
     }
     uint64_t n1 = n0 - 1;
-    crane::fn<T1(T1)> f5 =
-        [=, f2 = std::move(f2)](T1 _pa0) { return f2(n1, _pa0); };
-    return f5(div2_rect<T1>(f, f0, f1, n1));
+    crane::fn<P(P)> f5 =
+        [=, f2 = std::move(f2)](P _pa0) { return f2(n1, _pa0); };
+    return f5(div2_rect<P>(f, f0, f1, n1));
   }
 
-  template <typename T1, typename F0, typename F1, typename F2>
-  static T1 div2_rec(F0 &&x0_, F1 &&x1_, F2 &&x2_, uint64_t x3_) {
-    return div2_rect<T1>(x0_, x1_, x2_, x3_);
+  template <typename P, typename F0, typename F1, typename F2>
+  static P div2_rec(F0 &&f, F1 &&f0, F2 &&f1, uint64_t n) {
+    return div2_rect<P>(f, f0, f1, n);
   }
 
   static R_div2 R_div2_correct(uint64_t n, uint64_t res_);
 
   template <typename F0>
   static uint64_t list_sum_F(F0 &&list_sum0, const List<uint64_t> &l) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       return 0;
     } else {
-      const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-      return a0 + list_sum0(*a1);
+      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
+      return x + list_sum0(*xs);
     }
   }
 
@@ -358,104 +321,94 @@ struct FunctionVernac {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F0, typename F1>
-    T1 R_list_sum_rec(F0 &&f, F1 &&f0, const List<uint64_t> &_x,
-                      uint64_t _x0) const {
-      return this->template R_list_sum_rect<T1>(f, f0, _x, _x0);
+    template <typename P, typename F0, typename F1>
+    P R_list_sum_rec(F0 &&f, F1 &&f0, const List<uint64_t> &_x,
+                     uint64_t _x0) const {
+      return this->template R_list_sum_rect<P>(f, f0, _x, _x0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const List<uint64_t> &>
-    T1 R_list_sum_rect(F0 &&f, F1 &&f0, const List<uint64_t> &_x,
-                       uint64_t _x0) const {
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const List<uint64_t> &>
+    P R_list_sum_rect(F0 &&f, F1 &&f0, const List<uint64_t> &_x,
+                      uint64_t _x0) const {
       const R_list_sum *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of R_list_sum_rect:
-      // _call frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of R_list_sum_rect.
       struct _call {
         const R_list_sum *_self;
         const List<uint64_t> *_x;
         uint64_t _x0;
       };
 
-      struct _after_R_list_sum_rect_in_R_list_sum_1 {
-        List<uint64_t> l0;
-        uint64_t x0;
-        List<uint64_t> xs0;
-        uint64_t a3;
-        std::shared_ptr<R_list_sum> _res;
+      struct _after_R_list_sum_rect {
+        List<uint64_t> l;
+        uint64_t x;
+        List<uint64_t> xs;
+        uint64_t res_;
+        std::shared_ptr<R_list_sum> r0;
       };
 
-      using _frame =
-          std::variant<_call, _after_R_list_sum_rect_in_R_list_sum_1>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_R_list_sum_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self, &_x, _x0});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self, _x_ptr, _x0] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const R_list_sum *_self = _f._self;
-          const List<uint64_t> &_x = *_f._x;
-          uint64_t _x0 = _f._x0;
+          const List<uint64_t> &_x = *_x_ptr;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename R_list_sum::R_list_sum_0>(_sv.v())) {
-            const auto &[l0] =
-                std::get<typename R_list_sum::R_list_sum_0>(_sv.v());
-            _result = f(l0);
+          if (std::holds_alternative<R_list_sum::R_list_sum_0>(_sv.v())) {
+            const auto &[l] = std::get<R_list_sum::R_list_sum_0>(_sv.v());
+            _result = f(l);
           } else {
-            const auto &[l0, x0, xs0, a3, _res] =
-                std::get<typename R_list_sum::R_list_sum_1>(_sv.v());
-            _stack.emplace_back(
-                _after_R_list_sum_rect_in_R_list_sum_1{l0, x0, xs0, a3, _res});
-            _stack.emplace_back(_call{crane_raw(_res), &xs0, a3});
+            const auto &[l, x, xs, res_, r0] =
+                std::get<R_list_sum::R_list_sum_1>(_sv.v());
+            _stack.emplace_back(_after_R_list_sum_rect{l, x, xs, res_, r0});
+            _stack.emplace_back(_call{r0.get(), &xs, res_});
           }
         } else {
-          auto _f = std::move(
-              std::get<_after_R_list_sum_rect_in_R_list_sum_1>(_popped));
+          auto [l, x, xs, res_, r0] =
+              std::move(std::get<_after_R_list_sum_rect>(_popped));
           _stack.pop_back();
-          List<uint64_t> l0 = std::move(_f.l0);
-          uint64_t x0 = _f.x0;
-          List<uint64_t> xs0 = std::move(_f.xs0);
-          uint64_t a3 = _f.a3;
-          std::shared_ptr<R_list_sum> _res = std::move(_f._res);
-          _result = f0(l0, x0, xs0, a3, *_res, std::move(_result));
+          _result = f0(l, x, xs, res_, *r0, std::move(_result));
         }
       }
       return _result;
     }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const List<uint64_t> &> &&
-             std::is_invocable_r_v<T1, const F1 &, const List<uint64_t> &,
-                                   uint64_t &, List<uint64_t> &, T1 &>
-  static T1 list_sum_rect(F0 &&f, F1 &&f0, const List<uint64_t> &l) {
-    crane::fn<T1(uint64_t, List<uint64_t>, T1)> f1 =
-        [=, l = l](uint64_t _pa0, List<uint64_t> _pa1,
-                   T1 _pa2) { return f0(l, _pa0, _pa1, _pa2); };
-    T1 f2 = f(l);
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const List<uint64_t> &> &&
+             std::is_invocable_r_v<P, const F1 &, const List<uint64_t> &,
+                                   uint64_t &, List<uint64_t> &, P &>
+  static P list_sum_rect(F0 &&f, F1 &&f0, const List<uint64_t> &l) {
+    crane::fn<P(uint64_t, List<uint64_t>, P)> f1 =
+        [=, l = l](uint64_t _pa0, List<uint64_t> _pa1, P _pa2) {
+          return f0(l, _pa0, _pa1, _pa2);
+        };
+    P f2 = f(l);
+    if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       return f2;
     } else {
-      const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-      const List<uint64_t> &a1_value = *a1;
-      crane::fn<T1(T1)> f3 =
-          [=, a1_value = a1_value, f1 = std::move(f1)](T1 _pa0) {
-            return f1(a0, a1_value, _pa0);
+      const auto &[n, l0] = std::get<List<uint64_t>::Cons>(l.v());
+      const List<uint64_t> &l0_value = *l0;
+      crane::fn<P(P)> f3 =
+          [=, l0_value = l0_value, f1 = std::move(f1)](P _pa0) {
+            return f1(n, l0_value, _pa0);
           };
-      return f3(list_sum_rect<T1>(f, f0, a1_value));
+      return f3(list_sum_rect<P>(f, f0, l0_value));
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 list_sum_rec(F0 &&x0_, F1 &&x1_, const List<uint64_t> &x2_) {
-    return list_sum_rect<T1>(x0_, x1_, x2_);
+  template <typename P, typename F0, typename F1>
+  static P list_sum_rec(F0 &&f, F1 &&f0, const List<uint64_t> &l) {
+    return list_sum_rect<P>(f, f0, l);
   }
 
   static R_list_sum R_list_sum_correct(const List<uint64_t> &l, uint64_t res_);
-  static inline const uint64_t test_div2 = div2(UINT64_C(10));
+  static inline const uint64_t test_div2 = div2(10);
   static inline const uint64_t test_sum = list_sum(List<uint64_t>::cons(
       UINT64_C(1),
       List<uint64_t>::cons(

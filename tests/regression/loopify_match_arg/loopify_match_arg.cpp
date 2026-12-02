@@ -1,83 +1,64 @@
 #include "loopify_match_arg.h"
 
 uint64_t LoopifyMatchArg::count_dots(const List<LoopifyMatchArg::Cell> &xs) {
-  // Explicit stack replaces the non-tail recursion of count_dots: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of count_dots.
   struct _call {
     const List<LoopifyMatchArg::Cell> *xs;
   };
 
-  struct _after_count_dots_in_Cons {};
+  struct _after_count_dots {};
 
-  using _frame = std::variant<_call, _after_count_dots_in_Cons>;
+  using _frame = std::variant<_call, _after_count_dots>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&xs});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [xs_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<LoopifyMatchArg::Cell> &xs = *_f.xs;
-      if (std::holds_alternative<typename List<LoopifyMatchArg::Cell>::Nil>(
-              xs.v())) {
+      const List<LoopifyMatchArg::Cell> &xs = *xs_ptr;
+      if (std::holds_alternative<List<LoopifyMatchArg::Cell>::Nil>(xs.v())) {
         _result = 0;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<LoopifyMatchArg::Cell>::Cons>(xs.v());
-        switch (a0) {
+        const auto &[c, rest] =
+            std::get<List<LoopifyMatchArg::Cell>::Cons>(xs.v());
+        switch (c) {
         case Cell::DOT: {
-          _stack.emplace_back(_after_count_dots_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          _stack.emplace_back(_after_count_dots{});
+          _stack.emplace_back(_call{rest.get()});
           break;
         }
         default: {
-          _stack.emplace_back(_call{crane_raw(a1)});
+          _stack.emplace_back(_call{rest.get()});
         }
         }
       }
     } else {
-      auto _f = std::move(std::get<_after_count_dots_in_Cons>(_popped));
       _stack.pop_back();
-      _result = 1 + _result;
+      ++_result;
     }
   }
   return _result;
 }
 
 uint64_t LoopifyMatchArg::my_length(const List<LoopifyMatchArg::Cell> &xs) {
-  // Explicit stack replaces the non-tail recursion of my_length: _call frames
-  // are pending calls, _after frames resume a caller.
-  struct _call {
-    const List<LoopifyMatchArg::Cell> *xs;
-  };
-
-  struct _after_my_length_in_Cons {};
-
-  using _frame = std::variant<_call, _after_my_length_in_Cons>;
-  uint64_t _result{};
-  crane::small_vector<_frame> _stack;
-  _stack.emplace_back(_call{&xs});
-  while (!_stack.empty()) {
-    _frame &_popped = _stack.back();
-    if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
-      _stack.pop_back();
-      const List<LoopifyMatchArg::Cell> &xs = *_f.xs;
-      if (std::holds_alternative<typename List<LoopifyMatchArg::Cell>::Nil>(
-              xs.v())) {
-        _result = 0;
-      } else {
-        const auto &[_, a1] =
-            std::get<typename List<LoopifyMatchArg::Cell>::Cons>(xs.v());
-        _stack.emplace_back(_after_my_length_in_Cons{});
-        _stack.emplace_back(_call{crane_raw(a1)});
+  // Loop replaces the recursion; _pending counts the calls still to finish.
+  std::size_t _pending = 0;
+  const List<LoopifyMatchArg::Cell> *cur_xs = &xs;
+  while (true) {
+    if (std::holds_alternative<List<LoopifyMatchArg::Cell>::Nil>(cur_xs->v())) {
+      uint64_t _result = 0;
+      while (_pending != 0) {
+        ++_result;
+        --_pending;
       }
+      return _result;
     } else {
-      auto _f = std::move(std::get<_after_my_length_in_Cons>(_popped));
-      _stack.pop_back();
-      _result = 1 + _result;
+      const auto &[_, rest] =
+          std::get<List<LoopifyMatchArg::Cell>::Cons>(cur_xs->v());
+      ++_pending;
+      cur_xs = rest.get();
     }
   }
-  return _result;
 }

@@ -1,12 +1,11 @@
 #include "reuse_token_in_closure.h"
 
 uint64_t ReuseTokenInClosure::suml(const ReuseTokenInClosure::lst &l) {
-  if (std::holds_alternative<typename ReuseTokenInClosure::lst::Nil>(l.v())) {
+  if (std::holds_alternative<ReuseTokenInClosure::lst::Nil>(l.v())) {
     return 0;
   } else {
-    const auto &[a0, a1] =
-        std::get<typename ReuseTokenInClosure::lst::Cons>(l.v());
-    return a0 + suml(*a1);
+    const auto &[x, t] = std::get<ReuseTokenInClosure::lst::Cons>(l.v());
+    return x + suml(*t);
   }
 }
 
@@ -14,48 +13,43 @@ ReuseTokenInClosure::lst ReuseTokenInClosure::g(ReuseTokenInClosure::lst l) {
   // Reuse the matched cell in place when this is its only owner; otherwise
   // rebuild.
   if (l.v().index() == 1) {
-    if (std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut()).a1.use_count() ==
+    if (std::get<ReuseTokenInClosure::lst::Cons>(l.v_mut()).a1.use_count() ==
         1) {
-      uint64_t x = std::move(
-          std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut()).a0);
-      ReuseTokenInClosure::lst t = std::move(
-          *std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut()).a1);
+      uint64_t x =
+          std::move(std::get<ReuseTokenInClosure::lst::Cons>(l.v_mut()).a0);
+      ReuseTokenInClosure::lst t =
+          std::move(*std::get<ReuseTokenInClosure::lst::Cons>(l.v_mut()).a1);
       return lst::cons_crane_reuse(
-          std::move(
-              std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut()).a1),
+          std::move(std::get<ReuseTokenInClosure::lst::Cons>(l.v_mut()).a1),
           twice([=](uint64_t y) { return suml(lst::cons(y, t)); }, x),
           g(t));
     }
-    if (std::holds_alternative<typename ReuseTokenInClosure::lst::Nil>(
-            l.v_mut())) {
+    if (std::holds_alternative<ReuseTokenInClosure::lst::Nil>(l.v_mut())) {
       return lst::nil();
     } else {
-      auto &[a0, a1] =
-          std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut());
-      const ReuseTokenInClosure::lst &a1_value = *a1;
+      auto &[x, t] = std::get<ReuseTokenInClosure::lst::Cons>(l.v_mut());
+      const ReuseTokenInClosure::lst &t_value = *t;
       return lst::cons(
           twice(
-              [=, a1_value = a1_value](uint64_t y) {
-                return suml(lst::cons(y, a1_value));
+              [=, t_value = t_value](uint64_t y) {
+                return suml(lst::cons(y, t_value));
               },
-              std::move(a0)),
-          g(a1_value));
+              std::move(x)),
+          g(t_value));
     }
   } else {
-    if (std::holds_alternative<typename ReuseTokenInClosure::lst::Nil>(
-            l.v_mut())) {
+    if (std::holds_alternative<ReuseTokenInClosure::lst::Nil>(l.v_mut())) {
       return lst::nil();
     } else {
-      auto &[a0, a1] =
-          std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut());
-      const ReuseTokenInClosure::lst &a1_value = *a1;
+      auto &[x, t] = std::get<ReuseTokenInClosure::lst::Cons>(l.v_mut());
+      const ReuseTokenInClosure::lst &t_value = *t;
       return lst::cons(
           twice(
-              [=, a1_value = a1_value](uint64_t y) {
-                return suml(lst::cons(y, a1_value));
+              [=, t_value = t_value](uint64_t y) {
+                return suml(lst::cons(y, t_value));
               },
-              std::move(a0)),
-          g(a1_value));
+              std::move(x)),
+          g(t_value));
     }
   }
 }
@@ -64,39 +58,34 @@ ReuseTokenInClosure::lst ReuseTokenInClosure::h(ReuseTokenInClosure::lst l) {
   // Reuse the matched cell in place when this is its only owner; otherwise
   // rebuild.
   if (l.v().index() == 1) {
-    if (std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut()).a1.use_count() ==
+    if (std::get<ReuseTokenInClosure::lst::Cons>(l.v_mut()).a1.use_count() ==
         1) {
-      uint64_t x = std::move(
-          std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut()).a0);
-      ReuseTokenInClosure::lst t = std::move(
-          *std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut()).a1);
-      return lst::cons_crane_reuse(std::move(
-          std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut()).a1),
-                                   suml(lst::cons(x, lst::cons(x, lst::nil()))),
-                                   h(std::move(t)));
+      uint64_t x =
+          std::move(std::get<ReuseTokenInClosure::lst::Cons>(l.v_mut()).a0);
+      ReuseTokenInClosure::lst t =
+          std::move(*std::get<ReuseTokenInClosure::lst::Cons>(l.v_mut()).a1);
+      return lst::cons_crane_reuse(
+          std::move(std::get<ReuseTokenInClosure::lst::Cons>(l.v_mut()).a1),
+          suml(lst::cons(x, lst::cons(x, lst::nil()))), h(std::move(t)));
     }
-    if (std::holds_alternative<typename ReuseTokenInClosure::lst::Nil>(
-            l.v_mut())) {
+    if (std::holds_alternative<ReuseTokenInClosure::lst::Nil>(l.v_mut())) {
       return lst::nil();
     } else {
-      auto &[a0, a1] =
-          std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut());
-      return lst::cons(suml(lst::cons(a0, lst::cons(a0, lst::nil()))), h(*a1));
+      auto &[x, t] = std::get<ReuseTokenInClosure::lst::Cons>(l.v_mut());
+      return lst::cons(suml(lst::cons(x, lst::cons(x, lst::nil()))), h(*t));
     }
   } else {
-    if (std::holds_alternative<typename ReuseTokenInClosure::lst::Nil>(
-            l.v_mut())) {
+    if (std::holds_alternative<ReuseTokenInClosure::lst::Nil>(l.v_mut())) {
       return lst::nil();
     } else {
-      auto &[a0, a1] =
-          std::get<typename ReuseTokenInClosure::lst::Cons>(l.v_mut());
-      return lst::cons(suml(lst::cons(a0, lst::cons(a0, lst::nil()))), h(*a1));
+      auto &[x, t] = std::get<ReuseTokenInClosure::lst::Cons>(l.v_mut());
+      return lst::cons(suml(lst::cons(x, lst::cons(x, lst::nil()))), h(*t));
     }
   }
 }
 
 ReuseTokenInClosure::lst ReuseTokenInClosure::upto(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return lst::nil();
   }
   uint64_t k = n - 1;

@@ -2,20 +2,20 @@
 
 uint64_t
 LocalCofixWithoutParameters::hd(const LocalCofixWithoutParameters::stream &s) {
-  const auto &[a0, _] =
-      std::get<typename LocalCofixWithoutParameters::stream::Cons>(s.v());
-  return a0;
+  const auto &[x, _] =
+      std::get<LocalCofixWithoutParameters::stream::Cons>(s.v());
+  return x;
 }
 
 List<uint64_t> LocalCofixWithoutParameters::take(
     uint64_t k, const LocalCofixWithoutParameters::stream &s) {
-  if (k <= 0) {
+  if (k == 0) {
     return List<uint64_t>::nil();
   }
   uint64_t k_ = k - 1;
-  const auto &[a0, a1] =
-      std::get<typename LocalCofixWithoutParameters::stream::Cons>(s.v());
-  return List<uint64_t>::cons(a0, take(k_, a1));
+  const auto &[x, t] =
+      std::get<LocalCofixWithoutParameters::stream::Cons>(s.v());
+  return List<uint64_t>::cons(x, take(k_, t));
 }
 
 LocalCofixWithoutParameters::stream
@@ -24,29 +24,28 @@ LocalCofixWithoutParameters::zeros_or(bool b) {
     auto z_impl = [](auto &_self_z,
                      std::monostate) -> LocalCofixWithoutParameters::stream {
       return stream::lazy_(
-          [=]() mutable -> typename LocalCofixWithoutParameters::stream::Cons {
+          [=]() mutable -> LocalCofixWithoutParameters::stream::Cons {
             return {UINT64_C(0), _self_z(_self_z, std::monostate{})};
           });
     };
-    std::monostate _lc1_u = std::monostate{};
-    return z_impl(z_impl, _lc1_u);
+    std::monostate u0 = std::monostate{};
+    return z_impl(z_impl, u0);
   }
   auto o_impl =
       [](auto &_self_o, std::monostate) -> LocalCofixWithoutParameters::stream {
         return stream::lazy_(
-            [=]() mutable -> typename LocalCofixWithoutParameters::stream::Cons {
+            [=]() mutable -> LocalCofixWithoutParameters::stream::Cons {
               return {UINT64_C(1), _self_o(_self_o, std::monostate{})};
             });
       };
-  std::monostate _lc2_u = std::monostate{};
-  return o_impl(o_impl, _lc2_u);
+  std::monostate u1 = std::monostate{};
+  return o_impl(o_impl, u1);
 }
 
 LocalCofixWithoutParameters::stream
 LocalCofixWithoutParameters::ones_then(const List<uint64_t> &l) {
   return l.template fold_right<LocalCofixWithoutParameters::stream>(
-      [](uint64_t x,
-         const LocalCofixWithoutParameters::stream &x0) {
+      [](uint64_t x, const LocalCofixWithoutParameters::stream &x0) {
         return stream::cons(x, x0);
       },
       []() {
@@ -54,7 +53,7 @@ LocalCofixWithoutParameters::ones_then(const List<uint64_t> &l) {
             [](auto &_self_o,
                std::monostate) -> LocalCofixWithoutParameters::stream {
               return stream::lazy_(
-                  [=]() mutable -> typename LocalCofixWithoutParameters::stream::Cons {
+                  [=]() mutable -> LocalCofixWithoutParameters::stream::Cons {
                     return {UINT64_C(1), _self_o(_self_o, std::monostate{})};
                   });
             };

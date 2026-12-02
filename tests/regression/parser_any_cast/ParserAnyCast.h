@@ -1,13 +1,13 @@
 #pragma once
 /// @file
-/// WIP test: bad_any_cast in parser semantic actions.
-/// Reproduces the crash in parse-a-lot where Crane-generated code uses
-/// any_cast on type-erased semantic values built from dependent pairs.
+/// WIP test: bad_any_cast in parser semantic actions. Reproduces the crash in
+/// parse-a-lot where Crane-generated code uses any_cast on type-erased semantic
+/// values built from dependent pairs.
 ///
 /// The pattern: a type family `sem_ty : tag -> Type` is erased to std::any.
 /// Grammar entries use `sigT` to pair productions with semantic actions whose
-/// types depend on the production. Crane wraps these in std::any but the
-/// cast targets don't match at runtime.
+/// types depend on the production. Crane wraps these in std::any but the cast
+/// targets don't match at runtime.
 
 #include "obj.h"
 #include <cstdint>
@@ -32,12 +32,12 @@ struct ParserAnyCast {
   /// Construct entries
   static const entry &entry_a() {
     static const entry v =
-        Specif::template SigT<Tag, crane::obj>::existt(Tag::A, UINT64_C(42));
+        Specif::SigT<Tag, crane::obj>::existt(Tag::A, UINT64_C(42));
     return v;
   }
 
   static const entry &entry_b() {
-    static const entry v = Specif::template SigT<Tag, crane::obj>::existt(
+    static const entry v = Specif::SigT<Tag, crane::obj>::existt(
         Tag::B,
         String::String::string0(
             Ascii::Ascii::ascii0(false, false, false, true, false, true, true,
@@ -51,23 +51,23 @@ struct ParserAnyCast {
                     String::String::string0(
                         Ascii::Ascii::ascii0(false, false, true, true, false,
                                              true, true, false),
-                        String::String::string0(Ascii::Ascii::ascii0(
-                            true, true, true, true, false, true, true, false),
-                                                String::String::emptystring()))))));
+                        String::String::string0(
+                            Ascii::Ascii::ascii0(true, true, true, true, false,
+                                                 true, true, false),
+                            String::String::emptystring()))))));
     return v;
   }
 
   /// A function that examines entries via projT1/projT2 — requires correct
   /// any_cast
-  static Tag get_tag(const entry &x0_);
+  static Tag get_tag(const entry &x);
   static Datatypes::List<Tag>
   process_entries(const Datatypes::List<Specif::SigT<Tag, crane::obj>> &es);
 
   static const Datatypes::List<entry> &test_entries() {
-    static const Datatypes::List<entry> v =
-        Datatypes::template List<entry>::cons(
-            entry_a(), Datatypes::template List<entry>::cons(
-                           entry_b(), Datatypes::template List<entry>::nil()));
+    static const Datatypes::List<entry> v = Datatypes::List<entry>::cons(
+        entry_a(),
+        Datatypes::List<entry>::cons(entry_b(), Datatypes::List<entry>::nil()));
     return v;
   }
 
@@ -87,10 +87,10 @@ struct ParserAnyCast {
     return v;
   }
 
-  /// Second bug: when a non-uniform type family is erased to std::any,
-  /// Crane generates any_cast\<std::any\>(value) for branches that return unit.
-  /// This crashes because monostate is stored, not std::any.
-  /// Reproduces defLiteral in parse-a-lot's Semantic module.
+  /// Second bug: when a non-uniform type family is erased to std::any, Crane
+  /// generates any_cast\<std::any\>(value) for branches that return unit. This
+  /// crashes because monostate is stored, not std::any. Reproduces defLiteral
+  /// in parse-a-lot's Semantic module.
   enum class Label { NUML, STRL, UNITL };
   /// Non-uniform type family: different types per branch -\> erased to std::any
   using label_sem = crane::obj;
@@ -112,12 +112,11 @@ struct ParserAnyCast {
 
   static const labeled_entry &make_default_entry() {
     static const labeled_entry v =
-        Specif::template SigT<Label, crane::obj>::existt(def_label(),
-                                                         def_literal());
+        Specif::SigT<Label, crane::obj>::existt(def_label(), def_literal());
     return v;
   }
 
-  static Label get_entry_label(const labeled_entry &x0_);
+  static Label get_entry_label(const labeled_entry &x);
 
   static const Label &test_default_label() {
     static const Label v = get_entry_label(make_default_entry());

@@ -2,19 +2,15 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include <atomic>
 #include <memory>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -75,10 +71,10 @@ public:
 /// at the call site and spells the eta-parameters with the *callee's* type
 /// variable name, which is not in scope there.
 struct PolyFnAsArgTvarLeak {
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1> &&
-             std::is_invocable_r_v<T1, F0 &, const T1 &>
-  static T1 twice(F0 &&f, const T1 &x) {
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, A> &&
+             std::is_invocable_r_v<A, F0 &, const A &>
+  static A twice(F0 &&f, const A &x) {
     return f(f(x));
   }
 

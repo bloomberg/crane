@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -11,10 +9,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct EOU;
-struct EOU_monad;
-struct Dv;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -29,9 +23,8 @@ concept Monad = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -156,11 +149,11 @@ struct EOU_monad {
   template <typename CraneA0, typename CraneA1>
   static EOU<CraneA1> bind(EOU<CraneA0> m, crane::fn<EOU<CraneA1>(CraneA0)> k) {
     if (std::holds_alternative<typename EOU<CraneA0>::Ok>(m.v_mut())) {
-      auto &[a0] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
-      return k(std::move(a0));
+      auto &[a] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
+      return k(std::move(a));
     } else {
-      auto &[a0] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
-      return EOU<CraneA1>::err(std::move(a0));
+      auto &[c] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
+      return EOU<CraneA1>::err(std::move(c));
     }
   }
 };
@@ -206,15 +199,11 @@ struct ErrorCtorThroughReifiedInstance {
   static EOU<Dv> eval_icmp(const Nat &x, const Nat &y);
   static inline const Nat run = []() {
     auto &&_sv = eval_icmp(Nat::s(Nat::o()), Nat::s(Nat::o()));
-    if (std::holds_alternative<typename EOU<Dv>::Ok>(_sv.v())) {
-      const auto &[a0] = std::get<typename EOU<Dv>::Ok>(_sv.v());
-      if (std::holds_alternative<typename Dv::DvBool>(a0.v())) {
-        const auto &[a00] = std::get<typename Dv::DvBool>(a0.v());
-        if (a00) {
-          return Nat::s(Nat::o());
-        } else {
-          return Nat::o();
-        }
+    if (std::holds_alternative<EOU<Dv>::Ok>(_sv.v())) {
+      const auto &[d] = std::get<EOU<Dv>::Ok>(_sv.v());
+      if (std::holds_alternative<Dv::DvBool>(d.v())) {
+        const auto &[b] = std::get<Dv::DvBool>(d.v());
+        return b ? Nat::s(Nat::o()) : Nat::o();
       } else {
         return Nat::o();
       }

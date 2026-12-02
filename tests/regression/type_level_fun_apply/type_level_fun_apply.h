@@ -1,17 +1,13 @@
 #pragma once
 /// @file
-/// A type-level function (`sem : ty -> Type`) erases to `std::any`.  A value of
+/// A type-level function (`sem : ty -> Type`) erases to `std::any`. A value of
 /// that type is applied with a direct call rather than through the tolerant
 /// `crane_call_erased` helper:
 ///
-/// {v
-/// type 'TypeLevelFunApply::sem' (aka 'std::any') does not provide a call
-/// operator
-/// v}
+/// {v type 'TypeLevelFunApply::sem' (aka 'std::any') does not provide a call
+/// operator v}
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <functional>
@@ -19,12 +15,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -158,19 +151,19 @@ struct TypeLevelFunApply {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 ty_rect(T1 f, F1 &&f0, const ty &t) {
-    if (std::holds_alternative<typename ty::TNat>(t.v())) {
+  template <typename P, typename F1>
+  static P ty_rect(P f, F1 &&f0, const ty &t) {
+    if (std::holds_alternative<ty::TNat>(t.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename ty::TArr>(t.v());
-      return f0(*a0, ty_rect<T1>(f, f0, *a0), *a1, ty_rect<T1>(f, f0, *a1));
+      const auto &[t0, t1] = std::get<ty::TArr>(t.v());
+      return f0(*t0, ty_rect<P>(f, f0, *t0), *t1, ty_rect<P>(f, f0, *t1));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 ty_rec(T1 f, F1 &&f0, const ty &t) {
-    return ty_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P ty_rec(P f, F1 &&f0, const ty &t) {
+    return ty_rect<P>(std::move(f), f0, t);
   }
 
   using sem = crane::obj;

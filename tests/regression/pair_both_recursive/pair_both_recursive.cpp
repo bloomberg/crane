@@ -5,11 +5,11 @@ PairBothRecursive::t PairBothRecursive::wrap(const PairBothRecursive::t &acc) {
 }
 
 uint64_t PairBothRecursive::size(const PairBothRecursive::t &x) {
-  if (std::holds_alternative<typename PairBothRecursive::t::Leaf>(x.v())) {
+  if (std::holds_alternative<PairBothRecursive::t::Leaf>(x.v())) {
     return 1;
   } else {
-    const auto &[a0] = std::get<typename PairBothRecursive::t::Br>(x.v());
-    const auto &[a, b] = (*a0);
+    const auto &[p] = std::get<PairBothRecursive::t::Br>(x.v());
+    const auto &[a, b] = *p;
     return size(a) + size(b);
   }
 }

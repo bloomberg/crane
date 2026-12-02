@@ -1,23 +1,18 @@
 #pragma once
 /// @file
-/// Tests for closures and higher-order functions in monadic context.
-/// Targets lambda capture, partial application, and HOF patterns.
+/// Tests for closures and higher-order functions in monadic context. Targets
+/// lambda capture, partial application, and HOF patterns.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <iostream>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -42,28 +37,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -108,10 +81,10 @@ struct MonadicClosure {
   /// 2. Higher-order function taking a pure callback
   ///
   /// @tparam F0 callable for parameter @p f
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, T1 &&>
-  static T2 apply_after_effect(F0 &&f, const T1 &m) {
-    T1 x = m;
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, A &&>
+  static B apply_after_effect(F0 &&f, const A &m) {
+    A x = m;
     return f(std::move(x));
   }
 
@@ -137,13 +110,13 @@ struct MonadicClosure {
   /// 6. Closure used in a fold-like pattern
   template <typename F0>
   static uint64_t count_matching(F0 &&pred, const List<std::string> &xs) {
-    if (std::holds_alternative<typename List<std::string>::Nil>(xs.v())) {
+    if (std::holds_alternative<List<std::string>::Nil>(xs.v())) {
       return 0;
     } else {
-      const auto &[a0, a1] = std::get<typename List<std::string>::Cons>(xs.v());
-      uint64_t n = count_matching(pred, *a1);
-      if (pred(a0)) {
-        return (n + 1);
+      const auto &[x, rest] = std::get<List<std::string>::Cons>(xs.v());
+      uint64_t n = count_matching(pred, *rest);
+      if (pred(x)) {
+        return n + 1;
       }
       return n;
     }

@@ -8,9 +8,9 @@ StepsCounterUnroll::step(const StepsCounterUnroll::state &s) {
 
 StepsCounterUnroll::state
 StepsCounterUnroll::steps(uint64_t n, StepsCounterUnroll::state s) {
-  if (n <= 0) {
+  if (n == 0) {
     return s;
   }
   uint64_t n_ = n - 1;
-  return steps(n_, step(std::move(s)));
+  return steps(n_, step(s));
 }

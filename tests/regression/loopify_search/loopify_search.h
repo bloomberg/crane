@@ -2,9 +2,9 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
@@ -13,8 +13,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -57,8 +55,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -103,22 +101,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -129,98 +127,81 @@ public:
 /// Consolidated search and optimization algorithms.
 struct LoopifySearch {
   /// Internal helper: list length.
-  template <typename T1> static uint64_t len_impl(const List<T1> &l) {
-    // Explicit stack replaces the non-tail recursion of len_impl: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<T1> *l;
-    };
-
-    struct _after_len_impl_in_Cons {};
-
-    using _frame = std::variant<_call, _after_len_impl_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{&l});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<T1> &l = *_f.l;
-        if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-          _stack.emplace_back(_after_len_impl_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+  template <typename A> static uint64_t len_impl(const List<A> &l) {
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur_l = &l;
+    while (true) {
+      if (std::holds_alternative<typename List<A>::Nil>(cur_l->v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_len_impl_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, xs] = std::get<typename List<A>::Cons>(cur_l->v());
+        ++_pending;
+        cur_l = xs.get();
       }
     }
-    return _result;
   }
 
-  /// `knapsack capacity items` solves 0/1 knapsack problem.
-  /// Items are (weight, value) pairs.
+  /// `knapsack capacity items` solves 0/1 knapsack problem. Items are (weight,
+  /// value) pairs.
   static uint64_t
   knapsack_fuel(uint64_t fuel, uint64_t capacity,
                 const List<std::pair<uint64_t, uint64_t>> &items);
   static uint64_t knapsack(uint64_t capacity,
                            const List<std::pair<uint64_t, uint64_t>> &items);
-  /// `majority l` finds majority element using Boyer-Moore algorithm.
-  /// Returns (candidate, count).
+  /// `majority l` finds majority element using Boyer-Moore algorithm. Returns
+  /// (candidate, count).
   static std::pair<uint64_t, uint64_t> majority(const List<uint64_t> &l);
   /// `longest_increasing_subseq l` finds a longest increasing subsequence
   /// (greedy).
   static List<uint64_t> longest_increasing_subseq(const List<uint64_t> &l);
 
-  /// `maximum_by cmp l` finds maximum element by custom comparator.
-  /// cmp x y returns: 0 if x=y, 1 if x\>y, 2 if x\<y
+  /// `maximum_by cmp l` finds maximum element by custom comparator. cmp x y
+  /// returns: 0 if x=y, 1 if x\>y, 2 if x\<y
   template <typename F0>
   static uint64_t maximum_by(F0 &&cmp, const List<uint64_t> &l) {
-    // Explicit stack replaces the non-tail recursion of maximum_by: _call
-    // frames are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of maximum_by.
     struct _call {
       const List<uint64_t> *l;
     };
 
-    struct _after_maximum_by_in_Cons {
-      uint64_t a0;
+    struct _after_maximum_by {
+      uint64_t x;
     };
 
-    using _frame = std::variant<_call, _after_maximum_by_in_Cons>;
+    using _frame = std::variant<_call, _after_maximum_by>;
     uint64_t _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [l_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<uint64_t> &l = *_f.l;
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+        const List<uint64_t> &l = *l_ptr;
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = 0;
         } else {
-          const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-          auto &&_sv = *a1;
-          if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv.v())) {
-            _result = std::move(a0);
+          const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
+          auto &&_sv = *xs;
+          if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+            _result = std::move(x);
           } else {
-            _stack.emplace_back(_after_maximum_by_in_Cons{a0});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            _stack.emplace_back(_after_maximum_by{x});
+            _stack.emplace_back(_call{xs.get()});
           }
         }
       } else {
-        auto _f = std::move(std::get<_after_maximum_by_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_maximum_by>(_popped));
         _stack.pop_back();
-        uint64_t a0 = _f.a0;
         uint64_t m = _result;
-        if (cmp(a0, m) == 1) {
-          _result = a0;
+        if (cmp(x, m) == 1) {
+          _result = x;
         } else {
           _result = m;
         }
@@ -236,8 +217,7 @@ struct LoopifySearch {
   /// Helper for binary search: drop first k elements.
   static List<uint64_t> drop_impl(uint64_t k, const List<uint64_t> &l);
   /// `binary_search_fuel target sorted_list` searches for target in sorted
-  /// list.
-  /// Returns true if found.
+  /// list. Returns true if found.
   static bool binary_search_fuel(uint64_t fuel, uint64_t target,
                                  const List<uint64_t> &l);
   static bool binary_search(uint64_t target, const List<uint64_t> &l);
@@ -263,28 +243,27 @@ struct LoopifySearch {
     // cell fills.
     std::optional<List<uint64_t>> _root{};
     std::shared_ptr<List<uint64_t>> *_write = nullptr;
-    const List<uint64_t> *_loop_l = &l;
+    const List<uint64_t> *cur_l = &l;
     while (true) {
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
         auto _value = List<uint64_t>::nil();
         (_write ? *(*_write =
                         std::make_shared<List<uint64_t>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-        if (p(a0)) {
-          auto _cell = typename List<uint64_t>::Cons(a0, nullptr);
+        const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+        if (p(x)) {
+          auto _cell = List<uint64_t>::Cons(x, nullptr);
           List<uint64_t> &_node =
-              (_write ? *(*_write = std::make_shared<List<uint64_t>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-          _loop_l = crane_raw(a1);
+              _write ? *(*_write =
+                             std::make_shared<List<uint64_t>>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
+          _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+          cur_l = xs.get();
           continue;
         }
-        _loop_l = crane_raw(a1);
+        cur_l = xs.get();
         continue;
       }
     }
@@ -326,38 +305,36 @@ struct LoopifySearch {
   template <typename F0>
     requires std::is_invocable_r_v<List<List<uint64_t>>, F0 &, uint64_t &>
   static List<List<uint64_t>> concat_map(F0 &&f, const List<uint64_t> &l) {
-    // Explicit stack replaces the non-tail recursion of concat_map: _call
-    // frames are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of concat_map.
     struct _call {
       const List<uint64_t> *l;
     };
 
-    struct _after_concat_map_in_Cons {
-      uint64_t a0;
+    struct _after_concat_map {
+      uint64_t x;
     };
 
-    using _frame = std::variant<_call, _after_concat_map_in_Cons>;
+    using _frame = std::variant<_call, _after_concat_map>;
     List<List<uint64_t>> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [l_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<uint64_t> &l = *_f.l;
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+        const List<uint64_t> &l = *l_ptr;
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = List<List<uint64_t>>::nil();
         } else {
-          const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-          _stack.emplace_back(_after_concat_map_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
+          _stack.emplace_back(_after_concat_map{x});
+          _stack.emplace_back(_call{xs.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_concat_map_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_concat_map>(_popped));
         _stack.pop_back();
-        uint64_t a0 = _f.a0;
-        _result = f(a0).app(std::move(_result));
+        _result = f(x).app(std::move(_result));
       }
     }
     return _result;
@@ -367,8 +344,8 @@ struct LoopifySearch {
   static List<List<uint64_t>> map_cons(uint64_t x,
                                        const List<List<uint64_t>> &lsts);
   /// `perms_choices_fuel fuel choices orig` generates permutations by iterating
-  /// over choices.  Single self-recursive function for full loopification.
-  /// Match on `remaining` is hoisted out of let-binding.
+  /// over choices. Single self-recursive function for full loopification. Match
+  /// on `remaining` is hoisted out of let-binding.
   static List<List<uint64_t>>
   perms_choices_fuel(uint64_t fuel, const List<uint64_t> &choices,
                      const List<uint64_t> &orig);
@@ -467,67 +444,66 @@ struct LoopifySearch {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 btree_rect(F0 &&f, F1 &&f0, const btree &b) {
-    // Explicit stack replaces the non-tail recursion of btree_rect: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P btree_rect(F0 &&f, F1 &&f0, const btree &b) {
+    // Explicit stack for the non-tail recursion of btree_rect.
     struct _call {
       const btree *b;
     };
 
-    struct _after_btree_rect_in_BNode {
-      std::shared_ptr<btree> a0;
-      const btree *a1;
+    struct _after_first_btree_rect {
+      std::shared_ptr<btree> b0;
+      const btree *b1;
     };
 
-    struct _after_btree_rect_in_BNode_2 {
-      std::shared_ptr<btree> a0;
-      const btree *a1;
-      T1 _tmp2;
+    struct _after_second_btree_rect {
+      std::shared_ptr<btree> b0;
+      const btree *b1;
+      P btree_rect_result;
     };
 
-    using _frame = std::variant<_call, _after_btree_rect_in_BNode,
-                                _after_btree_rect_in_BNode_2>;
-    T1 _result{};
+    using _frame =
+        std::variant<_call, _after_first_btree_rect, _after_second_btree_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&b});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [b_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const btree &b = *_f.b;
-        if (std::holds_alternative<typename btree::BLeaf>(b.v())) {
-          const auto &[a0] = std::get<typename btree::BLeaf>(b.v());
-          _result = f(a0);
+        const btree &b = *b_ptr;
+        if (std::holds_alternative<btree::BLeaf>(b.v())) {
+          const auto &[n] = std::get<btree::BLeaf>(b.v());
+          _result = f(n);
         } else {
-          const auto &[a0, a1] = std::get<typename btree::BNode>(b.v());
-          _stack.emplace_back(_after_btree_rect_in_BNode{a0, crane_raw(a1)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[b0, b1] = std::get<btree::BNode>(b.v());
+          _stack.emplace_back(_after_first_btree_rect{b0, b1.get()});
+          _stack.emplace_back(_call{b0.get()});
         }
-      } else if (std::holds_alternative<_after_btree_rect_in_BNode>(_popped)) {
-        auto _f = std::move(std::get<_after_btree_rect_in_BNode>(_popped));
+      } else if (std::holds_alternative<_after_first_btree_rect>(_popped)) {
+        auto [b0, b1_ptr] =
+            std::move(std::get<_after_first_btree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<btree> a0 = std::move(_f.a0);
-        const btree &a1 = *_f.a1;
-        _stack.emplace_back(_after_btree_rect_in_BNode_2{std::move(a0), &a1,
-                                                         std::move(_result)});
-        _stack.emplace_back(_call{&a1});
+        const btree &b1 = *b1_ptr;
+        _stack.emplace_back(
+            _after_second_btree_rect{std::move(b0), &b1, std::move(_result)});
+        _stack.emplace_back(_call{&b1});
       } else {
-        auto _f = std::move(std::get<_after_btree_rect_in_BNode_2>(_popped));
+        auto [b0, b1_ptr, btree_rect_result] =
+            std::move(std::get<_after_second_btree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<btree> a0 = std::move(_f.a0);
-        const btree &a1 = *_f.a1;
-        _result = f0(*a0, std::move(_f._tmp2), a1, std::move(_result));
+        const btree &b1 = *b1_ptr;
+        _result = f0(*b0, std::move(btree_rect_result), b1, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 btree_rec(F0 &&f, F1 &&f0, const btree &b) {
-    return btree_rect<T1>(f, f0, b);
+  template <typename P, typename F0, typename F1>
+  static P btree_rec(F0 &&f, F1 &&f0, const btree &b) {
+    return btree_rect<P>(f, f0, b);
   }
 
   /// `or_search p t` searches tree with || recursion.
@@ -536,49 +512,49 @@ struct LoopifySearch {
   template <typename F0>
     requires std::is_invocable_r_v<bool, F0 &, const uint64_t &>
   static bool or_search(F0 &&p, const btree &t) {
-    // Explicit stack replaces the non-tail recursion of or_search: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of or_search.
     struct _call {
       const btree *t;
     };
 
-    struct _after_or_search_in_BNode {
-      const btree *a1;
+    struct _after_first_or_search {
+      const btree *r;
     };
 
-    struct _after_or_search_in_BNode_2 {
-      bool _tmp2;
+    struct _after_second_or_search {
+      bool or_search_result;
     };
 
-    using _frame = std::variant<_call, _after_or_search_in_BNode,
-                                _after_or_search_in_BNode_2>;
+    using _frame =
+        std::variant<_call, _after_first_or_search, _after_second_or_search>;
     bool _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&t});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [t_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const btree &t = *_f.t;
-        if (std::holds_alternative<typename btree::BLeaf>(t.v())) {
-          const auto &[a0] = std::get<typename btree::BLeaf>(t.v());
-          _result = p(a0);
+        const btree &t = *t_ptr;
+        if (std::holds_alternative<btree::BLeaf>(t.v())) {
+          const auto &[x] = std::get<btree::BLeaf>(t.v());
+          _result = p(x);
         } else {
-          const auto &[a0, a1] = std::get<typename btree::BNode>(t.v());
-          _stack.emplace_back(_after_or_search_in_BNode{crane_raw(a1)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[l, r] = std::get<btree::BNode>(t.v());
+          _stack.emplace_back(_after_first_or_search{r.get()});
+          _stack.emplace_back(_call{l.get()});
         }
-      } else if (std::holds_alternative<_after_or_search_in_BNode>(_popped)) {
-        auto _f = std::move(std::get<_after_or_search_in_BNode>(_popped));
+      } else if (std::holds_alternative<_after_first_or_search>(_popped)) {
+        auto [r_ptr] = std::move(std::get<_after_first_or_search>(_popped));
         _stack.pop_back();
-        const btree &a1 = *_f.a1;
-        _stack.emplace_back(_after_or_search_in_BNode_2{_result});
-        _stack.emplace_back(_call{&a1});
+        const btree &r = *r_ptr;
+        _stack.emplace_back(_after_second_or_search{_result});
+        _stack.emplace_back(_call{&r});
       } else {
-        auto _f = std::move(std::get<_after_or_search_in_BNode_2>(_popped));
+        auto [or_search_result] =
+            std::move(std::get<_after_second_or_search>(_popped));
         _stack.pop_back();
-        _result = (_f._tmp2 || _result);
+        _result = or_search_result || _result;
       }
     }
     return _result;
@@ -592,30 +568,29 @@ struct LoopifySearch {
     // cell fills.
     std::optional<List<uint64_t>> _root{};
     std::shared_ptr<List<uint64_t>> *_write = nullptr;
-    const List<uint64_t> *_loop_l = &l;
+    const List<uint64_t> *cur_l = &l;
     while (true) {
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
         auto _value = List<uint64_t>::nil();
         (_write ? *(*_write =
                         std::make_shared<List<uint64_t>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-        if (p(a0)) {
-          auto _cell = typename List<uint64_t>::Cons(idx, nullptr);
+        const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+        if (p(x)) {
+          auto _cell = List<uint64_t>::Cons(idx, nullptr);
           List<uint64_t> &_node =
-              (_write ? *(*_write = std::make_shared<List<uint64_t>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-          idx = (idx + 1);
-          _loop_l = crane_raw(a1);
+              _write ? *(*_write =
+                             std::make_shared<List<uint64_t>>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
+          _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+          ++idx;
+          cur_l = xs.get();
           continue;
         }
-        idx = (idx + 1);
-        _loop_l = crane_raw(a1);
+        ++idx;
+        cur_l = xs.get();
         continue;
       }
     }
@@ -624,6 +599,6 @@ struct LoopifySearch {
 
   template <typename F0>
   static List<uint64_t> find_indices(F0 &&p, const List<uint64_t> &l) {
-    return find_indices_aux(p, l, UINT64_C(0));
+    return find_indices_aux(p, l, 0);
   }
 };

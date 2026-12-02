@@ -4,28 +4,27 @@
 /// wrapped in `ret` a second time.
 ///
 /// `map_monad` is generic over `Monad m`, so its ML result type is `m (list B)`
-/// with `m` a type variable. Passing it to <tt>ITree\.bind</tt> emits:
+/// with `m` a type variable. Passing it to `ITree.bind` emits:
 ///
 /// return itree_bind(`&`() -\> std::shared_ptr\<ITree\<List\<tree\>\>\> {
-/// return ITree\<List\<tree\>\>::ret(
-/// map_monad\<Monad_itree\<std::any\>, tree, tree\>(...));
-/// }(), ...)
+/// return ITree\<List\<tree\>\>::ret( map_monad\<Monad_itree\<std::any\>, tree,
+/// tree\>(...)); }(), ...)
 ///
-/// error: no viable conversion from
-/// 'typename Monad_itree\<std::any\>::template m\<List\<tree\>\>'
-/// (aka 'std::shared_ptr\<ITree\<List\<tree\>\>\>') to 'List\<tree\>'
+/// error: no viable conversion from 'typename Monad_itree\<std::any\>::template
+/// m\<List\<tree\>\>' (aka 'std::shared_ptr\<ITree\<List\<tree\>\>\>') to
+/// 'List\<tree\>'
 ///
-/// `map_monad`'s own declaration is right -- it returns `typename
-/// _tcI0::template m<List<T3>>` -- so the value handed to `ret` is already a
-/// tree, and `ret` wants the thing a tree carries.
+/// `map_monad`'s own declaration is right -- it returns
+/// `typename _tcI0::template m<List<T3>>` -- so the value handed to `ret` is
+/// already a tree, and `ret` wants the thing a tree carries.
 ///
 /// The gate is `is_reified_monadic_expr`, which asks whether the callee's ML
-/// result type is monadic.  Every test it makes is against a concrete monad
+/// result type is monadic. Every test it makes is against a concrete monad
 /// glob, and here the result is an application of the class's own type
-/// variable: the monad is known at the call site (the emitted instance
-/// argument is `Monad_itree<std::any>`) and unknown in the callee's type.  So
-/// the argument is judged not-yet-a-tree and lifted, and the lift is what does
-/// not compile.
+/// variable: the monad is known at the call site (the emitted instance argument
+/// is `Monad_itree<std::any>`) and unknown in the callee's type. So the
+/// argument is judged not-yet-a-tree and lifted, and the lift is what does not
+/// compile.
 ///
 /// Not reachable through a monad that is concrete in the callee's type, which
 /// is why the existing reified-itree tests do not show it: `itree_ret_go` and
@@ -33,11 +32,8 @@
 ///
 /// Reduced from the Vellvm session's `axiom_itree_eta_lam` and
 /// `axiom_section_context_eta`, which are the same single defect reached two
-/// ways.  Not itself present in Vellvm.
+/// ways. Not itself present in Vellvm.
 
-#include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
@@ -47,9 +43,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-enum class E1;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -64,9 +57,8 @@ concept Monad = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -127,22 +119,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -191,8 +183,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -237,33 +229,29 @@ enum class E1 { E1 };
 struct GenericMonadResultRewrapped {
   /// Generic over `Monad m`: the result type is an application of a type
   /// variable, which is what the reification gate cannot read.
-  ///
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3>
-  static typename _tcI0::template m<List<T3>>
-  map_monad(const std::type_identity_t<
-      crane::fn<typename _tcI0::template m<T3>(T2)>> &f,
-            const List<T2> &l) {
-    if (std::holds_alternative<typename List<T2>::Nil>(l.v())) {
-      return _tcI0::template ret<List<T3>>(List<T3>::nil());
+  template <Monad MonadI, typename A, typename B>
+  static typename MonadI::template m<List<B>> map_monad(
+      const std::type_identity_t<crane::fn<typename MonadI::template m<B>(A)>> &f,
+      const List<A> &l) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return MonadI::template ret<List<B>>(List<B>::nil());
     } else {
-      const auto &[a0, a1] = std::get<typename List<T2>::Cons>(l.v());
-      const List<T2> &a1_value = *a1;
-      return _tcI0::template bind<T3, List<T3>>(
-          f(a0), [=, a1_value = a1_value, f = f](const T3 &y) {
-            return _tcI0::template bind<List<T3>, List<T3>>(
-                map_monad<_tcI0, T2, T3>(f, a1_value),
-                [=, y = y](const List<T3> &ys) {
-                  return _tcI0::template ret<List<T3>>(List<T3>::cons(y, ys));
+      const auto &[x, xs] = std::get<typename List<A>::Cons>(l.v());
+      const List<A> &xs_value = *xs;
+      return MonadI::template bind<B, List<B>>(
+          f(x), [=, f = f, xs_value = xs_value](const B &y) {
+            return MonadI::template bind<List<B>, List<B>>(
+                map_monad<MonadI, A, B>(f, xs_value),
+                [=, y = y](const List<B> &ys) {
+                  return MonadI::template ret<List<B>>(List<B>::cons(y, ys));
                 });
           });
     }
   }
 
   static std::shared_ptr<ITree<Nat>> twice(Nat n);
-  /// The first argument of <tt>ITree\.bind</tt> is a generic-monad call result,
-  /// so it
+  /// The first argument of `ITree.bind` is a generic-monad call result, so it
   /// is already a tree and must not be lifted again.
   static std::shared_ptr<ITree<List<Nat>>> run(const List<Nat> &l);
-  static std::shared_ptr<ITree<List<Nat>>> go(const List<Nat> &x0_);
+  static std::shared_ptr<ITree<List<Nat>>> go(const List<Nat> &l);
 };

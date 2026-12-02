@@ -6,9 +6,6 @@
 
 namespace SepExtFunctorModtypeViaApplication {
 Datatypes::Nat YY::f(bool b) {
-  if (b) {
-    return Datatypes::Nat::s(Datatypes::Nat::o());
-  }
-  return Datatypes::Nat::o();
+  return b ? Datatypes::Nat::s(Datatypes::Nat::o()) : Datatypes::Nat::o();
 }
 } // namespace SepExtFunctorModtypeViaApplication

@@ -1,37 +1,33 @@
 #pragma once
 /// @file
-/// Found by Ephyra (round 19). <tt>Mapping\.AsciiChar</tt> imported without
-/// <tt>Mapping\.Std</tt>.
+/// Found by Ephyra (round 19). `Mapping.AsciiChar` imported without
+/// `Mapping.Std`.
 ///
 /// Expected: the program compiles and `code_is_66` is `true`: the character
 /// with bits 0100 0010 is 66.
 ///
 /// Fixed: the mapping's constructor template packs the eight fields with
 /// <tt>\%a0 \? 1 : 0</tt> and its match view produces C++ `bool`s, both
-/// assuming
-/// `bool` is C++ `bool`; imported alone, `bool` was the generated enum
-/// `Bool0` ("value of type 'Bool0' is not contextually convertible to
-/// 'bool'"). <tt>Mapping\.AsciiChar</tt> now exports <tt>Mapping\.Shared</tt>,
-/// whose `bool`
-/// and `sumbool` mappings it is written against.
+/// assuming `bool` is C++ `bool`; imported alone, `bool` was the generated enum
+/// `Bool0` ("value of type 'Bool0' is not contextually convertible to 'bool'").
+/// `Mapping.AsciiChar` now exports `Mapping.Shared`, whose `bool` and `sumbool`
+/// mappings it is written against.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
 struct Nat;
 template <typename A> struct List;
-struct Positive;
 struct N;
+struct Positive;
 
-/// Every definitions and early properties about positive numbers
-/// are placed in a module `Pos` for qualification purpose.
+/// Every definitions and early properties about positive numbers are placed in
+/// a module `Pos` for qualification purpose.
 struct Coq_Pos {
   static Positive succ(const Positive &x);
   static Positive add(const Positive &x, const Positive &y);
@@ -46,9 +42,8 @@ struct Ascii0 {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -105,26 +100,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -135,22 +129,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -181,28 +175,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -240,11 +212,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -319,10 +291,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// N is a datatype representing natural numbers in a binary way,
-/// by extending the positive datatype with a zero.
-/// Numbers in N will also be denoted using a decimal notation;
-/// e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
+/// N is a datatype representing natural numbers in a binary way, by extending
+/// the positive datatype with a zero. Numbers in N will also be denoted using a
+/// decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
 struct N {
   // TYPES
   struct N0 {};
@@ -357,16 +328,16 @@ public:
 };
 
 struct Pos {
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &, T1> &&
-             std::is_invocable_r_v<T1, F0 &, T1 &, T1 &>
-  static T1 iter_op(F0 &&op, const Positive &p, T1 a) {
-    if (std::holds_alternative<typename Positive::XI>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XI>(p.v());
-      return op(a, iter_op<T1>(op, *a0, op(a, a)));
-    } else if (std::holds_alternative<typename Positive::XO>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XO>(p.v());
-      return iter_op<T1>(op, *a0, op(a, a));
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
+             std::is_invocable_r_v<A, F0 &, A &, A &>
+  static A iter_op(F0 &&op, const Positive &p, A a) {
+    if (std::holds_alternative<Positive::XI>(p.v())) {
+      const auto &[p0] = std::get<Positive::XI>(p.v());
+      return op(a, iter_op<A>(op, *p0, op(a, a)));
+    } else if (std::holds_alternative<Positive::XO>(p.v())) {
+      const auto &[p0] = std::get<Positive::XO>(p.v());
+      return iter_op<A>(op, *p0, op(a, a));
     } else {
       return a;
     }

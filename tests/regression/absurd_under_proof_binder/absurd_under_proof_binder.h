@@ -1,27 +1,23 @@
 #pragma once
 /// @file
 /// Crane bug: an absurd case under a lambda whose binder is a proof is given
-/// the erased type rather than the type its position needs.  `app`'s
-/// result family `B : p = q -> Type` ranges over proofs; called at `fun _ =>
-/// nat` with `fun _ => False_rect nat (H eq_refl)`, the absurd branch is
-/// <tt>([]() -\> crane::obj { throw \.\.\.; })()</tt>, while `app`'s parameter,
-/// at
-/// `T1 = uint64_t`, is a function to `uint64_t`: "no matching function
-/// for call to 'app'".  A family over values is instantiated at its body
-/// (`regression/type_family_constant_motive`); one over proofs is not.
-/// This is the shape of <tt>NoConfusion\.apply_noConfusion</tt>, which every
-/// Equations dependent match on vectors goes through.
+/// the erased type rather than the type its position needs. `app`'s result
+/// family `B : p = q -> Type` ranges over proofs; called at `fun _ => nat` with
+/// `fun _ => False_rect nat (H eq_refl)`, the absurd branch is
+/// `([]() -> crane::obj { throw ...; })()`, while `app`'s parameter, at
+/// `T1 = uint64_t`, is a function to `uint64_t`: "no matching function for call
+/// to 'app'". A family over values is instantiated at its body
+/// (`regression/type_family_constant_motive`); one over proofs is not. This is
+/// the shape of `NoConfusion.apply_noConfusion`, which every Equations
+/// dependent match on vectors goes through.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -46,28 +42,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -106,7 +80,7 @@ public:
 };
 
 struct AbsurdUnderProofBinder {
-  template <typename T1> static T1 app(uint64_t, uint64_t, const T1 &f) {
+  template <typename B> static B app(uint64_t, uint64_t, const B &f) {
     return f;
   }
 

@@ -2,22 +2,16 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -42,28 +36,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -100,8 +72,8 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// find whether a boolean function is satisfied by
-  /// all the elements of a list.
+  /// find whether a boolean function is satisfied by all the elements of a
+  /// list.
   ///
   /// @tparam F0 callable for parameter @p f
   template <typename F0>
@@ -109,39 +81,36 @@ public:
   bool forallb(F0 &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of forallb: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of forallb.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_forallb_in_Cons {
-      A a0;
+    struct _after_forallb {
+      A a;
     };
 
-    using _frame = std::variant<_call, _after_forallb_in_Cons>;
+    using _frame = std::variant<_call, _after_forallb>;
     bool _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = true;
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_forallb_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_forallb{a});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_forallb_in_Cons>(_popped));
+        auto [a] = std::move(std::get<_after_forallb>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = (f(a0) && _result);
+        _result = f(a) && _result;
       }
     }
     return _result;
@@ -150,58 +119,40 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
@@ -247,9 +198,9 @@ struct ValidatedPumpDeliveryTraceCase {
     ACTIVITY_STRESS
   };
 
-  template <typename T1>
-  static T1 ActivityState_rect(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, T1 f4,
-                               ActivityState a) {
+  template <typename P>
+  static P ActivityState_rect(P f, P f0, P f1, P f2, P f3, P f4,
+                              ActivityState a) {
     switch (a) {
     case ActivityState::ACTIVITY_NORMAL: {
       return f;
@@ -274,12 +225,12 @@ struct ValidatedPumpDeliveryTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 ActivityState_rec(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, T1 f4,
-                              ActivityState a) {
-    return ActivityState_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                                  std::move(f2), std::move(f3), std::move(f4),
-                                  a);
+  template <typename P>
+  static P ActivityState_rec(P f, P f0, P f1, P f2, P f3, P f4,
+                             ActivityState a) {
+    return ActivityState_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                                 std::move(f2), std::move(f3), std::move(f4),
+                                 a);
   }
 
   static uint64_t isf_activity_modifier(ActivityState state);
@@ -344,44 +295,41 @@ struct ValidatedPumpDeliveryTraceCase {
     const variant_t &v() const { return v_; }
 
     bool fault_blocks_bolus() const {
-      if (std::holds_alternative<typename FaultStatus::Fault_None>(this->v())) {
+      if (std::holds_alternative<FaultStatus::Fault_None>(this->v())) {
         return false;
-      } else if (
-              std::holds_alternative<typename FaultStatus::Fault_LowReservoir>(
-                  this->v())) {
-        const auto &[a0] =
-            std::get<typename FaultStatus::Fault_LowReservoir>(this->v());
-        return a0 < 10;
-      } else if (std::holds_alternative<typename FaultStatus::Fault_BatteryLow>(
+      } else if (std::holds_alternative<FaultStatus::Fault_LowReservoir>(
                      this->v())) {
+        const auto &[remaining] =
+            std::get<FaultStatus::Fault_LowReservoir>(this->v());
+        return remaining < 10;
+      } else if (
+              std::holds_alternative<FaultStatus::Fault_BatteryLow>(this->v())) {
         return false;
       } else {
         return true;
       }
     }
 
-    template <typename T1, typename F2>
-    T1 FaultStatus_rec(T1 f, T1 f0, F2 &&f1, T1 f2, T1 f3) const {
-      return this->template FaultStatus_rect<T1>(
-          std::move(f), std::move(f0), f1, std::move(f2), std::move(f3));
+    template <typename P, typename F2>
+    P FaultStatus_rec(P f, P f0, F2 &&f1, P f2, P f3) const {
+      return this->template FaultStatus_rect<P>(std::move(f), std::move(f0), f1,
+                                                std::move(f2), std::move(f3));
     }
 
-    template <typename T1, typename F2>
-      requires std::is_invocable_r_v<T1, F2 &, const uint64_t &>
-    T1 FaultStatus_rect(T1 f, T1 f0, F2 &&f1, T1 f2, T1 f3) const {
-      if (std::holds_alternative<typename FaultStatus::Fault_None>(this->v())) {
+    template <typename P, typename F2>
+      requires std::is_invocable_r_v<P, F2 &, const uint64_t &>
+    P FaultStatus_rect(P f, P f0, F2 &&f1, P f2, P f3) const {
+      if (std::holds_alternative<FaultStatus::Fault_None>(this->v())) {
         return f;
-      } else if (std::holds_alternative<typename FaultStatus::Fault_Occlusion>(
-                     this->v())) {
-        return f0;
       } else if (
-              std::holds_alternative<typename FaultStatus::Fault_LowReservoir>(
-                  this->v())) {
-        const auto &[a0] =
-            std::get<typename FaultStatus::Fault_LowReservoir>(this->v());
-        return f1(a0);
-      } else if (std::holds_alternative<typename FaultStatus::Fault_BatteryLow>(
+              std::holds_alternative<FaultStatus::Fault_Occlusion>(this->v())) {
+        return f0;
+      } else if (std::holds_alternative<FaultStatus::Fault_LowReservoir>(
                      this->v())) {
+        const auto &[n] = std::get<FaultStatus::Fault_LowReservoir>(this->v());
+        return f1(n);
+      } else if (
+              std::holds_alternative<FaultStatus::Fault_BatteryLow>(this->v())) {
         return f2;
       } else {
         return f3;
@@ -391,8 +339,8 @@ struct ValidatedPumpDeliveryTraceCase {
 
   enum class InsulinType { INSULIN_HUMALOG, INSULIN_ASPART, INSULIN_LISPRO };
 
-  template <typename T1>
-  static T1 InsulinType_rect(T1 f, T1 f0, T1 f1, InsulinType i) {
+  template <typename P>
+  static P InsulinType_rect(P f, P f0, P f1, InsulinType i) {
     switch (i) {
     case InsulinType::INSULIN_HUMALOG: {
       return f;
@@ -408,9 +356,9 @@ struct ValidatedPumpDeliveryTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 InsulinType_rec(T1 f, T1 f0, T1 f1, InsulinType i) {
-    return InsulinType_rect<T1>(std::move(f), std::move(f0), std::move(f1), i);
+  template <typename P>
+  static P InsulinType_rec(P f, P f0, P f1, InsulinType i) {
+    return InsulinType_rect<P>(std::move(f), std::move(f0), std::move(f1), i);
   }
 
   static Minutes peak_time(InsulinType itype, uint64_t _x);
@@ -492,26 +440,22 @@ struct ValidatedPumpDeliveryTraceCase {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-    requires std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-  static T1 SuspendDecision_rect(T1 f, F1 &&f0, T1 f1,
-                                 const SuspendDecision &s) {
-    if (std::holds_alternative<typename SuspendDecision::Suspend_None>(s.v())) {
+  template <typename P, typename F1>
+    requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
+  static P SuspendDecision_rect(P f, F1 &&f0, P f1, const SuspendDecision &s) {
+    if (std::holds_alternative<SuspendDecision::Suspend_None>(s.v())) {
       return f;
-    } else if (std::holds_alternative<typename SuspendDecision::Suspend_Reduce>(
-                   s.v())) {
-      const auto &[a0] =
-          std::get<typename SuspendDecision::Suspend_Reduce>(s.v());
-      return f0(a0);
+    } else if (std::holds_alternative<SuspendDecision::Suspend_Reduce>(s.v())) {
+      const auto &[i] = std::get<SuspendDecision::Suspend_Reduce>(s.v());
+      return f0(i);
     } else {
       return f1;
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 SuspendDecision_rec(T1 f, F1 &&f0, T1 f1,
-                                const SuspendDecision &s) {
-    return SuspendDecision_rect<T1>(std::move(f), f0, std::move(f1), s);
+  template <typename P, typename F1>
+  static P SuspendDecision_rec(P f, F1 &&f0, P f1, const SuspendDecision &s) {
+    return SuspendDecision_rect<P>(std::move(f), f0, std::move(f1), s);
   }
 
   static uint64_t predict_bg_drop_tenths(uint64_t iob_twentieths,
@@ -601,42 +545,40 @@ struct ValidatedPumpDeliveryTraceCase {
     const variant_t &v() const { return v_; }
 
     bool result_modified() const {
-      if (std::holds_alternative<typename PrecisionResult::PrecOK>(this->v())) {
-        const auto &[_, a1] =
-            std::get<typename PrecisionResult::PrecOK>(this->v());
-        return a1;
+      if (std::holds_alternative<PrecisionResult::PrecOK>(this->v())) {
+        const auto &[_, changed] = std::get<PrecisionResult::PrecOK>(this->v());
+        return changed;
       } else {
         return false;
       }
     }
 
     uint64_t precision_result_code() const {
-      if (std::holds_alternative<typename PrecisionResult::PrecOK>(this->v())) {
+      if (std::holds_alternative<PrecisionResult::PrecOK>(this->v())) {
         return 0;
       } else {
-        const auto &[a0] =
-            std::get<typename PrecisionResult::PrecError>(this->v());
-        return a0;
+        const auto &[code] = std::get<PrecisionResult::PrecError>(this->v());
+        return code;
       }
     }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &, const bool &> &&
-             std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-  static T1 PrecisionResult_rect(F0 &&f, F1 &&f0, const PrecisionResult &p) {
-    if (std::holds_alternative<typename PrecisionResult::PrecOK>(p.v())) {
-      const auto &[a0, a1] = std::get<typename PrecisionResult::PrecOK>(p.v());
-      return f(a0, a1);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &, const bool &> &&
+             std::is_invocable_r_v<P, F1 &, const uint64_t &>
+  static P PrecisionResult_rect(F0 &&f, F1 &&f0, const PrecisionResult &p) {
+    if (std::holds_alternative<PrecisionResult::PrecOK>(p.v())) {
+      const auto &[i, b] = std::get<PrecisionResult::PrecOK>(p.v());
+      return f(i, b);
     } else {
-      const auto &[a0] = std::get<typename PrecisionResult::PrecError>(p.v());
-      return f0(a0);
+      const auto &[n] = std::get<PrecisionResult::PrecError>(p.v());
+      return f0(n);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 PrecisionResult_rec(F0 &&f, F1 &&f0, const PrecisionResult &p) {
-    return PrecisionResult_rect<T1>(f, f0, p);
+  template <typename P, typename F0, typename F1>
+  static P PrecisionResult_rec(F0 &&f, F1 &&f0, const PrecisionResult &p) {
+    return PrecisionResult_rect<P>(f, f0, p);
   }
 
   static constexpr uint64_t prec_error_invalid_params = 1;
@@ -674,8 +616,8 @@ struct ValidatedPumpDeliveryTraceCase {
                                               const PrecisionParams &params);
   enum class RoundingMode { ROUNDTWENTIETH, ROUNDTENTH, ROUNDHALF, ROUNDUNIT };
 
-  template <typename T1>
-  static T1 RoundingMode_rect(T1 f, T1 f0, T1 f1, T1 f2, RoundingMode r) {
+  template <typename P>
+  static P RoundingMode_rect(P f, P f0, P f1, P f2, RoundingMode r) {
     switch (r) {
     case RoundingMode::ROUNDTWENTIETH: {
       return f;
@@ -694,10 +636,10 @@ struct ValidatedPumpDeliveryTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 RoundingMode_rec(T1 f, T1 f0, T1 f1, T1 f2, RoundingMode r) {
-    return RoundingMode_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                                 std::move(f2), r);
+  template <typename P>
+  static P RoundingMode_rec(P f, P f0, P f1, P f2, RoundingMode r) {
+    return RoundingMode_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                                std::move(f2), r);
   }
 
   static uint64_t round_down_to_increment(uint64_t t, uint64_t increment);
@@ -784,8 +726,7 @@ struct ValidatedPumpDeliveryTraceCase {
       standard_result.result_modified();
   static inline const uint64_t standard_final_delivery_half =
       option_nat_default(
-          final_delivery(RoundingMode::ROUNDHALF, standard_result),
-          UINT64_C(0));
+          final_delivery(RoundingMode::ROUNDHALF, standard_result), 0);
   static inline const bool standard_pump_accepts = pump_accepts_result(
       standard_pump, RoundingMode::ROUNDHALF, standard_result);
   static inline const uint64_t standard_reservoir_after =
@@ -794,7 +735,7 @@ struct ValidatedPumpDeliveryTraceCase {
   static inline const uint64_t mmol_result_code =
       mmol_result.precision_result_code();
   static inline const uint64_t mmol_final_delivery_tenth = option_nat_default(
-      final_delivery(RoundingMode::ROUNDTENTH, mmol_result), UINT64_C(0));
+      final_delivery(RoundingMode::ROUNDTENTH, mmol_result), 0);
   static inline const uint64_t high_iob_error_code =
       validated_precision_bolus(high_iob_input,
                                 witness_prec_params)
@@ -809,16 +750,14 @@ struct ValidatedPumpDeliveryTraceCase {
           .precision_result_code();
   static inline const uint64_t battery_low_result_code =
       battery_low_result.precision_result_code();
-  static inline const bool battery_low_pump_denied =
-      !(pump_accepts_result(low_battery_pump, RoundingMode::ROUNDHALF,
-                            battery_low_result));
+  static inline const bool battery_low_pump_denied = !pump_accepts_result(
+      low_battery_pump, RoundingMode::ROUNDHALF, battery_low_result);
   static inline const uint64_t pediatric_result_code =
       pediatric_result.precision_result_code();
   static inline const bool pediatric_modified =
       pediatric_result.result_modified();
   static inline const uint64_t pediatric_final_delivery = option_nat_default(
-      final_delivery(RoundingMode::ROUNDTWENTIETH, pediatric_result),
-      UINT64_C(0));
+      final_delivery(RoundingMode::ROUNDTWENTIETH, pediatric_result), 0);
   static inline const bool low_reservoir_blocks =
       FaultStatus::fault_lowreservoir(UINT64_C(5)).fault_blocks_bolus();
   static inline const bool unknown_fault_blocks =

@@ -2,17 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -55,8 +52,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -96,41 +93,24 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
@@ -139,13 +119,12 @@ public:
 ///
 /// A local fixpoint returning a function through a non-tail recursive call
 /// (<tt>let rv := go r acc in if \.\. then (fun _ =\> Leaf) else rv</tt>), in a
-/// match
-/// branch, called on a literal []: under CRANE_CHECK_IR=1 "closure escape:
-/// the local fixpoint go escapes in its generated code but nowhere in Core".
-/// The tail-call shapes in local_fix_returns_function and
-/// local_fix_function_result_inlined are fixed.  Eta-expanded to the
-/// function's argument, `go r acc` is a partial application, whose closure
-/// holds `go`: escape analysis now counts one as an escape.
+/// match branch, called on a literal []: under CRANE_CHECK_IR=1 "closure
+/// escape: the local fixpoint go escapes in its generated code but nowhere in
+/// Core". The tail-call shapes in local_fix_returns_function and
+/// local_fix_function_result_inlined are fixed. Eta-expanded to the function's
+/// argument, `go r acc` is a partial application, whose closure holds `go`:
+/// escape analysis now counts one as an escape.
 struct LocalFixNontailFunctionResult {
   struct tree {
     // TYPES
@@ -224,56 +203,52 @@ struct LocalFixNontailFunctionResult {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t0) {
-    if (std::holds_alternative<typename tree::Leaf>(t0.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t0) {
+    if (std::holds_alternative<tree::Leaf>(t0.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t0.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t1, n, t3] = std::get<tree::Node>(t0.v());
+      return f0(*t1, tree_rect<P>(f, f0, *t1), n, *t3,
+                tree_rect<P>(f, f0, *t3));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t0) {
-    return tree_rect<T1>(std::move(f), f0, t0);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t0) {
+    return tree_rect<P>(std::move(f), f0, t0);
   }
 
-  template <typename F1> static tree g(const tree &t0, F1 &&x0_) {
-    if (std::holds_alternative<typename tree::Leaf>(t0.v())) {
+  template <typename F1> static tree g(const tree &t0, F1 &&x) {
+    if (std::holds_alternative<tree::Leaf>(t0.v())) {
       auto go_impl = [](auto &_self_go, List<tree> l,
                         crane::fn<tree(crane::fn<uint64_t(uint64_t)>)> acc,
-                        crane::fn<uint64_t(uint64_t)> x0_0) -> tree {
-        if (std::holds_alternative<typename List<tree>::Nil>(l.v_mut())) {
+                        crane::fn<uint64_t(uint64_t)> x0) -> tree {
+        if (std::holds_alternative<List<tree>::Nil>(l.v_mut())) {
           return tree::leaf();
         } else {
-          auto &[_, a10] = std::get<typename List<tree>::Cons>(l.v_mut());
-          const List<tree> &a10_value = *a10;
+          auto &[_, r] = std::get<List<tree>::Cons>(l.v_mut());
+          const List<tree> &r_value = *r;
           crane::fn<tree(crane::fn<uint64_t(uint64_t)>)> rv =
-              [=, a10_value = a10_value, acc = std::move(acc)](
+              [=, r_value = r_value, acc = std::move(acc)](
                   crane::fn<uint64_t(uint64_t)> _pa0) {
-                return _self_go(_self_go, a10_value, std::move(acc), _pa0);
+                return _self_go(_self_go, r_value, std::move(acc), _pa0);
               };
-          if (false) {
-            return tree::leaf();
-          }
-          return rv(std::move(x0_0));
+          return false ? tree::leaf() : rv(std::move(x0));
         }
       };
-      List<tree> _lc1_l = List<tree>::nil();
-      crane::fn<tree(crane::fn<uint64_t(uint64_t)>)> _lc1_acc =
+      List<tree> l0 = List<tree>::nil();
+      crane::fn<tree(crane::fn<uint64_t(uint64_t)>)> acc0 =
           [](const crane::fn<uint64_t(uint64_t)> &) { return tree::leaf(); };
-      crane::fn<uint64_t(uint64_t)> _lc1_x0_0 = x0_;
-      return go_impl(go_impl, std::move(_lc1_l), std::move(_lc1_acc),
-                     std::move(_lc1_x0_0));
+      crane::fn<uint64_t(uint64_t)> x1 = x;
+      return go_impl(go_impl, std::move(l0), std::move(acc0), std::move(x1));
     } else {
       return tree::leaf();
     }
   }
 
   static inline const bool t =
-      (std::holds_alternative<typename tree::Leaf>(
+      (std::holds_alternative<tree::Leaf>(
            g(tree::leaf(), [](uint64_t x) { return x; }).v()) ? true : false);
 
   struct pt {
@@ -282,12 +257,11 @@ struct LocalFixNontailFunctionResult {
   };
 
   /// Variants: the call in mutual fixpoints, through a second local fixpoint
-  /// whose step returns its function accumulator, and with the outer
-  /// fixpoint called inside the inner one's step.
-  static List<pt> h6a(uint64_t n, const tree &x0_);
-  static List<pt> h6b(uint64_t n, const tree &x0_);
-  static List<pt> k1(uint64_t n, const tree &x0_);
+  /// whose step returns its function accumulator, and with the outer fixpoint
+  /// called inside the inner one's step.
+  static List<pt> h6a(uint64_t n, const tree &x);
+  static List<pt> h6b(uint64_t n, const tree &x);
+  static List<pt> k1(uint64_t n, const tree &x);
   static inline const uint64_t t2 =
-      h6a(UINT64_C(3), tree::leaf()).length() +
-      k1(UINT64_C(2), tree::leaf()).length();
+      h6a(3, tree::leaf()).length() + k1(2, tree::leaf()).length();
 };

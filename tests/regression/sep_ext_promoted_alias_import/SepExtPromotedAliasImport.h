@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <stdexcept>
 #include <utility>
 #include <variant>
@@ -12,7 +11,6 @@
 #include "ProvDef.h"
 
 namespace SepExtPromotedAliasImport {
-template <typename ptr> struct Mbit;
 using ParamsDef::ptr;
 using ProvDef::prov;
 
@@ -73,15 +71,14 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// @tparam _tcI0 instance of class Params
-  template <typename _tcI0>
-    requires ParamsDef::Params<_tcI0, prov>
+  template <typename ParamsI>
+    requires ParamsDef::Params<ParamsI, prov>
   typename Datatypes::Nat show() const {
     if (std::holds_alternative<typename Mbit<ptr>::Bit_ptr>(this->v())) {
       return Datatypes::Nat::o();
     } else {
-      const auto &[n0] = std::get<typename Mbit<ptr>::Bit_byte>(this->v());
-      return n0;
+      const auto &[n] = std::get<typename Mbit<ptr>::Bit_byte>(this->v());
+      return n;
     }
   }
 };

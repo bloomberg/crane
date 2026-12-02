@@ -2,7 +2,7 @@
 
 uint64_t PreservesAllPairs::get_reg(const PreservesAllPairs::state &s,
                                     uint64_t r) {
-  return ListDef::template nth<uint64_t>(r, s.regs, UINT64_C(0));
+  return ListDef::nth<uint64_t>(r, s.regs, UINT64_C(0));
 }
 
 uint64_t PreservesAllPairs::nibble_of_nat(uint64_t n) { return n % 16; }

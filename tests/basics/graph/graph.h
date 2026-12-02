@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -11,19 +10,11 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-template <typename A> struct DirectedEdge;
-template <typename A> struct Directed;
-template <typename A> struct UndirectedEdge;
-template <typename A> struct Undirected;
-struct NatEq;
-template <typename g = void, typename a = void> using edge = crane::obj;
+template <typename G = void, typename A = void> using edge = crane::obj;
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -121,8 +112,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -167,26 +158,26 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<A>::nil();
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        if (f(a0)) {
-          auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        if (f(x)) {
+          auto _cell = typename List<A>::Cons(x, nullptr);
           List<A> &_node =
-              (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
+              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
           _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          _loop_self = crane_raw(a1);
+          cur = l0.get();
           continue;
         }
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -194,14 +185,17 @@ public:
   }
 };
 
+template <typename A> struct Directed;
+template <typename A> struct UndirectedEdge;
+template <typename A> struct Undirected;
+struct NatEq;
 /// Decidable equality via a boolean function Graph::eqb.
 template <typename I, typename A>
 concept Eq = requires {
   { I::eqb(std::declval<A>(), std::declval<A>()) } -> std::convertible_to<bool>;
 };
-/// A graph abstraction parameterized by a container type `G` and
-/// node type `A`. Provides operations for building and querying
-/// the graph.
+/// A graph abstraction parameterized by a container type `G` and node type `A`.
+/// Provides operations for building and querying the graph.
 template <typename I, typename A>
 concept Graph = requires {
   typename I::template G<crane::obj>;
@@ -248,11 +242,10 @@ template <typename A> struct DirectedEdge {
   }
 };
 
-/// @tparam _tcI0 instance of class Eq
-template <typename _tcI0, typename T1>
-  requires Eq<_tcI0, T1>
+template <typename EqI, typename T1>
+  requires Eq<EqI, T1>
 bool directed_originates(const T1 &a, const DirectedEdge<T1> &e) {
-  return _tcI0::eqb(e.edge_from, a);
+  return EqI::eqb(e.edge_from, a);
 }
 
 /// A directed graph storing its Graph::directed_nodes and
@@ -268,8 +261,8 @@ template <typename A> struct Directed {
   }
 };
 
-template <typename _tcI0, typename T1>
-  requires Eq<_tcI0, T1>
+template <typename EqI, typename T1>
+  requires Eq<EqI, T1>
 struct DirectedGraph {
   template <typename CraneA0> using G = Directed<CraneA0>;
   using edge = DirectedEdge<T1>;
@@ -293,7 +286,7 @@ struct DirectedGraph {
   static List<edge> edges(Directed<T1> g, T1 n) {
     return std::move(g).directed_edges.filter(
         [=, n = std::move(n)](DirectedEdge<T1> _x0) -> bool {
-          return directed_originates<_tcI0, T1>(std::move(n), _x0);
+          return directed_originates<EqI, T1>(n, _x0);
         });
   }
 };
@@ -325,11 +318,10 @@ template <typename A> struct UndirectedEdge {
   }
 };
 
-/// @tparam _tcI0 instance of class Eq
-template <typename _tcI0, typename T1>
-  requires Eq<_tcI0, T1>
+template <typename EqI, typename T1>
+  requires Eq<EqI, T1>
 bool undirected_originates(const T1 &a, const UndirectedEdge<T1> &e) {
-  return (_tcI0::eqb(e.edge_first, a) || _tcI0::eqb(e.edge_second, a));
+  return EqI::eqb(e.edge_first, a) || EqI::eqb(e.edge_second, a);
 }
 
 template <typename A> struct Undirected {
@@ -343,8 +335,8 @@ template <typename A> struct Undirected {
   }
 };
 
-template <typename _tcI0, typename T1>
-  requires Eq<_tcI0, T1>
+template <typename EqI, typename T1>
+  requires Eq<EqI, T1>
 struct UndirectedGraph {
   template <typename CraneA0> using G = Undirected<CraneA0>;
   using edge = UndirectedEdge<T1>;
@@ -371,7 +363,7 @@ struct UndirectedGraph {
   static List<edge> edges(Undirected<T1> g, T1 n) {
     return std::move(g).undirected_edges.filter(
         [=, n = std::move(n)](UndirectedEdge<T1> _x0) -> bool {
-          return undirected_originates<_tcI0, T1>(std::move(n), _x0);
+          return undirected_originates<EqI, T1>(n, _x0);
         });
   }
 };
@@ -379,18 +371,15 @@ struct UndirectedGraph {
 bool nat_eqb(const Nat &n, const Nat &m);
 
 struct NatEq {
-  static bool eqb(Nat a0, Nat a1) {
-    return nat_eqb(std::move(a0), std::move(a1));
-  }
+  static bool eqb(Nat a0, Nat a1) { return nat_eqb(a0, a1); }
 };
 
 static_assert(Eq<NatEq, Nat>);
 
-/// @tparam _tcI0 instance of class Eq
-template <typename _tcI0, typename T1>
-  requires Eq<_tcI0, T1>
+template <typename EqI, typename T1>
+  requires Eq<EqI, T1>
 bool test_eq(const T1 &x, const T1 &y) {
-  return _tcI0::eqb(x, y);
+  return EqI::eqb(x, y);
 }
 
 const bool test_int_eq =

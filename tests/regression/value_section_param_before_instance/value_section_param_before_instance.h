@@ -1,25 +1,21 @@
 #pragma once
 /// @file
-/// A section's value parameter declared before a class instance: the
-/// definition takes the value first and the dictionary after it.  A regular
-/// argument's declared parameter was found by counting past the
-/// dictionaries as if they led, so the value argument was typed at the
-/// instance's parameter and the next at its neighbour's.
+/// A section's value parameter declared before a class instance: the definition
+/// takes the value first and the dictionary after it. A regular argument's
+/// declared parameter was found by counting past the dictionaries as if they
+/// led, so the value argument was typed at the instance's parameter and the
+/// next at its neighbour's.
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -44,28 +40,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -103,41 +77,24 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 
   /// Concatenation of two lists
@@ -146,22 +103,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -175,11 +132,10 @@ concept Size = requires {
 };
 
 struct ValueSectionParamBeforeInstance {
-  /// @tparam _tcI0 instance of class Size
-  template <typename _tcI0, typename T1>
-    requires Size<_tcI0, T1>
-  static uint64_t size(const T1 &x0_) {
-    return _tcI0::size(x0_);
+  template <typename SizeI, typename A>
+    requires Size<SizeI, A>
+  static uint64_t size(const A &x) {
+    return SizeI::size(x);
   }
 
   struct SizeNat {
@@ -192,25 +148,22 @@ struct ValueSectionParamBeforeInstance {
     static uint64_t size(List<T1> a0) { return a0.length(); }
   };
 
-  /// @tparam _tcI0 instance of class Size
-  template <typename _tcI0, typename T1, typename F0>
-    requires Size<_tcI0, T1> && std::is_invocable_r_v<uint64_t, F0 &, uint64_t>
-  static uint64_t measure(F0 &&step, const T1 &a) {
-    return step(_tcI0::size(a));
+  template <typename SizeI, typename A, typename F0>
+    requires Size<SizeI, A> && std::is_invocable_r_v<uint64_t, F0 &, uint64_t>
+  static uint64_t measure(F0 &&step, const A &a) {
+    return step(SizeI::size(a));
   }
 
-  /// @tparam _tcI0 instance of class Size
-  template <typename _tcI0, typename T1, typename F0, typename F1>
-    requires Size<_tcI0, T1> &&
+  template <typename SizeI, typename A, typename F0, typename F1>
+    requires Size<SizeI, A> &&
              std::is_invocable_r_v<uint64_t, F0 &, uint64_t> &&
-             std::is_invocable_r_v<T1, F1 &, const T1 &, const T1 &>
-  static uint64_t measure2(F0 &&step, F1 &&combine, const T1 &a, const T1 &b) {
-    return step(_tcI0::size(combine(a, b)));
+             std::is_invocable_r_v<A, F1 &, const A &, const A &>
+  static uint64_t measure2(F0 &&step, F1 &&combine, const A &a, const A &b) {
+    return step(SizeI::size(combine(a, b)));
   }
 
-  static inline const uint64_t m_nat = measure<SizeNat, uint64_t>(
-      [](uint64_t n) { return (n + 1); },
-      UINT64_C(4));
+  static inline const uint64_t m_nat =
+      measure<SizeNat, uint64_t>([](uint64_t n) { return n + 1; }, UINT64_C(4));
   static inline const uint64_t m_list =
       measure<SizeList<uint64_t>, List<uint64_t>>(
           [](uint64_t n) { return n + n; },
@@ -226,9 +179,10 @@ struct ValueSectionParamBeforeInstance {
       UINT64_C(5));
   static inline const uint64_t m2_list =
       measure2<SizeList<uint64_t>, List<uint64_t>>(
-          [](uint64_t x) { return (x + 1); },
-          [](const List<uint64_t> &_x0,
-             const auto &_x1) { return _x0.app(_x1); },
+          [](uint64_t x) { return x + 1; },
+          [](const List<uint64_t> &_x0, const auto &_x1) {
+            return _x0.app(_x1);
+          },
           List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()),
           List<uint64_t>::cons(
               UINT64_C(2),

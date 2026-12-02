@@ -1,16 +1,10 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <cstdint>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A, typename B> struct Sum;
 
 /// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
@@ -37,35 +31,6 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
-            return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
-                return crane_convert<A>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
-            return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
-                return crane_convert<B>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          }
-        }()) {}
-
   static Sum<A, B> inl(A a0) { return Sum<A, B>(Inl{std::move(a0)}); }
 
   static Sum<A, B> inr(B a0) { return Sum<A, B>(Inr{std::move(a0)}); }
@@ -79,10 +44,10 @@ public:
 
 /// An interaction-tree library in miniature, shaped as coq-itree's: `iter`
 /// binds each step's result, and `interp` supplies the step as a literal
-/// lambda.  Specializing `iter` to that lambda lets each passthrough step
-/// build its next node directly instead of a `Ret` for `bind` to take
-/// apart; `interp_by_name`, whose step is a definition, is the same
-/// interpreter unspecialized.
+/// lambda. Specializing `iter` to that lambda lets each passthrough step build
+/// its next node directly instead of a `Ret` for `bind` to take apart;
+/// `interp_by_name`, whose step is a definition, is the same interpreter
+/// unspecialized.
 struct IterStepFusion {
   template <typename R, typename itree> struct itreeF {
     // TYPES
@@ -114,41 +79,6 @@ struct IterStepFusion {
     explicit itreeF(TauF _v) : v_(std::move(_v)) {}
 
     explicit itreeF(VisF _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU0, typename CraneU1>
-    itreeF(const itreeF<CraneU0, CraneU1> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename itreeF<CraneU0, CraneU1>::RetF>(
-                    _other.v())) {
-              const auto &[r] =
-                  std::get<typename itreeF<CraneU0, CraneU1>::RetF>(_other.v());
-              return RetF{[&]() -> R {
-                if constexpr (crane_convertible<R, const CraneU0 &>) {
-                  return crane_convert<R>(r);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else if (
-                std::holds_alternative<typename itreeF<CraneU0, CraneU1>::TauF>(
-                    _other.v())) {
-              const auto &[t] =
-                  std::get<typename itreeF<CraneU0, CraneU1>::TauF>(_other.v());
-              return TauF{[&]() -> itree {
-                if constexpr (crane_convertible<itree, const CraneU1 &>) {
-                  return crane_convert<itree>(t);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              const auto &[e, k] =
-                  std::get<typename itreeF<CraneU0, CraneU1>::VisF>(_other.v());
-              return VisF{e, crane_convert<crane::fn<itree(uint64_t)>>(k)};
-            }
-          }()) {}
 
     static itreeF<R, itree> retf(R r) {
       return itreeF<R, itree>(RetF{std::move(r)});
@@ -189,15 +119,6 @@ struct IterStepFusion {
     explicit itree(Go _v)
         : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
 
-    template <typename CraneU>
-    itree(const itree<CraneU> &_other)
-        : lazy_v_(crane::lazy<variant_t>::converted_from(
-        _other.lazy_cell(), [=]() -> variant_t {
-          const auto &[_observe] =
-              std::get<typename itree<CraneU>::Go>(_other.v());
-          return Go{crane_convert<itreeF<R, itree<R>>>(_observe)};
-        })) {}
-
     explicit itree(crane::fn<variant_t()> _thunk)
         : lazy_v_(crane::lazy<variant_t>(std::move(_thunk))) {}
 
@@ -218,158 +139,154 @@ struct IterStepFusion {
     const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
   };
 
-  template <typename T1>
-  static itreeF<T1, itree<T1>> observe_(const itree<T1> &i) {
-    const auto &[_observe] = std::get<typename itree<T1>::Go>(i.v());
-    return _observe;
+  template <typename R> static itreeF<R, itree<R>> observe_(const itree<R> &i) {
+    const auto &[observe_0] = std::get<typename itree<R>::Go>(i.v());
+    return observe_0;
   }
 
-  template <typename T1>
-  static itreeF<T1, itree<T1>> observe(const itree<T1> &x0_) {
-    return observe_<T1>(x0_);
+  template <typename R> static itreeF<R, itree<R>> observe(const itree<R> &i) {
+    return observe_<R>(i);
   }
 
-  template <typename T1> static itree<T1> Ret(const T1 &r) {
-    return itree<T1>::go(itreeF<T1, itree<T1>>::retf(r));
+  template <typename R> static itree<R> Ret(const R &r) {
+    return itree<R>::go(itreeF<R, itree<R>>::retf(r));
   }
 
-  template <typename T1> static itree<T1> Tau(const itree<T1> &t) {
-    return itree<T1>::go(itreeF<T1, itree<T1>>::tauf(t));
+  template <typename R> static itree<R> Tau(const itree<R> &t) {
+    return itree<R>::go(itreeF<R, itree<R>>::tauf(t));
   }
 
-  template <typename T1>
-  static itree<T1>
+  template <typename R>
+  static itree<R>
   Vis(uint64_t e,
-      const std::type_identity_t<crane::fn<itree<T1>(uint64_t)>> &k) {
-    return itree<T1>::go(itreeF<T1, itree<T1>>::visf(e, k));
+      const std::type_identity_t<crane::fn<itree<R>(uint64_t)>> &k) {
+    return itree<R>::go(itreeF<R, itree<R>>::visf(e, k));
   }
 
-  template <typename T1, typename T2>
-  static itree<T2>
-  subst(const std::type_identity_t<crane::fn<itree<T2>(T1)>> &k,
-        const itree<T1> &u) {
-    auto &&_sv = observe<T1>(u);
-    if (std::holds_alternative<typename itreeF<T1, itree<T1>>::RetF>(_sv.v())) {
-      const auto &[r0] =
-          std::get<typename itreeF<T1, itree<T1>>::RetF>(_sv.v());
-      return itree<T2>::lazy_(
-          [=, k = k, r0 = r0]() mutable -> itree<T2> { return k(r0); });
-    } else if (std::holds_alternative<typename itreeF<T1, itree<T1>>::TauF>(
-                   _sv.v())) {
-      const auto &[t0] =
-          std::get<typename itreeF<T1, itree<T1>>::TauF>(_sv.v());
-      return itree<T2>::lazy_([=, k = k]() mutable -> itree<T2> {
-        return Tau<T2>(subst<T1, T2>(k, t0));
+  template <typename T, typename U>
+  static itree<U> subst(const std::type_identity_t<crane::fn<itree<U>(T)>> &k,
+                        const itree<T> &u) {
+    auto &&_sv = observe<T>(u);
+    if (std::holds_alternative<typename itreeF<T, itree<T>>::RetF>(_sv.v())) {
+      const auto &[r] = std::get<typename itreeF<T, itree<T>>::RetF>(_sv.v());
+      return itree<U>::lazy_(
+          [=, k = k, r = r]() mutable -> itree<U> { return k(r); });
+    } else if (
+            std::holds_alternative<typename itreeF<T, itree<T>>::TauF>(_sv.v())) {
+      const auto &[t] = std::get<typename itreeF<T, itree<T>>::TauF>(_sv.v());
+      return itree<U>::lazy_([=, k = k]() mutable -> itree<U> {
+        return Tau<U>(subst<T, U>(k, t));
       });
     } else {
-      const auto &[e0, k0] =
-          std::get<typename itreeF<T1, itree<T1>>::VisF>(_sv.v());
-      return itree<T2>::lazy_([=, k = k, k0 = k0]() mutable -> itree<T2> {
-        return Vis<T2>(e0, [=](uint64_t x) { return subst<T1, T2>(k, k0(x)); });
+      const auto &[e, h] =
+          std::get<typename itreeF<T, itree<T>>::VisF>(_sv.v());
+      return itree<U>::lazy_([=, h = h, k = k]() mutable -> itree<U> {
+        return Vis<U>(e, [=](uint64_t x) { return subst<T, U>(k, h(x)); });
       });
     }
   }
 
-  template <typename T1, typename T2>
-  static itree<T2>
-  bind(const itree<T1> &u,
-       const std::type_identity_t<crane::fn<itree<T2>(T1)>> &k) {
-    return subst<T1, T2>(k, u);
+  template <typename T, typename U>
+  static itree<U> bind(const itree<T> &u,
+                       const std::type_identity_t<crane::fn<itree<U>(T)>> &k) {
+    return subst<T, U>(k, u);
   }
 
-  template <typename T1, typename T2>
-  static itree<T2>
-  iter(const std::type_identity_t<crane::fn<itree<Sum<T1, T2>>(T1)>> &step0,
-       const T1 &i) {
-    return bind<Sum<T1, T2>, T2>(
-        step0(i), [=, step0 = step0](const Sum<T1, T2> &lr) -> itree<T2> {
-          if (std::holds_alternative<typename Sum<T1, T2>::Inl>(lr.v())) {
-            const auto &[a0] = std::get<typename Sum<T1, T2>::Inl>(lr.v());
-            return Tau<T2>(iter<T1, T2>(step0, a0));
+  template <typename I, typename R>
+  static itree<R>
+  iter(const std::type_identity_t<crane::fn<itree<Sum<I, R>>(I)>> &step0,
+       const I &i) {
+    return bind<Sum<I, R>, R>(
+        step0(i), [=, step0 = step0](const Sum<I, R> &lr) -> itree<R> {
+          if (std::holds_alternative<typename Sum<I, R>::Inl>(lr.v())) {
+            const auto &[l] = std::get<typename Sum<I, R>::Inl>(lr.v());
+            return Tau<R>(iter<I, R>(step0, l));
           } else {
-            const auto &[a0] = std::get<typename Sum<T1, T2>::Inr>(lr.v());
-            return Ret<T2>(a0);
+            const auto &[r] = std::get<typename Sum<I, R>::Inr>(lr.v());
+            return Ret<R>(r);
           }
         });
   }
 
-  template <typename T1, typename T2>
-  static itree<T2> fmap(const std::type_identity_t<crane::fn<T2(T1)>> &f,
-                        const itree<T1> &t) {
-    return bind<T1, T2>(t, [=, f = f](const T1 &x) { return Ret<T2>(f(x)); });
+  template <typename A, typename B>
+  static itree<B> fmap(const std::type_identity_t<crane::fn<B(A)>> &f,
+                       const itree<A> &t) {
+    return bind<A, B>(t, [=, f = f](const A &x) { return Ret<B>(f(x)); });
   }
 
   /// Specialized: the step is a lambda.
-  template <typename T1>
-  static itree<T1> interp(const crane::fn<itree<uint64_t>(uint64_t)> &h,
-                          const itree<T1> &i) {
-    auto &&_sv = observe<T1>(i);
-    if (std::holds_alternative<typename itreeF<T1, itree<T1>>::RetF>(_sv.v())) {
-      const auto &[r0] =
-          std::get<typename itreeF<T1, itree<T1>>::RetF>(_sv.v());
-      return itree<T1>::lazy_(
-          [=, r0 = r0]() mutable -> itree<T1> { return Ret<T1>(r0); });
-    } else if (std::holds_alternative<typename itreeF<T1, itree<T1>>::TauF>(
-                   _sv.v())) {
-      const auto &[t0] =
-          std::get<typename itreeF<T1, itree<T1>>::TauF>(_sv.v());
-      return itree<T1>::lazy_([=, h = h]() mutable -> itree<T1> {
-        return Tau<T1>(interp<T1>(h, t0));
-      });
+  template <typename R>
+  static itree<R> interp(const crane::fn<itree<uint64_t>(uint64_t)> &h,
+                         const itree<R> &i) {
+    auto &&_sv = observe<R>(i);
+    if (std::holds_alternative<typename itreeF<R, itree<R>>::RetF>(_sv.v())) {
+      const auto &[r] = std::get<typename itreeF<R, itree<R>>::RetF>(_sv.v());
+      return itree<R>::lazy_(
+          [=, r = r]() mutable -> itree<R> { return Ret<R>(r); });
+    } else if (
+            std::holds_alternative<typename itreeF<R, itree<R>>::TauF>(_sv.v())) {
+      const auto &[t] = std::get<typename itreeF<R, itree<R>>::TauF>(_sv.v());
+      return itree<R>::lazy_(
+          [=, h = h]() mutable -> itree<R> { return Tau<R>(interp<R>(h, t)); });
     } else {
-      const auto &[e0, k0] =
-          std::get<typename itreeF<T1, itree<T1>>::VisF>(_sv.v());
-      itree<Sum<itree<T1>, T1>> step0 = fmap<uint64_t, Sum<itree<T1>, T1>>(
-          [=, k0 = k0](uint64_t x) { return Sum<itree<T1>, T1>::inl(k0(x)); },
-          h(e0));
-      return itree<T1>::lazy_([=, h = h]() mutable -> itree<T1> {
-        return bind<Sum<itree<T1>, T1>, T1>(
-            step0, [=](const Sum<itree<T1>, T1> &lr) -> itree<T1> {
-              if (std::holds_alternative<typename Sum<itree<T1>, T1>::Inl>(
-                      lr.v())) {
-                const auto &[a0] =
-                    std::get<typename Sum<itree<T1>, T1>::Inl>(lr.v());
-                return Tau<T1>(interp<T1>(h, a0));
-              } else {
-                const auto &[a0] =
-                    std::get<typename Sum<itree<T1>, T1>::Inr>(lr.v());
-                return Ret<T1>(a0);
-              }
-            });
+      const auto &[e, k] =
+          std::get<typename itreeF<R, itree<R>>::VisF>(_sv.v());
+      itree<Sum<itree<R>, R>> step0 = fmap<uint64_t, Sum<itree<R>, R>>(
+          [=, k = k](uint64_t x) { return Sum<itree<R>, R>::inl(k(x)); },
+          h(e));
+      return itree<R>::lazy_([=, h = h]() mutable -> itree<R> {
+        return bind<Sum<itree<R>, R>, R>(step0, [=](const Sum<itree<R>,
+                                                              R> &lr)
+                                             -> itree<R> {
+                                               if (std::holds_alternative<
+                                                       typename Sum<itree<R>,
+                                                                    R>::Inl>(
+                                                       lr.v())) {
+                                                 const auto &[l] =
+                                                     std::get<typename Sum<
+                                                         itree<R>, R>::Inl>(
+                                                         lr.v());
+                                                 return Tau<R>(interp<R>(h, l));
+                                               } else {
+                                                 const auto &[r] =
+                                                     std::get<typename Sum<
+                                                         itree<R>, R>::Inr>(
+                                                         lr.v());
+                                                 return Ret<R>(r);
+                                               }
+                                             });
       });
     }
   }
 
   /// Not specialized: the same step, by name.
-  template <typename T1>
-  static itree<Sum<itree<T1>, T1>>
-  step(const crane::fn<itree<uint64_t>(uint64_t)> &h, const itree<T1> &t) {
-    auto &&_sv = observe<T1>(t);
-    if (std::holds_alternative<typename itreeF<T1, itree<T1>>::RetF>(_sv.v())) {
-      const auto &[r0] =
-          std::get<typename itreeF<T1, itree<T1>>::RetF>(_sv.v());
-      return Ret<Sum<itree<T1>, T1>>(Sum<itree<T1>, T1>::inr(r0));
-    } else if (std::holds_alternative<typename itreeF<T1, itree<T1>>::TauF>(
-                   _sv.v())) {
-      const auto &[t1] =
-          std::get<typename itreeF<T1, itree<T1>>::TauF>(_sv.v());
-      return Ret<Sum<itree<T1>, T1>>(Sum<itree<T1>, T1>::inl(t1));
+  template <typename R>
+  static itree<Sum<itree<R>, R>>
+  step(const crane::fn<itree<uint64_t>(uint64_t)> &h, const itree<R> &t) {
+    auto &&_sv = observe<R>(t);
+    if (std::holds_alternative<typename itreeF<R, itree<R>>::RetF>(_sv.v())) {
+      const auto &[r] = std::get<typename itreeF<R, itree<R>>::RetF>(_sv.v());
+      return Ret<Sum<itree<R>, R>>(Sum<itree<R>, R>::inr(r));
+    } else if (
+            std::holds_alternative<typename itreeF<R, itree<R>>::TauF>(_sv.v())) {
+      const auto &[t0] = std::get<typename itreeF<R, itree<R>>::TauF>(_sv.v());
+      return Ret<Sum<itree<R>, R>>(Sum<itree<R>, R>::inl(t0));
     } else {
-      const auto &[e0, k0] =
-          std::get<typename itreeF<T1, itree<T1>>::VisF>(_sv.v());
-      return fmap<uint64_t, Sum<itree<T1>, T1>>(
-          [=, k0 = k0](uint64_t x) { return Sum<itree<T1>, T1>::inl(k0(x)); },
-          h(e0));
+      const auto &[e, k] =
+          std::get<typename itreeF<R, itree<R>>::VisF>(_sv.v());
+      return fmap<uint64_t, Sum<itree<R>, R>>(
+          [=, k = k](uint64_t x) { return Sum<itree<R>, R>::inl(k(x)); },
+          h(e));
     }
   }
 
-  template <typename T1>
-  static itree<T1> interp_by_name(const crane::fn<itree<uint64_t>(uint64_t)> &h,
-                                  const itree<T1> &x0_) {
-    return iter<itree<T1>, T1>(
-        [=, h = h](itree<T1> _x0) -> itree<Sum<itree<T1>, T1>> {
-          return step<T1>(h, _x0);
+  template <typename R>
+  static itree<R> interp_by_name(const crane::fn<itree<uint64_t>(uint64_t)> &h,
+                                 const itree<R> &x) {
+    return iter<itree<R>, R>(
+        [=, h = h](itree<R> _x0) -> itree<Sum<itree<R>, R>> {
+          return step<R>(h, _x0);
         },
-        x0_);
+        x);
   }
 };

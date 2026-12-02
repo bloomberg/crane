@@ -2,31 +2,28 @@
 
 void LoopifyUnitVoidRepro::loop(uint64_t x, uint64_t y,
                                 const List<bool> &cells) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  const List<bool> *_loop_cells = &cells;
+  // Tail recursion as a loop.
+  const List<bool> *cur_cells = &cells;
   while (true) {
-    if (std::holds_alternative<typename List<bool>::Nil>(_loop_cells->v())) {
+    if (std::holds_alternative<List<bool>::Nil>(cur_cells->v())) {
       return;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<bool>::Cons>(_loop_cells->v());
-      [&]() -> void {
-        if (a0) {
+      const auto &[revealed, rest] = std::get<List<bool>::Cons>(cur_cells->v());
+      {
+        if (revealed) {
           ((void)x, (void)y);
-          return;
+        } else {
+          ((void)x, (void)y);
         }
-        ((void)x, (void)y);
-        return;
-      }();
-      _loop_cells = crane_raw(a1);
+      }
+      cur_cells = rest.get();
       x = x + cell_size;
     }
   }
 }
 
 int32_t LoopifyUnitVoidRepro::run() {
-  loop(UINT64_C(0), UINT64_C(0),
+  loop(0, 0,
        List<bool>::cons(true, List<bool>::cons(false, List<bool>::nil())));
   return 0;
 }

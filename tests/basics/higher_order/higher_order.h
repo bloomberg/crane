@@ -3,11 +3,9 @@
 /// Test higher-order functions
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -36,29 +34,6 @@ struct HigherOrder {
     explicit list(Nil _v) : v_(_v) {}
 
     explicit list(Cons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    list(const list<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename list<CraneU>::Nil>(_other.v())) {
-              return Nil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename list<CraneU>::Cons>(_other.v());
-              return Cons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<list<A>>(crane_convert<list<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static list<A> nil() { return list<A>(Nil{}); }
 
@@ -96,32 +71,32 @@ struct HigherOrder {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 list_rect(T2 f, F1 &&f0, const list<T1> &l) {
-    if (std::holds_alternative<typename list<T1>::Nil>(l.v())) {
+  template <typename A, typename P, typename F1>
+  static P list_rect(P f, F1 &&f0, const list<A> &l) {
+    if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename list<T1>::Cons>(l.v());
-      return f0(a0, *a1, list_rect<T1, T2>(std::move(f), f0, *a1));
+      const auto &[y, l0] = std::get<typename list<A>::Cons>(l.v());
+      return f0(y, *l0, list_rect<A, P>(std::move(f), f0, *l0));
     }
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 list_rec(T2 f, F1 &&f0, const list<T1> &l) {
-    return list_rect<T1, T2>(std::move(f), f0, l);
+  template <typename A, typename P, typename F1>
+  static P list_rec(P f, F1 &&f0, const list<A> &l) {
+    return list_rect<A, P>(std::move(f), f0, l);
   }
 
   /// `map f l` applies @p f to each element of @p l, producing a new list.
   ///
   /// @tparam F0 callable for parameter @p f
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, const T1 &>
-  static list<T2> map(F0 &&f, const list<T1> &l) {
-    if (std::holds_alternative<typename list<T1>::Nil>(l.v())) {
-      return list<T2>::nil();
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, const A &>
+  static list<B> map(F0 &&f, const list<A> &l) {
+    if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
+      return list<B>::nil();
     } else {
-      const auto &[a0, a1] = std::get<typename list<T1>::Cons>(l.v());
-      return list<T2>::cons(f(a0), map<T1, T2>(f, *a1));
+      const auto &[x, xs] = std::get<typename list<A>::Cons>(l.v());
+      return list<B>::cons(f(x), map<A, B>(f, *xs));
     }
   }
 
@@ -129,29 +104,29 @@ struct HigherOrder {
   /// accumulator @p z.
   ///
   /// @tparam F0 callable for parameter @p f
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, const T1 &, T2>
-  static T2 foldr(F0 &&f, T2 z, const list<T1> &l) {
-    if (std::holds_alternative<typename list<T1>::Nil>(l.v())) {
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, const A &, B>
+  static B foldr(F0 &&f, B z, const list<A> &l) {
+    if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
       return z;
     } else {
-      const auto &[a0, a1] = std::get<typename list<T1>::Cons>(l.v());
-      return f(a0, foldr<T1, T2>(f, std::move(z), *a1));
+      const auto &[x, xs] = std::get<typename list<A>::Cons>(l.v());
+      return f(x, foldr<A, B>(f, std::move(z), *xs));
     }
   }
 
-  /// `foldl f z l` folds @p l from the left using @p f with initial
-  /// accumulator @p z. This is tail-recursive.
+  /// `foldl f z l` folds @p l from the left using @p f with initial accumulator
+  /// @p z. This is tail-recursive.
   ///
   /// @tparam F0 callable for parameter @p f
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, T2 &&, const T1 &>
-  static T2 foldl(F0 &&f, T2 z, const list<T1> &l) {
-    if (std::holds_alternative<typename list<T1>::Nil>(l.v())) {
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, B &&, const A &>
+  static B foldl(F0 &&f, B z, const list<A> &l) {
+    if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
       return z;
     } else {
-      const auto &[a0, a1] = std::get<typename list<T1>::Cons>(l.v());
-      return foldl<T1, T2>(f, f(std::move(z), a0), *a1);
+      const auto &[x, xs] = std::get<typename list<A>::Cons>(l.v());
+      return foldl<A, B>(f, f(std::move(z), x), *xs);
     }
   }
 
@@ -159,42 +134,41 @@ struct HigherOrder {
   ///
   /// @tparam F0 callable for parameter @p g
   /// @tparam F1 callable for parameter @p f
-  template <typename T1, typename T2, typename T3, typename F0, typename F1>
-    requires std::is_invocable_r_v<T3, F0 &, T2> &&
-             std::is_invocable_r_v<T2, F1 &, const T1 &>
-  static T3 compose(F0 &&g, F1 &&f, const T1 &x) {
+  template <typename A, typename B, typename C, typename F0, typename F1>
+    requires std::is_invocable_r_v<C, F0 &, B> &&
+             std::is_invocable_r_v<B, F1 &, const A &>
+  static C compose(F0 &&g, F1 &&f, const A &x) {
     return g(f(x));
   }
 
   /// `iterate n f x` applies @p f to @p x a total of @p n times.
-  template <typename T1, typename F1>
-  static T1 iterate(uint64_t n, F1 &&f, T1 x) {
-    if (n <= 0) {
+  template <typename A, typename F1> static A iterate(uint64_t n, F1 &&f, A x) {
+    if (n == 0) {
       return x;
     }
     uint64_t m = n - 1;
-    return f(iterate<T1>(m, f, std::move(x)));
+    return f(iterate<A>(m, f, std::move(x)));
   }
 
-  /// `adder n` returns a function that adds `n` to its argument.
-  static uint64_t adder(uint64_t x0_, uint64_t x1_);
+  /// `adder n` returns a function that adds @p n to its argument.
+  static uint64_t adder(uint64_t n, uint64_t m);
 
   /// `twice f` returns a function that applies @p f two times.
   ///
   /// @tparam F0 callable for parameter @p f
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1> &&
-             std::is_invocable_r_v<T1, F0 &, const T1 &>
-  static T1 twice(F0 &&f, const T1 &x) {
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, A> &&
+             std::is_invocable_r_v<A, F0 &, const A &>
+  static A twice(F0 &&f, const A &x) {
     return f(f(x));
   }
 
   /// `pipe x f` applies @p f to @p x, simulating a pipeline operator.
   ///
   /// @tparam F1 callable for parameter @p f
-  template <typename T1, typename T2, typename F1>
-    requires std::is_invocable_r_v<T2, F1 &, const T1 &>
-  static T2 pipe(const T1 &x, F1 &&f) {
+  template <typename A, typename B, typename F1>
+    requires std::is_invocable_r_v<B, F1 &, const A &>
+  static B pipe(const A &x, F1 &&f) {
     return f(x);
   }
 
@@ -227,14 +201,13 @@ struct HigherOrder {
           [](uint64_t _x0) -> uint64_t { return 1 + _x0; },
           UINT64_C(3));
   static inline const uint64_t test_iterate = iterate<uint64_t>(
-      UINT64_C(3),
+      3,
       [](uint64_t _x0) -> uint64_t { return 2 + _x0; },
       UINT64_C(0));
-  static inline const uint64_t test_adder = adder(UINT64_C(5), UINT64_C(3));
+  static inline const uint64_t test_adder = adder(5, 3);
   static inline const uint64_t test_twice = twice<uint64_t>(
       [](uint64_t _x0) -> uint64_t { return 1 + _x0; },
       UINT64_C(5));
   static inline const uint64_t test_pipe = pipe<uint64_t, uint64_t>(
-      UINT64_C(5),
-      [](uint64_t _x0) -> uint64_t { return adder(UINT64_C(3), _x0); });
+      UINT64_C(5), [](uint64_t _x0) -> uint64_t { return adder(3, _x0); });
 };

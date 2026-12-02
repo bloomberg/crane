@@ -4,6 +4,7 @@
 #include "crane_fn.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -13,9 +14,9 @@
 
 /// Loopification invents C++ names -- the frame structs `_Enter` and
 /// `_Resume_<Ctor>`, and the locals `_stack`, `_result`, `_self` -- without
-/// checking whether the Rocq source already spells them.  A program that does
-/// is miscompiled: the generated names capture the user's, and the loop body
-/// reads the frame stack where it meant to read a constant.
+/// checking whether the Rocq source already spells them. A program that does is
+/// miscompiled: the generated names capture the user's, and the loop body reads
+/// the frame stack where it meant to read a constant.
 struct LoopifyNameHygiene {
   /// Constructor names that become loopify's frame structs.
   struct Frame_ {
@@ -78,51 +79,48 @@ struct LoopifyNameHygiene {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 Frame_rect_(F0 &&f, F1 &&f0, const Frame_ &f_) {
-    // Explicit stack replaces the non-tail recursion of _Frame_rect: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P Frame_rect_(F0 &&f, F1 &&f0, const Frame_ &f_) {
+    // Explicit stack for the non-tail recursion of _Frame_rect.
     struct _call {
       const Frame_ *f_;
     };
 
-    struct _after_pFrame_rect_in_Resume_Cons_ {
-      std::shared_ptr<Frame_> a0;
+    struct _after_pFrame_rect {
+      std::shared_ptr<Frame_> f_0;
     };
 
-    using _frame = std::variant<_call, _after_pFrame_rect_in_Resume_Cons_>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_pFrame_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&f_});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [f_ptr_] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const Frame_ &f_ = *_f.f_;
-        if (std::holds_alternative<typename Frame_::Enter_>(f_.v())) {
-          const auto &[a0] = std::get<typename Frame_::Enter_>(f_.v());
-          _result = f(a0);
+        const Frame_ &f_ = *f_ptr_;
+        if (std::holds_alternative<Frame_::Enter_>(f_.v())) {
+          const auto &[n] = std::get<Frame_::Enter_>(f_.v());
+          _result = f(n);
         } else {
-          const auto &[a0] = std::get<typename Frame_::Resume_Cons_>(f_.v());
-          _stack.emplace_back(_after_pFrame_rect_in_Resume_Cons_{a0});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[f_0] = std::get<Frame_::Resume_Cons_>(f_.v());
+          _stack.emplace_back(_after_pFrame_rect{f_0});
+          _stack.emplace_back(_call{f_0.get()});
         }
       } else {
-        auto _f =
-            std::move(std::get<_after_pFrame_rect_in_Resume_Cons_>(_popped));
+        auto [f_0] = std::move(std::get<_after_pFrame_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<Frame_> a0 = std::move(_f.a0);
-        _result = f0(*a0, std::move(_result));
+        _result = f0(*f_0, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 Frame_rec_(F0 &&f, F1 &&f0, const Frame_ &f_) {
-    return Frame_rect_<T1>(f, f0, f_);
+  template <typename P, typename F0, typename F1>
+  static P Frame_rec_(F0 &&f, F1 &&f0, const Frame_ &f_) {
+    return Frame_rect_<P>(f, f0, f_);
   }
 
   static uint64_t depth(const Frame_ &f);
@@ -132,6 +130,5 @@ struct LoopifyNameHygiene {
   static constexpr uint64_t result_ = 2;
   static constexpr uint64_t self_ = 3;
   static uint64_t locals(uint64_t n);
-  static inline const uint64_t run =
-      depth(mk(UINT64_C(5))) + locals(UINT64_C(10));
+  static inline const uint64_t run = depth(mk(5)) + locals(10);
 };

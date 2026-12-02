@@ -8,9 +8,8 @@
 
 /// A typeclass instance at a function type (\`Sz (nat -\> nat)\`): the instance
 /// method's parameter is concrete (\`std::function\<uint64_t(uint64_t)\>\`)
-/// even
-/// though the class abstracts over it, so calling it must not go through the
-/// erased \`std::any\` adapter.
+/// even though the class abstracts over it, so calling it must not go through
+/// the erased \`std::any\` adapter.
 
 template <typename I, typename A>
 concept Sz = requires {
@@ -32,12 +31,10 @@ struct InstanceAtFunctionType {
 
   static_assert(Sz<SzF, crane::fn<uint64_t(uint64_t)>>);
 
-  /// @tparam _tcI0 instance of class Sz
-  /// @tparam _tcI1 instance of class Sz
-  template <typename _tcI0, typename _tcI1, typename T1, typename T2>
-    requires Sz<_tcI0, T2> && Sz<_tcI1, T1>
-  static uint64_t both(const T1 &a, const T2 &b) {
-    return _tcI1::sz(a) + _tcI0::sz(b);
+  template <typename SzI, typename SzI0, typename A, typename B>
+    requires Sz<SzI, B> && Sz<SzI0, A>
+  static uint64_t both(const A &a, const B &b) {
+    return SzI0::sz(a) + SzI::sz(b);
   }
 
   static inline const uint64_t go =

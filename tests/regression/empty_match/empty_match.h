@@ -2,8 +2,6 @@
 /// @file
 /// Test matching on empty types (absurd patterns)
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <cstdint>
 #include <stdexcept>
 #include <type_traits>
@@ -15,19 +13,19 @@ struct EmptyMatch {
     empty() = delete;
   };
 
-  template <typename T1> static T1 empty_rect(const empty &) {
+  template <typename P> static P empty_rect(const empty &) {
     throw std::logic_error("absurd case");
   }
 
-  template <typename T1> static T1 empty_rec(const empty &_x) {
-    return empty_rect<T1>(_x);
+  template <typename P> static P empty_rec(const empty &_x) {
+    return empty_rect<P>(_x);
   }
 
-  template <typename T1> static T1 absurd(const empty &_x) {
-    return empty_rect<T1>(_x);
+  template <typename A> static A absurd(const empty &_x) {
+    return empty_rect<A>(_x);
   }
 
-  static uint64_t from_empty(const empty &x0_);
+  static uint64_t from_empty(const empty &e);
 
   template <typename A, typename B> struct either {
     // TYPES
@@ -53,35 +51,6 @@ struct EmptyMatch {
 
     explicit either(Right _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU0, typename CraneU1>
-    either(const either<CraneU0, CraneU1> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename either<CraneU0, CraneU1>::Left>(
-                    _other.v())) {
-              const auto &[a0] =
-                  std::get<typename either<CraneU0, CraneU1>::Left>(_other.v());
-              return Left{[&]() -> A {
-                if constexpr (crane_convertible<A, const CraneU0 &>) {
-                  return crane_convert<A>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              const auto &[a0] = std::get<
-                  typename either<CraneU0, CraneU1>::Right>(_other.v());
-              return Right{[&]() -> B {
-                if constexpr (crane_convertible<B, const CraneU1 &>) {
-                  return crane_convert<B>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            }
-          }()) {}
-
     static either<A, B> left(A a0) { return either<A, B>(Left{std::move(a0)}); }
 
     static either<A, B> right(B a0) {
@@ -95,31 +64,31 @@ struct EmptyMatch {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename T3, typename F0, typename F1>
-    requires std::is_invocable_r_v<T3, F0 &, const T1 &> &&
-             std::is_invocable_r_v<T3, F1 &, const T2 &>
-  static T3 either_rect(F0 &&f, F1 &&f0, const either<T1, T2> &e) {
-    if (std::holds_alternative<typename either<T1, T2>::Left>(e.v())) {
-      const auto &[a0] = std::get<typename either<T1, T2>::Left>(e.v());
-      return f(a0);
+  template <typename A, typename B, typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const A &> &&
+             std::is_invocable_r_v<P, F1 &, const B &>
+  static P either_rect(F0 &&f, F1 &&f0, const either<A, B> &e) {
+    if (std::holds_alternative<typename either<A, B>::Left>(e.v())) {
+      const auto &[a] = std::get<typename either<A, B>::Left>(e.v());
+      return f(a);
     } else {
-      const auto &[a0] = std::get<typename either<T1, T2>::Right>(e.v());
-      return f0(a0);
+      const auto &[b] = std::get<typename either<A, B>::Right>(e.v());
+      return f0(b);
     }
   }
 
-  template <typename T1, typename T2, typename T3, typename F0, typename F1>
-  static T3 either_rec(F0 &&f, F1 &&f0, const either<T1, T2> &e) {
-    return either_rect<T1, T2, T3>(f, f0, e);
+  template <typename A, typename B, typename P, typename F0, typename F1>
+  static P either_rec(F0 &&f, F1 &&f0, const either<A, B> &e) {
+    return either_rect<A, B, P>(f, f0, e);
   }
 
-  template <typename T1> static T1 handle_left(const either<T1, empty> &e) {
-    if (std::holds_alternative<typename either<T1, empty>::Left>(e.v())) {
-      const auto &[a0] = std::get<typename either<T1, empty>::Left>(e.v());
-      return a0;
+  template <typename A> static A handle_left(const either<A, empty> &e) {
+    if (std::holds_alternative<typename either<A, empty>::Left>(e.v())) {
+      const auto &[a] = std::get<typename either<A, empty>::Left>(e.v());
+      return a;
     } else {
-      const auto &[a0] = std::get<typename either<T1, empty>::Right>(e.v());
-      return absurd<T1>(a0);
+      const auto &[v] = std::get<typename either<A, empty>::Right>(e.v());
+      return absurd<A>(v);
     }
   }
 
@@ -127,8 +96,8 @@ struct EmptyMatch {
       either<uint64_t, empty>::left(UINT64_C(5));
   static inline const uint64_t test_handle = handle_left<uint64_t>(test_either);
 
-  template <typename T1, typename T2>
-  static either<T1, T2> complex_absurd(const empty &) {
+  template <typename A, typename B>
+  static either<A, B> complex_absurd(const empty &) {
     throw std::logic_error("absurd case");
   }
 };

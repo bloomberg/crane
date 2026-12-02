@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <stdexcept>
@@ -10,13 +9,9 @@
 #include <variant>
 
 namespace Datatypes {
-struct Nat;
-template <typename A, typename B> struct Prod;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -73,8 +68,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// `prod A B`, written `A * B`, is the product of `A` and `B`;
-/// the pair `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -107,8 +102,8 @@ template <typename A, typename B> struct Prod {
   static Prod<A, B> pair(A a0, B a1) { return {std::move(a0), std::move(a1)}; }
 
   A fst() const {
-    const auto &[a0, _] = *this;
-    return a0;
+    const auto &[x, _] = *this;
+    return x;
   }
 };
 } // namespace Datatypes

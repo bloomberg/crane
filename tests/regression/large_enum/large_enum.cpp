@@ -84,43 +84,43 @@ bool LargeEnum::is_neutral(LargeEnum::Color c) {
 }
 
 uint64_t LargeEnum::tok_to_nat(const LargeEnum::tok &t) {
-  if (std::holds_alternative<typename LargeEnum::tok::TNum>(t.v())) {
-    const auto &[a0] = std::get<typename LargeEnum::tok::TNum>(t.v());
-    return a0;
-  } else if (std::holds_alternative<typename LargeEnum::tok::TPlus>(t.v())) {
+  if (std::holds_alternative<LargeEnum::tok::TNum>(t.v())) {
+    const auto &[n] = std::get<LargeEnum::tok::TNum>(t.v());
+    return n;
+  } else if (std::holds_alternative<LargeEnum::tok::TPlus>(t.v())) {
     return 100;
-  } else if (std::holds_alternative<typename LargeEnum::tok::TMinus>(t.v())) {
+  } else if (std::holds_alternative<LargeEnum::tok::TMinus>(t.v())) {
     return 101;
-  } else if (std::holds_alternative<typename LargeEnum::tok::TStar>(t.v())) {
+  } else if (std::holds_alternative<LargeEnum::tok::TStar>(t.v())) {
     return 102;
-  } else if (std::holds_alternative<typename LargeEnum::tok::TSlash>(t.v())) {
+  } else if (std::holds_alternative<LargeEnum::tok::TSlash>(t.v())) {
     return 103;
-  } else if (std::holds_alternative<typename LargeEnum::tok::TLParen>(t.v())) {
+  } else if (std::holds_alternative<LargeEnum::tok::TLParen>(t.v())) {
     return 104;
-  } else if (std::holds_alternative<typename LargeEnum::tok::TRParen>(t.v())) {
+  } else if (std::holds_alternative<LargeEnum::tok::TRParen>(t.v())) {
     return 105;
-  } else if (std::holds_alternative<typename LargeEnum::tok::TEq>(t.v())) {
+  } else if (std::holds_alternative<LargeEnum::tok::TEq>(t.v())) {
     return 106;
-  } else if (std::holds_alternative<typename LargeEnum::tok::TBang>(t.v())) {
+  } else if (std::holds_alternative<LargeEnum::tok::TBang>(t.v())) {
     return 107;
-  } else if (std::holds_alternative<typename LargeEnum::tok::TSemicolon>(t.v())) {
+  } else if (std::holds_alternative<LargeEnum::tok::TSemicolon>(t.v())) {
     return 108;
-  } else if (std::holds_alternative<typename LargeEnum::tok::TIdent>(t.v())) {
-    const auto &[a0] = std::get<typename LargeEnum::tok::TIdent>(t.v());
-    return 200 + a0;
+  } else if (std::holds_alternative<LargeEnum::tok::TIdent>(t.v())) {
+    const auto &[n] = std::get<LargeEnum::tok::TIdent>(t.v());
+    return 200 + n;
   } else {
     return 999;
   }
 }
 
 bool LargeEnum::is_operator(const LargeEnum::tok &t) {
-  if (std::holds_alternative<typename LargeEnum::tok::TPlus>(t.v())) {
+  if (std::holds_alternative<LargeEnum::tok::TPlus>(t.v())) {
     return true;
-  } else if (std::holds_alternative<typename LargeEnum::tok::TMinus>(t.v())) {
+  } else if (std::holds_alternative<LargeEnum::tok::TMinus>(t.v())) {
     return true;
-  } else if (std::holds_alternative<typename LargeEnum::tok::TStar>(t.v())) {
+  } else if (std::holds_alternative<LargeEnum::tok::TStar>(t.v())) {
     return true;
-  } else if (std::holds_alternative<typename LargeEnum::tok::TSlash>(t.v())) {
+  } else if (std::holds_alternative<LargeEnum::tok::TSlash>(t.v())) {
     return true;
   } else {
     return false;

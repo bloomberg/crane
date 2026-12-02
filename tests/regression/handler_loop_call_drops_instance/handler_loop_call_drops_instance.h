@@ -4,22 +4,20 @@
 /// arguments, the class instance included.
 ///
 /// `exc_of_event` is declared `template <typename _tcI0, typename T1 = void>`
-/// -- the Params instance, then the event index `X`, which nothing
-/// deduces.  Inside `run_exc`'s `VisF` branch it is called as
+/// -- the Params instance, then the event index `X`, which nothing deduces.
+/// Inside `run_exc`'s `VisF` branch it is called as
 ///
 /// auto _cs1 = exc_of_event(e);
 ///
 /// error: no matching function for call to 'exc_of_event'
 ///
-/// and `_tcI0` can only be named.  It takes the event type to be a sum of
-/// families behind a `Definition` (`CFGEtop := OtherE +' FailE`); with a
-/// single family the call is `exc_of_event<_tcI0, T1>(e)`.
+/// and `_tcI0` can only be named. It takes the event type to be a sum of
+/// families behind a `Definition` (`CFGEtop := OtherE +' FailE`); with a single
+/// family the call is `exc_of_event<_tcI0, T1>(e)`.
 ///
 /// Reproduces the Vellvm-side session's `exc_of_event` (Denotation.v:832),
 /// called from `run_exc`; `handle_bot` is the same shape.
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
@@ -29,9 +27,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A, typename B> struct Sum;
-struct natParams;
 using ptr = crane::obj;
 template <typename I>
 concept Params = requires {
@@ -49,9 +44,8 @@ concept Params = requires {
 });
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -252,64 +246,61 @@ struct Denot {
     static OtherE other(Nat a0) { return {std::move(a0)}; }
   };
 
-  template <typename ptr, typename x>
-  using CFGEtop = Sum1<OtherE, FailE<ptr>, x>;
-  template <typename ptr, typename r> using CFGtop = std::shared_ptr<ITree<r>>;
+  template <typename ptr, typename X>
+  using CFGEtop = Sum1<OtherE, FailE<ptr>, X>;
+  template <typename ptr, typename R> using CFGtop = std::shared_ptr<ITree<R>>;
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0, typename T1>
-  static std::optional<exc<typename _tcI0::ptr>>
-  exc_of_event(const CFGEtop<typename _tcI0::ptr, T1> &e) {
+  template <Params ParamsI, typename X>
+  static std::optional<exc<typename ParamsI::ptr>>
+  exc_of_event(const CFGEtop<typename ParamsI::ptr, X> &e) {
     if (std::holds_alternative<typename std::decay_t<decltype(e)>::Inl1>(e.v())) {
       const auto &_x =
           std::get<typename std::decay_t<decltype(e)>::Inl1>(e.v()).a0;
-      return std::optional<dvalue<typename _tcI0::ptr>>();
+      return std::optional<dvalue<typename ParamsI::ptr>>();
     } else {
       const auto &f =
           std::get<typename std::decay_t<decltype(e)>::Inr1>(e.v()).a0;
-      const auto &[a0] = f;
-      return std::make_optional<dvalue<typename _tcI0::ptr>>(a0);
+      const auto &[d] = f;
+      return std::make_optional<dvalue<typename ParamsI::ptr>>(d);
     }
   }
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0, typename T1>
-  static CFGtop<typename _tcI0::ptr, Sum<exc<typename _tcI0::ptr>, T1>>
-  run_exc(const CFGtop<typename _tcI0::ptr, T1> &t) {
+  template <Params ParamsI, typename A>
+  static CFGtop<typename ParamsI::ptr, Sum<exc<typename ParamsI::ptr>, A>>
+  run_exc(const CFGtop<typename ParamsI::ptr, A> &t) {
     return itree_iter(
-        [](const std::shared_ptr<ITree<T1>> &u)
-            -> std::shared_ptr<ITree<Sum<std::shared_ptr<ITree<T1>>, Sum<exc<typename _tcI0::ptr>, T1>>>> {
+        [](const std::shared_ptr<ITree<A>> &u)
+            -> std::shared_ptr<ITree<Sum<std::shared_ptr<ITree<A>>, Sum<exc<typename ParamsI::ptr>, A>>>> {
           auto _cs = u->observe();
-          if (std::holds_alternative<typename ITree<T1>::Ret>(_cs)) {
-            T1 a = std::get_if<typename ITree<T1>::Ret>(&_cs)->value;
-            return itree_ret(Sum<std::shared_ptr<ITree<T1>>,
-                                 Sum<dvalue<typename _tcI0::ptr>, T1>>::inr(
-                Sum<dvalue<typename _tcI0::ptr>, T1>::inr(std::move(a))));
-          } else if (std::holds_alternative<typename ITree<T1>::Tau>(_cs)) {
-            auto u_ = std::get_if<typename ITree<T1>::Tau>(&_cs)->next;
+          if (std::holds_alternative<typename ITree<A>::Ret>(_cs)) {
+            A a = std::get_if<typename ITree<A>::Ret>(&_cs)->value;
+            return itree_ret(Sum<std::shared_ptr<ITree<A>>,
+                                 Sum<dvalue<typename ParamsI::ptr>, A>>::inr(
+                Sum<dvalue<typename ParamsI::ptr>, A>::inr(std::move(a))));
+          } else if (std::holds_alternative<typename ITree<A>::Tau>(_cs)) {
+            auto u_ = std::get_if<typename ITree<A>::Tau>(&_cs)->next;
             return itree_ret(
-                Sum<std::shared_ptr<ITree<T1>>,
-                    Sum<dvalue<typename _tcI0::ptr>, T1>>::inl(std::move(u_)));
+                Sum<std::shared_ptr<ITree<A>>,
+                    Sum<dvalue<typename ParamsI::ptr>, A>>::inl(std::move(u_)));
           } else {
             auto e = crane_event_as<
-                Sum1<OtherE, FailE<typename _tcI0::ptr>, crane::obj>>(
-                std::get_if<typename ITree<T1>::Vis>(&_cs)->effect);
-            auto k = std::get_if<typename ITree<T1>::Vis>(&_cs)->cont;
-            auto _cs1 = exc_of_event<_tcI0>(e);
+                Sum1<OtherE, FailE<typename ParamsI::ptr>, crane::obj>>(
+                std::get_if<typename ITree<A>::Vis>(&_cs)->effect);
+            auto k = std::get_if<typename ITree<A>::Vis>(&_cs)->cont;
+            auto _cs1 = exc_of_event<ParamsI>(e);
             if (_cs1.has_value()) {
-              const dvalue<typename _tcI0::ptr> &x = *_cs1;
-              return itree_ret(Sum<std::shared_ptr<ITree<T1>>,
-                                   Sum<dvalue<typename _tcI0::ptr>, T1>>::inr(
-                  Sum<dvalue<typename _tcI0::ptr>, T1>::inl(x)));
-            } else {
-              return itree_vis(
-                  std::move(e), [=, k = std::move(k)](const auto &y) {
-                    return itree_ret(
-                        Sum<std::shared_ptr<ITree<T1>>,
-                            Sum<dvalue<typename _tcI0::ptr>, T1>>::inl(
-                            crane_call_erased(k, y)));
-                  });
+              const dvalue<typename ParamsI::ptr> &x = *_cs1;
+              return itree_ret(Sum<std::shared_ptr<ITree<A>>,
+                                   Sum<dvalue<typename ParamsI::ptr>, A>>::inr(
+                  Sum<dvalue<typename ParamsI::ptr>, A>::inl(x)));
             }
+            return itree_vis(
+                std::move(e), [=, k = std::move(k)](const auto &y) {
+                  return itree_ret(
+                      Sum<std::shared_ptr<ITree<A>>,
+                          Sum<dvalue<typename ParamsI::ptr>, A>>::inl(
+                          crane_call_erased(k, y)));
+                });
           }
         },
         t);
@@ -325,6 +316,5 @@ struct natParams {
 static_assert(Params<natParams>);
 
 struct HandlerLoopCallDropsInstance {
-  static std::shared_ptr<
-      ITree<Sum<Denot::template exc<typename natParams::ptr>, Nat>>> run();
+  static std::shared_ptr<ITree<Sum<Denot::exc<natParams::ptr>, Nat>>> run();
 };

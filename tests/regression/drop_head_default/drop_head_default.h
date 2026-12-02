@@ -2,15 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -35,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -95,24 +69,25 @@ public:
 };
 
 struct DropHeadDefault {
-  template <typename T1> static List<T1> drop(uint64_t n, const List<T1> &l) {
-    if (n <= 0) {
+  template <typename A> static List<A> drop(uint64_t n, const List<A> &l) {
+    if (n == 0) {
       return l;
     }
     uint64_t n_ = n - 1;
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return List<T1>::nil();
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return List<A>::nil();
     } else {
-      const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-      return drop<T1>(n_, *a1);
+      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+      return drop<A>(n_, *l_);
     }
   }
 
   static uint64_t head_after_drop(const List<uint64_t> &rom, uint64_t addr);
-  static inline const uint64_t t = head_after_drop(List<uint64_t>::cons(
-      UINT64_C(5),
+  static inline const uint64_t t = head_after_drop(
       List<uint64_t>::cons(
-          UINT64_C(7),
-          List<uint64_t>::cons(UINT64_C(9), List<uint64_t>::nil()))),
-                                                   UINT64_C(1));
+          UINT64_C(5),
+          List<uint64_t>::cons(
+              UINT64_C(7),
+              List<uint64_t>::cons(UINT64_C(9), List<uint64_t>::nil()))),
+      1);
 };

@@ -2,17 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -37,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -127,47 +101,44 @@ struct Typeclasses {
 
   static_assert(Numeric<numBool, bool>);
 
-  template <typename _tcI0, typename T1>
-    requires Numeric<_tcI0, T1>
+  template <typename NumericI, typename T1>
+    requires Numeric<NumericI, T1>
   struct numOption {
     static uint64_t to_nat(std::optional<T1> o) {
       if (o.has_value()) {
         const T1 &x = *o;
-        return (_tcI0::to_nat(x) + 1);
-      } else {
-        return 0;
+        return NumericI::to_nat(x) + 1;
       }
+      return 0;
     }
   };
 
-  template <typename _tcI0, typename T1>
-    requires Numeric<_tcI0, T1>
+  template <typename NumericI, typename T1>
+    requires Numeric<NumericI, T1>
   struct numList {
     static uint64_t to_nat(List<T1> a0) {
       auto sum_impl = [&](auto &_self_sum, const List<T1> &l) -> uint64_t {
         if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
           return 0;
         } else {
-          const auto &[a1, a2] = std::get<typename List<T1>::Cons>(l.v());
-          return _tcI0::to_nat(a1) + _self_sum(_self_sum, *a2);
+          const auto &[x, rest] = std::get<typename List<T1>::Cons>(l.v());
+          return NumericI::to_nat(x) + _self_sum(_self_sum, *rest);
         }
       };
       return sum_impl(sum_impl, a0);
     }
   };
 
-  /// @tparam _tcI0 instance of class Numeric
-  template <typename _tcI0, typename T1>
-    requires Numeric<_tcI0, T1>
-  static uint64_t numeric_sum(const List<T1> &l) {
-    return numList<_tcI0, T1>::to_nat(l);
+  template <typename NumericI, typename A>
+    requires Numeric<NumericI, A>
+  static uint64_t numeric_sum(const List<A> &l) {
+    return numList<NumericI, A>::to_nat(l);
   }
 
-  /// @tparam _tcI0 instance of class Numeric
-  template <typename _tcI0, typename T1>
-    requires Numeric<_tcI0, T1>
-  static uint64_t numeric_double(const T1 &x) {
-    return _tcI0::to_nat(x) + _tcI0::to_nat(x);
+  template <typename NumericI, typename A>
+    requires Numeric<NumericI, A>
+  static uint64_t numeric_double(const A &x) {
+    return NumericI::to_nat(x) + NumericI::to_nat(x);
   }
 
   struct eqNat {
@@ -182,48 +153,37 @@ struct Typeclasses {
 
   static_assert(Ord<ordNat, uint64_t>);
 
-  /// @tparam _tcI0 instance of class Ord
-  /// @tparam _tcI1 instance of class Eq
-  template <typename _tcI0, typename _tcI1, typename T1>
-    requires Ord<_tcI0, T1> && Eq<_tcI1, T1>
-  static std::pair<T1, T1> sort_pair(const T1 &x, const T1 &y) {
-    if (_tcI0::leb(x, y)) {
-      return std::make_pair(x, y);
-    }
-    return std::make_pair(y, x);
+  template <typename OrdI, typename EqI, typename A>
+    requires Ord<OrdI, A> && Eq<EqI, A>
+  static std::pair<A, A> sort_pair(const A &x, const A &y) {
+    return OrdI::leb(x, y) ? std::make_pair(x, y) : std::make_pair(y, x);
   }
 
-  /// @tparam _tcI0 instance of class Ord
-  /// @tparam _tcI1 instance of class Eq
-  template <typename _tcI0, typename _tcI1, typename T1>
-    requires Ord<_tcI0, T1> && Eq<_tcI1, T1>
-  static T1 min_of(T1 x, T1 y) {
-    if (_tcI0::leb(x, y)) {
+  template <typename OrdI, typename EqI, typename A>
+    requires Ord<OrdI, A> && Eq<EqI, A>
+  static A min_of(A x, A y) {
+    if (OrdI::leb(x, y)) {
       return x;
     }
     return y;
   }
 
-  /// @tparam _tcI0 instance of class Ord
-  /// @tparam _tcI1 instance of class Eq
-  template <typename _tcI0, typename _tcI1, typename T1>
-    requires Ord<_tcI0, T1> && Eq<_tcI1, T1>
-  static T1 max_of(T1 x, T1 y) {
-    if (_tcI0::leb(x, y)) {
+  template <typename OrdI, typename EqI, typename A>
+    requires Ord<OrdI, A> && Eq<EqI, A>
+  static A max_of(A x, A y) {
+    if (OrdI::leb(x, y)) {
       return y;
     }
     return x;
   }
 
-  /// @tparam _tcI0 instance of class Eq
-  /// @tparam _tcI1 instance of class Numeric
-  template <typename _tcI0, typename _tcI1, typename T1>
-    requires Eq<_tcI0, T1> && Numeric<_tcI1, T1>
-  static uint64_t describe(const T1 &x, const T1 &y) {
-    if (_tcI0::eqb(x, y)) {
-      return _tcI1::to_nat(x);
+  template <typename EqI, typename NumericI, typename A>
+    requires Eq<EqI, A> && Numeric<NumericI, A>
+  static uint64_t describe(const A &x, const A &y) {
+    if (EqI::eqb(x, y)) {
+      return NumericI::to_nat(x);
     }
-    return _tcI1::to_nat(x) + _tcI1::to_nat(y);
+    return NumericI::to_nat(x) + NumericI::to_nat(y);
   }
 
   static inline const uint64_t test_nat = numNat::to_nat(UINT64_C(42));

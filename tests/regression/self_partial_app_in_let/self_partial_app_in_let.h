@@ -2,13 +2,13 @@
 /// @file
 /// A fixpoint that binds a partial application of itself.
 ///
-/// Stdlib's <tt>Pos\.peano_rect</tt> is
+/// Stdlib's `Pos.peano_rect` is
 ///
 /// let f2 := peano_rect (fun p =\> P p~0) (f _ a) (fun p x =\> f _ (f _ x)) in
 /// match p with ... f2 q ... end
 ///
-/// -- two of its three value arguments, bound as a function of the third.
-/// The recursive call is emitted as a call with two arguments,
+/// -- two of its three value arguments, bound as a function of the third. The
+/// recursive call is emitted as a call with two arguments,
 ///
 /// std::function\<T1(Positive)\> f2 = peano_rect\<T1\>(f(Positive::xh(), a),
 /// ...);
@@ -17,25 +17,19 @@
 ///
 /// error: no matching function for call to 'peano_rect'
 ///
-/// Seen in Vellvm at install \#18, where <tt>BinNat\.peano_rect</tt> (through
-/// <tt>N\.recursion</tt> and <tt>ListUtil\.repeatN</tt>) instantiates it; one
-/// of the last 15
+/// Seen in Vellvm at install \#18, where `BinNat.peano_rect` (through
+/// `N.recursion` and `ListUtil.repeatN`) instantiates it; one of the last 15
 /// errors.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include <atomic>
 #include <memory>
 #include <utility>
 #include <variant>
 
-struct Nat;
-struct Positive;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -92,11 +86,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -171,32 +165,30 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Every definitions and early properties about positive numbers
-/// are placed in a module `Pos` for qualification purpose.
+/// Every definitions and early properties about positive numbers are placed in
+/// a module `Pos` for qualification purpose.
 struct Pos {
   static Positive succ(const Positive &x);
 
   /// The Peano-like recursor function for `positive` (due to Daniel Schepler)
-  template <typename T1>
-  static T1 peano_rect(T1 a,
-                       std::type_identity_t<crane::fn<T1(Positive, T1)>> f,
-                       const Positive &p) {
-    auto _lc1_pa0 = f(Positive::xh(), a);
-    crane::fn<T1(Positive)> f2 = [=](Positive _x0) -> T1 {
-      return peano_rect<T1>(
-          _lc1_pa0,
-          [=, f = f](const Positive &p0,
-                     const T1 &x) {
+  template <typename P>
+  static P peano_rect(P a, std::type_identity_t<crane::fn<P(Positive, P)>> f,
+                      const Positive &p) {
+    auto _pa0 = f(Positive::xh(), a);
+    crane::fn<P(Positive)> f2 = [=](Positive _x0) -> P {
+      return peano_rect<P>(
+          _pa0,
+          [=, f = f](const Positive &p0, const P &x) {
             return f(succ(Positive::xo(p0)), f(Positive::xo(p0), x));
           },
           _x0);
     };
-    if (std::holds_alternative<typename Positive::XI>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XI>(p.v());
-      return f(Positive::xo(crane::shared_child(a0)), f2(*a0));
-    } else if (std::holds_alternative<typename Positive::XO>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XO>(p.v());
-      return f2(*a0);
+    if (std::holds_alternative<Positive::XI>(p.v())) {
+      const auto &[q] = std::get<Positive::XI>(p.v());
+      return f(Positive::xo(crane::shared_child(q)), f2(*q));
+    } else if (std::holds_alternative<Positive::XO>(p.v())) {
+      const auto &[q] = std::get<Positive::XO>(p.v());
+      return f2(*q);
     } else {
       return a;
     }
@@ -204,7 +196,7 @@ struct Pos {
 };
 
 struct SelfPartialAppInLet {
-  static inline const Nat run = Pos::template peano_rect<Nat>(
+  static inline const Nat run = Pos::peano_rect<Nat>(
       Nat::o(),
       [](Positive, const Nat &n) { return Nat::s(n); },
       Positive::xi(Positive::xo(Positive::xh())));

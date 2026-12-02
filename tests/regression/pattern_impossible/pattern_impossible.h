@@ -13,7 +13,7 @@
 struct PatternImpossible {
   enum class Three { ONE, TWO, THREE };
 
-  template <typename T1> static T1 three_rect(T1 f, T1 f0, T1 f1, Three t) {
+  template <typename P> static P three_rect(P f, P f0, P f1, Three t) {
     switch (t) {
     case Three::ONE: {
       return f;
@@ -29,8 +29,8 @@ struct PatternImpossible {
     }
   }
 
-  template <typename T1> static T1 three_rec(T1 f, T1 f0, T1 f1, Three t) {
-    return three_rect<T1>(std::move(f), std::move(f0), std::move(f1), t);
+  template <typename P> static P three_rec(P f, P f0, P f1, Three t) {
+    return three_rect<P>(std::move(f), std::move(f0), std::move(f1), t);
   }
 
   struct nested {
@@ -111,22 +111,22 @@ struct PatternImpossible {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 nested_rect(F0 &&f, F1 &&f0, const nested &n) {
-    if (std::holds_alternative<typename nested::Leaf>(n.v())) {
-      const auto &[a0] = std::get<typename nested::Leaf>(n.v());
-      return f(a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P nested_rect(F0 &&f, F1 &&f0, const nested &n) {
+    if (std::holds_alternative<nested::Leaf>(n.v())) {
+      const auto &[n0] = std::get<nested::Leaf>(n.v());
+      return f(n0);
     } else {
-      const auto &[a0, a1] = std::get<typename nested::Node>(n.v());
-      return f0(*a0, nested_rect<T1>(f, f0, *a0), *a1,
-                nested_rect<T1>(f, f0, *a1));
+      const auto &[n0, n1] = std::get<nested::Node>(n.v());
+      return f0(*n0, nested_rect<P>(f, f0, *n0), *n1,
+                nested_rect<P>(f, f0, *n1));
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 nested_rec(F0 &&f, F1 &&f0, const nested &n) {
-    return nested_rect<T1>(f, f0, n);
+  template <typename P, typename F0, typename F1>
+  static P nested_rec(F0 &&f, F1 &&f0, const nested &n) {
+    return nested_rect<P>(f, f0, n);
   }
 
   static uint64_t complex_match(Three x);

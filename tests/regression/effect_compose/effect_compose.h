@@ -2,8 +2,8 @@
 /// @file
 /// Regression test for ITree-based effect composition.
 ///
-/// Verifies that `parE` and `consoleE` compose correctly via `+'`
-/// and generate valid C++ with both `std::async` and `std::cout`.
+/// Verifies that `parE` and `consoleE` compose correctly via `+'` and generate
+/// valid C++ with both `std::async` and `std::cout`.
 
 #include "fn.h"
 #include "shared_block.h"
@@ -13,7 +13,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <variant>
 static_assert(crane::rc_is_atomic,
               "this unit runs on several threads, but a header included before "
               "it chose CRANE_NON_ATOMIC_RC");

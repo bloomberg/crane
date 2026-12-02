@@ -11,9 +11,9 @@ struct FuncOnlySubmoduleAb {
     };
 
     struct B {
-      static uint64_t dec(uint64_t x0_);
+      static uint64_t dec(uint64_t n);
     };
   };
 
-  static inline const uint64_t t = Root::A::inc(Root::B::dec(UINT64_C(3)));
+  static inline const uint64_t t = Root::A::inc(Root::B::dec(3));
 };

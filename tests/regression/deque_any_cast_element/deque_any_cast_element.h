@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <cstdint>
 #include <deque>
 #include <stdexcept>
 #include <utility>
 #include <variant>
 
-template <typename A, typename P> struct SigT;
-enum class Tag;
 using input_ty = crane::obj;
 using output_ty = crane::obj;
 

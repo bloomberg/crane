@@ -2,17 +2,15 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
 struct DocComments {
-  /// DocComments::add computes the sum of two natural numbers @p n and @p m.
-  /// It works by structural recursion on @p n.
+  /// DocComments::add computes the sum of two natural numbers @p n and @p m. It
+  /// works by structural recursion on @p n.
   static uint64_t add(uint64_t n, uint64_t m);
 
   /// A simple pair holding two values of possibly different types.
@@ -21,27 +19,6 @@ struct DocComments {
     A fst;
     /// The second element of the pair.
     B snd;
-
-    // ACCESSORS
-    template <typename CraneU0, typename CraneU1>
-    operator pair<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU0 {
-                if constexpr (crane_convertible<CraneU0, const A &>) {
-                  return crane_convert<CraneU0>(fst);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              [&]() -> CraneU1 {
-                if constexpr (crane_convertible<CraneU1, const B &>) {
-                  return crane_convert<CraneU1>(snd);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-    }
   };
 
   /// DocComments::mylist is a polymorphic list type.
@@ -69,30 +46,6 @@ struct DocComments {
     explicit mylist(Mynil _v) : v_(_v) {}
 
     explicit mylist(Mycons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    mylist(const mylist<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename mylist<CraneU>::Mynil>(
-                    _other.v())) {
-              return Mynil{};
-            } else {
-              const auto &[a, l] =
-                  std::get<typename mylist<CraneU>::Mycons>(_other.v());
-              return Mycons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (l ? std::make_shared<mylist<A>>(crane_convert<mylist<A>>(*l))
-                     : nullptr)};
-            }
-          }()) {}
 
     static mylist<A> mynil() { return mylist<A>(Mynil{}); }
 
@@ -130,25 +83,25 @@ struct DocComments {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rect(T2 f, F1 &&f0, const mylist<T1> &m) {
-    if (std::holds_alternative<typename mylist<T1>::Mynil>(m.v())) {
+  template <typename A, typename P, typename F1>
+  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
+    if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename mylist<T1>::Mycons>(m.v());
-      return f0(a0, *a1, mylist_rect<T1, T2>(std::move(f), f0, *a1));
+      const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+      return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
     }
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rec(T2 f, F1 &&f0, const mylist<T1> &m) {
-    return mylist_rect<T1, T2>(std::move(f), f0, m);
+  template <typename A, typename P, typename F1>
+  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+    return mylist_rect<A, P>(std::move(f), f0, m);
   }
 
   static uint64_t no_doc_comment(uint64_t x);
 
   /// The identity function: returns its argument unchanged.
-  template <typename T1> static T1 identity(T1 x) { return x; }
+  template <typename A> static A identity(A x) { return x; }
 
   /// `double n` returns `2 * n`.
   static uint64_t double_(uint64_t n);
@@ -159,7 +112,7 @@ struct DocComments {
     BLUE ///< Blue color.
   };
 
-  template <typename T1> static T1 color_rect(T1 f, T1 f0, T1 f1, Color c) {
+  template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
     switch (c) {
     case Color::RED: {
       return f;
@@ -175,7 +128,7 @@ struct DocComments {
     }
   }
 
-  template <typename T1> static T1 color_rec(T1 f, T1 f0, T1 f1, Color c) {
-    return color_rect<T1>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
+    return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
   }
 };

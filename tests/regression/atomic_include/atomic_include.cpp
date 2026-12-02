@@ -3,10 +3,10 @@
 
 
 uint64_t AtomicInclude::size(const AtomicInclude::tree& t){
-if (crane::holds_alternative<typename AtomicInclude::tree::Leaf>(t.v())) {
+if (crane::holds_alternative<AtomicInclude::tree::Leaf>(t.v())) {
 return 1;
 } else {
-const auto& [l0, r0] = crane::get<typename AtomicInclude::tree::Node>(t.v());
-return size(*l0) + size(*r0);
+const auto& [l, r] = crane::get<AtomicInclude::tree::Node>(t.v());
+return size(*l) + size(*r);
 }}
 

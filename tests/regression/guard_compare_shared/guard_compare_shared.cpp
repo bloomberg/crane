@@ -2,72 +2,66 @@
 
 Comparison GuardCompareShared::tcompare(const GuardCompareShared::tree &a,
                                         const GuardCompareShared::tree &b) {
-  // Explicit stack replaces the non-tail recursion of tcompare: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of tcompare.
   struct _call {
     const GuardCompareShared::tree *b;
     const GuardCompareShared::tree *a;
   };
 
-  struct _after_tcompare_in_Node {
-    uint64_t a1;
-    const GuardCompareShared::tree *a2;
-    uint64_t a10;
-    const GuardCompareShared::tree *a20;
+  struct _after_first_tcompare {
+    uint64_t x1;
+    const GuardCompareShared::tree *r1;
+    uint64_t x2;
+    const GuardCompareShared::tree *r2;
   };
 
-  using _frame = std::variant<_call, _after_tcompare_in_Node>;
+  using _frame = std::variant<_call, _after_first_tcompare>;
   Comparison _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&b, &a});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (crane::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(crane::get<_call>(_popped));
+      auto [b_ptr, a_ptr] = std::move(crane::get<_call>(_popped));
       _stack.pop_back();
-      const GuardCompareShared::tree &b = *_f.b;
-      const GuardCompareShared::tree &a = *_f.a;
+      const GuardCompareShared::tree &b = *b_ptr;
+      const GuardCompareShared::tree &a = *a_ptr;
       if (b.v().same_as(a.v())) {
         _result = Comparison::EQ;
       } else {
-        if (crane::holds_alternative<typename GuardCompareShared::tree::Leaf>(
-                a.v())) {
-          if (crane::holds_alternative<typename GuardCompareShared::tree::Leaf>(
-                  b.v())) {
+        if (crane::holds_alternative<GuardCompareShared::tree::Leaf>(a.v())) {
+          if (crane::holds_alternative<GuardCompareShared::tree::Leaf>(b.v())) {
             _result = Comparison::EQ;
           } else {
             _result = Comparison::LT;
           }
         } else {
-          const auto &[a0, a1, a2] =
-              crane::get<typename GuardCompareShared::tree::Node>(a.v());
-          if (crane::holds_alternative<typename GuardCompareShared::tree::Leaf>(
-                  b.v())) {
+          const auto &[l1, x1, r1] =
+              crane::get<GuardCompareShared::tree::Node>(a.v());
+          if (crane::holds_alternative<GuardCompareShared::tree::Leaf>(b.v())) {
             _result = Comparison::GT;
           } else {
-            const auto &[a00, a10, a20] =
-                crane::get<typename GuardCompareShared::tree::Node>(b.v());
+            const auto &[l2, x2, r2] =
+                crane::get<GuardCompareShared::tree::Node>(b.v());
             _stack.emplace_back(
-                _after_tcompare_in_Node{a1, crane_raw(a2), a10,
-                                        crane_raw(a20)});
-            _stack.emplace_back(_call{crane_raw(a00), crane_raw(a0)});
+                _after_first_tcompare{x1, r1.get(), x2, r2.get()});
+            _stack.emplace_back(_call{l2.get(), l1.get()});
           }
         }
       }
     } else {
-      auto _f = std::move(crane::get<_after_tcompare_in_Node>(_popped));
+      auto [x1, r1_ptr, x2, r2_ptr] =
+          std::move(crane::get<_after_first_tcompare>(_popped));
       _stack.pop_back();
-      uint64_t a1 = _f.a1;
-      const GuardCompareShared::tree &a2 = *_f.a2;
-      uint64_t a10 = _f.a10;
-      const GuardCompareShared::tree &a20 = *_f.a20;
+      const GuardCompareShared::tree &r1 = *r1_ptr;
+      const GuardCompareShared::tree &r2 = *r2_ptr;
       Comparison _tmp1 = _result;
       switch (_tmp1) {
       case Comparison::EQ: {
-        switch ((a1 < a10 ? Comparison::LT
-                          : (a10 < a1 ? Comparison::GT : Comparison::EQ))) {
+        switch ((x1 < x2 ? Comparison::LT
+                         : (x2 < x1 ? Comparison::GT : Comparison::EQ))) {
         case Comparison::EQ: {
-          _stack.emplace_back(_call{&a20, &a2});
+          _stack.emplace_back(_call{&r2, &r1});
           break;
         }
         case Comparison::LT: {
@@ -104,26 +98,21 @@ GuardCompareShared::tree GuardCompareShared::build(uint64_t n) {
   // cell fills.
   std::optional<GuardCompareShared::tree> _root{};
   crane::shared_box<GuardCompareShared::tree> *_write = nullptr;
-  while (true) {
-    if (n <= 0) {
-      auto _value = tree::leaf();
-      (_write ? *(*_write = crane::shared_box<GuardCompareShared::tree>::make(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    }
-    uint64_t m = n - 1;
-    auto _cell = typename GuardCompareShared::tree::Node(
+  while (n != 0) {
+    auto _cell = GuardCompareShared::tree::Node(
         nullptr, n,
         crane::shared_box<GuardCompareShared::tree>::make(tree::leaf()));
     GuardCompareShared::tree &_node =
-        (_write ? *(*_write = crane::shared_box<GuardCompareShared::tree>::make(
-                        std::move(_cell)))
-                : _root.emplace(std::move(_cell)));
-    _write =
-        &crane::get<typename GuardCompareShared::tree::Node>(_node.v_mut()).a0;
-    n = m;
+        _write ? *(*_write = crane::shared_box<GuardCompareShared::tree>::make(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &crane::get<GuardCompareShared::tree::Node>(_node.v_mut()).a0;
+    --n;
     continue;
   }
+  auto _value = tree::leaf();
+  (_write ? *(*_write = crane::shared_box<GuardCompareShared::tree>::make(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }

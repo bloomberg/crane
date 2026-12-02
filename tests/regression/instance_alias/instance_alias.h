@@ -6,8 +6,7 @@
 #include <utility>
 
 /// A constant whose type is a class applied to arguments is treated purely as
-/// an instance declaration: Crane emits <tt>static_assert(Monoid\<dict,
-/// \.\.\.\>)</tt> for
+/// an instance declaration: Crane emits `static_assert(Monoid<dict, ...>)` for
 /// it but never emits `dict` itself, so every use is an undeclared identifier.
 /// An instance bound to a record literal (rather than to another instance's
 /// name) is emitted correctly, so it is the aliasing that is lost.

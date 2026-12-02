@@ -30,11 +30,11 @@ std::string MatchMonadic::conditional_read(bool b) {
 
 std::string MatchMonadic::nested_match(uint64_t n, bool b) {
   std::string label;
-  if (n <= 0) {
+  if (n == 0) {
     label = "zero";
   } else {
     uint64_t n0 = n - 1;
-    if (n0 <= 0) {
+    if (n0 == 0) {
       label = "one";
     } else {
       label = "many";
@@ -52,27 +52,26 @@ uint64_t MatchMonadic::handle_option(std::optional<uint64_t> o) {
     const uint64_t &n = *o;
     std::cout << std::string("found") << '\n';
     return n;
-  } else {
-    std::cout << std::string("missing") << '\n';
-    return 0;
   }
+  std::cout << std::string("missing") << '\n';
+  return 0;
 }
 
 uint64_t MatchMonadic::tree_sum(const Tree<uint64_t> &t) {
-  if (std::holds_alternative<typename Tree<uint64_t>::Leaf>(t.v())) {
+  if (std::holds_alternative<Tree<uint64_t>::Leaf>(t.v())) {
     return 0;
   } else {
-    const auto &[a0, a1, a2] = std::get<typename Tree<uint64_t>::Node>(t.v());
+    const auto &[l, v, r] = std::get<Tree<uint64_t>::Node>(t.v());
     std::cout << std::string("visiting") << '\n';
-    uint64_t sl = tree_sum(*a0);
-    uint64_t sr = tree_sum(*a2);
-    return sl + a1 + sr;
+    uint64_t sl = tree_sum(*l);
+    uint64_t sr = tree_sum(*r);
+    return sl + v + sr;
   }
 }
 
 std::string MatchMonadic::match_then_bind(uint64_t n) {
   std::string tag;
-  if (n <= 0) {
+  if (n == 0) {
     tag = "A";
   } else {
     tag = "B";

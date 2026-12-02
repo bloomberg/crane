@@ -20,22 +20,20 @@ struct JcnOps {
   static uint64_t base_for_next2(const state &s);
   static uint64_t branch_target(const state &s, uint64_t cond, uint64_t off);
   static inline const uint64_t test_branch_target =
-      branch_target(state{UINT64_C(0), true, false, UINT64_C(300)}, UINT64_C(2),
-                    UINT64_C(17));
+      branch_target(state{UINT64_C(0), true, false, UINT64_C(300)}, 2, 17);
   static inline const bool check_carry_clear_gate =
-      jcn_condition(state{UINT64_C(1), false, true, UINT64_C(0)}, UINT64_C(10));
+      jcn_condition(state{UINT64_C(1), false, true, UINT64_C(0)}, 10);
   static inline const bool check_nonzero_gate =
-      jcn_condition(state{UINT64_C(3), false, true, UINT64_C(0)}, UINT64_C(12));
+      jcn_condition(state{UINT64_C(3), false, true, UINT64_C(0)}, 12);
   static inline const bool check_test_high =
-      jcn_condition(state{UINT64_C(1), false, true, UINT64_C(0)}, UINT64_C(9));
+      jcn_condition(state{UINT64_C(1), false, true, UINT64_C(0)}, 9);
   static inline const bool check_test_low =
-      jcn_condition(state{UINT64_C(1), false, false, UINT64_C(0)}, UINT64_C(1));
+      jcn_condition(state{UINT64_C(1), false, false, UINT64_C(0)}, 1);
   static inline const bool check_zero_gate =
-      jcn_condition(state{UINT64_C(0), false, true, UINT64_C(0)}, UINT64_C(4));
+      jcn_condition(state{UINT64_C(0), false, true, UINT64_C(0)}, 4);
   static inline const bool test_condition =
-      (check_carry_clear_gate &&
-       (check_nonzero_gate &&
-        (check_test_high && (check_test_low && check_zero_gate))));
+      check_carry_clear_gate && check_nonzero_gate && check_test_high &&
+      check_test_low && check_zero_gate;
   static constexpr uint64_t JCN_JNT = 1;
   static constexpr uint64_t JCN_JC = 2;
   static constexpr uint64_t JCN_JZ = 4;

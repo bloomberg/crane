@@ -1,7 +1,7 @@
 #pragma once
 /// @file
-/// Contributed by Laurent Théry (INRIA);
-/// Adapted to Coq V8 by the Coq Development Team
+/// Contributed by Laurent Théry (INRIA); Adapted to Coq V8 by the Coq
+/// Development Team
 
 #include "crane_fn.h"
 #include <atomic>
@@ -12,8 +12,6 @@
 #include "Ascii.h"
 
 namespace String {
-struct String;
-
 /// Implementation of string as list of ascii characters
 struct String {
   // TYPES

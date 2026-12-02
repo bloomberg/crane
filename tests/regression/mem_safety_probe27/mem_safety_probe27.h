@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "small_vector.h"
 #include <algorithm>
 #include <atomic>
@@ -15,10 +14,10 @@
 struct MemSafetyProbe27 {
   /// Probe 27: Closures capturing whole tree without match.
   ///
-  /// Attack vector: Closures stored in data structures that capture
-  /// the whole tree parameter (not through a match). Tests whether
-  /// Crane creates a proper clone when there's no match destructuring
-  /// to trigger the explicit copy mechanism.
+  /// Attack vector: Closures stored in data structures that capture the whole
+  /// tree parameter (not through a match). Tests whether Crane creates a proper
+  /// clone when there's no match destructuring to trigger the explicit copy
+  /// mechanism.
   ///
   /// Additional vectors:
   /// - if/else returning closures (Sif at top level, not Smatch)
@@ -101,76 +100,74 @@ struct MemSafetyProbe27 {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    // Explicit stack replaces the non-tail recursion of tree_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    // Explicit stack for the non-tail recursion of tree_rect.
     struct _call {
       const tree *t;
     };
 
-    struct _after_tree_rect_in_Node {
-      std::shared_ptr<tree> a0;
-      uint64_t a1;
-      const tree *a2;
+    struct _after_first_tree_rect {
+      std::shared_ptr<tree> t0;
+      uint64_t n;
+      const tree *t1;
     };
 
-    struct _after_tree_rect_in_Node_2 {
-      std::shared_ptr<tree> a0;
-      uint64_t a1;
-      const tree *a2;
-      T1 _tmp2;
+    struct _after_second_tree_rect {
+      std::shared_ptr<tree> t0;
+      uint64_t n;
+      const tree *t1;
+      P tree_rect_result;
     };
 
-    using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                _after_tree_rect_in_Node_2>;
-    T1 _result{};
+    using _frame =
+        std::variant<_call, _after_first_tree_rect, _after_second_tree_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&t});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [t_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree &t = *_f.t;
-        if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+        const tree &t = *t_ptr;
+        if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
-          const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-          _stack.emplace_back(_after_tree_rect_in_Node{a0, a1, crane_raw(a2)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+          _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
+          _stack.emplace_back(_call{t0.get()});
         }
-      } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-        auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+      } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+        auto [t0, n, t1_ptr] =
+            std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<tree> a0 = std::move(_f.a0);
-        uint64_t a1 = _f.a1;
-        const tree &a2 = *_f.a2;
-        _stack.emplace_back(_after_tree_rect_in_Node_2{std::move(a0), a1, &a2,
-                                                       std::move(_result)});
-        _stack.emplace_back(_call{&a2});
+        const tree &t1 = *t1_ptr;
+        _stack.emplace_back(
+            _after_second_tree_rect{std::move(t0), n, &t1, std::move(_result)});
+        _stack.emplace_back(_call{&t1});
       } else {
-        auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+        auto [t0, n, t1_ptr, tree_rect_result] =
+            std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<tree> a0 = std::move(_f.a0);
-        uint64_t a1 = _f.a1;
-        const tree &a2 = *_f.a2;
-        _result = f0(*a0, std::move(_f._tmp2), a1, a2, std::move(_result));
+        const tree &t1 = *t1_ptr;
+        _result =
+            f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   static uint64_t tree_sum(const tree &t);
   static uint64_t tree_depth(const tree &t);
-  /// TEST 1: Pair containing closure that captures whole tree.
-  /// No match on t — just direct capture. Tests whether Crane
-  /// creates a clone of t for the closure.
+  /// TEST 1: Pair containing closure that captures whole tree. No match on t —
+  /// just direct capture. Tests whether Crane creates a clone of t for the
+  /// closure.
   static std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t>
   pair_with_fn(tree t);
   static inline const uint64_t test_pair_with_fn = []() {
@@ -180,22 +177,22 @@ struct MemSafetyProbe27 {
             tree::node(tree::leaf(), UINT64_C(11), tree::leaf())));
     return p.first(UINT64_C(100)) + p.second;
   }();
-  /// TEST 2: if/else returning different closures in a pair.
-  /// After IIFE inlining, this becomes a top-level Sif.
-  /// return_captures_by_value may not process inner returns.
+  /// TEST 2: if/else returning different closures in a pair. After IIFE
+  /// inlining, this becomes a top-level Sif. return_captures_by_value may not
+  /// process inner returns.
   static std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t>
   cond_pair_fn(tree t, bool b);
   static inline const uint64_t test_cond_pair_fn = []() {
-    std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p1 =
-        cond_pair_fn(tree::node(
-            tree::node(tree::leaf(), UINT64_C(3), tree::leaf()), UINT64_C(7),
-            tree::node(tree::leaf(), UINT64_C(11), tree::leaf())),
-                     true);
-    std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p2 =
-        cond_pair_fn(tree::node(
-            tree::node(tree::leaf(), UINT64_C(3), tree::leaf()), UINT64_C(7),
-            tree::node(tree::leaf(), UINT64_C(11), tree::leaf())),
-                     false);
+    std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p1 = cond_pair_fn(
+        tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
+                   UINT64_C(7),
+                   tree::node(tree::leaf(), UINT64_C(11), tree::leaf())),
+        true);
+    std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p2 = cond_pair_fn(
+        tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
+                   UINT64_C(7),
+                   tree::node(tree::leaf(), UINT64_C(11), tree::leaf())),
+        false);
     return p1.first(UINT64_C(100)) + p1.second + p2.first(UINT64_C(200)) +
            p2.second;
   }();
@@ -221,8 +218,8 @@ struct MemSafetyProbe27 {
       return 0;
     }
   }();
-  /// TEST 5: Nested closures — inner captures tree, outer captures inner.
-  /// Tests that the inner closure correctly clones the tree.
+  /// TEST 5: Nested closures — inner captures tree, outer captures inner. Tests
+  /// that the inner closure correctly clones the tree.
   static std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t>
   nested_closure_pair(tree t);
   static inline const uint64_t test_nested_closure_pair = []() {
@@ -243,25 +240,25 @@ struct MemSafetyProbe27 {
     return tr.first.first(UINT64_C(100)) + tr.first.second(UINT64_C(200)) +
            tr.second;
   }();
-  /// TEST 7: Closure and tree value stored together in a pair.
-  /// Tests whether the closure's capture and the tree return
-  /// are independent clones.
+  /// TEST 7: Closure and tree value stored together in a pair. Tests whether
+  /// the closure's capture and the tree return are independent clones.
   static std::pair<crane::fn<uint64_t(uint64_t)>, tree> fn_and_tree(tree t);
   static inline const uint64_t test_fn_and_tree = []() {
     std::pair<crane::fn<uint64_t(uint64_t)>, tree> p =
         fn_and_tree(tree::node(tree::leaf(), UINT64_C(7), tree::leaf()));
     return p.first(UINT64_C(100)) + tree_sum(p.second);
   }();
-  /// TEST 8: Closure captures tree, stored in option inside a pair.
-  /// Multiple levels of wrapping.
+  /// TEST 8: Closure captures tree, stored in option inside a pair. Multiple
+  /// levels of wrapping.
   static std::pair<std::optional<crane::fn<uint64_t(uint64_t)>>, uint64_t>
   wrapped_fn(tree t, bool b);
   static inline const uint64_t test_wrapped_fn = []() {
     std::pair<std::optional<crane::fn<uint64_t(uint64_t)>>, uint64_t> p =
-        wrapped_fn(tree::node(
-            tree::node(tree::leaf(), UINT64_C(2), tree::leaf()), UINT64_C(4),
-            tree::node(tree::leaf(), UINT64_C(6), tree::leaf())),
-                   true);
+        wrapped_fn(
+            tree::node(tree::node(tree::leaf(), UINT64_C(2), tree::leaf()),
+                       UINT64_C(4),
+                       tree::node(tree::leaf(), UINT64_C(6), tree::leaf())),
+            true);
     auto _cs = std::move(p.first);
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;

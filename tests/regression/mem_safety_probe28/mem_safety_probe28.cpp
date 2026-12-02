@@ -1,102 +1,98 @@
 #include "mem_safety_probe28.h"
 
 uint64_t MemSafetyProbe28::tree_sum(const MemSafetyProbe28::tree &t) {
-  // Explicit stack replaces the non-tail recursion of tree_sum: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of tree_sum.
   struct _call {
     const MemSafetyProbe28::tree *t;
   };
 
-  struct _after_tree_sum_in_Node {
-    uint64_t a1;
-    const MemSafetyProbe28::tree *a2;
+  struct _after_first_tree_sum {
+    uint64_t v;
+    const MemSafetyProbe28::tree *r;
   };
 
-  struct _after_tree_sum_in_Node_2 {
-    uint64_t a1;
-    uint64_t _tmp2;
+  struct _after_second_tree_sum {
+    uint64_t v;
+    uint64_t tree_sum_l;
   };
 
   using _frame =
-      std::variant<_call, _after_tree_sum_in_Node, _after_tree_sum_in_Node_2>;
+      std::variant<_call, _after_first_tree_sum, _after_second_tree_sum>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&t});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [t_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe28::tree &t = *_f.t;
-      if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(t.v())) {
+      const MemSafetyProbe28::tree &t = *t_ptr;
+      if (std::holds_alternative<MemSafetyProbe28::tree::Leaf>(t.v())) {
         _result = 0;
       } else {
-        const auto &[a0, a1, a2] =
-            std::get<typename MemSafetyProbe28::tree::Node>(t.v());
-        _stack.emplace_back(_after_tree_sum_in_Node{a1, crane_raw(a2)});
-        _stack.emplace_back(_call{crane_raw(a0)});
+        const auto &[l, v, r] = std::get<MemSafetyProbe28::tree::Node>(t.v());
+        _stack.emplace_back(_after_first_tree_sum{v, r.get()});
+        _stack.emplace_back(_call{l.get()});
       }
-    } else if (std::holds_alternative<_after_tree_sum_in_Node>(_popped)) {
-      auto _f = std::move(std::get<_after_tree_sum_in_Node>(_popped));
+    } else if (std::holds_alternative<_after_first_tree_sum>(_popped)) {
+      auto [v, r_ptr] = std::move(std::get<_after_first_tree_sum>(_popped));
       _stack.pop_back();
-      uint64_t a1 = _f.a1;
-      const MemSafetyProbe28::tree &a2 = *_f.a2;
-      _stack.emplace_back(_after_tree_sum_in_Node_2{a1, _result});
-      _stack.emplace_back(_call{&a2});
+      const MemSafetyProbe28::tree &r = *r_ptr;
+      _stack.emplace_back(_after_second_tree_sum{v, _result});
+      _stack.emplace_back(_call{&r});
     } else {
-      auto _f = std::move(std::get<_after_tree_sum_in_Node_2>(_popped));
+      auto [v, tree_sum_l] =
+          std::move(std::get<_after_second_tree_sum>(_popped));
       _stack.pop_back();
-      uint64_t a1 = _f.a1;
-      _result = _f._tmp2 + a1 + _result;
+      _result = tree_sum_l + v + _result;
     }
   }
   return _result;
 }
 
 uint64_t MemSafetyProbe28::tree_depth(const MemSafetyProbe28::tree &t) {
-  // Explicit stack replaces the non-tail recursion of tree_depth: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of tree_depth.
   struct _call {
     const MemSafetyProbe28::tree *t;
   };
 
-  struct _after_tree_depth_in_Node {
-    const MemSafetyProbe28::tree *a2;
+  struct _after_first_tree_depth {
+    const MemSafetyProbe28::tree *r;
   };
 
-  struct _after_tree_depth_in_Node_2 {
-    uint64_t _tmp2;
+  struct _after_second_tree_depth {
+    uint64_t tree_depth_l;
   };
 
-  using _frame = std::variant<_call, _after_tree_depth_in_Node,
-                              _after_tree_depth_in_Node_2>;
+  using _frame =
+      std::variant<_call, _after_first_tree_depth, _after_second_tree_depth>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&t});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [t_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe28::tree &t = *_f.t;
-      if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(t.v())) {
+      const MemSafetyProbe28::tree &t = *t_ptr;
+      if (std::holds_alternative<MemSafetyProbe28::tree::Leaf>(t.v())) {
         _result = 0;
       } else {
-        const auto &[a0, _, a2] =
-            std::get<typename MemSafetyProbe28::tree::Node>(t.v());
-        _stack.emplace_back(_after_tree_depth_in_Node{crane_raw(a2)});
-        _stack.emplace_back(_call{crane_raw(a0)});
+        const auto &[l, _, r] = std::get<MemSafetyProbe28::tree::Node>(t.v());
+        _stack.emplace_back(_after_first_tree_depth{r.get()});
+        _stack.emplace_back(_call{l.get()});
       }
-    } else if (std::holds_alternative<_after_tree_depth_in_Node>(_popped)) {
-      auto _f = std::move(std::get<_after_tree_depth_in_Node>(_popped));
+    } else if (std::holds_alternative<_after_first_tree_depth>(_popped)) {
+      auto [r_ptr] = std::move(std::get<_after_first_tree_depth>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe28::tree &a2 = *_f.a2;
-      _stack.emplace_back(_after_tree_depth_in_Node_2{_result});
-      _stack.emplace_back(_call{&a2});
+      const MemSafetyProbe28::tree &r = *r_ptr;
+      _stack.emplace_back(_after_second_tree_depth{_result});
+      _stack.emplace_back(_call{&r});
     } else {
-      auto _f = std::move(std::get<_after_tree_depth_in_Node_2>(_popped));
+      auto [tree_depth_l] =
+          std::move(std::get<_after_second_tree_depth>(_popped));
       _stack.pop_back();
-      _result = UINT64_C(1) + std::max(_f._tmp2, _result);
+      _result = UINT64_C(1) + std::max(tree_depth_l, _result);
     }
   }
   return _result;
@@ -104,98 +100,89 @@ uint64_t MemSafetyProbe28::tree_depth(const MemSafetyProbe28::tree &t) {
 
 uint64_t MemSafetyProbe28::zip_trees(const MemSafetyProbe28::tree &t1,
                                      const MemSafetyProbe28::tree &t2) {
-  // Explicit stack replaces the non-tail recursion of zip_trees: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of zip_trees.
   struct _call {
     MemSafetyProbe28::tree t2;
     const MemSafetyProbe28::tree *t1;
   };
 
-  struct _after_zip_trees_in_Leaf {
-    uint64_t a1;
-    const MemSafetyProbe28::tree *a2;
+  struct _after_first_zip_trees {
+    uint64_t v1;
+    const MemSafetyProbe28::tree *r1;
   };
 
-  struct _after_zip_trees_in_Leaf_2 {
-    uint64_t a1;
-    uint64_t _tmp2;
+  struct _after_second_zip_trees {
+    uint64_t v1;
+    uint64_t zip_trees_result;
   };
 
-  struct _after_zip_trees_in_Node {
+  struct _after_first_zip_trees_in_Node {
     MemSafetyProbe28::tree t2;
-    uint64_t a1;
-    const MemSafetyProbe28::tree *a2;
-    uint64_t a10;
-    std::shared_ptr<MemSafetyProbe28::tree> a20;
+    uint64_t v1;
+    const MemSafetyProbe28::tree *r1;
+    uint64_t v2;
+    std::shared_ptr<MemSafetyProbe28::tree> r2;
   };
 
-  struct _after_zip_trees_in_Node_2 {
+  struct _after_second_zip_trees_in_Node {
     MemSafetyProbe28::tree t2;
-    uint64_t a1;
-    uint64_t a10;
-    uint64_t _tmp4;
+    uint64_t v1;
+    uint64_t v2;
+    uint64_t zip_trees_result;
   };
 
-  using _frame =
-      std::variant<_call, _after_zip_trees_in_Leaf, _after_zip_trees_in_Leaf_2,
-                   _after_zip_trees_in_Node, _after_zip_trees_in_Node_2>;
+  using _frame = std::variant<
+      _call, _after_first_zip_trees, _after_second_zip_trees,
+      _after_first_zip_trees_in_Node, _after_second_zip_trees_in_Node>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{t2, &t1});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [t2, t1_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      MemSafetyProbe28::tree t2 = std::move(_f.t2);
-      const MemSafetyProbe28::tree &t1 = *_f.t1;
-      if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(t1.v())) {
-        _result = tree_sum(std::move(t2));
+      const MemSafetyProbe28::tree &t1 = *t1_ptr;
+      if (std::holds_alternative<MemSafetyProbe28::tree::Leaf>(t1.v())) {
+        _result = tree_sum(t2);
       } else {
-        const auto &[a0, a1, a2] =
-            std::get<typename MemSafetyProbe28::tree::Node>(t1.v());
-        if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(
-                t2.v())) {
-          _stack.emplace_back(_after_zip_trees_in_Leaf{a1, crane_raw(a2)});
-          _stack.emplace_back(_call{tree::leaf(), crane_raw(a0)});
+        const auto &[l1, v1, r1] =
+            std::get<MemSafetyProbe28::tree::Node>(t1.v());
+        if (std::holds_alternative<MemSafetyProbe28::tree::Leaf>(t2.v())) {
+          _stack.emplace_back(_after_first_zip_trees{v1, r1.get()});
+          _stack.emplace_back(_call{tree::leaf(), l1.get()});
         } else {
-          const auto &[a00, a10, a20] =
-              std::get<typename MemSafetyProbe28::tree::Node>(t2.v());
+          const auto &[l2, v2, r2] =
+              std::get<MemSafetyProbe28::tree::Node>(t2.v());
           _stack.emplace_back(
-              _after_zip_trees_in_Node{t2, a1, crane_raw(a2), a10, a20});
-          _stack.emplace_back(_call{*a00, crane_raw(a0)});
+              _after_first_zip_trees_in_Node{t2, v1, r1.get(), v2, r2});
+          _stack.emplace_back(_call{*l2, l1.get()});
         }
       }
-    } else if (std::holds_alternative<_after_zip_trees_in_Leaf>(_popped)) {
-      auto _f = std::move(std::get<_after_zip_trees_in_Leaf>(_popped));
+    } else if (std::holds_alternative<_after_first_zip_trees>(_popped)) {
+      auto [v1, r1_ptr] = std::move(std::get<_after_first_zip_trees>(_popped));
       _stack.pop_back();
-      uint64_t a1 = _f.a1;
-      const MemSafetyProbe28::tree &a2 = *_f.a2;
-      _stack.emplace_back(_after_zip_trees_in_Leaf_2{a1, _result});
-      _stack.emplace_back(_call{tree::leaf(), &a2});
-    } else if (std::holds_alternative<_after_zip_trees_in_Leaf_2>(_popped)) {
-      auto _f = std::move(std::get<_after_zip_trees_in_Leaf_2>(_popped));
+      const MemSafetyProbe28::tree &r1 = *r1_ptr;
+      _stack.emplace_back(_after_second_zip_trees{v1, _result});
+      _stack.emplace_back(_call{tree::leaf(), &r1});
+    } else if (std::holds_alternative<_after_second_zip_trees>(_popped)) {
+      auto [v1, zip_trees_result] =
+          std::move(std::get<_after_second_zip_trees>(_popped));
       _stack.pop_back();
-      uint64_t a1 = _f.a1;
-      _result = a1 + _f._tmp2 + _result;
-    } else if (std::holds_alternative<_after_zip_trees_in_Node>(_popped)) {
-      auto _f = std::move(std::get<_after_zip_trees_in_Node>(_popped));
+      _result = v1 + zip_trees_result + _result;
+    } else if (std::holds_alternative<_after_first_zip_trees_in_Node>(_popped)) {
+      auto [t2, v1, r1_ptr, v2, r2] =
+          std::move(std::get<_after_first_zip_trees_in_Node>(_popped));
       _stack.pop_back();
-      MemSafetyProbe28::tree t2 = std::move(_f.t2);
-      uint64_t a1 = _f.a1;
-      const MemSafetyProbe28::tree &a2 = *_f.a2;
-      uint64_t a10 = _f.a10;
-      std::shared_ptr<MemSafetyProbe28::tree> a20 = std::move(_f.a20);
+      const MemSafetyProbe28::tree &r1 = *r1_ptr;
       _stack.emplace_back(
-          _after_zip_trees_in_Node_2{std::move(t2), a1, a10, _result});
-      _stack.emplace_back(_call{*a20, &a2});
+          _after_second_zip_trees_in_Node{std::move(t2), v1, v2, _result});
+      _stack.emplace_back(_call{*r2, &r1});
     } else {
-      auto _f = std::move(std::get<_after_zip_trees_in_Node_2>(_popped));
+      auto [t2, v1, v2, zip_trees_result] =
+          std::move(std::get<_after_second_zip_trees_in_Node>(_popped));
       _stack.pop_back();
-      MemSafetyProbe28::tree t2 = std::move(_f.t2);
-      uint64_t a1 = _f.a1;
-      uint64_t a10 = _f.a10;
-      _result = _f._tmp4 + a1 + a10 + _result + tree_sum(std::move(t2));
+      _result = zip_trees_result + v1 + v2 + _result + tree_sum(t2);
     }
   }
   return _result;
@@ -203,88 +190,84 @@ uint64_t MemSafetyProbe28::zip_trees(const MemSafetyProbe28::tree &t1,
 
 uint64_t MemSafetyProbe28::zip_depth(const MemSafetyProbe28::tree &t1,
                                      const MemSafetyProbe28::tree &t2) {
-  // Explicit stack replaces the non-tail recursion of zip_depth: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of zip_depth.
   struct _call {
     MemSafetyProbe28::tree t2;
     const MemSafetyProbe28::tree *t1;
   };
 
-  struct _after_zip_depth_in_Leaf {
-    uint64_t a1;
-    const MemSafetyProbe28::tree *a2;
+  struct _after_first_zip_depth {
+    uint64_t v1;
+    const MemSafetyProbe28::tree *r1;
   };
 
-  struct _after_zip_depth_in_Leaf_2 {
-    uint64_t a1;
-    uint64_t _tmp2;
+  struct _after_second_zip_depth {
+    uint64_t v1;
+    uint64_t zip_depth_result;
   };
 
-  struct _after_zip_depth_in_Node {
+  struct _after_first_zip_depth_in_Node {
     MemSafetyProbe28::tree t2;
-    const MemSafetyProbe28::tree *a2;
-    std::shared_ptr<MemSafetyProbe28::tree> a20;
+    const MemSafetyProbe28::tree *r1;
+    std::shared_ptr<MemSafetyProbe28::tree> r2;
   };
 
-  struct _after_zip_depth_in_Node_2 {
+  struct _after_second_zip_depth_in_Node {
     MemSafetyProbe28::tree t2;
-    uint64_t _tmp4;
+    uint64_t zip_depth_result;
   };
 
-  using _frame =
-      std::variant<_call, _after_zip_depth_in_Leaf, _after_zip_depth_in_Leaf_2,
-                   _after_zip_depth_in_Node, _after_zip_depth_in_Node_2>;
+  using _frame = std::variant<
+      _call, _after_first_zip_depth, _after_second_zip_depth,
+      _after_first_zip_depth_in_Node, _after_second_zip_depth_in_Node>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{t2, &t1});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [t2, t1_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      MemSafetyProbe28::tree t2 = std::move(_f.t2);
-      const MemSafetyProbe28::tree &t1 = *_f.t1;
-      if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(t1.v())) {
-        _result = tree_depth(std::move(t2));
+      const MemSafetyProbe28::tree &t1 = *t1_ptr;
+      if (std::holds_alternative<MemSafetyProbe28::tree::Leaf>(t1.v())) {
+        _result = tree_depth(t2);
       } else {
-        const auto &[a0, a1, a2] =
-            std::get<typename MemSafetyProbe28::tree::Node>(t1.v());
-        if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(
-                t2.v())) {
-          _stack.emplace_back(_after_zip_depth_in_Leaf{a1, crane_raw(a2)});
-          _stack.emplace_back(_call{tree::leaf(), crane_raw(a0)});
+        const auto &[l1, v1, r1] =
+            std::get<MemSafetyProbe28::tree::Node>(t1.v());
+        if (std::holds_alternative<MemSafetyProbe28::tree::Leaf>(t2.v())) {
+          _stack.emplace_back(_after_first_zip_depth{v1, r1.get()});
+          _stack.emplace_back(_call{tree::leaf(), l1.get()});
         } else {
-          const auto &[a00, _, a20] =
-              std::get<typename MemSafetyProbe28::tree::Node>(t2.v());
-          _stack.emplace_back(_after_zip_depth_in_Node{t2, crane_raw(a2), a20});
-          _stack.emplace_back(_call{*a00, crane_raw(a0)});
+          const auto &[l2, _, r2] =
+              std::get<MemSafetyProbe28::tree::Node>(t2.v());
+          _stack.emplace_back(_after_first_zip_depth_in_Node{t2, r1.get(), r2});
+          _stack.emplace_back(_call{*l2, l1.get()});
         }
       }
-    } else if (std::holds_alternative<_after_zip_depth_in_Leaf>(_popped)) {
-      auto _f = std::move(std::get<_after_zip_depth_in_Leaf>(_popped));
+    } else if (std::holds_alternative<_after_first_zip_depth>(_popped)) {
+      auto [v1, r1_ptr] = std::move(std::get<_after_first_zip_depth>(_popped));
       _stack.pop_back();
-      uint64_t a1 = _f.a1;
-      const MemSafetyProbe28::tree &a2 = *_f.a2;
-      _stack.emplace_back(_after_zip_depth_in_Leaf_2{a1, _result});
-      _stack.emplace_back(_call{tree::leaf(), &a2});
-    } else if (std::holds_alternative<_after_zip_depth_in_Leaf_2>(_popped)) {
-      auto _f = std::move(std::get<_after_zip_depth_in_Leaf_2>(_popped));
+      const MemSafetyProbe28::tree &r1 = *r1_ptr;
+      _stack.emplace_back(_after_second_zip_depth{v1, _result});
+      _stack.emplace_back(_call{tree::leaf(), &r1});
+    } else if (std::holds_alternative<_after_second_zip_depth>(_popped)) {
+      auto [v1, zip_depth_result] =
+          std::move(std::get<_after_second_zip_depth>(_popped));
       _stack.pop_back();
-      uint64_t a1 = _f.a1;
-      _result = a1 + _f._tmp2 + _result;
-    } else if (std::holds_alternative<_after_zip_depth_in_Node>(_popped)) {
-      auto _f = std::move(std::get<_after_zip_depth_in_Node>(_popped));
+      _result = v1 + zip_depth_result + _result;
+    } else if (std::holds_alternative<_after_first_zip_depth_in_Node>(_popped)) {
+      auto [t2, r1_ptr, r2] =
+          std::move(std::get<_after_first_zip_depth_in_Node>(_popped));
       _stack.pop_back();
-      MemSafetyProbe28::tree t2 = std::move(_f.t2);
-      const MemSafetyProbe28::tree &a2 = *_f.a2;
-      std::shared_ptr<MemSafetyProbe28::tree> a20 = std::move(_f.a20);
-      _stack.emplace_back(_after_zip_depth_in_Node_2{std::move(t2), _result});
-      _stack.emplace_back(_call{*a20, &a2});
+      const MemSafetyProbe28::tree &r1 = *r1_ptr;
+      _stack.emplace_back(
+          _after_second_zip_depth_in_Node{std::move(t2), _result});
+      _stack.emplace_back(_call{*r2, &r1});
     } else {
-      auto _f = std::move(std::get<_after_zip_depth_in_Node_2>(_popped));
+      auto [t2, zip_depth_result] =
+          std::move(std::get<_after_second_zip_depth_in_Node>(_popped));
       _stack.pop_back();
-      MemSafetyProbe28::tree t2 = std::move(_f.t2);
-      _result = _f._tmp4 + tree_depth(std::move(t2)) + _result;
+      _result = zip_depth_result + tree_depth(t2) + _result;
     }
   }
   return _result;
@@ -292,96 +275,92 @@ uint64_t MemSafetyProbe28::zip_depth(const MemSafetyProbe28::tree &t1,
 
 uint64_t MemSafetyProbe28::zip_and_sum(const MemSafetyProbe28::tree &t1,
                                        const MemSafetyProbe28::tree &t2) {
-  // Explicit stack replaces the non-tail recursion of zip_and_sum: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of zip_and_sum.
   struct _call {
     MemSafetyProbe28::tree t2;
     const MemSafetyProbe28::tree *t1;
   };
 
-  struct _after_zip_and_sum_in_Leaf {
-    uint64_t a1;
-    const MemSafetyProbe28::tree *a2;
+  struct _after_first_zip_and_sum {
+    uint64_t v1;
+    const MemSafetyProbe28::tree *r1;
   };
 
-  struct _after_zip_and_sum_in_Leaf_2 {
-    uint64_t a1;
-    uint64_t _tmp2;
+  struct _after_second_zip_and_sum {
+    uint64_t v1;
+    uint64_t zip_and_sum_result;
   };
 
-  struct _after_zip_and_sum_in_Node {
-    const MemSafetyProbe28::tree *a2;
-    std::shared_ptr<MemSafetyProbe28::tree> a00;
-    uint64_t a10;
-    std::shared_ptr<MemSafetyProbe28::tree> a20;
+  struct _after_first_zip_and_sum_in_Node {
+    const MemSafetyProbe28::tree *r1;
+    std::shared_ptr<MemSafetyProbe28::tree> l2;
+    uint64_t v2;
+    std::shared_ptr<MemSafetyProbe28::tree> r2;
   };
 
-  struct _after_zip_and_sum_in_Node_2 {
-    std::shared_ptr<MemSafetyProbe28::tree> a00;
-    uint64_t a10;
-    std::shared_ptr<MemSafetyProbe28::tree> a20;
-    uint64_t _tmp4;
+  struct _after_second_zip_and_sum_in_Node {
+    std::shared_ptr<MemSafetyProbe28::tree> l2;
+    uint64_t v2;
+    std::shared_ptr<MemSafetyProbe28::tree> r2;
+    uint64_t zip_and_sum_result;
   };
 
   using _frame = std::variant<
-      _call, _after_zip_and_sum_in_Leaf, _after_zip_and_sum_in_Leaf_2,
-      _after_zip_and_sum_in_Node, _after_zip_and_sum_in_Node_2>;
+      _call, _after_first_zip_and_sum, _after_second_zip_and_sum,
+      _after_first_zip_and_sum_in_Node, _after_second_zip_and_sum_in_Node>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{t2, &t1});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [t2, t1_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      MemSafetyProbe28::tree t2 = std::move(_f.t2);
-      const MemSafetyProbe28::tree &t1 = *_f.t1;
-      if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(t1.v())) {
-        _result = tree_sum(std::move(t2));
+      const MemSafetyProbe28::tree &t1 = *t1_ptr;
+      if (std::holds_alternative<MemSafetyProbe28::tree::Leaf>(t1.v())) {
+        _result = tree_sum(t2);
       } else {
-        const auto &[a0, a1, a2] =
-            std::get<typename MemSafetyProbe28::tree::Node>(t1.v());
-        if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(
-                t2.v_mut())) {
-          _stack.emplace_back(_after_zip_and_sum_in_Leaf{a1, crane_raw(a2)});
-          _stack.emplace_back(_call{tree::leaf(), crane_raw(a0)});
+        const auto &[l1, v1, r1] =
+            std::get<MemSafetyProbe28::tree::Node>(t1.v());
+        if (std::holds_alternative<MemSafetyProbe28::tree::Leaf>(t2.v_mut())) {
+          _stack.emplace_back(_after_first_zip_and_sum{v1, r1.get()});
+          _stack.emplace_back(_call{tree::leaf(), l1.get()});
         } else {
-          auto &[a00, a10, a20] =
-              std::get<typename MemSafetyProbe28::tree::Node>(t2.v_mut());
+          auto &[l2, v2, r2] =
+              std::get<MemSafetyProbe28::tree::Node>(t2.v_mut());
           _stack.emplace_back(
-              _after_zip_and_sum_in_Node{crane_raw(a2), a00, a10, a20});
-          _stack.emplace_back(_call{*a00, crane_raw(a0)});
+              _after_first_zip_and_sum_in_Node{r1.get(), l2, v2, r2});
+          _stack.emplace_back(_call{*l2, l1.get()});
         }
       }
-    } else if (std::holds_alternative<_after_zip_and_sum_in_Leaf>(_popped)) {
-      auto _f = std::move(std::get<_after_zip_and_sum_in_Leaf>(_popped));
+    } else if (std::holds_alternative<_after_first_zip_and_sum>(_popped)) {
+      auto [v1, r1_ptr] =
+          std::move(std::get<_after_first_zip_and_sum>(_popped));
       _stack.pop_back();
-      uint64_t a1 = _f.a1;
-      const MemSafetyProbe28::tree &a2 = *_f.a2;
-      _stack.emplace_back(_after_zip_and_sum_in_Leaf_2{a1, _result});
-      _stack.emplace_back(_call{tree::leaf(), &a2});
-    } else if (std::holds_alternative<_after_zip_and_sum_in_Leaf_2>(_popped)) {
-      auto _f = std::move(std::get<_after_zip_and_sum_in_Leaf_2>(_popped));
+      const MemSafetyProbe28::tree &r1 = *r1_ptr;
+      _stack.emplace_back(_after_second_zip_and_sum{v1, _result});
+      _stack.emplace_back(_call{tree::leaf(), &r1});
+    } else if (std::holds_alternative<_after_second_zip_and_sum>(_popped)) {
+      auto [v1, zip_and_sum_result] =
+          std::move(std::get<_after_second_zip_and_sum>(_popped));
       _stack.pop_back();
-      uint64_t a1 = _f.a1;
-      _result = _f._tmp2 + a1 + _result;
-    } else if (std::holds_alternative<_after_zip_and_sum_in_Node>(_popped)) {
-      auto _f = std::move(std::get<_after_zip_and_sum_in_Node>(_popped));
+      _result = zip_and_sum_result + v1 + _result;
+    } else if (
+                   std::holds_alternative<_after_first_zip_and_sum_in_Node>(
+                       _popped)) {
+      auto [r1_ptr, l2, v2, r2] =
+          std::move(std::get<_after_first_zip_and_sum_in_Node>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe28::tree &a2 = *_f.a2;
-      std::shared_ptr<MemSafetyProbe28::tree> a00 = std::move(_f.a00);
-      uint64_t a10 = _f.a10;
-      std::shared_ptr<MemSafetyProbe28::tree> a20 = std::move(_f.a20);
+      const MemSafetyProbe28::tree &r1 = *r1_ptr;
       _stack.emplace_back(
-          _after_zip_and_sum_in_Node_2{std::move(a00), a10, a20, _result});
-      _stack.emplace_back(_call{*a20, &a2});
+          _after_second_zip_and_sum_in_Node{std::move(l2), v2, r2, _result});
+      _stack.emplace_back(_call{*r2, &r1});
     } else {
-      auto _f = std::move(std::get<_after_zip_and_sum_in_Node_2>(_popped));
+      auto [l2, v2, r2, zip_and_sum_result] =
+          std::move(std::get<_after_second_zip_and_sum_in_Node>(_popped));
       _stack.pop_back();
-      std::shared_ptr<MemSafetyProbe28::tree> a00 = std::move(_f.a00);
-      uint64_t a10 = _f.a10;
-      std::shared_ptr<MemSafetyProbe28::tree> a20 = std::move(_f.a20);
-      _result = _f._tmp4 + a10 + _result + tree_sum(*a00) + tree_sum(*a20);
+      _result =
+          zip_and_sum_result + v2 + _result + tree_sum(*l2) + tree_sum(*r2);
     }
   }
   return _result;
@@ -389,97 +368,91 @@ uint64_t MemSafetyProbe28::zip_and_sum(const MemSafetyProbe28::tree &t1,
 
 uint64_t MemSafetyProbe28::double_zip(const MemSafetyProbe28::tree &t1,
                                       const MemSafetyProbe28::tree &t2) {
-  // Explicit stack replaces the non-tail recursion of double_zip: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of double_zip.
   struct _call {
     const MemSafetyProbe28::tree *t2;
     const MemSafetyProbe28::tree *t1;
   };
 
-  struct _after_double_zip_in_Leaf {
+  struct _after_first_double_zip {
     const MemSafetyProbe28::tree *t2;
-    uint64_t a1;
-    const MemSafetyProbe28::tree *a2;
+    uint64_t v1;
+    const MemSafetyProbe28::tree *r1;
   };
 
-  struct _after_double_zip_in_Leaf_2 {
-    uint64_t a1;
-    uint64_t _tmp2;
+  struct _after_second_double_zip {
+    uint64_t v1;
+    uint64_t double_zip_result;
   };
 
-  struct _after_double_zip_in_Node {
+  struct _after_first_double_zip_in_Node {
     MemSafetyProbe28::tree t2;
-    const MemSafetyProbe28::tree *a2;
-    uint64_t a10;
-    const MemSafetyProbe28::tree *a20;
+    const MemSafetyProbe28::tree *r1;
+    uint64_t v2;
+    const MemSafetyProbe28::tree *r2;
   };
 
-  struct _after_double_zip_in_Node_2 {
+  struct _after_second_double_zip_in_Node {
     MemSafetyProbe28::tree t2;
-    uint64_t a10;
-    uint64_t _tmp4;
+    uint64_t v2;
+    uint64_t double_zip_result;
   };
 
   using _frame = std::variant<
-      _call, _after_double_zip_in_Leaf, _after_double_zip_in_Leaf_2,
-      _after_double_zip_in_Node, _after_double_zip_in_Node_2>;
+      _call, _after_first_double_zip, _after_second_double_zip,
+      _after_first_double_zip_in_Node, _after_second_double_zip_in_Node>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&t2, &t1});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [t2_ptr, t1_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe28::tree &t2 = *_f.t2;
-      const MemSafetyProbe28::tree &t1 = *_f.t1;
-      if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(t1.v())) {
+      const MemSafetyProbe28::tree &t2 = *t2_ptr;
+      const MemSafetyProbe28::tree &t1 = *t1_ptr;
+      if (std::holds_alternative<MemSafetyProbe28::tree::Leaf>(t1.v())) {
         _result = tree_sum(t2);
       } else {
-        const auto &[a0, a1, a2] =
-            std::get<typename MemSafetyProbe28::tree::Node>(t1.v());
-        if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(
-                t2.v())) {
-          _stack.emplace_back(_after_double_zip_in_Leaf{&t2, a1,
-                                                        crane_raw(a2)});
-          _stack.emplace_back(_call{&t2, crane_raw(a0)});
+        const auto &[l1, v1, r1] =
+            std::get<MemSafetyProbe28::tree::Node>(t1.v());
+        if (std::holds_alternative<MemSafetyProbe28::tree::Leaf>(t2.v())) {
+          _stack.emplace_back(_after_first_double_zip{&t2, v1, r1.get()});
+          _stack.emplace_back(_call{&t2, l1.get()});
         } else {
-          const auto &[a00, a10, a20] =
-              std::get<typename MemSafetyProbe28::tree::Node>(t2.v());
+          const auto &[l2, v2, r2] =
+              std::get<MemSafetyProbe28::tree::Node>(t2.v());
           _stack.emplace_back(
-              _after_double_zip_in_Node{t2, crane_raw(a2), a10,
-                                        crane_raw(a20)});
-          _stack.emplace_back(_call{crane_raw(a00), crane_raw(a0)});
+              _after_first_double_zip_in_Node{t2, r1.get(), v2, r2.get()});
+          _stack.emplace_back(_call{l2.get(), l1.get()});
         }
       }
-    } else if (std::holds_alternative<_after_double_zip_in_Leaf>(_popped)) {
-      auto _f = std::move(std::get<_after_double_zip_in_Leaf>(_popped));
+    } else if (std::holds_alternative<_after_first_double_zip>(_popped)) {
+      auto [t2_ptr, v1, r1_ptr] =
+          std::move(std::get<_after_first_double_zip>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe28::tree &t2 = *_f.t2;
-      uint64_t a1 = _f.a1;
-      const MemSafetyProbe28::tree &a2 = *_f.a2;
-      _stack.emplace_back(_after_double_zip_in_Leaf_2{a1, _result});
-      _stack.emplace_back(_call{&t2, &a2});
-    } else if (std::holds_alternative<_after_double_zip_in_Leaf_2>(_popped)) {
-      auto _f = std::move(std::get<_after_double_zip_in_Leaf_2>(_popped));
+      const MemSafetyProbe28::tree &t2 = *t2_ptr;
+      const MemSafetyProbe28::tree &r1 = *r1_ptr;
+      _stack.emplace_back(_after_second_double_zip{v1, _result});
+      _stack.emplace_back(_call{&t2, &r1});
+    } else if (std::holds_alternative<_after_second_double_zip>(_popped)) {
+      auto [v1, double_zip_result] =
+          std::move(std::get<_after_second_double_zip>(_popped));
       _stack.pop_back();
-      uint64_t a1 = _f.a1;
-      _result = _f._tmp2 + a1 + _result;
-    } else if (std::holds_alternative<_after_double_zip_in_Node>(_popped)) {
-      auto _f = std::move(std::get<_after_double_zip_in_Node>(_popped));
+      _result = double_zip_result + v1 + _result;
+    } else if (std::holds_alternative<_after_first_double_zip_in_Node>(_popped)) {
+      auto [t2, r1_ptr, v2, r2_ptr] =
+          std::move(std::get<_after_first_double_zip_in_Node>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe28::tree &t2 = _f.t2;
-      const MemSafetyProbe28::tree &a2 = *_f.a2;
-      uint64_t a10 = _f.a10;
-      const MemSafetyProbe28::tree &a20 = *_f.a20;
-      _stack.emplace_back(_after_double_zip_in_Node_2{t2, a10, _result});
-      _stack.emplace_back(_call{&a20, &a2});
+      const MemSafetyProbe28::tree &r1 = *r1_ptr;
+      const MemSafetyProbe28::tree &r2 = *r2_ptr;
+      _stack.emplace_back(_after_second_double_zip_in_Node{t2, v2, _result});
+      _stack.emplace_back(_call{&r2, &r1});
     } else {
-      auto _f = std::move(std::get<_after_double_zip_in_Node_2>(_popped));
+      auto [t2, v2, double_zip_result] =
+          std::move(std::get<_after_second_double_zip_in_Node>(_popped));
       _stack.pop_back();
-      MemSafetyProbe28::tree t2 = std::move(_f.t2);
-      uint64_t a10 = _f.a10;
-      _result = _f._tmp4 + _result + a10 + tree_sum(std::move(t2));
+      _result = double_zip_result + _result + v2 + tree_sum(t2);
     }
   }
   return _result;
@@ -488,112 +461,104 @@ uint64_t MemSafetyProbe28::double_zip(const MemSafetyProbe28::tree &t1,
 List<uint64_t> MemSafetyProbe28::zip_collect(const MemSafetyProbe28::tree &t1,
                                              const MemSafetyProbe28::tree &t2,
                                              List<uint64_t> acc) {
-  // Explicit stack replaces the non-tail recursion of zip_collect: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of zip_collect.
   struct _call {
     List<uint64_t> acc;
     MemSafetyProbe28::tree t2;
     const MemSafetyProbe28::tree *t1;
   };
 
-  struct _after_zip_collect_in_Leaf {
-    const MemSafetyProbe28::tree *a0;
-    uint64_t a1;
+  struct _after_first_zip_collect {
+    const MemSafetyProbe28::tree *l1;
+    uint64_t v1;
   };
 
-  struct _after_zip_collect_in_Node {
-    const MemSafetyProbe28::tree *a0;
-    uint64_t a1;
-    std::shared_ptr<MemSafetyProbe28::tree> a00;
-    uint64_t a10;
+  struct _after_first_zip_collect_in_Node {
+    const MemSafetyProbe28::tree *l1;
+    uint64_t v1;
+    std::shared_ptr<MemSafetyProbe28::tree> l2;
+    uint64_t v2;
   };
 
-  using _frame = std::variant<_call, _after_zip_collect_in_Leaf,
-                              _after_zip_collect_in_Node>;
+  using _frame = std::variant<_call, _after_first_zip_collect,
+                              _after_first_zip_collect_in_Node>;
   List<uint64_t> _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{std::move(acc), t2, &t1});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [acc, t2, t1_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      List<uint64_t> acc = std::move(_f.acc);
-      const MemSafetyProbe28::tree &t2 = _f.t2;
-      const MemSafetyProbe28::tree &t1 = *_f.t1;
-      if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(t1.v())) {
+      const MemSafetyProbe28::tree &t1 = *t1_ptr;
+      if (std::holds_alternative<MemSafetyProbe28::tree::Leaf>(t1.v())) {
         _result = std::move(acc);
       } else {
-        const auto &[a0, a1, a2] =
-            std::get<typename MemSafetyProbe28::tree::Node>(t1.v());
-        if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(
-                t2.v())) {
-          _stack.emplace_back(_after_zip_collect_in_Leaf{crane_raw(a0), a1});
-          _stack.emplace_back(
-              _call{std::move(acc), tree::leaf(), crane_raw(a2)});
+        const auto &[l1, v1, r1] =
+            std::get<MemSafetyProbe28::tree::Node>(t1.v());
+        if (std::holds_alternative<MemSafetyProbe28::tree::Leaf>(t2.v_mut())) {
+          _stack.emplace_back(_after_first_zip_collect{l1.get(), v1});
+          _stack.emplace_back(_call{std::move(acc), tree::leaf(), r1.get()});
         } else {
-          const auto &[a00, a10, a20] =
-              std::get<typename MemSafetyProbe28::tree::Node>(t2.v());
+          auto &[l2, v2, r2] =
+              std::get<MemSafetyProbe28::tree::Node>(t2.v_mut());
           _stack.emplace_back(
-              _after_zip_collect_in_Node{crane_raw(a0), a1, a00, a10});
-          _stack.emplace_back(_call{std::move(acc), *a20, crane_raw(a2)});
+              _after_first_zip_collect_in_Node{l1.get(), v1, l2, v2});
+          _stack.emplace_back(_call{std::move(acc), *r2, r1.get()});
         }
       }
-    } else if (std::holds_alternative<_after_zip_collect_in_Leaf>(_popped)) {
-      auto _f = std::move(std::get<_after_zip_collect_in_Leaf>(_popped));
+    } else if (std::holds_alternative<_after_first_zip_collect>(_popped)) {
+      auto [l1_ptr, v1] =
+          std::move(std::get<_after_first_zip_collect>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe28::tree &a0 = *_f.a0;
-      uint64_t a1 = _f.a1;
-      _stack.emplace_back(_call{List<uint64_t>::cons(a1, std::move(_result)),
-                                tree::leaf(), &a0});
+      const MemSafetyProbe28::tree &l1 = *l1_ptr;
+      _stack.emplace_back(_call{List<uint64_t>::cons(v1, std::move(_result)),
+                                tree::leaf(), &l1});
     } else {
-      auto _f = std::move(std::get<_after_zip_collect_in_Node>(_popped));
+      auto [l1_ptr, v1, l2, v2] =
+          std::move(std::get<_after_first_zip_collect_in_Node>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe28::tree &a0 = *_f.a0;
-      uint64_t a1 = _f.a1;
-      std::shared_ptr<MemSafetyProbe28::tree> a00 = std::move(_f.a00);
-      uint64_t a10 = _f.a10;
-      _stack.emplace_back(_call{List<uint64_t>::cons(
-          a1, List<uint64_t>::cons(a10, std::move(_result))),
-                                *a00, &a0});
+      const MemSafetyProbe28::tree &l1 = *l1_ptr;
+      _stack.emplace_back(_call{
+          List<uint64_t>::cons(v1,
+                               List<uint64_t>::cons(v2, std::move(_result))),
+          *l2, &l1});
     }
   }
   return _result;
 }
 
 uint64_t MemSafetyProbe28::list_sum(const List<uint64_t> &l) {
-  // Explicit stack replaces the non-tail recursion of list_sum: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of list_sum.
   struct _call {
     const List<uint64_t> *l;
   };
 
-  struct _after_list_sum_in_Cons {
-    uint64_t a0;
+  struct _after_list_sum {
+    uint64_t x;
   };
 
-  using _frame = std::variant<_call, _after_list_sum_in_Cons>;
+  using _frame = std::variant<_call, _after_list_sum>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&l});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [l_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<uint64_t> &l = *_f.l;
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+      const List<uint64_t> &l = *l_ptr;
+      if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 0;
       } else {
-        const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-        _stack.emplace_back(_after_list_sum_in_Cons{a0});
-        _stack.emplace_back(_call{crane_raw(a1)});
+        const auto &[x, rest] = std::get<List<uint64_t>::Cons>(l.v());
+        _stack.emplace_back(_after_list_sum{x});
+        _stack.emplace_back(_call{rest.get()});
       }
     } else {
-      auto _f = std::move(std::get<_after_list_sum_in_Cons>(_popped));
+      auto [x] = std::move(std::get<_after_list_sum>(_popped));
       _stack.pop_back();
-      uint64_t a0 = _f.a0;
-      _result = a0 + _result;
+      _result = x + _result;
     }
   }
   return _result;
@@ -602,146 +567,140 @@ uint64_t MemSafetyProbe28::list_sum(const List<uint64_t> &l) {
 MemSafetyProbe28::tree
 MemSafetyProbe28::merge_trees(const MemSafetyProbe28::tree &t1,
                               const MemSafetyProbe28::tree &t2) {
-  // Explicit stack replaces the non-tail recursion of merge_trees: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of merge_trees.
   struct _call {
     MemSafetyProbe28::tree t2;
     const MemSafetyProbe28::tree *t1;
   };
 
-  struct _after_merge_trees_in_Leaf {
-    uint64_t a1;
-    const MemSafetyProbe28::tree *a2;
+  struct _after_first_merge_trees {
+    uint64_t v1;
+    const MemSafetyProbe28::tree *r1;
   };
 
-  struct _after_merge_trees_in_Leaf_2 {
-    uint64_t a1;
-    MemSafetyProbe28::tree _tmp2;
+  struct _after_second_merge_trees {
+    uint64_t v1;
+    MemSafetyProbe28::tree merge_trees_result;
   };
 
-  struct _after_merge_trees_in_Node {
-    uint64_t a1;
-    const MemSafetyProbe28::tree *a2;
-    uint64_t a10;
-    std::shared_ptr<MemSafetyProbe28::tree> a20;
+  struct _after_first_merge_trees_in_Node {
+    uint64_t v1;
+    const MemSafetyProbe28::tree *r1;
+    uint64_t v2;
+    std::shared_ptr<MemSafetyProbe28::tree> r2;
   };
 
-  struct _after_merge_trees_in_Node_2 {
-    uint64_t a1;
-    uint64_t a10;
-    MemSafetyProbe28::tree _tmp4;
+  struct _after_second_merge_trees_in_Node {
+    uint64_t v1;
+    uint64_t v2;
+    MemSafetyProbe28::tree merge_trees_result;
   };
 
   using _frame = std::variant<
-      _call, _after_merge_trees_in_Leaf, _after_merge_trees_in_Leaf_2,
-      _after_merge_trees_in_Node, _after_merge_trees_in_Node_2>;
+      _call, _after_first_merge_trees, _after_second_merge_trees,
+      _after_first_merge_trees_in_Node, _after_second_merge_trees_in_Node>;
   MemSafetyProbe28::tree _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{t2, &t1});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [t2, t1_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      MemSafetyProbe28::tree t2 = std::move(_f.t2);
-      const MemSafetyProbe28::tree &t1 = *_f.t1;
-      if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(t1.v())) {
+      const MemSafetyProbe28::tree &t1 = *t1_ptr;
+      if (std::holds_alternative<MemSafetyProbe28::tree::Leaf>(t1.v())) {
         _result = std::move(t2);
       } else {
-        const auto &[a0, a1, a2] =
-            std::get<typename MemSafetyProbe28::tree::Node>(t1.v());
-        if (std::holds_alternative<typename MemSafetyProbe28::tree::Leaf>(
-                t2.v_mut())) {
-          _stack.emplace_back(_after_merge_trees_in_Leaf{a1, crane_raw(a2)});
-          _stack.emplace_back(_call{tree::leaf(), crane_raw(a0)});
+        const auto &[l1, v1, r1] =
+            std::get<MemSafetyProbe28::tree::Node>(t1.v());
+        if (std::holds_alternative<MemSafetyProbe28::tree::Leaf>(t2.v_mut())) {
+          _stack.emplace_back(_after_first_merge_trees{v1, r1.get()});
+          _stack.emplace_back(_call{tree::leaf(), l1.get()});
         } else {
-          auto &[a00, a10, a20] =
-              std::get<typename MemSafetyProbe28::tree::Node>(t2.v_mut());
+          auto &[l2, v2, r2] =
+              std::get<MemSafetyProbe28::tree::Node>(t2.v_mut());
           _stack.emplace_back(
-              _after_merge_trees_in_Node{a1, crane_raw(a2), a10, a20});
-          _stack.emplace_back(_call{*a00, crane_raw(a0)});
+              _after_first_merge_trees_in_Node{v1, r1.get(), v2, r2});
+          _stack.emplace_back(_call{*l2, l1.get()});
         }
       }
-    } else if (std::holds_alternative<_after_merge_trees_in_Leaf>(_popped)) {
-      auto _f = std::move(std::get<_after_merge_trees_in_Leaf>(_popped));
+    } else if (std::holds_alternative<_after_first_merge_trees>(_popped)) {
+      auto [v1, r1_ptr] =
+          std::move(std::get<_after_first_merge_trees>(_popped));
       _stack.pop_back();
-      uint64_t a1 = _f.a1;
-      const MemSafetyProbe28::tree &a2 = *_f.a2;
-      _stack.emplace_back(_after_merge_trees_in_Leaf_2{a1, std::move(_result)});
-      _stack.emplace_back(_call{tree::leaf(), &a2});
-    } else if (std::holds_alternative<_after_merge_trees_in_Leaf_2>(_popped)) {
-      auto _f = std::move(std::get<_after_merge_trees_in_Leaf_2>(_popped));
+      const MemSafetyProbe28::tree &r1 = *r1_ptr;
+      _stack.emplace_back(_after_second_merge_trees{v1, std::move(_result)});
+      _stack.emplace_back(_call{tree::leaf(), &r1});
+    } else if (std::holds_alternative<_after_second_merge_trees>(_popped)) {
+      auto [v1, merge_trees_result] =
+          std::move(std::get<_after_second_merge_trees>(_popped));
       _stack.pop_back();
-      uint64_t a1 = _f.a1;
-      _result = tree::node(std::move(_f._tmp2), a1, std::move(_result));
-    } else if (std::holds_alternative<_after_merge_trees_in_Node>(_popped)) {
-      auto _f = std::move(std::get<_after_merge_trees_in_Node>(_popped));
+      _result =
+          tree::node(std::move(merge_trees_result), v1, std::move(_result));
+    } else if (
+                   std::holds_alternative<_after_first_merge_trees_in_Node>(
+                       _popped)) {
+      auto [v1, r1_ptr, v2, r2] =
+          std::move(std::get<_after_first_merge_trees_in_Node>(_popped));
       _stack.pop_back();
-      uint64_t a1 = _f.a1;
-      const MemSafetyProbe28::tree &a2 = *_f.a2;
-      uint64_t a10 = _f.a10;
-      std::shared_ptr<MemSafetyProbe28::tree> a20 = std::move(_f.a20);
+      const MemSafetyProbe28::tree &r1 = *r1_ptr;
       _stack.emplace_back(
-          _after_merge_trees_in_Node_2{a1, a10, std::move(_result)});
-      _stack.emplace_back(_call{*a20, &a2});
+          _after_second_merge_trees_in_Node{v1, v2, std::move(_result)});
+      _stack.emplace_back(_call{*r2, &r1});
     } else {
-      auto _f = std::move(std::get<_after_merge_trees_in_Node_2>(_popped));
+      auto [v1, v2, merge_trees_result] =
+          std::move(std::get<_after_second_merge_trees_in_Node>(_popped));
       _stack.pop_back();
-      uint64_t a1 = _f.a1;
-      uint64_t a10 = _f.a10;
-      _result = tree::node(std::move(_f._tmp4), a1 + a10, std::move(_result));
+      _result = tree::node(std::move(merge_trees_result), v1 + v2,
+                           std::move(_result));
     }
   }
   return _result;
 }
 
 MemSafetyProbe28::tree MemSafetyProbe28::build_balanced(uint64_t n) {
-  // Explicit stack replaces the non-tail recursion of build_balanced: _call
-  // frames are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of build_balanced.
   struct _call {
     uint64_t n;
   };
 
-  struct _after_build_balanced_in_S {
+  struct _after_first_build_balanced {
     uint64_t n;
     uint64_t n_;
   };
 
-  struct _after_build_balanced_in_S_2 {
+  struct _after_second_build_balanced {
     uint64_t n;
-    MemSafetyProbe28::tree _tmp2;
+    MemSafetyProbe28::tree build_balanced_n_;
   };
 
-  using _frame = std::variant<_call, _after_build_balanced_in_S,
-                              _after_build_balanced_in_S_2>;
+  using _frame = std::variant<_call, _after_first_build_balanced,
+                              _after_second_build_balanced>;
   MemSafetyProbe28::tree _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result = tree::leaf();
       } else {
         uint64_t n_ = n - 1;
-        _stack.emplace_back(_after_build_balanced_in_S{n, n_});
+        _stack.emplace_back(_after_first_build_balanced{n, n_});
         _stack.emplace_back(_call{n_});
       }
-    } else if (std::holds_alternative<_after_build_balanced_in_S>(_popped)) {
-      auto _f = std::move(std::get<_after_build_balanced_in_S>(_popped));
+    } else if (std::holds_alternative<_after_first_build_balanced>(_popped)) {
+      auto [n, n_] = std::move(std::get<_after_first_build_balanced>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t n_ = _f.n_;
-      _stack.emplace_back(_after_build_balanced_in_S_2{n, std::move(_result)});
+      _stack.emplace_back(_after_second_build_balanced{n, std::move(_result)});
       _stack.emplace_back(_call{n_});
     } else {
-      auto _f = std::move(std::get<_after_build_balanced_in_S_2>(_popped));
+      auto [n, build_balanced_n_] =
+          std::move(std::get<_after_second_build_balanced>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      _result = tree::node(std::move(_f._tmp2), n, std::move(_result));
+      _result = tree::node(std::move(build_balanced_n_), n, std::move(_result));
     }
   }
   return _result;

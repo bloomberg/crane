@@ -2,18 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <numeric>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 struct Nat {
   static uint64_t pow(uint64_t n, uint64_t m);
@@ -42,28 +38,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -116,7 +90,7 @@ struct PageOps {
   static uint64_t base_for_next2(const state &s);
   static uint64_t recompose(uint64_t p);
   static inline const uint64_t max_addr =
-      std::sub_sat(Nat::pow(UINT64_C(2), UINT64_C(12)), UINT64_C(1));
+      std::sub_sat(Nat::pow(2, 12), UINT64_C(1));
 
   struct instruction {
     // TYPES
@@ -151,41 +125,40 @@ struct PageOps {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-    requires std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-  static T1 instruction_rect(T1 f, F1 &&f0, const instruction &i) {
-    if (std::holds_alternative<typename instruction::NOP>(i.v())) {
+  template <typename P, typename F1>
+    requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
+  static P instruction_rect(P f, F1 &&f0, const instruction &i) {
+    if (std::holds_alternative<instruction::NOP>(i.v())) {
       return f;
     } else {
-      const auto &[a0] = std::get<typename instruction::LDM>(i.v());
-      return f0(a0);
+      const auto &[n] = std::get<instruction::LDM>(i.v());
+      return f0(n);
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 instruction_rec(T1 f, F1 &&f0, const instruction &i) {
-    return instruction_rect<T1>(std::move(f), f0, i);
+  template <typename P, typename F1>
+  static P instruction_rec(P f, F1 &&f0, const instruction &i) {
+    return instruction_rect<P>(std::move(f), f0, i);
   }
 
   static instruction decode(uint64_t b1, uint64_t b2);
 
-  template <typename T1> static List<T1> drop(uint64_t n, const List<T1> &l) {
-    if (n <= 0) {
+  template <typename A> static List<A> drop(uint64_t n, const List<A> &l) {
+    if (n == 0) {
       return l;
     }
     uint64_t n_ = n - 1;
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return List<T1>::nil();
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return List<A>::nil();
     } else {
-      const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-      return drop<T1>(n_, *a1);
+      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+      return drop<A>(n_, *l_);
     }
   }
 
   static std::optional<std::pair<instruction, uint64_t>>
   disassemble(const List<uint64_t> &rom, uint64_t addr);
-  static inline const uint64_t test_page_base_alignment =
-      page_base(UINT64_C(777)) % 256;
+  static inline const uint64_t test_page_base_alignment = page_base(777) % 256;
   static inline const uint64_t test_page_base_next_pc = []() {
     state s = state{UINT64_C(511)};
     return base_for_next1(s) + base_for_next2(s);
@@ -199,9 +172,9 @@ struct PageOps {
   static inline const bool test_page_decomp_roundtrip =
       UINT64_C(1024) + UINT64_C(3) == UINT64_C(1027);
   static inline const uint64_t test_page_offset_recompose =
-      recompose(addr12_of_nat(UINT64_C(1027)));
+      recompose(addr12_of_nat(1027));
   static inline const uint64_t test_page_recompose =
-      recompose(addr12_of_nat(UINT64_C(1027)));
+      recompose(addr12_of_nat(1027));
   static inline const uint64_t test_pc_inc2_wraparound =
       pc_inc2(state{max_addr});
   static inline const uint64_t test_pc_inc1_wrap = pc_inc1(state{max_addr});
@@ -216,7 +189,7 @@ struct PageOps {
                                      UINT64_C(9), List<uint64_t>::cons(
                                                       UINT64_C(11),
                                                       List<uint64_t>::nil())))),
-            UINT64_C(0));
+            0);
     if (_cs.has_value()) {
       const std::pair<instruction, uint64_t> &p = *_cs;
       const auto &[_, next] = p;
@@ -225,29 +198,46 @@ struct PageOps {
       return 0;
     }
   }();
-  static inline const std::pair<std::pair<
-      std::pair<std::pair<std::pair<std::pair<std::pair<std::pair<std::pair<
-          std::pair<std::pair<uint64_t, uint64_t>, uint64_t>, uint64_t>,
-                                                                  uint64_t>,
-                                                        bool>,
-                                              uint64_t>,
-                                    uint64_t>,
+  static inline const std::pair<
+      std::pair<
+          std::pair<
+              std::pair<
+                  std::pair<
+                      std::pair<
+                          std::pair<
+                              std::pair<
+                                  std::pair<
+                                      std::pair<std::pair<uint64_t, uint64_t>,
+                                                uint64_t>,
+                                      uint64_t>,
+                                  uint64_t>,
+                              bool>,
                           uint64_t>,
-                uint64_t>,
-      uint64_t>,
-                                uint64_t> t = std::make_pair(
-      std::make_pair(std::make_pair(std::make_pair(std::make_pair(
-          std::make_pair(std::make_pair(std::make_pair(
-              std::make_pair(std::make_pair(std::make_pair(
-                  test_page_base_alignment, test_page_base_next_pc),
-                                            test_page_boundary_cross),
-                             test_base_for_next_page_cross_1),
-              test_base_for_next_page_cross_2),
-                                        test_page_decomp_roundtrip),
-                         test_page_offset_recompose),
-          test_page_recompose),
-                                                   test_pc_inc2_wraparound),
-                                    test_pc_inc1_wrap),
-                     test_pc_inc2_wrap),
+                      uint64_t>,
+                  uint64_t>,
+              uint64_t>,
+          uint64_t>,
+      uint64_t> t = std::make_pair(
+      std::make_pair(
+          std::make_pair(
+              std::make_pair(
+                  std::make_pair(
+                      std::make_pair(
+                          std::make_pair(
+                              std::make_pair(
+                                  std::make_pair(
+                                      std::make_pair(
+                                          std::make_pair(
+                                              test_page_base_alignment,
+                                              test_page_base_next_pc),
+                                          test_page_boundary_cross),
+                                      test_base_for_next_page_cross_1),
+                                  test_base_for_next_page_cross_2),
+                              test_page_decomp_roundtrip),
+                          test_page_offset_recompose),
+                      test_page_recompose),
+                  test_pc_inc2_wraparound),
+              test_pc_inc1_wrap),
+          test_pc_inc2_wrap),
       test_disassemble_edge);
 };

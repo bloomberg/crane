@@ -9,15 +9,12 @@
 #include <utility>
 #include <variant>
 
-enum class Bool0;
-struct Nat;
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -78,22 +75,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -102,22 +99,22 @@ public:
 };
 
 /// An `if` whose two branches are two *different* function-typed parameters is
-/// emitted as an immediately-invoked lambda with a deduced return type.  The
-/// two `return` statements hand back two distinct closure types, so deduction
-/// reports conflicting types.  Returning the same function in both branches,
-/// or one branch returning a literal lambda, happens to work; two different
+/// emitted as an immediately-invoked lambda with a deduced return type. The two
+/// `return` statements hand back two distinct closure types, so deduction
+/// reports conflicting types. Returning the same function in both branches, or
+/// one branch returning a literal lambda, happens to work; two different
 /// binders do not.
 struct IfBranchFunctionParams {
   template <typename F1, typename F2>
     requires std::is_invocable_r_v<Nat, F1 &, const Nat &> &&
              std::is_invocable_r_v<Nat, F2 &, const Nat &>
-  static Nat h(Bool0 b, F1 &&f, F2 &&g, const Nat &x0_) {
+  static Nat h(Bool_ b, F1 &&f, F2 &&g, const Nat &x) {
     switch (b) {
-    case Bool0::TRUE_: {
-      return f(x0_);
+    case Bool_::TRUE_: {
+      return f(x);
     }
-    case Bool0::FALSE_: {
-      return g(x0_);
+    case Bool_::FALSE_: {
+      return g(x);
     }
     default:
       std::unreachable();
@@ -125,7 +122,7 @@ struct IfBranchFunctionParams {
   }
 
   static inline const Nat run = h(
-      Bool0::FALSE_,
+      Bool_::FALSE_,
       [](const Nat &x) { return Nat::s(x); },
       [](const Nat &x) { return x.add(Nat::s(Nat::s(Nat::o()))); },
       Nat::s(Nat::o()));

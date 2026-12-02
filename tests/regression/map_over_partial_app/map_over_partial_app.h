@@ -2,23 +2,16 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -99,28 +92,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -163,22 +134,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -186,14 +157,14 @@ public:
   }
 };
 
-/// `comp S` is a partially applied curried function.  Crane eta-expands it into
+/// `comp S` is a partially applied curried function. Crane eta-expands it into
 /// a two-parameter lambda and hands that to `List::map`, which calls its
 /// argument with one argument.
 struct MapOverPartialApp {
-  template <typename T1, typename T2, typename T3, typename F0, typename F1>
-    requires std::is_invocable_r_v<T3, F0 &, T2> &&
-             std::is_invocable_r_v<T2, F1 &, const T1 &>
-  static T3 comp(F0 &&f, F1 &&g, const T1 &x) {
+  template <typename A, typename B, typename C, typename F0, typename F1>
+    requires std::is_invocable_r_v<C, F0 &, B> &&
+             std::is_invocable_r_v<B, F1 &, const A &>
+  static C comp(F0 &&f, F1 &&g, const A &x) {
     return f(g(x));
   }
 
@@ -214,12 +185,11 @@ struct MapOverPartialApp {
   }();
   static inline const Nat run = []() {
     auto &&_sv = ex;
-    if (std::holds_alternative<typename List<crane::fn<Nat(Nat)>>::Nil>(_sv.v())) {
+    if (std::holds_alternative<List<crane::fn<Nat(Nat)>>::Nil>(_sv.v())) {
       return Nat::o();
     } else {
-      const auto &[a0, _] =
-          std::get<typename List<crane::fn<Nat(Nat)>>::Cons>(_sv.v());
-      return a0(Nat::o());
+      const auto &[f, _] = std::get<List<crane::fn<Nat(Nat)>>::Cons>(_sv.v());
+      return f(Nat::o());
     }
   }();
 };

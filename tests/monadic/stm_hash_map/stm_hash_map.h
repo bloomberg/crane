@@ -3,27 +3,21 @@
 /// Concurrent hash table built on STM and vector effects.
 ///
 /// Flavor-independent implementation: import a flavour's vector mappings
-/// (<tt>External\.Vector</tt> or <tt>External\.VectorBDE</tt>) before
-/// extraction. Every
-/// bucket is a TVar of <tt>Monads\.STM</tt> holding an association list, the
-/// one
-/// value type of the table's TVars; the vector of buckets never changes
-/// once built, so a bucket is picked outside the transaction that reads
-/// it. A table and its operations are polymorphic in the <tt>STM\.TVars</tt>.
-/// The CHT::max function
-/// needs a flavor-specific operation mapping, an
-/// <tt>OperationMapping (Ref CHT\.max)</tt> calling `std::max` or `bsl::max`.
+/// (`External.Vector` or `External.VectorBDE`) before extraction. Every bucket
+/// is a TVar of `Monads.STM` holding an association list, the one value type of
+/// the table's TVars; the vector of buckets never changes once built, so a
+/// bucket is picked outside the transaction that reads it. A table and its
+/// operations are polymorphic in the `STM.TVars`. The CHT::max function needs a
+/// flavor-specific operation mapping, an `OperationMapping (Ref CHT.max)`
+/// calling `std::max` or `bsl::max`.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "shared_block.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <stm_adapter.h>
 #include <type_traits>
 #include <utility>
@@ -32,8 +26,6 @@
 static_assert(crane::rc_is_atomic,
               "this unit runs on several threads, but a header included before "
               "it chose CRANE_NON_ATOMIC_RC");
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -58,28 +50,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -128,7 +98,7 @@ template <typename K, typename V> struct CHT {
   stm::TVar<List<std::pair<K, V>>> bucket_of(const K &k) const {
     auto _once1 = this->cht_hash(k);
     auto &&_once2 = this->cht_nbuckets;
-    int64_t i = (_once2 == 0 ? _once1 : _once1 % (_once2 | (_once2 == 0)));
+    int64_t i = _once2 == 0 ? _once1 : _once1 % (_once2 | (_once2 == 0));
     return this->cht_buckets.at(i);
   }
 
@@ -136,8 +106,7 @@ template <typename K, typename V> struct CHT {
   std::optional<V> stm_get(const stm::TVar<List<std::pair<K, V>>> &b,
                            const K &k) const {
     List<std::pair<K, V>> xs = stm::readTVar(b);
-    return CHT<int, int>::template assoc_lookup<K, V>(this->cht_eqb, k,
-                                                      std::move(xs));
+    return CHT<int, int>::template assoc_lookup<K, V>(this->cht_eqb, k, xs);
   }
 
   /// Bind @p k to @p v in its bucket @p b, replacing any old binding.
@@ -145,7 +114,7 @@ template <typename K, typename V> struct CHT {
                const V &v) const {
     List<std::pair<K, V>> xs = stm::readTVar(b);
     stm::writeTVar(b, CHT<int, int>::template assoc_insert_or_replace<K, V>(
-                          this->cht_eqb, k, v, std::move(xs)));
+                          this->cht_eqb, k, v, xs));
   }
 
   /// Unbind @p k in its bucket @p b, returning its old value; writes only if
@@ -154,20 +123,17 @@ template <typename K, typename V> struct CHT {
                               const K &k) const {
     List<std::pair<K, V>> xs = stm::readTVar(b);
     std::pair<std::optional<V>, List<std::pair<K, V>>> p =
-        CHT<int, int>::template assoc_remove<K, V>(this->cht_eqb, k,
-                                                   std::move(xs));
+        CHT<int, int>::template assoc_remove<K, V>(this->cht_eqb, k, xs);
     auto _cs = p.first;
     if (_cs.has_value()) {
-      const V &_x = *_cs;
       stm::writeTVar(b, std::move(p.second));
       return std::move(p.first);
-    } else {
-      return std::move(p.first);
     }
+    return std::move(p.first);
   }
 
-  /// Rebind @p k to @p f of its old value in its bucket @p b, returning the
-  /// new one.
+  /// Rebind @p k to @p f of its old value in its bucket @p b, returning the new
+  /// one.
   ///
   /// @tparam F2 callable for parameter @p f
   template <typename F2>
@@ -177,7 +143,7 @@ template <typename K, typename V> struct CHT {
     List<std::pair<K, V>> xs = stm::readTVar(b);
     V v = f(CHT<int, int>::template assoc_lookup<K, V>(this->cht_eqb, k, xs));
     stm::writeTVar(b, CHT<int, int>::template assoc_insert_or_replace<K, V>(
-                          this->cht_eqb, k, v, std::move(xs)));
+                          this->cht_eqb, k, v, xs));
     return v;
   }
 
@@ -188,9 +154,8 @@ template <typename K, typename V> struct CHT {
     if (v.has_value()) {
       const V &x = *v;
       return x;
-    } else {
-      return dflt;
     }
+    return dflt;
   }
 
   /// CHT::stm_put as its own transaction.
@@ -233,13 +198,12 @@ template <typename K, typename V> struct CHT {
     if (std::holds_alternative<typename List<std::pair<T1, T2>>::Nil>(xs.v())) {
       return std::optional<T2>();
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, tl] =
           std::get<typename List<std::pair<T1, T2>>::Cons>(xs.v());
-      const auto &[k_, v] = a0;
-      if (eqb(k, k_)) {
-        return std::make_optional<T2>(v);
-      }
-      return CHT<int, int>::template assoc_lookup<T1, T2>(eqb, k, *a1);
+      const auto &[k_, v] = p;
+      return eqb(k, k_)
+          ? std::make_optional<T2>(v)
+          : CHT<int, int>::template assoc_lookup<T1, T2>(eqb, k, *tl);
     }
   }
 
@@ -252,17 +216,17 @@ template <typename K, typename V> struct CHT {
       return List<std::pair<T1, T2>>::cons(std::make_pair(k, v),
                                            List<std::pair<T1, T2>>::nil());
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, tl] =
           std::get<typename List<std::pair<T1, T2>>::Cons>(xs.v());
-      const auto &[k_, v_] = a0;
-      if (eqb(k, k_)) {
-        return List<std::pair<T1, T2>>::cons(std::make_pair(k, v),
-                                             crane::shared_child(a1));
-      }
-      return List<std::pair<T1, T2>>::cons(
-          std::make_pair(k_, v_),
-          CHT<int, int>::template assoc_insert_or_replace<T1, T2>(eqb, k, v,
-                                                                  *a1));
+      const auto &[k_, v_] = p;
+      return eqb(k, k_)
+          ? List<std::pair<T1, T2>>::cons(std::make_pair(k, v),
+                                          crane::shared_child(tl))
+          : List<std::pair<T1, T2>>::cons(
+                std::make_pair(k_, v_),
+                CHT<int, int>::template assoc_insert_or_replace<T1, T2>(eqb, k,
+                                                                        v,
+                                                                        *tl));
     }
   }
 
@@ -273,14 +237,14 @@ template <typename K, typename V> struct CHT {
     if (std::holds_alternative<typename List<std::pair<T1, T2>>::Nil>(xs.v())) {
       return std::make_pair(std::optional<T2>(), xs);
     } else {
-      const auto &[a0, a1] =
+      const auto &[p, tl] =
           std::get<typename List<std::pair<T1, T2>>::Cons>(xs.v());
-      const auto &[k_, v_] = a0;
+      const auto &[k_, v_] = p;
       if (eqb(k, k_)) {
-        return std::make_pair(std::make_optional<T2>(v_), *a1);
+        return std::make_pair(std::make_optional<T2>(v_), *tl);
       }
       std::pair<std::optional<T2>, List<std::pair<T1, T2>>> q =
-          CHT<int, int>::template assoc_remove<T1, T2>(eqb, k, *a1);
+          CHT<int, int>::template assoc_remove<T1, T2>(eqb, k, *tl);
       return std::make_pair(std::move(q.first),
                             List<std::pair<T1, T2>>::cons(
                                 std::make_pair(k_, v_), std::move(q.second)));
@@ -292,21 +256,17 @@ template <typename K, typename V> struct CHT {
   static std::vector<stm::TVar<List<std::pair<T1, T2>>>>
   mk_buckets(int64_t num) {
     std::vector<stm::TVar<List<std::pair<T1, T2>>>> buckets = {};
-    uint64_t _lc1_n = static_cast<uint32_t>(num);
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    uint64_t _lc1_loop_n = _lc1_n;
-    while (true) {
-      if (_lc1_loop_n <= 0) {
-        return buckets;
-      }
-      uint64_t n_ = _lc1_loop_n - 1;
+    uint64_t n = static_cast<uint32_t>(num);
+    // Tail recursion as a loop.
+    uint64_t cur_n = n;
+    while (cur_n != 0) {
       buckets.push_back(stm::atomically([&] {
         return stm::newTVar<List<std::pair<T1, T2>>>(
             List<std::pair<T1, T2>>::nil());
       }));
-      _lc1_loop_n = n_;
+      --cur_n;
     }
+    return buckets;
   }
 
   /// A table with `max requested 1` buckets, storing @p eqb and @p hash.

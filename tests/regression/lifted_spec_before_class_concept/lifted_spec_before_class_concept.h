@@ -3,57 +3,46 @@
 /// A lifted helper constrained by a type class, whose forward declaration is
 /// written ahead of the concept that constrains it.
 ///
-/// {v
-/// template \<Params _tcI0, typename T1\> auto _walk_mk(const T1 _x);
-/// ...
-/// template \<typename I\> concept Params = requires { ... };
-/// v}
+/// {v template \<Params _tcI0, typename T1\> auto _walk_mk(const T1 _x); ...
+/// template \<typename I\> concept Params = requires { ... }; v}
 ///
-/// {v
-/// ./lifted_spec_before_class_concept.h:16:11: error: unknown type name
-/// 'Params'
-/// v}
+/// {v ./lifted_spec_before_class_concept.h:16:11: error: unknown type name
+/// 'Params' v}
 ///
-/// Two facts meet.  A lifted helper's spec is emitted ahead of {e every}
+/// Two facts meet. A lifted helper's spec is emitted ahead of {e every}
 /// section, deliberately and unconditionally: its definition goes after the
 /// struct it came out of, and its callers are that struct's members, so there
-/// is no position for the definition that is also before the calls.  And a
-/// type class declared at file scope became a concept in the ordinary
-/// declaration stream, in source order, which here is after the helper's
-/// spec.
+/// is no position for the definition that is also before the calls. And a type
+/// class declared at file scope became a concept in the ordinary declaration
+/// stream, in source order, which here is after the helper's spec.
 ///
 /// A struct in that position is repaired by its forward declaration, which is
-/// why the same ordering is already safe for `struct natParams`.  A concept
-/// has no forward declaration --- C++ does not admit one --- so the only
-/// repair is to move the concept, and the only place it can move to that is
-/// ahead of an unconditional prologue is the top of the file.  Which is where
-/// a {e nested} module's type-class concepts already went, for the unrelated
-/// reason that a concept cannot be declared inside a struct; this adds the
-/// file-scope case to the same destination.
+/// why the same ordering is already safe for `struct natParams`. A concept has
+/// no forward declaration --- C++ does not admit one --- so the only repair is
+/// to move the concept, and the only place it can move to that is ahead of an
+/// unconditional prologue is the top of the file. Which is where a {e nested}
+/// module's type-class concepts already went, for the unrelated reason that a
+/// concept cannot be declared inside a struct; this adds the file-scope case to
+/// the same destination.
 ///
-/// Only at file scope.  Inside a struct, {!Cpp.pp_structure_elements} has
-/// already decided between hoisting the concept and holding it back behind
-/// the struct whose types its `requires` clause names, and it can tell those
-/// apart where the declaration stream cannot.
+/// Only at file scope. Inside a struct, {!Cpp.pp_structure_elements} has
+/// already decided between hoisting the concept and holding it back behind the
+/// struct whose types its `requires` clause names, and it can tell those apart
+/// where the declaration stream cannot.
 ///
-/// {b The test would not have existed without a wrong guess.}  It was written
-/// to reproduce an undeducible return-only template parameter and does not:
-/// `T1` turns out deducible from the value argument.  What it does reproduce
-/// is this, found by reading the diagnostic it actually produced rather than
-/// the one it was written for.
+/// {b The test would not have existed without a wrong guess.} It was written to
+/// reproduce an undeducible return-only template parameter and does not: `T1`
+/// turns out deducible from the value argument. What it does reproduce is this,
+/// found by reading the diagnostic it actually produced rather than the one it
+/// was written for.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct Tagged;
-template <typename addr> struct Box;
-struct natParams;
 using addr = crane::obj;
 template <typename I>
 concept Params = requires {
@@ -74,9 +63,8 @@ concept Params = requires {
 });
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -161,19 +149,18 @@ template <typename addr> struct Box {
   static Box<addr> box0(addr a0) { return {std::move(a0)}; }
 };
 
-template <Params _tcI0, typename T1>
-Tagged<T1> walk_crane_mk(const typename _tcI0::addr) {
+template <Params ParamsI, typename T1>
+Tagged<T1> walk_crane_mk(const typename ParamsI::addr) {
   return Tagged<T1>::tag(Nat::s(Nat::o()));
 }
 
-/// @tparam _tcI0 instance of class Params
-template <Params _tcI0>
-Tagged<Box<typename _tcI0::addr>> walk(const Nat &n,
-                                       const typename _tcI0::addr &a) {
-  if (std::holds_alternative<typename Nat::O>(n.v())) {
-    return walk_crane_mk<_tcI0, Box<typename _tcI0::addr>>(a);
+template <Params ParamsI>
+Tagged<Box<typename ParamsI::addr>> walk(const Nat &n,
+                                         const typename ParamsI::addr &a) {
+  if (std::holds_alternative<Nat::O>(n.v())) {
+    return walk_crane_mk<ParamsI, Box<typename ParamsI::addr>>(a);
   } else {
-    return walk_crane_mk<_tcI0, Box<typename _tcI0::addr>>(_tcI0::bump(a));
+    return walk_crane_mk<ParamsI, Box<typename ParamsI::addr>>(ParamsI::bump(a));
   }
 }
 
@@ -188,6 +175,6 @@ struct natParams {
 static_assert(Params<natParams>);
 
 struct LiftedSpecBeforeClassConcept {
-  static inline const Tagged<Box<typename natParams::addr>> run =
+  static inline const Tagged<Box<natParams::addr>> run =
       walk<natParams>(Nat::s(Nat::o()), Nat::o());
 };

@@ -10,23 +10,23 @@
 struct Positive;
 
 /// A local fixpoint of two arguments that is not lifted to a helper, because
-/// its return type is recovered from its body.  Every other de-lifted
-/// fixpoint in the suite is unary, and a unary one cannot show whether the
-/// self-call passes all of its arguments: `_self_go(_self_go, p)(x)` and
+/// its return type is recovered from its body. Every other de-lifted fixpoint
+/// in the suite is unary, and a unary one cannot show whether the self-call
+/// passes all of its arguments: `_self_go(_self_go, p)(x)` and
 /// `_self_go(_self_go, p, x)` differ only from arity two up.
 ///
 /// This does not reproduce the curried spine -- the optimiser uncurries this
-/// body before translation sees it, whichever way the recursion is written.
-/// It covers the arity-two de-lift path, which nothing else did.
+/// body before translation sees it, whichever way the recursion is written. It
+/// covers the arity-two de-lift path, which nothing else did.
 struct DeliftedBinaryFixpoint {
   static bool same(const Positive &a, const Positive &b);
 };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {

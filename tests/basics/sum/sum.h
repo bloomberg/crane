@@ -2,10 +2,7 @@
 /// @file
 /// Test extraction of sum types
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <cstdint>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -35,35 +32,6 @@ struct Sum {
 
     explicit either(Right _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU0, typename CraneU1>
-    either(const either<CraneU0, CraneU1> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename either<CraneU0, CraneU1>::Left>(
-                    _other.v())) {
-              const auto &[a0] =
-                  std::get<typename either<CraneU0, CraneU1>::Left>(_other.v());
-              return Left{[&]() -> A {
-                if constexpr (crane_convertible<A, const CraneU0 &>) {
-                  return crane_convert<A>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              const auto &[a0] = std::get<
-                  typename either<CraneU0, CraneU1>::Right>(_other.v());
-              return Right{[&]() -> B {
-                if constexpr (crane_convertible<B, const CraneU1 &>) {
-                  return crane_convert<B>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            }
-          }()) {}
-
     static either<A, B> left(A a0) { return either<A, B>(Left{std::move(a0)}); }
 
     static either<A, B> right(B a0) {
@@ -80,11 +48,11 @@ struct Sum {
       requires std::is_invocable_r_v<T1, F0 &, const B &>
     either<A, T1> map_right(F0 &&f) const {
       if (std::holds_alternative<typename either<A, B>::Left>(this->v())) {
-        const auto &[a0] = std::get<typename either<A, B>::Left>(this->v());
-        return either<A, T1>::left(a0);
+        const auto &[a] = std::get<typename either<A, B>::Left>(this->v());
+        return either<A, T1>::left(a);
       } else {
-        const auto &[a0] = std::get<typename either<A, B>::Right>(this->v());
-        return either<A, T1>::right(f(a0));
+        const auto &[b] = std::get<typename either<A, B>::Right>(this->v());
+        return either<A, T1>::right(f(b));
       }
     }
 
@@ -92,11 +60,11 @@ struct Sum {
       requires std::is_invocable_r_v<T1, F0 &, const A &>
     either<T1, B> map_left(F0 &&f) const {
       if (std::holds_alternative<typename either<A, B>::Left>(this->v())) {
-        const auto &[a0] = std::get<typename either<A, B>::Left>(this->v());
-        return either<T1, B>::left(f(a0));
+        const auto &[a] = std::get<typename either<A, B>::Left>(this->v());
+        return either<T1, B>::left(f(a));
       } else {
-        const auto &[a0] = std::get<typename either<A, B>::Right>(this->v());
-        return either<T1, B>::right(a0);
+        const auto &[b] = std::get<typename either<A, B>::Right>(this->v());
+        return either<T1, B>::right(b);
       }
     }
 
@@ -118,11 +86,11 @@ struct Sum {
                std::is_invocable_r_v<T1, F1 &, const B &>
     T1 either_rect(F0 &&f, F1 &&f0) const {
       if (std::holds_alternative<typename either<A, B>::Left>(this->v())) {
-        const auto &[a0] = std::get<typename either<A, B>::Left>(this->v());
-        return f(a0);
+        const auto &[a] = std::get<typename either<A, B>::Left>(this->v());
+        return f(a);
       } else {
-        const auto &[a0] = std::get<typename either<A, B>::Right>(this->v());
-        return f0(a0);
+        const auto &[b] = std::get<typename either<A, B>::Right>(this->v());
+        return f0(b);
       }
     }
   };
@@ -163,52 +131,6 @@ struct Sum {
 
     explicit triple(Third _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU0, typename CraneU1, typename CraneU2>
-    triple(const triple<CraneU0, CraneU1, CraneU2> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<
-                    typename triple<CraneU0, CraneU1, CraneU2>::First>(
-                    _other.v())) {
-              const auto &[a0] =
-                  std::get<typename triple<CraneU0, CraneU1, CraneU2>::First>(
-                      _other.v());
-              return First{[&]() -> A {
-                if constexpr (crane_convertible<A, const CraneU0 &>) {
-                  return crane_convert<A>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else if (std::holds_alternative<
-                           typename triple<CraneU0, CraneU1, CraneU2>::Second>(
-                           _other.v())) {
-              const auto &[a0] =
-                  std::get<typename triple<CraneU0, CraneU1, CraneU2>::Second>(
-                      _other.v());
-              return Second{[&]() -> B {
-                if constexpr (crane_convertible<B, const CraneU1 &>) {
-                  return crane_convert<B>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              const auto &[a0] =
-                  std::get<typename triple<CraneU0, CraneU1, CraneU2>::Third>(
-                      _other.v());
-              return Third{[&]() -> C {
-                if constexpr (crane_convertible<C, const CraneU2 &>) {
-                  return crane_convert<C>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            }
-          }()) {}
-
     static triple<A, B, C> first(A a0) {
       return triple<A, B, C>(First{std::move(a0)});
     }
@@ -238,16 +160,15 @@ struct Sum {
                std::is_invocable_r_v<T1, F2 &, const C &>
     T1 triple_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
       if (std::holds_alternative<typename triple<A, B, C>::First>(this->v())) {
-        const auto &[a0] = std::get<typename triple<A, B, C>::First>(this->v());
-        return f(a0);
+        const auto &[a] = std::get<typename triple<A, B, C>::First>(this->v());
+        return f(a);
       } else if (std::holds_alternative<typename triple<A, B, C>::Second>(
                      this->v())) {
-        const auto &[a0] =
-            std::get<typename triple<A, B, C>::Second>(this->v());
-        return f0(a0);
+        const auto &[b] = std::get<typename triple<A, B, C>::Second>(this->v());
+        return f0(b);
       } else {
-        const auto &[a0] = std::get<typename triple<A, B, C>::Third>(this->v());
-        return f1(a0);
+        const auto &[c] = std::get<typename triple<A, B, C>::Third>(this->v());
+        return f1(c);
       }
     }
   };

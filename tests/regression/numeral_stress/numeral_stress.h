@@ -11,20 +11,12 @@
 /// - numeral used as match scrutinee
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-
-/// Every definitions and early properties about binary integers
-/// are placed in a module `Z` for qualification purpose.
-struct Z {};
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -49,28 +41,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -128,8 +98,7 @@ struct NumeralStress {
   static constexpr uint64_t match_numeral = 1;
   /// 6. Numeral inside a fixpoint
   static uint64_t count_from(uint64_t n, uint64_t target);
-  static inline const uint64_t test_count =
-      count_from(UINT64_C(100), UINT64_C(50));
+  static inline const uint64_t test_count = count_from(100, 50);
   /// 7. Z arithmetic with literals
   static inline const int64_t z_complex =
       static_cast<int64_t>(static_cast<uint64_t>(INT64_C(20000)) +
@@ -145,8 +114,8 @@ struct NumeralStress {
   static inline const point far_point = point{UINT64_C(999), UINT64_C(888)};
   /// 9. Numeral in boolean expression
   static bool check_range(uint64_t n);
-  static inline const bool test_range = check_range(UINT64_C(50));
+  static inline const bool test_range = check_range(50);
   /// 10. Mixed nat and Z in one function
   static int64_t mixed_arith(uint64_t n);
-  static inline const int64_t test_mixed = mixed_arith(UINT64_C(42));
+  static inline const int64_t test_mixed = mixed_arith(42);
 };

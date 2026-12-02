@@ -5,24 +5,20 @@ MemSafetyProbe3::tree MemSafetyProbe3::build_deep(uint64_t n) {
   // cell fills.
   std::optional<MemSafetyProbe3::tree> _root{};
   std::shared_ptr<MemSafetyProbe3::tree> *_write = nullptr;
-  while (true) {
-    if (n <= 0) {
-      auto _value = tree::leaf();
-      (_write ? *(*_write = std::make_shared<MemSafetyProbe3::tree>(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    }
-    uint64_t n_ = n - 1;
-    auto _cell = typename MemSafetyProbe3::tree::Node(
+  while (n != 0) {
+    auto _cell = MemSafetyProbe3::tree::Node(
         nullptr, n, std::make_shared<MemSafetyProbe3::tree>(tree::leaf()));
     MemSafetyProbe3::tree &_node =
-        (_write ? *(*_write = std::make_shared<MemSafetyProbe3::tree>(
-                        std::move(_cell)))
-                : _root.emplace(std::move(_cell)));
-    _write = &std::get<typename MemSafetyProbe3::tree::Node>(_node.v_mut()).a0;
-    n = n_;
+        _write ? *(*_write = std::make_shared<MemSafetyProbe3::tree>(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<MemSafetyProbe3::tree::Node>(_node.v_mut()).a0;
+    --n;
     continue;
   }
+  auto _value = tree::leaf();
+  (_write ? *(*_write =
+                  std::make_shared<MemSafetyProbe3::tree>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }

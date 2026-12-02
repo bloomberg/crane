@@ -1,44 +1,32 @@
 #pragma once
 /// @file
-/// Crane bug: ITree's `void1` written as an explicit type argument is
-/// spelled `Void1`, which is never declared, while the same type in a
-/// signature is spelled `std::any`.
+/// Crane bug: ITree's `void1` written as an explicit type argument is spelled
+/// `Void1`, which is never declared, while the same type in a signature is
+/// spelled `std::any`.
 ///
-/// Observed:
-/// static inline const Itree\<std::any, Nat\> u = ...
-/// wrap\<Void1\>(Nat::s(...));
-/// Diagnostics:
-/// error: use of undeclared identifier 'Void1'
-/// error: no matching constructor for initialization of 'const Itree\<std::any,
-/// Nat\>'
+/// Observed: static inline const Itree\<std::any, Nat\> u = ...
+/// wrap\<Void1\>(Nat::s(...)); Diagnostics: error: use of undeclared identifier
+/// 'Void1' error: no matching constructor for initialization of 'const
+/// Itree\<std::any, Nat\>'
 ///
-/// Control: `t : itree void1 nat := Ret 3` with no polymorphic call in
-/// between compiles; the failure needs `void1` passed as a type argument.
+/// Control: `t : itree void1 nat := Ret 3` with no polymorphic call in between
+/// compiles; the failure needs `void1` passed as a type argument.
 ///
 /// Reduced from Vellvm's vanilla-ITree extraction: the top-level
-/// <tt>Vellvm\.check : unit -\> itree void1 bool</tt> calls
-/// <tt>ITree\.iter</tt> and
-/// <tt>ITree\.bind</tt> at `void1` (seen as <tt>ITree::template iter\<Void1,
-/// \.\.\.\></tt>).
+/// `Vellvm.check : unit -> itree void1 bool` calls `ITree.iter` and
+/// `ITree.bind` at `void1` (seen as `ITree::template iter<Void1, ...>`).
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -95,34 +83,33 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
   }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -221,10 +208,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -276,8 +262,8 @@ public:
 };
 
 struct ItreeVoid1TypeArg {
-  template <typename T1> static Itree<T1, Nat> wrap(const Nat &n) {
-    return Itree<T1, Nat>::go(ItreeF<T1, Nat, Itree<T1, Nat>>::retf(n));
+  template <typename E> static Itree<E, Nat> wrap(const Nat &n) {
+    return Itree<E, Nat>::go(ItreeF<E, Nat, Itree<E, Nat>>::retf(n));
   }
 
   static inline const Itree<crane::obj, Nat> u =
@@ -285,17 +271,15 @@ struct ItreeVoid1TypeArg {
   static inline const bool is_three = []() {
     auto &&_sv = []() {
       auto &&_sv0 = u;
-      const auto &[_observe0] =
-          std::get<typename Itree<crane::obj, Nat>::Go>(_sv0.v());
-      return _observe0;
+      const auto &[observe_] = std::get<Itree<crane::obj, Nat>::Go>(_sv0.v());
+      return observe_;
     }();
     if (std::holds_alternative<
-            typename ItreeF<crane::obj, Nat, Itree<crane::obj, Nat>>::RetF>(
-            _sv.v())) {
-      const auto &[r0] = std::get<
-          typename ItreeF<crane::obj, Nat, Itree<crane::obj, Nat>>::RetF>(
-          _sv.v());
-      return r0.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
+            ItreeF<crane::obj, Nat, Itree<crane::obj, Nat>>::RetF>(_sv.v())) {
+      const auto &[r] =
+          std::get<ItreeF<crane::obj, Nat, Itree<crane::obj, Nat>>::RetF>(
+              _sv.v());
+      return r.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
     } else {
       return false;
     }

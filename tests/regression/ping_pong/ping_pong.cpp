@@ -12,8 +12,7 @@ bool PingPong::string_eq(std::string_view s1, std::string_view s2) {
 }
 
 void PingPong::run_game(uint64_t round) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
+  // Tail recursion as a loop.
   while (true) {
     std::cout << std::string("ping") << '\n';
     std::string response;
@@ -24,7 +23,7 @@ void PingPong::run_game(uint64_t round) {
                                                    .substr(0, 16777211))
                        .substr(0, 16777211) <<
       '\n';
-      round = (round + 1);
+      ++round;
     } else {
       std::cout <<
       (std::string("You said '") + (response +
@@ -37,4 +36,4 @@ void PingPong::run_game(uint64_t round) {
   }
 }
 
-void PingPong::play() { run_game(UINT64_C(1)); }
+void PingPong::play() { run_game(1); }

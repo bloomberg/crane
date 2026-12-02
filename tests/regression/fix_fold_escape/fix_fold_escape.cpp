@@ -5,11 +5,11 @@ FixFoldEscape::collect_adders(const List<uint64_t> &l) {
   return fold_left(
       [](const List<crane::fn<uint64_t(uint64_t)>> &acc, uint64_t n) {
         auto adder_impl = [=](auto &_self_adder, uint64_t x) -> uint64_t {
-          if (x <= 0) {
+          if (x == 0) {
             return n;
           }
           uint64_t x_ = x - 1;
-          return (_self_adder(_self_adder, x_) + 1);
+          return _self_adder(_self_adder, x_) + 1;
         };
         auto adder =
             [=, adder_impl = std::move(adder_impl)](uint64_t x) -> uint64_t {
@@ -23,24 +23,22 @@ FixFoldEscape::collect_adders(const List<uint64_t> &l) {
 
 uint64_t FixFoldEscape::apply_head(const List<crane::fn<uint64_t(uint64_t)>> &l,
                                    uint64_t x) {
-  if (std::holds_alternative<typename List<crane::fn<uint64_t(uint64_t)>>::Nil>(
-          l.v())) {
+  if (std::holds_alternative<List<crane::fn<uint64_t(uint64_t)>>::Nil>(l.v())) {
     return 0;
   } else {
-    const auto &[a0, _] =
-        std::get<typename List<crane::fn<uint64_t(uint64_t)>>::Cons>(l.v());
-    return a0(x);
+    const auto &[f, _] =
+        std::get<List<crane::fn<uint64_t(uint64_t)>>::Cons>(l.v());
+    return f(x);
   }
 }
 
 uint64_t FixFoldEscape::sum_apply(const List<crane::fn<uint64_t(uint64_t)>> &l,
                                   uint64_t x) {
-  if (std::holds_alternative<typename List<crane::fn<uint64_t(uint64_t)>>::Nil>(
-          l.v())) {
+  if (std::holds_alternative<List<crane::fn<uint64_t(uint64_t)>>::Nil>(l.v())) {
     return 0;
   } else {
-    const auto &[a0, a1] =
-        std::get<typename List<crane::fn<uint64_t(uint64_t)>>::Cons>(l.v());
-    return a0(x) + sum_apply(*a1, x);
+    const auto &[f, rest] =
+        std::get<List<crane::fn<uint64_t(uint64_t)>>::Cons>(l.v());
+    return f(x) + sum_apply(*rest, x);
   }
 }

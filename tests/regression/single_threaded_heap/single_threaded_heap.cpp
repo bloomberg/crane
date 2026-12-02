@@ -2,36 +2,30 @@
 
 SingleThreadedHeap::tree
 SingleThreadedHeap::insert(uint64_t k, const SingleThreadedHeap::tree &t) {
-  if (crane::holds_alternative<typename SingleThreadedHeap::tree::Leaf>(t.v())) {
+  if (crane::holds_alternative<SingleThreadedHeap::tree::Leaf>(t.v())) {
     return tree::node(tree::leaf(), k, tree::leaf());
   } else {
-    const auto &[a0, a1, a2] =
-        crane::get<typename SingleThreadedHeap::tree::Node>(t.v());
-    if (k < a1) {
-      return tree::node(insert(k, *a0), a1, *a2);
-    }
-    return tree::node(*a0, a1, insert(k, *a2));
+    const auto &[l, k_, r] = crane::get<SingleThreadedHeap::tree::Node>(t.v());
+    return k < k_ ? tree::node(insert(k, *l), k_, *r)
+                  : tree::node(*l, k_, insert(k, *r));
   }
 }
 
 uint64_t SingleThreadedHeap::size(const SingleThreadedHeap::tree &t) {
-  if (crane::holds_alternative<typename SingleThreadedHeap::tree::Leaf>(t.v())) {
+  if (crane::holds_alternative<SingleThreadedHeap::tree::Leaf>(t.v())) {
     return 0;
   } else {
-    const auto &[a0, _, a2] =
-        crane::get<typename SingleThreadedHeap::tree::Node>(t.v());
-    return 1 + size(*a0) + size(*a2);
+    const auto &[l, _, r] = crane::get<SingleThreadedHeap::tree::Node>(t.v());
+    return 1 + size(*l) + size(*r);
   }
 }
 
-uint64_t SingleThreadedHeap::adder(uint64_t x0_, uint64_t x1_) {
-  return x0_ + x1_;
-}
+uint64_t SingleThreadedHeap::adder(uint64_t n, uint64_t m) { return n + m; }
 
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
-  if (len <= 0) {
+  if (len == 0) {
     return List<uint64_t>::nil();
   }
   uint64_t len0 = len - 1;
-  return List<uint64_t>::cons(start, ListDef::seq((start + 1), len0));
+  return List<uint64_t>::cons(start, seq(start + 1, len0));
 }

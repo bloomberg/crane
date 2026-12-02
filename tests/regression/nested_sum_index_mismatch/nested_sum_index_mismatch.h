@@ -1,31 +1,26 @@
 #pragma once
 /// @file
-/// Crane bug: a family-sum alias (`AllE := aE +' bE +' cE`) applied at an
-/// index expands with the *inner* sums indexed `std::any`, while matches
-/// and constructors on the same value index them at the real index.
+/// Crane bug: a family-sum alias (`AllE := aE +' bE +' cE`) applied at an index
+/// expands with the *inner* sums indexed `std::any`, while matches and
+/// constructors on the same value index them at the real index.
 ///
-/// Observed (0b9b536f0):
-/// c_of(const Sum1\<AE, Sum1\<BE, cE, std::any\>, T1\> \&e) // parameter: inner
-/// index std::any
-/// ... std::holds_alternative\<typename Sum1\<BE, cE, T1\>::Inl1\>(a0.v()) //
-/// match: inner index T1
-/// c_of\<std::monostate\>(
-/// Sum1\<AE, Sum1\<BE, cE, std::any\>, std::monostate\>::inr1(
-/// Sum1\<BE, cE, std::monostate\>::inr1(...))) // ctor: inner index monostate
-/// In ITree, `(E1 +' (E2 +' E3)) X = sum1 E1 (E2 +' E3) X`, and `inr1`'s
-/// payload is `sum1 E2 E3 X`: the same X at every level.  Diagnostic
-/// (libc++):
-/// error: static assertion failed due to requirement 'value != __not_found':
-/// type not found in type list
-/// (One consistent spelling is needed; the alias's `std::any` inside is the
-/// odd one out.)
+/// Observed (0b9b536f0): c_of(const Sum1\<AE, Sum1\<BE, cE, std::any\>, T1\>
+/// \&e) // parameter: inner index std::any ... std::holds_alternative\<typename
+/// Sum1\<BE, cE, T1\>::Inl1\>(a0.v()) // match: inner index T1
+/// c_of\<std::monostate\>( Sum1\<AE, Sum1\<BE, cE, std::any\>,
+/// std::monostate\>::inr1( Sum1\<BE, cE, std::monostate\>::inr1(...))) // ctor:
+/// inner index monostate In ITree,
+/// `(E1 +' (E2 +' E3)) X = sum1 E1 (E2 +' E3) X`, and `inr1`'s payload is
+/// `sum1 E2 E3 X`: the same X at every level. Diagnostic (libc++): error:
+/// static assertion failed due to requirement 'value != __not_found': type not
+/// found in type list (One consistent spelling is needed; the alias's
+/// `std::any` inside is the odd one out.)
 ///
-/// Reduced from Vellvm, <tt>Semantics/Denotation\.v:832</tt>
-/// `exc_of_event {X} (e : CFGEtop X) : option exc` (match eight `inr1`s
-/// deep): the two remaining find_index static_asserts on 0b9b536f0.
+/// Reduced from Vellvm, `Semantics/Denotation.v:832`
+/// `exc_of_event {X} (e : CFGEtop X) : option exc` (match eight `inr1`s deep):
+/// the two remaining find_index static_asserts on 0b9b536f0.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -33,13 +28,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename E1, typename E2, typename X> struct Sum1;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -96,26 +87,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -211,26 +201,24 @@ struct NestedSumIndexMismatch {
     static cE c(Nat a0) { return {std::move(a0)}; }
   };
 
-  template <typename x> using AllE = Sum1<AE, Sum1<BE, cE, crane::obj>, x>;
+  template <typename X> using AllE = Sum1<AE, Sum1<BE, cE, crane::obj>, X>;
 
-  template <typename T1>
+  template <typename X>
   static std::optional<Nat>
-  c_of(const Sum1<AE, Sum1<BE, cE, crane::obj>, T1> &e) {
+  c_of(const Sum1<AE, Sum1<BE, cE, crane::obj>, X> &e) {
     if (std::holds_alternative<
-            typename Sum1<AE, Sum1<BE, cE, crane::obj>, T1>::Inl1>(e.v())) {
+            typename Sum1<AE, Sum1<BE, cE, crane::obj>, X>::Inl1>(e.v())) {
       return std::optional<Nat>();
     } else {
-      const auto &[a0] = std::get<
-          typename Sum1<AE, Sum1<BE, cE, crane::obj>, T1>::Inr1>(e.v());
-      if (std::holds_alternative<typename Sum1<BE, cE, crane::obj>::Inl1>(
-              a0.v())) {
+      const auto &[s] =
+          std::get<typename Sum1<AE, Sum1<BE, cE, crane::obj>, X>::Inr1>(e.v());
+      if (std::holds_alternative<Sum1<BE, cE, crane::obj>::Inl1>(s.v())) {
         return std::optional<Nat>();
       } else {
-        const auto &[a00] =
-            std::get<typename Sum1<BE, cE, crane::obj>::Inr1>(a0.v());
-        const auto &_sv1 = crane::any_cast<cE>(a00);
-        const auto &[a01] = _sv1;
-        return std::make_optional<Nat>(a01);
+        const auto &[c] = std::get<Sum1<BE, cE, crane::obj>::Inr1>(s.v());
+        const auto &_sv1 = crane::any_cast<cE>(c);
+        const auto &[n] = _sv1;
+        return std::make_optional<Nat>(n);
       }
     }
   }

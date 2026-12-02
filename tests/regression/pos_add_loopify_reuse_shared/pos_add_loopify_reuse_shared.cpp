@@ -8,20 +8,20 @@ Positive Coq_Pos::succ(const Positive &x) {
   // cell fills.
   std::optional<Positive> _root{};
   crane::shared_box<Positive> *_write = nullptr;
-  const Positive *_loop_x = &x;
+  const Positive *cur_x = &x;
   while (true) {
-    if (crane::holds_alternative<typename Positive::XI>(_loop_x->v())) {
-      const auto &[a0] = crane::get<typename Positive::XI>(_loop_x->v());
-      auto _cell = typename Positive::XO(nullptr);
-      Positive &_node = (_write ? *(*_write = crane::shared_box<Positive>::make(
-                                        std::move(_cell)))
-                                : _root.emplace(std::move(_cell)));
-      _write = &crane::get<typename Positive::XO>(_node.v_mut()).a0;
-      _loop_x = crane_raw(a0);
+    if (crane::holds_alternative<Positive::XI>(cur_x->v())) {
+      const auto &[p] = crane::get<Positive::XI>(cur_x->v());
+      auto _cell = Positive::XO(nullptr);
+      Positive &_node = _write ? *(*_write = crane::shared_box<Positive>::make(
+                                       std::move(_cell)))
+                               : _root.emplace(std::move(_cell));
+      _write = &crane::get<Positive::XO>(_node.v_mut()).a0;
+      cur_x = p.get();
       continue;
-    } else if (crane::holds_alternative<typename Positive::XO>(_loop_x->v())) {
-      const auto &[a0] = crane::get<typename Positive::XO>(_loop_x->v());
-      auto _value = Positive::xi(*a0);
+    } else if (crane::holds_alternative<Positive::XO>(cur_x->v())) {
+      const auto &[p] = crane::get<Positive::XO>(cur_x->v());
+      auto _value = Positive::xi(*p);
       (_write ? *(*_write =
                       crane::shared_box<Positive>::make(std::move(_value)))
               : _root.emplace(std::move(_value)));
@@ -43,8 +43,7 @@ Positive Coq_Pos::add(const Positive &x, const Positive &y) {
   static const auto pos_2 = crane::immortal(Positive::xo(Positive::xh()));
   static const auto pos_3 = crane::immortal(Positive::xi(Positive::xh()));
 
-  // Explicit stack replaces the non-tail recursion of add: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of add.
   struct _call {
     const Positive *y;
     const Positive *x;
@@ -55,150 +54,138 @@ Positive Coq_Pos::add(const Positive &x, const Positive &y) {
     Positive x0;
   };
 
-  struct _after_add_carry_entry_in_XI {};
+  struct _after_add_carry_entry {};
 
-  struct _after_add_carry_entry_in_XI_2 {};
-
-  struct _after_add_carry_entry_in_XI_3 {};
-
-  struct _after_add_carry_entry_in_XO {};
+  struct _after_add {};
 
   struct _after_add_in_XI {};
 
   struct _after_add_in_XO {};
 
+  struct _after_add_carry_entry_in_XI {};
+
+  struct _after_add_carry_entry_in_XO {};
+
+  struct _after_add_carry_entry_in_XI_2 {};
+
   struct _after_add_in_XO_2 {};
 
-  struct _after_add_in_XO_3 {};
-
-  using _frame = std::variant<
-      _call, _call_add_carry_entry, _after_add_carry_entry_in_XI,
-      _after_add_carry_entry_in_XI_2, _after_add_carry_entry_in_XI_3,
-      _after_add_carry_entry_in_XO, _after_add_in_XI, _after_add_in_XO,
-      _after_add_in_XO_2, _after_add_in_XO_3>;
+  using _frame =
+      std::variant<_call, _call_add_carry_entry, _after_add_carry_entry,
+                   _after_add, _after_add_in_XI, _after_add_in_XO,
+                   _after_add_carry_entry_in_XI, _after_add_carry_entry_in_XO,
+                   _after_add_carry_entry_in_XI_2, _after_add_in_XO_2>;
   Positive _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&y, &x});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (crane::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(crane::get<_call>(_popped));
+      auto [y_ptr, x_ptr] = std::move(crane::get<_call>(_popped));
       _stack.pop_back();
-      const Positive &y = *_f.y;
-      const Positive &x = *_f.x;
-      if (crane::holds_alternative<typename Positive::XI>(x.v())) {
-        const auto &[a00] = crane::get<typename Positive::XI>(x.v());
-        if (crane::holds_alternative<typename Positive::XI>(y.v())) {
-          const auto &[a01] = crane::get<typename Positive::XI>(y.v());
-          _stack.emplace_back(_after_add_carry_entry_in_XI{});
-          _stack.emplace_back(_call_add_carry_entry{*a01, *a00});
-        } else if (crane::holds_alternative<typename Positive::XO>(y.v())) {
-          const auto &[a01] = crane::get<typename Positive::XO>(y.v());
-          _stack.emplace_back(_after_add_in_XO{});
-          _stack.emplace_back(_call{crane_raw(a01), crane_raw(a00)});
+      const Positive &y = *y_ptr;
+      const Positive &x = *x_ptr;
+      if (crane::holds_alternative<Positive::XI>(x.v())) {
+        const auto &[p] = crane::get<Positive::XI>(x.v());
+        if (crane::holds_alternative<Positive::XI>(y.v())) {
+          const auto &[q] = crane::get<Positive::XI>(y.v());
+          _stack.emplace_back(_after_add_carry_entry{});
+          _stack.emplace_back(_call_add_carry_entry{*q, *p});
+        } else if (crane::holds_alternative<Positive::XO>(y.v())) {
+          const auto &[q] = crane::get<Positive::XO>(y.v());
+          _stack.emplace_back(_after_add{});
+          _stack.emplace_back(_call{q.get(), p.get()});
         } else {
-          _result = Positive::xo(succ(*a00));
+          _result = Positive::xo(succ(*p));
         }
-      } else if (crane::holds_alternative<typename Positive::XO>(x.v())) {
-        const auto &[a00] = crane::get<typename Positive::XO>(x.v());
-        if (crane::holds_alternative<typename Positive::XI>(y.v())) {
-          const auto &[a01] = crane::get<typename Positive::XI>(y.v());
+      } else if (crane::holds_alternative<Positive::XO>(x.v())) {
+        const auto &[p] = crane::get<Positive::XO>(x.v());
+        if (crane::holds_alternative<Positive::XI>(y.v())) {
+          const auto &[q] = crane::get<Positive::XI>(y.v());
           _stack.emplace_back(_after_add_in_XI{});
-          _stack.emplace_back(_call{crane_raw(a01), crane_raw(a00)});
-        } else if (crane::holds_alternative<typename Positive::XO>(y.v())) {
-          const auto &[a01] = crane::get<typename Positive::XO>(y.v());
-          _stack.emplace_back(_after_add_in_XO_2{});
-          _stack.emplace_back(_call{crane_raw(a01), crane_raw(a00)});
+          _stack.emplace_back(_call{q.get(), p.get()});
+        } else if (crane::holds_alternative<Positive::XO>(y.v())) {
+          const auto &[q] = crane::get<Positive::XO>(y.v());
+          _stack.emplace_back(_after_add_in_XO{});
+          _stack.emplace_back(_call{q.get(), p.get()});
         } else {
-          _result = Positive::xi(*a00);
+          _result = Positive::xi(*p);
         }
       } else {
-        if (crane::holds_alternative<typename Positive::XI>(y.v())) {
-          const auto &[a01] = crane::get<typename Positive::XI>(y.v());
-          _result = Positive::xo(succ(*a01));
-        } else if (crane::holds_alternative<typename Positive::XO>(y.v())) {
-          const auto &[a01] = crane::get<typename Positive::XO>(y.v());
-          _result = Positive::xi(*a01);
+        if (crane::holds_alternative<Positive::XI>(y.v())) {
+          const auto &[q] = crane::get<Positive::XI>(y.v());
+          _result = Positive::xo(succ(*q));
+        } else if (crane::holds_alternative<Positive::XO>(y.v())) {
+          const auto &[q] = crane::get<Positive::XO>(y.v());
+          _result = Positive::xi(*q);
         } else {
           _result = pos_2;
         }
       }
     } else if (crane::holds_alternative<_call_add_carry_entry>(_popped)) {
-      auto _f = std::move(crane::get<_call_add_carry_entry>(_popped));
+      auto [y0, x0] = std::move(crane::get<_call_add_carry_entry>(_popped));
       _stack.pop_back();
-      Positive y0 = std::move(_f.y0);
-      Positive x0 = std::move(_f.x0);
-      if (crane::holds_alternative<typename Positive::XI>(x0.v())) {
-        const auto &[a0] = crane::get<typename Positive::XI>(x0.v());
-        if (crane::holds_alternative<typename Positive::XI>(y0.v())) {
-          const auto &[a00] = crane::get<typename Positive::XI>(y0.v());
-          _stack.emplace_back(_after_add_carry_entry_in_XI_2{});
-          _stack.emplace_back(_call_add_carry_entry{*a00, *a0});
-        } else if (crane::holds_alternative<typename Positive::XO>(y0.v())) {
-          const auto &[a00] = crane::get<typename Positive::XO>(y0.v());
+      if (crane::holds_alternative<Positive::XI>(x0.v())) {
+        const auto &[p] = crane::get<Positive::XI>(x0.v());
+        if (crane::holds_alternative<Positive::XI>(y0.v())) {
+          const auto &[q] = crane::get<Positive::XI>(y0.v());
+          _stack.emplace_back(_after_add_carry_entry_in_XI{});
+          _stack.emplace_back(_call_add_carry_entry{*q, *p});
+        } else if (crane::holds_alternative<Positive::XO>(y0.v())) {
+          const auto &[q] = crane::get<Positive::XO>(y0.v());
           _stack.emplace_back(_after_add_carry_entry_in_XO{});
-          _stack.emplace_back(_call_add_carry_entry{*a00, *a0});
+          _stack.emplace_back(_call_add_carry_entry{*q, *p});
         } else {
-          _result = Positive::xi(succ(*a0));
+          _result = Positive::xi(succ(*p));
         }
-      } else if (crane::holds_alternative<typename Positive::XO>(x0.v())) {
-        const auto &[a0] = crane::get<typename Positive::XO>(x0.v());
-        if (crane::holds_alternative<typename Positive::XI>(y0.v())) {
-          const auto &[a00] = crane::get<typename Positive::XI>(y0.v());
-          _stack.emplace_back(_after_add_carry_entry_in_XI_3{});
-          _stack.emplace_back(_call_add_carry_entry{*a00, *a0});
-        } else if (crane::holds_alternative<typename Positive::XO>(y0.v())) {
-          const auto &[a00] = crane::get<typename Positive::XO>(y0.v());
-          _stack.emplace_back(_after_add_in_XO_3{});
-          _stack.emplace_back(_call{crane_raw(a00), crane_raw(a0)});
+      } else if (crane::holds_alternative<Positive::XO>(x0.v())) {
+        const auto &[p] = crane::get<Positive::XO>(x0.v());
+        if (crane::holds_alternative<Positive::XI>(y0.v())) {
+          const auto &[q] = crane::get<Positive::XI>(y0.v());
+          _stack.emplace_back(_after_add_carry_entry_in_XI_2{});
+          _stack.emplace_back(_call_add_carry_entry{*q, *p});
+        } else if (crane::holds_alternative<Positive::XO>(y0.v())) {
+          const auto &[q] = crane::get<Positive::XO>(y0.v());
+          _stack.emplace_back(_after_add_in_XO_2{});
+          _stack.emplace_back(_call{q.get(), p.get()});
         } else {
-          _result = Positive::xo(succ(*a0));
+          _result = Positive::xo(succ(*p));
         }
       } else {
-        if (crane::holds_alternative<typename Positive::XI>(y0.v())) {
-          const auto &[a00] = crane::get<typename Positive::XI>(y0.v());
-          _result = Positive::xi(succ(*a00));
-        } else if (crane::holds_alternative<typename Positive::XO>(y0.v())) {
-          const auto &[a00] = crane::get<typename Positive::XO>(y0.v());
-          _result = Positive::xo(succ(*a00));
+        if (crane::holds_alternative<Positive::XI>(y0.v())) {
+          const auto &[q] = crane::get<Positive::XI>(y0.v());
+          _result = Positive::xi(succ(*q));
+        } else if (crane::holds_alternative<Positive::XO>(y0.v())) {
+          const auto &[q] = crane::get<Positive::XO>(y0.v());
+          _result = Positive::xo(succ(*q));
         } else {
           _result = pos_3;
         }
       }
+    } else if (crane::holds_alternative<_after_add_carry_entry>(_popped)) {
+      _stack.pop_back();
+      _result = Positive::xo(std::move(_result));
+    } else if (crane::holds_alternative<_after_add>(_popped)) {
+      _stack.pop_back();
+      _result = Positive::xi(std::move(_result));
+    } else if (crane::holds_alternative<_after_add_in_XI>(_popped)) {
+      _stack.pop_back();
+      _result = Positive::xi(std::move(_result));
+    } else if (crane::holds_alternative<_after_add_in_XO>(_popped)) {
+      _stack.pop_back();
+      _result = Positive::xo(std::move(_result));
     } else if (crane::holds_alternative<_after_add_carry_entry_in_XI>(_popped)) {
-      auto _f = std::move(crane::get<_after_add_carry_entry_in_XI>(_popped));
+      _stack.pop_back();
+      _result = Positive::xi(std::move(_result));
+    } else if (crane::holds_alternative<_after_add_carry_entry_in_XO>(_popped)) {
       _stack.pop_back();
       _result = Positive::xo(std::move(_result));
     } else if (
                    crane::holds_alternative<_after_add_carry_entry_in_XI_2>(
                        _popped)) {
-      auto _f = std::move(crane::get<_after_add_carry_entry_in_XI_2>(_popped));
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (
-                   crane::holds_alternative<_after_add_carry_entry_in_XI_3>(
-                       _popped)) {
-      auto _f = std::move(crane::get<_after_add_carry_entry_in_XI_3>(_popped));
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_carry_entry_in_XO>(_popped)) {
-      auto _f = std::move(crane::get<_after_add_carry_entry_in_XO>(_popped));
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_in_XI>(_popped)) {
-      auto _f = std::move(crane::get<_after_add_in_XI>(_popped));
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_in_XO>(_popped)) {
-      auto _f = std::move(crane::get<_after_add_in_XO>(_popped));
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_in_XO_2>(_popped)) {
-      auto _f = std::move(crane::get<_after_add_in_XO_2>(_popped));
       _stack.pop_back();
       _result = Positive::xo(std::move(_result));
     } else {
-      auto _f = std::move(crane::get<_after_add_in_XO_3>(_popped));
       _stack.pop_back();
       _result = Positive::xi(std::move(_result));
     }
@@ -212,8 +199,7 @@ Positive Coq_Pos::add_carry(const Positive &x, const Positive &y) {
   static const auto pos_3 = crane::immortal(Positive::xi(Positive::xh()));
   static const auto pos_2 = crane::immortal(Positive::xo(Positive::xh()));
 
-  // Explicit stack replaces the non-tail recursion of add_carry: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of add_carry.
   struct _call {
     const Positive *y;
     const Positive *x;
@@ -224,146 +210,135 @@ Positive Coq_Pos::add_carry(const Positive &x, const Positive &y) {
     Positive x0;
   };
 
-  struct _after_add_carry_in_XI {};
-
-  struct _after_add_carry_in_XI_2 {};
-
-  struct _after_add_carry_in_XI_3 {};
+  struct _after_add_carry {};
 
   struct _after_add_carry_in_XO {};
 
-  struct _after_add_entry_in_XI {};
+  struct _after_add_carry_in_XI {};
+
+  struct _after_add_entry {};
+
+  struct _after_add_carry_in_XI_2 {};
 
   struct _after_add_entry_in_XO {};
 
+  struct _after_add_entry_in_XI {};
+
   struct _after_add_entry_in_XO_2 {};
 
-  struct _after_add_entry_in_XO_3 {};
-
   using _frame = std::variant<
-      _call, _call_add_entry, _after_add_carry_in_XI, _after_add_carry_in_XI_2,
-      _after_add_carry_in_XI_3, _after_add_carry_in_XO, _after_add_entry_in_XI,
-      _after_add_entry_in_XO, _after_add_entry_in_XO_2,
-      _after_add_entry_in_XO_3>;
+      _call, _call_add_entry, _after_add_carry, _after_add_carry_in_XO,
+      _after_add_carry_in_XI, _after_add_entry, _after_add_carry_in_XI_2,
+      _after_add_entry_in_XO, _after_add_entry_in_XI, _after_add_entry_in_XO_2>;
   Positive _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&y, &x});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (crane::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(crane::get<_call>(_popped));
+      auto [y_ptr, x_ptr] = std::move(crane::get<_call>(_popped));
       _stack.pop_back();
-      const Positive &y = *_f.y;
-      const Positive &x = *_f.x;
-      if (crane::holds_alternative<typename Positive::XI>(x.v())) {
-        const auto &[a00] = crane::get<typename Positive::XI>(x.v());
-        if (crane::holds_alternative<typename Positive::XI>(y.v())) {
-          const auto &[a01] = crane::get<typename Positive::XI>(y.v());
-          _stack.emplace_back(_after_add_carry_in_XI{});
-          _stack.emplace_back(_call{crane_raw(a01), crane_raw(a00)});
-        } else if (crane::holds_alternative<typename Positive::XO>(y.v())) {
-          const auto &[a01] = crane::get<typename Positive::XO>(y.v());
+      const Positive &y = *y_ptr;
+      const Positive &x = *x_ptr;
+      if (crane::holds_alternative<Positive::XI>(x.v())) {
+        const auto &[p] = crane::get<Positive::XI>(x.v());
+        if (crane::holds_alternative<Positive::XI>(y.v())) {
+          const auto &[q] = crane::get<Positive::XI>(y.v());
+          _stack.emplace_back(_after_add_carry{});
+          _stack.emplace_back(_call{q.get(), p.get()});
+        } else if (crane::holds_alternative<Positive::XO>(y.v())) {
+          const auto &[q] = crane::get<Positive::XO>(y.v());
           _stack.emplace_back(_after_add_carry_in_XO{});
-          _stack.emplace_back(_call{crane_raw(a01), crane_raw(a00)});
+          _stack.emplace_back(_call{q.get(), p.get()});
         } else {
-          _result = Positive::xi(succ(*a00));
+          _result = Positive::xi(succ(*p));
         }
-      } else if (crane::holds_alternative<typename Positive::XO>(x.v())) {
-        const auto &[a00] = crane::get<typename Positive::XO>(x.v());
-        if (crane::holds_alternative<typename Positive::XI>(y.v())) {
-          const auto &[a01] = crane::get<typename Positive::XI>(y.v());
-          _stack.emplace_back(_after_add_carry_in_XI_2{});
-          _stack.emplace_back(_call{crane_raw(a01), crane_raw(a00)});
-        } else if (crane::holds_alternative<typename Positive::XO>(y.v())) {
-          const auto &[a01] = crane::get<typename Positive::XO>(y.v());
-          _stack.emplace_back(_after_add_entry_in_XO{});
-          _stack.emplace_back(_call_add_entry{*a01, *a00});
+      } else if (crane::holds_alternative<Positive::XO>(x.v())) {
+        const auto &[p] = crane::get<Positive::XO>(x.v());
+        if (crane::holds_alternative<Positive::XI>(y.v())) {
+          const auto &[q] = crane::get<Positive::XI>(y.v());
+          _stack.emplace_back(_after_add_carry_in_XI{});
+          _stack.emplace_back(_call{q.get(), p.get()});
+        } else if (crane::holds_alternative<Positive::XO>(y.v())) {
+          const auto &[q] = crane::get<Positive::XO>(y.v());
+          _stack.emplace_back(_after_add_entry{});
+          _stack.emplace_back(_call_add_entry{*q, *p});
         } else {
-          _result = Positive::xo(succ(*a00));
+          _result = Positive::xo(succ(*p));
         }
       } else {
-        if (crane::holds_alternative<typename Positive::XI>(y.v())) {
-          const auto &[a01] = crane::get<typename Positive::XI>(y.v());
-          _result = Positive::xi(succ(*a01));
-        } else if (crane::holds_alternative<typename Positive::XO>(y.v())) {
-          const auto &[a01] = crane::get<typename Positive::XO>(y.v());
-          _result = Positive::xo(succ(*a01));
+        if (crane::holds_alternative<Positive::XI>(y.v())) {
+          const auto &[q] = crane::get<Positive::XI>(y.v());
+          _result = Positive::xi(succ(*q));
+        } else if (crane::holds_alternative<Positive::XO>(y.v())) {
+          const auto &[q] = crane::get<Positive::XO>(y.v());
+          _result = Positive::xo(succ(*q));
         } else {
           _result = pos_3;
         }
       }
     } else if (crane::holds_alternative<_call_add_entry>(_popped)) {
-      auto _f = std::move(crane::get<_call_add_entry>(_popped));
+      auto [y0, x0] = std::move(crane::get<_call_add_entry>(_popped));
       _stack.pop_back();
-      Positive y0 = std::move(_f.y0);
-      Positive x0 = std::move(_f.x0);
-      if (crane::holds_alternative<typename Positive::XI>(x0.v())) {
-        const auto &[a0] = crane::get<typename Positive::XI>(x0.v());
-        if (crane::holds_alternative<typename Positive::XI>(y0.v())) {
-          const auto &[a00] = crane::get<typename Positive::XI>(y0.v());
-          _stack.emplace_back(_after_add_carry_in_XI_3{});
-          _stack.emplace_back(_call{crane_raw(a00), crane_raw(a0)});
-        } else if (crane::holds_alternative<typename Positive::XO>(y0.v())) {
-          const auto &[a00] = crane::get<typename Positive::XO>(y0.v());
-          _stack.emplace_back(_after_add_entry_in_XO_2{});
-          _stack.emplace_back(_call_add_entry{*a00, *a0});
+      if (crane::holds_alternative<Positive::XI>(x0.v())) {
+        const auto &[p] = crane::get<Positive::XI>(x0.v());
+        if (crane::holds_alternative<Positive::XI>(y0.v())) {
+          const auto &[q] = crane::get<Positive::XI>(y0.v());
+          _stack.emplace_back(_after_add_carry_in_XI_2{});
+          _stack.emplace_back(_call{q.get(), p.get()});
+        } else if (crane::holds_alternative<Positive::XO>(y0.v())) {
+          const auto &[q] = crane::get<Positive::XO>(y0.v());
+          _stack.emplace_back(_after_add_entry_in_XO{});
+          _stack.emplace_back(_call_add_entry{*q, *p});
         } else {
-          _result = Positive::xo(succ(*a0));
+          _result = Positive::xo(succ(*p));
         }
-      } else if (crane::holds_alternative<typename Positive::XO>(x0.v())) {
-        const auto &[a0] = crane::get<typename Positive::XO>(x0.v());
-        if (crane::holds_alternative<typename Positive::XI>(y0.v())) {
-          const auto &[a00] = crane::get<typename Positive::XI>(y0.v());
+      } else if (crane::holds_alternative<Positive::XO>(x0.v())) {
+        const auto &[p] = crane::get<Positive::XO>(x0.v());
+        if (crane::holds_alternative<Positive::XI>(y0.v())) {
+          const auto &[q] = crane::get<Positive::XI>(y0.v());
           _stack.emplace_back(_after_add_entry_in_XI{});
-          _stack.emplace_back(_call_add_entry{*a00, *a0});
-        } else if (crane::holds_alternative<typename Positive::XO>(y0.v())) {
-          const auto &[a00] = crane::get<typename Positive::XO>(y0.v());
-          _stack.emplace_back(_after_add_entry_in_XO_3{});
-          _stack.emplace_back(_call_add_entry{*a00, *a0});
+          _stack.emplace_back(_call_add_entry{*q, *p});
+        } else if (crane::holds_alternative<Positive::XO>(y0.v())) {
+          const auto &[q] = crane::get<Positive::XO>(y0.v());
+          _stack.emplace_back(_after_add_entry_in_XO_2{});
+          _stack.emplace_back(_call_add_entry{*q, *p});
         } else {
-          _result = Positive::xi(*a0);
+          _result = Positive::xi(*p);
         }
       } else {
-        if (crane::holds_alternative<typename Positive::XI>(y0.v())) {
-          const auto &[a00] = crane::get<typename Positive::XI>(y0.v());
-          _result = Positive::xo(succ(*a00));
-        } else if (crane::holds_alternative<typename Positive::XO>(y0.v())) {
-          const auto &[a00] = crane::get<typename Positive::XO>(y0.v());
-          _result = Positive::xi(*a00);
+        if (crane::holds_alternative<Positive::XI>(y0.v())) {
+          const auto &[q] = crane::get<Positive::XI>(y0.v());
+          _result = Positive::xo(succ(*q));
+        } else if (crane::holds_alternative<Positive::XO>(y0.v())) {
+          const auto &[q] = crane::get<Positive::XO>(y0.v());
+          _result = Positive::xi(*q);
         } else {
           _result = pos_2;
         }
       }
+    } else if (crane::holds_alternative<_after_add_carry>(_popped)) {
+      _stack.pop_back();
+      _result = Positive::xi(std::move(_result));
+    } else if (crane::holds_alternative<_after_add_carry_in_XO>(_popped)) {
+      _stack.pop_back();
+      _result = Positive::xo(std::move(_result));
     } else if (crane::holds_alternative<_after_add_carry_in_XI>(_popped)) {
-      auto _f = std::move(crane::get<_after_add_carry_in_XI>(_popped));
+      _stack.pop_back();
+      _result = Positive::xo(std::move(_result));
+    } else if (crane::holds_alternative<_after_add_entry>(_popped)) {
       _stack.pop_back();
       _result = Positive::xi(std::move(_result));
     } else if (crane::holds_alternative<_after_add_carry_in_XI_2>(_popped)) {
-      auto _f = std::move(crane::get<_after_add_carry_in_XI_2>(_popped));
       _stack.pop_back();
       _result = Positive::xo(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_carry_in_XI_3>(_popped)) {
-      auto _f = std::move(crane::get<_after_add_carry_in_XI_3>(_popped));
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_carry_in_XO>(_popped)) {
-      auto _f = std::move(crane::get<_after_add_carry_in_XO>(_popped));
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_entry_in_XI>(_popped)) {
-      auto _f = std::move(crane::get<_after_add_entry_in_XI>(_popped));
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
     } else if (crane::holds_alternative<_after_add_entry_in_XO>(_popped)) {
-      auto _f = std::move(crane::get<_after_add_entry_in_XO>(_popped));
       _stack.pop_back();
       _result = Positive::xi(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_entry_in_XO_2>(_popped)) {
-      auto _f = std::move(crane::get<_after_add_entry_in_XO_2>(_popped));
+    } else if (crane::holds_alternative<_after_add_entry_in_XI>(_popped)) {
       _stack.pop_back();
       _result = Positive::xi(std::move(_result));
     } else {
-      auto _f = std::move(crane::get<_after_add_entry_in_XO_3>(_popped));
       _stack.pop_back();
       _result = Positive::xo(std::move(_result));
     }
@@ -379,36 +354,16 @@ uint64_t Coq_Pos::to_nat(const Positive &x) {
 }
 
 Positive Coq_Pos::of_succ_nat(uint64_t n) {
-  // Explicit stack replaces the non-tail recursion of of_succ_nat: _call frames
-  // are pending calls, _after frames resume a caller.
-  struct _call {
-    uint64_t n;
-  };
-
-  struct _after_of_succ_nat_in_S {};
-
-  using _frame = std::variant<_call, _after_of_succ_nat_in_S>;
-  Positive _result{};
-  crane::small_vector<_frame> _stack;
-  _stack.emplace_back(_call{n});
-  while (!_stack.empty()) {
-    _frame &_popped = _stack.back();
-    if (crane::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(crane::get<_call>(_popped));
-      _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
-        _result = Positive::xh();
-      } else {
-        uint64_t x = n - 1;
-        _stack.emplace_back(_after_of_succ_nat_in_S{});
-        _stack.emplace_back(_call{x});
-      }
-    } else {
-      auto _f = std::move(crane::get<_after_of_succ_nat_in_S>(_popped));
-      _stack.pop_back();
-      _result = succ(std::move(_result));
-    }
+  // Loop replaces the recursion; _pending counts the calls still to finish.
+  std::size_t _pending = 0;
+  while (n != 0) {
+    ++_pending;
+    --n;
+  }
+  Positive _result = Positive::xh();
+  while (_pending != 0) {
+    _result = succ(_result);
+    --_pending;
   }
   return _result;
 }
@@ -421,20 +376,20 @@ Positive Pos::succ(const Positive &x) {
   // cell fills.
   std::optional<Positive> _root{};
   crane::shared_box<Positive> *_write = nullptr;
-  const Positive *_loop_x = &x;
+  const Positive *cur_x = &x;
   while (true) {
-    if (crane::holds_alternative<typename Positive::XI>(_loop_x->v())) {
-      const auto &[a0] = crane::get<typename Positive::XI>(_loop_x->v());
-      auto _cell = typename Positive::XO(nullptr);
-      Positive &_node = (_write ? *(*_write = crane::shared_box<Positive>::make(
-                                        std::move(_cell)))
-                                : _root.emplace(std::move(_cell)));
-      _write = &crane::get<typename Positive::XO>(_node.v_mut()).a0;
-      _loop_x = crane_raw(a0);
+    if (crane::holds_alternative<Positive::XI>(cur_x->v())) {
+      const auto &[p] = crane::get<Positive::XI>(cur_x->v());
+      auto _cell = Positive::XO(nullptr);
+      Positive &_node = _write ? *(*_write = crane::shared_box<Positive>::make(
+                                       std::move(_cell)))
+                               : _root.emplace(std::move(_cell));
+      _write = &crane::get<Positive::XO>(_node.v_mut()).a0;
+      cur_x = p.get();
       continue;
-    } else if (crane::holds_alternative<typename Positive::XO>(_loop_x->v())) {
-      const auto &[a0] = crane::get<typename Positive::XO>(_loop_x->v());
-      auto _value = Positive::xi(*a0);
+    } else if (crane::holds_alternative<Positive::XO>(cur_x->v())) {
+      const auto &[p] = crane::get<Positive::XO>(cur_x->v());
+      auto _value = Positive::xi(*p);
       (_write ? *(*_write =
                       crane::shared_box<Positive>::make(std::move(_value)))
               : _root.emplace(std::move(_value)));
@@ -458,81 +413,60 @@ uint64_t Pos::to_nat(const Positive &x) {
 }
 
 Positive Pos::of_succ_nat(uint64_t n) {
-  // Explicit stack replaces the non-tail recursion of of_succ_nat: _call frames
-  // are pending calls, _after frames resume a caller.
-  struct _call {
-    uint64_t n;
-  };
-
-  struct _after_of_succ_nat_in_S {};
-
-  using _frame = std::variant<_call, _after_of_succ_nat_in_S>;
-  Positive _result{};
-  crane::small_vector<_frame> _stack;
-  _stack.emplace_back(_call{n});
-  while (!_stack.empty()) {
-    _frame &_popped = _stack.back();
-    if (crane::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(crane::get<_call>(_popped));
-      _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
-        _result = Positive::xh();
-      } else {
-        uint64_t x = n - 1;
-        _stack.emplace_back(_after_of_succ_nat_in_S{});
-        _stack.emplace_back(_call{x});
-      }
-    } else {
-      auto _f = std::move(crane::get<_after_of_succ_nat_in_S>(_popped));
-      _stack.pop_back();
-      _result = succ(std::move(_result));
-    }
+  // Loop replaces the recursion; _pending counts the calls still to finish.
+  std::size_t _pending = 0;
+  while (n != 0) {
+    ++_pending;
+    --n;
+  }
+  Positive _result = Positive::xh();
+  while (_pending != 0) {
+    _result = succ(_result);
+    --_pending;
   }
   return _result;
 }
 
 N BinNat::add(N n, N m) {
-  if (crane::holds_alternative<typename N::N0>(n.v())) {
+  if (crane::holds_alternative<N::N0>(n.v())) {
     return m;
   } else {
-    const auto &[a0] = crane::get<typename N::Npos>(n.v());
+    const auto &[p] = crane::get<N::Npos>(n.v());
     // Reuse the matched cell in place when this is its only owner; otherwise
     // rebuild.
     if (m.v().index() == 1) {
       if (m.v().unique()) {
-        Positive q = std::move(crane::get<typename N::Npos>(m.v_mut()).a0);
-        return N::npos_crane_reuse(std::move(m),
-                                   Coq_Pos::add(a0, std::move(q)));
+        Positive q = std::move(crane::get<N::Npos>(m.v_mut()).a0);
+        return N::npos_crane_reuse(std::move(m), Coq_Pos::add(p, q));
       }
-      if (crane::holds_alternative<typename N::N0>(m.v())) {
+      if (crane::holds_alternative<N::N0>(m.v())) {
         return n;
       } else {
-        const auto &[a00] = crane::get<typename N::Npos>(m.v());
-        return N::npos(Coq_Pos::add(a0, a00));
+        const auto &[q] = crane::get<N::Npos>(m.v());
+        return N::npos(Coq_Pos::add(p, q));
       }
     } else {
-      if (crane::holds_alternative<typename N::N0>(m.v())) {
+      if (crane::holds_alternative<N::N0>(m.v())) {
         return n;
       } else {
-        const auto &[a00] = crane::get<typename N::Npos>(m.v());
-        return N::npos(Coq_Pos::add(a0, a00));
+        const auto &[q] = crane::get<N::Npos>(m.v());
+        return N::npos(Coq_Pos::add(p, q));
       }
     }
   }
 }
 
 uint64_t BinNat::to_nat(const N &a0) {
-  if (crane::holds_alternative<typename N::N0>(a0.v())) {
+  if (crane::holds_alternative<N::N0>(a0.v())) {
     return 0;
   } else {
-    const auto &[a1] = crane::get<typename N::Npos>(a0.v());
-    return Pos::to_nat(a1);
+    const auto &[p] = crane::get<N::Npos>(a0.v());
+    return Pos::to_nat(p);
   }
 }
 
 N BinNat::of_nat(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return N::n0();
   }
   uint64_t n_ = n - 1;

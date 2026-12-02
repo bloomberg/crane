@@ -10,16 +10,16 @@ BoxedPartialAliasArrow::pick(bool b) {
   };
 }
 
-uint64_t BoxedPartialAliasArrow::partial(uint64_t x0_) {
+uint64_t BoxedPartialAliasArrow::partial(uint64_t x) {
   // Built on the first call and immortal: every thread reads it without
   // touching its counts.
   static const auto pick_1 = crane::immortal(pick(true));
-  return crane::any_cast<uint64_t>(pick_1(x0_));
+  return crane::any_cast<uint64_t>(pick_1(x));
 }
 
-bool BoxedPartialAliasArrow::partial_flag(uint64_t x0_) {
+bool BoxedPartialAliasArrow::partial_flag(uint64_t x) {
   // Built on the first call and immortal: every thread reads it without
   // touching its counts.
   static const auto pick_1 = crane::immortal(pick(false));
-  return crane::any_cast<bool>(pick_1(x0_));
+  return crane::any_cast<bool>(pick_1(x));
 }

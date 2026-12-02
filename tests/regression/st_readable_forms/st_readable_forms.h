@@ -1,44 +1,35 @@
 #pragma once
 /// @file
 /// The forms ST code is written in, each as it should read in C++:
-/// - pair_parts: a pair read from a reference and from an array, taken
-/// apart where it is read (`auto [a, _] = r;`), one part unused;
+/// - pair_parts: a pair read from a reference and from an array, taken apart
+/// where it is read (`auto [a, _] = r;`), one part unused;
 /// - fib_step: a parallel update through reads, `a, b := b, a + b`: one
 /// temporary, the reads of the other used as they are;
 /// - sum_with: a function over an array passed partially applied to
-/// <tt>ST\.for_each_with</tt>, which takes the array by its view;
-/// - count_back: a recursion that is no tail call, whose result the
-/// explicit stack hands back without a move;
-/// - unused_param: a function that ignores its reference, called with
-/// the view its caller holds: the parameter is the read view.
+/// `ST.for_each_with`, which takes the array by its view;
+/// - count_back: a recursion that is no tail call, whose result the explicit
+/// stack hands back without a move;
+/// - unused_param: a function that ignores its reference, called with the view
+/// its caller holds: the parameter is the read view.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
-#include <crane_itree.h>
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <span>
-#include <stdexcept>
-#include <string>
-#include <string_view>
 #include <utility>
-#include <valarray>
 #include <variant>
 #include <vector>
 
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers
-  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
+  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -63,28 +54,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -126,8 +95,8 @@ struct ST {
   /// Left fold of a monadic step over a list, threading an accumulator: the
   /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
   /// equivalent `foldM` does not extract well.
-  template <typename T2, typename T3, typename F2>
-  static T3 for_each_with(const List<T2> &xs, const T3 &v, F2 &&f);
+  template <typename A, typename B, typename F2>
+  static B for_each_with(const List<A> &xs, const B &v, F2 &&f);
 };
 
 /// One part of a pair from a reference plus one from an array.
@@ -136,8 +105,7 @@ uint64_t pair_parts();
 uint64_t fib_step(uint64_t n);
 /// One step of sum_with: add element @p i to @p acc.
 uint64_t add_at(std::span<const uint64_t> arr, uint64_t acc, uint64_t i);
-/// Sums an array by <tt>ST\.for_each_with</tt> over its indices: `3 + 3 + 10 +
-/// 3`.
+/// Sums an array by `ST.for_each_with` over its indices: `3 + 3 + 10 + 3`.
 uint64_t sum_with();
 /// Recurses first, then stores the result at `k' mod 4` and adds @p k.
 uint64_t count_back(std::span<uint64_t> arr, uint64_t k);
@@ -163,19 +131,18 @@ struct STReadableForms {
   static inline const uint64_t unused_param = ::unused_param();
 };
 
-template <typename T2, typename T3, typename F2>
-T3 ST::for_each_with(const List<T2> &xs, const T3 &v, F2 &&f) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  T3 _loop_v = v;
-  const List<T2> *_loop_xs = &xs;
+template <typename A, typename B, typename F2>
+B ST::for_each_with(const List<A> &xs, const B &v, F2 &&f) {
+  // Tail recursion as a loop.
+  B cur_v = v;
+  const List<A> *cur_xs = &xs;
   while (true) {
-    if (std::holds_alternative<typename List<T2>::Nil>(_loop_xs->v())) {
-      return _loop_v;
+    if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
+      return cur_v;
     } else {
-      const auto &[a0, a1] = std::get<typename List<T2>::Cons>(_loop_xs->v());
-      _loop_v = f(_loop_v, a0);
-      _loop_xs = crane_raw(a1);
+      const auto &[h, t] = std::get<typename List<A>::Cons>(cur_xs->v());
+      cur_v = f(cur_v, h);
+      cur_xs = t.get();
     }
   }
 }

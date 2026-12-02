@@ -16,11 +16,10 @@ struct TodoErasedInstanceParam {
 
   static_assert(Default<natDefault, uint64_t>);
 
-  /// @tparam _tcI0 instance of class Default
-  template <typename _tcI0, typename T1>
-    requires Default<_tcI0, T1>
-  static T1 pick() {
-    return _tcI0::def();
+  template <typename DefaultI, typename A>
+    requires Default<DefaultI, A>
+  static A pick() {
+    return DefaultI::def();
   }
 
   static inline const uint64_t test_value =

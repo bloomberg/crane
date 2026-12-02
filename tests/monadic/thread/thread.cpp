@@ -1,7 +1,7 @@
 #include "thread.h"
 
 void threadtest::fun1(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     std::cout << std::string("fun1 is done!!!") << '\n';
   } else {
     uint64_t n0 = n - 1;
@@ -12,7 +12,7 @@ void threadtest::fun1(uint64_t n) {
 }
 
 void threadtest::fun2(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     std::cout << std::string("fun2 is done!!!") << '\n';
   } else {
     uint64_t n0 = n - 1;
@@ -41,8 +41,4 @@ void threadtest::test(uint64_t m, uint64_t n) {
   t2.wait();
 }
 
-void threadtest::test_pure(uint64_t m, uint64_t n) {
-  {
-    test(m, n);
-  }
-}
+void threadtest::test_pure(uint64_t m, uint64_t n) { test(m, n); }

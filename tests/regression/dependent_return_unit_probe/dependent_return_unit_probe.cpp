@@ -1,12 +1,12 @@
 #include "dependent_return_unit_probe.h"
 
-crane::obj DependentReturnUnitProbe::dep(Bool0 b) {
+crane::obj DependentReturnUnitProbe::dep(Bool_ b) {
   switch (b) {
-  case Bool0::TRUE_: {
+  case Bool_::TRUE_: {
     return Unit::TT;
   }
-  case Bool0::FALSE_: {
-    return Bool0::FALSE_;
+  case Bool_::FALSE_: {
+    return Bool_::FALSE_;
   }
   default:
     std::unreachable();

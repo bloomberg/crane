@@ -2,18 +2,17 @@
 /// @file
 /// WIP test: demonstrate bad_any_cast when DequeList mapping is used.
 ///
-/// The bug: Crane generates any_cast\<Datatypes::List\<T\>\> in code
-/// that handles erased list types, but the runtime value is actually
-/// std::deque\<T\> due to the DequeList mapping. The any_cast fails
-/// because the stored type doesn't match.
+/// The bug: Crane generates any_cast\<Datatypes::List\<T\>\> in code that
+/// handles erased list types, but the runtime value is actually std::deque\<T\>
+/// due to the DequeList mapping. The any_cast fails because the stored type
+/// doesn't match.
 ///
-/// Pattern: A dependent record (Monoid) erases its carrier type.
-/// mfold takes list (m_carrier M), which becomes List\<std::any\> in
-/// any_cast. But with DequeList, the runtime value is std::deque\<std::any\>.
+/// Pattern: A dependent record (Monoid) erases its carrier type. mfold takes
+/// list (m_carrier M), which becomes List\<std::any\> in any_cast. But with
+/// DequeList, the runtime value is std::deque\<std::any\>.
 
 #include "obj.h"
 #include "small_vector.h"
-#include <atomic>
 #include <concepts>
 #include <cstdint>
 #include <deque>
@@ -52,45 +51,41 @@ struct DequeAnyCast {
 
   static_assert(Monoid<nat_monoid>);
 
-  /// @tparam _tcI0 instance of class Monoid
-  template <Monoid _tcI0>
-  static typename _tcI0::m_carrier
-  mfold(const std::deque<typename _tcI0::m_carrier> &l) {
-    // Explicit stack replaces the non-tail recursion of mfold: _call frames are
-    // pending calls, _after frames resume a caller.
+  template <Monoid MonoidI>
+  static typename MonoidI::m_carrier
+  mfold(const std::deque<typename MonoidI::m_carrier> &l) {
+    // Explicit stack for the non-tail recursion of mfold.
     struct _call {
-      std::deque<typename _tcI0::m_carrier> l;
+      std::deque<typename MonoidI::m_carrier> l;
     };
 
-    struct _after_mfold_in_cons {
-      typename _tcI0::m_carrier x;
+    struct _after_mfold {
+      typename MonoidI::m_carrier x;
     };
 
-    using _frame = std::variant<_call, _after_mfold_in_cons>;
-    typename _tcI0::m_carrier _result{};
+    using _frame = std::variant<_call, _after_mfold>;
+    typename MonoidI::m_carrier _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [l] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const std::deque<typename _tcI0::m_carrier> &l = _f.l;
         if (l.empty()) {
-          _result = _tcI0::m_id();
+          _result = MonoidI::m_id();
         } else {
-          const typename _tcI0::m_carrier &x = l.front();
-          std::deque<typename _tcI0::m_carrier> rest =
-              std::deque<typename _tcI0::m_carrier>(l.begin() + 1, l.end());
-          const auto &m_op0 = _tcI0::m_op;
-          _stack.emplace_back(_after_mfold_in_cons{x});
+          const typename MonoidI::m_carrier &x = l.front();
+          std::deque<typename MonoidI::m_carrier> rest =
+              std::deque<typename MonoidI::m_carrier>(l.begin() + 1, l.end());
+          const auto &m_op0 = MonoidI::m_op;
+          _stack.emplace_back(_after_mfold{x});
           _stack.emplace_back(_call{std::move(rest)});
         }
       } else {
-        auto _f = std::move(std::get<_after_mfold_in_cons>(_popped));
+        auto [x] = std::move(std::get<_after_mfold>(_popped));
         _stack.pop_back();
-        typename _tcI0::m_carrier x = std::move(_f.x);
-        const auto &m_op0 = _tcI0::m_op;
+        const auto &m_op0 = MonoidI::m_op;
         _result = m_op0(std::move(x), std::move(_result));
       }
     }

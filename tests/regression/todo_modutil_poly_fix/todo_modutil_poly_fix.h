@@ -2,15 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -35,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -95,15 +69,14 @@ public:
 };
 
 struct TodoModutilPolyFix {
-  template <typename T1> static List<T1> build_nil_list(uint64_t n) {
-    if (n <= 0) {
-      return List<T1>::nil();
+  template <typename A> static List<A> build_nil_list(uint64_t n) {
+    if (n == 0) {
+      return List<A>::nil();
     }
     uint64_t n_ = n - 1;
-    return build_nil_list<T1>(n_);
+    return build_nil_list<A>(n_);
   }
 
-  static inline const List<uint64_t> test_nat =
-      build_nil_list<uint64_t>(UINT64_C(3));
-  static inline const List<bool> test_bool = build_nil_list<bool>(UINT64_C(2));
+  static inline const List<uint64_t> test_nat = build_nil_list<uint64_t>(3);
+  static inline const List<bool> test_bool = build_nil_list<bool>(2);
 };

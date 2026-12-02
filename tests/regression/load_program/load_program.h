@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -95,66 +69,48 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
 struct ListDef {
-  template <typename T1>
-  static T1 nth(uint64_t n, const List<T1> &l, T1 default0);
+  template <typename A> static A nth(uint64_t n, const List<A> &l, A default_);
 };
 
 struct LoadProgram {
-  template <typename T1>
-  static List<T1> update_nth(uint64_t n, const T1 &x, const List<T1> &l) {
-    if (n <= 0) {
-      if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-        return List<T1>::nil();
+  template <typename A>
+  static List<A> update_nth(uint64_t n, const A &x, const List<A> &l) {
+    if (n == 0) {
+      if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+        return List<A>::nil();
       } else {
-        const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-        return List<T1>::cons(x, crane::shared_child(a1));
+        const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
+        return List<A>::cons(x, crane::shared_child(xs));
       }
     } else {
       uint64_t n_ = n - 1;
-      if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-        return List<T1>::nil();
+      if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+        return List<A>::nil();
       } else {
-        const auto &[a00, a10] = std::get<typename List<T1>::Cons>(l.v());
-        return List<T1>::cons(a00, update_nth<T1>(n_, x, *a10));
+        const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
+        return List<A>::cons(y, update_nth<A>(n_, x, *ys));
       }
     }
   }
@@ -194,67 +150,56 @@ struct LoadProgram {
   static state_simple load_program_simple(state_simple s,
                                           const List<uint64_t> &bytes);
   static inline const bool test_load_program_nil = []() {
-    state sample = state{List<uint64_t>::cons(
-        UINT64_C(10),
+    state sample = state{
         List<uint64_t>::cons(
-            UINT64_C(11),
+            UINT64_C(10),
             List<uint64_t>::cons(
-                UINT64_C(12),
-                List<uint64_t>::cons(UINT64_C(13), List<uint64_t>::nil())))),
-                         UINT64_C(0), UINT64_C(0), false};
-    state after =
-        load_program(std::move(sample), UINT64_C(1), List<uint64_t>::nil());
-    return (
-        (ListDef::template nth<uint64_t>(UINT64_C(0), after.rom, UINT64_C(0)) ==
-         10) &&
-        ((ListDef::template nth<uint64_t>(UINT64_C(1), after.rom,
-                                          UINT64_C(0)) ==
-          11) &&
-         ((ListDef::template nth<uint64_t>(UINT64_C(2), after.rom,
-                                           UINT64_C(0)) ==
-           12) &&
-          (ListDef::template nth<uint64_t>(UINT64_C(3), after.rom,
-                                           UINT64_C(0)) ==
-           13))));
+                UINT64_C(11),
+                List<uint64_t>::cons(
+                    UINT64_C(12),
+                    List<uint64_t>::cons(UINT64_C(13),
+                                         List<uint64_t>::nil())))),
+        UINT64_C(0), UINT64_C(0), false};
+    state after = load_program(std::move(sample), 1, List<uint64_t>::nil());
+    return ListDef::nth<uint64_t>(0, after.rom, UINT64_C(0)) == 10 &&
+           ListDef::nth<uint64_t>(1, after.rom, UINT64_C(0)) == 11 &&
+           ListDef::nth<uint64_t>(2, after.rom, UINT64_C(0)) == 12 &&
+           ListDef::nth<uint64_t>(3, after.rom, UINT64_C(0)) == 13;
   }();
   static inline const bool test_load_program_cons_rom = []() {
-    state sample = state{List<uint64_t>::cons(
-        UINT64_C(10),
+    state sample = state{
         List<uint64_t>::cons(
-            UINT64_C(11),
+            UINT64_C(10),
             List<uint64_t>::cons(
-                UINT64_C(12),
-                List<uint64_t>::cons(UINT64_C(13), List<uint64_t>::nil())))),
-                         UINT64_C(0), UINT64_C(0), false};
+                UINT64_C(11),
+                List<uint64_t>::cons(
+                    UINT64_C(12),
+                    List<uint64_t>::cons(UINT64_C(13),
+                                         List<uint64_t>::nil())))),
+        UINT64_C(0), UINT64_C(0), false};
     state after = load_program(
-        std::move(sample), UINT64_C(1),
+        std::move(sample), 1,
         List<uint64_t>::cons(
             UINT64_C(99),
             List<uint64_t>::cons(UINT64_C(88), List<uint64_t>::nil())));
-    return (
-        (ListDef::template nth<uint64_t>(UINT64_C(0), after.rom, UINT64_C(0)) ==
-         10) &&
-        ((ListDef::template nth<uint64_t>(UINT64_C(1), after.rom,
-                                          UINT64_C(0)) ==
-          99) &&
-         ((ListDef::template nth<uint64_t>(UINT64_C(2), after.rom,
-                                           UINT64_C(0)) ==
-           88) &&
-          (ListDef::template nth<uint64_t>(UINT64_C(3), after.rom,
-                                           UINT64_C(0)) ==
-           13))));
+    return ListDef::nth<uint64_t>(0, after.rom, UINT64_C(0)) == 10 &&
+           ListDef::nth<uint64_t>(1, after.rom, UINT64_C(0)) == 99 &&
+           ListDef::nth<uint64_t>(2, after.rom, UINT64_C(0)) == 88 &&
+           ListDef::nth<uint64_t>(3, after.rom, UINT64_C(0)) == 13;
   }();
   static inline const bool test_load_preserves_rom_length = []() {
-    state sample = state{List<uint64_t>::cons(
-        UINT64_C(10),
+    state sample = state{
         List<uint64_t>::cons(
-            UINT64_C(11),
+            UINT64_C(10),
             List<uint64_t>::cons(
-                UINT64_C(12),
-                List<uint64_t>::cons(UINT64_C(13), List<uint64_t>::nil())))),
-                         UINT64_C(0), UINT64_C(0), false};
+                UINT64_C(11),
+                List<uint64_t>::cons(
+                    UINT64_C(12),
+                    List<uint64_t>::cons(UINT64_C(13),
+                                         List<uint64_t>::nil())))),
+        UINT64_C(0), UINT64_C(0), false};
     state after = load_program(
-        std::move(sample), UINT64_C(1),
+        std::move(sample), 1,
         List<uint64_t>::cons(
             UINT64_C(99),
             List<uint64_t>::cons(
@@ -274,40 +219,38 @@ struct LoadProgram {
                                                       List<uint64_t>::nil())))),
         UINT64_C(100), UINT64_C(2), UINT64_C(0), UINT64_C(0), false};
     state_extended after =
-        execute_wpm_ext(set_prom_params_ext(std::move(sample), UINT64_C(1),
-                                            UINT64_C(99), true));
-    return ((after.regs_len == UINT64_C(4)) &&
-            ((after.rom_ext.length() == UINT64_C(4)) &&
-             ((after.pc < UINT64_C(4096)) &&
-              (after.stack_len <= UINT64_C(3)))));
+        execute_wpm_ext(set_prom_params_ext(sample, 1, 99, true));
+    return after.regs_len == UINT64_C(4) &&
+           after.rom_ext.length() == UINT64_C(4) && after.pc < UINT64_C(4096) &&
+           after.stack_len <= UINT64_C(3);
   }();
   static inline const bool test_load_program_step_rom_length_weak = []() {
-    state sample = state{List<uint64_t>::cons(
-        UINT64_C(10),
+    state sample = state{
         List<uint64_t>::cons(
-            UINT64_C(11),
+            UINT64_C(10),
             List<uint64_t>::cons(
-                UINT64_C(12),
-                List<uint64_t>::cons(UINT64_C(13), List<uint64_t>::nil())))),
-                         UINT64_C(0), UINT64_C(0), false};
-    state after = execute_wpm(
-        set_prom_params(std::move(sample), UINT64_C(1), UINT64_C(99), true));
+                UINT64_C(11),
+                List<uint64_t>::cons(
+                    UINT64_C(12),
+                    List<uint64_t>::cons(UINT64_C(13),
+                                         List<uint64_t>::nil())))),
+        UINT64_C(0), UINT64_C(0), false};
+    state after = execute_wpm(set_prom_params(sample, 1, 99, true));
     return std::move(after).rom.length() == UINT64_C(4);
   }();
   static inline const bool test_load_program_step_writes_at_base = []() {
-    state sample = state{List<uint64_t>::cons(
-        UINT64_C(10),
+    state sample = state{
         List<uint64_t>::cons(
-            UINT64_C(11),
+            UINT64_C(10),
             List<uint64_t>::cons(
-                UINT64_C(12),
-                List<uint64_t>::cons(UINT64_C(13), List<uint64_t>::nil())))),
-                         UINT64_C(0), UINT64_C(0), false};
-    state after = execute_wpm(
-        set_prom_params(std::move(sample), UINT64_C(1), UINT64_C(99), true));
-    return ListDef::template nth<uint64_t>(UINT64_C(1), std::move(after).rom,
-                                           UINT64_C(0)) ==
-           99;
+                UINT64_C(11),
+                List<uint64_t>::cons(
+                    UINT64_C(12),
+                    List<uint64_t>::cons(UINT64_C(13),
+                                         List<uint64_t>::nil())))),
+        UINT64_C(0), UINT64_C(0), false};
+    state after = execute_wpm(set_prom_params(sample, 1, 99, true));
+    return ListDef::nth<uint64_t>(1, std::move(after).rom, UINT64_C(0)) == 99;
   }();
   static inline const uint64_t test_sequential_program_load = []() {
     state_simple sample =
@@ -323,48 +266,52 @@ struct LoadProgram {
                             List<uint64_t>::cons(UINT64_C(0),
                                                  List<uint64_t>::nil()))))),
             UINT64_C(1)};
-    return ListDef::template nth<uint64_t>(
-        UINT64_C(2), load_program_simple(
-                         std::move(sample),
-                         List<uint64_t>::cons(
-                             UINT64_C(5),
-                             List<uint64_t>::cons(
-                                 UINT64_C(6),
-                                 List<uint64_t>::cons(UINT64_C(7),
-                                                      List<uint64_t>::nil()))))
-                         .rom_,
+    return ListDef::nth<uint64_t>(
+        2,
+        load_program_simple(
+            std::move(sample),
+            List<uint64_t>::cons(
+                UINT64_C(5),
+                List<uint64_t>::cons(
+                    UINT64_C(6),
+                    List<uint64_t>::cons(UINT64_C(7),
+                                         List<uint64_t>::nil()))))
+            .rom_,
         UINT64_C(0));
   }();
-  static inline const std::pair<std::pair<
-      std::pair<std::pair<std::pair<std::pair<bool, bool>, bool>, bool>, bool>,
-      bool>,
-                                uint64_t> t =
-      std::make_pair(std::make_pair(std::make_pair(
-          std::make_pair(std::make_pair(
-              std::make_pair(test_load_program_nil, test_load_program_cons_rom),
-              test_load_preserves_rom_length),
-                         test_load_program_step_preserves_wf_simple),
-          test_load_program_step_rom_length_weak),
-                                    test_load_program_step_writes_at_base),
-                     test_sequential_program_load);
+  static inline const std::pair<
+      std::pair<
+          std::pair<std::pair<std::pair<std::pair<bool, bool>, bool>, bool>,
+                    bool>,
+          bool>,
+      uint64_t> t = std::make_pair(
+      std::make_pair(
+          std::make_pair(
+              std::make_pair(
+                  std::make_pair(std::make_pair(test_load_program_nil,
+                                                test_load_program_cons_rom),
+                                 test_load_preserves_rom_length),
+                  test_load_program_step_preserves_wf_simple),
+              test_load_program_step_rom_length_weak),
+          test_load_program_step_writes_at_base),
+      test_sequential_program_load);
 };
 
-template <typename T1>
-T1 ListDef::nth(uint64_t n, const List<T1> &l, T1 default0) {
-  if (n <= 0) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return default0;
+template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
+  if (n == 0) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return default_;
     } else {
-      const auto &[a0, _] = std::get<typename List<T1>::Cons>(l.v());
-      return a0;
+      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+      return x;
     }
   } else {
     uint64_t m = n - 1;
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return default0;
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return default_;
     } else {
-      const auto &[_, a10] = std::get<typename List<T1>::Cons>(l.v());
-      return ListDef::template nth<T1>(m, *a10, std::move(default0));
+      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+      return nth<A>(m, *l_, std::move(default_));
     }
   }
 }

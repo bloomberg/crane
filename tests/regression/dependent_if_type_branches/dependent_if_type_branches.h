@@ -2,9 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "shared_block.h"
 #include <cstdint>
 #include <functional>
 
@@ -14,9 +11,8 @@
 /// casts it back.
 struct DependentIfTypeBranches {
   static crane::obj choose(uint64_t n);
-  static inline const uint64_t go =
-      crane::any_cast<uint64_t>(
-          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(
-              choose(UINT64_C(1)))(crane::obj(UINT64_C(41)))) +
-      crane::any_cast<uint64_t>(choose(UINT64_C(0)));
+  static inline const uint64_t go = crane::any_cast<uint64_t>(
+      crane::any_cast<crane::fn<crane::obj(crane::obj)>>(choose(1))(
+          crane::obj(UINT64_C(41)))) +
+                                    crane::any_cast<uint64_t>(choose(0));
 };

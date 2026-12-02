@@ -2,21 +2,15 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -77,22 +71,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -123,28 +117,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -186,31 +158,31 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
-    const Nat *_loop_n = &n;
+    const List<A> *cur = this;
+    const Nat *cur_n = &n;
     while (true) {
-      if (std::holds_alternative<typename Nat::O>(_loop_n->v())) {
+      if (std::holds_alternative<typename Nat::O>(cur_n->v())) {
         auto _value = List<A>::nil();
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_loop_n->v());
-        auto &&_sv0 = *_loop_self;
+        const auto &[n0] = std::get<typename Nat::S>(cur_n->v());
+        auto &&_sv0 = *cur;
         if (std::holds_alternative<typename List<A>::Nil>(_sv0.v())) {
           auto _value = List<A>::nil();
           (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                   : _root.emplace(std::move(_value)));
           break;
         } else {
-          const auto &[a00, a10] = std::get<typename List<A>::Cons>(_sv0.v());
-          auto _cell = typename List<A>::Cons(a00, nullptr);
+          const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv0.v());
+          auto _cell = typename List<A>::Cons(a, nullptr);
           List<A> &_node =
-              (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
+              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
           _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          _loop_self = crane_raw(a10);
-          _loop_n = crane_raw(a0);
+          cur = l0.get();
+          cur_n = n0.get();
           continue;
         }
       }
@@ -222,9 +194,9 @@ public:
 /// A tail loop matching on a call that takes its parameters.
 ///
 /// The loop walks `n` and `xs` by pointer (`const Nat *_loop_n`), and reads
-/// them through the pointer.  A scrutinee that mentions a pointer was taken
-/// for the pointer itself, so `firstn n xs` was passed the pointers, which
-/// did not compile.
+/// them through the pointer. A scrutinee that mentions a pointer was taken for
+/// the pointer itself, so `firstn n xs` was passed the pointers, which did not
+/// compile.
 struct LoopifyShadowInScrutineeCall {
   static Nat walk(const Nat &n, const List<Nat> &xs, Nat acc);
   static inline const Nat total = walk(
@@ -233,8 +205,10 @@ struct LoopifyShadowInScrutineeCall {
           Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))),
           List<Nat>::cons(
               Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))),
-              List<Nat>::cons(Nat::s(Nat::s(Nat::s(
-                  Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))))),
-                              List<Nat>::nil()))),
+              List<Nat>::cons(
+                  Nat::s(
+                      Nat::s(Nat::s(Nat::s(
+                          Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))))),
+                  List<Nat>::nil()))),
       Nat::o());
 };

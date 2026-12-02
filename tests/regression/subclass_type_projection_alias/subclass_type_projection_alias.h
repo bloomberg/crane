@@ -1,27 +1,23 @@
 #pragma once
 /// @file
-/// A type projection of a class reached through a subclass field is reduced
-/// at its first occurrence as at every later one.
+/// A type projection of a class reached through a subclass field is reduced at
+/// its first occurrence as at every later one.
 ///
-/// Reduced from Vellvm's <tt>Run\.run_program</tt>. `state` is a field of `MS`,
-/// a class parameterised by `Params`; the instance found for it is the
-/// `mm` field of `mpV`.  Extraction reduces such a projection only once
-/// `state` is known to be a class field, which it learns by extracting the
-/// class -- the one the projection's own type takes as its record argument.
-/// That class was read off the projection's first argument, here `Params`,
-/// so `MS` was not extracted yet at `run_program`'s signature: `state`
-/// stayed abstract there and spelled `crane::obj`, while `Res`, extracted
-/// after, reduced it to `State`.  The match on `r` then named its
-/// constructors at <tt>Sum\<Err, pair\<pair\<obj, \.\.\.\>, \.\.\.\>\></tt>,
-/// another
-/// instantiation than `r`'s, which libc++ rejects ("a parameter pack may
-/// not be accessed at an out of bounds index").  The record is the last
+/// Reduced from Vellvm's `Run.run_program`. `state` is a field of `MS`, a class
+/// parameterised by `Params`; the instance found for it is the `mm` field of
+/// `mpV`. Extraction reduces such a projection only once `state` is known to be
+/// a class field, which it learns by extracting the class -- the one the
+/// projection's own type takes as its record argument. That class was read off
+/// the projection's first argument, here `Params`, so `MS` was not extracted
+/// yet at `run_program`'s signature: `state` stayed abstract there and spelled
+/// `crane::obj`, while `Res`, extracted after, reduced it to `State`. The match
+/// on `r` then named its constructors at `Sum<Err, pair<pair<obj, ...>, ...>>`,
+/// another instantiation than `r`'s, which libc++ rejects ("a parameter pack
+/// may not be accessed at an out of bounds index"). The record is the last
 /// argument of a projection, after the class's parameters.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -30,16 +26,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A, typename B> struct Sum;
-template <typename A> struct List;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -202,8 +191,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -243,8 +232,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -343,10 +332,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -396,74 +384,67 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
-/// These are meant to be imported qualified, e.g., ITree::bind,
-/// ITree::trigger, to avoid ambiguity with identifiers of the same
-/// name (some of which are overloaded generalizations of these).
+/// These are meant to be imported qualified, e.g., ITree::bind, ITree::trigger,
+/// to avoid ambiguity with identifiers of the same name (some of which are
+/// overloaded generalizations of these).
 struct ITree {
   /// ITree::bind: monadic composition, tree substitution, sequencing of
   /// computations. `bind t k` is also denoted by `t >>= k` and using
   /// "do-notation" `x <- t ;; k x`.
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
-        const Itree<T1, T2> &u) {
+  template <typename E, typename T, typename U>
+  static Itree<E, U> subst(std::type_identity_t<crane::fn<Itree<E, U>(T)>> k,
+                           const Itree<E, T> &u) {
     auto &&_sv = u.observe();
-    if (std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(
+    if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::RetF>(
             _sv.v())) {
-      const auto &[r0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(_sv.v());
-      return k(r0);
-    } else if (
-        std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(
-            _sv.v())) {
-      const auto &[t0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(_sv.v());
-      return Itree<T1, T3>::lazy_(
-          [=, k = std::move(k)]() mutable -> typename Itree<T1,
-                                                            T3>::Go {
-            return {ItreeF<T1, T3, Itree<T1, T3>>::tauf(
-                subst<T1, T2, T3>(std::move(k), t0))};
+      const auto &[r] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::RetF>(_sv.v());
+      return k(r);
+    } else if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::TauF>(
+                   _sv.v())) {
+      const auto &[t] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::TauF>(_sv.v());
+      return Itree<E, U>::lazy_(
+          [=, k = std::move(k)]() mutable -> typename Itree<E, U>::Go {
+            return {ItreeF<E, U, Itree<E, U>>::tauf(
+                subst<E, T, U>(std::move(k), t))};
           });
     } else {
-      const auto &[x, e0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::VisF>(_sv.v());
-      return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
-          x,
-          crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0) -> Itree<T1, T3> {
-            return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
-          })));
+      const auto &[e, h] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::VisF>(_sv.v());
+      return Itree<E, U>::go(ItreeF<E, U, Itree<E, U>>::visf(
+          e, crane::fn<Itree<E, U>(crane::obj)>([=, h = h, k = std::move(k)](
+                 const crane::obj &x) -> Itree<E, U> {
+               return subst<E, T, U>(k, crane_call_erased(h, x));
+             })));
     }
   }
 
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  bind(const Itree<T1, T2> &u,
-       std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k) {
-    return subst<T1, T2, T3>(std::move(k), u);
+  template <typename E, typename T, typename U>
+  static Itree<E, U> bind(const Itree<E, T> &u,
+                          std::type_identity_t<crane::fn<Itree<E, U>(T)>> k) {
+    return subst<E, T, U>(std::move(k), u);
   }
 
   /// Functorial map (`fmap` in Haskell)
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3> map(const std::type_identity_t<crane::fn<T3(T2)>> &f,
-                           const Itree<T1, T2> &t) {
-    return bind<T1, T2, T3>(t, [=, f = f](const T2 &x) {
-      return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::retf(f(x)));
+  template <typename E, typename R, typename S>
+  static Itree<E, S> map(const std::type_identity_t<crane::fn<S(R)>> &f,
+                         const Itree<E, R> &t) {
+    return bind<E, R, S>(t, [=, f = f](const R &x) {
+      return Itree<E, S>::go(ItreeF<E, S, Itree<E, S>>::retf(f(x)));
     });
   }
 };
@@ -502,18 +483,18 @@ struct SubclassTypeProjectionAlias {
     List<ptr> mem;
   };
 
-  template <Params _tcI0> struct msV {
-    using ptr = typename _tcI0::ptr;
-    using state = State<typename _tcI0::ptr>;
+  template <Params ParamsI> struct msV {
+    using ptr = typename ParamsI::ptr;
+    using state = State<typename ParamsI::ptr>;
 
-    static State<typename _tcI0::ptr> init() {
-      return State<typename _tcI0::ptr>{List<typename _tcI0::ptr>::nil()};
+    static State<typename ParamsI::ptr> init() {
+      return State<typename ParamsI::ptr>{List<typename ParamsI::ptr>::nil()};
     }
   };
 
-  template <Params _tcI0> struct mpV {
-    using mm = msV<_tcI0>;
-    using ptr = typename _tcI0::ptr;
+  template <Params ParamsI> struct mpV {
+    using mm = msV<ParamsI>;
+    using ptr = typename ParamsI::ptr;
     using state = typename mm::state;
 
     static Nat foo() { return Nat::o(); }
@@ -573,80 +554,81 @@ struct SubclassTypeProjectionAlias {
     const variant_t &v() const { return v_; }
   };
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0, typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const typename _tcI0::ptr &> &&
-             std::is_invocable_r_v<T1, F1 &, const Nat &>
-  static T1 dv_rect(F0 &&f, F1 &&f0, const dv<typename _tcI0::ptr> &d) {
-    if (std::holds_alternative<typename dv<typename _tcI0::ptr>::DV0>(d.v())) {
-      const auto &[a0] = std::get<typename dv<typename _tcI0::ptr>::DV0>(d.v());
-      return f(a0);
+  template <Params ParamsI, typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const typename ParamsI::ptr &> &&
+             std::is_invocable_r_v<P, F1 &, const Nat &>
+  static P dv_rect(F0 &&f, F1 &&f0, const dv<typename ParamsI::ptr> &d) {
+    if (std::holds_alternative<typename dv<typename ParamsI::ptr>::DV0>(d.v())) {
+      const auto &[p] =
+          std::get<typename dv<typename ParamsI::ptr>::DV0>(d.v());
+      return f(p);
     } else {
-      const auto &[a0] = std::get<typename dv<typename _tcI0::ptr>::DN>(d.v());
-      return f0(a0);
+      const auto &[n] = std::get<typename dv<typename ParamsI::ptr>::DN>(d.v());
+      return f0(n);
     }
   }
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0, typename T1, typename F0, typename F1>
-  static T1 dv_rec(F0 &&f, F1 &&f0, const dv<typename _tcI0::ptr> &d) {
-    return dv_rect<_tcI0, T1>(f, f0, d);
+  template <Params ParamsI, typename P, typename F0, typename F1>
+  static P dv_rec(F0 &&f, F1 &&f0, const dv<typename ParamsI::ptr> &d) {
+    return dv_rect<ParamsI, P>(f, f0, d);
   }
 
   template <typename ptr> using FusedS = std::pair<State<ptr>, List<Nat>>;
-  template <typename ptr, typename x> using Res = std::pair<FusedS<ptr>, x>;
+  template <typename ptr, typename X> using Res = std::pair<FusedS<ptr>, X>;
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static Itree<crane::obj, Res<typename _tcI0::ptr, dv<typename _tcI0::ptr>>>
-  interp() {
+  template <Params ParamsI>
+  static Itree<crane::obj,
+               Res<typename ParamsI::ptr, dv<typename ParamsI::ptr>>> interp() {
     return Itree<crane::obj,
-                 Res<typename _tcI0::ptr, dv<typename _tcI0::ptr>>>::go(ItreeF<
-        crane::obj, std::pair<std::pair<State<typename _tcI0::ptr>, List<Nat>>,
-                              dv<typename _tcI0::ptr>>,
-        Itree<crane::obj,
-              std::pair<std::pair<State<typename _tcI0::ptr>, List<Nat>>,
-                        dv<typename _tcI0::ptr>>>>::retf(std::make_pair(
-        std::make_pair(mpV<_tcI0>::mm::init(), List<Nat>::nil()),
-        dv<typename _tcI0::ptr>::dn(Nat::s(Nat::s(Nat::s(Nat::o())))))));
+                 Res<typename ParamsI::ptr, dv<typename ParamsI::ptr>>>::go(
+        ItreeF<
+            crane::obj,
+            std::pair<std::pair<State<typename ParamsI::ptr>, List<Nat>>,
+                      dv<typename ParamsI::ptr>>,
+            Itree<crane::obj,
+                  std::pair<std::pair<State<typename ParamsI::ptr>, List<Nat>>,
+                            dv<typename ParamsI::ptr>>>>::retf(std::make_pair(
+            std::make_pair(mpV<ParamsI>::mm::init(), List<Nat>::nil()),
+            dv<typename ParamsI::ptr>::dn(Nat::s(Nat::s(Nat::s(Nat::o())))))));
   }
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static Itree<crane::obj, Sum<Err, dv<typename _tcI0::ptr>>>
+  template <Params ParamsI>
+  static Itree<crane::obj, Sum<Err, dv<typename ParamsI::ptr>>>
   run_program(const Itree<
       crane::obj,
-      Sum<Err, std::pair<std::pair<State<typename _tcI0::ptr>, List<Nat>>,
-                         dv<typename _tcI0::ptr>>>> &t) {
-    return ITree::template bind<
-        crane::obj, Sum<Err, Res<typename _tcI0::ptr, dv<typename _tcI0::ptr>>>,
-        Sum<Err, dv<typename _tcI0::ptr>>>(
+      Sum<Err, std::pair<std::pair<State<typename ParamsI::ptr>, List<Nat>>,
+                         dv<typename ParamsI::ptr>>>> &t) {
+    return ITree::bind<crane::obj, Sum<Err, Res<typename ParamsI::ptr,
+                                                dv<typename ParamsI::ptr>>>,
+                       Sum<Err, dv<typename ParamsI::ptr>>>(
         t,
-        [](const Sum<Err,
-                     std::pair<std::pair<State<typename _tcI0::ptr>, List<Nat>>,
-                               dv<typename _tcI0::ptr>>> &r) {
-          return Itree<crane::obj, Sum<Err, dv<typename _tcI0::ptr>>>::go(
-              ItreeF<crane::obj, Sum<Err, dv<typename _tcI0::ptr>>,
+        [](const Sum<
+            Err, std::pair<std::pair<State<typename ParamsI::ptr>, List<Nat>>,
+                           dv<typename ParamsI::ptr>>> &r) {
+          return Itree<crane::obj, Sum<Err, dv<typename ParamsI::ptr>>>::go(
+              ItreeF<crane::obj, Sum<Err, dv<typename ParamsI::ptr>>,
                      Itree<crane::obj,
-                           Sum<Err, dv<typename _tcI0::ptr>>>>::retf([&]() {
-                if (std::holds_alternative<
-                        typename Sum<
-                            Err, std::pair<std::pair<State<typename _tcI0::ptr>,
-                                                     List<Nat>>,
-                                           dv<typename _tcI0::ptr>>>::Inl>(
-                        r.v())) {
-                  const auto &[a0] = std::get<typename Sum<
-                      Err, std::pair<
-                               std::pair<State<typename _tcI0::ptr>, List<Nat>>,
-                               dv<typename _tcI0::ptr>>>::Inl>(r.v());
-                  return Sum<Err, dv<typename _tcI0::ptr>>::inl(a0);
+                           Sum<Err, dv<typename ParamsI::ptr>>>>::retf([&]() {
+                if (std::holds_alternative<typename Sum<
+                        Err, std::pair<std::pair<State<typename ParamsI::ptr>,
+                                                 List<Nat>>,
+                                       dv<typename ParamsI::ptr>>>::Inl>(r.v())) {
+                  const auto &[e] =
+                      std::get<typename Sum<
+                          Err, std::pair<std::pair<State<typename ParamsI::ptr>,
+                                                   List<Nat>>,
+                                         dv<typename ParamsI::ptr>>>::Inl>(
+                          r.v());
+                  return Sum<Err, dv<typename ParamsI::ptr>>::inl(e);
                 } else {
-                  const auto &[a0] = std::get<typename Sum<
-                      Err, std::pair<
-                               std::pair<State<typename _tcI0::ptr>, List<Nat>>,
-                               dv<typename _tcI0::ptr>>>::Inr>(r.v());
-                  const auto &[_, d] = a0;
-                  return Sum<Err, dv<typename _tcI0::ptr>>::inr(d);
+                  const auto &[r0] =
+                      std::get<typename Sum<
+                          Err, std::pair<std::pair<State<typename ParamsI::ptr>,
+                                                   List<Nat>>,
+                                         dv<typename ParamsI::ptr>>>::Inr>(
+                          r.v());
+                  const auto &[_, d] = r0;
+                  return Sum<Err, dv<typename ParamsI::ptr>>::inr(d);
                 }
               }()));
         });
@@ -659,5 +641,5 @@ struct SubclassTypeProjectionAlias {
   };
 
   static_assert(Params<natParams>);
-  static Itree<crane::obj, Sum<Err, dv<typename natParams::ptr>>> run();
+  static Itree<crane::obj, Sum<Err, dv<natParams::ptr>>> run();
 };

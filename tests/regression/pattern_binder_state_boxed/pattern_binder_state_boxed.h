@@ -1,37 +1,27 @@
 #pragma once
 /// @file
-/// Crane bug: a pattern lambda over <tt>FusedS := state * \.\.\.</tt> (with
-/// `state` a
-/// section-local instance's type field) rebuilds the tuple with the
-/// `state` component boxed into `std::any`.
+/// Crane bug: a pattern lambda over `FusedS := state * ...` (with `state` a
+/// section-local instance's type field) rebuilds the tuple with the `state`
+/// component boxed into `std::any`.
 ///
-/// Observed (after binder_type_names_section_field):
-/// return `=`(FusedS\<typename _tcI0::ptr\> pat) mutable { // binder spelled
-/// right now
-/// const auto \&`m, p` = pat; ...
-/// std::make_pair(std::make_pair(std::any(m), std::make_pair(ls, g_)), r) ...
-/// `m` is a <tt>St\<\.\.\.\></tt>; wrapping it in `std::any` makes the result
-/// <tt>pair\<pair\<std::any, \.\.\.\>, \.\.\.\></tt>, which does not convert to
-/// the declared
-/// <tt>pair\<FusedS\<\.\.\.\>, T\></tt>.  Diagnostics:
-/// error: no viable conversion from
-/// 'pair\<__unwrap_ref_decay_t\<std::pair\<std::any, ...\>\>,
-/// <tt>\.\.\.</tt>\>'
-/// to 'pair\<std::pair\<St\<Nat\>, ...\>, <tt>\.\.\.</tt>\>'
-/// error: no viable conversion from 'std::any' to 'List\<Nat\>'
+/// Observed (after binder_type_names_section_field): return
+/// `=`(FusedS\<typename _tcI0::ptr\> pat) mutable { // binder spelled right now
+/// const auto \&`m, p` = pat; ... std::make_pair(std::make_pair(std::any(m),
+/// std::make_pair(ls, g_)), r) ... `m` is a `St<...>`; wrapping it in
+/// `std::any` makes the result `pair<pair<std::any, ...>, ...>`, which does not
+/// convert to the declared `pair<FusedS<...>, T>`. Diagnostics: error: no
+/// viable conversion from 'pair\<__unwrap_ref_decay_t\<std::pair\<std::any,
+/// ...\>\>, `...`\>' to 'pair\<std::pair\<St\<Nat\>, ...\>, `...`\>' error: no
+/// viable conversion from 'std::any' to 'List\<Nat\>'
 ///
-/// Reduced from Vellvm, <tt>Semantics/InterpretationStack\.v:65-71</tt>
-/// (`on_ls` / `on_genv := fun '(m, (ls, g)) => '(g', r) <- f g;; ret ((m, (ls,
-/// g')), r)`):
+/// Reduced from Vellvm, `Semantics/InterpretationStack.v:65-71` (`on_ls` /
+/// `on_genv := fun '(m, (ls, g)) => '(g', r) <- f g;; ret ((m, (ls, g')), r)`):
 /// `std::make_pair(std::make_pair(std::any(m), std::make_pair(ls, g_)), r)`,
 /// giving the `ret` errors in on_genv/on_ls and the `make_pair` errors in
 /// update_globals_ref / update_locals_ref.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
-#include "shared_block.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -39,15 +29,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -145,8 +129,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -186,8 +170,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -286,10 +270,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -339,72 +322,65 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
-/// These are meant to be imported qualified, e.g., ITree::bind,
-/// ITree::trigger, to avoid ambiguity with identifiers of the same
-/// name (some of which are overloaded generalizations of these).
+/// These are meant to be imported qualified, e.g., ITree::bind, ITree::trigger,
+/// to avoid ambiguity with identifiers of the same name (some of which are
+/// overloaded generalizations of these).
 struct ITree {
   /// ITree::bind: monadic composition, tree substitution, sequencing of
   /// computations. `bind t k` is also denoted by `t >>= k` and using
   /// "do-notation" `x <- t ;; k x`.
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
-        const Itree<T1, T2> &u) {
+  template <typename E, typename T, typename U>
+  static Itree<E, U> subst(std::type_identity_t<crane::fn<Itree<E, U>(T)>> k,
+                           const Itree<E, T> &u) {
     auto &&_sv = u.observe();
-    if (std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(
+    if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::RetF>(
             _sv.v())) {
-      const auto &[r0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(_sv.v());
-      return k(r0);
-    } else if (
-        std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(
-            _sv.v())) {
-      const auto &[t1] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(_sv.v());
-      return Itree<T1, T3>::lazy_(
-          [=, k = std::move(k)]() mutable -> typename Itree<T1,
-                                                            T3>::Go {
-            return {ItreeF<T1, T3, Itree<T1, T3>>::tauf(
-                subst<T1, T2, T3>(std::move(k), t1))};
+      const auto &[r] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::RetF>(_sv.v());
+      return k(r);
+    } else if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::TauF>(
+                   _sv.v())) {
+      const auto &[t0] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::TauF>(_sv.v());
+      return Itree<E, U>::lazy_(
+          [=, k = std::move(k)]() mutable -> typename Itree<E, U>::Go {
+            return {ItreeF<E, U, Itree<E, U>>::tauf(
+                subst<E, T, U>(std::move(k), t0))};
           });
     } else {
-      const auto &[x, e0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::VisF>(_sv.v());
-      return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
-          x,
-          crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0) -> Itree<T1, T3> {
-            return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
-          })));
+      const auto &[e, h] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::VisF>(_sv.v());
+      return Itree<E, U>::go(ItreeF<E, U, Itree<E, U>>::visf(
+          e, crane::fn<Itree<E, U>(crane::obj)>([=, h = h, k = std::move(k)](
+                 const crane::obj &x) -> Itree<E, U> {
+               return subst<E, T, U>(k, crane_call_erased(h, x));
+             })));
     }
   }
 
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  bind(const Itree<T1, T2> &u,
-       std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k) {
-    return subst<T1, T2, T3>(std::move(k), u);
+  template <typename E, typename T, typename U>
+  static Itree<E, U> bind(const Itree<E, T> &u,
+                          std::type_identity_t<crane::fn<Itree<E, U>(T)>> k) {
+    return subst<E, T, U>(std::move(k), u);
   }
 };
 
 struct Monads {
-  template <typename s, template <typename> class m, typename a>
-  using stateT = crane::fn<m<std::pair<s, a>>(s)>;
+  template <typename S, template <typename> class M, typename A>
+  using stateT = crane::fn<M<std::pair<S, A>>(S)>;
 };
 
 template <typename I>
@@ -449,18 +425,18 @@ struct PatternBinderStateBoxed {
     List<ptr> mem;
   };
 
-  template <Params _tcI0> struct MemStateV {
-    using ptr = typename _tcI0::ptr;
-    using state = St<typename _tcI0::ptr>;
+  template <Params ParamsI> struct MemStateV {
+    using ptr = typename ParamsI::ptr;
+    using state = St<typename ParamsI::ptr>;
 
-    static St<typename _tcI0::ptr> initial_state() {
-      return St<typename _tcI0::ptr>{List<typename _tcI0::ptr>::nil()};
+    static St<typename ParamsI::ptr> initial_state() {
+      return St<typename ParamsI::ptr>{List<typename ParamsI::ptr>::nil()};
     }
   };
 
-  template <Params _tcI0> struct MemPrimsV {
-    using mm_state = MemStateV<_tcI0>;
-    using ptr = typename _tcI0::ptr;
+  template <Params ParamsI> struct MemPrimsV {
+    using mm_state = MemStateV<ParamsI>;
+    using ptr = typename ParamsI::ptr;
     using state = typename mm_state::state;
 
     static Nat bump(Nat x) { return Nat::s(std::move(x)); }
@@ -477,19 +453,18 @@ struct PatternBinderStateBoxed {
 
   /// @tparam _tcI0 instance of class Params
   template <Params _tcI0, typename T1>
-  static Monads::template stateT<FusedS<typename _tcI0::ptr>,
-                                 crane_carrier_tc_73ef07e9f18b86f9, T1>
+  static Monads::stateT<FusedS<typename _tcI0::ptr>,
+                        crane_carrier_tc_73ef07e9f18b86f9, T1>
   on_genv(std::type_identity_t<
-      Monads::template stateT<Nat, crane_carrier_tc_73ef07e9f18b86f9, T1>> f) {
+      Monads::stateT<Nat, crane_carrier_tc_73ef07e9f18b86f9, T1>> f) {
     return [=, f = std::move(f)](
         std::pair<St<typename _tcI0::ptr>, std::pair<List<Nat>, Nat>> pat) {
       auto [m, p] = std::move(pat);
       auto [ls, g] = std::move(p);
-      return ITree::template bind<
-          noE, std::pair<Nat, T1>,
-          std::pair<
-              std::pair<St<typename _tcI0::ptr>, std::pair<List<Nat>, Nat>>,
-              T1>>(
+      return ITree::bind<noE, std::pair<Nat, T1>,
+                         std::pair<std::pair<St<typename _tcI0::ptr>,
+                                             std::pair<List<Nat>, Nat>>,
+                                   T1>>(
           f(std::move(g)),
           [=, ls = std::move(ls), m = std::move(m)](std::pair<Nat, T1> x_) {
             auto [g_, r] = std::move(x_);
@@ -508,7 +483,7 @@ struct PatternBinderStateBoxed {
     };
   }
 
-  [[gnu::used]] static inline const Monads::template stateT<
+  [[gnu::used]] static inline const Monads::stateT<
       Nat, crane_carrier_tc_73ef07e9f18b86f9, Nat> incr = [](const Nat &g) {
     return Itree<noE, std::pair<Nat, Nat>>::go(
         ItreeF<noE, std::pair<Nat, Nat>, Itree<noE, std::pair<Nat, Nat>>>::retf(
@@ -534,7 +509,6 @@ struct PatternBinderStateBoxed {
   };
 
   static_assert(Params<natParams>);
-  static inline const Itree<noE,
-                            std::pair<FusedS<typename natParams::ptr>, Nat>> t =
+  static inline const Itree<noE, std::pair<FusedS<natParams::ptr>, Nat>> t =
       go<natParams>();
 };

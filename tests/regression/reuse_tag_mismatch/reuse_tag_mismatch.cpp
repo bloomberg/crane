@@ -4,15 +4,12 @@ ReuseTagMismatch::direction
 ReuseTagMismatch::id_or_flip(const ReuseTagMismatch::direction &d,
                              bool flip_flag) {
   if (flip_flag) {
-    if (std::holds_alternative<typename ReuseTagMismatch::direction::GoUp>(
-            d.v())) {
-      const auto &[a0] =
-          std::get<typename ReuseTagMismatch::direction::GoUp>(d.v());
-      return direction::godown(a0);
+    if (std::holds_alternative<ReuseTagMismatch::direction::GoUp>(d.v())) {
+      const auto &[n] = std::get<ReuseTagMismatch::direction::GoUp>(d.v());
+      return direction::godown(n);
     } else {
-      const auto &[a0] =
-          std::get<typename ReuseTagMismatch::direction::GoDown>(d.v());
-      return direction::goup(a0);
+      const auto &[n] = std::get<ReuseTagMismatch::direction::GoDown>(d.v());
+      return direction::goup(n);
     }
   } else {
     return d;

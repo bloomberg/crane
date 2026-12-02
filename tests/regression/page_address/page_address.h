@@ -12,7 +12,6 @@ struct PageAddress {
   static constexpr uint64_t p_same = 600;
   static constexpr uint64_t p_cross_254 = 254;
   static constexpr uint64_t p_cross_255 = 255;
-  static inline const uint64_t page_base_777 = page_base(UINT64_C(777));
-  static inline const uint64_t branch_example =
-      branch_target(UINT64_C(100), UINT64_C(42));
+  static inline const uint64_t page_base_777 = page_base(777);
+  static inline const uint64_t branch_example = branch_target(100, 42);
 };

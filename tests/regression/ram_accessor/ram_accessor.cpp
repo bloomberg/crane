@@ -1,11 +1,11 @@
 #include "ram_accessor.h"
 
 uint64_t RamAccessor::get_main(const RamAccessor::ram_reg &rg, uint64_t i) {
-  return ListDef::template nth<uint64_t>(i, rg.reg_main, UINT64_C(0));
+  return ListDef::nth<uint64_t>(i, rg.reg_main, UINT64_C(0));
 }
 
 uint64_t RamAccessor::get_stat(const RamAccessor::ram_reg &rg, uint64_t i) {
-  return ListDef::template nth<uint64_t>(i, rg.reg_status, UINT64_C(0));
+  return ListDef::nth<uint64_t>(i, rg.reg_status, UINT64_C(0));
 }
 
 RamAccessor::ram_reg
@@ -22,8 +22,7 @@ RamAccessor::upd_stat_in_reg(const RamAccessor::ram_reg &rg, uint64_t i,
 
 RamAccessor::ram_reg RamAccessor::get_regRAM(const RamAccessor::ram_chip &ch,
                                              uint64_t r) {
-  return ListDef::template nth<RamAccessor::ram_reg>(r, ch.chip_regs,
-                                                     empty_reg);
+  return ListDef::nth<RamAccessor::ram_reg>(r, ch.chip_regs, empty_reg);
 }
 
 RamAccessor::ram_chip
@@ -40,8 +39,7 @@ RamAccessor::upd_port_in_chip(const RamAccessor::ram_chip &ch, uint64_t v) {
 
 RamAccessor::ram_chip RamAccessor::get_chip(const RamAccessor::ram_bank &bk,
                                             uint64_t c) {
-  return ListDef::template nth<RamAccessor::ram_chip>(c, bk.bank_chips,
-                                                      empty_chip);
+  return ListDef::nth<RamAccessor::ram_chip>(c, bk.bank_chips, empty_chip);
 }
 
 RamAccessor::ram_bank
@@ -53,7 +51,7 @@ RamAccessor::upd_chip_in_bank(const RamAccessor::ram_bank &bk, uint64_t c,
 RamAccessor::ram_bank
 RamAccessor::get_bank_from_sys(const List<RamAccessor::ram_bank> &sys,
                                uint64_t b) {
-  return ListDef::template nth<RamAccessor::ram_bank>(b, sys, empty_bank);
+  return ListDef::nth<RamAccessor::ram_bank>(b, sys, empty_bank);
 }
 
 List<RamAccessor::ram_bank>
@@ -83,13 +81,12 @@ RamAccessor::ram_write_main_sys(const RamAccessor::state &s, uint64_t v) {
   RamAccessor::ram_reg rg = current_reg(s);
   RamAccessor::ram_chip ch = current_chip(s);
   RamAccessor::ram_bank bk = current_bank(s);
-  return upd_bank_in_sys(s, s.state_sel.sel_bank,
-                         upd_chip_in_bank(
-                             std::move(bk), s.state_sel.sel_chip,
-                             upd_reg_in_chip(
-                                 std::move(ch), s.state_sel.sel_reg,
-                                 upd_main_in_reg(std::move(rg),
-                                                 s.state_sel.sel_char, v))));
+  return upd_bank_in_sys(
+      s, s.state_sel.sel_bank,
+      upd_chip_in_bank(
+          bk, s.state_sel.sel_chip,
+          upd_reg_in_chip(ch, s.state_sel.sel_reg,
+                          upd_main_in_reg(rg, s.state_sel.sel_char, v))));
 }
 
 List<RamAccessor::ram_bank>
@@ -100,8 +97,7 @@ RamAccessor::ram_write_status_sys(const RamAccessor::state &s, uint64_t idx,
   RamAccessor::ram_bank bk = current_bank(s);
   return upd_bank_in_sys(s, s.state_sel.sel_bank,
                          upd_chip_in_bank(
-                             std::move(bk), s.state_sel.sel_chip,
-                             upd_reg_in_chip(
-                                 std::move(ch), s.state_sel.sel_reg,
-                                 upd_stat_in_reg(std::move(rg), idx, v))));
+                             bk, s.state_sel.sel_chip,
+                             upd_reg_in_chip(ch, s.state_sel.sel_reg,
+                                             upd_stat_in_reg(rg, idx, v))));
 }

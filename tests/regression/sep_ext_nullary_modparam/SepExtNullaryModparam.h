@@ -52,8 +52,8 @@ struct NatAsIntLike {
     return v;
   }
 
-  static uint64_t add(uint64_t x0_, uint64_t x1_);
-  static bool eqb(uint64_t x0_, uint64_t x1_);
+  static uint64_t add(uint64_t n, uint64_t m);
+  static bool eqb(uint64_t n, uint64_t m);
 };
 
 template <IntLike I> struct Counter {

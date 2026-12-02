@@ -2,7 +2,7 @@
 
 uint64_t SrcUsesPairValue::get_reg(const SrcUsesPairValue::state &s,
                                    uint64_t r) {
-  return ListDef::template nth<uint64_t>(r, s.regs, UINT64_C(0));
+  return ListDef::nth<uint64_t>(r, s.regs, UINT64_C(0));
 }
 
 uint64_t SrcUsesPairValue::get_reg_pair(const SrcUsesPairValue::state &s,

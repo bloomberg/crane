@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
@@ -10,8 +9,6 @@
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -54,8 +51,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -136,7 +133,7 @@ struct DepRecord {
   struct bool_magma {
     using carrier = bool;
 
-    constexpr static bool op(bool a0, bool a1) { return (a0 && a1); }
+    constexpr static bool op(bool a0, bool a1) { return a0 && a1; }
   };
 
   static_assert(Magma<bool_magma>);
@@ -162,17 +159,16 @@ struct DepRecord {
 
   static_assert(Monoid<nat_mul_monoid>);
 
-  /// @tparam _tcI0 instance of class Monoid
-  template <Monoid _tcI0>
-  static typename _tcI0::m_carrier
-  mfold(const List<typename _tcI0::m_carrier> &l) {
-    if (std::holds_alternative<typename List<typename _tcI0::m_carrier>::Nil>(
+  template <Monoid MonoidI>
+  static typename MonoidI::m_carrier
+  mfold(const List<typename MonoidI::m_carrier> &l) {
+    if (std::holds_alternative<typename List<typename MonoidI::m_carrier>::Nil>(
             l.v())) {
-      return _tcI0::m_id();
+      return MonoidI::m_id();
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<typename _tcI0::m_carrier>::Cons>(l.v());
-      return _tcI0::m_op(a0, mfold<_tcI0>(*a1));
+      const auto &[x, rest] =
+          std::get<typename List<typename MonoidI::m_carrier>::Cons>(l.v());
+      return MonoidI::m_op(x, mfold<MonoidI>(*rest));
     }
   }
 
@@ -194,7 +190,7 @@ struct DepRecord {
               List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil())))));
   enum class Tag { TNAT, TBOOL };
 
-  template <typename T1> static T1 tag_rect(T1 f, T1 f0, Tag t) {
+  template <typename P> static P tag_rect(P f, P f0, Tag t) {
     switch (t) {
     case Tag::TNAT: {
       return f;
@@ -207,8 +203,8 @@ struct DepRecord {
     }
   }
 
-  template <typename T1> static T1 tag_rec(T1 f, T1 f0, Tag t) {
-    return tag_rect<T1>(std::move(f), std::move(f0), t);
+  template <typename P> static P tag_rec(P f, P f0, Tag t) {
+    return tag_rect<P>(std::move(f), std::move(f0), t);
   }
 
   using tag_type = crane::obj;

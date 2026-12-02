@@ -12,7 +12,7 @@ struct Option {
       std::make_optional<uint64_t>(UINT64_C(5));
   static inline const std::optional<uint64_t> none_val =
       std::optional<uint64_t>();
-  static uint64_t get_or_default(std::optional<uint64_t> o, uint64_t default0);
+  static uint64_t get_or_default(std::optional<uint64_t> o, uint64_t default_);
   static inline const std::optional<std::optional<uint64_t>> nested_some =
       std::make_optional<std::optional<uint64_t>>(
           std::make_optional<uint64_t>(UINT64_C(3)));
@@ -22,23 +22,18 @@ struct Option {
   static std::optional<uint64_t> chain_options(std::optional<uint64_t> o1,
                                                std::optional<uint64_t> o2);
 
-  template <typename T1, typename T2>
-  static std::optional<T2>
-  apply_if_some(const std::optional<crane::fn<T2(T1)>> &f, const T1 &x) {
+  template <typename A, typename B>
+  static std::optional<B> apply_if_some(const std::optional<crane::fn<B(A)>> &f,
+                                        const A &x) {
     if (f.has_value()) {
-      const crane::fn<T2(T1)> &g = *f;
-      return std::make_optional<T2>(g(x));
-    } else {
-      return std::optional<T2>();
+      const crane::fn<B(A)> &g = *f;
+      return std::make_optional<B>(g(x));
     }
+    return std::optional<B>();
   }
 
-  static inline const uint64_t test_some =
-      get_or_default(some_val, UINT64_C(0));
-  static inline const uint64_t test_none =
-      get_or_default(none_val, UINT64_C(0));
-  static inline const std::optional<uint64_t> test_pred_zero =
-      safe_pred(UINT64_C(0));
-  static inline const std::optional<uint64_t> test_pred_five =
-      safe_pred(UINT64_C(5));
+  static inline const uint64_t test_some = get_or_default(some_val, 0);
+  static inline const uint64_t test_none = get_or_default(none_val, 0);
+  static inline const std::optional<uint64_t> test_pred_zero = safe_pred(0);
+  static inline const std::optional<uint64_t> test_pred_five = safe_pred(5);
 };

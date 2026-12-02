@@ -1,18 +1,18 @@
 #include "effect_compose.h"
 
 uint64_t EffectCompose::par_double(uint64_t n) {
-  crane::fn<uint64_t(uint64_t)> double0 = [](uint64_t x) { return x + x; };
+  crane::fn<uint64_t(uint64_t)> double_ = [](uint64_t x) { return x + x; };
   std::shared_future<uint64_t> t =
-      std::async(std::launch::async, std::move(double0), n).share();
+      std::async(std::launch::async, std::move(double_), n).share();
   return t.get();
 }
 
 uint64_t EffectCompose::par_add(uint64_t a, uint64_t b) {
-  crane::fn<uint64_t(uint64_t)> double0 = [](uint64_t x) { return x + x; };
+  crane::fn<uint64_t(uint64_t)> double_ = [](uint64_t x) { return x + x; };
   std::shared_future<uint64_t> t1 =
-      std::async(std::launch::async, double0, a).share();
+      std::async(std::launch::async, double_, a).share();
   std::shared_future<uint64_t> t2 =
-      std::async(std::launch::async, std::move(double0), b).share();
+      std::async(std::launch::async, std::move(double_), b).share();
   uint64_t r1 = t1.get();
   uint64_t r2 = t2.get();
   return r1 + r2;

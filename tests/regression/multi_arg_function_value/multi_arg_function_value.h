@@ -9,22 +9,23 @@
 /// A function of two or more arguments stored as a *value* is emitted
 /// uncurried, `function<Nat (Nat, Nat)>`, while every slot that holds a
 /// function value expects the curried spelling
-/// `function<function<Nat (Nat)> (Nat)>`.  The two never meet: "no viable
-/// conversion".  One-argument function values are fine, so this is the
-/// currying convention for stored functions, not function storage itself.
+/// `function<function<Nat (Nat)> (Nat)>`. The two never meet: "no viable
+/// conversion". One-argument function values are fine, so this is the currying
+/// convention for stored functions, not function storage itself.
 struct MultiArgFunctionValue {
   static inline const std::optional<crane::fn<uint64_t(uint64_t, uint64_t)>> o =
       std::make_optional<crane::fn<uint64_t(uint64_t, uint64_t)>>(
           crane::fn<uint64_t(uint64_t, uint64_t)>(
-              [](uint64_t _x0,
-                 uint64_t _x1) -> uint64_t { return _x0 + _x1; }));
+              [](uint64_t _x0, uint64_t _x1) -> uint64_t {
+                return _x0 + _x1;
+              }));
   static inline const std::optional<crane::fn<uint64_t(uint64_t)>> partial =
       []() {
         return []() -> std::optional<crane::fn<uint64_t(uint64_t)>> {
           if (o.has_value()) {
             const crane::fn<uint64_t(uint64_t, uint64_t)> &f = *o;
             return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
-                [=](uint64_t _pa0) { return f(UINT64_C(1), _pa0); });
+                [=, f = f](uint64_t _pa0) { return f(UINT64_C(1), _pa0); });
           } else {
             return std::optional<crane::fn<uint64_t(uint64_t)>>();
           }

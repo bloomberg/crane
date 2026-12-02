@@ -8,7 +8,7 @@ ErasedLetNotResultType::Syms::cast(uint64_t, uint64_t,
 
 ErasedLetNotResultType::Syms::semty
 ErasedLetNotResultType::Syms::default_(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return true;
   }
   uint64_t m = n - 1;
@@ -18,7 +18,7 @@ ErasedLetNotResultType::Syms::default_(uint64_t n) {
 uint64_t
 ErasedLetNotResultType::Syms::size(uint64_t n,
                                    ErasedLetNotResultType::Syms::semty b) {
-  if (n <= 0) {
+  if (n == 0) {
     if (crane::any_cast<bool>(std::move(b))) {
       return 1;
     }

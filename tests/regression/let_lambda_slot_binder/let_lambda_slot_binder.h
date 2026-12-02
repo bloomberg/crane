@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -12,14 +11,13 @@
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// The argument of a beta-redex <tt>(fun w : bool -\> nat =\> \.\.\.) (let cf
-/// := fun _ : tree =\> 1 in fun c : bool =\> cf Leaf)</tt> binds `w` and then
-/// `cf`; the C++ lambda for `cf`
-/// takes its parameter type from `w`'s domain (`bool`) instead of its own
-/// binder (`tree`), so <tt>crane::fn\<uint64_t(tree)\> cf = [](bool)
-/// {\.\.\.}</tt> does
-/// not compile.  With a domain that converts implicitly (e.g. `nat` into
-/// `std::optional`) the wrong type compiles silently.
+/// The argument of a beta-redex
+/// `(fun w : bool -> nat => ...) (let cf := fun _ : tree => 1 in fun c : bool => cf Leaf)`
+/// binds `w` and then `cf`; the C++ lambda for `cf` takes its parameter type
+/// from `w`'s domain (`bool`) instead of its own binder (`tree`), so
+/// `crane::fn<uint64_t(tree)> cf = [](bool) {...}` does not compile. With a
+/// domain that converts implicitly (e.g. `nat` into `std::optional`) the wrong
+/// type compiles silently.
 struct LetLambdaSlotBinder {
   struct tree {
     // TYPES
@@ -79,19 +77,19 @@ struct LetLambdaSlotBinder {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t0) {
-    if (std::holds_alternative<typename tree::Leaf>(t0.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t0) {
+    if (std::holds_alternative<tree::Leaf>(t0.v())) {
       return f;
     } else {
-      const auto &[a0] = std::get<typename tree::Node>(t0.v());
-      return f0(*a0, tree_rect<T1>(std::move(f), f0, *a0));
+      const auto &[t1] = std::get<tree::Node>(t0.v());
+      return f0(*t1, tree_rect<P>(std::move(f), f0, *t1));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t0) {
-    return tree_rect<T1>(std::move(f), f0, t0);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t0) {
+    return tree_rect<P>(std::move(f), f0, t0);
   }
 
   static inline const uint64_t t = []() {

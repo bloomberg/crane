@@ -1,36 +1,31 @@
 #pragma once
 /// @file
-/// Found by Ephyra round 24 (under `CRANE_LOOPIFY_CENSUS`, which turns
-/// Loopify on everywhere; `Set Crane Loopify` alone is enough). Under
-/// Loopify, a non-tail recursion building a nested inductive
-/// (`mterm`, whose constructor takes a `list mterm`) whose list argument
-/// holds, next to the recursive call, a local fixpoint call (`h`) or a
-/// `fold_left` (`h2`).  Extraction failed with the anomaly "a declaration
-/// reached the printer holding a capture that runs in place" (for `h2`
-/// alone, "... a stored capture"; the generator found both, the second
-/// under BDE).  Fixed: the TMC cell allocated the boxed `list mterm` field
-/// as `std::make_shared<std::decay_t<decltype(e)>>(e)`, writing the
+/// Found by Ephyra round 24 (under `CRANE_LOOPIFY_CENSUS`, which turns Loopify
+/// on everywhere; `Set Crane Loopify` alone is enough). Under Loopify, a
+/// non-tail recursion building a nested inductive (`mterm`, whose constructor
+/// takes a `list mterm`) whose list argument holds, next to the recursive call,
+/// a local fixpoint call (`h`) or a `fold_left` (`h2`). Extraction failed with
+/// the anomaly "a declaration reached the printer holding a capture that runs
+/// in place" (for `h2` alone, "... a stored capture"; the generator found both,
+/// the second under BDE). Fixed: the TMC cell allocated the boxed `list mterm`
+/// field as `std::make_shared<std::decay_t<decltype(e)>>(e)`, writing the
 /// argument `e` a second time inside `decltype`, where no finishing pass
-/// rewrites expressions: a lambda's capture was left undecided, a method
-/// call unconverted.  The cell is now allocated at the type the call
-/// building `e` records (<tt>Control_to_cpp\.Tmc\.build_cell_call</tt>), with
-/// `decltype` only where none is recorded.
+/// rewrites expressions: a lambda's capture was left undecided, a method call
+/// unconverted. The cell is now allocated at the type the call building `e`
+/// records (`Control_to_cpp.Tmc.build_cell_call`), with `decltype` only where
+/// none is recorded.
 ///
 /// Expected: extracts; `size (h 3) = 7`, `size (h2 3) = 10`.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -55,28 +50,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -118,39 +91,36 @@ public:
   T1 fold_right(F0 &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of fold_right: _call
-    // frames are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of fold_right.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_fold_right_in_Cons {
-      A a1;
+    struct _after_fold_right {
+      A b;
     };
 
-    using _frame = std::variant<_call, _after_fold_right_in_Cons>;
+    using _frame = std::variant<_call, _after_fold_right>;
     T1 _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = a0;
         } else {
-          const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_fold_right_in_Cons{a1});
-          _stack.emplace_back(_call{crane_raw(a2)});
+          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_fold_right{b});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_fold_right_in_Cons>(_popped));
+        auto [b] = std::move(std::get<_after_fold_right>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        _result = f(a1, std::move(_result));
+        _result = f(b, std::move(_result));
       }
     }
     return _result;
@@ -159,18 +129,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -225,8 +194,8 @@ struct LoopifyNestedListLocalFix {
           if (_alt->a1 && _alt->a1.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             auto _lp = _alt->a1.get();
-            while (std::holds_alternative<typename List<mterm>::Cons>(_lp->v())) {
-              auto &_lc = std::get<typename List<mterm>::Cons>(_lp->v_mut());
+            while (std::holds_alternative<List<mterm>::Cons>(_lp->v())) {
+              auto &_lc = std::get<List<mterm>::Cons>(_lp->v_mut());
               _stack.push_back(std::make_shared<mterm>(std::move(_lc.a)));
               if (_lc.l && _lc.l.use_count() == 1) {
                 std::atomic_thread_fence(std::memory_order_acquire);
@@ -261,57 +230,53 @@ struct LoopifyNestedListLocalFix {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 mterm_rect(F0 &&f, F1 &&f0, const mterm &m) {
-    // Explicit stack replaces the non-tail recursion of mterm_rect: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P mterm_rect(F0 &&f, F1 &&f0, const mterm &m) {
+    // Explicit stack for the non-tail recursion of mterm_rect.
     struct _call {
       const mterm *m;
     };
 
-    struct _after_mterm_rect_in_MAdd {
-      std::shared_ptr<mterm> a0;
-      std::shared_ptr<List<mterm>> a1;
+    struct _after_mterm_rect {
+      std::shared_ptr<mterm> m0;
+      std::shared_ptr<List<mterm>> l;
     };
 
-    using _frame = std::variant<_call, _after_mterm_rect_in_MAdd>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_mterm_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&m});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [m_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const mterm &m = *_f.m;
-        if (std::holds_alternative<typename mterm::MLit>(m.v())) {
-          const auto &[a0] = std::get<typename mterm::MLit>(m.v());
-          _result = f(a0);
+        const mterm &m = *m_ptr;
+        if (std::holds_alternative<mterm::MLit>(m.v())) {
+          const auto &[n] = std::get<mterm::MLit>(m.v());
+          _result = f(n);
         } else {
-          const auto &[a0, a1] = std::get<typename mterm::MAdd>(m.v());
-          _stack.emplace_back(_after_mterm_rect_in_MAdd{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[m0, l] = std::get<mterm::MAdd>(m.v());
+          _stack.emplace_back(_after_mterm_rect{m0, l});
+          _stack.emplace_back(_call{m0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_mterm_rect_in_MAdd>(_popped));
+        auto [m0, l] = std::move(std::get<_after_mterm_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<mterm> a0 = std::move(_f.a0);
-        std::shared_ptr<List<mterm>> a1 = std::move(_f.a1);
-        _result = f0(*a0, std::move(_result), *a1);
+        _result = f0(*m0, std::move(_result), *l);
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 mterm_rec(F0 &&f, F1 &&f0, const mterm &m) {
-    return mterm_rect<T1>(f, f0, m);
+  template <typename P, typename F0, typename F1>
+  static P mterm_rec(F0 &&f, F1 &&f0, const mterm &m) {
+    return mterm_rect<P>(f, f0, m);
   }
 
   static mterm h(uint64_t n);
   static mterm h2(uint64_t n);
   static uint64_t size(const mterm &t);
-  static inline const uint64_t result =
-      size(h(UINT64_C(3))) * 100 + size(h2(UINT64_C(3)));
+  static inline const uint64_t result = size(h(3)) * 100 + size(h2(3));
 };

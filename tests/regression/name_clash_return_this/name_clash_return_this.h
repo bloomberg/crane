@@ -8,8 +8,8 @@
 
 struct NameClashReturnThis {
   /// Test: match-as-expression where one branch returns the scrutinee itself.
-  /// When methodified, this becomes \`return this\` which is a raw pointer,
-  /// but the IIFE lambda expects shared_ptr.
+  /// When methodified, this becomes \`return this\` which is a raw pointer, but
+  /// the IIFE lambda expects shared_ptr.
   struct shape {
     // TYPES
     struct Circle {
@@ -48,27 +48,27 @@ struct NameClashReturnThis {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F1 &, const uint64_t &, const uint64_t &>
-  static T1 shape_rect(F0 &&f, F1 &&f0, const shape &s) {
-    if (std::holds_alternative<typename shape::Circle>(s.v())) {
-      const auto &[a0] = std::get<typename shape::Circle>(s.v());
-      return f(a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F1 &, const uint64_t &, const uint64_t &>
+  static P shape_rect(F0 &&f, F1 &&f0, const shape &s) {
+    if (std::holds_alternative<shape::Circle>(s.v())) {
+      const auto &[n] = std::get<shape::Circle>(s.v());
+      return f(n);
     } else {
-      const auto &[a0, a1] = std::get<typename shape::Square>(s.v());
-      return f0(a0, a1);
+      const auto &[n, n0] = std::get<shape::Square>(s.v());
+      return f0(n, n0);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 shape_rec(F0 &&f, F1 &&f0, const shape &s) {
-    return shape_rect<T1>(f, f0, s);
+  template <typename P, typename F0, typename F1>
+  static P shape_rec(F0 &&f, F1 &&f0, const shape &s) {
+    return shape_rect<P>(f, f0, s);
   }
 
-  /// Inner match returns shape in all branches, one branch returns the
-  /// argument itself. The function takes shape as input, so it gets
-  /// methodified. In the Blue branch, \`s\` becomes \`this\`.
+  /// Inner match returns shape in all branches, one branch returns the argument
+  /// itself. The function takes shape as input, so it gets methodified. In the
+  /// Blue branch, \`s\` becomes \`this\`.
   static shape maybe_transform(bool flag, const shape &s);
   /// Match on shape where one branch returns the same shape unchanged.
   static shape identity_or_double(const shape &s);

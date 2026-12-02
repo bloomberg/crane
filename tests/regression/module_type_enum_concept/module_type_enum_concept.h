@@ -1,13 +1,12 @@
 #pragma once
 /// @file
 /// Crane bug: a module type declaring an enum-shaped inductive becomes a
-/// concept that its implementations cannot satisfy.  The concept requires
-/// `typename M::color`, under the Rocq name, but an enum inductive is
-/// emitted as `enum class Color`, capitalised, so `Use<Impl>` fails its
-/// constraint: "no type named 'color' in 'Impl'".  The functor body itself
-/// refers to `X::Color::RED` correctly; only the concept uses the wrong
-/// name.  A non-enum inductive in a module type works
-/// (`regression/ind_param`).
+/// concept that its implementations cannot satisfy. The concept requires
+/// `typename M::color`, under the Rocq name, but an enum inductive is emitted
+/// as `enum class Color`, capitalised, so `Use<Impl>` fails its constraint: "no
+/// type named 'color' in 'Impl'". The functor body itself refers to
+/// `X::Color::RED` correctly; only the concept uses the wrong name. A non-enum
+/// inductive in a module type works (`regression/ind_param`).
 
 #include <cstdint>
 #include <utility>
@@ -21,7 +20,7 @@ struct ModuleTypeEnumConcept {
   struct Impl {
     enum class Color { RED, GREEN };
 
-    template <typename T1> static T1 color_rect(T1 f0, T1 f1, Color c) {
+    template <typename P> static P color_rect(P f0, P f1, Color c) {
       switch (c) {
       case Color::RED: {
         return f0;
@@ -34,8 +33,8 @@ struct ModuleTypeEnumConcept {
       }
     }
 
-    template <typename T1> static T1 color_rec(T1 f0, T1 f1, Color c) {
-      return color_rect<T1>(std::move(f0), std::move(f1), c);
+    template <typename P> static P color_rec(P f0, P f1, Color c) {
+      return color_rect<P>(std::move(f0), std::move(f1), c);
     }
   };
 

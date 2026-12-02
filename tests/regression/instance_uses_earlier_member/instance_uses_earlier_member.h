@@ -3,20 +3,18 @@
 /// Crane bug: a section-local instance whose methods use a definition made
 /// before it, and definitions after it whose types name its `Type` field.
 ///
-/// The instance is emitted as a struct after the file module's struct,
-/// because its methods call the earlier member (`IuMemImpl::empty_st`);
-/// the later members are declared inside that struct and spell the field
-/// as `typename StateV<_tcI0>::state`, a template not yet declared there:
-/// error: no template named 'StateV'
+/// The instance is emitted as a struct after the file module's struct, because
+/// its methods call the earlier member (`IuMemImpl::empty_st`); the later
+/// members are declared inside that struct and spell the field as
+/// `typename StateV<_tcI0>::state`, a template not yet declared there: error:
+/// no template named 'StateV'
 ///
-/// Reduced from Vellvm, <tt>Semantics/Implementations/Memory\.v</tt>: `Memory1`
+/// Reduced from Vellvm, `Semantics/Implementations/Memory.v`: `Memory1`
 /// declares `get_frame_stack : memM Framestack` and friends with
 /// `typename MemoryModelStateV<_tcI0>::state`, while `MemoryModelStateV`'s
 /// methods call `Memory1::empty_memory_stack`.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -25,12 +23,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-template <typename ptr> struct St;
-struct natParams;
 using ptr = crane::obj;
 using state = crane::obj;
+struct Nat;
 template <typename I>
 concept Params = requires {
   typename I::ptr;
@@ -62,9 +57,8 @@ concept MemState = requires {
 });
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -121,26 +115,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -188,8 +181,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -233,22 +226,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = Nat::o();
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
         auto _cell = typename Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a1);
+        cur = l_.get();
         continue;
       }
     }
@@ -256,35 +249,32 @@ public:
   }
 };
 
-template <typename state, typename a>
-using memM = crane::fn<std::pair<state, a>(state)>;
+template <typename state, typename A>
+using memM = crane::fn<std::pair<state, A>(state)>;
 
 template <typename ptr> struct St {
   List<ptr> mem;
 };
 
-template <Params _tcI0> struct StateV;
+template <Params ParamsI> struct StateV;
 
 struct IuMemImpl {
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0> static St<typename _tcI0::ptr> empty_st();
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static memM<typename StateV<_tcI0>::state, Nat> get_size();
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static memM<typename StateV<_tcI0>::state, Nat> get_size2();
+  template <Params ParamsI> static St<typename ParamsI::ptr> empty_st();
+  template <Params ParamsI>
+  static memM<typename StateV<ParamsI>::state, Nat> get_size();
+  template <Params ParamsI>
+  static memM<typename StateV<ParamsI>::state, Nat> get_size2();
 };
 
-template <Params _tcI0> struct StateV {
-  using ptr = typename _tcI0::ptr;
-  using state = St<typename _tcI0::ptr>;
+template <Params ParamsI> struct StateV {
+  using ptr = typename ParamsI::ptr;
+  using state = St<typename ParamsI::ptr>;
 
-  static St<typename _tcI0::ptr> initial_state() {
-    return IuMemImpl::template empty_st<_tcI0>();
+  static St<typename ParamsI::ptr> initial_state() {
+    return IuMemImpl::template empty_st<ParamsI>();
   }
 
-  static Nat size_of(St<typename _tcI0::ptr> s) {
+  static Nat size_of(St<typename ParamsI::ptr> s) {
     return std::move(s).mem.length();
   }
 };
@@ -299,25 +289,24 @@ static_assert(Params<natParams>);
 
 struct InstanceUsesEarlierMember {
   static inline const bool is_one =
-      crane_any_cast<std::pair<St<typename natParams::ptr>, Nat>>(
-          IuMemImpl::template get_size2<natParams>()(
-              IuMemImpl::template empty_st<natParams>()))
+      crane_any_cast<std::pair<St<natParams::ptr>, Nat>>(
+          IuMemImpl::get_size2<natParams>()(IuMemImpl::empty_st<natParams>()))
           .second.eqb(Nat::s(Nat::o()));
 };
 
-template <Params _tcI0> St<typename _tcI0::ptr> IuMemImpl::empty_st() {
-  return St<typename _tcI0::ptr>{List<typename _tcI0::ptr>::cons(
-      _tcI0::zero(), List<typename _tcI0::ptr>::nil())};
+template <Params ParamsI> St<typename ParamsI::ptr> IuMemImpl::empty_st() {
+  return St<typename ParamsI::ptr>{List<typename ParamsI::ptr>::cons(
+      ParamsI::zero(), List<typename ParamsI::ptr>::nil())};
 }
 
-template <Params _tcI0>
-memM<typename StateV<_tcI0>::state, Nat> IuMemImpl::get_size() {
-  return [](const typename StateV<_tcI0>::state &s) {
-    return std::make_pair(s, StateV<_tcI0>::size_of(s));
+template <Params ParamsI>
+memM<typename StateV<ParamsI>::state, Nat> IuMemImpl::get_size() {
+  return [](const typename StateV<ParamsI>::state &s) {
+    return std::make_pair(s, StateV<ParamsI>::size_of(s));
   };
 }
 
-template <Params _tcI0>
-memM<typename StateV<_tcI0>::state, Nat> IuMemImpl::get_size2() {
-  return IuMemImpl::template get_size<_tcI0>();
+template <Params ParamsI>
+memM<typename StateV<ParamsI>::state, Nat> IuMemImpl::get_size2() {
+  return get_size<ParamsI>();
 }

@@ -10,9 +10,9 @@
 #include <variant>
 
 struct NameClashMatchMatch {
-  /// Test: match on the result of another match, both non-trivial.
-  /// The inner match creates an IIFE, the outer match also creates an IIFE.
-  /// Both might generate _sv/_m variable names that could clash.
+  /// Test: match on the result of another match, both non-trivial. The inner
+  /// match creates an IIFE, the outer match also creates an IIFE. Both might
+  /// generate _sv/_m variable names that could clash.
   struct tree {
     // TYPES
     struct Leaf {};
@@ -90,26 +90,26 @@ struct NameClashMatchMatch {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
+                tree_rect<P>(f, f0, *t1));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   /// Returns a subtree based on a direction.
   enum class Dir { GOLEFT, GORIGHT };
 
-  template <typename T1> static T1 dir_rect(T1 f, T1 f0, Dir d) {
+  template <typename P> static P dir_rect(P f, P f0, Dir d) {
     switch (d) {
     case Dir::GOLEFT: {
       return f;
@@ -122,8 +122,8 @@ struct NameClashMatchMatch {
     }
   }
 
-  template <typename T1> static T1 dir_rec(T1 f, T1 f0, Dir d) {
-    return dir_rect<T1>(std::move(f), std::move(f0), d);
+  template <typename P> static P dir_rec(P f, P f0, Dir d) {
+    return dir_rect<P>(std::move(f), std::move(f0), d);
   }
 
   static tree choose_subtree(Dir d, const tree &t);

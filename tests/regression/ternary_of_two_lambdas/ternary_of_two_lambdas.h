@@ -9,12 +9,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -73,34 +70,31 @@ public:
   Nat mul(const Nat &m) const {
     const Nat *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of mul: _call frames are
-    // pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of mul.
     struct _call {
       const Nat *_self;
     };
 
-    struct _after_mul_in_S {};
+    struct _after_mul {};
 
-    using _frame = std::variant<_call, _after_mul_in_S>;
+    using _frame = std::variant<_call, _after_mul>;
     Nat _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const Nat *_self = _f._self;
         auto &&_sv = *_self;
-        if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(_sv.v())) {
           _result = Nat::o();
         } else {
-          const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-          _stack.emplace_back(_after_mul_in_S{});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[p] = std::get<Nat::S>(_sv.v());
+          _stack.emplace_back(_after_mul{});
+          _stack.emplace_back(_call{p.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_mul_in_S>(_popped));
         _stack.pop_back();
         _result = m.add(std::move(_result));
       }
@@ -113,22 +107,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -140,9 +134,9 @@ struct PeanoNat {
   static bool even(const Nat &n);
 };
 
-Nat f_even(const Nat &x0_, Nat x1_);
-Nat f_odd(const Nat &x0_, const Nat &x1_);
+Nat f_even(const Nat &n, Nat m);
+Nat f_odd(const Nat &n, const Nat &m);
 /// Point-free: the body is an `if` whose branches are functions, and no
 /// argument is written.
-Nat pick(const Nat &n, Nat x0_);
-Nat go(const Nat &x0_, Nat x1_);
+Nat pick(const Nat &n, Nat x);
+Nat go(const Nat &n, Nat x);

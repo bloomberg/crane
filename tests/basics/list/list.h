@@ -2,11 +2,9 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -33,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -95,8 +71,8 @@ public:
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename List<A>::Cons>(this->v());
-      return f0(a0, *a1, a1->template list_rect<T1>(std::move(f), f0));
+      const auto &[y, l0] = std::get<typename List<A>::Cons>(this->v());
+      return f0(y, *l0, l0->template list_rect<T1>(std::move(f), f0));
     }
   }
 
@@ -108,8 +84,8 @@ public:
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return List<A>::nil();
     } else {
-      const auto &[_, a1] = std::get<typename List<A>::Cons>(this->v());
-      return *a1;
+      const auto &[_, ls] = std::get<typename List<A>::Cons>(this->v());
+      return *ls;
     }
   }
 
@@ -117,8 +93,8 @@ public:
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return x;
     } else {
-      const auto &[a0, _] = std::get<typename List<A>::Cons>(this->v());
-      return a0;
+      const auto &[y, _] = std::get<typename List<A>::Cons>(this->v());
+      return y;
     }
   }
 
@@ -126,8 +102,8 @@ public:
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return x;
     } else {
-      const auto &[a0, a1] = std::get<typename List<A>::Cons>(this->v());
-      return a1->last(a0);
+      const auto &[y, ls] = std::get<typename List<A>::Cons>(this->v());
+      return ls->last(y);
     }
   }
 
@@ -135,8 +111,8 @@ public:
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return l2;
     } else {
-      const auto &[a0, a1] = std::get<typename List<A>::Cons>(this->v());
-      return List<A>::cons(a0, a1->app(std::move(l2)));
+      const auto &[x, l3] = std::get<typename List<A>::Cons>(this->v());
+      return List<A>::cons(x, l3->app(std::move(l2)));
     }
   }
 
@@ -146,8 +122,8 @@ public:
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return List<T1>::nil();
     } else {
-      const auto &[a0, a1] = std::get<typename List<A>::Cons>(this->v());
-      return List<T1>::cons(f(a0), a1->template map<T1>(f));
+      const auto &[x, l_] = std::get<typename List<A>::Cons>(this->v());
+      return List<T1>::cons(f(x), l_->template map<T1>(f));
     }
   }
 

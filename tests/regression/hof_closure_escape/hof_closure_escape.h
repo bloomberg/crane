@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -89,36 +88,36 @@ struct HofClosureEscape {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
+                tree_rect<P>(f, f0, *t1));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   static uint64_t sum_values(const tree &t, uint64_t x);
 
-  /// wrap_some is a helper that takes a function and wraps it in Some.
-  /// The partial application happens at the CALL SITE of wrap_some,
-  /// so the `&` lambda is created by the caller and passed through.
+  /// wrap_some is a helper that takes a function and wraps it in Some. The
+  /// partial application happens at the CALL SITE of wrap_some, so the `&`
+  /// lambda is created by the caller and passed through.
   template <typename F0>
   static std::optional<crane::fn<uint64_t(uint64_t)>> wrap_some(F0 &&f) {
     return std::make_optional<crane::fn<uint64_t(uint64_t)>>(f);
   }
 
-  /// BUG: The partial application sum_values t creates a `&` lambda.
-  /// Even though wrap_some just passes f through to Some,
-  /// the `&` lambda was created in hof_escape's stack frame.
-  /// When hof_escape returns, captured t is destroyed.
+  /// BUG: The partial application sum_values t creates a `&` lambda. Even
+  /// though wrap_some just passes f through to Some, the `&` lambda was created
+  /// in hof_escape's stack frame. When hof_escape returns, captured t is
+  /// destroyed.
   static std::optional<crane::fn<uint64_t(uint64_t)>> hof_escape(const tree &t);
   static uint64_t
   apply_option(const std::optional<crane::fn<uint64_t(uint64_t)>> &o,
@@ -128,7 +127,7 @@ struct HofClosureEscape {
     tree t1 = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
                          UINT64_C(20),
                          tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
-    std::optional<crane::fn<uint64_t(uint64_t)>> o1 = hof_escape(std::move(t1));
-    return apply_option(std::move(o1), UINT64_C(0));
+    std::optional<crane::fn<uint64_t(uint64_t)>> o1 = hof_escape(t1);
+    return apply_option(o1, 0);
   }();
 };

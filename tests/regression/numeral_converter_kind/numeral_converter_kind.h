@@ -1,8 +1,8 @@
 #pragma once
 /// @file
-/// Numeral converters applied to digit chains.  A signed chain is not read
-/// as an unsigned one, and a converter returning an `option` is not folded
-/// into a bare literal of the numeral type.
+/// Numeral converters applied to digit chains. A signed chain is not read as an
+/// unsigned one, and a converter returning an `option` is not folded into a
+/// bare literal of the numeral type.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -32,8 +32,8 @@ struct Nat {
   static std::optional<uint64_t> of_num_int(const Signed_int1 &d);
 };
 
-/// Unsigned integers are just lists of digits.
-/// For instance, ten is (D1 (D0 Nil))
+/// Unsigned integers are just lists of digits. For instance, ten is (D1 (D0
+/// Nil))
 struct Uint {
   // TYPES
   struct Nil {};
@@ -237,16 +237,15 @@ public:
 
   /// nzhead removes all head zero digits
   Uint nzhead() const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Uint *_loop_self = this;
+    // Tail recursion as a loop.
+    const Uint *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Uint::D0>(_sv.v())) {
-        const auto &[a0] = std::get<typename Uint::D0>(_sv.v());
-        _loop_self = crane_raw(a0);
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Uint::D0>(_sv.v())) {
+        const auto &[d0] = std::get<Uint::D0>(_sv.v());
+        cur = d0.get();
       } else {
-        return *_loop_self;
+        return *cur;
       }
     }
   }
@@ -254,38 +253,38 @@ public:
   /// unorm : normalization of unsigned integers
   Uint unorm() const {
     auto &&_sv = this->nzhead();
-    if (std::holds_alternative<typename Uint::Nil>(_sv.v())) {
+    if (std::holds_alternative<Uint::Nil>(_sv.v())) {
       return Uint::d0(Uint::nil());
-    } else if (std::holds_alternative<typename Uint::D0>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint::D0>(_sv.v());
-      return Uint::d0(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint::D1>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint::D1>(_sv.v());
-      return Uint::d1(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint::D2>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint::D2>(_sv.v());
-      return Uint::d2(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint::D3>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint::D3>(_sv.v());
-      return Uint::d3(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint::D4>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint::D4>(_sv.v());
-      return Uint::d4(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint::D5>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint::D5>(_sv.v());
-      return Uint::d5(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint::D6>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint::D6>(_sv.v());
-      return Uint::d6(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint::D7>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint::D7>(_sv.v());
-      return Uint::d7(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint::D8>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint::D8>(_sv.v());
-      return Uint::d8(crane::shared_child(a0));
+    } else if (std::holds_alternative<Uint::D0>(_sv.v())) {
+      const auto &[u] = std::get<Uint::D0>(_sv.v());
+      return Uint::d0(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint::D1>(_sv.v())) {
+      const auto &[u] = std::get<Uint::D1>(_sv.v());
+      return Uint::d1(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint::D2>(_sv.v())) {
+      const auto &[u] = std::get<Uint::D2>(_sv.v());
+      return Uint::d2(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint::D3>(_sv.v())) {
+      const auto &[u] = std::get<Uint::D3>(_sv.v());
+      return Uint::d3(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint::D4>(_sv.v())) {
+      const auto &[u] = std::get<Uint::D4>(_sv.v());
+      return Uint::d4(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint::D5>(_sv.v())) {
+      const auto &[u] = std::get<Uint::D5>(_sv.v());
+      return Uint::d5(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint::D6>(_sv.v())) {
+      const auto &[u] = std::get<Uint::D6>(_sv.v());
+      return Uint::d6(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint::D7>(_sv.v())) {
+      const auto &[u] = std::get<Uint::D7>(_sv.v());
+      return Uint::d7(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint::D8>(_sv.v())) {
+      const auto &[u] = std::get<Uint::D8>(_sv.v());
+      return Uint::d8(crane::shared_child(u));
     } else {
-      const auto &[a0] = std::get<typename Uint::D9>(_sv.v());
-      return Uint::d9(crane::shared_child(a0));
+      const auto &[u] = std::get<Uint::D9>(_sv.v());
+      return Uint::d9(crane::shared_child(u));
     }
   }
 };
@@ -327,51 +326,51 @@ public:
 
   /// norm : normalization of signed integers
   Signed_int norm() const {
-    if (std::holds_alternative<typename Signed_int::Pos>(this->v())) {
-      const auto &[d1] = std::get<typename Signed_int::Pos>(this->v());
-      return Signed_int::pos(d1.unorm());
+    if (std::holds_alternative<Signed_int::Pos>(this->v())) {
+      const auto &[d0] = std::get<Signed_int::Pos>(this->v());
+      return Signed_int::pos(d0.unorm());
     } else {
-      const auto &[d1] = std::get<typename Signed_int::Neg>(this->v());
-      auto &&_sv0 = d1.nzhead();
-      if (std::holds_alternative<typename Uint::Nil>(_sv0.v())) {
+      const auto &[d0] = std::get<Signed_int::Neg>(this->v());
+      auto &&_sv0 = d0.nzhead();
+      if (std::holds_alternative<Uint::Nil>(_sv0.v())) {
         return Signed_int::pos(Uint::d0(Uint::nil()));
-      } else if (std::holds_alternative<typename Uint::D0>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint::D0>(_sv0.v());
-        return Signed_int::neg(Uint::d0(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint::D1>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint::D1>(_sv0.v());
-        return Signed_int::neg(Uint::d1(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint::D2>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint::D2>(_sv0.v());
-        return Signed_int::neg(Uint::d2(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint::D3>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint::D3>(_sv0.v());
-        return Signed_int::neg(Uint::d3(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint::D4>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint::D4>(_sv0.v());
-        return Signed_int::neg(Uint::d4(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint::D5>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint::D5>(_sv0.v());
-        return Signed_int::neg(Uint::d5(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint::D6>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint::D6>(_sv0.v());
-        return Signed_int::neg(Uint::d6(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint::D7>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint::D7>(_sv0.v());
-        return Signed_int::neg(Uint::d7(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint::D8>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint::D8>(_sv0.v());
-        return Signed_int::neg(Uint::d8(crane::shared_child(a00)));
+      } else if (std::holds_alternative<Uint::D0>(_sv0.v())) {
+        const auto &[u] = std::get<Uint::D0>(_sv0.v());
+        return Signed_int::neg(Uint::d0(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint::D1>(_sv0.v())) {
+        const auto &[u] = std::get<Uint::D1>(_sv0.v());
+        return Signed_int::neg(Uint::d1(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint::D2>(_sv0.v())) {
+        const auto &[u] = std::get<Uint::D2>(_sv0.v());
+        return Signed_int::neg(Uint::d2(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint::D3>(_sv0.v())) {
+        const auto &[u] = std::get<Uint::D3>(_sv0.v());
+        return Signed_int::neg(Uint::d3(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint::D4>(_sv0.v())) {
+        const auto &[u] = std::get<Uint::D4>(_sv0.v());
+        return Signed_int::neg(Uint::d4(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint::D5>(_sv0.v())) {
+        const auto &[u] = std::get<Uint::D5>(_sv0.v());
+        return Signed_int::neg(Uint::d5(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint::D6>(_sv0.v())) {
+        const auto &[u] = std::get<Uint::D6>(_sv0.v());
+        return Signed_int::neg(Uint::d6(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint::D7>(_sv0.v())) {
+        const auto &[u] = std::get<Uint::D7>(_sv0.v());
+        return Signed_int::neg(Uint::d7(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint::D8>(_sv0.v())) {
+        const auto &[u] = std::get<Uint::D8>(_sv0.v());
+        return Signed_int::neg(Uint::d8(crane::shared_child(u)));
       } else {
-        const auto &[a00] = std::get<typename Uint::D9>(_sv0.v());
-        return Signed_int::neg(Uint::d9(crane::shared_child(a00)));
+        const auto &[u] = std::get<Uint::D9>(_sv0.v());
+        return Signed_int::neg(Uint::d9(crane::shared_child(u)));
       }
     }
   }
 };
 
-/// Unsigned integers are just lists of digits.
-/// For instance, sixteen is (D1 (D0 Nil))
+/// Unsigned integers are just lists of digits. For instance, sixteen is (D1 (D0
+/// Nil))
 struct Uint0 {
   // TYPES
   struct Nil0 {};
@@ -672,16 +671,15 @@ public:
 
   /// nzhead removes all head zero digits
   Uint0 nzhead0() const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Uint0 *_loop_self = this;
+    // Tail recursion as a loop.
+    const Uint0 *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Uint0::D10>(_sv.v())) {
-        const auto &[a0] = std::get<typename Uint0::D10>(_sv.v());
-        _loop_self = crane_raw(a0);
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Uint0::D10>(_sv.v())) {
+        const auto &[d0] = std::get<Uint0::D10>(_sv.v());
+        cur = d0.get();
       } else {
-        return *_loop_self;
+        return *cur;
       }
     }
   }
@@ -689,56 +687,56 @@ public:
   /// unorm : normalization of unsigned integers
   Uint0 unorm0() const {
     auto &&_sv = this->nzhead0();
-    if (std::holds_alternative<typename Uint0::Nil0>(_sv.v())) {
+    if (std::holds_alternative<Uint0::Nil0>(_sv.v())) {
       return Uint0::d10(Uint0::nil0());
-    } else if (std::holds_alternative<typename Uint0::D10>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::D10>(_sv.v());
-      return Uint0::d10(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint0::D11>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::D11>(_sv.v());
-      return Uint0::d11(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint0::D12>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::D12>(_sv.v());
-      return Uint0::d12(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint0::D13>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::D13>(_sv.v());
-      return Uint0::d13(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint0::D14>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::D14>(_sv.v());
-      return Uint0::d14(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint0::D15>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::D15>(_sv.v());
-      return Uint0::d15(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint0::D16>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::D16>(_sv.v());
-      return Uint0::d16(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint0::D17>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::D17>(_sv.v());
-      return Uint0::d17(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint0::D18>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::D18>(_sv.v());
-      return Uint0::d18(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint0::D19>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::D19>(_sv.v());
-      return Uint0::d19(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint0::Da>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::Da>(_sv.v());
-      return Uint0::da(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint0::Db>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::Db>(_sv.v());
-      return Uint0::db(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint0::Dc>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::Dc>(_sv.v());
-      return Uint0::dc(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint0::Dd>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::Dd>(_sv.v());
-      return Uint0::dd(crane::shared_child(a0));
-    } else if (std::holds_alternative<typename Uint0::De>(_sv.v())) {
-      const auto &[a0] = std::get<typename Uint0::De>(_sv.v());
-      return Uint0::de(crane::shared_child(a0));
+    } else if (std::holds_alternative<Uint0::D10>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::D10>(_sv.v());
+      return Uint0::d10(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint0::D11>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::D11>(_sv.v());
+      return Uint0::d11(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint0::D12>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::D12>(_sv.v());
+      return Uint0::d12(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint0::D13>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::D13>(_sv.v());
+      return Uint0::d13(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint0::D14>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::D14>(_sv.v());
+      return Uint0::d14(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint0::D15>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::D15>(_sv.v());
+      return Uint0::d15(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint0::D16>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::D16>(_sv.v());
+      return Uint0::d16(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint0::D17>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::D17>(_sv.v());
+      return Uint0::d17(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint0::D18>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::D18>(_sv.v());
+      return Uint0::d18(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint0::D19>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::D19>(_sv.v());
+      return Uint0::d19(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint0::Da>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::Da>(_sv.v());
+      return Uint0::da(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint0::Db>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::Db>(_sv.v());
+      return Uint0::db(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint0::Dc>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::Dc>(_sv.v());
+      return Uint0::dc(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint0::Dd>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::Dd>(_sv.v());
+      return Uint0::dd(crane::shared_child(u));
+    } else if (std::holds_alternative<Uint0::De>(_sv.v())) {
+      const auto &[u] = std::get<Uint0::De>(_sv.v());
+      return Uint0::de(crane::shared_child(u));
     } else {
-      const auto &[a0] = std::get<typename Uint0::Df>(_sv.v());
-      return Uint0::df(crane::shared_child(a0));
+      const auto &[u] = std::get<Uint0::Df>(_sv.v());
+      return Uint0::df(crane::shared_child(u));
     }
   }
 };
@@ -780,62 +778,62 @@ public:
 
   /// norm : normalization of signed integers
   Signed_int0 norm0() const {
-    if (std::holds_alternative<typename Signed_int0::Pos0>(this->v())) {
-      const auto &[d1] = std::get<typename Signed_int0::Pos0>(this->v());
-      return Signed_int0::pos0(d1.unorm0());
+    if (std::holds_alternative<Signed_int0::Pos0>(this->v())) {
+      const auto &[d0] = std::get<Signed_int0::Pos0>(this->v());
+      return Signed_int0::pos0(d0.unorm0());
     } else {
-      const auto &[d1] = std::get<typename Signed_int0::Neg0>(this->v());
-      auto &&_sv0 = d1.nzhead0();
-      if (std::holds_alternative<typename Uint0::Nil0>(_sv0.v())) {
+      const auto &[d0] = std::get<Signed_int0::Neg0>(this->v());
+      auto &&_sv0 = d0.nzhead0();
+      if (std::holds_alternative<Uint0::Nil0>(_sv0.v())) {
         return Signed_int0::pos0(Uint0::d10(Uint0::nil0()));
-      } else if (std::holds_alternative<typename Uint0::D10>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::D10>(_sv0.v());
-        return Signed_int0::neg0(Uint0::d10(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint0::D11>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::D11>(_sv0.v());
-        return Signed_int0::neg0(Uint0::d11(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint0::D12>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::D12>(_sv0.v());
-        return Signed_int0::neg0(Uint0::d12(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint0::D13>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::D13>(_sv0.v());
-        return Signed_int0::neg0(Uint0::d13(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint0::D14>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::D14>(_sv0.v());
-        return Signed_int0::neg0(Uint0::d14(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint0::D15>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::D15>(_sv0.v());
-        return Signed_int0::neg0(Uint0::d15(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint0::D16>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::D16>(_sv0.v());
-        return Signed_int0::neg0(Uint0::d16(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint0::D17>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::D17>(_sv0.v());
-        return Signed_int0::neg0(Uint0::d17(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint0::D18>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::D18>(_sv0.v());
-        return Signed_int0::neg0(Uint0::d18(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint0::D19>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::D19>(_sv0.v());
-        return Signed_int0::neg0(Uint0::d19(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint0::Da>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::Da>(_sv0.v());
-        return Signed_int0::neg0(Uint0::da(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint0::Db>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::Db>(_sv0.v());
-        return Signed_int0::neg0(Uint0::db(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint0::Dc>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::Dc>(_sv0.v());
-        return Signed_int0::neg0(Uint0::dc(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint0::Dd>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::Dd>(_sv0.v());
-        return Signed_int0::neg0(Uint0::dd(crane::shared_child(a00)));
-      } else if (std::holds_alternative<typename Uint0::De>(_sv0.v())) {
-        const auto &[a00] = std::get<typename Uint0::De>(_sv0.v());
-        return Signed_int0::neg0(Uint0::de(crane::shared_child(a00)));
+      } else if (std::holds_alternative<Uint0::D10>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::D10>(_sv0.v());
+        return Signed_int0::neg0(Uint0::d10(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint0::D11>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::D11>(_sv0.v());
+        return Signed_int0::neg0(Uint0::d11(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint0::D12>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::D12>(_sv0.v());
+        return Signed_int0::neg0(Uint0::d12(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint0::D13>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::D13>(_sv0.v());
+        return Signed_int0::neg0(Uint0::d13(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint0::D14>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::D14>(_sv0.v());
+        return Signed_int0::neg0(Uint0::d14(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint0::D15>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::D15>(_sv0.v());
+        return Signed_int0::neg0(Uint0::d15(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint0::D16>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::D16>(_sv0.v());
+        return Signed_int0::neg0(Uint0::d16(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint0::D17>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::D17>(_sv0.v());
+        return Signed_int0::neg0(Uint0::d17(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint0::D18>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::D18>(_sv0.v());
+        return Signed_int0::neg0(Uint0::d18(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint0::D19>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::D19>(_sv0.v());
+        return Signed_int0::neg0(Uint0::d19(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint0::Da>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::Da>(_sv0.v());
+        return Signed_int0::neg0(Uint0::da(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint0::Db>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::Db>(_sv0.v());
+        return Signed_int0::neg0(Uint0::db(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint0::Dc>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::Dc>(_sv0.v());
+        return Signed_int0::neg0(Uint0::dc(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint0::Dd>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::Dd>(_sv0.v());
+        return Signed_int0::neg0(Uint0::dd(crane::shared_child(u)));
+      } else if (std::holds_alternative<Uint0::De>(_sv0.v())) {
+        const auto &[u] = std::get<Uint0::De>(_sv0.v());
+        return Signed_int0::neg0(Uint0::de(crane::shared_child(u)));
       } else {
-        const auto &[a00] = std::get<typename Uint0::Df>(_sv0.v());
-        return Signed_int0::neg0(Uint0::df(crane::shared_child(a00)));
+        const auto &[u] = std::get<Uint0::Df>(_sv0.v());
+        return Signed_int0::neg0(Uint0::df(crane::shared_child(u)));
       }
     }
   }

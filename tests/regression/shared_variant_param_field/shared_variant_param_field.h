@@ -1,26 +1,16 @@
 #pragma once
 /// @file
-/// `Set Crane SharedVariant` and `Set Crane BoxedFields`, with a field
-/// typed by a parameter: the alternative already lives in a shared block,
-/// so the field is held in it directly, not in a `crane::field` box of its
-/// own.  Values are built at a
-/// pair and at a list, copied into a list, and read back.
+/// `Set Crane SharedVariant` and `Set Crane BoxedFields`, with a field typed by
+/// a parameter: the alternative already lives in a shared block, so the field
+/// is held in it directly, not in a `crane::field` box of its own. Values are
+/// built at a pair and at a list, copied into a list, and read back.
 
-#include "crane_fn.h"
 #include "crane_variant.h"
-#include "obj.h"
-#include "shared_block.h"
 #include "shared_variant.h"
 #include <cstdint>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
-
-template <typename A> struct List;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -46,29 +36,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (crane::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                crane::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? crane::shared_box<List<A>>::make(
-                         crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, List<A> l) {
@@ -85,18 +52,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = crane::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = crane::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -108,9 +74,9 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     crane::shared_box<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write =
@@ -118,14 +84,14 @@ public:
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = crane::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = crane::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write =
-                            crane::shared_box<List<T1>>::make(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write =
+                           crane::shared_box<List<T1>>::make(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &crane::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -138,9 +104,9 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     crane::shared_box<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write =
@@ -148,13 +114,13 @@ public:
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = crane::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
-        List<A> &_node = (_write ? *(*_write = crane::shared_box<List<A>>::make(
-                                         std::move(_cell)))
-                                 : _root.emplace(std::move(_cell)));
+        const auto &[a, l1] = crane::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
+        List<A> &_node = _write ? *(*_write = crane::shared_box<List<A>>::make(
+                                        std::move(_cell)))
+                                : _root.emplace(std::move(_cell));
         _write = &crane::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -194,59 +160,6 @@ struct SharedVariantParamField {
 
     explicit step(Both _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU0, typename CraneU1>
-    step(const step<CraneU0, CraneU1> &_other)
-        : v_([&]() -> variant_t {
-            if (crane::holds_alternative<typename step<CraneU0, CraneU1>::Done>(
-                    _other.v())) {
-              const auto &[a0] =
-                  crane::get<typename step<CraneU0, CraneU1>::Done>(_other.v());
-              return Done{[&]() -> A {
-                if constexpr (crane_convertible<A, const CraneU0 &>) {
-                  return crane_convert<A>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else if (
-                crane::holds_alternative<typename step<CraneU0, CraneU1>::More>(
-                    _other.v())) {
-              const auto &[a0] =
-                  crane::get<typename step<CraneU0, CraneU1>::More>(_other.v());
-              return More{[&]() -> B {
-                if constexpr (crane_convertible<B, const CraneU1 &>) {
-                  return crane_convert<B>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              const auto &[a0, a1] =
-                  crane::get<typename step<CraneU0, CraneU1>::Both>(_other.v());
-              return Both{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU0 &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  [&]() -> B {
-                    if constexpr (crane_convertible<B, const CraneU1 &>) {
-                      return crane_convert<B>(a1);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }()};
-            }
-          }()) {}
-
     static step<A, B> done(A a0) { return step<A, B>(Done{std::move(a0)}); }
 
     static step<A, B> more(B a0) { return step<A, B>(More{std::move(a0)}); }
@@ -262,43 +175,43 @@ struct SharedVariantParamField {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename T3, typename F0, typename F1,
+  template <typename A, typename B, typename P, typename F0, typename F1,
             typename F2>
-    requires std::is_invocable_r_v<T3, F0 &, const T1 &> &&
-             std::is_invocable_r_v<T3, F1 &, const T2 &> &&
-             std::is_invocable_r_v<T3, F2 &, const T1 &, const T2 &>
-  static T3 step_rect(F0 &&f, F1 &&f0, F2 &&f1, const step<T1, T2> &s) {
-    if (crane::holds_alternative<typename step<T1, T2>::Done>(s.v())) {
-      const auto &[a0] = crane::get<typename step<T1, T2>::Done>(s.v());
-      return f(a0);
-    } else if (crane::holds_alternative<typename step<T1, T2>::More>(s.v())) {
-      const auto &[a0] = crane::get<typename step<T1, T2>::More>(s.v());
-      return f0(a0);
+    requires std::is_invocable_r_v<P, F0 &, const A &> &&
+             std::is_invocable_r_v<P, F1 &, const B &> &&
+             std::is_invocable_r_v<P, F2 &, const A &, const B &>
+  static P step_rect(F0 &&f, F1 &&f0, F2 &&f1, const step<A, B> &s) {
+    if (crane::holds_alternative<typename step<A, B>::Done>(s.v())) {
+      const auto &[a] = crane::get<typename step<A, B>::Done>(s.v());
+      return f(a);
+    } else if (crane::holds_alternative<typename step<A, B>::More>(s.v())) {
+      const auto &[b] = crane::get<typename step<A, B>::More>(s.v());
+      return f0(b);
     } else {
-      const auto &[a0, a1] = crane::get<typename step<T1, T2>::Both>(s.v());
-      return f1(a0, a1);
+      const auto &[a, b] = crane::get<typename step<A, B>::Both>(s.v());
+      return f1(a, b);
     }
   }
 
-  template <typename T1, typename T2, typename T3, typename F0, typename F1,
+  template <typename A, typename B, typename P, typename F0, typename F1,
             typename F2>
-  static T3 step_rec(F0 &&f, F1 &&f0, F2 &&f1, const step<T1, T2> &s) {
-    return step_rect<T1, T2, T3>(f, f0, f1, s);
+  static P step_rec(F0 &&f, F1 &&f0, F2 &&f1, const step<A, B> &s) {
+    return step_rect<A, B, P>(f, f0, f1, s);
   }
 
-  template <typename T1, typename T2, typename F0, typename F1>
-    requires std::is_invocable_r_v<uint64_t, F0 &, const T1 &> &&
-             std::is_invocable_r_v<uint64_t, F1 &, const T2 &>
-  static uint64_t weight(F0 &&fa, F1 &&fb, const step<T1, T2> &s) {
-    if (crane::holds_alternative<typename step<T1, T2>::Done>(s.v())) {
-      const auto &[a0] = crane::get<typename step<T1, T2>::Done>(s.v());
-      return fa(a0);
-    } else if (crane::holds_alternative<typename step<T1, T2>::More>(s.v())) {
-      const auto &[a0] = crane::get<typename step<T1, T2>::More>(s.v());
-      return fb(a0);
+  template <typename A, typename B, typename F0, typename F1>
+    requires std::is_invocable_r_v<uint64_t, F0 &, const A &> &&
+             std::is_invocable_r_v<uint64_t, F1 &, const B &>
+  static uint64_t weight(F0 &&fa, F1 &&fb, const step<A, B> &s) {
+    if (crane::holds_alternative<typename step<A, B>::Done>(s.v())) {
+      const auto &[a] = crane::get<typename step<A, B>::Done>(s.v());
+      return fa(a);
+    } else if (crane::holds_alternative<typename step<A, B>::More>(s.v())) {
+      const auto &[b] = crane::get<typename step<A, B>::More>(s.v());
+      return fb(b);
     } else {
-      const auto &[a0, a1] = crane::get<typename step<T1, T2>::Both>(s.v());
-      return fa(a0) + fb(a1);
+      const auto &[a, b] = crane::get<typename step<A, B>::Both>(s.v());
+      return fa(a) + fb(b);
     }
   }
 
@@ -327,8 +240,9 @@ struct SharedVariantParamField {
             pair_sum,
             [](const List<uint64_t> &l) {
               return l.template fold_left<uint64_t>(
-                  [](uint64_t _x0,
-                     uint64_t _x1) -> uint64_t { return _x0 + _x1; },
+                  [](uint64_t _x0, uint64_t _x1) -> uint64_t {
+                    return _x0 + _x1;
+                  },
                   UINT64_C(0));
             },
             _x0);

@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -11,9 +10,9 @@
 #include <variant>
 
 struct AccumClosureCapture {
-  /// Define fn_list BEFORE tree so fn_list is not a forward inductive.
-  /// This lets extract_closures (tree -\> fn_list) be methodified on tree,
-  /// because fn_list in the return type is not blocked by forward-ref check.
+  /// Define fn_list BEFORE tree so fn_list is not a forward inductive. This
+  /// lets extract_closures (tree -\> fn_list) be methodified on tree, because
+  /// fn_list in the return type is not blocked by forward-ref check.
   struct fn_list {
     // TYPES
     struct FNil {};
@@ -74,63 +73,58 @@ struct AccumClosureCapture {
     const variant_t &v() const { return v_; }
 
     uint64_t apply_all(uint64_t init) const {
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      const fn_list *_loop_self = this;
+      // Tail recursion as a loop.
+      const fn_list *cur = this;
       while (true) {
-        auto &&_sv = *_loop_self;
-        if (std::holds_alternative<typename fn_list::FNil>(_sv.v())) {
+        auto &&_sv = *cur;
+        if (std::holds_alternative<fn_list::FNil>(_sv.v())) {
           return init;
         } else {
-          const auto &[a0, a1] = std::get<typename fn_list::FCons>(_sv.v());
-          _loop_self = crane_raw(a1);
-          init = a0(init);
+          const auto &[f, rest] = std::get<fn_list::FCons>(_sv.v());
+          cur = rest.get();
+          init = f(init);
         }
       }
     }
 
-    template <typename T1, typename F1> T1 fn_list_rec(T1 f, F1 &&f0) const {
-      return this->template fn_list_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P fn_list_rec(P f, F1 &&f0) const {
+      return this->template fn_list_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 fn_list_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P fn_list_rect(P f, F1 &&f0) const {
       const fn_list *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of fn_list_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of fn_list_rect.
       struct _call {
         const fn_list *_self;
       };
 
-      struct _after_fn_list_rect_in_FCons {
-        crane::fn<uint64_t(uint64_t)> a0;
-        std::shared_ptr<fn_list> a1;
+      struct _after_fn_list_rect {
+        crane::fn<uint64_t(uint64_t)> n;
+        std::shared_ptr<fn_list> f2;
       };
 
-      using _frame = std::variant<_call, _after_fn_list_rect_in_FCons>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_fn_list_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const fn_list *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename fn_list::FNil>(_sv.v())) {
+          if (std::holds_alternative<fn_list::FNil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] = std::get<typename fn_list::FCons>(_sv.v());
-            _stack.emplace_back(_after_fn_list_rect_in_FCons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[n, f2] = std::get<fn_list::FCons>(_sv.v());
+            _stack.emplace_back(_after_fn_list_rect{n, f2});
+            _stack.emplace_back(_call{f2.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_fn_list_rect_in_FCons>(_popped));
+          auto [n, f2] = std::move(std::get<_after_fn_list_rect>(_popped));
           _stack.pop_back();
-          crane::fn<uint64_t(uint64_t)> a0 = std::move(_f.a0);
-          std::shared_ptr<fn_list> a1 = std::move(_f.a1);
-          _result = f0(a0, *a1, std::move(_result));
+          _result = f0(n, *f2, std::move(_result));
         }
       }
       return _result;
@@ -216,18 +210,18 @@ struct AccumClosureCapture {
     /// BUG HYPOTHESIS: extract_closures is methodified on tree. The closures
     /// capture this (for tree_sum t) as a raw pointer. They are stored in
     /// fn_list. After extract_closures returns, the temporary tree is
-    /// destroyed.
-    /// Calling the closures from apply_all dereferences dangling this.
+    /// destroyed. Calling the closures from apply_all dereferences dangling
+    /// this.
     fn_list extract_closures() const {
       tree _self_val = *this;
-      if (std::holds_alternative<typename tree::Leaf>(this->v())) {
+      if (std::holds_alternative<tree::Leaf>(this->v())) {
         return fn_list::fnil();
       } else {
-        const auto &[_, a1, _] = std::get<typename tree::Node>(this->v());
+        const auto &[_, v, _] = std::get<tree::Node>(this->v());
         return fn_list::fcons(
             [=](uint64_t x) { return x + _self_val.tree_sum(); },
             fn_list::fcons(
-                [=](uint64_t x) { return x + a1; },
+                [=](uint64_t x) { return x + v; },
                 fn_list::fcons(
                     [=](uint64_t x) { return x + _self_val.tree_sum(); },
                     fn_list::fnil())));
@@ -237,129 +231,122 @@ struct AccumClosureCapture {
     uint64_t tree_sum() const {
       const tree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree_sum: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of tree_sum.
       struct _call {
         const tree *_self;
       };
 
-      struct _after_tree_sum_in_Node {
-        uint64_t a1;
-        const tree *a2;
+      struct _after_first_tree_sum {
+        uint64_t v;
+        const tree *r;
       };
 
-      struct _after_tree_sum_in_Node_2 {
-        uint64_t a1;
-        uint64_t _tmp2;
+      struct _after_second_tree_sum {
+        uint64_t v;
+        uint64_t tree_sum_result;
       };
 
-      using _frame = std::variant<_call, _after_tree_sum_in_Node,
-                                  _after_tree_sum_in_Node_2>;
+      using _frame =
+          std::variant<_call, _after_first_tree_sum, _after_second_tree_sum>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
             _result = 0;
           } else {
-            const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
-            _stack.emplace_back(_after_tree_sum_in_Node{a1, crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            _stack.emplace_back(_after_first_tree_sum{v, r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_tree_sum_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree_sum_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree_sum>(_popped)) {
+          auto [v, r_ptr] = std::move(std::get<_after_first_tree_sum>(_popped));
           _stack.pop_back();
-          uint64_t a1 = _f.a1;
-          const tree &a2 = *_f.a2;
-          _stack.emplace_back(_after_tree_sum_in_Node_2{a1, _result});
-          _stack.emplace_back(_call{_f.a2});
+          const tree &r = *r_ptr;
+          _stack.emplace_back(_after_second_tree_sum{v, _result});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree_sum_in_Node_2>(_popped));
+          auto [v, tree_sum_result] =
+              std::move(std::get<_after_second_tree_sum>(_popped));
           _stack.pop_back();
-          uint64_t a1 = _f.a1;
-          _result = _f._tmp2 + a1 + _result;
+          _result = tree_sum_result + v + _result;
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F1> T1 tree_rec(T1 f, F1 &&f0) const {
-      return this->template tree_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+      return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 tree_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of tree_rect.
       struct _call {
         const tree *_self;
       };
 
-      struct _after_tree_rect_in_Node {
-        std::shared_ptr<tree> a0;
-        uint64_t a1;
-        const tree *a2;
+      struct _after_first_tree_rect {
+        std::shared_ptr<tree> t0;
+        uint64_t n;
+        const tree *t1;
       };
 
-      struct _after_tree_rect_in_Node_2 {
-        std::shared_ptr<tree> a0;
-        uint64_t a1;
-        const tree *a2;
-        T1 _tmp2;
+      struct _after_second_tree_rect {
+        std::shared_ptr<tree> t0;
+        uint64_t n;
+        const tree *t1;
+        P tree_rect_result;
       };
 
-      using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                  _after_tree_rect_in_Node_2>;
-      T1 _result{};
+      using _frame =
+          std::variant<_call, _after_first_tree_rect, _after_second_tree_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
-            _stack.emplace_back(_after_tree_rect_in_Node{a0, a1,
-                                                         crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
+            _stack.emplace_back(_call{t0.get()});
           }
-        } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+          auto [t0, n, t1_ptr] =
+              std::move(std::get<_after_first_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree> a0 = std::move(_f.a0);
-          uint64_t a1 = _f.a1;
-          const tree &a2 = *_f.a2;
-          _stack.emplace_back(_after_tree_rect_in_Node_2{std::move(a0), a1, &a2,
-                                                         std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+          const tree &t1 = *t1_ptr;
+          _stack.emplace_back(_after_second_tree_rect{std::move(t0), n, &t1,
+                                                      std::move(_result)});
+          _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+          auto [t0, n, t1_ptr, tree_rect_result] =
+              std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree> a0 = std::move(_f.a0);
-          uint64_t a1 = _f.a1;
-          const tree &a2 = *_f.a2;
-          _result = f0(*a0, std::move(_f._tmp2), a1, a2, std::move(_result));
+          const tree &t1 = *t1_ptr;
+          _result =
+              f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
     }
   };
 
-  /// test1: Create tree with sum=42, extract closures, apply to 0.
-  /// Expected: 0 + 42 = 42, 42 + 20 = 62, 62 + 42 = 104.
-  /// With dangling this, tree_sum reads garbage.
+  /// test1: Create tree with sum=42, extract closures, apply to 0. Expected: 0
+  /// + 42 = 42, 42 + 20 = 62, 62 + 42 = 104. With dangling this, tree_sum reads
+  /// garbage.
   static inline const uint64_t test1 = []() {
     fn_list fs =
         tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
@@ -370,8 +357,7 @@ struct AccumClosureCapture {
     return fs.apply_all(UINT64_C(0));
   }();
   /// test2: Allocate a noise tree between extracting closures and applying
-  /// them.
-  /// Increases memory pressure on freed region.
+  /// them. Increases memory pressure on freed region.
   static inline const uint64_t test2 = []() {
     fn_list fs =
         tree::node(tree::leaf(), UINT64_C(100),

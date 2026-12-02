@@ -5,44 +5,35 @@
 ///
 /// Crane 486862356 mints \`_crane_carrier_tchN\` for a carrier of arity above
 /// one and writes \`NAME\<T1\>::template c\`. Inside the traversal instances
-/// that
-/// is right -- \`TFunctor_mcfg\` is a template and \`T1\` is its parameter, and
-/// those three sites now compile.  But Vellvm also instantiates the same
-/// traversal from a *non-generic* definition:
+/// that is right -- \`TFunctor_mcfg\` is a template and \`T1\` is its
+/// parameter, and those three sites now compile. But Vellvm also instantiates
+/// the same traversal from a *non-generic* definition:
 ///
 /// Class ConvertTyp (F: Set -\> Set) := convert_typ : list (ident*typ) -\> F
-/// typ -\> F dtyp.
-/// Instance ConvertTyp_mcfg : ConvertTyp mcfg := fun env =\> tfmap (typ_to_dtyp
-/// env).
+/// typ -\> F dtyp. Instance ConvertTyp_mcfg : ConvertTyp mcfg := fun env =\>
+/// tfmap (typ_to_dtyp env).
 ///
 /// with \`mcfg = fun T =\> modul T (cfg T)\`.  That emits
 ///
-/// static inline const ConvertTyp\<mcfg\> ConvertTyp_mcfg = []() {
-/// ...
-/// return Traversal::template tfmap\<_crane_carrier_tch1\<T1\>::template
-/// c\>([]() {
+/// static inline const ConvertTyp\<mcfg\> ConvertTyp_mcfg = []() { ... return
+/// Traversal::template tfmap\<_crane_carrier_tch1\<T1\>::template c\>([]() {
 ///
 /// and there is no \`T1\` here -- this is a \`static inline const\`
-/// initialiser, not
-/// a template. The concrete carrier is known (\`cfg\`), and the working sites
-/// in
-/// the same header show the spelling that wants emitting:
+/// initialiser, not a template. The concrete carrier is known (\`cfg\`), and
+/// the working sites in the same header show the spelling that wants emitting:
 /// \`_crane_carrier_tch1\<cfg\>::template c\`.
 ///
-/// Two diagnostics, one defect.  The second is knock-on: with \`T1\` undeclared
+/// Two diagnostics, one defect. The second is knock-on: with \`T1\` undeclared
 /// clang cannot see \`_crane_carrier_tch1\<T1\>\` as a template, so it also
-/// rejects
-/// the \`template\` keyword.
+/// rejects the \`template\` keyword.
 ///
-/// error: use of undeclared identifier 'T1'
-/// error: 'template' keyword not permitted here
+/// error: use of undeclared identifier 'T1' error: 'template' keyword not
+/// permitted here
 ///
 /// Expected: \`convert_holder\` names \`cfg\`, or whatever the concrete
 /// argument is.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -50,16 +41,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename T> struct box;
-struct TFunctor_box;
-template <typename T, typename Body> struct holder;
-struct Convert_holder;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -120,22 +104,21 @@ public:
   }
 
   bool leb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         return true;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -152,10 +135,10 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
-/// @tparam _tcI0 instance of class TFunctor
-template <TFunctor _tcI0, typename T2, typename T3, typename F0>
-typename _tcI0::template T<T3> tfmap(F0 &&f, typename _tcI0::template T<T2> x) {
-  return _tcI0::template tfmap<T2, T3>(f, std::move(x));
+template <TFunctor TFunctorI, typename U, typename V, typename F0>
+typename TFunctorI::template T<V> tfmap(F0 &&f,
+                                        typename TFunctorI::template T<U> x) {
+  return TFunctorI::template tfmap<U, V>(f, std::move(x));
 }
 
 template <typename T> struct box {
@@ -211,16 +194,16 @@ template <typename T, typename Body> struct holder {
   }
 };
 
-template <TFunctor _tcI0> struct TFunctor_holder {
+template <TFunctor TFunctorI> struct TFunctor_holder {
   template <typename CraneA0>
-  using T = holder<CraneA0, typename _tcI0::template T<CraneA0>>;
+  using T = holder<CraneA0, typename TFunctorI::template T<CraneA0>>;
 
   template <typename CraneA0, typename CraneA1>
-  static holder<CraneA1, typename _tcI0::template T<CraneA1>>
+  static holder<CraneA1, typename TFunctorI::template T<CraneA1>>
   tfmap(crane::fn<CraneA1(CraneA0)> f,
-        holder<CraneA0, typename _tcI0::template T<CraneA0>> m) {
-    return holder<CraneA1, typename _tcI0::template T<CraneA1>>{
-        f(m.h_head), _tcI0::template tfmap<CraneA0, CraneA1>(f, m.h_body)};
+        holder<CraneA0, typename TFunctorI::template T<CraneA0>> m) {
+    return holder<CraneA1, typename TFunctorI::template T<CraneA1>>{
+        f(m.h_head), TFunctorI::template tfmap<CraneA0, CraneA1>(f, m.h_body)};
   }
 };
 
@@ -232,11 +215,10 @@ concept Convert = requires {
   } -> std::convertible_to<typename I::template F<bool>>;
 };
 
-/// @tparam _tcI0 instance of class Convert
-template <Convert _tcI0>
-typename _tcI0::template F<bool> convert(const Nat &x0_,
-                                         typename _tcI0::template F<Nat> x1_) {
-  return _tcI0::convert(x0_, std::move(x1_));
+template <Convert ConvertI>
+typename ConvertI::template F<bool>
+convert(const Nat &x, typename ConvertI::template F<Nat> x0) {
+  return ConvertI::convert(x, std::move(x0));
 }
 
 struct Convert_holder {

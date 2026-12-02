@@ -2,12 +2,11 @@
 
 bool GeneratedStorageFieldNameClash::is_flag(
     const GeneratedStorageFieldNameClash::d_v_ &x) {
-  if (std::holds_alternative<
-          typename GeneratedStorageFieldNameClash::d_v_::Empty>(x.v())) {
+  if (std::holds_alternative<GeneratedStorageFieldNameClash::d_v_::Empty>(x.v())) {
     return false;
   } else {
-    const auto &[a0] =
-        std::get<typename GeneratedStorageFieldNameClash::d_v_::Flag>(x.v());
-    return a0;
+    const auto &[b] =
+        std::get<GeneratedStorageFieldNameClash::d_v_::Flag>(x.v());
+    return b;
   }
 }

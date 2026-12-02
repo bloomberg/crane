@@ -1,7 +1,7 @@
 #pragma once
 /// @file
 /// A module type whose parameter mentions a type declared in the enclosing
-/// module.  The concept is emitted before the enclosing namespace, so the
+/// module. The concept is emitted before the enclosing namespace, so the
 /// `requires` clause names an identifier that is not declared yet.
 
 #include <concepts>
@@ -26,8 +26,8 @@ struct ModtypeLocalTypeRef {
   };
 
   static inline const uint64_t run =
-      S::lookup(std::make_pair(UINT64_C(1), UINT64_C(42)), UINT64_C(1)) +
-      T::shift(point{UINT64_C(1), UINT64_C(2)}, UINT64_C(3)).px;
+      S::lookup(std::make_pair(UINT64_C(1), UINT64_C(42)), 1) +
+      T::shift(point{UINT64_C(1), UINT64_C(2)}, 3).px;
 };
 
 template <typename M>

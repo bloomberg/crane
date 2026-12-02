@@ -1,14 +1,14 @@
 #pragma once
 /// @file
 /// `Set Crane Reuse` with `Set Crane NonAtomicRc` in a unit that spawns
-/// threads.  The request is withheld from such a unit, so no cell is
-/// recycled here; but which parameters a function owns is settled once for
-/// the whole program, before any unit decides whether it is concurrent.
+/// threads. The request is withheld from such a unit, so no cell is recycled
+/// here; but which parameters a function owns is settled once for the whole
+/// program, before any unit decides whether it is concurrent.
 ///
 /// `churn` matches on `n`, and its `O` arm rebuilds `O`: a reuse candidate.
-/// Whether that makes `n` owned must not depend on the unit's concurrency,
-/// or the parameters settled for the program and the ones its body reads at
-/// generation disagree (a `CRANE_CHECK_IR` violation).  Both read the
+/// Whether that makes `n` owned must not depend on the unit's concurrency, or
+/// the parameters settled for the program and the ones its body reads at
+/// generation disagree (a `CRANE_CHECK_IR` violation). Both read the
 /// program-wide request.
 
 #include "crane_fn.h"
@@ -86,27 +86,27 @@ struct ReuseSummaryConcurrentUnit {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 lst_rect(T1 f, F1 &&f0, const lst &l) {
-    if (std::holds_alternative<typename lst::Nil>(l.v())) {
+  template <typename P, typename F1>
+  static P lst_rect(P f, F1 &&f0, const lst &l) {
+    if (std::holds_alternative<lst::Nil>(l.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename lst::Cons>(l.v());
-      return f0(a0, *a1, lst_rect<T1>(std::move(f), f0, *a1));
+      const auto &[n, l0] = std::get<lst::Cons>(l.v());
+      return f0(n, *l0, lst_rect<P>(std::move(f), f0, *l0));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 lst_rec(T1 f, F1 &&f0, const lst &l) {
-    return lst_rect<T1>(std::move(f), f0, l);
+  template <typename P, typename F1>
+  static P lst_rec(P f, F1 &&f0, const lst &l) {
+    return lst_rect<P>(std::move(f), f0, l);
   }
 
   static lst build(uint64_t n);
   static uint64_t len(const lst &l);
-  [[gnu::used]] static inline const lst shared = build(UINT64_C(4));
+  [[gnu::used]] static inline const lst shared = build(4);
   static uint64_t step(const lst &l);
   static uint64_t churn(uint64_t n, const lst &l);
-  static inline const uint64_t total = churn(UINT64_C(3), shared);
+  static inline const uint64_t total = churn(3, shared);
   static void worker(uint64_t n);
   static void test();
   static void run();

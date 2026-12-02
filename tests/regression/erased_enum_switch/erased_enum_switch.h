@@ -1,32 +1,25 @@
 #pragma once
 /// @file
 /// An existential whose witness type is erased to `std::any`, instantiated at
-/// an enum-like inductive.  The callback body switches directly on the erased
+/// an enum-like inductive. The callback body switches directly on the erased
 /// scrutinee instead of casting it first:
 ///
-/// {v
-/// statement requires expression of integer type ('const std::any' invalid)
-/// value of type 'Bool0' is not implicitly convertible to 'int'
-/// v}
+/// {v statement requires expression of integer type ('const std::any' invalid)
+/// value of type 'Bool0' is not implicitly convertible to 'int' v}
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
 #include <utility>
 #include <variant>
 
-enum class Bool0;
-struct Nat;
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -87,22 +80,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -125,13 +118,13 @@ struct ErasedEnumSwitch {
     }
   };
 
-  template <typename T1, typename F0> static T1 dep_rect(F0 &&f, const dep &d) {
-    const auto &[a0, a1] = d;
-    return crane_any_cast<T1>(f(a0, a1));
+  template <typename P, typename F0> static P dep_rect(F0 &&f, const dep &d) {
+    const auto &[a, n] = d;
+    return crane_any_cast<P>(f(a, n));
   }
 
-  template <typename T1, typename F0> static T1 dep_rec(F0 &&f, const dep &d) {
-    return dep_rect<T1>(f, d);
+  template <typename P, typename F0> static P dep_rec(F0 &&f, const dep &d) {
+    return dep_rect<P>(f, d);
   }
 
   static Nat run(const dep &d);
@@ -141,13 +134,13 @@ struct ErasedEnumSwitch {
                    return crane::any_cast<Nat>(n);
                  })))
           .add(
-          run(dep::d(Bool0::TRUE_,
+          run(dep::d(Bool_::TRUE_,
                      crane::fn<Nat(crane::obj)>([](const crane::obj &b) -> Nat {
-                       switch (crane::any_cast<Bool0>(b)) {
-                       case Bool0::TRUE_: {
+                       switch (crane::any_cast<Bool_>(b)) {
+                       case Bool_::TRUE_: {
                          return Nat::s(Nat::o());
                        }
-                       case Bool0::FALSE_: {
+                       case Bool_::FALSE_: {
                          return Nat::o();
                        }
                        default:

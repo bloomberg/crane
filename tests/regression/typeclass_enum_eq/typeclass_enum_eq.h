@@ -11,11 +11,11 @@ concept Eq = requires {
 };
 
 struct TypeclassEnumEq {
-  /// A three-valued enumeration. Every constructor is nullary, so this
-  /// extracts to a C++ `enum class`.
+  /// A three-valued enumeration. Every constructor is nullary, so this extracts
+  /// to a C++ `enum class`.
   enum class Color { RED, GREEN, BLUE };
 
-  template <typename T1> static T1 color_rect(T1 f, T1 f0, T1 f1, Color c) {
+  template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
     switch (c) {
     case Color::RED: {
       return f;
@@ -31,8 +31,8 @@ struct TypeclassEnumEq {
     }
   }
 
-  template <typename T1> static T1 color_rec(T1 f, T1 f0, T1 f1, Color c) {
-    return color_rect<T1>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
+    return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
   }
 
   /// Returns `true` when @p x and @p y are the same colour.
@@ -45,12 +45,10 @@ struct TypeclassEnumEq {
   static_assert(Eq<ColorEq, Color>);
 
   /// Equality at any type with an TypeclassEnumEq::Eq instance.
-  ///
-  /// @tparam _tcI0 instance of class Eq
-  template <typename _tcI0, typename T1>
-    requires Eq<_tcI0, T1>
-  static bool is_equal(const T1 &x, const T1 &y) {
-    return _tcI0::eqb(x, y);
+  template <typename EqI, typename A>
+    requires Eq<EqI, A>
+  static bool is_equal(const A &x, const A &y) {
+    return EqI::eqb(x, y);
   }
 
   static inline const bool test_same =

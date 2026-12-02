@@ -1,8 +1,8 @@
 #pragma once
 /// @file
-/// Test: nested IO patterns with block templates in complex contexts.
-/// Exercises block template expansion, recursive monadic functions,
-/// and interactions between block templates and other effect types.
+/// Test: nested IO patterns with block templates in complex contexts. Exercises
+/// block template expansion, recursive monadic functions, and interactions
+/// between block templates and other effect types.
 
 #include <chrono>
 #include <cstdint>
@@ -13,7 +13,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <variant>
 
 struct EffectNestedIo {
   /// 1. Block template result used inside constructor (Some)

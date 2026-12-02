@@ -17,17 +17,17 @@ struct IdentNamedUint64 {
     static t uint64_t_(uint64_t a0) { return {a0}; }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 t_rect(F0 &&f, const t &t0) {
-    const auto &[a0] = t0;
-    return f(a0);
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P t_rect(F0 &&f, const t &t0) {
+    const auto &[n] = t0;
+    return f(n);
   }
 
-  template <typename T1, typename F0> static T1 t_rec(F0 &&f, const t &t0) {
-    return t_rect<T1>(f, t0);
+  template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+    return t_rect<P>(f, t0);
   }
 
   static uint64_t uint64_t_(uint64_t n);
-  static inline const uint64_t go = uint64_t_(UINT64_C(1)) + 2;
+  static inline const uint64_t go = uint64_t_(1) + 2;
 };

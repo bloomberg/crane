@@ -14,11 +14,11 @@ namespace BloombergLP {}
 
 unsigned int
 PlaceholderBindingBde::middle(const PlaceholderBindingBde::tree &t) {
-  if (bsl::holds_alternative<typename PlaceholderBindingBde::tree::Leaf>(t.v())) {
+  if (bsl::holds_alternative<PlaceholderBindingBde::tree::Leaf>(t.v())) {
     return 0u;
   } else {
-    const auto &[d_l, d_x, d_r] =
-        bsl::get<typename PlaceholderBindingBde::tree::Node>(t.v());
-    return d_x;
+    const auto &[d_l, x, d_r] =
+        bsl::get<PlaceholderBindingBde::tree::Node>(t.v());
+    return x;
   }
 }

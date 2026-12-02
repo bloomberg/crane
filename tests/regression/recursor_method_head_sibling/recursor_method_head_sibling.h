@@ -13,13 +13,13 @@
 /// A type-indexed family's recursor, made a method, next to an unrelated
 /// inductive.
 ///
-/// With `chain` declared beside `expr`, `expr_rect` becomes a method of
-/// `expr` (alone, it stays a function), and the method's head drops the
-/// index variable `T2`.  The check that the body names no variable the
-/// head dropped reported that it names `T2`, though the printed C++ names
-/// it nowhere: the method's own self-call carries every type argument,
-/// and is printed on its receiver without the ones the head dropped.  The
-/// check now reads a method callee's type arguments as they are printed.
+/// With `chain` declared beside `expr`, `expr_rect` becomes a method of `expr`
+/// (alone, it stays a function), and the method's head drops the index variable
+/// `T2`. The check that the body names no variable the head dropped reported
+/// that it names `T2`, though the printed C++ names it nowhere: the method's
+/// own self-call carries every type argument, and is printed on its receiver
+/// without the ones the head dropped. The check now reads a method callee's
+/// type arguments as they are printed.
 struct RecursorMethodHeadSibling {
   struct expr {
     // TYPES
@@ -88,97 +88,91 @@ struct RecursorMethodHeadSibling {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F0, typename F1, typename F2>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<T1, F1 &, const bool &>
-    T1 expr_rec(F0 &&f, F1 &&f0, F2 &&f1) const {
+    template <typename P, typename F0, typename F1, typename F2>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+               std::is_invocable_r_v<P, F1 &, const bool &>
+    P expr_rec(F0 &&f, F1 &&f0, F2 &&f1) const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of expr_rec: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of expr_rec.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_expr_rec_in_SuccE {
-        std::shared_ptr<expr> a0;
+      struct _after_expr_rec {
+        std::shared_ptr<expr> e0;
       };
 
-      using _frame = std::variant<_call, _after_expr_rec_in_SuccE>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_expr_rec>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Lit>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Lit>(_sv.v());
-            _result = f(a0);
-          } else if (std::holds_alternative<typename expr::Bl>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Bl>(_sv.v());
-            _result = f0(a0);
+          if (std::holds_alternative<expr::Lit>(_sv.v())) {
+            const auto &[n] = std::get<expr::Lit>(_sv.v());
+            _result = f(n);
+          } else if (std::holds_alternative<expr::Bl>(_sv.v())) {
+            const auto &[b] = std::get<expr::Bl>(_sv.v());
+            _result = f0(b);
           } else {
-            const auto &[a0] = std::get<typename expr::SuccE>(_sv.v());
-            _stack.emplace_back(_after_expr_rec_in_SuccE{a0});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[e0] = std::get<expr::SuccE>(_sv.v());
+            _stack.emplace_back(_after_expr_rec{e0});
+            _stack.emplace_back(_call{e0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_expr_rec_in_SuccE>(_popped));
+          auto [e0] = std::move(std::get<_after_expr_rec>(_popped));
           _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          _result = f1(*a0, std::move(_result));
+          _result = f1(*e0, std::move(_result));
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F0, typename F1, typename F2>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<T1, F1 &, const bool &>
-    T1 expr_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
+    template <typename P, typename F0, typename F1, typename F2>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+               std::is_invocable_r_v<P, F1 &, const bool &>
+    P expr_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of expr_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of expr_rect.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_expr_rect_in_SuccE {
-        std::shared_ptr<expr> a0;
+      struct _after_expr_rect {
+        std::shared_ptr<expr> e0;
       };
 
-      using _frame = std::variant<_call, _after_expr_rect_in_SuccE>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_expr_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Lit>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Lit>(_sv.v());
-            _result = f(a0);
-          } else if (std::holds_alternative<typename expr::Bl>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Bl>(_sv.v());
-            _result = f0(a0);
+          if (std::holds_alternative<expr::Lit>(_sv.v())) {
+            const auto &[n] = std::get<expr::Lit>(_sv.v());
+            _result = f(n);
+          } else if (std::holds_alternative<expr::Bl>(_sv.v())) {
+            const auto &[b] = std::get<expr::Bl>(_sv.v());
+            _result = f0(b);
           } else {
-            const auto &[a0] = std::get<typename expr::SuccE>(_sv.v());
-            _stack.emplace_back(_after_expr_rect_in_SuccE{a0});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[e0] = std::get<expr::SuccE>(_sv.v());
+            _stack.emplace_back(_after_expr_rect{e0});
+            _stack.emplace_back(_call{e0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_expr_rect_in_SuccE>(_popped));
+          auto [e0] = std::move(std::get<_after_expr_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          _result = f1(*a0, std::move(_result));
+          _result = f1(*e0, std::move(_result));
         }
       }
       return _result;
@@ -244,50 +238,47 @@ struct RecursorMethodHeadSibling {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F0, typename F1>
-    T1 chain_rec(F0 &&f, F1 &&f0) const {
-      return this->template chain_rect<T1>(f, f0);
+    template <typename P, typename F0, typename F1>
+    P chain_rec(F0 &&f, F1 &&f0) const {
+      return this->template chain_rect<P>(f, f0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-    T1 chain_rect(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+    P chain_rect(F0 &&f, F1 &&f0) const {
       const chain *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of chain_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of chain_rect.
       struct _call {
         const chain *_self;
       };
 
-      struct _after_chain_rect_in_Next {
-        std::shared_ptr<chain> a0;
+      struct _after_chain_rect {
+        std::shared_ptr<chain> c0;
       };
 
-      using _frame = std::variant<_call, _after_chain_rect_in_Next>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_chain_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const chain *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename chain::Base>(_sv.v())) {
-            const auto &[a0] = std::get<typename chain::Base>(_sv.v());
-            _result = f(a0);
+          if (std::holds_alternative<chain::Base>(_sv.v())) {
+            const auto &[n] = std::get<chain::Base>(_sv.v());
+            _result = f(n);
           } else {
-            const auto &[a0] = std::get<typename chain::Next>(_sv.v());
-            _stack.emplace_back(_after_chain_rect_in_Next{a0});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[c0] = std::get<chain::Next>(_sv.v());
+            _stack.emplace_back(_after_chain_rect{c0});
+            _stack.emplace_back(_call{c0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_chain_rect_in_Next>(_popped));
+          auto [c0] = std::move(std::get<_after_chain_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<chain> a0 = std::move(_f.a0);
-          _result = f0(*a0, std::move(_result));
+          _result = f0(*c0, std::move(_result));
         }
       }
       return _result;

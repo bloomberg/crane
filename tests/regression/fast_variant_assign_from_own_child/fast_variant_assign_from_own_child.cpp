@@ -2,14 +2,14 @@
 
 uint64_t FastVariantAssignFromOwnChild::total(
     const FastVariantAssignFromOwnChild::chain &c) {
-  if (crane::holds_alternative<
-          typename FastVariantAssignFromOwnChild::chain::Last>(c.v())) {
-    const auto &[a0] =
-        crane::get<typename FastVariantAssignFromOwnChild::chain::Last>(c.v());
-    return a0;
+  if (crane::holds_alternative<FastVariantAssignFromOwnChild::chain::Last>(
+          c.v())) {
+    const auto &[n] =
+        crane::get<FastVariantAssignFromOwnChild::chain::Last>(c.v());
+    return n;
   } else {
-    const auto &[a0, a1] =
-        crane::get<typename FastVariantAssignFromOwnChild::chain::Link>(c.v());
-    return a0 + total(*a1);
+    const auto &[n, rest] =
+        crane::get<FastVariantAssignFromOwnChild::chain::Link>(c.v());
+    return n + total(*rest);
   }
 }

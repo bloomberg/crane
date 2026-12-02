@@ -1,11 +1,11 @@
 #include "immediate_match_owned_scrutinee.h"
 
 Nat ImmediateMatchOwnedScrutinee::count(const List<Nat> &l) {
-  if (std::holds_alternative<typename List<Nat>::Nil>(l.v())) {
+  if (std::holds_alternative<List<Nat>::Nil>(l.v())) {
     return Nat::o();
   } else {
-    const auto &[_, a1] = std::get<typename List<Nat>::Cons>(l.v());
-    return Nat::s(count(*a1));
+    const auto &[_, r] = std::get<List<Nat>::Cons>(l.v());
+    return Nat::s(count(*r));
   }
 }
 
@@ -15,11 +15,11 @@ std::optional<Nat> ImmediateMatchOwnedScrutinee::pred_count(List<Nat> l) {
     return count(List<Nat>::cons(k, l));
   };
   return std::make_optional<Nat>([&]() {
-    if (std::holds_alternative<typename Nat::O>(n.v_mut())) {
+    if (std::holds_alternative<Nat::O>(n.v_mut())) {
       return Nat::o();
     } else {
-      auto &[a0] = std::get<typename Nat::S>(n.v_mut());
-      return g(*a0);
+      auto &[k] = std::get<Nat::S>(n.v_mut());
+      return g(*k);
     }
   }());
 }
@@ -33,27 +33,27 @@ bool ImmediateMatchOwnedScrutinee::check() {
                           List<Nat>::nil()))));
   if (_cs.has_value()) {
     const Nat &n = *_cs;
-    if (std::holds_alternative<typename Nat::O>(n.v())) {
+    if (std::holds_alternative<Nat::O>(n.v())) {
       return false;
     } else {
-      const auto &[a0] = std::get<typename Nat::S>(n.v());
-      auto &&_sv0 = *a0;
-      if (std::holds_alternative<typename Nat::O>(_sv0.v())) {
+      const auto &[n0] = std::get<Nat::S>(n.v());
+      auto &&_sv0 = *n0;
+      if (std::holds_alternative<Nat::O>(_sv0.v())) {
         return false;
       } else {
-        const auto &[a00] = std::get<typename Nat::S>(_sv0.v());
-        auto &&_sv1 = *a00;
-        if (std::holds_alternative<typename Nat::O>(_sv1.v())) {
+        const auto &[n1] = std::get<Nat::S>(_sv0.v());
+        auto &&_sv1 = *n1;
+        if (std::holds_alternative<Nat::O>(_sv1.v())) {
           return false;
         } else {
-          const auto &[a01] = std::get<typename Nat::S>(_sv1.v());
-          auto &&_sv2 = *a01;
-          if (std::holds_alternative<typename Nat::O>(_sv2.v())) {
+          const auto &[n2] = std::get<Nat::S>(_sv1.v());
+          auto &&_sv2 = *n2;
+          if (std::holds_alternative<Nat::O>(_sv2.v())) {
             return false;
           } else {
-            const auto &[a02] = std::get<typename Nat::S>(_sv2.v());
-            auto &&_sv = *a02;
-            if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+            const auto &[n3] = std::get<Nat::S>(_sv2.v());
+            auto &&_sv = *n3;
+            if (std::holds_alternative<Nat::O>(_sv.v())) {
               return true;
             } else {
               return false;

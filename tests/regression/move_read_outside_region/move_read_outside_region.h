@@ -1,26 +1,21 @@
 #pragma once
 /// @file
-/// Crane bug: a local was moved at a read that is not its last.  Translation
+/// Crane bug: a local was moved at a read that is not its last. Translation
 /// decides a move from the continuation in front of the read, and a let's
-/// right-hand side, or a match standing in an argument, does not see what
-/// reads the variable after the let or beside the argument; nor does a read
-/// see the uses of a lifted polymorphic helper, which pass what it closes
-/// over at each call.  Each definition below moved `s` (or `n`) into `grow`
-/// (or the helper), which takes it by value, and then read the moved-from
-/// value: a segfault.
+/// right-hand side, or a match standing in an argument, does not see what reads
+/// the variable after the let or beside the argument; nor does a read see the
+/// uses of a lifted polymorphic helper, which pass what it closes over at each
+/// call. Each definition below moved `s` (or `n`) into `grow` (or the helper),
+/// which takes it by value, and then read the moved-from value: a segfault.
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -45,28 +40,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -104,41 +77,24 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 
   /// Concatenation of two lists
@@ -147,22 +103,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -171,7 +127,7 @@ public:
 };
 
 struct ListDef {
-  template <typename T1> static List<T1> repeat(const T1 &x, uint64_t n);
+  template <typename A> static List<A> repeat(const A &x, uint64_t n);
 };
 
 struct MoveReadOutsideRegion {
@@ -189,7 +145,7 @@ struct MoveReadOutsideRegion {
 
   template <typename T1>
   static uint64_t helper_twice_crane_aux(const T1 a, const uint64_t n) {
-    return ListDef::template repeat<T1>(a, n).length();
+    return ListDef::repeat<T1>(a, n).length();
   }
 
   /// A polymorphic local helper closing over @p n, used twice.
@@ -198,27 +154,31 @@ struct MoveReadOutsideRegion {
       if_in_argument(List<uint64_t>::cons(
           UINT64_C(1),
           List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())));
-  static inline const uint64_t r_if_in_let = if_in_let(List<uint64_t>::cons(
-      UINT64_C(1), List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-                                                       true);
+  static inline const uint64_t r_if_in_let = if_in_let(
+      List<uint64_t>::cons(
+          UINT64_C(1),
+          List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
+      true);
   static inline const uint64_t r_match_in_let =
       match_in_let(List<uint64_t>::cons(
           UINT64_C(1),
           List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())));
-  static inline const uint64_t r_if_beside = if_beside(List<uint64_t>::cons(
-      UINT64_C(1), List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-                                                       true);
+  static inline const uint64_t r_if_beside = if_beside(
+      List<uint64_t>::cons(
+          UINT64_C(1),
+          List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
+      true);
   static inline const uint64_t r_match_beside =
       match_beside(List<uint64_t>::cons(
           UINT64_C(1),
           List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())));
-  static inline const uint64_t r_helper_twice = helper_twice(UINT64_C(2), true);
+  static inline const uint64_t r_helper_twice = helper_twice(2, true);
 };
 
-template <typename T1> List<T1> ListDef::repeat(const T1 &x, uint64_t n) {
-  if (n <= 0) {
-    return List<T1>::nil();
+template <typename A> List<A> ListDef::repeat(const A &x, uint64_t n) {
+  if (n == 0) {
+    return List<A>::nil();
   }
   uint64_t k = n - 1;
-  return List<T1>::cons(x, ListDef::template repeat<T1>(x, k));
+  return List<A>::cons(x, repeat<A>(x, k));
 }

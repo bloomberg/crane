@@ -1,43 +1,29 @@
 #pragma once
 /// @file
 /// Crane bug: a `let`-bound helper whose body raises through a
-/// subevent-polymorphic function (``raiseUB {E} `{ubE -< E}``) is lifted
-/// with its event family generalised to a fresh template parameter, and
-/// the call site fills that parameter with the enclosing definition's
-/// type.
+/// subevent-polymorphic function (``raiseUB {E}
+/// `{ubE -< E}``) is lifted with its event family generalised to a fresh template parameter, and the call site fills that parameter with the enclosing definition's type.
 ///
-/// Observed (72fb02926), inside a `Context {Pa : Params}` section:
-/// template \<typename _tcI0, typename T1\>
-/// static Itree\<T1, Nat\> _puts_body(const Nat u) { // family generalised to
-/// T1
-/// ...
-/// return ITree::template iter\<std::any, Nat, std::pair\<Nat, Nat\>\>(
-/// ... Monad0::template ret\<Monad_itree, ...\>(...) ...); // family erased,
-/// instance bare
-/// ...
-/// _puts_body\<_tcI0, function_denotation\<typename _tcI0::ptr\>\>(a0) // T1 :=
-/// the enclosing type
+/// Observed (72fb02926), inside a `Context {Pa : Params}` section: template
+/// \<typename _tcI0, typename T1\> static Itree\<T1, Nat\> _puts_body(const Nat
+/// u) { // family generalised to T1 ... return ITree::template iter\<std::any,
+/// Nat, std::pair\<Nat, Nat\>\>( ... Monad0::template ret\<Monad_itree,
+/// ...\>(...) ...); // family erased, instance bare ... _puts_body\<_tcI0,
+/// function_denotation\<typename _tcI0::ptr\>\>(a0) // T1 := the enclosing type
 /// The let's annotation fixes the family (`top nat := itree AllE nat`), so
 /// there is nothing to generalise; the helper should return
-/// <tt>Itree\<AllE\<\.\.\.\>, Nat\></tt> and the call pass only `_tcI0`.
-/// Diagnostic:
-/// error: no matching function for call to 'ret'
-/// (With a plain `Context {P : Type}` instead of the class, the call is
-/// still <tt>_puts_body\<top\<\.\.\.\>\></tt> but the body happens to compile.)
+/// `Itree<AllE<...>, Nat>` and the call pass only `_tcI0`. Diagnostic: error:
+/// no matching function for call to 'ret' (With a plain `Context {P : Type}`
+/// instead of the class, the call is still `_puts_body<top<...>>` but the body
+/// happens to compile.)
 ///
-/// Reduced from Vellvm, <tt>Semantics/Libraries\.v</tt> `puts_denotation`
-/// (<tt>let puts_body (u_strptr : dvalue) : CFGtop dvalue := match \.\.\. | bad
-/// =\> raiseUB \.\.\. end in fun args =\> \.\.\. inr \<$\> puts_body char
-/// \.\.\.</tt>):
+/// Reduced from Vellvm, `Semantics/Libraries.v` `puts_denotation`
+/// (<tt>let puts_body (u_strptr : dvalue) : CFGtop dvalue := match \.\.\. | bad =\> raiseUB \.\.\. end in fun args =\> \.\.\. inr \<$\> puts_body char \.\.\.</tt>):
 /// Vellvm's last three `ret` errors on 72fb02926
-/// (<tt>_puts_denotation_puts_body\<_tcI0,
-/// function_denotation\<\.\.\.\>\></tt>).
+/// (`_puts_denotation_puts_body<_tcI0, function_denotation<...>>`).
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
-#include "shared_block.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -46,15 +32,6 @@
 #include <utility>
 #include <variant>
 
-struct Empty_set;
-struct Nat;
-template <typename A, typename B> struct Sum;
-template <typename A> struct List;
-template <typename E1, typename E2, typename X> struct Sum1;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-template <typename T1> struct Functor_itree;
-template <typename T1> struct Monad_itree;
 template <typename I>
 concept Functor = requires {
   typename I::template F<crane::obj>;
@@ -83,9 +60,8 @@ struct Empty_set {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -142,37 +118,36 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
   }
 
   Nat pred() const {
-    if (std::holds_alternative<typename Nat::O>(this->v())) {
+    if (std::holds_alternative<Nat::O>(this->v())) {
       return *this;
     } else {
-      const auto &[a0] = std::get<typename Nat::S>(this->v());
-      return *a0;
+      const auto &[u] = std::get<Nat::S>(this->v());
+      return *u;
     }
   }
 };
@@ -283,8 +258,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -325,52 +300,49 @@ public:
 };
 
 struct Functor0 {
-  /// @tparam _tcI0 instance of class Functor
-  template <Functor _tcI0, typename T2, typename T3, typename F0>
-  static typename _tcI0::template F<T3> fmap(F0 &&x,
-                                             typename _tcI0::template F<T2> x0);
+  template <Functor FunctorI, typename A, typename B, typename F0>
+  static typename FunctorI::template F<B>
+  fmap(F0 &&x, typename FunctorI::template F<A> x0);
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
 };
 
 /// The identity morphism for the object `a : obj` is written `id_ a`.
-template <typename obj, typename c> using Id_ = crane::fn<c(obj)>;
-/// Given two morphisms `f` and `g` with a common endpoint, their
-/// composition (or con(cat)enation) is written `cat f g` or `f >>> g`.
-template <typename obj, typename c>
-using Cat = crane::fn<c(obj, obj, obj, c, c)>;
+template <typename Obj, typename C> using Id_ = crane::fn<C(Obj)>;
+/// Given two morphisms `f` and `g` with a common endpoint, their composition
+/// (or con(cat)enation) is written `cat f g` or `f >>> g`.
+template <typename Obj, typename C>
+using Cat = crane::fn<C(Obj, Obj, Obj, C, C)>;
 /// Injection into the right component.
-template <typename obj, typename c> using Inr = crane::fn<c(obj, obj)>;
-template <typename obj, typename c> using ReSum = c;
+template <typename Obj, typename C> using Inr = crane::fn<C(Obj, Obj)>;
+template <typename Obj, typename C> using ReSum = C;
 
 struct CategoryOps {
-  template <typename T1, typename T2>
-  static T2 id_(const std::type_identity_t<Id_<T1, T2>> &id_0, const T1 &x0_);
-  template <typename T1, typename T2>
-  static T2 cat(const std::type_identity_t<Cat<T1, T2>> &cat0, const T1 &x0_,
-                const T1 &x1_, const T1 &x2_, const T2 &x3_, const T2 &x4_);
-  template <typename T1, typename T2, typename F0>
-  static T2 inr_(F0 &&_x, const std::type_identity_t<Inr<T1, T2>> &inr0,
-                 const T1 &x0_, const T1 &x1_);
-  template <typename T1, typename T2>
-  static T2 resum(const T1 &_x, const T1 &_x0, T2 reSum);
-  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that,
-  /// if you have a list `E +' E +' F` (associated to the right:
-  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
-  /// `E -< E +' E +' F`.
-  template <typename T1, typename T2>
-  static ReSum<T1, T2> ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
-                                const T1 &x1_);
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const T1 &, const T1 &>
-  static ReSum<T1, T2> ReSum_inr(F0 &&bif,
-                                 const std::type_identity_t<Cat<T1, T2>> &h0,
-                                 const std::type_identity_t<Inr<T1, T2>> &h3,
-                                 const T1 &a, const T1 &b, const T1 &c0, T2 h4);
+  template <typename Obj, typename C>
+  static C id_(const std::type_identity_t<Id_<Obj, C>> &id_0, const Obj &x);
+  template <typename Obj, typename C>
+  static C cat(const std::type_identity_t<Cat<Obj, C>> &cat0, const Obj &x,
+               const Obj &x0, const Obj &x1, const C &x2, const C &x3);
+  template <typename Obj, typename C, typename F0>
+  static C inr_(F0 &&_x, const std::type_identity_t<Inr<Obj, C>> &inr0,
+                const Obj &x, const Obj &x0);
+  template <typename Obj, typename C>
+  static C resum(const Obj &_x, const Obj &_x0, C reSum);
+  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that, if
+  /// you have a list `E +' E +' F` (associated to the right: `E +' (E +' F)`),
+  /// then the first one will be picked for the inclusion `E -< E +' E +' F`.
+  template <typename Obj, typename C>
+  static ReSum<Obj, C> ReSum_id(const std::type_identity_t<Id_<Obj, C>> &id_0,
+                                const Obj &a);
+  template <typename Obj, typename C, typename F0>
+    requires std::is_invocable_r_v<Obj, F0 &, const Obj &, const Obj &>
+  static ReSum<Obj, C>
+  ReSum_inr(F0 &&bif, const std::type_identity_t<Cat<Obj, C>> &h0,
+            const std::type_identity_t<Inr<Obj, C>> &h3, const Obj &a,
+            const Obj &b, const Obj &c0, C h4);
 };
 
 /// Sum of type constructors `Type -> Type`.
@@ -447,8 +419,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -547,10 +519,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -600,107 +571,99 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
-/// These are meant to be imported qualified, e.g., ITree::bind,
-/// ITree::trigger, to avoid ambiguity with identifiers of the same
-/// name (some of which are overloaded generalizations of these).
+/// These are meant to be imported qualified, e.g., ITree::bind, ITree::trigger,
+/// to avoid ambiguity with identifiers of the same name (some of which are
+/// overloaded generalizations of these).
 struct ITree {
   /// ITree::bind: monadic composition, tree substitution, sequencing of
   /// computations. `bind t k` is also denoted by `t >>= k` and using
   /// "do-notation" `x <- t ;; k x`.
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
-        const Itree<T1, T2> &u) {
+  template <typename E, typename T, typename U>
+  static Itree<E, U> subst(std::type_identity_t<crane::fn<Itree<E, U>(T)>> k,
+                           const Itree<E, T> &u) {
     auto &&_sv = u.observe();
-    if (std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(
+    if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::RetF>(
             _sv.v())) {
-      const auto &[r0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(_sv.v());
-      return k(r0);
-    } else if (
-        std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(
-            _sv.v())) {
-      const auto &[t0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(_sv.v());
-      return Itree<T1, T3>::lazy_(
-          [=, k = std::move(k)]() mutable -> typename Itree<T1,
-                                                            T3>::Go {
-            return {ItreeF<T1, T3, Itree<T1, T3>>::tauf(
-                subst<T1, T2, T3>(std::move(k), t0))};
+      const auto &[r] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::RetF>(_sv.v());
+      return k(r);
+    } else if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::TauF>(
+                   _sv.v())) {
+      const auto &[t] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::TauF>(_sv.v());
+      return Itree<E, U>::lazy_(
+          [=, k = std::move(k)]() mutable -> typename Itree<E, U>::Go {
+            return {ItreeF<E, U, Itree<E, U>>::tauf(
+                subst<E, T, U>(std::move(k), t))};
           });
     } else {
-      const auto &[x, e0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::VisF>(_sv.v());
-      return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
-          x,
-          crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0) -> Itree<T1, T3> {
-            return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
-          })));
+      const auto &[e, h] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::VisF>(_sv.v());
+      return Itree<E, U>::go(ItreeF<E, U, Itree<E, U>>::visf(
+          e, crane::fn<Itree<E, U>(crane::obj)>([=, h = h, k = std::move(k)](
+                 const crane::obj &x) -> Itree<E, U> {
+               return subst<E, T, U>(k, crane_call_erased(h, x));
+             })));
     }
   }
 
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  bind(const Itree<T1, T2> &u,
-       std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k) {
-    return subst<T1, T2, T3>(std::move(k), u);
+  template <typename E, typename T, typename U>
+  static Itree<E, U> bind(const Itree<E, T> &u,
+                          std::type_identity_t<crane::fn<Itree<E, U>(T)>> k) {
+    return subst<E, T, U>(std::move(k), u);
   }
 
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T2>
-  iter(const std::type_identity_t<crane::fn<Itree<T1, Sum<T3, T2>>(T3)>> &step,
-       const T3 &i) {
-    return bind<T1, Sum<T3, T2>, T2>(
-        step(i), [=, step = step](const Sum<T3, T2> &lr) -> Itree<T1, T2> {
-          if (std::holds_alternative<typename Sum<T3, T2>::Inl>(lr.v())) {
-            const auto &[a0] = std::get<typename Sum<T3, T2>::Inl>(lr.v());
-            return Itree<T1, T2>::lazy_(
-                [=, a0 = a0, step = step]() mutable -> typename Itree<T1,
-                                                                      T2>::Go {
-                  return {ItreeF<T1, T2, Itree<T1, T2>>::tauf(
-                      iter<T1, T2, T3>(step, a0))};
+  template <typename E, typename R, typename I>
+  static Itree<E, R>
+  iter(const std::type_identity_t<crane::fn<Itree<E, Sum<I, R>>(I)>> &step,
+       const I &i) {
+    return bind<E, Sum<I, R>, R>(
+        step(i), [=, step = step](const Sum<I, R> &lr) -> Itree<E, R> {
+          if (std::holds_alternative<typename Sum<I, R>::Inl>(lr.v())) {
+            const auto &[l] = std::get<typename Sum<I, R>::Inl>(lr.v());
+            return Itree<E, R>::lazy_(
+                [=, l = l, step = step]() mutable -> typename Itree<E, R>::Go {
+                  return {
+                      ItreeF<E, R, Itree<E, R>>::tauf(iter<E, R, I>(step, l))};
                 });
           } else {
-            const auto &[a0] = std::get<typename Sum<T3, T2>::Inr>(lr.v());
-            return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::retf(a0));
+            const auto &[r] = std::get<typename Sum<I, R>::Inr>(lr.v());
+            return Itree<E, R>::go(ItreeF<E, R, Itree<E, R>>::retf(r));
           }
         });
   }
 
   /// Functorial map (`fmap` in Haskell)
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3> map(const std::type_identity_t<crane::fn<T3(T2)>> &f,
-                           const Itree<T1, T2> &t) {
-    return bind<T1, T2, T3>(t, [=, f = f](const T2 &x) {
-      return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::retf(f(x)));
+  template <typename E, typename R, typename S>
+  static Itree<E, S> map(const std::type_identity_t<crane::fn<S(R)>> &f,
+                         const Itree<E, R> &t) {
+    return bind<E, R, S>(t, [=, f = f](const R &x) {
+      return Itree<E, S>::go(ItreeF<E, S, Itree<E, S>>::retf(f(x)));
     });
   }
 
   /// Atomic itrees triggering a single event.
-  template <typename T1, typename T2>
-  static Itree<T1, T2> trigger(crane::rebind_t<T1, T2> e) {
-    return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::visf(
+  template <typename E, typename T>
+  static Itree<E, T> trigger(crane::rebind_t<E, T> e) {
+    return Itree<E, T>::go(ItreeF<E, T, Itree<E, T>>::visf(
         std::move(e),
-        crane::fn<Itree<T1, T2>(crane::obj)>([](const crane::obj &x)
-                                                 -> Itree<T1, T2> {
-          return Itree<T1, T2>::go(
-              ItreeF<T1, T2, Itree<T1, T2>>::retf(crane_any_cast<T2>(x)));
+        crane::fn<Itree<E, T>(crane::obj)>([](const crane::obj &x)
+                                               -> Itree<E, T> {
+          return Itree<E, T>::go(
+              ItreeF<E, T, Itree<E, T>>::retf(crane_any_cast<T>(x)));
         })));
   }
 };
@@ -711,7 +674,7 @@ template <typename T1> struct Functor_itree {
   template <typename CraneA0, typename CraneA1>
   static Itree<T1, CraneA1> fmap(crane::fn<CraneA1(CraneA0)> a0,
                                  Itree<T1, CraneA0> a1) {
-    return ITree::template map<T1, CraneA0, CraneA1>(std::move(a0), a1);
+    return ITree::template map<T1, CraneA0, CraneA1>(a0, a1);
   }
 };
 
@@ -731,7 +694,7 @@ template <typename T1> struct Monad_itree {
 };
 
 /// The name of the category.
-template <typename e, typename f> using IFun = crane::fn<f(e)>;
+template <typename E, typename F> using IFun = crane::fn<F(E)>;
 
 struct Function {
   /// The identity function.
@@ -744,10 +707,10 @@ struct Function {
 };
 
 struct Subevent {
-  template <typename T1, typename T2, typename T3>
-  static crane::rebind_t<T2, T3>
+  template <typename E, typename F, typename T>
+  static crane::rebind_t<F, T>
   subevent(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h,
-           crane::rebind_t<T1, T3> x);
+           crane::rebind_t<E, T> x);
 };
 
 template <typename I>
@@ -777,14 +740,13 @@ struct LiftedHelperFamilyGeneralised {
     static ubE throwub(Nat a0) { return {std::move(a0)}; }
   };
 
-  template <typename T1, typename T2>
-  static Itree<T1, T2>
-  raiseUB(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h, const Nat &n) {
-    return ITree::template bind<T1, Empty_set, T2>(
-        ITree::template trigger<T1, Empty_set>(
-            Subevent::template subevent<ubE, T1, Empty_set>(std::move(h),
-                                                            ubE::throwub(n))),
-        [](Empty_set) -> Itree<T1, T2> {
+  template <typename E, typename X>
+  static Itree<E, X> raiseUB(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h,
+                             const Nat &n) {
+    return ITree::bind<E, Empty_set, X>(
+        ITree::trigger<E, Empty_set>(Subevent::subevent<ubE, E, Empty_set>(
+            std::move(h), ubE::throwub(n))),
+        [](Empty_set) -> Itree<E, X> {
           throw std::logic_error("absurd case");
         });
   }
@@ -804,88 +766,83 @@ struct LiftedHelperFamilyGeneralised {
     static aE<ptr> a(ptr a0) { return {std::move(a0)}; }
   };
 
-  template <typename ptr, typename x> using AllE = Sum1<aE<ptr>, ubE, x>;
-  template <typename ptr, typename r>
-  using top = Itree<AllE<ptr, crane::obj>, r>;
+  template <typename ptr, typename X> using AllE = Sum1<aE<ptr>, ubE, X>;
+  template <typename ptr, typename R>
+  using top = Itree<AllE<ptr, crane::obj>, R>;
   template <typename ptr>
   using function_denotation = crane::fn<top<ptr, Sum<Nat, Nat>>(List<Nat>)>;
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static function_denotation<typename _tcI0::ptr> puts() {
+  template <Params ParamsI>
+  static function_denotation<typename ParamsI::ptr> puts() {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
-    static const auto resum_inr =
-        crane::immortal(CategoryOps::template ReSum_inr<
-            crane::obj, crane::fn<crane::obj(crane::obj)>>(
-            [](const auto &, const auto &) { return crane::obj(); },
-            [](crane::obj, crane::obj, crane::obj, const auto &x,
-               crane::fn<crane::obj(crane::obj)> x0) {
-              return [=, x0 = std::move(x0)](crane::obj _x0) -> crane::obj {
-                return Function::Cat_IFun(
-                    x, crane::any_cast<IFun<crane::obj, crane::obj>>(
-                           std::move(x0)),
-                    _x0);
-              };
+    static const auto resum_inr = crane::immortal(CategoryOps::ReSum_inr<
+        crane::obj, crane::fn<crane::obj(crane::obj)>>(
+        [](const auto &, const auto &) { return crane::obj(); },
+        [](crane::obj, crane::obj, crane::obj, const auto &x,
+           crane::fn<crane::obj(crane::obj)> x0) {
+          return [=, x0 = std::move(x0)](crane::obj _x0) -> crane::obj {
+            return Function::Cat_IFun(
+                x, crane::any_cast<IFun<crane::obj, crane::obj>>(std::move(x0)),
+                _x0);
+          };
+        },
+        [](crane::obj, crane::obj) {
+          return crane_erase_global<Function::Inr_sum1, crane::obj>();
+        },
+        crane::obj(),
+        crane::obj(),
+        crane::obj(),
+        CategoryOps::ReSum_id<crane::obj, crane::fn<crane::obj(crane::obj)>>(
+            [](crane::obj) {
+              return crane_erase_global<Function::Id_IFun, crane::obj>();
             },
-            [](crane::obj,
-               crane::obj) {
-              return crane_erase_global<Function::Inr_sum1, crane::obj>();
-            },
-            crane::obj(),
-            crane::obj(),
-            crane::obj(),
-            CategoryOps::template ReSum_id<crane::obj,
-                                           crane::fn<crane::obj(crane::obj)>>(
-                [](crane::obj) {
-                  return crane_erase_global<Function::Id_IFun, crane::obj>();
-                },
-                crane::obj())));
-    crane::fn<top<typename _tcI0::ptr, Nat>(Nat)> body =
-        [=](const Nat &u) -> top<typename _tcI0::ptr, Nat> {
-          if (std::holds_alternative<typename Nat::O>(u.v())) {
-            return raiseUB<AllE<typename _tcI0::ptr, crane::obj>, Nat>(
+            crane::obj())));
+    crane::fn<top<typename ParamsI::ptr, Nat>(Nat)> body =
+        [=](const Nat &u) -> top<typename ParamsI::ptr, Nat> {
+          if (std::holds_alternative<Nat::O>(u.v())) {
+            return raiseUB<AllE<typename ParamsI::ptr, crane::obj>, Nat>(
                 resum_inr, Nat::o());
           } else {
-            const auto &[a0] = std::get<typename Nat::S>(u.v());
-            const Nat &a0_value = *a0;
-            return ITree::template iter<AllE<typename _tcI0::ptr, crane::obj>,
-                                        Nat, std::pair<Nat, Nat>>(
+            const auto &[k] = std::get<Nat::S>(u.v());
+            const Nat &k_value = *k;
+            return ITree::iter<AllE<typename ParamsI::ptr, crane::obj>, Nat,
+                               std::pair<Nat, Nat>>(
                 [](std::pair<Nat,
                              Nat> pat)
-                    -> Itree<AllE<typename _tcI0::ptr, crane::obj>, Sum<std::pair<Nat, Nat>, Nat>> {
+                    -> Itree<AllE<typename ParamsI::ptr, crane::obj>, Sum<std::pair<Nat, Nat>, Nat>> {
                   auto [c0, off] = std::move(pat);
-                  if (c0.eqb(Nat::o())) {
-                    return Monad_itree<AllE<typename _tcI0::ptr,
-                                            crane::obj>>::template ret<
-                        Sum<std::pair<Nat, Nat>, Nat>>(
-                        Sum<std::pair<Nat, Nat>, Nat>::inr(std::move(off)));
-                  }
-                  return Monad_itree<AllE<typename _tcI0::ptr,
-                                          crane::obj>>::template ret<
-                      Sum<std::pair<Nat, Nat>, Nat>>(
-                      Sum<std::pair<Nat, Nat>, Nat>::inl(
-                          std::make_pair(c0.pred(), Nat::s(std::move(off)))));
+                  return c0.eqb(Nat::o())
+                      ? Monad_itree<AllE<typename ParamsI::ptr,
+                                         crane::obj>>::template ret<
+                            Sum<std::pair<Nat, Nat>, Nat>>(
+                            Sum<std::pair<Nat, Nat>, Nat>::inr(std::move(off)))
+                      : Monad_itree<AllE<typename ParamsI::ptr,
+                                         crane::obj>>::template ret<
+                            Sum<std::pair<Nat, Nat>, Nat>>(
+                            Sum<std::pair<Nat, Nat>, Nat>::inl(std::make_pair(
+                                c0.pred(), Nat::s(std::move(off)))));
                 },
-                std::make_pair(a0_value, Nat::o()));
+                std::make_pair(k_value, Nat::o()));
           }
         };
     return [=, body = std::move(body)](const List<Nat> &args)
-        -> top<typename _tcI0::ptr, Sum<Nat, Nat>> {
-      if (std::holds_alternative<typename List<Nat>::Nil>(args.v())) {
-        return Monad_itree<AllE<typename _tcI0::ptr, crane::obj>>::template ret<
-            Sum<Nat, Nat>>(Sum<Nat, Nat>::inl(Nat::o()));
+        -> top<typename ParamsI::ptr, Sum<Nat, Nat>> {
+      if (std::holds_alternative<List<Nat>::Nil>(args.v())) {
+        return Monad_itree<AllE<typename ParamsI::ptr,
+                                crane::obj>>::template ret<Sum<Nat, Nat>>(
+            Sum<Nat, Nat>::inl(Nat::o()));
       } else {
-        const auto &[a0, a1] = std::get<typename List<Nat>::Cons>(args.v());
-        const List<Nat> &a1_value = *a1;
-        if (std::holds_alternative<typename List<Nat>::Nil>(a1_value.v())) {
-          return Functor_itree<AllE<typename _tcI0::ptr,
+        const auto &[x, l] = std::get<List<Nat>::Cons>(args.v());
+        const List<Nat> &l_value = *l;
+        if (std::holds_alternative<List<Nat>::Nil>(l_value.v())) {
+          return Functor_itree<AllE<typename ParamsI::ptr,
                                     crane::obj>>::template fmap<Nat,
                                                                 Sum<Nat, Nat>>(
               [](const Nat &x0) { return Sum<Nat, Nat>::inr(x0); },
-              body(a0));
+              body(x));
         } else {
-          return Monad_itree<AllE<typename _tcI0::ptr,
+          return Monad_itree<AllE<typename ParamsI::ptr,
                                   crane::obj>>::template ret<Sum<Nat, Nat>>(
               Sum<Nat, Nat>::inl(Nat::o()));
         }
@@ -900,70 +857,66 @@ struct LiftedHelperFamilyGeneralised {
   };
 
   static_assert(Params<natParams>);
-  static inline const top<typename natParams::ptr, Sum<Nat, Nat>> c =
-      crane::any_cast<top<typename natParams::ptr, Sum<Nat, Nat>>>(
-          puts<natParams>()(List<Nat>::cons(Nat::s(Nat::s(Nat::s(Nat::o()))),
-                                            List<Nat>::nil())));
+  static inline const top<natParams::ptr, Sum<Nat, Nat>> c =
+      crane::any_cast<top<natParams::ptr, Sum<Nat, Nat>>>(puts<natParams>()(
+          List<Nat>::cons(Nat::s(Nat::s(Nat::s(Nat::o()))), List<Nat>::nil())));
 };
 
-template <Functor _tcI0, typename T2, typename T3, typename F0>
-typename _tcI0::template F<T3>
-Functor0::fmap(F0 &&x, typename _tcI0::template F<T2> x0) {
-  return _tcI0::template fmap<T2, T3>(x, std::move(x0));
+template <Functor FunctorI, typename A, typename B, typename F0>
+typename FunctorI::template F<B>
+Functor0::fmap(F0 &&x, typename FunctorI::template F<A> x0) {
+  return FunctorI::template fmap<A, B>(x, std::move(x0));
 }
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }
 
-template <typename T1, typename T2>
-T2 CategoryOps::id_(const std::type_identity_t<Id_<T1, T2>> &id_0,
-                    const T1 &x0_) {
-  return id_0(x0_);
+template <typename Obj, typename C>
+C CategoryOps::id_(const std::type_identity_t<Id_<Obj, C>> &id_0,
+                   const Obj &x) {
+  return id_0(x);
 }
 
-template <typename T1, typename T2>
-T2 CategoryOps::cat(const std::type_identity_t<Cat<T1, T2>> &cat0,
-                    const T1 &x0_, const T1 &x1_, const T1 &x2_, const T2 &x3_,
-                    const T2 &x4_) {
-  return cat0(x0_, x1_, x2_, x3_, x4_);
+template <typename Obj, typename C>
+C CategoryOps::cat(const std::type_identity_t<Cat<Obj, C>> &cat0, const Obj &x,
+                   const Obj &x0, const Obj &x1, const C &x2, const C &x3) {
+  return cat0(x, x0, x1, x2, x3);
 }
 
-template <typename T1, typename T2, typename F0>
-T2 CategoryOps::inr_(F0 &&, const std::type_identity_t<Inr<T1, T2>> &inr0,
-                     const T1 &x0_, const T1 &x1_) {
-  return inr0(x0_, x1_);
+template <typename Obj, typename C, typename F0>
+C CategoryOps::inr_(F0 &&, const std::type_identity_t<Inr<Obj, C>> &inr0,
+                    const Obj &x, const Obj &x0) {
+  return inr0(x, x0);
 }
 
-template <typename T1, typename T2>
-T2 CategoryOps::resum(const T1 &, const T1 &, T2 reSum) {
+template <typename Obj, typename C>
+C CategoryOps::resum(const Obj &, const Obj &, C reSum) {
   return reSum;
 }
 
-template <typename T1, typename T2>
-ReSum<T1, T2>
-CategoryOps::ReSum_id(const std::type_identity_t<Id_<T1, T2>> &x0_,
-                      const T1 &x1_) {
-  return CategoryOps::template id_<T1, T2>(x0_, x1_);
+template <typename Obj, typename C>
+ReSum<Obj, C>
+CategoryOps::ReSum_id(const std::type_identity_t<Id_<Obj, C>> &id_0,
+                      const Obj &a) {
+  return id_<Obj, C>(id_0, a);
 }
 
-template <typename T1, typename T2, typename F0>
-  requires std::is_invocable_r_v<T1, F0 &, const T1 &, const T1 &>
-ReSum<T1, T2>
-CategoryOps::ReSum_inr(F0 &&bif, const std::type_identity_t<Cat<T1, T2>> &h0,
-                       const std::type_identity_t<Inr<T1, T2>> &h3, const T1 &a,
-                       const T1 &b, const T1 &c0, T2 h4) {
-  return CategoryOps::template cat<T1, T2>(
-      h0, a, b, bif(c0, b),
-      CategoryOps::template resum<T1, T2>(a, b, std::move(h4)),
-      CategoryOps::template inr_<T1, T2>(bif, h3, c0, b));
+template <typename Obj, typename C, typename F0>
+  requires std::is_invocable_r_v<Obj, F0 &, const Obj &, const Obj &>
+ReSum<Obj, C>
+CategoryOps::ReSum_inr(F0 &&bif, const std::type_identity_t<Cat<Obj, C>> &h0,
+                       const std::type_identity_t<Inr<Obj, C>> &h3,
+                       const Obj &a, const Obj &b, const Obj &c0, C h4) {
+  return cat<Obj, C>(h0, a, b, bif(c0, b), resum<Obj, C>(a, b, std::move(h4)),
+                     inr_<Obj, C>(bif, h3, c0, b));
 }
 
-template <typename T1, typename T2, typename T3>
-crane::rebind_t<T2, T3>
+template <typename E, typename F, typename T>
+crane::rebind_t<F, T>
 Subevent::subevent(ReSum<crane::obj, IFun<crane::obj, crane::obj>> h,
-                   crane::rebind_t<T1, T3> x) {
-  return crane_any_cast<crane::rebind_t<T2, T3>>(CategoryOps::resum(
+                   crane::rebind_t<E, T> x) {
+  return crane_any_cast<crane::rebind_t<F, T>>(CategoryOps::resum(
       crane::obj(), crane::obj(), std::move(h))(std::move(x)));
 }

@@ -1,15 +1,12 @@
 #pragma once
 /// @file
-/// Edge cases for unit→void extraction — round 2.
-/// Focuses on variable usage after unit binding.
+/// Edge cases for unit→void extraction — round 2. Focuses on variable usage
+/// after unit binding.
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <cstdint>
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -20,7 +17,7 @@ struct UnitVoidEdge2 {
   static uint64_t take_unit();
   static void opaque_unit(uint64_t _x);
   static uint64_t let_use_as_arg(uint64_t n);
-  static void let_return_unit(uint64_t x0_);
+  static void let_return_unit(uint64_t n);
   static uint64_t let_match_unit(uint64_t n);
   static uint64_t let_chain_use(uint64_t n);
   static uint64_t let_use_in_if(uint64_t n, bool flag);
@@ -32,7 +29,7 @@ struct UnitVoidEdge2 {
   static void count_down_unit(uint64_t n);
   static constexpr uint64_t call_fixpoint = 7;
   static inline const uint64_t fixpoint_result_used = []() {
-    count_down_unit(UINT64_C(50));
+    count_down_unit(50);
     return take_unit();
   }();
 
@@ -47,10 +44,10 @@ struct UnitVoidEdge2 {
     return take_unit();
   }
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, const T1 &>
-  static T2 apply(F0 &&f, const T1 &x0_) {
-    return f(x0_);
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, const A &>
+  static B apply(F0 &&f, const A &x) {
+    return f(x);
   }
 
   static inline const uint64_t apply_take_unit =
@@ -69,67 +66,45 @@ struct UnitVoidEdge2 {
     // ACCESSORS
     pair<A, B> clone() const { return {a0, a1}; }
 
-    template <typename CraneU0, typename CraneU1>
-    operator pair<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU0 {
-                if constexpr (crane_convertible<CraneU0, const A &>) {
-                  return crane_convert<CraneU0>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              [&]() -> CraneU1 {
-                if constexpr (crane_convertible<CraneU1, const B &>) {
-                  return crane_convert<CraneU1>(a1);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-    }
-
     // CREATORS
     static pair<A, B> pair0(A a0, B a1) {
       return {std::move(a0), std::move(a1)};
     }
   };
 
-  template <typename T1, typename T2, typename T3, typename F0>
-    requires std::is_invocable_r_v<T3, F0 &, const T1 &, const T2 &>
-  static T3 pair_rect(F0 &&f, const pair<T1, T2> &p) {
-    const auto &[a0, a1] = p;
-    return f(a0, a1);
+  template <typename A, typename B, typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const A &, const B &>
+  static P pair_rect(F0 &&f, const pair<A, B> &p) {
+    const auto &[a, b] = p;
+    return f(a, b);
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-  static T3 pair_rec(F0 &&f, const pair<T1, T2> &p) {
-    return pair_rect<T1, T2, T3>(f, p);
+  template <typename A, typename B, typename P, typename F0>
+  static P pair_rec(F0 &&f, const pair<A, B> &p) {
+    return pair_rect<A, B, P>(f, p);
   }
 
   static pair<uint64_t, std::monostate> make_nat_unit_pair(uint64_t n);
 
-  template <typename T1, typename T2> static T1 get_fst(const pair<T1, T2> &p) {
-    const auto &[a0, _] = p;
-    return a0;
+  template <typename A, typename B> static A get_fst(const pair<A, B> &p) {
+    const auto &[a, _] = p;
+    return a;
   }
 
   static inline const uint64_t use_pair = []() {
-    pair<uint64_t, std::monostate> p = make_nat_unit_pair(UINT64_C(7));
-    return get_fst<uint64_t, std::monostate>(std::move(p));
+    pair<uint64_t, std::monostate> p = make_nat_unit_pair(7);
+    return get_fst<uint64_t, std::monostate>(p);
   }();
-  static inline const uint64_t test_let_use = let_use_as_arg(UINT64_C(5));
-  static inline const uint64_t test_let_match = let_match_unit(UINT64_C(3));
-  static inline const uint64_t test_let_chain = let_chain_use(UINT64_C(8));
-  static inline const uint64_t test_let_if_t = let_use_in_if(UINT64_C(4), true);
-  static inline const uint64_t test_let_if_f =
-      let_use_in_if(UINT64_C(4), false);
+  static inline const uint64_t test_let_use = let_use_as_arg(5);
+  static inline const uint64_t test_let_match = let_match_unit(3);
+  static inline const uint64_t test_let_chain = let_chain_use(8);
+  static inline const uint64_t test_let_if_t = let_use_in_if(4, true);
+  static inline const uint64_t test_let_if_f = let_use_in_if(4, false);
   static inline const uint64_t test_call_fix = call_fixpoint;
   static inline const uint64_t test_fix_used = fixpoint_result_used;
   static inline const uint64_t test_call_discard =
-      call_and_discard(opaque_unit, UINT64_C(11));
-  static inline const uint64_t test_call_use =
-      call_and_use(opaque_unit, UINT64_C(22));
+      call_and_discard(opaque_unit, 11);
+  static inline const uint64_t test_call_use = call_and_use(opaque_unit, 22);
   static inline const uint64_t test_apply_take = apply_take_unit;
   static inline const uint64_t test_option_use =
       use_option_unit(std::make_optional<std::monostate>(std::monostate{}));

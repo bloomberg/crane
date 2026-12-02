@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -98,7 +72,7 @@ public:
 /// A rose tree whose recursive occurrence sits inside `list rose`.
 ///
 /// The generated iterative destructor for `rose` drains the `list rose` child
-/// by walking the cons spine and moving each element out.  The `use_count`
+/// by walking the cons spine and moving each element out. The `use_count`
 /// ownership check only covers the head cell, so destroying one `rose` guts a
 /// list suffix that is still shared with another live value.
 struct RoseSharedSuffixDrain {
@@ -135,8 +109,8 @@ struct RoseSharedSuffixDrain {
           if (_alt->a1 && _alt->a1.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             auto _lp = _alt->a1.get();
-            while (std::holds_alternative<typename List<rose>::Cons>(_lp->v())) {
-              auto &_lc = std::get<typename List<rose>::Cons>(_lp->v_mut());
+            while (std::holds_alternative<List<rose>::Cons>(_lp->v())) {
+              auto &_lc = std::get<List<rose>::Cons>(_lp->v_mut());
               _stack.push_back(std::make_shared<rose>(std::move(_lc.a)));
               if (_lc.l && _lc.l.use_count() == 1) {
                 std::atomic_thread_fence(std::memory_order_acquire);
@@ -171,19 +145,17 @@ struct RoseSharedSuffixDrain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-  static T1 rose_rect(F0 &&f, const rose &r) {
-    const auto &[a0, a1] = std::get<typename rose::Node>(r.v());
-    return f(a0, *a1);
+  template <typename P, typename F0> static P rose_rect(F0 &&f, const rose &r) {
+    const auto &[n, l] = std::get<rose::Node>(r.v());
+    return f(n, *l);
   }
 
-  template <typename T1, typename F0>
-  static T1 rose_rec(F0 &&f, const rose &r) {
-    return rose_rect<T1>(f, r);
+  template <typename P, typename F0> static P rose_rec(F0 &&f, const rose &r) {
+    return rose_rect<P>(f, r);
   }
 
   static uint64_t rsum(const rose &t);
-  /// `t` is shared between two roses.  The first one is a temporary whose
+  /// `t` is shared between two roses. The first one is a temporary whose
   /// destructor runs before `b` is computed.
   static uint64_t run(uint64_t n);
 };

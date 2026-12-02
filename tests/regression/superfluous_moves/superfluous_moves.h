@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <numeric>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -104,7 +78,7 @@ struct SuperfluousMoves {
   /// Small mode enum to force a `switch` in the extracted C++.
   enum class Mode { CHASE, FRIGHTENED };
 
-  template <typename T1> static T1 mode_rect(T1 f, T1 f0, Mode m) {
+  template <typename P> static P mode_rect(P f, P f0, Mode m) {
     switch (m) {
     case Mode::CHASE: {
       return f;
@@ -117,8 +91,8 @@ struct SuperfluousMoves {
     }
   }
 
-  template <typename T1> static T1 mode_rec(T1 f, T1 f0, Mode m) {
-    return mode_rect<T1>(std::move(f), std::move(f0), m);
+  template <typename P> static P mode_rec(P f, P f0, Mode m) {
+    return mode_rect<P>(std::move(f), std::move(f0), m);
   }
 
   /// Minimal source state carrying the projected fields that trigger the bug.

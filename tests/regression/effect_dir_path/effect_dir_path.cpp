@@ -14,11 +14,11 @@ std::optional<std::string> EffectDirPath::first_file(const std::string &path) {
     }
     return result;
   }();
-  if (std::holds_alternative<typename List<std::string>::Nil>(files.v_mut())) {
+  if (std::holds_alternative<List<std::string>::Nil>(files.v_mut())) {
     return std::optional<std::string>();
   } else {
-    auto &[a0, _] = std::get<typename List<std::string>::Cons>(files.v_mut());
-    return std::make_optional<std::string>(std::move(a0));
+    auto &[x, _] = std::get<List<std::string>::Cons>(files.v_mut());
+    return std::make_optional<std::string>(std::move(x));
   }
 }
 
@@ -86,15 +86,15 @@ std::string EffectDirPath::create_and_report(const std::string &path) {
 
 uint64_t EffectDirPath::count_entries(const List<std::string> &dirs,
                                       uint64_t acc) {
-  if (std::holds_alternative<typename List<std::string>::Nil>(dirs.v())) {
+  if (std::holds_alternative<List<std::string>::Nil>(dirs.v())) {
     return acc;
   } else {
-    const auto &[a0, a1] = std::get<typename List<std::string>::Cons>(dirs.v());
+    const auto &[d, rest] = std::get<List<std::string>::Cons>(dirs.v());
     List<std::string> files = [&]() -> List<std::string> {
       auto result = List<std::string>::nil();
       std::error_code _ec;
       std::size_t _count = 0;
-      std::filesystem::directory_iterator _it(std::filesystem::path(a0), _ec),
+      std::filesystem::directory_iterator _it(std::filesystem::path(d), _ec),
       _end;
       for (; !_ec && _it != _end && _count < 65536; _it.increment(_ec),
            ++_count) {
@@ -104,7 +104,7 @@ uint64_t EffectDirPath::count_entries(const List<std::string> &dirs,
       return result;
     }();
     uint64_t n = files.length();
-    return count_entries(*a1, acc + n);
+    return count_entries(*rest, acc + n);
   }
 }
 

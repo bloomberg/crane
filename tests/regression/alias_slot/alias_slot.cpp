@@ -14,54 +14,50 @@ AliasSlot::parts AliasSlot::expr_parts(const AliasSlot::expr &e,
       Ascii::ascii0(false, false, false, true, false, true, false, false),
       String::emptystring()));
 
-  // Explicit stack replaces the non-tail recursion of expr_parts: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of expr_parts.
   struct _call {
     List<String> k;
     const AliasSlot::expr *e;
   };
 
-  struct _after_expr_parts_in_EAdd {
-    const AliasSlot::expr *a0;
+  struct _after_first_expr_parts {
+    const AliasSlot::expr *a;
   };
 
-  struct _after_expr_parts_in_EAdd_2 {};
+  struct _after_second_expr_parts {};
 
-  using _frame = std::variant<_call, _after_expr_parts_in_EAdd,
-                              _after_expr_parts_in_EAdd_2>;
+  using _frame =
+      std::variant<_call, _after_first_expr_parts, _after_second_expr_parts>;
   AliasSlot::parts _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{k, &e});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (crane::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(crane::get<_call>(_popped));
+      auto [k, e_ptr] = std::move(crane::get<_call>(_popped));
       _stack.pop_back();
-      List<String> k = std::move(_f.k);
-      const AliasSlot::expr &e = *_f.e;
-      if (crane::holds_alternative<typename AliasSlot::expr::ELit>(e.v())) {
-        const auto &[s0] = crane::get<typename AliasSlot::expr::ELit>(e.v());
-        _result = List<String>::cons(s0, std::move(k));
+      const AliasSlot::expr &e = *e_ptr;
+      if (crane::holds_alternative<AliasSlot::expr::ELit>(e.v())) {
+        const auto &[s] = crane::get<AliasSlot::expr::ELit>(e.v());
+        _result = List<String>::cons(s, std::move(k));
       } else {
-        const auto &[a0, b0] =
-            crane::get<typename AliasSlot::expr::EAdd>(e.v());
-        _stack.emplace_back(_after_expr_parts_in_EAdd{crane_raw(a0)});
-        _stack.emplace_back(_call{std::move(k), crane_raw(b0)});
+        const auto &[a, b] = crane::get<AliasSlot::expr::EAdd>(e.v());
+        _stack.emplace_back(_after_first_expr_parts{a.get()});
+        _stack.emplace_back(_call{std::move(k), b.get()});
       }
-    } else if (crane::holds_alternative<_after_expr_parts_in_EAdd>(_popped)) {
-      auto _f = std::move(crane::get<_after_expr_parts_in_EAdd>(_popped));
+    } else if (crane::holds_alternative<_after_first_expr_parts>(_popped)) {
+      auto [a_ptr] = std::move(crane::get<_after_first_expr_parts>(_popped));
       _stack.pop_back();
-      const AliasSlot::expr &a0 = *_f.a0;
+      const AliasSlot::expr &a = *a_ptr;
       List<String> rest = List<String>::cons(k_1, std::move(_result));
-      if (crane::holds_alternative<typename AliasSlot::expr::ELit>(a0.v())) {
-        _stack.emplace_back(_call{std::move(rest), &a0});
+      if (crane::holds_alternative<AliasSlot::expr::ELit>(a.v())) {
+        _stack.emplace_back(_call{std::move(rest), &a});
       } else {
-        _stack.emplace_back(_after_expr_parts_in_EAdd_2{});
-        _stack.emplace_back(
-            _call{List<String>::cons(k_2, std::move(rest)), &a0});
+        _stack.emplace_back(_after_second_expr_parts{});
+        _stack.emplace_back(_call{List<String>::cons(k_2, std::move(rest)),
+                                  &a});
       }
     } else {
-      auto _f = std::move(crane::get<_after_expr_parts_in_EAdd_2>(_popped));
       _stack.pop_back();
       _result = List<String>::cons(k_3, std::move(_result));
     }
@@ -80,29 +76,27 @@ AliasSlot::parts AliasSlot::comma_parts(const List<String> &xs,
   // cell fills.
   std::optional<AliasSlot::parts> _root{};
   crane::shared_box<AliasSlot::parts> *_write = nullptr;
-  const List<String> *_loop_xs = &xs;
+  const List<String> *cur_xs = &xs;
   while (true) {
-    if (crane::holds_alternative<typename List<String>::Nil>(_loop_xs->v())) {
+    if (crane::holds_alternative<List<String>::Nil>(cur_xs->v())) {
       auto _value = std::move(k);
       (_write ? *(*_write = crane::shared_box<AliasSlot::parts>::make(
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
     } else {
-      const auto &[a0, a1] =
-          crane::get<typename List<String>::Cons>(_loop_xs->v());
-      auto _cell = typename List<String>::Cons(
-          a0, crane::shared_box<List<String>>::make(
-                  typename List<String>::Cons(k_1, nullptr)));
+      const auto &[x, r] = crane::get<List<String>::Cons>(cur_xs->v());
+      auto _cell = List<String>::Cons(x, crane::shared_box<List<String>>::make(
+                                             List<String>::Cons(k_1, nullptr)));
       AliasSlot::parts &_node =
-          (_write ? *(*_write = crane::shared_box<AliasSlot::parts>::make(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
+          _write ? *(*_write = crane::shared_box<AliasSlot::parts>::make(
+                         std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
       _write =
-          &crane::get<typename List<String>::Cons>(
-              crane::get<typename List<String>::Cons>(_node.v_mut()).l->v_mut())
+          &crane::get<List<String>::Cons>(
+              crane::get<List<String>::Cons>(_node.v_mut()).l->v_mut())
               .l;
-      _loop_xs = crane_raw(a1);
+      cur_xs = r.get();
       continue;
     }
   }

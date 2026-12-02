@@ -1,19 +1,14 @@
 #pragma once
 /// @file
-/// A record field whose type is rank-2 polymorphic (<tt>forall A B,
-/// \.\.\.</tt>).
+/// A record field whose type is rank-2 polymorphic (`forall A B, ...`).
 ///
 /// Crane emits the field initialiser as a generic lambda but prints the body
 /// with the raw Rocq names instead of the translated ones:
 ///
-/// {v
-/// no template named 'list'; did you mean 'List'?
-/// use of undeclared identifier 'map'
-/// v}
+/// {v no template named 'list'; did you mean 'List'? use of undeclared
+/// identifier 'map' v}
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -22,16 +17,12 @@
 #include <utility>
 #include <variant>
 
-enum class Bool0;
-struct Nat;
-template <typename A> struct List;
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -87,27 +78,26 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  Bool0 eqb(const Nat &m0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m0 = &m0;
+  Bool_ eqb(const Nat &m0) const {
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m0 = &m0;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m0->v())) {
-          return Bool0::TRUE_;
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m0->v())) {
+          return Bool_::TRUE_;
         } else {
-          return Bool0::FALSE_;
+          return Bool_::FALSE_;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m0->v())) {
-          return Bool0::FALSE_;
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m0->v())) {
+          return Bool_::FALSE_;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m0->v());
-          _loop_self = crane_raw(a0);
-          _loop_m0 = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m0->v());
+          cur = n_.get();
+          cur_m0 = m_.get();
         }
       }
     }
@@ -155,8 +145,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -202,22 +192,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -232,8 +222,8 @@ struct PolyRank2RecordField {
                          List<crane::obj>)> run;
   };
 
-  template <typename T1, typename T2, typename F1>
-  static List<T2> run(const mapper &m0, F1 &&x, const List<T1> &x0) {
+  template <typename A, typename B, typename F1>
+  static List<B> run(const mapper &m0, F1 &&x, const List<A> &x0) {
     return m0.run(crane_erase_fn<crane::obj>(x), x0);
   }
 
@@ -244,6 +234,6 @@ struct PolyRank2RecordField {
         return a1.template map<std::invoke_result_t<decltype(a0)&, CraneT1 &>>(
             std::forward<decltype(a0)>(a0));
       }};
-  static List<Bool0> test1(const List<Nat> &l);
-  static List<Nat> test2(const List<Bool0> &l);
+  static List<Bool_> test1(const List<Nat> &l);
+  static List<Nat> test2(const List<Bool_> &l);
 };

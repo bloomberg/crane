@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -137,23 +111,23 @@ struct NoMappingEventProbe {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &,
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
                                    const uint64_t &> &&
-             std::is_invocable_r_v<T1, F1 &, const uint64_t &, const uint64_t &>
-  static T1 reproE_rect(F0 &&f, F1 &&f0, const reproE &r) {
-    if (std::holds_alternative<typename reproE::Hidden>(r.v())) {
-      const auto &[a0, a1] = std::get<typename reproE::Hidden>(r.v());
-      return f(a0, a1);
+             std::is_invocable_r_v<P, F1 &, const uint64_t &, const uint64_t &>
+  static P reproE_rect(F0 &&f, F1 &&f0, const reproE &r) {
+    if (std::holds_alternative<reproE::Hidden>(r.v())) {
+      const auto &[n, n0] = std::get<reproE::Hidden>(r.v());
+      return f(n, n0);
     } else {
-      const auto &[a0, a1] = std::get<typename reproE::Revealed>(r.v());
-      return f0(a0, a1);
+      const auto &[n, n0] = std::get<reproE::Revealed>(r.v());
+      return f0(n, n0);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 reproE_rec(F0 &&f, F1 &&f0, const reproE &r) {
-    return reproE_rect<T1>(f, f0, r);
+  template <typename P, typename F0, typename F1>
+  static P reproE_rec(F0 &&f, F1 &&f0, const reproE &r) {
+    return reproE_rect<P>(f, f0, r);
   }
 
   static constexpr uint64_t cell_size = 42;

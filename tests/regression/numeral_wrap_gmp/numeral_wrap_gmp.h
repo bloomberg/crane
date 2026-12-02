@@ -1,7 +1,7 @@
 #pragma once
 /// @file
-/// A numeral literal of 2^63 or more keeps its value instead
-/// of wrapping in 64-bit signed arithmetic.
+/// A numeral literal of 2^63 or more keeps its value instead of wrapping in
+/// 64-bit signed arithmetic.
 
 #include <gmpxx.h>
 

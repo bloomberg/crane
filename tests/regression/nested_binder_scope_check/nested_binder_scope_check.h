@@ -2,15 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -35,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -97,11 +71,10 @@ public:
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// A let (or a local fixpoint call) nested in the argument of another one
-/// fails the Core boundary check under CRANE_CHECK_IR=1 (the test suite's
-/// setting): "binder scopes: the variable at index 2 is a to the names in
-/// scope and q to the binders typed in scope".  Without the check the C++
-/// is right.
+/// A let (or a local fixpoint call) nested in the argument of another one fails
+/// the Core boundary check under CRANE_CHECK_IR=1 (the test suite's setting):
+/// "binder scopes: the variable at index 2 is a to the names in scope and q to
+/// the binders typed in scope". Without the check the C++ is right.
 ///
 /// - `f`: nested record updates through lets.
 /// - `g`: a local fixpoint call as the accumulator of another.

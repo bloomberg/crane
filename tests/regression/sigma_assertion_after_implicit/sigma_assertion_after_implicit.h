@@ -1,11 +1,11 @@
 #pragma once
 /// @file
 /// A `sig` parameter's precondition was asserted of the C++ parameter at the
-/// position the `sig` had among the Rocq parameters that carry values,
-/// counting one that `Crane Extraction Implicit` removes.  After a removed
-/// parameter every assertion moved one parameter on: `x`'s `n > 5` was
-/// asserted of `y`, which its own type keeps below 3, so every call
-/// aborted, and the last `sig`'s precondition was dropped.
+/// position the `sig` had among the Rocq parameters that carry values, counting
+/// one that `Crane Extraction Implicit` removes. After a removed parameter
+/// every assertion moved one parameter on: `x`'s `n > 5` was asserted of `y`,
+/// which its own type keeps below 3, so every call aborted, and the last
+/// `sig`'s precondition was dropped.
 
 #include <cassert>
 #include <cstdint>

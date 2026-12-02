@@ -2,25 +2,18 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-enum class Comparison;
 struct Positive;
-struct N;
-struct Z;
 
-/// Every definitions and early properties about positive numbers
-/// are placed in a module `Pos` for qualification purpose.
+/// Every definitions and early properties about positive numbers are placed in
+/// a module `Pos` for qualification purpose.
 struct Coq_Pos {
   static Positive succ(const Positive &x);
   static Positive add(const Positive &x, const Positive &y);
@@ -29,9 +22,8 @@ struct Coq_Pos {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -112,28 +104,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -172,11 +142,11 @@ public:
 
 enum class Comparison { EQ, LT, GT };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -251,10 +221,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// N is a datatype representing natural numbers in a binary way,
-/// by extending the positive datatype with a zero.
-/// Numbers in N will also be denoted using a decimal notation;
-/// e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
+/// N is a datatype representing natural numbers in a binary way, by extending
+/// the positive datatype with a zero. Numbers in N will also be denoted using a
+/// decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
 struct N {
   // TYPES
   struct N0 {};
@@ -288,12 +257,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way.
-/// An integer is either zero or a strictly positive number
-/// (coded as a positive) or a strictly negative number
-/// (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation;
-/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
+/// Z is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a positive) or a
+/// strictly negative number (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -388,7 +356,7 @@ struct Pos {
   static Positive mul(const Positive &x, Positive y);
   static Comparison compare_cont(Comparison r, const Positive &x,
                                  const Positive &y);
-  static Comparison compare(const Positive &x0_, const Positive &x1_);
+  static Comparison compare(const Positive &x, const Positive &y);
   static bool eqb(const Positive &p, const Positive &q);
   static Positive of_succ_nat(const Nat &n);
 };
@@ -426,27 +394,26 @@ struct BinInt {
 };
 
 /// `walk` recurses into the element type `ta` of an array type, and adds
-/// `size_of ta` into the offset on the way.  `ta` is a field of the borrowed
+/// `size_of ta` into the offset on the way. `ta` is a field of the borrowed
 /// parameter `t` (`const ty &`); `ty`'s recursive field is a `shared_ptr`, so
-/// the element node is shared with whoever built `t` -- here the global
-/// `arr`.
+/// the element node is shared with whoever built `t` -- here the global `arr`.
 ///
 /// The call is emitted as `_tcI0::size_of(std::move( *t0))`: the last read of
-/// `ta` is moved into the by-value class method.  That hollows out the element
+/// `ta` is moved into the by-value class method. That hollows out the element
 /// node of `arr` itself, so the second `walk` over `arr` reads a moved-from
 /// `positive` (an `XO` whose child is null) and segfaults.
 ///
-/// It takes a class with three methods.  With `Size` cut to one or two
-/// methods the same call is emitted as `size_of( *t0)`, no move.  It also
-/// takes the <tt>let k := \.\.\.</tt>: without it, no move.
+/// It takes a class with three methods. With `Size` cut to one or two methods
+/// the same call is emitted as `size_of( *t0)`, no move. It also takes the
+/// `let k := ...`: without it, no move.
 ///
-/// Found in Vellvm's <tt>Gep\.handle_gep_h</tt> (its `Sizeof` class has three
-/// methods): a loop executing one getelementptr twice segfaulted on the
-/// second, in <tt>N\.div</tt> under `Sizeof_dtyp`.
+/// Found in Vellvm's `Gep.handle_gep_h` (its `Sizeof` class has three methods):
+/// a loop executing one getelementptr twice segfaulted on the second, in
+/// `N.div` under `Sizeof_dtyp`.
 ///
 /// `Size` lives in its own module only because in one module Crane emits the
-/// `Size` concept after the struct whose template uses it (a separate,
-/// smaller problem).
+/// `Size` concept after the struct whose template uses it (a separate, smaller
+/// problem).
 struct BfmTypes {
   struct ty {
     // TYPES
@@ -509,8 +476,8 @@ struct BfmTypes {
           if (_alt->fields && _alt->fields.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             auto _lp = _alt->fields.get();
-            while (std::holds_alternative<typename List<ty>::Cons>(_lp->v())) {
-              auto &_lc = std::get<typename List<ty>::Cons>(_lp->v_mut());
+            while (std::holds_alternative<List<ty>::Cons>(_lp->v())) {
+              auto &_lc = std::get<List<ty>::Cons>(_lp->v_mut());
               _stack.push_back(std::make_shared<ty>(std::move(_lc.a)));
               if (_lc.l && _lc.l.use_count() == 1) {
                 std::atomic_thread_fence(std::memory_order_acquire);
@@ -559,22 +526,20 @@ concept Size = requires {
 };
 
 struct BorrowedFieldMovedIntoMethod {
-  /// @tparam _tcI0 instance of class Size
-  template <Size _tcI0>
+  template <Size SizeI>
   static std::optional<Z> walk(const BfmTypes::ty &t, const Z &off,
                                const List<Nat> &vs) {
-    if (std::holds_alternative<typename List<Nat>::Nil>(vs.v())) {
+    if (std::holds_alternative<List<Nat>::Nil>(vs.v())) {
       return std::make_optional<Z>(off);
     } else {
-      const auto &[a0, a1] = std::get<typename List<Nat>::Cons>(vs.v());
-      Z k = BinInt::of_nat(a0);
-      if (std::holds_alternative<typename BfmTypes::ty::TA>(t.v())) {
-        const auto &[_, _, t0] = std::get<typename BfmTypes::ty::TA>(t.v());
-        return walk<_tcI0>(
-            *t0,
-            BinInt::add(off, BinInt::mul(std::move(k),
-                                         BinInt::of_N(_tcI0::size_of(*t0)))),
-            *a1);
+      const auto &[i, vs_] = std::get<List<Nat>::Cons>(vs.v());
+      Z k = BinInt::of_nat(i);
+      if (std::holds_alternative<BfmTypes::ty::TA>(t.v())) {
+        const auto &[_, _, ta] = std::get<BfmTypes::ty::TA>(t.v());
+        return walk<SizeI>(
+            *ta,
+            BinInt::add(off, BinInt::mul(k, BinInt::of_N(SizeI::size_of(*ta)))),
+            *vs_);
       } else {
         return std::optional<Z>();
       }
@@ -587,12 +552,12 @@ struct BorrowedFieldMovedIntoMethod {
     static N bit_size_of(BfmTypes::ty t) {
       return BinNat::mul(
           N::npos(Positive::xo(Positive::xo(Positive::xo(Positive::xh())))),
-          sz(std::move(t)));
+          sz(t));
     }
 
-    static N size_of(BfmTypes::ty a0) { return sz(std::move(a0)); }
+    static N size_of(BfmTypes::ty a0) { return sz(a0); }
 
-    static N align_of(BfmTypes::ty a0) { return sz(std::move(a0)); }
+    static N align_of(BfmTypes::ty a0) { return sz(a0); }
   };
 
   static_assert(Size<SizeI>);

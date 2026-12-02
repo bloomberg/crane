@@ -2,13 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -37,31 +35,6 @@ struct HofTreeLoopify {
     explicit tree(Leaf _v) : v_(_v) {}
 
     explicit tree(Node _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    tree(const tree<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename tree<CraneU>::Leaf>(_other.v())) {
-              return Leaf{};
-            } else {
-              const auto &[l, x, r] =
-                  std::get<typename tree<CraneU>::Node>(_other.v());
-              return Node{
-                  (l ? std::make_shared<tree<A>>(crane_convert<tree<A>>(*l))
-                     : nullptr),
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(x);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (r ? std::make_shared<tree<A>>(crane_convert<tree<A>>(*r))
-                     : nullptr)};
-            }
-          }()) {}
 
     static tree<A> leaf() { return tree<A>(Leaf{}); }
 
@@ -116,314 +89,300 @@ struct HofTreeLoopify {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 tree_rect(T2 f, F1 &&f0, const tree<T1> &t) {
-    // Explicit stack replaces the non-tail recursion of tree_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename A, typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree<A> &t) {
+    // Explicit stack for the non-tail recursion of tree_rect.
     struct _call {
-      const tree<T1> *t;
+      const tree<A> *t;
     };
 
-    struct _after_tree_rect_in_Node {
-      std::shared_ptr<tree<T1>> a0;
-      T1 a1;
-      const tree<T1> *a2;
+    struct _after_first_tree_rect {
+      std::shared_ptr<tree<A>> t0;
+      A y;
+      const tree<A> *t1;
     };
 
-    struct _after_tree_rect_in_Node_2 {
-      std::shared_ptr<tree<T1>> a0;
-      T1 a1;
-      const tree<T1> *a2;
-      T2 _tmp2;
+    struct _after_second_tree_rect {
+      std::shared_ptr<tree<A>> t0;
+      A y;
+      const tree<A> *t1;
+      P tree_rect_result;
     };
 
-    using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                _after_tree_rect_in_Node_2>;
-    T2 _result{};
+    using _frame =
+        std::variant<_call, _after_first_tree_rect, _after_second_tree_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&t});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [t_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree<T1> &t = *_f.t;
-        if (std::holds_alternative<typename tree<T1>::Leaf>(t.v())) {
+        const tree<A> &t = *t_ptr;
+        if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
           _result = f;
         } else {
-          const auto &[a0, a1, a2] = std::get<typename tree<T1>::Node>(t.v());
-          _stack.emplace_back(_after_tree_rect_in_Node{a0, a1, crane_raw(a2)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[t0, y, t1] = std::get<typename tree<A>::Node>(t.v());
+          _stack.emplace_back(_after_first_tree_rect{t0, y, t1.get()});
+          _stack.emplace_back(_call{t0.get()});
         }
-      } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-        auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+      } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+        auto [t0, y, t1_ptr] =
+            std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<tree<T1>> a0 = std::move(_f.a0);
-        auto a1 = std::move(_f.a1);
-        const tree<T1> &a2 = *_f.a2;
-        _stack.emplace_back(_after_tree_rect_in_Node_2{
-            std::move(a0), std::move(a1), &a2, std::move(_result)});
-        _stack.emplace_back(_call{&a2});
+        const tree<A> &t1 = *t1_ptr;
+        _stack.emplace_back(_after_second_tree_rect{std::move(t0), std::move(y),
+                                                    &t1, std::move(_result)});
+        _stack.emplace_back(_call{&t1});
       } else {
-        auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+        auto [t0, y, t1_ptr, tree_rect_result] =
+            std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<tree<T1>> a0 = std::move(_f.a0);
-        auto a1 = std::move(_f.a1);
-        const tree<T1> &a2 = *_f.a2;
-        _result = f0(*a0, std::move(_f._tmp2), a1, a2, std::move(_result));
+        const tree<A> &t1 = *t1_ptr;
+        _result =
+            f0(*t0, std::move(tree_rect_result), y, t1, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 tree_rec(T2 f, F1 &&f0, const tree<T1> &t) {
-    return tree_rect<T1, T2>(std::move(f), f0, t);
+  template <typename A, typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree<A> &t) {
+    return tree_rect<A, P>(std::move(f), f0, t);
   }
 
   static tree<uint64_t> depth_tree(uint64_t n);
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, T1 &>
-  static tree<T2> tree_map(F0 &&f, const tree<T1> &t) {
-    // Explicit stack replaces the non-tail recursion of tree_map: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, A &>
+  static tree<B> tree_map(F0 &&f, const tree<A> &t) {
+    // Explicit stack for the non-tail recursion of tree_map.
     struct _call {
-      const tree<T1> *t;
+      const tree<A> *t;
     };
 
-    struct _after_tree_map_in_Node {
-      T1 a1;
-      const tree<T1> *a2;
+    struct _after_first_tree_map {
+      A x;
+      const tree<A> *r;
     };
 
-    struct _after_tree_map_in_Node_2 {
-      T1 a1;
-      tree<T2> _tmp2;
+    struct _after_second_tree_map {
+      A x;
+      tree<B> tree_map_result;
     };
 
     using _frame =
-        std::variant<_call, _after_tree_map_in_Node, _after_tree_map_in_Node_2>;
-    tree<T2> _result{};
+        std::variant<_call, _after_first_tree_map, _after_second_tree_map>;
+    tree<B> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&t});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [t_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree<T1> &t = *_f.t;
-        if (std::holds_alternative<typename tree<T1>::Leaf>(t.v())) {
-          _result = tree<T2>::leaf();
+        const tree<A> &t = *t_ptr;
+        if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
+          _result = tree<B>::leaf();
         } else {
-          const auto &[a0, a1, a2] = std::get<typename tree<T1>::Node>(t.v());
-          _stack.emplace_back(_after_tree_map_in_Node{a1, crane_raw(a2)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[l, x, r] = std::get<typename tree<A>::Node>(t.v());
+          _stack.emplace_back(_after_first_tree_map{x, r.get()});
+          _stack.emplace_back(_call{l.get()});
         }
-      } else if (std::holds_alternative<_after_tree_map_in_Node>(_popped)) {
-        auto _f = std::move(std::get<_after_tree_map_in_Node>(_popped));
+      } else if (std::holds_alternative<_after_first_tree_map>(_popped)) {
+        auto [x, r_ptr] = std::move(std::get<_after_first_tree_map>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        const tree<T1> &a2 = *_f.a2;
+        const tree<A> &r = *r_ptr;
         _stack.emplace_back(
-            _after_tree_map_in_Node_2{std::move(a1), std::move(_result)});
-        _stack.emplace_back(_call{&a2});
+            _after_second_tree_map{std::move(x), std::move(_result)});
+        _stack.emplace_back(_call{&r});
       } else {
-        auto _f = std::move(std::get<_after_tree_map_in_Node_2>(_popped));
+        auto [x, tree_map_result] =
+            std::move(std::get<_after_second_tree_map>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
         _result =
-            tree<T2>::node(std::move(_f._tmp2), f(a1), std::move(_result));
+            tree<B>::node(std::move(tree_map_result), f(x), std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename T2, typename F1>
-    requires std::is_invocable_r_v<T2, F1 &, T2 &&, T1 &, T2 &&>
-  static T2 tree_fold(T2 base, F1 &&f, const tree<T1> &t) {
-    // Explicit stack replaces the non-tail recursion of tree_fold: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename A, typename B, typename F1>
+    requires std::is_invocable_r_v<B, F1 &, B &&, A &, B &&>
+  static B tree_fold(B base, F1 &&f, const tree<A> &t) {
+    // Explicit stack for the non-tail recursion of tree_fold.
     struct _call {
-      const tree<T1> *t;
+      const tree<A> *t;
     };
 
-    struct _after_tree_fold_in_Node {
-      T1 a1;
-      const tree<T1> *a2;
+    struct _after_first_tree_fold {
+      A x;
+      const tree<A> *r;
     };
 
-    struct _after_tree_fold_in_Node_2 {
-      T1 a1;
-      T2 _tmp2;
+    struct _after_second_tree_fold {
+      A x;
+      B tree_fold_result;
     };
 
-    using _frame = std::variant<_call, _after_tree_fold_in_Node,
-                                _after_tree_fold_in_Node_2>;
-    T2 _result{};
+    using _frame =
+        std::variant<_call, _after_first_tree_fold, _after_second_tree_fold>;
+    B _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&t});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [t_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree<T1> &t = *_f.t;
-        if (std::holds_alternative<typename tree<T1>::Leaf>(t.v())) {
+        const tree<A> &t = *t_ptr;
+        if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
           _result = base;
         } else {
-          const auto &[a0, a1, a2] = std::get<typename tree<T1>::Node>(t.v());
-          _stack.emplace_back(_after_tree_fold_in_Node{a1, crane_raw(a2)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[l, x, r] = std::get<typename tree<A>::Node>(t.v());
+          _stack.emplace_back(_after_first_tree_fold{x, r.get()});
+          _stack.emplace_back(_call{l.get()});
         }
-      } else if (std::holds_alternative<_after_tree_fold_in_Node>(_popped)) {
-        auto _f = std::move(std::get<_after_tree_fold_in_Node>(_popped));
+      } else if (std::holds_alternative<_after_first_tree_fold>(_popped)) {
+        auto [x, r_ptr] = std::move(std::get<_after_first_tree_fold>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        const tree<T1> &a2 = *_f.a2;
+        const tree<A> &r = *r_ptr;
         _stack.emplace_back(
-            _after_tree_fold_in_Node_2{std::move(a1), std::move(_result)});
-        _stack.emplace_back(_call{&a2});
+            _after_second_tree_fold{std::move(x), std::move(_result)});
+        _stack.emplace_back(_call{&r});
       } else {
-        auto _f = std::move(std::get<_after_tree_fold_in_Node_2>(_popped));
+        auto [x, tree_fold_result] =
+            std::move(std::get<_after_second_tree_fold>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        _result = f(std::move(_f._tmp2), a1, std::move(_result));
+        _result = f(std::move(tree_fold_result), x, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-    requires std::is_invocable_r_v<T3, F0 &, T1 &, T2 &>
-  static tree<T3> tree_zip_with(F0 &&f, const tree<T1> &t1,
-                                const tree<T2> &t2) {
-    // Explicit stack replaces the non-tail recursion of tree_zip_with: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename A, typename B, typename C, typename F0>
+    requires std::is_invocable_r_v<C, F0 &, A &, B &>
+  static tree<C> tree_zip_with(F0 &&f, const tree<A> &t1, const tree<B> &t2) {
+    // Explicit stack for the non-tail recursion of tree_zip_with.
     struct _call {
-      const tree<T2> *t2;
-      const tree<T1> *t1;
+      const tree<B> *t2;
+      const tree<A> *t1;
     };
 
-    struct _after_tree_zip_with_in_Node {
-      T1 a1;
-      const tree<T1> *a2;
-      T2 a10;
-      const tree<T2> *a20;
+    struct _after_first_tree_zip_with {
+      A x1;
+      const tree<A> *r1;
+      B x2;
+      const tree<B> *r2;
     };
 
-    struct _after_tree_zip_with_in_Node_2 {
-      T1 a1;
-      T2 a10;
-      tree<T3> _tmp2;
+    struct _after_second_tree_zip_with {
+      A x1;
+      B x2;
+      tree<C> tree_zip_with_result;
     };
 
-    using _frame = std::variant<_call, _after_tree_zip_with_in_Node,
-                                _after_tree_zip_with_in_Node_2>;
-    tree<T3> _result{};
+    using _frame = std::variant<_call, _after_first_tree_zip_with,
+                                _after_second_tree_zip_with>;
+    tree<C> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&t2, &t1});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [t2_ptr, t1_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree<T2> &t2 = *_f.t2;
-        const tree<T1> &t1 = *_f.t1;
-        if (std::holds_alternative<typename tree<T1>::Leaf>(t1.v())) {
-          _result = tree<T3>::leaf();
+        const tree<B> &t2 = *t2_ptr;
+        const tree<A> &t1 = *t1_ptr;
+        if (std::holds_alternative<typename tree<A>::Leaf>(t1.v())) {
+          _result = tree<C>::leaf();
         } else {
-          const auto &[a0, a1, a2] = std::get<typename tree<T1>::Node>(t1.v());
-          if (std::holds_alternative<typename tree<T2>::Leaf>(t2.v())) {
-            _result = tree<T3>::leaf();
+          const auto &[l1, x1, r1] = std::get<typename tree<A>::Node>(t1.v());
+          if (std::holds_alternative<typename tree<B>::Leaf>(t2.v())) {
+            _result = tree<C>::leaf();
           } else {
-            const auto &[a00, a10, a20] =
-                std::get<typename tree<T2>::Node>(t2.v());
-            _stack.emplace_back(_after_tree_zip_with_in_Node{
-                a1, crane_raw(a2), a10, crane_raw(a20)});
-            _stack.emplace_back(_call{crane_raw(a00), crane_raw(a0)});
+            const auto &[l2, x2, r2] = std::get<typename tree<B>::Node>(t2.v());
+            _stack.emplace_back(
+                _after_first_tree_zip_with{x1, r1.get(), x2, r2.get()});
+            _stack.emplace_back(_call{l2.get(), l1.get()});
           }
         }
-      } else if (std::holds_alternative<_after_tree_zip_with_in_Node>(_popped)) {
-        auto _f = std::move(std::get<_after_tree_zip_with_in_Node>(_popped));
+      } else if (std::holds_alternative<_after_first_tree_zip_with>(_popped)) {
+        auto [x1, r1_ptr, x2, r2_ptr] =
+            std::move(std::get<_after_first_tree_zip_with>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        const tree<T1> &a2 = *_f.a2;
-        auto a10 = std::move(_f.a10);
-        const tree<T2> &a20 = *_f.a20;
-        _stack.emplace_back(_after_tree_zip_with_in_Node_2{
-            std::move(a1), std::move(a10), std::move(_result)});
-        _stack.emplace_back(_call{&a20, &a2});
+        const tree<A> &r1 = *r1_ptr;
+        const tree<B> &r2 = *r2_ptr;
+        _stack.emplace_back(_after_second_tree_zip_with{
+            std::move(x1), std::move(x2), std::move(_result)});
+        _stack.emplace_back(_call{&r2, &r1});
       } else {
-        auto _f = std::move(std::get<_after_tree_zip_with_in_Node_2>(_popped));
+        auto [x1, x2, tree_zip_with_result] =
+            std::move(std::get<_after_second_tree_zip_with>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        auto a10 = std::move(_f.a10);
-        _result =
-            tree<T3>::node(std::move(_f._tmp2), f(a1, a10), std::move(_result));
+        _result = tree<C>::node(std::move(tree_zip_with_result), f(x1, x2),
+                                std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-  static std::pair<T3, tree<T2>> tree_map_accum(F0 &&f, const T3 &acc,
-                                                const tree<T1> &t) {
-    // Explicit stack replaces the non-tail recursion of tree_map_accum: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename A, typename B, typename S, typename F0>
+  static std::pair<S, tree<B>> tree_map_accum(F0 &&f, const S &acc,
+                                              const tree<A> &t) {
+    // Explicit stack for the non-tail recursion of tree_map_accum.
     struct _call {
-      const tree<T1> *t;
-      T3 acc;
+      const tree<A> *t;
+      S acc;
     };
 
-    struct _after_tree_map_accum_in_Node {
-      T1 a1;
-      const tree<T1> *a2;
+    struct _after_first_tree_map_accum {
+      A x;
+      const tree<A> *r;
     };
 
-    struct _after_tree_map_accum_in_pair {
-      tree<T2> l_;
-      T2 x_;
+    struct _after_second_tree_map_accum {
+      tree<B> l_;
+      B x_;
     };
 
-    using _frame = std::variant<_call, _after_tree_map_accum_in_Node,
-                                _after_tree_map_accum_in_pair>;
-    std::pair<T3, tree<T2>> _result{};
+    using _frame = std::variant<_call, _after_first_tree_map_accum,
+                                _after_second_tree_map_accum>;
+    std::pair<S, tree<B>> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&t, acc});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [t_ptr, acc] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree<T1> &t = *_f.t;
-        const T3 acc = std::move(_f.acc);
-        if (std::holds_alternative<typename tree<T1>::Leaf>(t.v())) {
-          _result = std::make_pair(std::move(acc), tree<T2>::leaf());
+        const tree<A> &t = *t_ptr;
+        if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
+          _result = std::make_pair(std::move(acc), tree<B>::leaf());
         } else {
-          const auto &[a0, a1, a2] = std::get<typename tree<T1>::Node>(t.v());
-          _stack.emplace_back(_after_tree_map_accum_in_Node{a1, crane_raw(a2)});
-          _stack.emplace_back(_call{crane_raw(a0), std::move(acc)});
+          const auto &[l, x, r] = std::get<typename tree<A>::Node>(t.v());
+          _stack.emplace_back(_after_first_tree_map_accum{x, r.get()});
+          _stack.emplace_back(_call{l.get(), std::move(acc)});
         }
-      } else if (std::holds_alternative<_after_tree_map_accum_in_Node>(_popped)) {
-        auto _f = std::move(std::get<_after_tree_map_accum_in_Node>(_popped));
+      } else if (std::holds_alternative<_after_first_tree_map_accum>(_popped)) {
+        auto [x, r_ptr] =
+            std::move(std::get<_after_first_tree_map_accum>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        const tree<T1> &a2 = *_f.a2;
+        const tree<A> &r = *r_ptr;
         auto [acc1, l_] = std::move(_result);
-        auto [acc2, x_] = f(std::move(acc1), a1);
+        auto [acc2, x_] = f(std::move(acc1), x);
         _stack.emplace_back(
-            _after_tree_map_accum_in_pair{std::move(l_), std::move(x_)});
-        _stack.emplace_back(_call{&a2, std::move(acc2)});
+            _after_second_tree_map_accum{std::move(l_), std::move(x_)});
+        _stack.emplace_back(_call{&r, std::move(acc2)});
       } else {
-        auto _f = std::move(std::get<_after_tree_map_accum_in_pair>(_popped));
+        auto [l_, x_] =
+            std::move(std::get<_after_second_tree_map_accum>(_popped));
         _stack.pop_back();
-        tree<T2> l_ = std::move(_f.l_);
-        auto x_ = std::move(_f.x_);
         auto [acc3, r_] = std::move(_result);
         _result = std::make_pair(
             std::move(acc3),
-            tree<T2>::node(std::move(l_), std::move(x_), std::move(r_)));
+            tree<B>::node(std::move(l_), std::move(x_), std::move(r_)));
       }
     }
     return _result;
@@ -458,5 +417,5 @@ struct HofTreeLoopify {
           [](uint64_t s, uint64_t x) { return std::make_pair(s + x, s); },
           UINT64_C(0),
           small_tree);
-  static inline const tree<uint64_t> deep = depth_tree(UINT64_C(50000));
+  static inline const tree<uint64_t> deep = depth_tree(50000);
 };

@@ -8,12 +8,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -74,22 +71,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -97,11 +94,11 @@ public:
   }
 };
 
-/// `Crane Show Extraction` renders the term of the proof in progress as the
-/// one declaration of a unit of its own.  It planned an empty unit instead,
-/// so the declaration it rendered had no callable plan, and neither did a
-/// global the term calls: every use was an anomaly.  The command runs while
-/// this file is compiled, so an anomaly fails the test.
+/// `Crane Show Extraction` renders the term of the proof in progress as the one
+/// declaration of a unit of its own. It planned an empty unit instead, so the
+/// declaration it rendered had no callable plan, and neither did a global the
+/// term calls: every use was an anomaly. The command runs while this file is
+/// compiled, so an anomaly fails the test.
 struct ShowExtractionPlanned {
   static Nat twice(Nat n);
   static inline const Nat four = twice(Nat::s(Nat::s(Nat::o())));

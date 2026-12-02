@@ -1,7 +1,7 @@
 #include "last_use_places.h"
 
 std::pair<Big, Big> LastUsePlaces::split(uint64_t n) {
-  return std::make_pair(Big(n), Big((n + 1)));
+  return std::make_pair(Big(n), Big(n + 1));
 }
 
 std::pair<Big, Big> LastUsePlaces::swap_fields(uint64_t n) {

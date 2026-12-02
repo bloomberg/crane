@@ -1,20 +1,18 @@
 #pragma once
 /// @file
 
-#include "fn.h"
 #include "lazy.h"
 #include <utility>
 #include <variant>
 
 struct GeneratedLazyFieldNameClash {
   /// Generated coinductive classes store their forced value in a lazy field
-  /// named
-  /// GeneratedLazyFieldNameClash::d_lazyV_. If the Rocq coinductive itself is
-  /// named GeneratedLazyFieldNameClash::d_lazyV_, Crane
-  /// generates a C++ class GeneratedLazyFieldNameClash::d_lazyV_ with a data
-  /// member also named GeneratedLazyFieldNameClash::d_lazyV_.
-  /// This hides the class name inside its own scope and breaks constructors and
-  /// method signatures, so the generated C++ does not compile.
+  /// named GeneratedLazyFieldNameClash::d_lazyV_. If the Rocq coinductive
+  /// itself is named GeneratedLazyFieldNameClash::d_lazyV_, Crane generates a
+  /// C++ class GeneratedLazyFieldNameClash::d_lazyV_ with a data member also
+  /// named GeneratedLazyFieldNameClash::d_lazyV_. This hides the class name
+  /// inside its own scope and breaks constructors and method signatures, so the
+  /// generated C++ does not compile.
   struct d_lazyV_ {
     // TYPES
     template <typename CraneS0 = d_lazyV_> struct Cons_ {

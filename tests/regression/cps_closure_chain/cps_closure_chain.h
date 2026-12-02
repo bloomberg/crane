@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -88,36 +87,35 @@ struct CpsClosureChain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
+                tree_rect<P>(f, f0, *t1));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   /// CPS-style tree traversal that builds a deep chain of continuations.
   ///
-  /// BUG HYPOTHESIS: Each recursive call creates a closure that captures
-  /// `n` (from the pattern match on the current node) and @p k (the
-  /// continuation from the caller). The chain of closures forms a
-  /// linked-list-like structure on the heap via std::function copies.
-  /// When the chain is finally invoked, each closure needs its captured
-  /// `n` to still be valid.
+  /// BUG HYPOTHESIS: Each recursive call creates a closure that captures `n`
+  /// (from the pattern match on the current node) and @p k (the continuation
+  /// from the caller). The chain of closures forms a linked-list-like structure
+  /// on the heap via std::function copies. When the chain is finally invoked,
+  /// each closure needs its captured `n` to still be valid.
   ///
-  /// Unlike the fixpoint-escape tests in wip/, these are SIMPLE lambdas
-  /// (not local fixpoints), so they should use `=` capture. The question
-  /// is whether the `=` capture correctly copies all pattern variables,
-  /// especially when the pattern match is on a shared_ptr type and the
-  /// structured bindings are references.
+  /// Unlike the fixpoint-escape tests in wip/, these are SIMPLE lambdas (not
+  /// local fixpoints), so they should use `=` capture. The question is whether
+  /// the `=` capture correctly copies all pattern variables, especially when
+  /// the pattern match is on a shared_ptr type and the structured bindings are
+  /// references.
   static uint64_t tree_sum_cps(const tree &t,
                                const crane::fn<uint64_t(uint64_t)> &k);
   static uint64_t tree_sum(const tree &t);
@@ -126,19 +124,16 @@ struct CpsClosureChain {
   static tree build_right(uint64_t n);
   static tree build_balanced(uint64_t n);
   /// Test: left-spine tree with 5 nodes: sum = 1+2+3+4+5 = 15
-  static inline const uint64_t test_left = tree_sum(build_left(UINT64_C(5)));
+  static inline const uint64_t test_left = tree_sum(build_left(5));
   /// Test: right-spine tree with 5 nodes: sum = 1+2+3+4+5 = 15
-  static inline const uint64_t test_right = tree_sum(build_right(UINT64_C(5)));
-  /// Test: balanced tree depth 3: values 1,2,3 with structure
-  /// Node (Node (Node Leaf 1 Leaf) 2 (Node Leaf 1 Leaf))
-  /// 3
-  /// (Node (Node Leaf 1 Leaf) 2 (Node Leaf 1 Leaf))
-  /// sum = 4*1 + 2*2 + 1*3 = 11
-  static inline const uint64_t test_balanced =
-      tree_sum(build_balanced(UINT64_C(3)));
-  /// CPS fold: accumulates results through continuation chain.
-  /// This creates closures that capture BOTH a pattern variable
-  /// AND the accumulator function.
+  static inline const uint64_t test_right = tree_sum(build_right(5));
+  /// Test: balanced tree depth 3: values 1,2,3 with structure Node (Node (Node
+  /// Leaf 1 Leaf) 2 (Node Leaf 1 Leaf)) 3 (Node (Node Leaf 1 Leaf) 2 (Node Leaf
+  /// 1 Leaf)) sum = 4*1 + 2*2 + 1*3 = 11
+  static inline const uint64_t test_balanced = tree_sum(build_balanced(3));
+  /// CPS fold: accumulates results through continuation chain. This creates
+  /// closures that capture BOTH a pattern variable AND the accumulator
+  /// function.
   static uint64_t tree_fold_cps(
       const tree &t, uint64_t base,
       const crane::fn<uint64_t(uint64_t, uint64_t, uint64_t)> &combine,
@@ -148,17 +143,17 @@ struct CpsClosureChain {
       tree::node(tree::node(tree::leaf(), UINT64_C(2), tree::leaf()),
                  UINT64_C(3),
                  tree::node(tree::leaf(), UINT64_C(4), tree::leaf())),
-      UINT64_C(1),
+      1,
       [](uint64_t l, uint64_t n, uint64_t r) { return l + n + r; },
       [](uint64_t x) { return x; });
-  /// Store CPS result in a pair with another computation to test
-  /// that the continuation chain doesn't interfere with other data.
+  /// Store CPS result in a pair with another computation to test that the
+  /// continuation chain doesn't interfere with other data.
   static inline const std::pair<uint64_t, uint64_t> test_pair = []() {
-    tree t = build_left(UINT64_C(4));
+    tree t = build_left(4);
     uint64_t s = tree_sum(t);
     uint64_t f = tree_fold_cps(
-        std::move(t),
-        UINT64_C(0),
+        t,
+        0,
         [](uint64_t l, uint64_t n, uint64_t r) { return l + n + r; },
         [](uint64_t x) { return x; });
     return std::make_pair(s, f);

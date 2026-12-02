@@ -2,18 +2,15 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +35,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -97,46 +72,29 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
-/// Consolidated UNIQUE numeric algorithms - no basic arithmetic.
-/// Tests loopification on number theory and recursive sequences.
+/// Consolidated UNIQUE numeric algorithms - no basic arithmetic. Tests
+/// loopification on number theory and recursive sequences.
 struct LoopifyNumbers {
   static uint64_t factorial(uint64_t n);
   static uint64_t fib(uint64_t n);
@@ -160,61 +118,54 @@ struct LoopifyNumbers {
   static uint64_t staircase_fuel(uint64_t fuel, uint64_t n);
   static uint64_t staircase(uint64_t n);
 
-  /// `church n f x` applies function @p f to @p x exactly @p n times.
-  /// Tests recursive higher-order function application.
+  /// `church n f x` applies function @p f to @p x exactly @p n times. Tests
+  /// recursive higher-order function application.
   template <typename F1>
   static uint64_t church(uint64_t n, F1 &&f, uint64_t x) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    while (true) {
-      if (n <= 0) {
-        return x;
-      }
-      uint64_t m = n - 1;
+    // Tail recursion as a loop.
+    while (n != 0) {
       x = f(x);
-      n = m;
+      --n;
     }
+    return x;
   }
 
-  /// `iterate_pred n` applies predecessor @p n times, starting from @p n.
-  /// Tests church-style iteration with concrete function.
+  /// `iterate_pred n` applies predecessor @p n times, starting from @p n. Tests
+  /// church-style iteration with concrete function.
   static uint64_t iterate_pred(uint64_t n);
 
-  /// `nest_apply n f x` nests function application: f(f(...f(x))).
-  /// Similar to church but emphasizes nested call structure.
+  /// `nest_apply n f x` nests function application: f(f(...f(x))). Similar to
+  /// church but emphasizes nested call structure.
   template <typename F1>
   static uint64_t nest_apply(uint64_t n, F1 &&f, uint64_t x) {
-    // Explicit stack replaces the non-tail recursion of nest_apply: _call
-    // frames are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of nest_apply.
     struct _call {
       uint64_t n;
     };
 
-    struct _after_nest_apply_in_S {};
+    struct _after_nest_apply {};
 
-    using _frame = std::variant<_call, _after_nest_apply_in_S>;
+    using _frame = std::variant<_call, _after_nest_apply>;
     uint64_t _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{n});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [n] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        uint64_t n = _f.n;
-        if (n <= 0) {
+        if (n == 0) {
           _result = x;
         } else {
           uint64_t n_ = n - 1;
-          if (n_ <= 0) {
+          if (n_ == 0) {
             _result = f(x);
           } else {
-            _stack.emplace_back(_after_nest_apply_in_S{});
+            _stack.emplace_back(_after_nest_apply{});
             _stack.emplace_back(_call{n_});
           }
         }
       } else {
-        auto _f = std::move(std::get<_after_nest_apply_in_S>(_popped));
         _stack.pop_back();
         _result = f(_result);
       }
@@ -223,11 +174,10 @@ struct LoopifyNumbers {
   }
 
   /// `sum_while_positive n` sums numbers from @p n down to 0, but only positive
-  /// ones.
-  /// Tests conditional accumulation in recursion.
+  /// ones. Tests conditional accumulation in recursion.
   static uint64_t sum_while_positive(uint64_t n);
-  /// `count_down_by k n` counts down from @p n by steps of @p k.
-  /// Tests recursion with non-standard step size.
+  /// `count_down_by k n` counts down from @p n by steps of @p k. Tests
+  /// recursion with non-standard step size.
   static uint64_t count_down_by_fuel(uint64_t fuel, uint64_t k, uint64_t n);
   static uint64_t count_down_by(uint64_t k, uint64_t n);
   /// `mixed_arith n` combines multiplication and addition in recursion.

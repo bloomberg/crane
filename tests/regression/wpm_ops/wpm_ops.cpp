@@ -1,19 +1,19 @@
 #include "wpm_ops.h"
 
 bool WpmOps::nat_list_eqb(const List<uint64_t> &xs, const List<uint64_t> &ys) {
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(ys.v())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(ys.v())) {
       return true;
     } else {
       return false;
     }
   } else {
-    const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(xs.v());
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(ys.v())) {
+    const auto &[x, xs_] = std::get<List<uint64_t>::Cons>(xs.v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(ys.v())) {
       return false;
     } else {
-      const auto &[a00, a10] = std::get<typename List<uint64_t>::Cons>(ys.v());
-      return ((a0 == a00) && nat_list_eqb(*a1, *a10));
+      const auto &[y, ys_] = std::get<List<uint64_t>::Cons>(ys.v());
+      return x == y && nat_list_eqb(*xs_, *ys_);
     }
   }
 }

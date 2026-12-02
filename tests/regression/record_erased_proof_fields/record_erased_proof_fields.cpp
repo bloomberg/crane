@@ -31,17 +31,15 @@ uint64_t RecordErasedProofFieldsCase::kind_code(
 
 uint64_t RecordErasedProofFieldsCase::tag_code(
     const RecordErasedProofFieldsCase::StoredTag &t) {
-  if (std::holds_alternative<
-          typename RecordErasedProofFieldsCase::StoredTag::TagPrimary>(t.v())) {
-    const auto &[a0] =
-        std::get<typename RecordErasedProofFieldsCase::StoredTag::TagPrimary>(
-            t.v());
-    return 10 + kind_code(a0);
+  if (std::holds_alternative<RecordErasedProofFieldsCase::StoredTag::TagPrimary>(
+          t.v())) {
+    const auto &[k] =
+        std::get<RecordErasedProofFieldsCase::StoredTag::TagPrimary>(t.v());
+    return 10 + kind_code(k);
   } else {
-    const auto &[a0] =
-        std::get<typename RecordErasedProofFieldsCase::StoredTag::TagSecondary>(
-            t.v());
-    return 20 + kind_code(a0);
+    const auto &[k] =
+        std::get<RecordErasedProofFieldsCase::StoredTag::TagSecondary>(t.v());
+    return 20 + kind_code(k);
   }
 }
 
@@ -109,10 +107,11 @@ List<uint64_t> RecordErasedProofFieldsCase::trace_codes_of(
           right_kind_code_of(primary),
           List<uint64_t>::cons(
               tag_code_of(primary),
-              List<uint64_t>::cons(bucket_code_of(erased),
-                                   List<uint64_t>::cons(tag_code(
-                                       bucket_to_tag(erased.erased_bucket)),
-                                                        List<uint64_t>::nil())))));
+              List<uint64_t>::cons(
+                  bucket_code_of(erased),
+                  List<uint64_t>::cons(
+                      tag_code(bucket_to_tag(erased.erased_bucket)),
+                      List<uint64_t>::nil())))));
 }
 
 uint64_t RecordErasedProofFieldsCase::trace_checksum_of(

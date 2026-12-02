@@ -49,20 +49,17 @@ EffectListReturn::create_and_list(const std::string &dir) {
     std::filesystem::create_directories(std::filesystem::path(dir), _ec);
     return !_ec;
   }();
-  if (ok) {
-    return std::make_pair(true, [&]() -> List<std::string> {
-      auto result = List<std::string>::nil();
-      std::error_code _ec;
-      std::size_t _count = 0;
-      std::filesystem::directory_iterator _it(std::filesystem::path(dir), _ec),
-      _end;
-      for (; !_ec && _it != _end && _count < 65536; _it.increment(_ec),
-           ++_count) {
-        result = List<std::string>::cons(_it->path().filename().string(),
-                                         std::move(result));
-      }
-      return result;
-    }());
-  }
-  return std::make_pair(false, List<std::string>::nil());
+  return ok ? std::make_pair(true, [&]() -> List<std::string> {
+    auto result = List<std::string>::nil();
+    std::error_code _ec;
+    std::size_t _count = 0;
+    std::filesystem::directory_iterator _it(std::filesystem::path(dir), _ec),
+    _end;
+    for (; !_ec && _it != _end && _count < 65536; _it.increment(_ec),
+         ++_count) {
+      result = List<std::string>::cons(_it->path().filename().string(),
+                                       std::move(result));
+    }
+    return result;
+  }()) : std::make_pair(false, List<std::string>::nil());
 }

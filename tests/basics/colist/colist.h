@@ -2,22 +2,15 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -98,28 +91,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -182,31 +153,6 @@ public:
   explicit Colist(Cocons _v)
       : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
 
-  template <typename CraneU>
-  Colist(const Colist<CraneU> &_other)
-      : lazy_v_(
-      crane::lazy<variant_t>::converted_from(
-          _other.lazy_cell(), [=]() -> variant_t {
-            if (std::holds_alternative<typename Colist<CraneU>::Conil>(
-                    _other.v())) {
-              return Conil{};
-            } else {
-              const auto &[x, xs] =
-                  std::get<typename Colist<CraneU>::Cocons>(_other.v());
-              return Cocons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(x);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  crane_convert<Colist<A>>(xs)};
-            }
-          })) {}
-
   explicit Colist(crane::fn<variant_t()> _thunk)
       : lazy_v_(crane::lazy<variant_t>(std::move(_thunk))) {}
 
@@ -235,10 +181,10 @@ public:
     if (std::holds_alternative<typename Colist<A>::Conil>(this->v())) {
       return Colist<T1>::conil();
     } else {
-      const auto &[a0, a1] = std::get<typename Colist<A>::Cocons>(this->v());
+      const auto &[x, xs] = std::get<typename Colist<A>::Cocons>(this->v());
       return Colist<T1>::lazy_(
-          [=, a0 = a0, f = f]() mutable -> typename Colist<T1>::Cocons {
-            return {f(a0), a1.template comap<T1>(f)};
+          [=, f = f, x = x]() mutable -> typename Colist<T1>::Cocons {
+            return {f(x), xs.template comap<T1>(f)};
           });
     }
   }
@@ -248,12 +194,12 @@ public:
     if (std::holds_alternative<typename Nat::O>(fuel.v())) {
       return List<T1>::nil();
     } else {
-      const auto &[a0] = std::get<typename Nat::S>(fuel.v());
+      const auto &[fuel_] = std::get<typename Nat::S>(fuel.v());
       if (std::holds_alternative<typename Colist<T1>::Conil>(l.v())) {
         return List<T1>::nil();
       } else {
-        const auto &[a00, a10] = std::get<typename Colist<T1>::Cocons>(l.v());
-        return List<T1>::cons(a00, list_of_colist<T1>(*a0, a10));
+        const auto &[x, xs] = std::get<typename Colist<T1>::Cocons>(l.v());
+        return List<T1>::cons(x, list_of_colist<T1>(*fuel_, xs));
       }
     }
   }

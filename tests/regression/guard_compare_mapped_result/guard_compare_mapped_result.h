@@ -1,13 +1,11 @@
 #pragma once
 /// @file
 /// Crane bug: `Crane Guard Compare f => true`, a guard whose answer is a
-/// constructor of a mapped type, is accepted without complaint and emits
-/// an early return of <tt>Bool::\.\.\.</tt>, which names nothing -- `bool` is
-/// mapped
-/// to C++ `bool`: "use of undeclared identifier 'Bool'".  The guard's
-/// return is spelled from the constructor's Rocq name without consulting
-/// the mapping; either the mapping should be honoured or the directive
-/// rejected.
+/// constructor of a mapped type, is accepted without complaint and emits an
+/// early return of `Bool::...`, which names nothing -- `bool` is mapped to C++
+/// `bool`: "use of undeclared identifier 'Bool'". The guard's return is spelled
+/// from the constructor's Rocq name without consulting the mapping; either the
+/// mapping should be honoured or the directive rejected.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -16,9 +14,6 @@
 #include <memory>
 #include <utility>
 #include <variant>
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 struct GuardCompareMappedResult {
   struct tree {
@@ -98,20 +93,20 @@ struct GuardCompareMappedResult {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t0, n, t3] = std::get<tree::Node>(t.v());
+      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t3,
+                tree_rect<P>(f, f0, *t3));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   static bool eqt(const tree &a, const tree &b);

@@ -1,22 +1,18 @@
 #pragma once
 /// @file
 /// A call of a functor parameter's member is written against the member's
-/// signature, and a cast of an argument to a parameter's type names the
-/// type the signature spells: here <tt>D\.Defs\.TA\.t</tt>, an alias declared
-/// in a
-/// module of the parameter's signature that nothing in the unit declares or
-/// otherwise names.  Its name was never planned, and printing the cast was
-/// an anomaly ("names the unmapped global ... which resolving it did not
-/// ask for"), as extracting ParseALot's LLPrediction was.
+/// signature, and a cast of an argument to a parameter's type names the type
+/// the signature spells: here `D.Defs.TA.t`, an alias declared in a module of
+/// the parameter's signature that nothing in the unit declares or otherwise
+/// names. Its name was never planned, and printing the cast was an anomaly
+/// ("names the unmapped global ... which resolving it did not ask for"), as
+/// extracting ParseALot's LLPrediction was.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <concepts>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A, typename P> struct SigT;
 
 /// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
 /// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
@@ -78,21 +74,21 @@ struct FunctorParamSignatureType {
     struct TA {
       using t = typename Ty::terminal;
 
-      static bool eq_dec(t x0_, t x1_) {
-        return Ty::eqT(std::move(x0_), std::move(x1_));
+      static bool eq_dec(t x, t x0) {
+        return Ty::eqT(std::move(x), std::move(x0));
       }
     };
 
-    static bool t_eq_dec(typename TA::t x0_, typename TA::t x1_) {
-      return TA::eq_dec(std::move(x0_), std::move(x1_));
+    static bool t_eq_dec(typename TA::t x, typename TA::t x0) {
+      return TA::eq_dec(std::move(x), std::move(x0));
     }
   };
 
   template <T D> struct UseFn {
     static bool same(const SigT<typename D::SymTy::terminal, crane::obj> &t0,
                      typename D::SymTy::terminal a) {
-      const auto &[x, _] = t0;
-      if (D::Defs::t_eq_dec(crane::any_cast<typename D::Defs::TA::t>(x),
+      const auto &[a_, _] = t0;
+      if (D::Defs::t_eq_dec(crane::any_cast<typename D::Defs::TA::t>(a_),
                             std::move(a))) {
         return true;
       }

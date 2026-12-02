@@ -6,7 +6,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <variant>
 
 struct Env {
   static std::optional<std::string> set_and_get(const std::string &name,

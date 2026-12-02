@@ -1,21 +1,17 @@
 #pragma once
 /// @file
-/// Found by the BDE probe after Ephyra round 20. A non-tail recursion
-/// over a list under <tt>Mapping\.BDE</tt>: Loopify lowers it to a frame
-/// machine
-/// whose stack is a `crane::small_vector`.
+/// Found by the BDE probe after Ephyra round 20. A non-tail recursion over a
+/// list under `Mapping.BDE`: Loopify lowers it to a frame machine whose stack
+/// is a `crane::small_vector`.
 ///
 /// Expected: compiles with the BDE flavour; `total = 6`, `all_small = true`.
 ///
-/// Fixed: the BDE `crane::small_vector` (theories/cpp_bde/small_vector.h)
-/// had `push_back` only, and the frame machine pushes with
-/// <tt>_stack\.emplace_back(\.\.\.)</tt>; it now has `emplace_back`. The frame
-/// then
-/// walked the list with `crane_raw` of a `bsl::shared_ptr`, which had no
-/// overload; crane_fn.h now takes any smart pointer with `get()`.
+/// Fixed: the BDE `crane::small_vector` (theories/cpp_bde/small_vector.h) had
+/// `push_back` only, and the frame machine pushes with
+/// `_stack.emplace_back(...)`; it now has `emplace_back`. The frame then walked
+/// the list with `crane_raw` of a `bsl::shared_ptr`, which had no overload;
+/// crane_fn.h now takes any smart pointer with `get()`.
 
-#include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <bsl_concepts.h>
@@ -35,8 +31,6 @@ concept convertible_to = bsl::is_convertible<From, To>::value;
 
 template <class T, class U>
 concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
-
-template <typename t_A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename t_A> struct List {
@@ -61,29 +55,6 @@ public:
   explicit List(Nil _v) : d_v_(_v) {}
 
   explicit List(Cons _v) : d_v_(bsl::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : d_v_([&]() -> variant_t {
-          if (bsl::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[d_a, d_l] =
-                bsl::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> t_A {
-                  if constexpr (crane_convertible<t_A, const CraneU &>) {
-                    return crane_convert<t_A>(d_a);
-                  } else {
-                    throw bsl::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (d_l ? bsl::make_shared<List<t_A>>(
-                           crane_convert<List<t_A>>(*d_l))
-                     : nullptr)};
-          }
-        }()) {}
 
   static List<t_A> nil() { return List<t_A>(Nil{}); }
 
@@ -121,8 +92,8 @@ public:
   // ACCESSORS
   const variant_t &v() const { return d_v_; }
 
-  /// find whether a boolean function is satisfied by
-  /// all the elements of a list.
+  /// find whether a boolean function is satisfied by all the elements of a
+  /// list.
   ///
   /// @tparam F0 callable for parameter @p f
   template <typename F0>
@@ -130,40 +101,36 @@ public:
   bool forallb(F0 &&f) const {
     const List<t_A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of forallb: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of forallb.
     struct _call {
       const List<t_A> *_self;
     };
 
-    struct _after_forallb_in_Cons {
-      t_A d_a0;
+    struct _after_forallb {
+      t_A a;
     };
 
-    using _frame = bsl::variant<_call, _after_forallb_in_Cons>;
+    using _frame = bsl::variant<_call, _after_forallb>;
     bool _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (bsl::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(bsl::get<_call>(_popped));
+        auto [_self] = bsl::move(bsl::get<_call>(_popped));
         _stack.pop_back();
-        const List<t_A> *_self = _f._self;
         auto &&_sv = *_self;
         if (bsl::holds_alternative<typename List<t_A>::Nil>(_sv.v())) {
           _result = true;
         } else {
-          const auto &[d_a0, d_a1] =
-              bsl::get<typename List<t_A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_forallb_in_Cons{d_a0});
-          _stack.emplace_back(_call{crane_raw(d_a1)});
+          const auto &[a, l0] = bsl::get<typename List<t_A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_forallb{a});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(bsl::get<_after_forallb_in_Cons>(_popped));
+        auto [a] = bsl::move(bsl::get<_after_forallb>(_popped));
         _stack.pop_back();
-        auto d_a0 = bsl::move(_f.d_a0);
-        _result = (f(d_a0) && _result);
+        _result = f(a) && _result;
       }
     }
     return _result;

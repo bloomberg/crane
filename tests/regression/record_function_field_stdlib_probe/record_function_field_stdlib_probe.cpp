@@ -1,12 +1,12 @@
 #include "record_function_field_stdlib_probe.h"
 
-Bool0 Datatypes::negb(Bool0 b) {
+Bool_ Datatypes::negb(Bool_ b) {
   switch (b) {
-  case Bool0::TRUE_: {
-    return Bool0::FALSE_;
+  case Bool_::TRUE_: {
+    return Bool_::FALSE_;
   }
-  case Bool0::FALSE_: {
-    return Bool0::TRUE_;
+  case Bool_::FALSE_: {
+    return Bool_::TRUE_;
   }
   default:
     std::unreachable();

@@ -5,17 +5,15 @@ uint64_t BranchCallablesFixAccumulator::pick(bool b) {
   auto go = [](List<uint64_t> l,
                crane::fn<List<uint64_t>(crane::fn<uint64_t(uint64_t)>)>,
                crane::fn<uint64_t(uint64_t)>) -> List<uint64_t> {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    List<uint64_t> _loop_l = std::move(l);
+    // Tail recursion as a loop.
+    List<uint64_t> cur_l = std::move(l);
     while (true) {
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l.v_mut())) {
+      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l.v_mut())) {
         return List<uint64_t>::nil();
       } else {
-        auto &[_, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_l.v_mut());
-        const List<uint64_t> &a1_value = *a1;
-        _loop_l = List<uint64_t>(a1_value);
+        auto &[_, r] = std::get<List<uint64_t>::Cons>(cur_l.v_mut());
+        const List<uint64_t> &r_value = *r;
+        cur_l = List<uint64_t>(r_value);
       }
     }
   };

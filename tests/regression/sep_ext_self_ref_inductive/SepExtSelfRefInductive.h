@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <memory>
@@ -61,12 +60,12 @@ template <S X> struct HashTrie {
                                              "instantiation");
                     }
                   }(),
-                  (left ? std::make_shared<Trie<V>>(
-                              crane_convert<Trie<V>>(*left))
-                        : nullptr),
-                  (right ? std::make_shared<Trie<V>>(
-                               crane_convert<Trie<V>>(*right))
-                         : nullptr)};
+                  left ? std::make_shared<Trie<V>>(
+                             crane_convert<Trie<V>>(*left))
+                       : nullptr,
+                  right ? std::make_shared<Trie<V>>(
+                              crane_convert<Trie<V>>(*right))
+                        : nullptr};
             }
           }()) {}
 
@@ -130,10 +129,10 @@ template <S X> struct HashTrie {
     if (std::holds_alternative<typename Trie<T1>::Empty>(t0.v())) {
       return f;
     } else {
-      const auto &[k0, v_1, left0, right0] =
+      const auto &[k, v, left, right] =
           std::get<typename Trie<T1>::Node>(t0.v());
-      return f0(k0, v_1, *left0, Trie_rect<T1, T2>(f, f0, *left0), *right0,
-                Trie_rect<T1, T2>(f, f0, *right0));
+      return f0(k, v, *left, Trie_rect<T1, T2>(f, f0, *left), *right,
+                Trie_rect<T1, T2>(f, f0, *right));
     }
   }
 

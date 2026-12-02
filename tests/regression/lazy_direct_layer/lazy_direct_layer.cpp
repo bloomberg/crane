@@ -2,9 +2,8 @@
 
 LazyDirectLayer::treeF<LazyDirectLayer::tree>
 LazyDirectLayer::observe(const LazyDirectLayer::tree &t) {
-  const auto &[observe1] =
-      crane::get<typename LazyDirectLayer::tree::Go>(t.v());
-  return observe1;
+  const auto &[observe0] = crane::get<LazyDirectLayer::tree::Go>(t.v());
+  return observe0;
 }
 
 LazyDirectLayer::tree LazyDirectLayer::Ret(uint64_t n) {
@@ -22,7 +21,7 @@ LazyDirectLayer::Vis(uint64_t e,
 }
 
 LazyDirectLayer::tree LazyDirectLayer::taus(uint64_t n, uint64_t r) {
-  if (n <= 0) {
+  if (n == 0) {
     return tree::lazy_(
         [=]() mutable -> LazyDirectLayer::tree { return Ret(r); });
   }
@@ -32,7 +31,7 @@ LazyDirectLayer::tree LazyDirectLayer::taus(uint64_t n, uint64_t r) {
 }
 
 LazyDirectLayer::tree LazyDirectLayer::ask(uint64_t n, uint64_t acc) {
-  if (n <= 0) {
+  if (n == 0) {
     return Ret(acc);
   }
   uint64_t m = n - 1;
@@ -41,28 +40,26 @@ LazyDirectLayer::tree LazyDirectLayer::ask(uint64_t n, uint64_t acc) {
 
 std::optional<uint64_t> LazyDirectLayer::run(uint64_t fuel,
                                              const LazyDirectLayer::tree &t) {
-  if (fuel <= 0) {
+  if (fuel == 0) {
     return std::optional<uint64_t>();
   }
   uint64_t f = fuel - 1;
   auto &&_sv = observe(t);
   if (crane::holds_alternative<
-          typename LazyDirectLayer::treeF<LazyDirectLayer::tree>::RetF>(_sv.v())) {
-    const auto &[r0] = crane::get<
-        typename LazyDirectLayer::treeF<LazyDirectLayer::tree>::RetF>(_sv.v());
-    return std::make_optional<uint64_t>(r0);
+          LazyDirectLayer::treeF<LazyDirectLayer::tree>::RetF>(_sv.v())) {
+    const auto &[r] = crane::get<
+        LazyDirectLayer::treeF<LazyDirectLayer::tree>::RetF>(_sv.v());
+    return std::make_optional<uint64_t>(r);
   } else if (crane::holds_alternative<
-                 typename LazyDirectLayer::treeF<LazyDirectLayer::tree>::TauF>(
-                 _sv.v())) {
-    const auto &[t0] = crane::get<
-        typename LazyDirectLayer::treeF<LazyDirectLayer::tree>::TauF>(_sv.v());
-    return run(f, t0);
+                 LazyDirectLayer::treeF<LazyDirectLayer::tree>::TauF>(_sv.v())) {
+    const auto &[u] = crane::get<
+        LazyDirectLayer::treeF<LazyDirectLayer::tree>::TauF>(_sv.v());
+    return run(f, u);
   } else if (crane::holds_alternative<
-                 typename LazyDirectLayer::treeF<LazyDirectLayer::tree>::VisF>(
-                 _sv.v())) {
-    const auto &[e0, k0] = crane::get<
-        typename LazyDirectLayer::treeF<LazyDirectLayer::tree>::VisF>(_sv.v());
-    return run(f, k0((e0 + 1)));
+                 LazyDirectLayer::treeF<LazyDirectLayer::tree>::VisF>(_sv.v())) {
+    const auto &[e, k] = crane::get<
+        LazyDirectLayer::treeF<LazyDirectLayer::tree>::VisF>(_sv.v());
+    return run(f, k(e + 1));
   } else {
     return std::optional<uint64_t>();
   }

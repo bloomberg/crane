@@ -1,10 +1,10 @@
 #pragma once
 /// @file
-/// `Set Crane NonAtomicRc` with `Set Crane SingleThreaded`: an immortal
-/// block's count is sticky rather than tested -- it starts at half the
-/// range, and copies and drops update it like any other count without ever
-/// bringing it to zero.  A global's blocks survive any number of copies and
-/// drops; a value built at run time is counted and freed as before.
+/// `Set Crane NonAtomicRc` with `Set Crane SingleThreaded`: an immortal block's
+/// count is sticky rather than tested -- it starts at half the range, and
+/// copies and drops update it like any other count without ever bringing it to
+/// zero. A global's blocks survive any number of copies and drops; a value
+/// built at run time is counted and freed as before.
 
 #include <cstdint>
 #include <utility>
@@ -12,7 +12,6 @@
 #define CRANE_SINGLE_THREADED 1
 #include "crane_variant.h"
 #include "rc.h"
-#include "shared_block.h"
 #include "shared_variant.h"
 
 struct ImmortalStickyCount {
@@ -54,28 +53,27 @@ struct ImmortalStickyCount {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (crane::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (crane::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = crane::get<typename tree::Node>(t.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t0, n, t1] = crane::get<tree::Node>(t.v());
+      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
+                tree_rect<P>(f, f0, *t1));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   static tree full(uint64_t d);
   static uint64_t size(const tree &t);
-  [[gnu::used]] static inline const tree table =
-      crane::immortal(full(UINT64_C(4)));
+  [[gnu::used]] static inline const tree table = crane::immortal(full(4));
   /// Built at run time: counted.
-  static tree fresh(uint64_t x0_);
+  static tree fresh(uint64_t d);
   /// @p n uses of the global, each a copy.
   static uint64_t sizes(uint64_t n, uint64_t acc);
 };

@@ -38,11 +38,10 @@ struct CanonStruct {
 
   static_assert(EqType<bool_eqType>);
 
-  /// @tparam _tcI0 instance of class EqType
-  template <EqType _tcI0>
-  static bool same(const typename _tcI0::carrier &x,
-                   const typename _tcI0::carrier &y) {
-    return _tcI0::eqb(x, y);
+  template <EqType EqTypeI>
+  static bool same(const typename EqTypeI::carrier &x,
+                   const typename EqTypeI::carrier &y) {
+    return EqTypeI::eqb(x, y);
   }
 
   static inline const bool test_nat =

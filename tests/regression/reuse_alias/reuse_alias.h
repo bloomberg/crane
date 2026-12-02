@@ -2,11 +2,9 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -33,31 +31,6 @@ struct ReuseAlias {
     explicit mylist(Mynil _v) : v_(_v) {}
 
     explicit mylist(Mycons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    mylist(const mylist<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename mylist<CraneU>::Mynil>(
-                    _other.v())) {
-              return Mynil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename mylist<CraneU>::Mycons>(_other.v());
-              return Mycons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<mylist<A>>(
-                            crane_convert<mylist<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static mylist<A> mynil() { return mylist<A>(Mynil{}); }
 
@@ -95,45 +68,45 @@ struct ReuseAlias {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rect(T2 f, F1 &&f0, const mylist<T1> &m) {
-    if (std::holds_alternative<typename mylist<T1>::Mynil>(m.v())) {
+  template <typename A, typename P, typename F1>
+  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
+    if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename mylist<T1>::Mycons>(m.v());
-      return f0(a0, *a1, mylist_rect<T1, T2>(std::move(f), f0, *a1));
+      const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+      return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
     }
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rec(T2 f, F1 &&f0, const mylist<T1> &m) {
-    return mylist_rect<T1, T2>(std::move(f), f0, m);
+  template <typename A, typename P, typename F1>
+  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+    return mylist_rect<A, P>(std::move(f), f0, m);
   }
 
-  template <typename T1> static uint64_t length(const mylist<T1> &l) {
-    if (std::holds_alternative<typename mylist<T1>::Mynil>(l.v())) {
+  template <typename A> static uint64_t length(const mylist<A> &l) {
+    if (std::holds_alternative<typename mylist<A>::Mynil>(l.v())) {
       return 0;
     } else {
-      const auto &[_, a1] = std::get<typename mylist<T1>::Mycons>(l.v());
-      return (length<T1>(*a1) + 1);
+      const auto &[_, xs] = std::get<typename mylist<A>::Mycons>(l.v());
+      return length<A>(*xs) + 1;
     }
   }
 
   /// Increment the head — candidate for reuse optimization when use_count = 1.
   static mylist<uint64_t> inc_head(const mylist<uint64_t> &l);
-  /// Use the same list twice: once through inc_head, once directly.
-  /// If reuse fires on the first call (because evaluation order is
-  /// unspecified), the second use of l sees the already-mutated list.
+  /// Use the same list twice: once through inc_head, once directly. If reuse
+  /// fires on the first call (because evaluation order is unspecified), the
+  /// second use of l sees the already-mutated list.
   static std::pair<mylist<uint64_t>, mylist<uint64_t>>
   double_use(const mylist<uint64_t> &l);
   /// Pass the same list to two different functions.
   static std::pair<uint64_t, uint64_t> double_call(const mylist<uint64_t> &l);
-  /// Alias through let-binding, then use both the alias and the original
-  /// in a match.
+  /// Alias through let-binding, then use both the alias and the original in a
+  /// match.
   static std::pair<mylist<uint64_t>, uint64_t>
   alias_and_match(const mylist<uint64_t> &l);
-  /// Build a result that refers to the scrutinee AND a pattern variable
-  /// from the same match.
+  /// Build a result that refers to the scrutinee AND a pattern variable from
+  /// the same match.
   static std::pair<mylist<uint64_t>, mylist<uint64_t>>
   scrutinee_in_branch(const mylist<uint64_t> &l);
   /// Chain inc_head: each call might try to reuse.

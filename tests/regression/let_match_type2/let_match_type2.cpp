@@ -2,12 +2,12 @@
 
 bool LetMatchType2::let_match_bool(uint64_t n) {
   bool b;
-  if (n <= 0) {
+  if (n == 0) {
     b = true;
   } else {
     b = false;
   }
-  return !(b);
+  return !b;
 }
 
 uint64_t LetMatchType2::let_match_pair(bool b) {
@@ -21,10 +21,8 @@ uint64_t LetMatchType2::let_match_pair(bool b) {
 }
 
 List<uint64_t> LetMatchType2::let_match_list(bool b) {
-  if (b) {
-    return List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil());
-  }
-  return List<uint64_t>::nil();
+  return b ? List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil())
+           : List<uint64_t>::nil();
 }
 
 std::optional<uint64_t> LetMatchType2::let_match_opt(bool b) {
@@ -59,34 +57,31 @@ uint64_t LetMatchType2::cascading_nat(bool a, bool b, bool c) {
 uint64_t LetMatchType2::let_match_fun(bool b) {
   uint64_t x = 5;
   if (b) {
-    return (x + 1);
+    return x + 1;
   }
   return x;
 }
 
 uint64_t LetMatchType2::match_of_match(uint64_t n) {
   uint64_t x;
-  if (n <= 0) {
+  if (n == 0) {
     x = 1;
   } else {
-    uint64_t _x = n - 1;
     x = 2;
   }
-  if (x <= 0) {
+  if (x == 0) {
     return 100;
   }
   uint64_t n0 = x - 1;
-  if (n0 <= 0) {
+  if (n0 == 0) {
     return 200;
-  } else {
-    uint64_t _x = n0 - 1;
-    return 300;
   }
+  return 300;
 }
 
 uint64_t LetMatchType2::let_match_bindings(uint64_t n) {
   uint64_t x;
-  if (n <= 0) {
+  if (n == 0) {
     x = 0;
   } else {
     uint64_t m = n - 1;

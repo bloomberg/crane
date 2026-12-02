@@ -3,9 +3,9 @@
 /// A local fixpoint in a function generated as a method of its inductive.
 ///
 /// Loopify lowers the local fixpoints in the body of every function it
-/// transforms, after the function's own loop, but it lowered a method's
-/// own recursion only: `drain`, a method of `tree`, counted down through a
-/// lambda calling itself, one C++ stack frame per step.
+/// transforms, after the function's own loop, but it lowered a method's own
+/// recursion only: `drain`, a method of `tree`, counted down through a lambda
+/// calling itself, one C++ stack frame per step.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -75,77 +75,68 @@ struct LoopifyMethodLocalFix {
       // ACCESSORS
       const variant_t &v() const { return v_; }
 
-      template <typename T1, typename F1> T1 tree_rect(T1 f, F1 &&f0) const {
+      template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
         const tree *_self = this;
 
-        // Explicit stack replaces the non-tail recursion of tree_rect: _call
-        // frames are pending calls, _after frames resume a caller.
+        // Explicit stack for the non-tail recursion of tree_rect.
         struct _call {
           const tree *_self;
         };
 
-        struct _after_tree_rect_in_Node {
-          std::shared_ptr<tree> a0;
-          uint64_t a1;
+        struct _after_tree_rect {
+          std::shared_ptr<tree> t0;
+          uint64_t n;
         };
 
-        using _frame = std::variant<_call, _after_tree_rect_in_Node>;
-        T1 _result{};
+        using _frame = std::variant<_call, _after_tree_rect>;
+        P _result{};
         crane::small_vector<_frame> _stack;
         _stack.emplace_back(_call{_self});
         while (!_stack.empty()) {
           _frame &_popped = _stack.back();
           if (std::holds_alternative<_call>(_popped)) {
-            auto _f = std::move(std::get<_call>(_popped));
+            auto [_self] = std::move(std::get<_call>(_popped));
             _stack.pop_back();
-            const tree *_self = _f._self;
             auto &&_sv = *_self;
-            if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
+            if (std::holds_alternative<tree::Leaf>(_sv.v())) {
               _result = f;
             } else {
-              const auto &[a0, a1] = std::get<typename tree::Node>(_sv.v());
-              _stack.emplace_back(_after_tree_rect_in_Node{a0, a1});
-              _stack.emplace_back(_call{crane_raw(a0)});
+              const auto &[t0, n] = std::get<tree::Node>(_sv.v());
+              _stack.emplace_back(_after_tree_rect{t0, n});
+              _stack.emplace_back(_call{t0.get()});
             }
           } else {
-            auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+            auto [t0, n] = std::move(std::get<_after_tree_rect>(_popped));
             _stack.pop_back();
-            std::shared_ptr<tree> a0 = std::move(_f.a0);
-            uint64_t a1 = _f.a1;
-            _result = f0(*a0, std::move(_result), a1);
+            _result = f0(*t0, std::move(_result), n);
           }
         }
         return _result;
       }
 
-      template <typename T1, typename F1> T1 tree_rec(T1 f, F1 &&f0) const {
-        return this->template tree_rect<T1>(std::move(f), f0);
+      template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+        return this->template tree_rect<P>(std::move(f), f0);
       }
 
       uint64_t drain(uint64_t n) const {
-        // Loop replaces the tail recursion: each recursive call updates the
-        // loop variables.
-        const tree *_loop_self = this;
+        // Tail recursion as a loop.
+        const tree *cur = this;
         while (true) {
-          auto &&_sv = *_loop_self;
-          if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            uint64_t _lc1_acc = 0;
-            // Loop replaces the tail recursion: each recursive call updates the
-            // loop variables.
-            uint64_t _lc1_loop_acc = _lc1_acc;
-            uint64_t _lc1_loop_k = n;
-            while (true) {
-              if (_lc1_loop_k <= 0) {
-                return _lc1_loop_acc;
-              }
-              uint64_t k_ = _lc1_loop_k - 1;
-              _lc1_loop_acc = (_lc1_loop_acc + 1);
-              _lc1_loop_k = k_;
+          auto &&_sv = *cur;
+          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+            uint64_t acc = 0;
+            // Tail recursion as a loop.
+            uint64_t cur_acc = acc;
+            uint64_t cur_k = n;
+            while (cur_k != 0) {
+              ++cur_acc;
+              --cur_k;
             }
+            return cur_acc;
           } else {
-            const auto &[a0, a1] = std::get<typename tree::Node>(_sv.v());
-            _loop_self = crane_raw(a0);
-            n = n + a1;
+            const auto &[l, m] = std::get<tree::Node>(_sv.v());
+            cur = l.get();
+            n = n + m;
           }
         }
       }

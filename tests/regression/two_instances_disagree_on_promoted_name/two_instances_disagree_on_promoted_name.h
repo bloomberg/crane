@@ -8,27 +8,20 @@
 #include <stdexcept>
 #include <utility>
 #include <variant>
-#include "obj.h"
 #include "crane_fn.h"
 
 
 
 
 
-struct Nat;
-template <typename iptr>struct Dval;
-struct natIPtr;
-struct boolIPtr;using iptr = crane::obj;template <typename I>concept IPtr = requires {
-                                                               typename I::iptr;
-                                                               { I::to_Z(std::declval<typename I::iptr>()) } -> std::convertible_to<Nat>;
-                                                             } && (requires {
-                                                               { I::zero_iptr() } -> std::convertible_to<typename I::iptr>;
-                                                             } || requires {
-                                                               { I::zero_iptr } -> std::convertible_to<typename I::iptr>;
-                                                             });/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+using iptr = crane::obj;struct Nat;template <typename I>concept IPtr = requires {
+                                                          typename I::iptr;
+                                                          { I::to_Z(std::declval<typename I::iptr>()) } -> std::convertible_to<Nat>;
+                                                        } && (requires {
+                                                          { I::zero_iptr() } -> std::convertible_to<typename I::iptr>;
+                                                        } || requires {
+                                                          { I::zero_iptr } -> std::convertible_to<typename I::iptr>;
+                                                        });/// nat is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in nat can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
 struct O {
@@ -80,19 +73,19 @@ Nat add(Nat m) const {
 // Builds the result front to back: _write points at the empty tail the next cell fills.
 std::optional<Nat> _root{};
 std::shared_ptr<Nat>* _write = nullptr;
-const Nat* _loop_self = this;
+const Nat* cur = this;
 while (true) {
-auto&& _sv = *_loop_self;
-if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+auto&& _sv = *cur;
+if (std::holds_alternative<Nat::O>(_sv.v())) {
 auto _value = std::move(m);
 (_write ? *(*_write = std::make_shared<Nat>(std::move(_value))) : _root.emplace(std::move(_value)));
 break;
 } else {
-const auto& [a1] = std::get<typename Nat::S>(_sv.v());
-auto _cell = typename Nat::S(nullptr);
-Nat& _node = (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell))) : _root.emplace(std::move(_cell)));
-_write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-_loop_self = crane_raw(a1);
+const auto& [p] = std::get<Nat::S>(_sv.v());
+auto _cell = Nat::S(nullptr);
+Nat& _node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell))) : _root.emplace(std::move(_cell));
+_write = &std::get<Nat::S>(_node.v_mut()).a0;
+cur = p.get();
 continue;
 }
 }
@@ -140,20 +133,17 @@ return v_;}
   // ACCESSORS
 const variant_t& v() const {
 return v_;}
-/// @tparam _tcI0 instance of class IPtr
-template <IPtr _tcI0>
+template <IPtr IPtrI>
 Nat to_nat() const {
 if (std::holds_alternative<typename Dval<iptr>::DIptr>(this->v())) {
-const auto& [i0] = std::get<typename Dval<iptr>::DIptr>(this->v());
-return _tcI0::to_Z(i0);
+const auto& [i] = std::get<typename Dval<iptr>::DIptr>(this->v());
+return IPtrI::to_Z(i);
 } else {
-const auto& [n0] = std::get<typename Dval<iptr>::DNat>(this->v());
-return n0;
+const auto& [n] = std::get<typename Dval<iptr>::DNat>(this->v());
+return n;
 }}
-};
-/// @tparam _tcI0 instance of class IPtr
-template <IPtr _tcI0>Dval<typename _tcI0::iptr> inner(){
-return Dval<typename _tcI0::iptr>::diptr(_tcI0::zero_iptr());}struct natIPtr {
+};template <IPtr IPtrI>Dval<typename IPtrI::iptr> inner(){
+return Dval<typename IPtrI::iptr>::diptr(IPtrI::zero_iptr());}struct natIPtr {
 using iptr = Nat;
 static Nat zero_iptr() {
 return Nat::o();}
@@ -165,13 +155,10 @@ using iptr = bool;
 constexpr static bool zero_iptr() {
 return false;}
 static Nat to_Z(bool b) {
-if (b) {
-return Nat::s(Nat::o());
-}
-return Nat::o();}
+return b ? Nat::s(Nat::o()) : Nat::o();}
 };
 static_assert(IPtr<boolIPtr>);struct TwoInstancesDisagreeOnPromotedName {
-static inline const Dval<typename natIPtr::iptr> a0 = inner<natIPtr>();static inline const Dval<typename boolIPtr::iptr> b0 = inner<boolIPtr>();
+static inline const Dval<natIPtr::iptr> a0 = inner<natIPtr>();static inline const Dval<boolIPtr::iptr> b0 = inner<boolIPtr>();
 static inline const Nat run = []() {
 auto x = inner<natIPtr>();
 auto y = inner<boolIPtr>();

@@ -2,10 +2,10 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <algorithm>
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -14,17 +14,11 @@
 #include <utility>
 #include <variant>
 
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
-template <typename A> struct T0;
 struct T;
 
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
-
 struct Fin {
-  /// `of_nat_lt p n H` answers the p{^ th} element of `fin n`
-  /// it behaves much better than `of_nat p n` on open term
+  /// `of_nat_lt p n H` answers the p{^ th} element of `fin n` it behaves much
+  /// better than `of_nat p n` on open term
   static T of_nat_lt(uint64_t p, uint64_t n);
 };
 
@@ -51,28 +45,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -109,8 +81,8 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// find whether a boolean function is satisfied by
-  /// all the elements of a list.
+  /// find whether a boolean function is satisfied by all the elements of a
+  /// list.
   ///
   /// @tparam F0 callable for parameter @p f
   template <typename F0>
@@ -118,39 +90,36 @@ public:
   bool forallb(F0 &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of forallb: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of forallb.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_forallb_in_Cons {
-      A a0;
+    struct _after_forallb {
+      A a;
     };
 
-    using _frame = std::variant<_call, _after_forallb_in_Cons>;
+    using _frame = std::variant<_call, _after_forallb>;
     bool _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = true;
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_forallb_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_forallb{a});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_forallb_in_Cons>(_popped));
+        auto [a] = std::move(std::get<_after_forallb>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = (f(a0) && _result);
+        _result = f(a) && _result;
       }
     }
     return _result;
@@ -161,39 +130,36 @@ public:
   T1 fold_right(F0 &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of fold_right: _call
-    // frames are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of fold_right.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_fold_right_in_Cons {
-      A a1;
+    struct _after_fold_right {
+      A b;
     };
 
-    using _frame = std::variant<_call, _after_fold_right_in_Cons>;
+    using _frame = std::variant<_call, _after_fold_right>;
     T1 _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = a0;
         } else {
-          const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_fold_right_in_Cons{a1});
-          _stack.emplace_back(_call{crane_raw(a2)});
+          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_fold_right{b});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_fold_right_in_Cons>(_popped));
+        auto [b] = std::move(std::get<_after_fold_right>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        _result = f(a1, std::move(_result));
+        _result = f(b, std::move(_result));
       }
     }
     return _result;
@@ -202,40 +168,37 @@ public:
   template <typename T1> List<T1> concat() const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of concat: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of concat.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_concat_in_Cons {
-      List<T1> a0;
+    struct _after_concat {
+      List<T1> x;
     };
 
-    using _frame = std::variant<_call, _after_concat_in_Cons>;
+    using _frame = std::variant<_call, _after_concat>;
     List<T1> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<List<T1>>::Nil>(_sv.v())) {
           _result = List<T1>::nil();
         } else {
-          const auto &[a0, a1] =
+          const auto &[x, l0] =
               std::get<typename List<List<T1>>::Cons>(_sv.v());
-          _stack.emplace_back(_after_concat_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          _stack.emplace_back(_after_concat{x});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_concat_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_concat>(_popped));
         _stack.pop_back();
-        List<T1> a0 = std::move(_f.a0);
-        _result = a0.app(std::move(_result));
+        _result = x.app(std::move(_result));
       }
     }
     return _result;
@@ -248,22 +211,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -271,41 +234,24 @@ public:
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 
   /// Concatenation of two lists
@@ -314,22 +260,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -338,8 +284,8 @@ public:
 };
 
 struct Datatypes {
-  template <typename T1, typename T2, typename F0>
-  static std::optional<T2> option_map(F0 &&f, const std::optional<T1> &o);
+  template <typename A, typename B, typename F0>
+  static std::optional<B> option_map(F0 &&f, const std::optional<A> &o);
 };
 
 /// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
@@ -351,26 +297,6 @@ template <typename A, typename P> struct SigT {
 
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
-
-  template <typename CraneU0, typename CraneU1>
-  operator SigT<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-  }
 
   // CREATORS
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
@@ -400,29 +326,6 @@ public:
 
   explicit T0(Cons0 _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  T0(const T0<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename T0<CraneU>::Nil0>(_other.v())) {
-            return Nil0{};
-          } else {
-            const auto &[h, n, a2] =
-                std::get<typename T0<CraneU>::Cons0>(_other.v());
-            return Cons0{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(h);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                n,
-                (a2 ? std::make_shared<T0<A>>(crane_convert<T0<A>>(*a2))
-                    : nullptr)};
-          }
-        }()) {}
-
   static T0<A> nil0() { return T0<A>(Nil0{}); }
 
   static T0<A> cons0(A h, uint64_t n, T0<A> a2) {
@@ -438,17 +341,16 @@ public:
 };
 
 struct Vector {
-  template <typename T1> static List<T1> to_list(uint64_t n, const T0<T1> &v);
+  template <typename A> static List<A> to_list(uint64_t n, const T0<A> &v);
 };
 
 /// `fin n` is a way to represent \\<tt>1 \.\. n\\</tt>
 ///
-/// `fin n` can be seen as a n-uplet of unit. `F1` is the first element of
-/// the n-uplet. If `f` is the k-th element of the (n-1)-uplet, `FS f` is the
-/// (k+1)-th element of  the n-uplet.
+/// `fin n` can be seen as a n-uplet of unit. `F1` is the first element of the
+/// n-uplet. If `f` is the k-th element of the (n-1)-uplet, `FS f` is the
+/// (k+1)-th element of the n-uplet.
 ///
-/// Author: Pierre Boutillier
-/// Institution: PPS, INRIA 12/2010-01/2012-07/2012
+/// Author: Pierre Boutillier Institution: PPS, INRIA 12/2010-01/2012-07/2012
 struct T {
   // TYPES
   struct F1 {
@@ -517,15 +419,15 @@ struct PendantSumtreeRoundtripCase {
   using digit = T;
   static uint64_t digit_to_nat(const T &d);
   static digit digit_of_nat(uint64_t n);
-  static inline const digit digit0 = digit_of_nat(UINT64_C(0));
-  static inline const digit digit1 = digit_of_nat(UINT64_C(1));
-  static inline const digit digit2 = digit_of_nat(UINT64_C(2));
-  static inline const digit digit3 = digit_of_nat(UINT64_C(3));
-  static inline const digit digit4 = digit_of_nat(UINT64_C(4));
-  static inline const digit digit5 = digit_of_nat(UINT64_C(5));
-  static inline const digit digit6 = digit_of_nat(UINT64_C(6));
-  static inline const digit digit7 = digit_of_nat(UINT64_C(7));
-  static inline const digit digit9 = digit_of_nat(UINT64_C(9));
+  static inline const digit digit0 = digit_of_nat(0);
+  static inline const digit digit1 = digit_of_nat(1);
+  static inline const digit digit2 = digit_of_nat(2);
+  static inline const digit digit3 = digit_of_nat(3);
+  static inline const digit digit4 = digit_of_nat(4);
+  static inline const digit digit5 = digit_of_nat(5);
+  static inline const digit digit6 = digit_of_nat(6);
+  static inline const digit digit7 = digit_of_nat(7);
+  static inline const digit digit9 = digit_of_nat(9);
   static uint64_t value_digits(uint64_t _x, const T0<T> &ds);
   static std::optional<T0<digit>> list_to_vector_opt(uint64_t n,
                                                      const List<T> &xs);
@@ -534,7 +436,7 @@ struct PendantSumtreeRoundtripCase {
   decode_multi(uint64_t n, const List<List<T>> &segments);
   enum class Twist { TS, TZ };
 
-  template <typename T1> static T1 Twist_rect(T1 f, T1 f0, Twist t1) {
+  template <typename P> static P Twist_rect(P f, P f0, Twist t1) {
     switch (t1) {
     case Twist::TS: {
       return f;
@@ -547,13 +449,13 @@ struct PendantSumtreeRoundtripCase {
     }
   }
 
-  template <typename T1> static T1 Twist_rec(T1 f, T1 f0, Twist t1) {
-    return Twist_rect<T1>(std::move(f), std::move(f0), t1);
+  template <typename P> static P Twist_rec(P f, P f0, Twist t1) {
+    return Twist_rect<P>(std::move(f), std::move(f0), t1);
   }
 
   enum class Fiber { COTTON, CAMELID };
 
-  template <typename T1> static T1 Fiber_rect(T1 f, T1 f0, Fiber f1) {
+  template <typename P> static P Fiber_rect(P f, P f0, Fiber f1) {
     switch (f1) {
     case Fiber::COTTON: {
       return f;
@@ -566,14 +468,13 @@ struct PendantSumtreeRoundtripCase {
     }
   }
 
-  template <typename T1> static T1 Fiber_rec(T1 f, T1 f0, Fiber f1) {
-    return Fiber_rect<T1>(std::move(f), std::move(f0), f1);
+  template <typename P> static P Fiber_rec(P f, P f0, Fiber f1) {
+    return Fiber_rect<P>(std::move(f), std::move(f0), f1);
   }
 
   enum class Color { WHITE, BROWN, RED, BLUE };
 
-  template <typename T1>
-  static T1 Color_rect(T1 f, T1 f0, T1 f1, T1 f2, Color c) {
+  template <typename P> static P Color_rect(P f, P f0, P f1, P f2, Color c) {
     switch (c) {
     case Color::WHITE: {
       return f;
@@ -592,10 +493,9 @@ struct PendantSumtreeRoundtripCase {
     }
   }
 
-  template <typename T1>
-  static T1 Color_rec(T1 f, T1 f0, T1 f1, T1 f2, Color c) {
-    return Color_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                          std::move(f2), c);
+  template <typename P> static P Color_rec(P f, P f0, P f1, P f2, Color c) {
+    return Color_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                         std::move(f2), c);
   }
 
   struct CordMeta {
@@ -672,9 +572,8 @@ struct PendantSumtreeRoundtripCase {
           if (_alt->a1 && _alt->a1.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             auto _lp = _alt->a1.get();
-            while (
-                std::holds_alternative<typename List<SumTree>::Cons>(_lp->v())) {
-              auto &_lc = std::get<typename List<SumTree>::Cons>(_lp->v_mut());
+            while (std::holds_alternative<List<SumTree>::Cons>(_lp->v())) {
+              auto &_lc = std::get<List<SumTree>::Cons>(_lp->v_mut());
               _stack.push_back(std::make_shared<SumTree>(std::move(_lc.a)));
               if (_lc.l && _lc.l.use_count() == 1) {
                 std::atomic_thread_fence(std::memory_order_acquire);
@@ -709,21 +608,21 @@ struct PendantSumtreeRoundtripCase {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1, typename F2>
-    requires std::is_invocable_r_v<T1, F1 &, const CertifiedPendant &>
-  static T1 SumTree_rect(uint64_t, F1 &&f, F2 &&f0, const SumTree &s) {
-    if (std::holds_alternative<typename SumTree::SumLeaf>(s.v())) {
-      const auto &[a0] = std::get<typename SumTree::SumLeaf>(s.v());
-      return f(a0);
+  template <typename P, typename F1, typename F2>
+    requires std::is_invocable_r_v<P, F1 &, const CertifiedPendant &>
+  static P SumTree_rect(uint64_t, F1 &&f, F2 &&f0, const SumTree &s) {
+    if (std::holds_alternative<SumTree::SumLeaf>(s.v())) {
+      const auto &[c] = std::get<SumTree::SumLeaf>(s.v());
+      return f(c);
     } else {
-      const auto &[a0, a1] = std::get<typename SumTree::SumNode>(s.v());
-      return f0(a0, *a1);
+      const auto &[c, l] = std::get<SumTree::SumNode>(s.v());
+      return f0(c, *l);
     }
   }
 
-  template <typename T1, typename F1, typename F2>
-  static T1 SumTree_rec(uint64_t _x, F1 &&f, F2 &&f0, const SumTree &s) {
-    return SumTree_rect<T1>(_x, f, f0, s);
+  template <typename P, typename F1, typename F2>
+  static P SumTree_rec(uint64_t _x, F1 &&f, F2 &&f0, const SumTree &s) {
+    return SumTree_rect<P>(_x, f, f0, s);
   }
 
   static CertifiedPendant sumtree_top(uint64_t _x, const SumTree &st);
@@ -769,14 +668,12 @@ struct PendantSumtreeRoundtripCase {
                           digits_462, List<T0<digit>>::cons(
                                           digits_269, List<T0<digit>>::nil())));
   static inline const bool sample_multi_roundtrip_ok = []() -> bool {
-    auto _cs = decode_multi(UINT64_C(3),
-                            encode_multi(UINT64_C(3), sample_multi_digits));
+    auto _cs = decode_multi(3, encode_multi(3, sample_multi_digits));
     if (_cs.has_value()) {
       const List<T0<T>> &decoded = *_cs;
       return nat_list_eqb(
-          decoded.template map<uint64_t>([](T0<digit> _x0) -> uint64_t {
-            return value_digits(UINT64_C(3), _x0);
-          }),
+          decoded.template map<uint64_t>(
+              [](T0<digit> _x0) -> uint64_t { return value_digits(3, _x0); }),
           List<uint64_t>::cons(
               UINT64_C(731),
               List<uint64_t>::cons(
@@ -812,83 +709,75 @@ struct PendantSumtreeRoundtripCase {
                                                            pendant_5),
                   List<SigT<uint64_t, CertifiedPendant>>::nil())));
   static inline const bool sample_group_valid =
-      group_sums_validb(UINT64_C(3), sample_group);
+      group_sums_validb(3, sample_group);
   static inline const bool sample_subtree_valid =
-      sumtree_validb(UINT64_C(3), sample_subtree);
-  static inline const bool sample_tree_valid =
-      sumtree_validb(UINT64_C(3), sample_tree);
-  static inline const bool sample_leaf_total_matches_root =
-      option_nat_eqb(sumtree_leaf_total(UINT64_C(3), sample_tree),
-                     pendant_value(UINT64_C(3), pendant_731));
+      sumtree_validb(3, sample_subtree);
+  static inline const bool sample_tree_valid = sumtree_validb(3, sample_tree);
+  static inline const bool sample_leaf_total_matches_root = option_nat_eqb(
+      sumtree_leaf_total(3, sample_tree), pendant_value(3, pendant_731));
   static inline const uint64_t sample_tree_depth =
-      sumtree_depth(UINT64_C(3), sample_tree);
+      sumtree_depth(3, sample_tree);
   static inline const uint64_t sample_ledger_entry_count =
       ledger_values(sample_ledger).length();
   static inline const bool sample_ledger_all_present =
       ledger_values(sample_ledger).forallb(option_nat_is_some);
 };
 
-template <typename T1, typename T2, typename F0>
-std::optional<T2> Datatypes::option_map(F0 &&f, const std::optional<T1> &o) {
+template <typename A, typename B, typename F0>
+std::optional<B> Datatypes::option_map(F0 &&f, const std::optional<A> &o) {
   if (o.has_value()) {
-    const T1 &a = *o;
-    return std::make_optional<T2>(f(a));
-  } else {
-    return std::optional<T2>();
+    const A &a = *o;
+    return std::make_optional<B>(f(a));
   }
+  return std::optional<B>();
 }
 
-template <typename T1> List<T1> Vector::to_list(uint64_t n, const T0<T1> &v) {
+template <typename A> List<A> Vector::to_list(uint64_t n, const T0<A> &v) {
   auto fold_right_fix_impl = [](auto &_self_fold_right_fix, uint64_t,
-                                const T0<T1> &v0, List<T1> b) -> List<T1> {
-    if (std::holds_alternative<typename T0<T1>::Nil0>(v0.v())) {
+                                const T0<A> &v0, List<A> b) -> List<A> {
+    if (std::holds_alternative<typename T0<A>::Nil0>(v0.v())) {
       return b;
     } else {
-      const auto &[h, n1, a2] = std::get<typename T0<T1>::Cons0>(v0.v());
-      return List<T1>::cons(
-          h, _self_fold_right_fix(_self_fold_right_fix, n1, *a2, std::move(b)));
+      const auto &[a, n0, w] = std::get<typename T0<A>::Cons0>(v0.v());
+      return List<A>::cons(
+          a, _self_fold_right_fix(_self_fold_right_fix, n0, *w, std::move(b)));
     }
   };
-  return fold_right_fix_impl(fold_right_fix_impl, n, v, List<T1>::nil());
+  return fold_right_fix_impl(fold_right_fix_impl, n, v, List<A>::nil());
 }
 
 inline uint64_t T::to_nat(uint64_t _x) const {
   const T *_self = this;
 
-  // Explicit stack replaces the non-tail recursion of to_nat: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of to_nat.
   struct _call {
     const T *_self;
     uint64_t _x;
   };
 
-  struct _after_to_nat_in_FS {};
+  struct _after_to_nat {};
 
-  using _frame = std::variant<_call, _after_to_nat_in_FS>;
+  using _frame = std::variant<_call, _after_to_nat>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{_self, _x});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [_self, _x] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const T *_self = _f._self;
-      uint64_t _x = _f._x;
       auto &&_sv = *_self;
-      if (std::holds_alternative<typename T::F1>(_sv.v())) {
+      if (std::holds_alternative<T::F1>(_sv.v())) {
         _result = 0;
       } else {
-        const auto &[n1, a1] = std::get<typename T::FS>(_sv.v());
-        _stack.emplace_back(_after_to_nat_in_FS{});
-        _stack.emplace_back(_call{crane_raw(a1), n1});
+        const auto &[n0, p] = std::get<T::FS>(_sv.v());
+        _stack.emplace_back(_after_to_nat{});
+        _stack.emplace_back(_call{p.get(), n0});
       }
     } else {
-      auto _f = std::move(std::get<_after_to_nat_in_FS>(_popped));
       _stack.pop_back();
-      uint64_t _tmp1 = _result;
-      const uint64_t &i = _tmp1;
-      _result = (i + 1);
+      const uint64_t &i = _result;
+      _result = i + 1;
     }
   }
   return _result;

@@ -1,6 +1,6 @@
 #include "twice_composed_fn_destination.h"
 
-uint64_t TwiceComposedFnDestination::h(uint64_t k, uint64_t x0_) {
+uint64_t TwiceComposedFnDestination::h(uint64_t k, uint64_t x) {
   return twice<crane::fn<uint64_t(uint64_t)>>(
       [&]() {
         crane::fn<uint64_t(uint64_t, uint64_t)> cf =
@@ -11,5 +11,5 @@ uint64_t TwiceComposedFnDestination::h(uint64_t k, uint64_t x0_) {
           };
         };
       }(),
-      [](uint64_t j) { return j * 10; })(x0_);
+      [](uint64_t j) { return j * 10; })(x);
 }

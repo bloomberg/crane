@@ -6,14 +6,14 @@ namespace DequeActionMismatch {
 Specif::SigT<Tag, sem_ty>
 apply_action(const Specif::SigT<Tag, crane::fn<crane::obj(crane::obj)>> &a,
              const Specif::SigT<Tag, sem_ty> &v) {
-  const auto &[x0, a1] = a;
-  switch (x0) {
+  const auto &[x, f] = a;
+  switch (x) {
   case Tag::TAGLIST: {
-    const auto &[x2, a10] = v;
-    switch (x2) {
+    const auto &[x0, xs] = v;
+    switch (x0) {
     case Tag::TAGLIST: {
-      return Specif::template SigT<Tag, sem_ty>::existt(
-          Tag::TAGLIST, crane_call_erased(a1, a10));
+      return Specif::SigT<Tag, sem_ty>::existt(Tag::TAGLIST,
+                                               crane_call_erased(f, xs));
     }
     case Tag::TAGNAT: {
       return v;
@@ -24,14 +24,14 @@ apply_action(const Specif::SigT<Tag, crane::fn<crane::obj(crane::obj)>> &a,
     break;
   }
   case Tag::TAGNAT: {
-    const auto &[x2, a11] = v;
-    switch (x2) {
+    const auto &[x0, n] = v;
+    switch (x0) {
     case Tag::TAGLIST: {
       return v;
     }
     case Tag::TAGNAT: {
-      return Specif::template SigT<Tag, sem_ty>::existt(
-          Tag::TAGNAT, crane_call_erased(a1, a11));
+      return Specif::SigT<Tag, sem_ty>::existt(Tag::TAGNAT,
+                                               crane_call_erased(f, n));
     }
     default:
       std::unreachable();
@@ -44,11 +44,11 @@ apply_action(const Specif::SigT<Tag, crane::fn<crane::obj(crane::obj)>> &a,
 }
 
 uint64_t get_length(const Specif::SigT<Tag, sem_ty> &v) {
-  const auto &[x0, a1] = v;
-  switch (x0) {
+  const auto &[x, ps] = v;
+  switch (x) {
   case Tag::TAGLIST: {
     return static_cast<uint64_t>(
-        crane::any_cast<std::deque<crane::obj>>(a1).size());
+        crane::any_cast<std::deque<crane::obj>>(ps).size());
   }
   case Tag::TAGNAT: {
     return 0;
@@ -59,19 +59,19 @@ uint64_t get_length(const Specif::SigT<Tag, sem_ty> &v) {
 }
 
 uint64_t get_first(const Specif::SigT<Tag, sem_ty> &v) {
-  const auto &[x, a1] = v;
-  switch (x) {
+  const auto &[x0, s] = v;
+  switch (x0) {
   case Tag::TAGLIST: {
-    auto _cs = crane::any_cast<std::deque<crane::obj>>(a1);
+    auto _cs = crane::any_cast<std::deque<crane::obj>>(s);
     if (_cs.empty()) {
       return 0;
     } else {
       const auto &p = _cs.front();
       std::deque<crane::obj> _x =
           std::deque<crane::obj>(_cs.begin() + 1, _cs.end());
-      const auto &[x1, _] =
+      const auto &[x, _] =
           crane::any_cast<std::pair<crane::obj, crane::obj>>(p);
-      return crane::any_cast<uint64_t>(x1);
+      return crane::any_cast<uint64_t>(x);
     }
     break;
   }

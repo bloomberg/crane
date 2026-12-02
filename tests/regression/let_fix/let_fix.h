@@ -2,15 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -35,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -97,20 +71,18 @@ public:
 struct LetFix {
   static uint64_t local_sum(const List<uint64_t> &l);
 
-  template <typename T1> static List<T1> local_rev(const List<T1> &l) {
-    List<T1> _lc1_acc = List<T1>::nil();
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<T1> *_lc1_loop_xs = &l;
-    List<T1> _lc1_loop_acc = std::move(_lc1_acc);
+  template <typename A> static List<A> local_rev(const List<A> &l) {
+    List<A> acc = List<A>::nil();
+    // Tail recursion as a loop.
+    const List<A> *cur_xs = &l;
+    List<A> cur_acc = std::move(acc);
     while (true) {
-      if (std::holds_alternative<typename List<T1>::Nil>(_lc1_loop_xs->v())) {
-        return _lc1_loop_acc;
+      if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
+        return cur_acc;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<T1>::Cons>(_lc1_loop_xs->v());
-        _lc1_loop_xs = crane_raw(a1);
-        _lc1_loop_acc = List<T1>::cons(a0, std::move(_lc1_loop_acc));
+        const auto &[x, rest] = std::get<typename List<A>::Cons>(cur_xs->v());
+        cur_xs = rest.get();
+        cur_acc = List<A>::cons(x, std::move(cur_acc));
       }
     }
   }
@@ -118,12 +90,12 @@ struct LetFix {
   static List<uint64_t> local_flatten(const List<List<uint64_t>> &xss);
   static bool local_mem(uint64_t n, const List<uint64_t> &l);
 
-  template <typename T1> static uint64_t local_length(const List<T1> &xs) {
-    if (std::holds_alternative<typename List<T1>::Nil>(xs.v())) {
+  template <typename A> static uint64_t local_length(const List<A> &xs) {
+    if (std::holds_alternative<typename List<A>::Nil>(xs.v())) {
       return 0;
     } else {
-      const auto &[_, a1] = std::get<typename List<T1>::Cons>(xs.v());
-      return (local_length<T1>(*a1) + 1);
+      const auto &[_, rest] = std::get<typename List<A>::Cons>(xs.v());
+      return local_length<A>(*rest) + 1;
     }
   }
 
@@ -150,15 +122,16 @@ struct LetFix {
                   List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
               List<List<uint64_t>>::cons(
                   List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()),
-                  List<List<uint64_t>>::cons(List<uint64_t>::cons(
-                      UINT64_C(4),
+                  List<List<uint64_t>>::cons(
                       List<uint64_t>::cons(
-                          UINT64_C(5), List<uint64_t>::cons(
-                                           UINT64_C(6),
-                                           List<uint64_t>::nil()))),
-                                             List<List<uint64_t>>::nil()))));
+                          UINT64_C(4),
+                          List<uint64_t>::cons(
+                              UINT64_C(5),
+                              List<uint64_t>::cons(UINT64_C(6),
+                                                   List<uint64_t>::nil()))),
+                      List<List<uint64_t>>::nil()))));
   static inline const bool test_mem_found = local_mem(
-      UINT64_C(3),
+      3,
       List<uint64_t>::cons(
           UINT64_C(1),
           List<uint64_t>::cons(
@@ -167,7 +140,7 @@ struct LetFix {
                   UINT64_C(3),
                   List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil())))));
   static inline const bool test_mem_missing = local_mem(
-      UINT64_C(9),
+      9,
       List<uint64_t>::cons(
           UINT64_C(1),
           List<uint64_t>::cons(

@@ -7,10 +7,6 @@
 #include <string_view>
 #include <utility>
 
-struct NatEq;
-struct NatOrd;
-struct NatShow;
-enum class Ordering;
 template <typename I, typename A>
 concept Eq = requires {
   { I::eqb(std::declval<A>(), std::declval<A>()) } -> std::convertible_to<bool>;
@@ -56,88 +52,74 @@ struct NatShow {
 
 static_assert(Show<NatShow, uint64_t>);
 
-/// @tparam _tcI0 instance of class Eq
-template <typename _tcI0, typename T1>
-  requires Eq<_tcI0, T1>
-bool is_equal(const T1 &x, const T1 &y) {
-  return _tcI0::eqb(x, y);
+template <typename EqI, typename A>
+  requires Eq<EqI, A>
+bool is_equal(const A &x, const A &y) {
+  return EqI::eqb(x, y);
 }
 
-/// @tparam _tcI0 instance of class Eq
-template <typename _tcI0, typename T1>
-  requires Eq<_tcI0, T1>
-bool is_different(const T1 &x, const T1 &y) {
-  return _tcI0::neqb(x, y);
+template <typename EqI, typename A>
+  requires Eq<EqI, A>
+bool is_different(const A &x, const A &y) {
+  return EqI::neqb(x, y);
 }
 
-/// @tparam _tcI0 instance of class Ord
-/// @tparam _tcI1 instance of class Eq
-template <typename _tcI0, typename _tcI1, typename T1>
-  requires Ord<_tcI0, T1> && Eq<_tcI1, T1>
-bool is_less_than(const T1 &x, const T1 &y) {
-  return _tcI0::lt(x, y);
+template <typename OrdI, typename EqI, typename A>
+  requires Ord<OrdI, A> && Eq<EqI, A>
+bool is_less_than(const A &x, const A &y) {
+  return OrdI::lt(x, y);
 }
 
-/// @tparam _tcI0 instance of class Ord
-/// @tparam _tcI1 instance of class Eq
-template <typename _tcI0, typename _tcI1, typename T1>
-  requires Ord<_tcI0, T1> && Eq<_tcI1, T1>
-bool is_less_or_equal(const T1 &x, const T1 &y) {
-  return _tcI0::le(x, y);
+template <typename OrdI, typename EqI, typename A>
+  requires Ord<OrdI, A> && Eq<EqI, A>
+bool is_less_or_equal(const A &x, const A &y) {
+  return OrdI::le(x, y);
 }
 
 enum class Ordering { LT, EQ, GT };
 
-/// @tparam _tcI0 instance of class Ord
-/// @tparam _tcI1 instance of class Eq
-template <typename _tcI0, typename _tcI1, typename T1>
-  requires Ord<_tcI0, T1> && Eq<_tcI1, T1>
-Ordering compare(const T1 &x, const T1 &y) {
-  if (_tcI0::lt(x, y)) {
+template <typename OrdI, typename EqI, typename A>
+  requires Ord<OrdI, A> && Eq<EqI, A>
+Ordering compare(const A &x, const A &y) {
+  if (OrdI::lt(x, y)) {
     return Ordering::LT;
   }
-  if (_tcI1::eqb(x, y)) {
+  if (EqI::eqb(x, y)) {
     return Ordering::EQ;
   }
   return Ordering::GT;
 }
 
-/// @tparam _tcI0 instance of class Show
-template <typename _tcI0, typename T1>
-  requires Show<_tcI0, T1>
-std::string to_string(const T1 &x) {
-  return _tcI0::show(x);
+template <typename ShowI, typename A>
+  requires Show<ShowI, A>
+std::string to_string(const A &x) {
+  return ShowI::show(x);
 }
 
-/// @tparam _tcI0 instance of class Show
-/// @tparam _tcI1 instance of class Eq
-template <typename _tcI0, typename _tcI1, typename T1>
-  requires Show<_tcI0, T1> && Eq<_tcI1, T1>
-std::string show_if_equal(const T1 &x, const T1 &y) {
-  if (_tcI1::eqb(x, y)) {
-    return _tcI0::show(x);
+template <typename ShowI, typename EqI, typename A>
+  requires Show<ShowI, A> && Eq<EqI, A>
+std::string show_if_equal(const A &x, const A &y) {
+  if (EqI::eqb(x, y)) {
+    return ShowI::show(x);
   }
   return "not equal";
 }
 
-/// @tparam _tcI0 instance of class Show
-/// @tparam _tcI1 instance of class Ord
-/// @tparam _tcI2 instance of class Eq
-template <typename _tcI0, typename _tcI1, typename _tcI2, typename T1>
-  requires Show<_tcI0, T1> && Ord<_tcI1, T1> && Eq<_tcI2, T1>
-std::string show_comparison(const T1 &x, const T1 &y) {
-  if (_tcI1::lt(x, y)) {
-    return ((_tcI0::show(x) + std::string(" < ")).substr(0, 16777211) +
-            _tcI0::show(y))
+template <typename ShowI, typename OrdI, typename EqI, typename A>
+  requires Show<ShowI, A> && Ord<OrdI, A> && Eq<EqI, A>
+std::string show_comparison(const A &x, const A &y) {
+  if (OrdI::lt(x, y)) {
+    return ((ShowI::show(x) + std::string(" < ")).substr(0, 16777211) +
+            ShowI::show(y))
                .substr(0, 16777211);
   }
-  if (_tcI2::eqb(x, y)) {
-    return ((_tcI0::show(x) + std::string(" = ")).substr(0, 16777211) +
-            _tcI0::show(y))
+  if (EqI::eqb(x, y)) {
+    return ((ShowI::show(x) + std::string(" = ")).substr(0, 16777211) +
+            ShowI::show(y))
                .substr(0, 16777211);
   }
-  return ((_tcI0::show(x) + std::string(" > ")).substr(0, 16777211) +
-          _tcI0::show(y))
+  return ((ShowI::show(x) + std::string(" > ")).substr(0, 16777211) +
+          ShowI::show(y))
              .substr(0, 16777211);
 }
 

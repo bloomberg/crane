@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <stdexcept>
@@ -10,8 +9,6 @@
 #include <variant>
 
 namespace Datatypes {
-template <typename A> struct List;
-
 /// Polymorphic lists and some operations
 template <typename A> struct List {
   // TYPES
@@ -53,8 +50,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 

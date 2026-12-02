@@ -2,27 +2,25 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <cstdint>
 #include <utility>
 #include <variant>
 
 /// Memory safety probe: type-indexed inductives and erased fields.
 ///
-/// When an inductive is indexed by a type (not parameterized), Crane
-/// erases the index to std::any. Accessing fields stored as std::any
-/// requires any_cast, which creates a temporary. If a reference to
-/// the any_cast result is used after the temporary dies, we get UB.
+/// When an inductive is indexed by a type (not parameterized), Crane erases the
+/// index to std::any. Accessing fields stored as std::any requires any_cast,
+/// which creates a temporary. If a reference to the any_cast result is used
+/// after the temporary dies, we get UB.
 ///
 /// This probes patterns where:
 /// 1. A type-indexed container stores values as std::any
 /// 2. Pattern matching extracts the any value
-/// 3. The extracted value is used in a context where its lifetime
-/// may have ended
+/// 3. The extracted value is used in a context where its lifetime may have
+/// ended
 struct ErasedFieldDangle {
-  /// A container indexed by the element type — not parameterized.
-  /// The index is erased to std::any in C++.
+  /// A container indexed by the element type — not parameterized. The index is
+  /// erased to std::any in C++.
   struct box {
     // DATA
     crane::obj a;
@@ -33,21 +31,21 @@ struct ErasedFieldDangle {
     // CREATORS
     static box mkbox(crane::obj a) { return {std::move(a)}; }
 
-    /// Extract the value from a box. In Rocq this is safe.
-    /// In C++, the any_cast result is a temporary.
-    template <typename T1> T1 unbox() const {
+    /// Extract the value from a box. In Rocq this is safe. In C++, the any_cast
+    /// result is a temporary.
+    template <typename A> A unbox() const {
+      const auto &[x] = *this;
+      return crane_any_cast<A>(x);
+    }
+
+    template <typename P, typename S, typename F0> P box_rec(F0 &&f) const {
       const auto &[a] = *this;
-      return crane_any_cast<T1>(a);
+      return crane_any_cast<P>(crane_call_erased(f, crane_any_cast<S>(a)));
     }
 
-    template <typename T1, typename T2, typename F0> T1 box_rec(F0 &&f) const {
-      const auto &[a0] = *this;
-      return crane_any_cast<T1>(crane_call_erased(f, crane_any_cast<T2>(a0)));
-    }
-
-    template <typename T1, typename T2, typename F0> T1 box_rect(F0 &&f) const {
-      const auto &[a0] = *this;
-      return crane_any_cast<T1>(crane_call_erased(f, crane_any_cast<T2>(a0)));
+    template <typename P, typename S, typename F0> P box_rect(F0 &&f) const {
+      const auto &[a] = *this;
+      return crane_any_cast<P>(crane_call_erased(f, crane_any_cast<S>(a)));
     }
   };
 
@@ -98,17 +96,17 @@ struct ErasedFieldDangle {
     }
 
     uint64_t run_exists() const {
-      const auto &[a, a1] = *this;
-      return a1(a);
+      const auto &[x, f] = *this;
+      return f(x);
     }
 
-    template <typename T1, typename F0> T1 exists_box_rec(F0 &&f) const {
-      return this->template exists_box_rect<T1>(f);
+    template <typename P, typename F0> P exists_box_rec(F0 &&f) const {
+      return this->template exists_box_rect<P>(f);
     }
 
-    template <typename T1, typename F0> T1 exists_box_rect(F0 &&f) const {
-      const auto &[a0, a1] = *this;
-      return crane_any_cast<T1>(f(a0, a1));
+    template <typename P, typename F0> P exists_box_rect(F0 &&f) const {
+      const auto &[a, n] = *this;
+      return crane_any_cast<P>(f(a, n));
     }
   };
 

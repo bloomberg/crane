@@ -10,18 +10,16 @@ String UnreadParamCaptured::op(String u, String) {
       [=, u = std::move(u)](String, Ascii) {
         auto go = [&](const List<std::optional<uint64_t>> &l,
                       const String &) -> String {
-          // Loop replaces the tail recursion: each recursive call updates the
-          // loop variables.
-          const List<std::optional<uint64_t>> *_loop_l = &l;
+          // Tail recursion as a loop.
+          const List<std::optional<uint64_t>> *cur_l = &l;
           while (true) {
-            if (std::holds_alternative<
-                    typename List<std::optional<uint64_t>>::Nil>(_loop_l->v())) {
+            if (std::holds_alternative<List<std::optional<uint64_t>>::Nil>(
+                    cur_l->v())) {
               return u;
             } else {
-              const auto &[_, a1] =
-                  std::get<typename List<std::optional<uint64_t>>::Cons>(
-                      _loop_l->v());
-              _loop_l = crane_raw(a1);
+              const auto &[_, rest] =
+                  std::get<List<std::optional<uint64_t>>::Cons>(cur_l->v());
+              cur_l = rest.get();
             }
           }
         };

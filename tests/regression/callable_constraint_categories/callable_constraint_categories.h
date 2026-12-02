@@ -2,10 +2,8 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -37,29 +35,6 @@ struct CallableConstraintCategories {
     explicit lst(Nil _v) : v_(_v) {}
 
     explicit lst(Cons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    lst(const lst<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename lst<CraneU>::Nil>(_other.v())) {
-              return Nil{};
-            } else {
-              const auto &[a, l] =
-                  std::get<typename lst<CraneU>::Cons>(_other.v());
-              return Cons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (l ? std::make_shared<lst<A>>(crane_convert<lst<A>>(*l))
-                     : nullptr)};
-            }
-          }()) {}
 
     static lst<A> nil() { return lst<A>(Nil{}); }
 
@@ -97,55 +72,53 @@ struct CallableConstraintCategories {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 lst_rect(T2 f, F1 &&f0, const lst<T1> &l) {
-    if (std::holds_alternative<typename lst<T1>::Nil>(l.v())) {
+  template <typename A, typename P, typename F1>
+  static P lst_rect(P f, F1 &&f0, const lst<A> &l) {
+    if (std::holds_alternative<typename lst<A>::Nil>(l.v())) {
       return f;
     } else {
-      const auto &[a0, l1] = std::get<typename lst<T1>::Cons>(l.v());
-      return f0(a0, *l1, lst_rect<T1, T2>(std::move(f), f0, *l1));
+      const auto &[a, l0] = std::get<typename lst<A>::Cons>(l.v());
+      return f0(a, *l0, lst_rect<A, P>(std::move(f), f0, *l0));
     }
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 lst_rec(T2 f, F1 &&f0, const lst<T1> &l) {
-    return lst_rect<T1, T2>(std::move(f), f0, l);
+  template <typename A, typename P, typename F1>
+  static P lst_rec(P f, F1 &&f0, const lst<A> &l) {
+    return lst_rect<A, P>(std::move(f), f0, l);
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-    requires std::is_invocable_r_v<T3, F0 &, std::pair<T1, T2>>
-  static T3 curry(F0 &&f, const T1 &a, const T2 &b) {
+  template <typename A, typename B, typename C, typename F0>
+    requires std::is_invocable_r_v<C, F0 &, std::pair<A, B>>
+  static C curry(F0 &&f, const A &a, const B &b) {
     return f(std::make_pair(a, b));
   }
 };
 
 struct CallableOps {
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, const T1 &>
-  static CallableConstraintCategories::lst<T2>
-  map(F0 &&f, const CallableConstraintCategories::lst<T1> &l) {
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, const A &>
+  static CallableConstraintCategories::lst<B>
+  map(F0 &&f, const CallableConstraintCategories::lst<A> &l) {
     if (std::holds_alternative<
-            typename CallableConstraintCategories::lst<T1>::Nil>(l.v())) {
-      return CallableConstraintCategories::template lst<T2>::nil();
+            typename CallableConstraintCategories::lst<A>::Nil>(l.v())) {
+      return CallableConstraintCategories::lst<B>::nil();
     } else {
-      const auto &[a0, l0] =
-          std::get<typename CallableConstraintCategories::lst<T1>::Cons>(l.v());
-      return CallableConstraintCategories::template lst<T2>::cons(
-          f(a0), map<T1, T2>(f, *l0));
+      const auto &[a, r] =
+          std::get<typename CallableConstraintCategories::lst<A>::Cons>(l.v());
+      return CallableConstraintCategories::lst<B>::cons(f(a), map<A, B>(f, *r));
     }
   }
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, T2 &&, const T1 &>
-  static T2 foldl(F0 &&f, T2 acc,
-                  const CallableConstraintCategories::lst<T1> &l) {
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, B &&, const A &>
+  static B foldl(F0 &&f, B acc, const CallableConstraintCategories::lst<A> &l) {
     if (std::holds_alternative<
-            typename CallableConstraintCategories::lst<T1>::Nil>(l.v())) {
+            typename CallableConstraintCategories::lst<A>::Nil>(l.v())) {
       return acc;
     } else {
-      const auto &[a0, l0] =
-          std::get<typename CallableConstraintCategories::lst<T1>::Cons>(l.v());
-      return foldl<T1, T2>(f, f(std::move(acc), a0), *l0);
+      const auto &[a, r] =
+          std::get<typename CallableConstraintCategories::lst<A>::Cons>(l.v());
+      return foldl<A, B>(f, f(std::move(acc), a), *r);
     }
   }
 };

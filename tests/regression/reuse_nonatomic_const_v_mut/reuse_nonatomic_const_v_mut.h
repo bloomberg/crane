@@ -3,17 +3,12 @@
 
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 #define CRANE_NON_ATOMIC_RC 1
-#include "crane_fn.h"
-#include "obj.h"
 #include "rc.h"
 #include "small_vector.h"
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? crane::make_rc<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -103,18 +76,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -125,9 +97,8 @@ public:
 ///
 /// Under Reuse and NonAtomicRc, a local fixpoint whose list parameter is taken
 /// by value matches on a field of a `const auto &` structured binding with
-/// <tt>a0\.v_mut()</tt>: "'this' argument to member function 'v_mut' has type
-/// 'const
-/// tree', but function is not marked const".  Either flag alone is fine.
+/// `a0.v_mut()`: "'this' argument to member function 'v_mut' has type 'const
+/// tree', but function is not marked const". Either flag alone is fine.
 struct ReuseNonatomicConstVMut {
   struct tree {
     // TYPES
@@ -212,58 +183,57 @@ struct ReuseNonatomicConstVMut {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t0) {
-    if (std::holds_alternative<typename tree::Leaf>(t0.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t0) {
+    if (std::holds_alternative<tree::Leaf>(t0.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t0.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t1, n, t2] = std::get<tree::Node>(t0.v());
+      return f0(*t1, tree_rect<P>(f, f0, *t1), n, *t2,
+                tree_rect<P>(f, f0, *t2));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t0) {
-    return tree_rect<T1>(std::move(f), f0, t0);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t0) {
+    return tree_rect<P>(std::move(f), f0, t0);
   }
 
   static inline const uint64_t t = []() {
     return []() {
       List<bool> w;
       auto go = [](List<tree> l, const List<bool> &acc) -> List<bool> {
-        // Loop replaces the tail recursion: each recursive call updates the
-        // loop variables.
-        List<bool> _loop_acc = acc;
-        const List<tree> *_loop_l = &l;
+        // Tail recursion as a loop.
+        List<bool> cur_acc = acc;
+        const List<tree> *cur_l = &l;
         while (true) {
-          if (std::holds_alternative<typename List<tree>::Nil>(_loop_l->v())) {
+          if (std::holds_alternative<List<tree>::Nil>(cur_l->v())) {
             return List<bool>::nil();
           } else {
-            const auto &[a0, a1] =
-                std::get<typename List<tree>::Cons>(_loop_l->v());
-            const List<tree> &a1_value = *a1;
-            _loop_acc = [&]() {
-              if (std::holds_alternative<typename tree::Leaf>(a0.v())) {
+            const auto &[e, r] = std::get<List<tree>::Cons>(cur_l->v());
+            const List<tree> &r_value = *r;
+            cur_acc = [&]() {
+              if (std::holds_alternative<tree::Leaf>(e.v())) {
                 if (List<uint64_t>::nil().template fold_left<bool>(
                         [](bool, uint64_t) { return true; },
                         true)) {
-                  return _loop_acc;
+                  return cur_acc;
                 } else {
                   return List<bool>::nil();
                 }
               } else {
-                return _loop_acc;
+                return cur_acc;
               }
             }();
-            _loop_l = &a1_value;
+            cur_l = &r_value;
           }
         }
       };
       w = go(List<tree>::nil(), List<bool>::nil());
       return w.template fold_left<uint64_t>(
-          [](uint64_t a,
-             bool e) { return a + (e ? UINT64_C(1) : UINT64_C(2)); },
+          [](uint64_t a, bool e) {
+            return a + (e ? UINT64_C(1) : UINT64_C(2));
+          },
           UINT64_C(1));
     }();
   }();

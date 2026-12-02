@@ -1,24 +1,22 @@
 #pragma once
 /// @file
-/// A definition whose event family is only ever applied, never passed
-/// bare, combined with `case_`; reduced from Vellvm's
+/// A definition whose event family is only ever applied, never passed bare,
+/// combined with `case_`; reduced from Vellvm's
 /// Semantics/Handlers/Intrinsics.v:94 (interp_intrinsics_h).
 ///
 /// Fixed, in three places:
-/// - h's result index is undeducible, so its declaration erases it and
-/// h returns `shared_ptr<ITree<std::any>>` where `use` promises the tree
-/// at `nat`.  Extraction records the coercion, and the value is now read
-/// back with `crane_convert` (to `crane_cast_to`) where the two types
-/// differ only in the box inside a mapped type.
+/// - h's result index is undeducible, so its declaration erases it and h
+/// returns `shared_ptr<ITree<std::any>>` where `use` promises the tree at
+/// `nat`. Extraction records the coercion, and the value is now read back with
+/// `crane_convert` (to `crane_cast_to`) where the two types differ only in the
+/// box inside a mapped type.
 /// - `@handle Eff`, methodified onto AE and named unapplied, was written
-/// <tt>_x\.handle()</tt>: the index the method's head is written at is not one
-/// the use instantiates.  It is the erased instantiation, so the value
-/// is <tt>_x\.template handle\<crane::obj\>()</tt>.
-/// - handle's body returned `itree_ret(a0)`, an `ITree<Nat>`, at its
-/// index `T2`; the value is converted at the index first.
+/// `_x.handle()`: the index the method's head is written at is not one the use
+/// instantiates. It is the erased instantiation, so the value is
+/// `_x.template handle<crane::obj>()`.
+/// - handle's body returned `itree_ret(a0)`, an `ITree<Nat>`, at its index
+/// `T2`; the value is converted at the index first.
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <crane_itree.h>
 #include <memory>
@@ -26,16 +24,14 @@
 #include <variant>
 
 struct Nat;
-struct AE;
 
 struct AppliedTypenameNotHk {
   static std::shared_ptr<ITree<Nat>> use(const Nat &n);
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -102,26 +98,26 @@ struct AE {
   // CREATORS
   static AE a0(Nat a0_0) { return {std::move(a0_0)}; }
 
-  template <typename T2> std::shared_ptr<ITree<T2>> handle() const {
-    const auto &[a0] = *this;
-    return itree_ret(crane_convert<T2>(a0));
+  template <typename T> std::shared_ptr<ITree<T>> handle() const {
+    const auto &[n] = *this;
+    return itree_ret(crane_convert<T>(n));
   }
 };
 
-template <typename T1> std::shared_ptr<ITree<crane::obj>> E_trigger(T1 e) {
+template <typename E> std::shared_ptr<ITree<crane::obj>> E_trigger(E e) {
   return itree_trigger(e);
 }
 
-template <typename T2> std::shared_ptr<ITree<crane::obj>> F_trigger(T2 e) {
+template <typename F> std::shared_ptr<ITree<crane::obj>> F_trigger(F e) {
   return itree_trigger(e);
 }
 
-template <typename T1, typename T2>
+template <typename E, typename F>
 std::shared_ptr<ITree<crane::obj>>
-h(Sum1<T1, Sum1<AE, T2, crane::obj>, crane::obj> x) {
+h(Sum1<E, Sum1<AE, F, crane::obj>, crane::obj> x) {
   return itree_case(
-      E_trigger<T1>,
+      E_trigger<E>,
       itree_case(
           [](const auto &_x) { return _x.template handle<crane::obj>(); },
-          F_trigger<T2>))(std::move(x));
+          F_trigger<F>))(std::move(x));
 }

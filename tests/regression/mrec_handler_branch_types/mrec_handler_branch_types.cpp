@@ -5,39 +5,39 @@ std::optional<Sum<Nat, Nat>> MrecHandlerBranchTypes::run(
     const Itree<Sum1<MrecHandlerBranchTypes::extE<Nat>,
                      MrecHandlerBranchTypes::FailE, crane::obj>,
                 Sum<Nat, Nat>> &t) {
-  if (std::holds_alternative<typename Nat::O>(fuel.v())) {
+  if (std::holds_alternative<Nat::O>(fuel.v())) {
     return std::optional<Sum<Nat, Nat>>();
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(fuel.v());
+    const auto &[f] = std::get<Nat::S>(fuel.v());
     auto &&_sv0 = t.observe();
-    if (std::holds_alternative<typename ItreeF<
-            Sum1<MrecHandlerBranchTypes::extE<Nat>,
-                 MrecHandlerBranchTypes::FailE, crane::obj>,
-            Sum<Nat, Nat>,
-            Itree<Sum1<MrecHandlerBranchTypes::extE<Nat>,
-                       MrecHandlerBranchTypes::FailE, crane::obj>,
-                  Sum<Nat, Nat>>>::RetF>(_sv0.v())) {
-      const auto &[r0] = std::get<typename ItreeF<
+    if (std::holds_alternative<
+            ItreeF<Sum1<MrecHandlerBranchTypes::extE<Nat>,
+                        MrecHandlerBranchTypes::FailE, crane::obj>,
+                   Sum<Nat, Nat>,
+                   Itree<Sum1<MrecHandlerBranchTypes::extE<Nat>,
+                              MrecHandlerBranchTypes::FailE, crane::obj>,
+                         Sum<Nat, Nat>>>::RetF>(_sv0.v())) {
+      const auto &[r] = std::get<ItreeF<
           Sum1<MrecHandlerBranchTypes::extE<Nat>, MrecHandlerBranchTypes::FailE,
                crane::obj>,
           Sum<Nat, Nat>, Itree<Sum1<MrecHandlerBranchTypes::extE<Nat>,
                                     MrecHandlerBranchTypes::FailE, crane::obj>,
                                Sum<Nat, Nat>>>::RetF>(_sv0.v());
-      return std::make_optional<Sum<Nat, Nat>>(r0);
-    } else if (std::holds_alternative<typename ItreeF<
+      return std::make_optional<Sum<Nat, Nat>>(r);
+    } else if (std::holds_alternative<ItreeF<
                    Sum1<MrecHandlerBranchTypes::extE<Nat>,
                         MrecHandlerBranchTypes::FailE, crane::obj>,
                    Sum<Nat, Nat>,
                    Itree<Sum1<MrecHandlerBranchTypes::extE<Nat>,
                               MrecHandlerBranchTypes::FailE, crane::obj>,
                          Sum<Nat, Nat>>>::TauF>(_sv0.v())) {
-      const auto &[t0] = std::get<typename ItreeF<
+      const auto &[t_] = std::get<ItreeF<
           Sum1<MrecHandlerBranchTypes::extE<Nat>, MrecHandlerBranchTypes::FailE,
                crane::obj>,
           Sum<Nat, Nat>, Itree<Sum1<MrecHandlerBranchTypes::extE<Nat>,
                                     MrecHandlerBranchTypes::FailE, crane::obj>,
                                Sum<Nat, Nat>>>::TauF>(_sv0.v());
-      return run(*a0, t0);
+      return run(*f, t_);
     } else {
       return std::optional<Sum<Nat, Nat>>();
     }

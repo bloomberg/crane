@@ -12,7 +12,7 @@
 
 struct DeepTailRecursionOverflow {
   /// A three-million-link value-type chain, built by a tail recursion and
-  /// consumed by a non-tail one.  Both recursions have to become loops, and the
+  /// consumed by a non-tail one. Both recursions have to become loops, and the
   /// chain's destructor has to drain its own spine, or the C++ stack overflows
   /// on any one of the three.
   struct chain {
@@ -76,56 +76,53 @@ struct DeepTailRecursionOverflow {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 chain_rect(F0 &&f, F1 &&f0, const chain &c) {
-    // Explicit stack replaces the non-tail recursion of chain_rect: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P chain_rect(F0 &&f, F1 &&f0, const chain &c) {
+    // Explicit stack for the non-tail recursion of chain_rect.
     struct _call {
       const chain *c;
     };
 
-    struct _after_chain_rect_in_Link {
-      std::shared_ptr<chain> a0;
-      uint64_t a1;
+    struct _after_chain_rect {
+      std::shared_ptr<chain> c0;
+      uint64_t n;
     };
 
-    using _frame = std::variant<_call, _after_chain_rect_in_Link>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_chain_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&c});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [c_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const chain &c = *_f.c;
-        if (std::holds_alternative<typename chain::End_>(c.v())) {
-          const auto &[a0] = std::get<typename chain::End_>(c.v());
-          _result = f(a0);
+        const chain &c = *c_ptr;
+        if (std::holds_alternative<chain::End_>(c.v())) {
+          const auto &[n] = std::get<chain::End_>(c.v());
+          _result = f(n);
         } else {
-          const auto &[a0, a1] = std::get<typename chain::Link>(c.v());
-          _stack.emplace_back(_after_chain_rect_in_Link{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[c0, n] = std::get<chain::Link>(c.v());
+          _stack.emplace_back(_after_chain_rect{c0, n});
+          _stack.emplace_back(_call{c0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_chain_rect_in_Link>(_popped));
+        auto [c0, n] = std::move(std::get<_after_chain_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<chain> a0 = std::move(_f.a0);
-        uint64_t a1 = _f.a1;
-        _result = f0(*a0, std::move(_result), a1);
+        _result = f0(*c0, std::move(_result), n);
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 chain_rec(F0 &&f, F1 &&f0, const chain &c) {
-    return chain_rect<T1>(f, f0, c);
+  template <typename P, typename F0, typename F1>
+  static P chain_rec(F0 &&f, F1 &&f0, const chain &c) {
+    return chain_rect<P>(f, f0, c);
   }
 
   static chain build(uint64_t n, chain acc);
   static uint64_t total_of(const chain &c);
   static inline const uint64_t deep =
-      total_of(build(UINT64_C(3000000), chain::end_(UINT64_C(0))));
+      total_of(build(3000000, chain::end_(UINT64_C(0))));
 };

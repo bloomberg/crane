@@ -1,8 +1,7 @@
 #include "loopify_partner_tail_and_invoked.h"
 
 uint64_t LoopifyPartnerTailAndInvoked::walk(uint64_t n) {
-  // Explicit stack replaces the non-tail recursion of walk: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of walk.
   struct _call {
     uint64_t n;
   };
@@ -11,72 +10,65 @@ uint64_t LoopifyPartnerTailAndInvoked::walk(uint64_t n) {
     uint64_t n0;
   };
 
-  struct _after_step_entry_in_false {};
+  struct _after_walk {};
+
+  struct _after_step_entry {};
 
   struct _after_walk_in_S {};
 
-  struct _after_walk_in_S_2 {};
-
-  using _frame =
-      std::variant<_call, _call_step_entry, _after_step_entry_in_false,
-                   _after_walk_in_S, _after_walk_in_S_2>;
+  using _frame = std::variant<_call, _call_step_entry, _after_walk,
+                              _after_step_entry, _after_walk_in_S>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result = 0;
       } else {
         uint64_t m = n - 1;
         if (m % 2 == 0) {
-          if (m <= 0) {
+          if (m == 0) {
             _result = 1;
           } else {
             uint64_t m0 = m - 1;
-            _stack.emplace_back(_after_walk_in_S{});
+            _stack.emplace_back(_after_walk{});
             _stack.emplace_back(_call{m0});
           }
         } else {
-          _stack.emplace_back(_after_step_entry_in_false{});
+          _stack.emplace_back(_after_step_entry{});
           _stack.emplace_back(_call_step_entry{m});
         }
       }
     } else if (std::holds_alternative<_call_step_entry>(_popped)) {
-      auto _f = std::move(std::get<_call_step_entry>(_popped));
+      auto [n0] = std::move(std::get<_call_step_entry>(_popped));
       _stack.pop_back();
-      uint64_t n0 = _f.n0;
-      if (n0 <= 0) {
+      if (n0 == 0) {
         _result = 1;
       } else {
         uint64_t m = n0 - 1;
-        _stack.emplace_back(_after_walk_in_S_2{});
+        _stack.emplace_back(_after_walk_in_S{});
         _stack.emplace_back(_call{m});
       }
-    } else if (std::holds_alternative<_after_step_entry_in_false>(_popped)) {
-      auto _f = std::move(std::get<_after_step_entry_in_false>(_popped));
+    } else if (std::holds_alternative<_after_walk>(_popped)) {
       _stack.pop_back();
-      _result = 1 + _result;
-    } else if (std::holds_alternative<_after_walk_in_S>(_popped)) {
-      auto _f = std::move(std::get<_after_walk_in_S>(_popped));
+      ++_result;
+    } else if (std::holds_alternative<_after_step_entry>(_popped)) {
       _stack.pop_back();
-      _result = (_result + 1);
+      ++_result;
     } else {
-      auto _f = std::move(std::get<_after_walk_in_S_2>(_popped));
       _stack.pop_back();
-      _result = (_result + 1);
+      ++_result;
     }
   }
   return _result;
 }
 
 uint64_t LoopifyPartnerTailAndInvoked::step(uint64_t n) {
-  // Explicit stack replaces the non-tail recursion of step: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of step.
   struct _call {
     uint64_t n;
   };
@@ -85,51 +77,45 @@ uint64_t LoopifyPartnerTailAndInvoked::step(uint64_t n) {
     uint64_t n0;
   };
 
-  struct _after_step_in_false {};
+  struct _after_walk_entry {};
 
-  struct _after_walk_entry_in_S {};
+  struct _after_step {};
 
-  using _frame = std::variant<_call, _call_walk_entry, _after_step_in_false,
-                              _after_walk_entry_in_S>;
+  using _frame =
+      std::variant<_call, _call_walk_entry, _after_walk_entry, _after_step>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result = 1;
       } else {
         uint64_t m = n - 1;
-        _stack.emplace_back(_after_walk_entry_in_S{});
+        _stack.emplace_back(_after_walk_entry{});
         _stack.emplace_back(_call_walk_entry{m});
       }
     } else if (std::holds_alternative<_call_walk_entry>(_popped)) {
-      auto _f = std::move(std::get<_call_walk_entry>(_popped));
+      auto [n0] = std::move(std::get<_call_walk_entry>(_popped));
       _stack.pop_back();
-      uint64_t n0 = _f.n0;
-      if (n0 <= 0) {
+      if (n0 == 0) {
         _result = 0;
       } else {
         uint64_t m = n0 - 1;
-        if (m % 2 == 0) {
-          _stack.emplace_back(_call{m});
-        } else {
-          _stack.emplace_back(_after_step_in_false{});
-          _stack.emplace_back(_call{m});
+        if (!(m % 2 == 0)) {
+          _stack.emplace_back(_after_step{});
         }
+        _stack.emplace_back(_call{m});
       }
-    } else if (std::holds_alternative<_after_step_in_false>(_popped)) {
-      auto _f = std::move(std::get<_after_step_in_false>(_popped));
+    } else if (std::holds_alternative<_after_walk_entry>(_popped)) {
       _stack.pop_back();
-      _result = 1 + _result;
+      ++_result;
     } else {
-      auto _f = std::move(std::get<_after_walk_entry_in_S>(_popped));
       _stack.pop_back();
-      _result = (_result + 1);
+      ++_result;
     }
   }
   return _result;

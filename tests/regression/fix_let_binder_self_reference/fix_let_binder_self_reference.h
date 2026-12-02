@@ -1,25 +1,20 @@
 #pragma once
 /// @file
 /// Crane bug: a local fixpoint whose binders begin with a `let` that refers to
-/// the fixpoint itself, <tt>fix F (h := H F) (l : list nat) := \.\.\.</tt>, is
-/// emitted as a fixpoint of no parameters returning a lambda, and names
-/// itself instead of its self parameter: "use of undeclared identifier
-/// 'f'".  The pair it is packed into then does not convert either.  A
-/// top-level fixpoint with the same binder, and a `let` binder that does
-/// not mention the fixpoint, both work.  Equations generates this shape
-/// for the correctness lemma of mutual `where` clauses.
+/// the fixpoint itself, `fix F (h := H F) (l : list nat) := ...`, is emitted as
+/// a fixpoint of no parameters returning a lambda, and names itself instead of
+/// its self parameter: "use of undeclared identifier 'f'". The pair it is
+/// packed into then does not convert either. A top-level fixpoint with the same
+/// binder, and a `let` binder that does not mention the fixpoint, both work.
+/// Equations generates this shape for the correctness lemma of mutual `where`
+/// clauses.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -44,28 +39,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -121,12 +94,11 @@ struct FixLetBinderSelfReference {
                       },
                       _pa0);
                 };
-            if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v_mut())) {
+            if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
               return 0;
             } else {
-              auto &[_, a1] =
-                  std::get<typename List<uint64_t>::Cons>(l.v_mut());
-              return h0(*a1);
+              auto &[_, l0] = std::get<List<uint64_t>::Cons>(l.v_mut());
+              return h0(*l0);
             }
           };
           auto f =

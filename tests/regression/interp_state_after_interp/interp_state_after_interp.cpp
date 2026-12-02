@@ -4,52 +4,50 @@ std::optional<Nat> InterpStateAfterInterp::first_out(
     const Nat &fuel, const Itree<Sum1<InterpStateAfterInterp::outE,
                                       InterpStateAfterInterp::noE, crane::obj>,
                                  std::pair<Nat, Nat>> &t) {
-  if (std::holds_alternative<typename Nat::O>(fuel.v())) {
+  if (std::holds_alternative<Nat::O>(fuel.v())) {
     return std::optional<Nat>();
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(fuel.v());
+    const auto &[f] = std::get<Nat::S>(fuel.v());
     auto &&_sv0 = t.observe();
-    if (std::holds_alternative<typename ItreeF<
-            Sum1<InterpStateAfterInterp::outE, InterpStateAfterInterp::noE,
-                 crane::obj>,
-            std::pair<Nat, Nat>,
-            Itree<Sum1<InterpStateAfterInterp::outE,
-                       InterpStateAfterInterp::noE, crane::obj>,
-                  std::pair<Nat, Nat>>>::RetF>(_sv0.v())) {
+    if (std::holds_alternative<
+            ItreeF<Sum1<InterpStateAfterInterp::outE,
+                        InterpStateAfterInterp::noE, crane::obj>,
+                   std::pair<Nat, Nat>,
+                   Itree<Sum1<InterpStateAfterInterp::outE,
+                              InterpStateAfterInterp::noE, crane::obj>,
+                         std::pair<Nat, Nat>>>::RetF>(_sv0.v())) {
       return std::optional<Nat>();
-    } else if (std::holds_alternative<typename ItreeF<
+    } else if (std::holds_alternative<ItreeF<
                    Sum1<InterpStateAfterInterp::outE,
                         InterpStateAfterInterp::noE, crane::obj>,
                    std::pair<Nat, Nat>,
                    Itree<Sum1<InterpStateAfterInterp::outE,
                               InterpStateAfterInterp::noE, crane::obj>,
                          std::pair<Nat, Nat>>>::TauF>(_sv0.v())) {
-      const auto &[t0] = std::get<typename ItreeF<
-          Sum1<InterpStateAfterInterp::outE, InterpStateAfterInterp::noE,
-               crane::obj>,
-          std::pair<Nat, Nat>,
-          Itree<Sum1<InterpStateAfterInterp::outE, InterpStateAfterInterp::noE,
-                     crane::obj>,
-                std::pair<Nat, Nat>>>::TauF>(_sv0.v());
-      return first_out(*a0, t0);
+      const auto &[t_] = std::get<
+          ItreeF<Sum1<InterpStateAfterInterp::outE, InterpStateAfterInterp::noE,
+                      crane::obj>,
+                 std::pair<Nat, Nat>,
+                 Itree<Sum1<InterpStateAfterInterp::outE,
+                            InterpStateAfterInterp::noE, crane::obj>,
+                       std::pair<Nat, Nat>>>::TauF>(_sv0.v());
+      return first_out(*f, t_);
     } else {
-      const auto &[x0, _] = std::get<typename ItreeF<
-          Sum1<InterpStateAfterInterp::outE, InterpStateAfterInterp::noE,
-               crane::obj>,
-          std::pair<Nat, Nat>,
-          Itree<Sum1<InterpStateAfterInterp::outE, InterpStateAfterInterp::noE,
-                     crane::obj>,
-                std::pair<Nat, Nat>>>::VisF>(_sv0.v());
+      const auto &[e, _] = std::get<
+          ItreeF<Sum1<InterpStateAfterInterp::outE, InterpStateAfterInterp::noE,
+                      crane::obj>,
+                 std::pair<Nat, Nat>,
+                 Itree<Sum1<InterpStateAfterInterp::outE,
+                            InterpStateAfterInterp::noE, crane::obj>,
+                       std::pair<Nat, Nat>>>::VisF>(_sv0.v());
       if (std::holds_alternative<
-              typename Sum1<InterpStateAfterInterp::outE,
-                            InterpStateAfterInterp::noE, crane::obj>::Inl1>(
-              x0.v())) {
-        const auto &[a01] = std::get<
-            typename Sum1<InterpStateAfterInterp::outE,
-                          InterpStateAfterInterp::noE, crane::obj>::Inl1>(
-            x0.v());
-        const auto &[a02] = a01;
-        return std::make_optional<Nat>(a02);
+              Sum1<InterpStateAfterInterp::outE, InterpStateAfterInterp::noE,
+                   crane::obj>::Inl1>(e.v())) {
+        const auto &[o] = std::get<
+            Sum1<InterpStateAfterInterp::outE, InterpStateAfterInterp::noE,
+                 crane::obj>::Inl1>(e.v());
+        const auto &[n] = o;
+        return std::make_optional<Nat>(n);
       } else {
         throw std::logic_error("absurd case");
       }
@@ -67,11 +65,12 @@ crane::obj Function::Cat_IFun(const IFun<crane::obj, crane::obj> &f1,
 
 crane::obj Function::Case_sum1(IFun<crane::obj, crane::obj> x,
                                IFun<crane::obj, crane::obj> x0, crane::obj x1) {
-  return Function::case_sum1(
-      [=, x = std::move(x)]<typename T>(std::type_identity<T>,
-                                        const auto &x0_) { return x(x0_); },
+  return case_sum1(
+      [=, x = std::move(x)]<typename T>(std::type_identity<T>, const auto &x2) {
+        return x(x2);
+      },
       [=, x0 = std::move(x0)]<typename T>(std::type_identity<T>,
-                                          const auto &x0_) { return x0(x0_); },
+                                          const auto &x2) { return x0(x2); },
       crane::any_cast<Sum1<crane::obj, crane::obj, crane::obj>>(x1));
 }
 

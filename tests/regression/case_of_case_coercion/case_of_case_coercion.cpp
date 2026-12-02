@@ -2,7 +2,7 @@
 
 std::string CaseOfCaseCoercion::k1(const List<uint64_t> &l) {
   auto _cs = [&]() {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       std::optional<std::string> h = std::optional<std::string>();
       return h;
     } else {
@@ -10,9 +10,7 @@ std::string CaseOfCaseCoercion::k1(const List<uint64_t> &l) {
     }
   }();
   if (_cs.has_value()) {
-    const std::string &_x = *_cs;
     return "yes";
-  } else {
-    return "no";
   }
+  return "no";
 }

@@ -2,23 +2,17 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <algorithm>
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 struct Bool {
   static bool bool_dec(bool b1, bool b2);
@@ -47,28 +41,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -105,8 +77,8 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// find whether a boolean function can be satisfied by an
-  /// elements of the list.
+  /// find whether a boolean function can be satisfied by an elements of the
+  /// list.
   ///
   /// @tparam F0 callable for parameter @p f
   template <typename F0>
@@ -114,39 +86,36 @@ public:
   bool existsb(F0 &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of existsb: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of existsb.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_existsb_in_Cons {
-      A a0;
+    struct _after_existsb {
+      A a;
     };
 
-    using _frame = std::variant<_call, _after_existsb_in_Cons>;
+    using _frame = std::variant<_call, _after_existsb>;
     bool _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = false;
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_existsb_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_existsb{a});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_existsb_in_Cons>(_popped));
+        auto [a] = std::move(std::get<_after_existsb>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = (f(a0) || _result);
+        _result = f(a) || _result;
       }
     }
     return _result;
@@ -155,18 +124,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -179,80 +147,60 @@ public:
   List<T1> flat_map(F0 &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of flat_map: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of flat_map.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_flat_map_in_Cons {
-      A a0;
+    struct _after_flat_map {
+      A x;
     };
 
-    using _frame = std::variant<_call, _after_flat_map_in_Cons>;
+    using _frame = std::variant<_call, _after_flat_map>;
     List<T1> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = List<T1>::nil();
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_flat_map_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_flat_map{x});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_flat_map_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_flat_map>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = f(a0).app(std::move(_result));
+        _result = f(x).app(std::move(_result));
       }
     }
     return _result;
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 
   /// Concatenation of two lists
@@ -261,22 +209,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -287,8 +235,7 @@ public:
 struct ValidatedVirtualCrossmatchTraceCase {
   enum class HLALocus { LOCUS_A, LOCUS_B, LOCUS_DR };
 
-  template <typename T1>
-  static T1 HLALocus_rect(T1 f, T1 f0, T1 f1, HLALocus h) {
+  template <typename P> static P HLALocus_rect(P f, P f0, P f1, HLALocus h) {
     switch (h) {
     case HLALocus::LOCUS_A: {
       return f;
@@ -304,9 +251,8 @@ struct ValidatedVirtualCrossmatchTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 HLALocus_rec(T1 f, T1 f0, T1 f1, HLALocus h) {
-    return HLALocus_rect<T1>(std::move(f), std::move(f0), std::move(f1), h);
+  template <typename P> static P HLALocus_rec(P f, P f0, P f1, HLALocus h) {
+    return HLALocus_rect<P>(std::move(f), std::move(f0), std::move(f1), h);
   }
 
   static bool hla_locus_eq_dec(HLALocus x, HLALocus y);
@@ -384,8 +330,8 @@ struct ValidatedVirtualCrossmatchTraceCase {
     MFI_VERYSTRONG
   };
 
-  template <typename T1>
-  static T1 MFIStrength_rect(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, MFIStrength m) {
+  template <typename P>
+  static P MFIStrength_rect(P f, P f0, P f1, P f2, P f3, MFIStrength m) {
     switch (m) {
     case MFIStrength::MFI_NEGATIVE: {
       return f;
@@ -407,10 +353,10 @@ struct ValidatedVirtualCrossmatchTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 MFIStrength_rec(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, MFIStrength m) {
-    return MFIStrength_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                                std::move(f2), std::move(f3), m);
+  template <typename P>
+  static P MFIStrength_rec(P f, P f0, P f1, P f2, P f3, MFIStrength m) {
+    return MFIStrength_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                               std::move(f2), std::move(f3), m);
   }
 
   static MFIStrength classify_mfi_with_config(const MFIThresholdConfig &cfg,
@@ -429,8 +375,8 @@ struct ValidatedVirtualCrossmatchTraceCase {
     VXM_STRONGPOSITIVE
   };
 
-  template <typename T1>
-  static T1 VirtualXMResult_rect(T1 f, T1 f0, T1 f1, T1 f2, VirtualXMResult v) {
+  template <typename P>
+  static P VirtualXMResult_rect(P f, P f0, P f1, P f2, VirtualXMResult v) {
     switch (v) {
     case VirtualXMResult::VXM_NEGATIVE: {
       return f;
@@ -449,10 +395,10 @@ struct ValidatedVirtualCrossmatchTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 VirtualXMResult_rec(T1 f, T1 f0, T1 f1, T1 f2, VirtualXMResult v) {
-    return VirtualXMResult_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                                    std::move(f2), v);
+  template <typename P>
+  static P VirtualXMResult_rec(P f, P f0, P f1, P f2, VirtualXMResult v) {
+    return VirtualXMResult_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                                   std::move(f2), v);
   }
 
   static VirtualXMResult
@@ -466,9 +412,9 @@ struct ValidatedVirtualCrossmatchTraceCase {
     ABSOLUTE_CONTRAINDICATION
   };
 
-  template <typename T1>
-  static T1 TransplantAcceptability_rect(T1 f, T1 f0, T1 f1, T1 f2,
-                                         TransplantAcceptability t) {
+  template <typename P>
+  static P TransplantAcceptability_rect(P f, P f0, P f1, P f2,
+                                        TransplantAcceptability t) {
     switch (t) {
     case TransplantAcceptability::ACCEPTABLE: {
       return f;
@@ -487,11 +433,11 @@ struct ValidatedVirtualCrossmatchTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 TransplantAcceptability_rec(T1 f, T1 f0, T1 f1, T1 f2,
-                                        TransplantAcceptability t) {
-    return TransplantAcceptability_rect<T1>(std::move(f), std::move(f0),
-                                            std::move(f1), std::move(f2), t);
+  template <typename P>
+  static P TransplantAcceptability_rec(P f, P f0, P f1, P f2,
+                                       TransplantAcceptability t) {
+    return TransplantAcceptability_rect<P>(std::move(f), std::move(f0),
+                                           std::move(f1), std::move(f2), t);
   }
 
   static TransplantAcceptability
@@ -506,8 +452,8 @@ struct ValidatedVirtualCrossmatchTraceCase {
     CONFIDENCE_LOW
   };
 
-  template <typename T1>
-  static T1 TestConfidence_rect(T1 f, T1 f0, T1 f1, TestConfidence t) {
+  template <typename P>
+  static P TestConfidence_rect(P f, P f0, P f1, TestConfidence t) {
     switch (t) {
     case TestConfidence::CONFIDENCE_HIGH: {
       return f;
@@ -523,10 +469,10 @@ struct ValidatedVirtualCrossmatchTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 TestConfidence_rec(T1 f, T1 f0, T1 f1, TestConfidence t) {
-    return TestConfidence_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                                   t);
+  template <typename P>
+  static P TestConfidence_rec(P f, P f0, P f1, TestConfidence t) {
+    return TestConfidence_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                                  t);
   }
 
   enum class CrossmatchResult {
@@ -536,9 +482,8 @@ struct ValidatedVirtualCrossmatchTraceCase {
     XM_NOT_DONE
   };
 
-  template <typename T1>
-  static T1 CrossmatchResult_rect(T1 f, T1 f0, T1 f1, T1 f2,
-                                  CrossmatchResult c) {
+  template <typename P>
+  static P CrossmatchResult_rect(P f, P f0, P f1, P f2, CrossmatchResult c) {
     switch (c) {
     case CrossmatchResult::XM_COMPATIBLE: {
       return f;
@@ -557,11 +502,10 @@ struct ValidatedVirtualCrossmatchTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 CrossmatchResult_rec(T1 f, T1 f0, T1 f1, T1 f2,
-                                 CrossmatchResult c) {
-    return CrossmatchResult_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                                     std::move(f2), c);
+  template <typename P>
+  static P CrossmatchResult_rec(P f, P f0, P f1, P f2, CrossmatchResult c) {
+    return CrossmatchResult_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                                    std::move(f2), c);
   }
 
   struct CrossmatchWithUncertainty {
@@ -620,7 +564,7 @@ struct ValidatedVirtualCrossmatchTraceCase {
                                 TestConfidence::CONFIDENCE_HIGH};
   static bool risk_acceptable(TransplantAcceptability a);
   static inline const bool sample_virtual_zero_negative = []() {
-    switch (classify_mfi_safe(validated_luminex, UINT64_C(0))) {
+    switch (classify_mfi_safe(validated_luminex, 0)) {
     case MFIStrength::MFI_NEGATIVE: {
       return true;
     }
@@ -661,12 +605,10 @@ struct ValidatedVirtualCrossmatchTraceCase {
       validated_luminex.vmc_config.mfi_cfg_lab_id;
   static inline const bool sample_order_created = []() -> bool {
     auto _cs = create_safe_transfusion_order(
-        UINT64_C(100), UINT64_C(200),
-        risk_acceptable(full_virtual_crossmatch_safe(validated_luminex,
-                                                     weak_profile, donor_hla)),
-        good_crossmatch, UINT64_C(0), UINT64_C(1000), UINT64_C(77), false);
+        100, 200, risk_acceptable(full_virtual_crossmatch_safe(
+                      validated_luminex, weak_profile, donor_hla)),
+        good_crossmatch, 0, 1000, 77, false);
     if (_cs.has_value()) {
-      const SafeTransfusionOrder &_x = *_cs;
       return true;
     } else {
       return false;
@@ -674,13 +616,10 @@ struct ValidatedVirtualCrossmatchTraceCase {
   }();
   static inline const bool sample_order_blocked = []() -> bool {
     auto _cs = create_safe_transfusion_order(
-        UINT64_C(100), UINT64_C(201),
-        risk_acceptable(full_virtual_crossmatch_safe(validated_luminex,
-                                                     strong_profile,
-                                                     donor_hla)),
-        bad_crossmatch, UINT64_C(0), UINT64_C(1000), UINT64_C(77), false);
+        100, 201, risk_acceptable(full_virtual_crossmatch_safe(
+                      validated_luminex, strong_profile, donor_hla)),
+        bad_crossmatch, 0, 1000, 77, false);
     if (_cs.has_value()) {
-      const SafeTransfusionOrder &_x = *_cs;
       return false;
     } else {
       return true;
@@ -689,11 +628,10 @@ struct ValidatedVirtualCrossmatchTraceCase {
   static inline const bool sample_authorized_order_stays_authorized =
       []() -> bool {
         auto _cs = create_safe_transfusion_order(
-            UINT64_C(100), UINT64_C(202), true, good_crossmatch, UINT64_C(100),
-            UINT64_C(200), UINT64_C(88), false);
+            100, 202, true, good_crossmatch, 100, 200, 88, false);
         if (_cs.has_value()) {
           const SafeTransfusionOrder &order = *_cs;
-          return transfusion_order_authorized(order, UINT64_C(200));
+          return transfusion_order_authorized(order, 200);
         } else {
           return false;
         }

@@ -1,12 +1,10 @@
 #pragma once
 /// @file
 /// A typeclass with a `Type`-valued carrier field, instantiated at a mapped
-/// type (`option nat`).  The instance method casts a value that is already
+/// type (`option nat`). The instance method casts a value that is already
 /// concrete, and binds the payload at the erased element type:
 ///
-/// {v
-/// no viable conversion from 'std::any' to 'const uint64_t'
-/// v}
+/// {v no viable conversion from 'std::any' to 'const uint64_t' v}
 
 #include "obj.h"
 #include <concepts>
@@ -40,9 +38,8 @@ struct TcCarrierOptionCast {
       if (o.has_value()) {
         const uint64_t &n = *o;
         return n;
-      } else {
-        return 0;
       }
+      return 0;
     }
   };
 

@@ -2,20 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A, typename B> struct Sum;
-struct Ascii;
-struct String;
 
 /// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
@@ -41,35 +34,6 @@ public:
   explicit Sum(Inl _v) : v_(std::move(_v)) {}
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
-            return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
-                return crane_convert<A>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
-            return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
-                return crane_convert<B>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          }
-        }()) {}
 
   static Sum<A, B> inl(A a0) { return Sum<A, B>(Inl{std::move(a0)}); }
 
@@ -219,9 +183,9 @@ struct FunctorStListOptionalObj {
     const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
   };
 
-  template <typename a> using st = crane::fn<std::pair<a, uint64_t>(uint64_t)>;
+  template <typename A> using st = crane::fn<std::pair<A, uint64_t>(uint64_t)>;
 
-  template <typename T1> static st<T1> sret(T1 a) {
+  template <typename A> static st<A> sret(A a) {
     return [=, a = std::move(a)](uint64_t s) { return std::make_pair(a, s); };
   }
 

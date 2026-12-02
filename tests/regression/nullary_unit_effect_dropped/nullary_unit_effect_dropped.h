@@ -1,8 +1,6 @@
 #pragma once
 /// @file
 
-enum class GiveupE;
-
 struct NullaryUnitEffectDropped {
   static void f();
 };

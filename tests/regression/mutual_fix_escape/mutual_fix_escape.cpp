@@ -3,7 +3,7 @@
 std::pair<crane::fn<bool(uint64_t)>, crane::fn<bool(uint64_t)>>
 MutualFixEscape::make_even_odd(uint64_t) {
   auto even_impl = [](auto &_self_even, auto &_self_odd, uint64_t n) -> bool {
-    if (n <= 0) {
+    if (n == 0) {
       return true;
     } else {
       uint64_t n_ = n - 1;
@@ -11,7 +11,7 @@ MutualFixEscape::make_even_odd(uint64_t) {
     }
   };
   auto odd_impl = [](auto &_self_even, auto &_self_odd, uint64_t n) -> bool {
-    if (n <= 0) {
+    if (n == 0) {
       return false;
     } else {
       uint64_t n_ = n - 1;
@@ -26,7 +26,7 @@ MutualFixEscape::make_even_odd(uint64_t) {
   };
   auto even0_impl =
       [](auto &_self_even0, auto &_self_odd0, uint64_t n) -> bool {
-        if (n <= 0) {
+        if (n == 0) {
           return true;
         } else {
           uint64_t n_ = n - 1;
@@ -34,7 +34,7 @@ MutualFixEscape::make_even_odd(uint64_t) {
         }
       };
   auto odd0_impl = [](auto &_self_even0, auto &_self_odd0, uint64_t n) -> bool {
-    if (n <= 0) {
+    if (n == 0) {
       return false;
     } else {
       uint64_t n_ = n - 1;
@@ -54,7 +54,7 @@ std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>>
 MutualFixEscape::make_count_pair(uint64_t base) {
   auto count_even_impl = [=](auto &_self_count_even, auto &_self_count_odd,
                              uint64_t n) -> uint64_t {
-    if (n <= 0) {
+    if (n == 0) {
       return base;
     } else {
       uint64_t n_ = n - 1;
@@ -64,7 +64,7 @@ MutualFixEscape::make_count_pair(uint64_t base) {
   };
   auto count_odd_impl = [=](auto &_self_count_even, auto &_self_count_odd,
                             uint64_t n) -> uint64_t {
-    if (n <= 0) {
+    if (n == 0) {
       return base * 2;
     } else {
       uint64_t n_ = n - 1;
@@ -82,7 +82,7 @@ MutualFixEscape::make_count_pair(uint64_t base) {
       };
   auto count_even0_impl = [=](auto &_self_count_even0, auto &_self_count_odd0,
                               uint64_t n) -> uint64_t {
-    if (n <= 0) {
+    if (n == 0) {
       return base;
     } else {
       uint64_t n_ = n - 1;
@@ -92,7 +92,7 @@ MutualFixEscape::make_count_pair(uint64_t base) {
   };
   auto count_odd0_impl = [=](auto &_self_count_even0, auto &_self_count_odd0,
                              uint64_t n) -> uint64_t {
-    if (n <= 0) {
+    if (n == 0) {
       return base * 2;
     } else {
       uint64_t n_ = n - 1;

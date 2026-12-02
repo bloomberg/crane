@@ -1,11 +1,10 @@
 #pragma once
 /// @file
-/// An effectful operation inside an argument of a pure operation that
-/// ignores that argument: the argument is evaluated for its effect and
-/// discarded.  Where the argument was a `let` (an immediately invoked
-/// lambda) or an `if`, the effect was dropped with it: the test for an
-/// effect took a lambda called in place as one not evaluated, and did not
-/// look inside statements.
+/// An effectful operation inside an argument of a pure operation that ignores
+/// that argument: the argument is evaluated for its effect and discarded. Where
+/// the argument was a `let` (an immediately invoked lambda) or an `if`, the
+/// effect was dropped with it: the test for an effect took a lambda called in
+/// place as one not evaluated, and did not look inside statements.
 
 #include <cstdint>
 #include <probe_tick.h>

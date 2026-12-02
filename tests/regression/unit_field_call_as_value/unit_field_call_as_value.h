@@ -1,42 +1,32 @@
 #pragma once
 /// @file
-/// Crane bug: calling a unit-returning record field (`globals_set : nat ->
-/// unit`, emitted `std::function<void(Nat)>`) in a *value* position puts a
-/// `void` expression into a pair.
+/// Crane bug: calling a unit-returning record field
+/// (`globals_set : nat -> unit`, emitted `std::function<void(Nat)>`) in a
+/// *value* position puts a `void` expression into a pair.
 ///
-/// Observed (post-pattern_binder_state_boxed install):
-/// std::pair\<Nat, std::monostate\> UnitFieldCallAsValue::update(const Nat
-/// \&gs) {
-/// return std::make_pair(gs, globals_object.globals_set(gs));
-/// Diagnostic:
-/// error: no matching function for call to 'make_pair'
-/// note: substitution failure <tt>with _T1 = \.\.\., _T2 = void</tt>: cannot
-/// form a
-/// reference to 'void'
-/// The call's `void` needs to be sequenced and replaced by
-/// `std::monostate{}` (or the field typed to return `std::monostate`).
+/// Observed (post-pattern_binder_state_boxed install): std::pair\<Nat,
+/// std::monostate\> UnitFieldCallAsValue::update(const Nat \&gs) { return
+/// std::make_pair(gs, globals_object.globals_set(gs)); Diagnostic: error: no
+/// matching function for call to 'make_pair' note: substitution failure
+/// `with _T1 = ..., _T2 = void`: cannot form a reference to 'void' The call's
+/// `void` needs to be sequenced and replaced by `std::monostate{}` (or the
+/// field typed to return `std::monostate`).
 ///
-/// Reduced from Vellvm, <tt>Semantics/Handlers/Global\.v:51-60</tt>
+/// Reduced from Vellvm, `Semantics/Handlers/Global.v:51-60`
 /// (<tt>Record debug_globals := { globals_set : map -\> unit ; \.\.\. }</tt>,
-/// <tt>update_globals_ref := fun gs =\> ret (gs, globals_object\.(globals_set)
-/// gs)</tt>);
-/// <tt>Handlers/Local\.v</tt>'s `update_locals_ref` is the same. 2 of Vellvm's
-/// 8
+/// `update_globals_ref := fun gs => ret (gs, globals_object.(globals_set) gs)`);
+/// `Handlers/Local.v`'s `update_locals_ref` is the same. 2 of Vellvm's 8
 /// remaining errors.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include <atomic>
 #include <memory>
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -93,26 +83,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }

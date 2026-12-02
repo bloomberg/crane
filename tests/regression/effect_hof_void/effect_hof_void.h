@@ -1,8 +1,8 @@
 #pragma once
 /// @file
 /// Test: higher-order functions with void-returning effect callbacks.
-/// Exercises: void callback detection, unit parameter erasure,
-/// template parameter void wrapping, and recursive HOF with effects.
+/// Exercises: void callback detection, unit parameter erasure, template
+/// parameter void wrapping, and recursive HOF with effects.
 
 #include "fn.h"
 #include <cstdint>
@@ -11,7 +11,6 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
-#include <variant>
 
 struct EffectHofVoid {
   /// 1. Apply a void callback
@@ -19,8 +18,8 @@ struct EffectHofVoid {
   /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<void, F0 &, const std::string &>
-  static void apply_void(F0 &&f, const std::string &x0_) {
-    f(x0_);
+  static void apply_void(F0 &&f, const std::string &x) {
+    f(x);
   }
 
   /// 2. Apply a void callback then return a value
@@ -62,13 +61,13 @@ struct EffectHofVoid {
   /// 6. Apply a callback N times
   template <typename F0>
   static uint64_t apply_n(F0 &&f, const std::string &x, uint64_t n) {
-    if (n <= 0) {
+    if (n == 0) {
       return 0;
     }
     uint64_t n_ = n - 1;
     f(x);
     uint64_t rest = apply_n(f, x, n_);
-    return (rest + 1);
+    return rest + 1;
   }
 
   /// 7. Use print_endline as a concrete callback

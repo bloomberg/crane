@@ -1,17 +1,15 @@
 #pragma once
 /// @file
 /// Regression harness for the reified ITree runtime invariants
-/// (<tt>theories/cpp/crane_itree\.h</tt>). The Rocq side only needs to force
-/// the
+/// (`theories/cpp/crane_itree.h`). The Rocq side only needs to force the
 /// generated header to include \<crane_itree.h\>; the actual invariant checks
 /// (null continuations rejected, Ret re-runnable, run keeps its node alive)
-/// live in <tt>itree_invariants\.t\.cpp</tt>, which drives the C++ runtime type
+/// live in `itree_invariants.t.cpp`, which drives the C++ runtime type
 /// directly.
 
-#include "obj.h"
 #include <crane_itree.h>
 #include <cstdint>
-#include <utility>
+#include <memory>
 
 struct ItreeInvariants {
   /// Emitted so the generated header includes \<crane_itree.h\>.

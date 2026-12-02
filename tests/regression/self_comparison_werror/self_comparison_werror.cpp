@@ -2,30 +2,30 @@
 
 Comparison Coq_Pos::compare_cont(Comparison r, const Positive &x,
                                  const Positive &y) {
-  if (std::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return compare_cont(r, *a0, *a00);
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return compare_cont(Comparison::GT, *a0, *a00);
+  if (std::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = std::get<Positive::XI>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return compare_cont(r, *p, *q);
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return compare_cont(Comparison::GT, *p, *q);
     } else {
       return Comparison::GT;
     }
-  } else if (std::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return compare_cont(Comparison::LT, *a0, *a00);
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return compare_cont(r, *a0, *a00);
+  } else if (std::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = std::get<Positive::XO>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return compare_cont(Comparison::LT, *p, *q);
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return compare_cont(r, *p, *q);
     } else {
       return Comparison::GT;
     }
   } else {
-    if (std::holds_alternative<typename Positive::XH>(y.v())) {
+    if (std::holds_alternative<Positive::XH>(y.v())) {
       return r;
     } else {
       return Comparison::LT;
@@ -33,29 +33,29 @@ Comparison Coq_Pos::compare_cont(Comparison r, const Positive &x,
   }
 }
 
-Comparison Coq_Pos::compare(const Positive &x0_, const Positive &x1_) {
-  return compare_cont(Comparison::EQ, x0_, x1_);
+Comparison Coq_Pos::compare(const Positive &x, const Positive &y) {
+  return compare_cont(Comparison::EQ, x, y);
 }
 
 bool Coq_Pos::eqb(const Positive &p, const Positive &q) {
-  if (std::holds_alternative<typename Positive::XI>(p.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(p.v());
-    if (std::holds_alternative<typename Positive::XI>(q.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(q.v());
-      return eqb(*a0, *a00);
+  if (std::holds_alternative<Positive::XI>(p.v())) {
+    const auto &[p0] = std::get<Positive::XI>(p.v());
+    if (std::holds_alternative<Positive::XI>(q.v())) {
+      const auto &[q0] = std::get<Positive::XI>(q.v());
+      return eqb(*p0, *q0);
     } else {
       return false;
     }
-  } else if (std::holds_alternative<typename Positive::XO>(p.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(p.v());
-    if (std::holds_alternative<typename Positive::XO>(q.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(q.v());
-      return eqb(*a0, *a00);
+  } else if (std::holds_alternative<Positive::XO>(p.v())) {
+    const auto &[p0] = std::get<Positive::XO>(p.v());
+    if (std::holds_alternative<Positive::XO>(q.v())) {
+      const auto &[q0] = std::get<Positive::XO>(q.v());
+      return eqb(*p0, *q0);
     } else {
       return false;
     }
   } else {
-    if (std::holds_alternative<typename Positive::XH>(q.v())) {
+    if (std::holds_alternative<Positive::XH>(q.v())) {
       return true;
     } else {
       return false;
@@ -87,30 +87,30 @@ bool Coq_Pos::ltb(const Positive &x, const Positive &y) {
 
 Comparison Pos::compare_cont(Comparison r, const Positive &x,
                              const Positive &y) {
-  if (std::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return compare_cont(r, *a0, *a00);
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return compare_cont(Comparison::GT, *a0, *a00);
+  if (std::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = std::get<Positive::XI>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return compare_cont(r, *p, *q);
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return compare_cont(Comparison::GT, *p, *q);
     } else {
       return Comparison::GT;
     }
-  } else if (std::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return compare_cont(Comparison::LT, *a0, *a00);
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return compare_cont(r, *a0, *a00);
+  } else if (std::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = std::get<Positive::XO>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return compare_cont(Comparison::LT, *p, *q);
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return compare_cont(r, *p, *q);
     } else {
       return Comparison::GT;
     }
   } else {
-    if (std::holds_alternative<typename Positive::XH>(y.v())) {
+    if (std::holds_alternative<Positive::XH>(y.v())) {
       return r;
     } else {
       return Comparison::LT;
@@ -118,29 +118,29 @@ Comparison Pos::compare_cont(Comparison r, const Positive &x,
   }
 }
 
-Comparison Pos::compare(const Positive &x0_, const Positive &x1_) {
-  return compare_cont(Comparison::EQ, x0_, x1_);
+Comparison Pos::compare(const Positive &x, const Positive &y) {
+  return compare_cont(Comparison::EQ, x, y);
 }
 
 bool Pos::eqb(const Positive &p, const Positive &q) {
-  if (std::holds_alternative<typename Positive::XI>(p.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(p.v());
-    if (std::holds_alternative<typename Positive::XI>(q.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(q.v());
-      return eqb(*a0, *a00);
+  if (std::holds_alternative<Positive::XI>(p.v())) {
+    const auto &[p0] = std::get<Positive::XI>(p.v());
+    if (std::holds_alternative<Positive::XI>(q.v())) {
+      const auto &[q0] = std::get<Positive::XI>(q.v());
+      return eqb(*p0, *q0);
     } else {
       return false;
     }
-  } else if (std::holds_alternative<typename Positive::XO>(p.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(p.v());
-    if (std::holds_alternative<typename Positive::XO>(q.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(q.v());
-      return eqb(*a0, *a00);
+  } else if (std::holds_alternative<Positive::XO>(p.v())) {
+    const auto &[p0] = std::get<Positive::XO>(p.v());
+    if (std::holds_alternative<Positive::XO>(q.v())) {
+      const auto &[q0] = std::get<Positive::XO>(q.v());
+      return eqb(*p0, *q0);
     } else {
       return false;
     }
   } else {
-    if (std::holds_alternative<typename Positive::XH>(q.v())) {
+    if (std::holds_alternative<Positive::XH>(q.v())) {
       return true;
     } else {
       return false;
@@ -149,25 +149,25 @@ bool Pos::eqb(const Positive &p, const Positive &q) {
 }
 
 Comparison BinNat::compare(const N &n, const N &m) {
-  if (std::holds_alternative<typename N::N0>(n.v())) {
-    if (std::holds_alternative<typename N::N0>(m.v())) {
+  if (std::holds_alternative<N::N0>(n.v())) {
+    if (std::holds_alternative<N::N0>(m.v())) {
       return Comparison::EQ;
     } else {
       return Comparison::LT;
     }
   } else {
-    const auto &[a0] = std::get<typename N::Npos>(n.v());
-    if (std::holds_alternative<typename N::N0>(m.v())) {
+    const auto &[n_] = std::get<N::Npos>(n.v());
+    if (std::holds_alternative<N::N0>(m.v())) {
       return Comparison::GT;
     } else {
-      const auto &[a00] = std::get<typename N::Npos>(m.v());
-      return Pos::compare(a0, a00);
+      const auto &[m_] = std::get<N::Npos>(m.v());
+      return Pos::compare(n_, m_);
     }
   }
 }
 
 bool BinNat::leb(const N &x, const N &y) {
-  switch (BinNat::compare(x, y)) {
+  switch (compare(x, y)) {
   case Comparison::GT: {
     return false;
   }
@@ -178,25 +178,25 @@ bool BinNat::leb(const N &x, const N &y) {
 }
 
 bool BinNat::eqb(const N &n, const N &m) {
-  if (std::holds_alternative<typename N::N0>(n.v())) {
-    if (std::holds_alternative<typename N::N0>(m.v())) {
+  if (std::holds_alternative<N::N0>(n.v())) {
+    if (std::holds_alternative<N::N0>(m.v())) {
       return true;
     } else {
       return false;
     }
   } else {
-    const auto &[a0] = std::get<typename N::Npos>(n.v());
-    if (std::holds_alternative<typename N::N0>(m.v())) {
+    const auto &[p] = std::get<N::Npos>(n.v());
+    if (std::holds_alternative<N::N0>(m.v())) {
       return false;
     } else {
-      const auto &[a00] = std::get<typename N::Npos>(m.v());
-      return Pos::eqb(a0, a00);
+      const auto &[q] = std::get<N::Npos>(m.v());
+      return Pos::eqb(p, q);
     }
   }
 }
 
 bool BinNat::ltb(const N &x, const N &y) {
-  switch (BinNat::compare(x, y)) {
+  switch (compare(x, y)) {
   case Comparison::LT: {
     return true;
   }
@@ -207,27 +207,27 @@ bool BinNat::ltb(const N &x, const N &y) {
 }
 
 Comparison BinInt::compare(const Z &x, const Z &y) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
-    if (std::holds_alternative<typename Z::Z0>(y.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
+    if (std::holds_alternative<Z::Z0>(y.v())) {
       return Comparison::EQ;
-    } else if (std::holds_alternative<typename Z::Zpos>(y.v())) {
+    } else if (std::holds_alternative<Z::Zpos>(y.v())) {
       return Comparison::LT;
     } else {
       return Comparison::GT;
     }
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    if (std::holds_alternative<typename Z::Zpos>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zpos>(y.v());
-      return Pos::compare(a0, a00);
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[x_] = std::get<Z::Zpos>(x.v());
+    if (std::holds_alternative<Z::Zpos>(y.v())) {
+      const auto &[y_] = std::get<Z::Zpos>(y.v());
+      return Pos::compare(x_, y_);
     } else {
       return Comparison::GT;
     }
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    if (std::holds_alternative<typename Z::Zneg>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zneg>(y.v());
-      return Datatypes::CompOpp(Pos::compare(a0, a00));
+    const auto &[x_] = std::get<Z::Zneg>(x.v());
+    if (std::holds_alternative<Z::Zneg>(y.v())) {
+      const auto &[y_] = std::get<Z::Zneg>(y.v());
+      return Datatypes::CompOpp(Pos::compare(x_, y_));
     } else {
       return Comparison::LT;
     }
@@ -235,7 +235,7 @@ Comparison BinInt::compare(const Z &x, const Z &y) {
 }
 
 bool BinInt::leb(const Z &x, const Z &y) {
-  switch (BinInt::compare(x, y)) {
+  switch (compare(x, y)) {
   case Comparison::GT: {
     return false;
   }
@@ -246,7 +246,7 @@ bool BinInt::leb(const Z &x, const Z &y) {
 }
 
 bool BinInt::ltb(const Z &x, const Z &y) {
-  switch (BinInt::compare(x, y)) {
+  switch (compare(x, y)) {
   case Comparison::LT: {
     return true;
   }
@@ -257,25 +257,25 @@ bool BinInt::ltb(const Z &x, const Z &y) {
 }
 
 bool BinInt::eqb(const Z &x, const Z &y) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
-    if (std::holds_alternative<typename Z::Z0>(y.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
+    if (std::holds_alternative<Z::Z0>(y.v())) {
       return true;
     } else {
       return false;
     }
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    if (std::holds_alternative<typename Z::Zpos>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zpos>(y.v());
-      return Pos::eqb(a0, a00);
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[p] = std::get<Z::Zpos>(x.v());
+    if (std::holds_alternative<Z::Zpos>(y.v())) {
+      const auto &[q] = std::get<Z::Zpos>(y.v());
+      return Pos::eqb(p, q);
     } else {
       return false;
     }
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    if (std::holds_alternative<typename Z::Zneg>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zneg>(y.v());
-      return Pos::eqb(a0, a00);
+    const auto &[p] = std::get<Z::Zneg>(x.v());
+    if (std::holds_alternative<Z::Zneg>(y.v())) {
+      const auto &[q] = std::get<Z::Zneg>(y.v());
+      return Pos::eqb(p, q);
     } else {
       return false;
     }
@@ -311,11 +311,11 @@ bool SelfComparisonWerror::pos_eq_self(const Positive &_x) {
 bool SelfComparisonWerror::pos_lt_self(const Positive &) { return false; }
 
 bool SelfComparisonWerror::rec_arg(const List<uint64_t> &l, uint64_t, bool b) {
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return b;
   } else {
-    const auto &[_, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-    return rec_arg(*a1, UINT64_C(0), true);
+    const auto &[_, r] = std::get<List<uint64_t>::Cons>(l.v());
+    return rec_arg(*r, 0, true);
   }
 }
 

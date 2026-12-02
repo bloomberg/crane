@@ -33,7 +33,7 @@ struct RecordDefaults {
   static inline const bool test_default_debug = default_config.cfg_debug;
   static inline const uint64_t test_cells = total_cells(default_config);
   static inline const uint64_t test_modified =
-      total_cells(set_width(UINT64_C(120), set_debug(true, default_config)));
+      total_cells(set_width(120, set_debug(true, default_config)));
   static inline const uint64_t test_rect_area =
-      rect_area(make_rect(UINT64_C(0), UINT64_C(0), UINT64_C(10), UINT64_C(5)));
+      rect_area(make_rect(0, 0, 10, 5));
 };

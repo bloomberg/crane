@@ -1,12 +1,12 @@
 #pragma once
 /// @file
 /// Crane bug: a match whose return type is computed from an index,
-/// `match t with TNat => nat | _ => unit`, emits `return std::monostate{}`
-/// from a `uint64_t` function in the arm the index rules out.  The arm is
-/// unreachable -- `e : exp TNat` -- but its body is still generated and has
-/// to type-check.  With two constructors of `ty` the wildcard covers one and
-/// the result is right; with a third constructor carrying arguments the
-/// wildcard covers two and the `unit` arm is no longer erased.
+/// `match t with TNat => nat | _ => unit`, emits `return std::monostate{}` from
+/// a `uint64_t` function in the arm the index rules out. The arm is unreachable
+/// -- `e : exp TNat` -- but its body is still generated and has to type-check.
+/// With two constructors of `ty` the wildcard covers one and the result is
+/// right; with a third constructor carrying arguments the wildcard covers two
+/// and the `unit` arm is no longer erased.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -103,65 +103,63 @@ struct DepMatchWildcardUnitArm {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F2> T1 ty_rec(T1 f, T1 f0, F2 &&f1) const {
-      return this->template ty_rect<T1>(std::move(f), std::move(f0), f1);
+    template <typename P, typename F2> P ty_rec(P f, P f0, F2 &&f1) const {
+      return this->template ty_rect<P>(std::move(f), std::move(f0), f1);
     }
 
-    template <typename T1, typename F2> T1 ty_rect(T1 f, T1 f0, F2 &&f1) const {
+    template <typename P, typename F2> P ty_rect(P f, P f0, F2 &&f1) const {
       const ty *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of ty_rect: _call frames
-      // are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of ty_rect.
       struct _call {
         const ty *_self;
       };
 
-      struct _after_ty_rect_in_TArr {
-        std::shared_ptr<ty> a0;
-        const ty *a1;
+      struct _after_first_ty_rect {
+        std::shared_ptr<ty> t0;
+        const ty *t1;
       };
 
-      struct _after_ty_rect_in_TArr_2 {
-        std::shared_ptr<ty> a0;
-        const ty *a1;
-        T1 _tmp2;
+      struct _after_second_ty_rect {
+        std::shared_ptr<ty> t0;
+        const ty *t1;
+        P ty_rect_result;
       };
 
       using _frame =
-          std::variant<_call, _after_ty_rect_in_TArr, _after_ty_rect_in_TArr_2>;
-      T1 _result{};
+          std::variant<_call, _after_first_ty_rect, _after_second_ty_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const ty *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename ty::TNat>(_sv.v())) {
+          if (std::holds_alternative<ty::TNat>(_sv.v())) {
             _result = f;
-          } else if (std::holds_alternative<typename ty::TBool>(_sv.v())) {
+          } else if (std::holds_alternative<ty::TBool>(_sv.v())) {
             _result = f0;
           } else {
-            const auto &[a0, a1] = std::get<typename ty::TArr>(_sv.v());
-            _stack.emplace_back(_after_ty_rect_in_TArr{a0, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[t0, t1] = std::get<ty::TArr>(_sv.v());
+            _stack.emplace_back(_after_first_ty_rect{t0, t1.get()});
+            _stack.emplace_back(_call{t0.get()});
           }
-        } else if (std::holds_alternative<_after_ty_rect_in_TArr>(_popped)) {
-          auto _f = std::move(std::get<_after_ty_rect_in_TArr>(_popped));
+        } else if (std::holds_alternative<_after_first_ty_rect>(_popped)) {
+          auto [t0, t1_ptr] =
+              std::move(std::get<_after_first_ty_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<ty> a0 = std::move(_f.a0);
-          const ty &a1 = *_f.a1;
+          const ty &t1 = *t1_ptr;
           _stack.emplace_back(
-              _after_ty_rect_in_TArr_2{std::move(a0), &a1, std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
+              _after_second_ty_rect{std::move(t0), &t1, std::move(_result)});
+          _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_ty_rect_in_TArr_2>(_popped));
+          auto [t0, t1_ptr, ty_rect_result] =
+              std::move(std::get<_after_second_ty_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<ty> a0 = std::move(_f.a0);
-          const ty &a1 = *_f.a1;
-          _result = f1(*a0, std::move(_f._tmp2), a1, std::move(_result));
+          const ty &t1 = *t1_ptr;
+          _result = f1(*t0, std::move(ty_rect_result), t1, std::move(_result));
         }
       }
       return _result;
@@ -237,21 +235,20 @@ struct DepMatchWildcardUnitArm {
     const variant_t &v() const { return v_; }
 
     uint64_t evn() const {
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      const exp *_loop_self = this;
+      // Tail recursion as a loop.
+      const exp *cur = this;
       while (true) {
-        auto &&_sv = *_loop_self;
-        if (std::holds_alternative<typename exp::ELit>(_sv.v())) {
-          const auto &[a0] = std::get<typename exp::ELit>(_sv.v());
-          return a0;
-        } else if (std::holds_alternative<typename exp::EB>(_sv.v())) {
+        auto &&_sv = *cur;
+        if (std::holds_alternative<exp::ELit>(_sv.v())) {
+          const auto &[n] = std::get<exp::ELit>(_sv.v());
+          return n;
+        } else if (std::holds_alternative<exp::EB>(_sv.v())) {
           throw std::logic_error("unreachable: impossible dependent match "
                                  "branch");
         } else {
-          const auto &[t0, a1] = std::get<typename exp::EIf>(_sv.v());
-          if (std::holds_alternative<typename ty::TNat>(t0.v())) {
-            _loop_self = crane_raw(a1);
+          const auto &[t, x] = std::get<exp::EIf>(_sv.v());
+          if (std::holds_alternative<ty::TNat>(t.v())) {
+            cur = x.get();
           } else {
             throw std::logic_error("unreachable: impossible dependent match "
                                    "branch");
@@ -261,25 +258,25 @@ struct DepMatchWildcardUnitArm {
     }
   };
 
-  template <typename T1, typename F0, typename F1, typename F2>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F1 &, const bool &>
-  static T1 exp_rect(F0 &&f, F1 &&f0, F2 &&f1, const ty &, const exp &e) {
-    if (std::holds_alternative<typename exp::ELit>(e.v())) {
-      const auto &[a0] = std::get<typename exp::ELit>(e.v());
-      return f(a0);
-    } else if (std::holds_alternative<typename exp::EB>(e.v())) {
-      const auto &[a0] = std::get<typename exp::EB>(e.v());
-      return f0(a0);
+  template <typename P, typename F0, typename F1, typename F2>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F1 &, const bool &>
+  static P exp_rect(F0 &&f, F1 &&f0, F2 &&f1, const ty &, const exp &e) {
+    if (std::holds_alternative<exp::ELit>(e.v())) {
+      const auto &[n] = std::get<exp::ELit>(e.v());
+      return f(n);
+    } else if (std::holds_alternative<exp::EB>(e.v())) {
+      const auto &[b] = std::get<exp::EB>(e.v());
+      return f0(b);
     } else {
-      const auto &[t0, a1] = std::get<typename exp::EIf>(e.v());
-      return f1(t0, *a1, exp_rect<T1>(f, f0, f1, t0, *a1));
+      const auto &[t, e0] = std::get<exp::EIf>(e.v());
+      return f1(t, *e0, exp_rect<P>(f, f0, f1, t, *e0));
     }
   }
 
-  template <typename T1, typename F0, typename F1, typename F2>
-  static T1 exp_rec(F0 &&f, F1 &&f0, F2 &&f1, const ty &_x, const exp &e) {
-    return exp_rect<T1>(f, f0, f1, _x, e);
+  template <typename P, typename F0, typename F1, typename F2>
+  static P exp_rec(F0 &&f, F1 &&f0, F2 &&f1, const ty &_x, const exp &e) {
+    return exp_rect<P>(f, f0, f1, _x, e);
   }
 
   static inline const uint64_t result =

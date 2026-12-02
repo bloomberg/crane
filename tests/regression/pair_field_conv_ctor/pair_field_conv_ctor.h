@@ -2,36 +2,34 @@
 /// @file
 /// A converting constructor rebuilds a `std::pair` field as one value.
 ///
-/// Crane gives every parametric inductive a converting constructor from
-/// another instantiation of itself, and it rebuilds each field of each
-/// constructor.  For a field whose type is another Crane inductive that works,
-/// because the field type has a converting constructor of its own that
-/// recurses `crane_any_cast` element by element.  For a field whose type is a
-/// `std::pair` it does not: the emitted
+/// Crane gives every parametric inductive a converting constructor from another
+/// instantiation of itself, and it rebuilds each field of each constructor. For
+/// a field whose type is another Crane inductive that works, because the field
+/// type has a converting constructor of its own that recurses `crane_any_cast`
+/// element by element. For a field whose type is a `std::pair` it does not: the
+/// emitted
 ///
 /// this-\>v_ = ANN_prefix{texp\<T\>(a0)};
 ///
 /// is a functional cast between two `std::pair`s, which resolves against
 /// `std::pair`'s own converting constructor and so asks for
-/// `is_constructible_v<Dt, const std::any &>`.  A Crane variant has no
+/// `is_constructible_v<Dt, const std::any &>`. A Crane variant has no
 /// `std::any` constructor, so there is no candidate:
 ///
-/// error: no matching conversion for functional-style cast from
-/// 'const texp\<std::any\>' to 'texp\<Dt\>'
+/// error: no matching conversion for functional-style cast from 'const
+/// texp\<std::any\>' to 'texp\<Dt\>'
 ///
 /// The two field kinds sit on adjacent lines of the same constructor, one
-/// compiling and one not, so the test carries its own control.  The recursion
+/// compiling and one not, so the test carries its own control. The recursion
 /// has to stop treating a pair as one value and rebuild it componentwise.
 ///
-/// Nothing in Rocq instantiates the constructor at `_U = std::any`: a tfmap
-/// at two concrete types gets specialised instead.  Vellvm reaches it through
-/// an erased higher-kinded chain; here the driver forces it directly, which
-/// also settles the stronger claim that the constructor body is ill-formed on
-/// its own terms however it is reached.
+/// Nothing in Rocq instantiates the constructor at `_U = std::any`: a tfmap at
+/// two concrete types gets specialised instead. Vellvm reaches it through an
+/// erased higher-kinded chain; here the driver forces it directly, which also
+/// settles the stronger claim that the constructor body is ill-formed on its
+/// own terms however it is reached.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -41,18 +39,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-struct Dt;
-template <typename T> struct Exp0;
-struct TFunctor_exp;
-template <typename T> struct Ann;
-struct TFunctor_ann;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -150,8 +139,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -197,22 +186,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -230,11 +219,10 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template F<crane::obj>>;
 };
 
-/// @tparam _tcI0 instance of class TFunctor
-template <TFunctor _tcI0, typename T2, typename T3, typename F0>
-typename _tcI0::template F<T3> tfmap(F0 &&x,
-                                     typename _tcI0::template F<T2> x0) {
-  return _tcI0::template tfmap<T2, T3>(x, std::move(x0));
+template <TFunctor TFunctorI, typename U, typename V, typename F0>
+typename TFunctorI::template F<V> tfmap(F0 &&x,
+                                        typename TFunctorI::template F<U> x0) {
+  return TFunctorI::template tfmap<U, V>(x, std::move(x0));
 }
 
 struct Dt {
@@ -327,8 +315,8 @@ struct TFunctor_exp {
   template <typename CraneA0, typename CraneA1>
   static Exp0<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, Exp0<CraneA0> e) {
     if (std::holds_alternative<typename Exp0<CraneA0>::EV>(e.v_mut())) {
-      auto &[a0] = std::get<typename Exp0<CraneA0>::EV>(e.v_mut());
-      return Exp0<CraneA1>::ev(f(std::move(a0)));
+      auto &[x] = std::get<typename Exp0<CraneA0>::EV>(e.v_mut());
+      return Exp0<CraneA1>::ev(f(std::move(x)));
     } else {
       return Exp0<CraneA1>::en();
     }
@@ -336,7 +324,7 @@ struct TFunctor_exp {
 };
 
 static_assert(TFunctor<TFunctor_exp>);
-template <typename t> using texp = std::pair<t, Exp0<t>>;
+template <typename T> using texp = std::pair<T, Exp0<T>>;
 
 /// The two field kinds, side by side: a Crane container that converts, and a
 /// `std::pair` that does not.
@@ -400,11 +388,11 @@ struct TFunctor_ann {
   template <typename CraneA0, typename CraneA1>
   static Ann<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, Ann<CraneA0> a) {
     if (std::holds_alternative<typename Ann<CraneA0>::ANN_metadata>(a.v_mut())) {
-      auto &[a0] = std::get<typename Ann<CraneA0>::ANN_metadata>(a.v_mut());
-      return Ann<CraneA1>::ann_metadata(a0.template map<CraneA1>(std::move(f)));
+      auto &[l] = std::get<typename Ann<CraneA0>::ANN_metadata>(a.v_mut());
+      return Ann<CraneA1>::ann_metadata(l.template map<CraneA1>(std::move(f)));
     } else {
-      auto &[a0] = std::get<typename Ann<CraneA0>::ANN_prefix>(a.v_mut());
-      auto [t, e] = std::move(a0);
+      auto &[t0] = std::get<typename Ann<CraneA0>::ANN_prefix>(a.v_mut());
+      auto [t, e] = std::move(t0);
       return Ann<CraneA1>::ann_prefix(std::make_pair(
           f(std::move(t)),
           TFunctor_exp::template tfmap<CraneA0, CraneA1>(f, std::move(e))));

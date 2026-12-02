@@ -1,47 +1,47 @@
 #include "epoch_cell_glyph_trace.h"
 
 Positive Pos::succ(const Positive &x) {
-  if (std::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(x.v());
-    return Positive::xo(succ(*a0));
-  } else if (std::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(x.v());
-    return Positive::xi(crane::shared_child(a0));
+  if (std::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = std::get<Positive::XI>(x.v());
+    return Positive::xo(succ(*p));
+  } else if (std::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = std::get<Positive::XO>(x.v());
+    return Positive::xi(crane::shared_child(p));
   } else {
     return Positive::xo(Positive::xh());
   }
 }
 
 Positive Pos::add(const Positive &x, const Positive &y) {
-  if (std::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return Positive::xo(add_carry(*a0, *a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return Positive::xi(add(*a0, *a00));
+  if (std::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = std::get<Positive::XI>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return Positive::xo(add_carry(*p, *q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return Positive::xi(add(*p, *q));
     } else {
-      return Positive::xo(succ(*a0));
+      return Positive::xo(succ(*p));
     }
-  } else if (std::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return Positive::xi(add(*a0, *a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return Positive::xo(add(*a0, *a00));
+  } else if (std::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = std::get<Positive::XO>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return Positive::xi(add(*p, *q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return Positive::xo(add(*p, *q));
     } else {
-      return Positive::xi(crane::shared_child(a0));
+      return Positive::xi(crane::shared_child(p));
     }
   } else {
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return Positive::xo(succ(*a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return Positive::xi(crane::shared_child(a00));
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return Positive::xo(succ(*q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return Positive::xi(crane::shared_child(q));
     } else {
       return Positive::xo(Positive::xh());
     }
@@ -49,35 +49,35 @@ Positive Pos::add(const Positive &x, const Positive &y) {
 }
 
 Positive Pos::add_carry(const Positive &x, const Positive &y) {
-  if (std::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return Positive::xi(add_carry(*a0, *a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return Positive::xo(add_carry(*a0, *a00));
+  if (std::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = std::get<Positive::XI>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return Positive::xi(add_carry(*p, *q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return Positive::xo(add_carry(*p, *q));
     } else {
-      return Positive::xi(succ(*a0));
+      return Positive::xi(succ(*p));
     }
-  } else if (std::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return Positive::xo(add_carry(*a0, *a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return Positive::xi(add(*a0, *a00));
+  } else if (std::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = std::get<Positive::XO>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return Positive::xo(add_carry(*p, *q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return Positive::xi(add(*p, *q));
     } else {
-      return Positive::xo(succ(*a0));
+      return Positive::xo(succ(*p));
     }
   } else {
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return Positive::xi(succ(*a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return Positive::xo(succ(*a00));
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return Positive::xi(succ(*q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return Positive::xo(succ(*q));
     } else {
       return Positive::xi(Positive::xh());
     }
@@ -85,24 +85,24 @@ Positive Pos::add_carry(const Positive &x, const Positive &y) {
 }
 
 Positive Pos::pred_double(const Positive &x) {
-  if (std::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(x.v());
-    return Positive::xi(Positive::xo(crane::shared_child(a0)));
-  } else if (std::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(x.v());
-    return Positive::xi(pred_double(*a0));
+  if (std::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = std::get<Positive::XI>(x.v());
+    return Positive::xi(Positive::xo(crane::shared_child(p)));
+  } else if (std::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = std::get<Positive::XO>(x.v());
+    return Positive::xi(pred_double(*p));
   } else {
     return Positive::xh();
   }
 }
 
 Positive Pos::mul(const Positive &x, Positive y) {
-  if (std::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(x.v());
-    return add(y, Positive::xo(mul(*a0, y)));
-  } else if (std::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(x.v());
-    return Positive::xo(mul(*a0, std::move(y)));
+  if (std::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = std::get<Positive::XI>(x.v());
+    return add(y, Positive::xo(mul(*p, y)));
+  } else if (std::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = std::get<Positive::XO>(x.v());
+    return Positive::xo(mul(*p, std::move(y)));
   } else {
     return y;
   }
@@ -110,30 +110,30 @@ Positive Pos::mul(const Positive &x, Positive y) {
 
 Comparison Pos::compare_cont(Comparison r, const Positive &x,
                              const Positive &y) {
-  if (std::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return compare_cont(r, *a0, *a00);
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return compare_cont(Comparison::GT, *a0, *a00);
+  if (std::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = std::get<Positive::XI>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return compare_cont(r, *p, *q);
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return compare_cont(Comparison::GT, *p, *q);
     } else {
       return Comparison::GT;
     }
-  } else if (std::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return compare_cont(Comparison::LT, *a0, *a00);
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return compare_cont(r, *a0, *a00);
+  } else if (std::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = std::get<Positive::XO>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return compare_cont(Comparison::LT, *p, *q);
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return compare_cont(r, *p, *q);
     } else {
       return Comparison::GT;
     }
   } else {
-    if (std::holds_alternative<typename Positive::XH>(y.v())) {
+    if (std::holds_alternative<Positive::XH>(y.v())) {
       return r;
     } else {
       return Comparison::LT;
@@ -141,29 +141,29 @@ Comparison Pos::compare_cont(Comparison r, const Positive &x,
   }
 }
 
-Comparison Pos::compare(const Positive &x0_, const Positive &x1_) {
-  return compare_cont(Comparison::EQ, x0_, x1_);
+Comparison Pos::compare(const Positive &x, const Positive &y) {
+  return compare_cont(Comparison::EQ, x, y);
 }
 
 bool Pos::eqb(const Positive &p, const Positive &q) {
-  if (std::holds_alternative<typename Positive::XI>(p.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(p.v());
-    if (std::holds_alternative<typename Positive::XI>(q.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(q.v());
-      return eqb(*a0, *a00);
+  if (std::holds_alternative<Positive::XI>(p.v())) {
+    const auto &[p0] = std::get<Positive::XI>(p.v());
+    if (std::holds_alternative<Positive::XI>(q.v())) {
+      const auto &[q0] = std::get<Positive::XI>(q.v());
+      return eqb(*p0, *q0);
     } else {
       return false;
     }
-  } else if (std::holds_alternative<typename Positive::XO>(p.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(p.v());
-    if (std::holds_alternative<typename Positive::XO>(q.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(q.v());
-      return eqb(*a0, *a00);
+  } else if (std::holds_alternative<Positive::XO>(p.v())) {
+    const auto &[p0] = std::get<Positive::XO>(p.v());
+    if (std::holds_alternative<Positive::XO>(q.v())) {
+      const auto &[q0] = std::get<Positive::XO>(q.v());
+      return eqb(*p0, *q0);
     } else {
       return false;
     }
   } else {
-    if (std::holds_alternative<typename Positive::XH>(q.v())) {
+    if (std::holds_alternative<Positive::XH>(q.v())) {
       return true;
     } else {
       return false;
@@ -179,71 +179,71 @@ uint64_t Pos::to_nat(const Positive &x) {
 }
 
 Z BinInt::double_(const Z &x) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
     return Z::z0();
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    return Z::zpos(Positive::xo(a0));
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[p] = std::get<Z::Zpos>(x.v());
+    return Z::zpos(Positive::xo(p));
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    return Z::zneg(Positive::xo(a0));
+    const auto &[p] = std::get<Z::Zneg>(x.v());
+    return Z::zneg(Positive::xo(p));
   }
 }
 
 Z BinInt::succ_double(const Z &x) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
     return Z::zpos(Positive::xh());
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    return Z::zpos(Positive::xi(a0));
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[p] = std::get<Z::Zpos>(x.v());
+    return Z::zpos(Positive::xi(p));
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    return Z::zneg(Pos::pred_double(a0));
+    const auto &[p] = std::get<Z::Zneg>(x.v());
+    return Z::zneg(Pos::pred_double(p));
   }
 }
 
 Z BinInt::pred_double(const Z &x) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
     return Z::zneg(Positive::xh());
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    return Z::zpos(Pos::pred_double(a0));
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[p] = std::get<Z::Zpos>(x.v());
+    return Z::zpos(Pos::pred_double(p));
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    return Z::zneg(Positive::xi(a0));
+    const auto &[p] = std::get<Z::Zneg>(x.v());
+    return Z::zneg(Positive::xi(p));
   }
 }
 
 Z BinInt::pos_sub(const Positive &x, const Positive &y) {
-  if (std::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return BinInt::double_(BinInt::pos_sub(*a0, *a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return BinInt::succ_double(BinInt::pos_sub(*a0, *a00));
+  if (std::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = std::get<Positive::XI>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return double_(pos_sub(*p, *q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return succ_double(pos_sub(*p, *q));
     } else {
-      return Z::zpos(Positive::xo(crane::shared_child(a0)));
+      return Z::zpos(Positive::xo(crane::shared_child(p)));
     }
-  } else if (std::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return BinInt::pred_double(BinInt::pos_sub(*a0, *a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return BinInt::double_(BinInt::pos_sub(*a0, *a00));
+  } else if (std::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = std::get<Positive::XO>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return pred_double(pos_sub(*p, *q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return double_(pos_sub(*p, *q));
     } else {
-      return Z::zpos(Pos::pred_double(*a0));
+      return Z::zpos(Pos::pred_double(*p));
     }
   } else {
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return Z::zneg(Positive::xo(crane::shared_child(a00)));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return Z::zneg(Pos::pred_double(*a00));
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return Z::zneg(Positive::xo(crane::shared_child(q)));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return Z::zneg(Pos::pred_double(*q));
     } else {
       return Z::z0();
     }
@@ -251,97 +251,97 @@ Z BinInt::pos_sub(const Positive &x, const Positive &y) {
 }
 
 Z BinInt::add(const Z &x, const Z &y) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
     return y;
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    if (std::holds_alternative<typename Z::Z0>(y.v())) {
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[x_] = std::get<Z::Zpos>(x.v());
+    if (std::holds_alternative<Z::Z0>(y.v())) {
       return x;
-    } else if (std::holds_alternative<typename Z::Zpos>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zpos>(y.v());
-      return Z::zpos(Pos::add(a0, a00));
+    } else if (std::holds_alternative<Z::Zpos>(y.v())) {
+      const auto &[y_] = std::get<Z::Zpos>(y.v());
+      return Z::zpos(Pos::add(x_, y_));
     } else {
-      const auto &[a00] = std::get<typename Z::Zneg>(y.v());
-      return BinInt::pos_sub(a0, a00);
+      const auto &[y_] = std::get<Z::Zneg>(y.v());
+      return pos_sub(x_, y_);
     }
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    if (std::holds_alternative<typename Z::Z0>(y.v())) {
+    const auto &[x_] = std::get<Z::Zneg>(x.v());
+    if (std::holds_alternative<Z::Z0>(y.v())) {
       return x;
-    } else if (std::holds_alternative<typename Z::Zpos>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zpos>(y.v());
-      return BinInt::pos_sub(a00, a0);
+    } else if (std::holds_alternative<Z::Zpos>(y.v())) {
+      const auto &[y_] = std::get<Z::Zpos>(y.v());
+      return pos_sub(y_, x_);
     } else {
-      const auto &[a00] = std::get<typename Z::Zneg>(y.v());
-      return Z::zneg(Pos::add(a0, a00));
+      const auto &[y_] = std::get<Z::Zneg>(y.v());
+      return Z::zneg(Pos::add(x_, y_));
     }
   }
 }
 
 Z BinInt::opp(const Z &x) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
     return Z::z0();
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    return Z::zneg(a0);
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[x0] = std::get<Z::Zpos>(x.v());
+    return Z::zneg(x0);
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    return Z::zpos(a0);
+    const auto &[x0] = std::get<Z::Zneg>(x.v());
+    return Z::zpos(x0);
   }
 }
 
-Z BinInt::sub(const Z &m, const Z &n) { return BinInt::add(m, BinInt::opp(n)); }
+Z BinInt::sub(const Z &m, const Z &n) { return add(m, opp(n)); }
 
 Z BinInt::mul(const Z &x, const Z &y) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
     return Z::z0();
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    if (std::holds_alternative<typename Z::Z0>(y.v())) {
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[x_] = std::get<Z::Zpos>(x.v());
+    if (std::holds_alternative<Z::Z0>(y.v())) {
       return Z::z0();
-    } else if (std::holds_alternative<typename Z::Zpos>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zpos>(y.v());
-      return Z::zpos(Pos::mul(a0, a00));
+    } else if (std::holds_alternative<Z::Zpos>(y.v())) {
+      const auto &[y_] = std::get<Z::Zpos>(y.v());
+      return Z::zpos(Pos::mul(x_, y_));
     } else {
-      const auto &[a00] = std::get<typename Z::Zneg>(y.v());
-      return Z::zneg(Pos::mul(a0, a00));
+      const auto &[y_] = std::get<Z::Zneg>(y.v());
+      return Z::zneg(Pos::mul(x_, y_));
     }
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    if (std::holds_alternative<typename Z::Z0>(y.v())) {
+    const auto &[x_] = std::get<Z::Zneg>(x.v());
+    if (std::holds_alternative<Z::Z0>(y.v())) {
       return Z::z0();
-    } else if (std::holds_alternative<typename Z::Zpos>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zpos>(y.v());
-      return Z::zneg(Pos::mul(a0, a00));
+    } else if (std::holds_alternative<Z::Zpos>(y.v())) {
+      const auto &[y_] = std::get<Z::Zpos>(y.v());
+      return Z::zneg(Pos::mul(x_, y_));
     } else {
-      const auto &[a00] = std::get<typename Z::Zneg>(y.v());
-      return Z::zpos(Pos::mul(a0, a00));
+      const auto &[y_] = std::get<Z::Zneg>(y.v());
+      return Z::zpos(Pos::mul(x_, y_));
     }
   }
 }
 
 Comparison BinInt::compare(const Z &x, const Z &y) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
-    if (std::holds_alternative<typename Z::Z0>(y.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
+    if (std::holds_alternative<Z::Z0>(y.v())) {
       return Comparison::EQ;
-    } else if (std::holds_alternative<typename Z::Zpos>(y.v())) {
+    } else if (std::holds_alternative<Z::Zpos>(y.v())) {
       return Comparison::LT;
     } else {
       return Comparison::GT;
     }
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    if (std::holds_alternative<typename Z::Zpos>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zpos>(y.v());
-      return Pos::compare(a0, a00);
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[x_] = std::get<Z::Zpos>(x.v());
+    if (std::holds_alternative<Z::Zpos>(y.v())) {
+      const auto &[y_] = std::get<Z::Zpos>(y.v());
+      return Pos::compare(x_, y_);
     } else {
       return Comparison::GT;
     }
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    if (std::holds_alternative<typename Z::Zneg>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zneg>(y.v());
-      return Datatypes::CompOpp(Pos::compare(a0, a00));
+    const auto &[x_] = std::get<Z::Zneg>(x.v());
+    if (std::holds_alternative<Z::Zneg>(y.v())) {
+      const auto &[y_] = std::get<Z::Zneg>(y.v());
+      return Datatypes::CompOpp(Pos::compare(x_, y_));
     } else {
       return Comparison::LT;
     }
@@ -349,7 +349,7 @@ Comparison BinInt::compare(const Z &x, const Z &y) {
 }
 
 bool BinInt::leb(const Z &x, const Z &y) {
-  switch (BinInt::compare(x, y)) {
+  switch (compare(x, y)) {
   case Comparison::GT: {
     return false;
   }
@@ -360,7 +360,7 @@ bool BinInt::leb(const Z &x, const Z &y) {
 }
 
 bool BinInt::ltb(const Z &x, const Z &y) {
-  switch (BinInt::compare(x, y)) {
+  switch (compare(x, y)) {
   case Comparison::LT: {
     return true;
   }
@@ -371,25 +371,25 @@ bool BinInt::ltb(const Z &x, const Z &y) {
 }
 
 bool BinInt::eqb(const Z &x, const Z &y) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
-    if (std::holds_alternative<typename Z::Z0>(y.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
+    if (std::holds_alternative<Z::Z0>(y.v())) {
       return true;
     } else {
       return false;
     }
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    if (std::holds_alternative<typename Z::Zpos>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zpos>(y.v());
-      return Pos::eqb(a0, a00);
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[p] = std::get<Z::Zpos>(x.v());
+    if (std::holds_alternative<Z::Zpos>(y.v())) {
+      const auto &[q] = std::get<Z::Zpos>(y.v());
+      return Pos::eqb(p, q);
     } else {
       return false;
     }
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    if (std::holds_alternative<typename Z::Zneg>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zneg>(y.v());
-      return Pos::eqb(a0, a00);
+    const auto &[p] = std::get<Z::Zneg>(x.v());
+    if (std::holds_alternative<Z::Zneg>(y.v())) {
+      const auto &[q] = std::get<Z::Zneg>(y.v());
+      return Pos::eqb(p, q);
     } else {
       return false;
     }
@@ -397,111 +397,101 @@ bool BinInt::eqb(const Z &x, const Z &y) {
 }
 
 uint64_t BinInt::to_nat(const Z &z) {
-  if (std::holds_alternative<typename Z::Zpos>(z.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(z.v());
-    return Pos::to_nat(a0);
+  if (std::holds_alternative<Z::Zpos>(z.v())) {
+    const auto &[p] = std::get<Z::Zpos>(z.v());
+    return Pos::to_nat(p);
   } else {
     return 0;
   }
 }
 
 std::pair<Z, Z> BinInt::pos_div_eucl(const Positive &a, const Z &b) {
-  if (std::holds_alternative<typename Positive::XI>(a.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(a.v());
-    auto [q, r] = BinInt::pos_div_eucl(*a0, b);
-    Z r_ = BinInt::add(
-        BinInt::mul(Z::zpos(Positive::xo(Positive::xh())), std::move(r)),
-        Z::zpos(Positive::xh()));
-    if (BinInt::ltb(r_, b)) {
-      return std::make_pair(
-          BinInt::mul(Z::zpos(Positive::xo(Positive::xh())), std::move(q)),
-          std::move(r_));
+  if (std::holds_alternative<Positive::XI>(a.v())) {
+    const auto &[a_] = std::get<Positive::XI>(a.v());
+    auto [q, r] = pos_div_eucl(*a_, b);
+    Z r_ = add(mul(Z::zpos(Positive::xo(Positive::xh())), r),
+               Z::zpos(Positive::xh()));
+    if (ltb(r_, b)) {
+      return std::make_pair(mul(Z::zpos(Positive::xo(Positive::xh())), q),
+                            std::move(r_));
     }
-    return std::make_pair(BinInt::add(
-        BinInt::mul(Z::zpos(Positive::xo(Positive::xh())), std::move(q)),
-        Z::zpos(Positive::xh())),
-                          BinInt::sub(std::move(r_), b));
-  } else if (std::holds_alternative<typename Positive::XO>(a.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(a.v());
-    auto [q, r] = BinInt::pos_div_eucl(*a0, b);
-    Z r_ = BinInt::mul(Z::zpos(Positive::xo(Positive::xh())), std::move(r));
-    if (BinInt::ltb(r_, b)) {
-      return std::make_pair(
-          BinInt::mul(Z::zpos(Positive::xo(Positive::xh())), std::move(q)),
-          std::move(r_));
+    return std::make_pair(add(mul(Z::zpos(Positive::xo(Positive::xh())), q),
+                              Z::zpos(Positive::xh())),
+                          sub(r_, b));
+  } else if (std::holds_alternative<Positive::XO>(a.v())) {
+    const auto &[a_] = std::get<Positive::XO>(a.v());
+    auto [q, r] = pos_div_eucl(*a_, b);
+    Z r_ = mul(Z::zpos(Positive::xo(Positive::xh())), r);
+    if (ltb(r_, b)) {
+      return std::make_pair(mul(Z::zpos(Positive::xo(Positive::xh())), q),
+                            std::move(r_));
     }
-    return std::make_pair(BinInt::add(
-        BinInt::mul(Z::zpos(Positive::xo(Positive::xh())), std::move(q)),
-        Z::zpos(Positive::xh())),
-                          BinInt::sub(std::move(r_), b));
+    return std::make_pair(add(mul(Z::zpos(Positive::xo(Positive::xh())), q),
+                              Z::zpos(Positive::xh())),
+                          sub(r_, b));
   } else {
-    if (BinInt::leb(Z::zpos(Positive::xo(Positive::xh())), b)) {
-      return std::make_pair(Z::z0(), Z::zpos(Positive::xh()));
-    }
-    return std::make_pair(Z::zpos(Positive::xh()), Z::z0());
+    return leb(Z::zpos(Positive::xo(Positive::xh())), b)
+        ? std::make_pair(Z::z0(), Z::zpos(Positive::xh()))
+        : std::make_pair(Z::zpos(Positive::xh()), Z::z0());
   }
 }
 
 std::pair<Z, Z> BinInt::div_eucl(const Z &a, const Z &b) {
-  if (std::holds_alternative<typename Z::Z0>(a.v())) {
+  if (std::holds_alternative<Z::Z0>(a.v())) {
     return std::make_pair(Z::z0(), Z::z0());
-  } else if (std::holds_alternative<typename Z::Zpos>(a.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(a.v());
-    if (std::holds_alternative<typename Z::Z0>(b.v())) {
+  } else if (std::holds_alternative<Z::Zpos>(a.v())) {
+    const auto &[a_] = std::get<Z::Zpos>(a.v());
+    if (std::holds_alternative<Z::Z0>(b.v())) {
       return std::make_pair(Z::z0(), a);
-    } else if (std::holds_alternative<typename Z::Zpos>(b.v())) {
-      return BinInt::pos_div_eucl(a0, b);
+    } else if (std::holds_alternative<Z::Zpos>(b.v())) {
+      return pos_div_eucl(a_, b);
     } else {
-      const auto &[a00] = std::get<typename Z::Zneg>(b.v());
-      auto [q, r] = BinInt::pos_div_eucl(a0, Z::zpos(a00));
-      if (std::holds_alternative<typename Z::Z0>(r.v())) {
-        return std::make_pair(BinInt::opp(std::move(q)), Z::z0());
+      const auto &[b_] = std::get<Z::Zneg>(b.v());
+      auto [q, r] = pos_div_eucl(a_, Z::zpos(b_));
+      if (std::holds_alternative<Z::Z0>(r.v())) {
+        return std::make_pair(opp(q), Z::z0());
       } else {
-        return std::make_pair(
-            BinInt::opp(BinInt::add(std::move(q), Z::zpos(Positive::xh()))),
-            BinInt::add(b, std::move(r)));
+        return std::make_pair(opp(add(q, Z::zpos(Positive::xh()))), add(b, r));
       }
     }
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(a.v());
-    if (std::holds_alternative<typename Z::Z0>(b.v())) {
+    const auto &[a_] = std::get<Z::Zneg>(a.v());
+    if (std::holds_alternative<Z::Z0>(b.v())) {
       return std::make_pair(Z::z0(), a);
-    } else if (std::holds_alternative<typename Z::Zpos>(b.v())) {
-      auto [q, r] = BinInt::pos_div_eucl(a0, b);
-      if (std::holds_alternative<typename Z::Z0>(r.v())) {
-        return std::make_pair(BinInt::opp(std::move(q)), Z::z0());
+    } else if (std::holds_alternative<Z::Zpos>(b.v())) {
+      auto [q, r] = pos_div_eucl(a_, b);
+      if (std::holds_alternative<Z::Z0>(r.v())) {
+        return std::make_pair(opp(q), Z::z0());
       } else {
-        return std::make_pair(
-            BinInt::opp(BinInt::add(std::move(q), Z::zpos(Positive::xh()))),
-            BinInt::sub(b, std::move(r)));
+        return std::make_pair(opp(add(q, Z::zpos(Positive::xh()))), sub(b, r));
       }
     } else {
-      const auto &[a00] = std::get<typename Z::Zneg>(b.v());
-      auto [q, r] = BinInt::pos_div_eucl(a0, Z::zpos(a00));
-      return std::make_pair(std::move(q), BinInt::opp(std::move(r)));
+      const auto &[b_] = std::get<Z::Zneg>(b.v());
+      auto [q, r] = pos_div_eucl(a_, Z::zpos(b_));
+      return std::make_pair(std::move(q), opp(r));
     }
   }
 }
 
 Z BinInt::div(const Z &a, const Z &b) {
-  auto [q, _] = BinInt::div_eucl(a, b);
+  auto [q, _] = div_eucl(a, b);
   return std::move(q);
 }
 
 Z BinInt::modulo(const Z &a, const Z &b) {
-  auto [_, r] = BinInt::div_eucl(a, b);
+  auto [_, r] = div_eucl(a, b);
   return std::move(r);
 }
 
 Z BinInt::abs(const Z &z) {
-  if (std::holds_alternative<typename Z::Z0>(z.v())) {
+  if (std::holds_alternative<Z::Z0>(z.v())) {
     return Z::z0();
-  } else if (std::holds_alternative<typename Z::Zpos>(z.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(z.v());
-    return Z::zpos(a0);
+  } else if (std::holds_alternative<Z::Zpos>(z.v())) {
+    const auto &[p] = std::get<Z::Zpos>(z.v());
+    return Z::zpos(p);
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(z.v());
-    return Z::zpos(a0);
+    const auto &[p] = std::get<Z::Zneg>(z.v());
+    return Z::zpos(p);
   }
 }
 
@@ -547,7 +537,7 @@ EpochCellGlyphTraceCase::phase_from_angle(const Z &angle_deg) {
               Positive::xo(Positive::xi(Positive::xi(Positive::xh())))))))))) {
     return LunarPhase::FULLMOON;
   }
-  if (BinInt::ltb(std::move(wrapped),
+  if (BinInt::ltb(wrapped,
                   Z::zpos(Positive::xi(Positive::xi(
                       Positive::xo(Positive::xi(Positive::xi(Positive::xi(
                           Positive::xo(Positive::xo(Positive::xh()))))))))))) {
@@ -645,40 +635,46 @@ EpochCellGlyphTraceCase::MechanismState EpochCellGlyphTraceCase::step(
 EpochCellGlyphTraceCase::MechanismState EpochCellGlyphTraceCase::step_reverse(
     const EpochCellGlyphTraceCase::MechanismState &s) {
   return MechanismState{BinInt::sub(s.crank_position, Z::zpos(Positive::xh())),
-                        BinInt::modulo(BinInt::add(BinInt::sub(
-                            s.metonic_dial, Z::zpos(Positive::xh())),
-                                                   metonic_modulus),
-                                       metonic_modulus),
-                        BinInt::modulo(BinInt::add(
-                            BinInt::sub(s.saros_dial, Z::zpos(Positive::xh())),
+                        BinInt::modulo(
+                            BinInt::add(BinInt::sub(s.metonic_dial,
+                                                    Z::zpos(Positive::xh())),
+                                        metonic_modulus),
+                            metonic_modulus),
+                        BinInt::modulo(
+                            BinInt::add(BinInt::sub(s.saros_dial,
+                                                    Z::zpos(Positive::xh())),
+                                        saros_modulus),
                             saros_modulus),
-                                       saros_modulus),
-                        BinInt::modulo(BinInt::add(BinInt::sub(
-                            s.callippic_dial, Z::zpos(Positive::xh())),
-                                                   callippic_modulus),
-                                       callippic_modulus),
-                        BinInt::modulo(BinInt::add(BinInt::sub(
-                            s.exeligmos_dial, Z::zpos(Positive::xh())),
-                                                   exeligmos_modulus),
-                                       exeligmos_modulus),
-                        BinInt::modulo(BinInt::add(
-                            BinInt::sub(s.games_dial, Z::zpos(Positive::xh())),
+                        BinInt::modulo(
+                            BinInt::add(BinInt::sub(s.callippic_dial,
+                                                    Z::zpos(Positive::xh())),
+                                        callippic_modulus),
+                            callippic_modulus),
+                        BinInt::modulo(
+                            BinInt::add(BinInt::sub(s.exeligmos_dial,
+                                                    Z::zpos(Positive::xh())),
+                                        exeligmos_modulus),
+                            exeligmos_modulus),
+                        BinInt::modulo(
+                            BinInt::add(BinInt::sub(s.games_dial,
+                                                    Z::zpos(Positive::xh())),
+                                        games_modulus),
                             games_modulus),
-                                       games_modulus),
-                        BinInt::modulo(BinInt::add(BinInt::sub(
-                            s.zodiac_position, Z::zpos(Positive::xh())),
-                                                   zodiac_modulus),
-                                       zodiac_modulus)};
+                        BinInt::modulo(
+                            BinInt::add(BinInt::sub(s.zodiac_position,
+                                                    Z::zpos(Positive::xh())),
+                                        zodiac_modulus),
+                            zodiac_modulus)};
 }
 
 EpochCellGlyphTraceCase::MechanismState
 EpochCellGlyphTraceCase::step_n(uint64_t n,
                                 EpochCellGlyphTraceCase::MechanismState s) {
-  if (n <= 0) {
+  if (n == 0) {
     return s;
   }
   uint64_t rest = n - 1;
-  return step_n(rest, step(std::move(s)));
+  return step_n(rest, step(s));
 }
 
 EpochCellGlyphTraceCase::MechanismState
@@ -689,20 +685,24 @@ EpochCellGlyphTraceCase::state_at_cell(const Z &cell) {
 EpochCellGlyphTraceCase::LunarPhase
 EpochCellGlyphTraceCase::predict_moon_phase_from_state(
     const EpochCellGlyphTraceCase::MechanismState &s) {
-  return phase_from_angle(BinInt::div(
-      BinInt::mul(s.metonic_dial,
-                  Z::zpos(Positive::xo(Positive::xo(
+  return phase_from_angle(
+      BinInt::div(
+          BinInt::mul(
+              s.metonic_dial,
+              Z::zpos(
+                  Positive::xo(Positive::xo(
                       Positive::xo(Positive::xi(Positive::xo(Positive::xi(
                           Positive::xi(Positive::xo(Positive::xh())))))))))),
-      Z::zpos(Positive::xi(Positive::xi(Positive::xo(Positive::xi(
-          Positive::xo(Positive::xi(Positive::xi(Positive::xh()))))))))));
+          Z::zpos(Positive::xi(Positive::xi(Positive::xo(Positive::xi(
+              Positive::xo(Positive::xi(Positive::xi(Positive::xh()))))))))));
 }
 
 Z EpochCellGlyphTraceCase::predict_olympiad_year(
     const EpochCellGlyphTraceCase::MechanismState &s) {
-  return BinInt::add(BinInt::modulo(
-      s.games_dial, Z::zpos(Positive::xo(Positive::xo(Positive::xh())))),
-                     Z::zpos(Positive::xh()));
+  return BinInt::add(
+      BinInt::modulo(s.games_dial,
+                     Z::zpos(Positive::xo(Positive::xo(Positive::xh())))),
+      Z::zpos(Positive::xh()));
 }
 
 EpochCellGlyphTraceCase::ZodiacSign
@@ -766,7 +766,7 @@ EpochCellGlyphTraceCase::predict_zodiac_sign(
                           Positive::xo(Positive::xo(Positive::xh()))))))))))) {
     return ZodiacSign::CAPRICORN;
   }
-  if (BinInt::ltb(std::move(deg),
+  if (BinInt::ltb(deg,
                   Z::zpos(Positive::xo(Positive::xi(
                       Positive::xo(Positive::xi(Positive::xo(Positive::xo(
                           Positive::xi(Positive::xo(Positive::xh()))))))))))) {
@@ -899,16 +899,13 @@ EpochCellGlyphTraceCase::glyph_at_cell(const Z &cell) {
 uint64_t EpochCellGlyphTraceCase::count_total_lunar(
     const List<EpochCellGlyphTraceCase::HistoricalEclipse> &es) {
   if (std::holds_alternative<
-          typename List<EpochCellGlyphTraceCase::HistoricalEclipse>::Nil>(
-          es.v())) {
+          List<EpochCellGlyphTraceCase::HistoricalEclipse>::Nil>(es.v())) {
     return 0;
   } else {
-    const auto &[a0, a1] =
-        std::get<
-            typename List<EpochCellGlyphTraceCase::HistoricalEclipse>::Cons>(
-            es.v());
+    const auto &[eclipse, rest] = std::get<
+        List<EpochCellGlyphTraceCase::HistoricalEclipse>::Cons>(es.v());
     uint64_t count_here = [&]() {
-      switch (a0.he_category) {
+      switch (eclipse.he_category) {
       case EclipseCategory::EC_TOTALLUNAR: {
         return UINT64_C(1);
       }
@@ -917,25 +914,22 @@ uint64_t EpochCellGlyphTraceCase::count_total_lunar(
       }
       }
     }();
-    return count_here + count_total_lunar(*a1);
+    return count_here + count_total_lunar(*rest);
   }
 }
 
 uint64_t EpochCellGlyphTraceCase::count_visible_total_lunar(
     const List<EpochCellGlyphTraceCase::HistoricalEclipse> &es) {
   if (std::holds_alternative<
-          typename List<EpochCellGlyphTraceCase::HistoricalEclipse>::Nil>(
-          es.v())) {
+          List<EpochCellGlyphTraceCase::HistoricalEclipse>::Nil>(es.v())) {
     return 0;
   } else {
-    const auto &[a0, a1] =
-        std::get<
-            typename List<EpochCellGlyphTraceCase::HistoricalEclipse>::Cons>(
-            es.v());
+    const auto &[eclipse, rest] = std::get<
+        List<EpochCellGlyphTraceCase::HistoricalEclipse>::Cons>(es.v());
     uint64_t count_here = [&]() {
-      switch (a0.he_category) {
+      switch (eclipse.he_category) {
       case EclipseCategory::EC_TOTALLUNAR: {
-        if (a0.he_visible_mediterranean) {
+        if (eclipse.he_visible_mediterranean) {
           return UINT64_C(1);
         }
         return UINT64_C(0);
@@ -945,28 +939,25 @@ uint64_t EpochCellGlyphTraceCase::count_visible_total_lunar(
       }
       }
     }();
-    return count_here + count_visible_total_lunar(*a1);
+    return count_here + count_visible_total_lunar(*rest);
   }
 }
 
 uint64_t EpochCellGlyphTraceCase::visible_series_checksum(
     const List<EpochCellGlyphTraceCase::HistoricalEclipse> &es) {
   if (std::holds_alternative<
-          typename List<EpochCellGlyphTraceCase::HistoricalEclipse>::Nil>(
-          es.v())) {
+          List<EpochCellGlyphTraceCase::HistoricalEclipse>::Nil>(es.v())) {
     return 0;
   } else {
-    const auto &[a0, a1] =
-        std::get<
-            typename List<EpochCellGlyphTraceCase::HistoricalEclipse>::Cons>(
-            es.v());
+    const auto &[eclipse, rest] = std::get<
+        List<EpochCellGlyphTraceCase::HistoricalEclipse>::Cons>(es.v());
     uint64_t term;
-    if (a0.he_visible_mediterranean) {
-      term = BinInt::to_nat(BinInt::abs(a0.he_saros_series));
+    if (eclipse.he_visible_mediterranean) {
+      term = BinInt::to_nat(BinInt::abs(eclipse.he_saros_series));
     } else {
       term = 0;
     }
-    return term + visible_series_checksum(*a1);
+    return term + visible_series_checksum(*rest);
   }
 }
 
@@ -974,10 +965,10 @@ Z EpochCellGlyphTraceCase::months_from_epoch(
     const Z &epoch_year, const Z &eclipse_year, const Z &epoch_month,
     const Z &eclipse_month) {
   Z year_diff = BinInt::sub(epoch_year, eclipse_year);
-  return BinInt::add(BinInt::mul(
-      std::move(year_diff),
-      Z::zpos(Positive::xo(Positive::xo(Positive::xi(Positive::xh()))))),
-                     BinInt::sub(eclipse_month, epoch_month));
+  return BinInt::add(
+      BinInt::mul(year_diff, Z::zpos(Positive::xo(
+                                 Positive::xo(Positive::xi(Positive::xh()))))),
+      BinInt::sub(eclipse_month, epoch_month));
 }
 
 Z EpochCellGlyphTraceCase::saros_cell(

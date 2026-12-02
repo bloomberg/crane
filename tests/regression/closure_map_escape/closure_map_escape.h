@@ -2,12 +2,9 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -34,31 +31,6 @@ struct ClosureMapEscape {
     explicit mylist(Mynil _v) : v_(_v) {}
 
     explicit mylist(Mycons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    mylist(const mylist<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename mylist<CraneU>::Mynil>(
-                    _other.v())) {
-              return Mynil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename mylist<CraneU>::Mycons>(_other.v());
-              return Mycons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<mylist<A>>(
-                            crane_convert<mylist<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static mylist<A> mynil() { return mylist<A>(Mynil{}); }
 
@@ -96,43 +68,41 @@ struct ClosureMapEscape {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rect(T2 f, F1 &&f0, const mylist<T1> &m) {
-    if (std::holds_alternative<typename mylist<T1>::Mynil>(m.v())) {
+  template <typename A, typename P, typename F1>
+  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
+    if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename mylist<T1>::Mycons>(m.v());
-      return f0(a0, *a1, mylist_rect<T1, T2>(std::move(f), f0, *a1));
+      const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+      return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
     }
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rec(T2 f, F1 &&f0, const mylist<T1> &m) {
-    return mylist_rect<T1, T2>(std::move(f), f0, m);
+  template <typename A, typename P, typename F1>
+  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+    return mylist_rect<A, P>(std::move(f), f0, m);
   }
 
-  /// Build a list of closures from a list of nats using LOCAL FIXPOINTS.
-  /// Each recursive call creates a fixpoint `add` that captures the
-  /// pattern variable `h` from the match.
+  /// Build a list of closures from a list of nats using LOCAL FIXPOINTS. Each
+  /// recursive call creates a fixpoint `add` that captures the pattern variable
+  /// `h` from the match.
   ///
-  /// BUG: Each local fixpoint uses `&` capture. The pattern variable `h`
-  /// is a local binding within the match IIFE. The fixpoint is stored in
-  /// `mycons` (a constructor), so `return_captures_by_value` does NOT
-  /// apply. After the match, `h` goes out of scope, and the closure
-  /// references dangling memory.
+  /// BUG: Each local fixpoint uses `&` capture. The pattern variable `h` is a
+  /// local binding within the match IIFE. The fixpoint is stored in `mycons` (a
+  /// constructor), so `return_captures_by_value` does NOT apply. After the
+  /// match, `h` goes out of scope, and the closure references dangling memory.
   ///
-  /// Difference from fix_escape_match: uses a USER-DEFINED list type
-  /// (not stdlib option), and the fixpoints are built RECURSIVELY
-  /// from list elements (not a single fixpoint).
+  /// Difference from fix_escape_match: uses a USER-DEFINED list type (not
+  /// stdlib option), and the fixpoints are built RECURSIVELY from list elements
+  /// (not a single fixpoint).
   static mylist<crane::fn<uint64_t(uint64_t)>>
   map_to_adders(const mylist<uint64_t> &l);
   static uint64_t apply_first(const mylist<crane::fn<uint64_t(uint64_t)>> &fns,
                               uint64_t arg);
   static uint64_t sum_apply(const mylist<crane::fn<uint64_t(uint64_t)>> &fns,
                             uint64_t arg);
-  /// test1: map_to_adders `10, 20, 30`, apply first to 5.
-  /// add(5) where add(x) = x + 10. So 10 + 5 = 15.
-  /// Bug: h=10 captured by `&`, dangling after match.
+  /// test1: map_to_adders `10, 20, 30`, apply first to 5. add(5) where add(x) =
+  /// x + 10. So 10 + 5 = 15. Bug: h=10 captured by `&`, dangling after match.
   static inline const uint64_t test1 =
       apply_first(
           map_to_adders(mylist<uint64_t>::mycons(
@@ -140,9 +110,8 @@ struct ClosureMapEscape {
               mylist<uint64_t>::mycons(
                   UINT64_C(20), mylist<uint64_t>::mycons(
                                     UINT64_C(30), mylist<uint64_t>::mynil())))),
-          UINT64_C(5));
-  /// test2: Sum of applying all adders to 0.
-  /// (0+10) + (0+20) + (0+30) = 60.
+          5);
+  /// test2: Sum of applying all adders to 0. (0+10) + (0+20) + (0+30) = 60.
   static inline const uint64_t test2 =
       sum_apply(
           map_to_adders(mylist<uint64_t>::mycons(
@@ -150,15 +119,14 @@ struct ClosureMapEscape {
               mylist<uint64_t>::mycons(
                   UINT64_C(20), mylist<uint64_t>::mycons(
                                     UINT64_C(30), mylist<uint64_t>::mynil())))),
-          UINT64_C(0));
-  /// test3: Build adders, noise, then apply.
-  /// (1+100) + (1+200) = 302.
+          0);
+  /// test3: Build adders, noise, then apply. (1+100) + (1+200) = 302.
   static inline const uint64_t test3 = []() {
     mylist<crane::fn<uint64_t(uint64_t)>> fns =
         map_to_adders(mylist<uint64_t>::mycons(
             UINT64_C(100),
             mylist<uint64_t>::mycons(UINT64_C(200),
                                      mylist<uint64_t>::mynil())));
-    return sum_apply(std::move(fns), UINT64_C(1));
+    return sum_apply(fns, 1);
   }();
 };

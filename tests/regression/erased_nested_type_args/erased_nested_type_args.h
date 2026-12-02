@@ -8,19 +8,16 @@
 ///
 /// std::holds_alternative\<typename EOU::Raise_error\>(c.v())
 ///
-/// where `c` has type `EOU<std::any>`.  The bare EOU needs the argument the
-/// rest of the signature already has.
+/// where `c` has type `EOU<std::any>`. The bare EOU needs the argument the rest
+/// of the signature already has.
 ///
-/// Expected: `typename EOU<std::any>::Raise_error`.
-/// Actual:   error: use of class template 'EOU' requires template arguments
-/// note: template is declared here
+/// Expected: `typename EOU<std::any>::Raise_error`. Actual: error: use of class
+/// template 'EOU' requires template arguments note: template is declared here
 ///
 /// Three occurrences here; one per `std::get`/`std::holds_alternative` on a
 /// constructor of the erased type.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -29,10 +26,7 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
 template <typename X> struct EOU;
-struct EOU_monad;
-struct Ops_nat;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -52,15 +46,15 @@ concept Ops = requires {
   } -> std::convertible_to<EOU<I>>;
   { CraneInst::mzero() } -> std::convertible_to<I>;
 };
+struct Nat;
 
 struct ErasedNestedTypeArgs {
   static EOU<Nat> use(const Nat &n);
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -121,22 +115,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -145,9 +139,8 @@ public:
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
 };
 
 template <typename X> struct EOU {
@@ -216,12 +209,12 @@ struct EOU_monad {
 
   static EOU<crane::obj> bind(EOU<crane::obj> c,
                               crane::fn<EOU<crane::obj>(crane::obj)> k) {
-    if (std::holds_alternative<typename EOU<crane::obj>::Raise_error>(c.v_mut())) {
-      auto &[s0] = std::get<typename EOU<crane::obj>::Raise_error>(c.v_mut());
-      return EOU<crane::obj>::raise_error(std::move(s0));
+    if (std::holds_alternative<EOU<crane::obj>::Raise_error>(c.v_mut())) {
+      auto &[s] = std::get<EOU<crane::obj>::Raise_error>(c.v_mut());
+      return EOU<crane::obj>::raise_error(std::move(s));
     } else {
-      auto &[x0] = std::get<typename EOU<crane::obj>::Raise_ret>(c.v_mut());
-      return k(std::move(x0));
+      auto &[x] = std::get<EOU<crane::obj>::Raise_ret>(c.v_mut());
+      return k(std::move(x));
     }
   }
 };
@@ -238,7 +231,7 @@ struct Ops_nat {
 
 static_assert(Ops<Ops_nat, Nat>);
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }

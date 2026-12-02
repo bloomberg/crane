@@ -3,8 +3,8 @@
 CofixNestedEponymousUndefined::Stream::stream
 CofixNestedEponymousUndefined::Stream::from(uint64_t n) {
   return stream::lazy_(
-      [=]() mutable -> typename CofixNestedEponymousUndefined::Stream::stream::Scons {
-        return {n, from((n + 1))};
+      [=]() mutable -> CofixNestedEponymousUndefined::Stream::stream::Scons {
+        return {n, from(n + 1)};
       });
 }
 

@@ -2,15 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
-#include <crane_itree.h>
 #include <cstdint>
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -19,13 +16,10 @@
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers
-  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
+  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -50,28 +44,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -111,38 +83,36 @@ public:
   List<A> rev() const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of rev: _call frames are
-    // pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of rev.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_rev_in_Cons {
-      A a0;
+    struct _after_rev {
+      A x;
     };
 
-    using _frame = std::variant<_call, _after_rev_in_Cons>;
+    using _frame = std::variant<_call, _after_rev>;
     List<A> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = List<A>::nil();
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_rev_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[x, l_] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_rev{x});
+          _stack.emplace_back(_call{l_.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_rev_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_rev>(_popped));
         _stack.pop_back();
-        _result = _result.app(List<A>::cons(std::move(_f.a0), List<A>::nil()));
+        _result = _result.app(List<A>::cons(std::move(x), List<A>::nil()));
       }
     }
     return _result;
@@ -154,22 +124,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -181,8 +151,8 @@ struct ST {
   /// Left fold of a monadic step over a list, threading an accumulator: the
   /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
   /// equivalent `foldM` does not extract well.
-  template <typename T2, typename T3, typename F2>
-  static T3 for_each_with(const List<T2> &xs, const T3 &v, F2 &&f);
+  template <typename A, typename B, typename F2>
+  static B for_each_with(const List<A> &xs, const B &v, F2 &&f);
 };
 
 struct GlobalStateExamples {
@@ -199,36 +169,35 @@ struct GlobalStateExamples {
 };
 
 struct GlobalStateTests {
-  /// <tt>GlobalStateExamples\.new_and_read_both_nat</tt> at the C++ references.
+  /// `GlobalStateExamples.new_and_read_both_nat` at the C++ references.
   static std::pair<uint64_t, uint64_t> new_and_read_both_nat();
-  /// <tt>GlobalStateExamples\.fib_Glob</tt>, unfolded so it extracts here.
+  /// `GlobalStateExamples.fib_Glob`, unfolded so it extracts here.
   static uint64_t fib_Glob(uint64_t n);
-  /// <tt>GlobalStateExamples\.fib_fun</tt>, unfolded so it extracts here.
+  /// `GlobalStateExamples.fib_fun`, unfolded so it extracts here.
   static uint64_t fib_fun(uint64_t n);
   /// A new counter, which the C++ caller keeps across programs.
   static std::shared_ptr<uint64_t> counter();
-  /// <tt>GlobalStateExamples\.counter_next</tt> at the C++ references.
-  static uint64_t counter_next_mine(uint64_t *x0_);
+  /// `GlobalStateExamples.counter_next` at the C++ references.
+  static uint64_t counter_next_mine(uint64_t *ctr);
   /// A fresh name from GlobalStateTests::counter.
   static std::string gensym(uint64_t *counter0, const std::string &prefix);
-  /// <tt>GlobalStateExamples\.gensyms_io</tt>: the store runs in place
-  /// (<tt>ST\.run_global_cpp</tt>), the console stays an effect of the program.
+  /// `GlobalStateExamples.gensyms_io`: the store runs in place
+  /// (`ST.run_global_cpp`), the console stays an effect of the program.
   static List<std::string> gensyms_io(std::string prefix, uint64_t n);
 };
 
-template <typename T2, typename T3, typename F2>
-T3 ST::for_each_with(const List<T2> &xs, const T3 &v, F2 &&f) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  T3 _loop_v = v;
-  const List<T2> *_loop_xs = &xs;
+template <typename A, typename B, typename F2>
+B ST::for_each_with(const List<A> &xs, const B &v, F2 &&f) {
+  // Tail recursion as a loop.
+  B cur_v = v;
+  const List<A> *cur_xs = &xs;
   while (true) {
-    if (std::holds_alternative<typename List<T2>::Nil>(_loop_xs->v())) {
-      return _loop_v;
+    if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
+      return cur_v;
     } else {
-      const auto &[a0, a1] = std::get<typename List<T2>::Cons>(_loop_xs->v());
-      _loop_v = f(_loop_v, a0);
-      _loop_xs = crane_raw(a1);
+      const auto &[h, t] = std::get<typename List<A>::Cons>(cur_xs->v());
+      cur_v = f(cur_v, h);
+      cur_xs = t.get();
     }
   }
 }

@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -54,8 +50,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -129,10 +125,10 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 };
 
-/// The field `payload` is declared at the erased shape `SigT<std::any,
-/// std::any>`, but each producer builds the `existT` at its concrete
-/// instantiation -- `SigT<std::any, List<std::any>>` for `b2` -- so the
-/// aggregate initialiser does not match the field it initialises.
+/// The field `payload` is declared at the erased shape
+/// `SigT<std::any, std::any>`, but each producer builds the `existT` at its
+/// concrete instantiation -- `SigT<std::any, List<std::any>>` for `b2` -- so
+/// the aggregate initialiser does not match the field it initialises.
 struct SigtRecordField {
   struct boxed {
     SigT<crane::obj, crane::obj> payload;
@@ -142,12 +138,13 @@ struct SigtRecordField {
   static inline const boxed b1 =
       boxed{SigT<crane::obj, crane::obj>::existt(crane::obj(), UINT64_C(5)),
             UINT64_C(1)};
-  static inline const boxed b2 = boxed{SigT<crane::obj, crane::obj>::existt(
-      crane::obj(), List<crane::obj>::cons(
-                        UINT64_C(1), List<crane::obj>::cons(
-                                         UINT64_C(2),
-                                         List<crane::obj>::nil()))),
-                                       UINT64_C(2)};
+  static inline const boxed b2 = boxed{
+      SigT<crane::obj, crane::obj>::existt(
+          crane::obj(),
+          List<crane::obj>::cons(
+              UINT64_C(1),
+              List<crane::obj>::cons(UINT64_C(2), List<crane::obj>::nil()))),
+      UINT64_C(2)};
   static uint64_t peek(const boxed &b);
   static inline const uint64_t run = peek(b1) + peek(b2);
 };

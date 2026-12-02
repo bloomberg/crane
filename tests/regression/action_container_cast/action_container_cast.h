@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <deque>
@@ -11,41 +10,31 @@
 #include <utility>
 #include <variant>
 
-enum class Unit;
-enum class Bool0;
-struct Nat;
-template <typename A, typename B> struct Prod;
-template <typename A, typename P> struct SigT;
-struct R;
-enum class Nonterminal;
-struct Symbol;
-/// Regression test (now fixed).  Reproduces the std::bad_any_cast the extracted
+/// Regression test (now fixed). Reproduces the std::bad_any_cast the extracted
 /// C++ JSON parser threw on every array/object, including the empty ones "[]"
 /// and "{}".
 ///
 /// Root cause (verified in the real generated JSON.h): a semantic ACTION of
-/// type `symbols_semty gamma -> nt_semty x`, where
-/// symbols_semty gamma := tuple (List.map symbol_semty gamma)
-/// symbol_semty (NT x)  := nt_semty x
-/// is erased to std::any. A nonterminal whose semty is a list (here
-/// `NArr : list R`, like JSON's Arr : list json_value) is built by its nil
-/// action as an erased std::deque\<std::any\>. When the consuming action feeds
-/// that erased list to a constructor taking a CONCRETE list
-/// (`RArr : list R -> R`, mirroring json_value's JList : list json_value -\>
-/// json_value), Crane must convert std::deque\<std::any\> -\> std::deque\<R\>.
+/// type `symbols_semty gamma -> nt_semty x`, where symbols_semty gamma := tuple
+/// (List.map symbol_semty gamma) symbol_semty (NT x) := nt_semty x is erased to
+/// std::any. A nonterminal whose semty is a list (here `NArr : list R`, like
+/// JSON's Arr : list json_value) is built by its nil action as an erased
+/// std::deque\<std::any\>. When the consuming action feeds that erased list to
+/// a constructor taking a CONCRETE list (`RArr : list R -> R`, mirroring
+/// json_value's JList : list json_value -\> json_value), Crane must convert
+/// std::deque\<std::any\> -\> std::deque\<R\>.
 ///
 /// The PREDICATE path already did this correctly with crane_container_cast (see
-/// `eta_fun`'s function-argument path).  The ACTION path did NOT: extracting
+/// `eta_fun`'s function-argument path). The ACTION path did NOT: extracting
 /// `RArr l` (where `l` is the value-dependent leaf destructured from the erased
 /// `ss` tuple) emitted a plain `any_cast` to a malformed target type
 /// `std::deque<typename R::std::any>`, instead of unboxing the erased
 /// `std::deque<std::any>` into the constructor's concrete `std::deque<R>`.
 ///
-/// The fix (in <tt>src/translation\.ml</tt>) has three parts:
+/// The fix (in `src/translation.ml`) has three parts:
 ///
 /// 1. The `MLmagic` erased-var path (used when a value-dependent leaf is
-/// coerced
-/// to its concrete type) unwraps the erased var to its runtime
+/// coerced to its concrete type) unwraps the erased var to its runtime
 /// representation (`std::deque<std::any>`) using a NAMESPACE-COLLAPSING erase
 /// so a namespaced leaf like R becomes plain `std::any` (not the malformed
 /// `typename R::std::any` the shared `erase_type_to_any` produces for a
@@ -55,7 +44,7 @@ struct Symbol;
 /// flows into a constructor field whose concrete type is a custom list with a
 /// NON-erased element type (e.g. `RArr`'s `std::deque<R>`), wraps the erased
 /// `std::deque<std::any>` in `crane_container_cast<std::deque<R>>` — mirroring
-/// the predicate/function path.  Inline-custom callees (e.g. `length`, which
+/// the predicate/function path. Inline-custom callees (e.g. `length`, which
 /// operate on the erased container directly) are unaffected: they go through
 /// `eta_fun`, not this path.
 ///
@@ -63,7 +52,7 @@ struct Symbol;
 /// an erased leaf whose declared type is itself an erased alias
 /// (`symbol_semty = std::any`) in a spurious `any_cast<symbol_semty>` — the
 /// binding already holds the erased value directly, and casting a `std::any`
-/// holding a container to `std::any` would throw.  The guard was widened from
+/// holding a container to `std::any` would throw. The guard was widened from
 /// `is_erased_type` to `resolves_to_any_type`.
 using tuple = crane::obj;
 using symbols_semty = tuple;
@@ -72,12 +61,11 @@ using action_semty = crane::obj;
 /// unit is a singleton datatype with sole inhabitant `tt`
 enum class Unit { TT };
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -134,8 +122,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// `prod A B`, written `A * B`, is the product of `A` and `B`;
-/// the pair `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -323,7 +311,7 @@ const std::deque<grammar_entry> entries = [](auto _a0, auto _a1) {
         Prod<Nonterminal, std::deque<Symbol>>::pair(Nonterminal::NARR,
                                                     std::deque<Symbol>{}),
         Prod<crane::obj, crane::obj>::pair(
-            crane_erase_fn([](const crane::obj &) { return Bool0::TRUE_; }),
+            crane_erase_fn([](const crane::obj &) { return Bool_::TRUE_; }),
             crane_erase_fn(
                 [](const crane::obj &) { return std::deque<crane::obj>{}; }))),
     [](auto _a0, auto _a1) {
@@ -338,12 +326,12 @@ const std::deque<grammar_entry> entries = [](auto _a0, auto _a1) {
                   return _a1;
                 }(Symbol::nt(Nonterminal::NARR), std::deque<Symbol>{})),
             Prod<crane::obj, crane::obj>::pair(
-                crane_erase_fn([](const crane::obj &) { return Bool0::TRUE_; }),
+                crane_erase_fn([](const crane::obj &) { return Bool_::TRUE_; }),
                 crane_erase_fn([](const crane::obj &_any_ss) {
                   Prod<std::deque<R>, Unit> ss =
                       crane::any_cast<Prod<std::deque<R>, Unit>>(_any_ss);
-                  auto &[a0, _] = ss;
-                  return R::rarr(std::move(a0));
+                  auto &[l, _] = ss;
+                  return R::rarr(std::move(l));
                 }))),
         std::deque<SigT<Prod<Nonterminal, std::deque<Symbol>>,
                         Prod<crane::obj, crane::obj>>>{}));

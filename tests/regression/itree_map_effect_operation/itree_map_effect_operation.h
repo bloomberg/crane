@@ -1,14 +1,10 @@
 #pragma once
 /// @file
-/// Regression (Ephyra round 37): <tt>ITree\.map f t</tt> where `t` is a mapped
-/// effect operation, `get_env`, in tail position. <tt>ITree\.map</tt> was
-/// skipped,
-/// so the call was written without its callee (<tt>return \<void,
-/// \.\.\.\>(\.\.\.)</tt>,
-/// clang: expected expression); an erased tree's <tt>ITree\.map</tt> is now `f`
-/// applied to the result.
+/// Regression (Ephyra round 37): `ITree.map f t` where `t` is a mapped effect
+/// operation, `get_env`, in tail position. `ITree.map` was skipped, so the call
+/// was written without its callee (`return <void, ...>(...)`, clang: expected
+/// expression); an erased tree's `ITree.map` is now `f` applied to the result.
 
-#include <crane_itree.h>
 #include <cstdint>
 #include <cstdlib>
 #include <memory>
@@ -16,7 +12,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <variant>
 
 struct ITreeMapEffectOperation {
   /// Whether @p name is set: 1 or 0.

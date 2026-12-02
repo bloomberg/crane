@@ -7,12 +7,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -79,10 +76,10 @@ struct SubmoduleNamedNat {
   /// ::Nat SubmoduleNamedNat::Nat::succ(::Nat n)
   ///
   /// Unlike `shadow_runtime_nat`, the shadowing name here is a *module*, which
-  /// carries no <tt>GlobRef\.t</tt> of its own.
+  /// carries no `GlobRef.t` of its own.
   struct Nat {
     static ::Nat succ(const ::Nat &n);
   };
 
-  static ::Nat run(const ::Nat &x0_);
+  static ::Nat run(const ::Nat &n);
 };

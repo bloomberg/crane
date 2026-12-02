@@ -3,24 +3,22 @@
 /// One Rocq type, two spellings in one declaration: named and correct in the
 /// return type, expanded and {e wrong} in the parameter list.
 ///
-/// fused is an alias for a product whose first component is state, a
-/// record parameterised by three fields of a class instance.  A parameter
-/// Rocq infers rather than reads off an annotation arrives at translation as
-/// the {e unfolded} product, and converting that expansion picks a different
-/// field of the same class for the first component -- prov where state
-/// belongs -- while the return type, which still names the alias, is right.
+/// fused is an alias for a product whose first component is state, a record
+/// parameterised by three fields of a class instance. A parameter Rocq infers
+/// rather than reads off an annotation arrives at translation as the {e
+/// unfolded} product, and converting that expansion picks a different field of
+/// the same class for the first component -- prov where state belongs -- while
+/// the return type, which still names the alias, is right.
 ///
 /// Scope cannot be the difference: the two spellings are in one signature.
 ///
-/// Seen in Vellvm at <tt>vellvm_bench\.h:86467</tt>, from
-/// <tt>rocq/Semantics/InterpretationStack\.v:108</tt>, against the correct
-/// spelling
-/// twelve lines below it at `:86487`.  It terminates overload resolution for
+/// Seen in Vellvm at `vellvm_bench.h:86467`, from
+/// `rocq/Semantics/InterpretationStack.v:108`, against the correct spelling
+/// twelve lines below it at `:86487`. It terminates overload resolution for
 /// `interp_mcfg`, and with it `interpreter_gen`, `interpreter_param` and
 /// `run_program`.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -28,9 +26,6 @@
 #include <utility>
 #include <variant>
 
-template <typename A> struct List;
-template <typename provenance, typename allocationId, typename ptr>
-struct state;
 using provenance = crane::obj;
 using allocationId = crane::obj;
 using ptr = crane::obj;
@@ -135,8 +130,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -189,44 +184,40 @@ using fused = std::pair<state<provenance, allocationId, ptr>, frame<ptr>>;
 
 /// Reads the expanded product, so the caller's parameter is inferred at it
 /// rather than at the alias.
-///
-/// @tparam _tcI0 instance of class ParamsV
-template <ParamsV _tcI0>
-typename _tcI0::PTR::ptr top(const std::pair<
-    state<typename _tcI0::PROV::provenance, typename _tcI0::PROV::allocationId,
-          typename _tcI0::PTR::ptr>,
-    List<typename _tcI0::PTR::ptr>> &p) {
+template <ParamsV ParamsVI>
+typename ParamsVI::PTR::ptr top(const std::pair<
+    state<typename ParamsVI::PROV::provenance,
+          typename ParamsVI::PROV::allocationId, typename ParamsVI::PTR::ptr>,
+    List<typename ParamsVI::PTR::ptr>> &p) {
   return p.first.st_ptr;
 }
 
-/// @p s is unannotated: Rocq infers it from top's domain.  The return type
-/// still names fused.
-///
-/// @tparam _tcI0 instance of class ParamsV
-template <ParamsV _tcI0>
-fused<typename _tcI0::PROV::provenance, typename _tcI0::PROV::allocationId,
-      typename _tcI0::PTR::ptr> step(const std::pair<
-    state<typename _tcI0::PROV::provenance, typename _tcI0::PROV::allocationId,
-          typename _tcI0::PTR::ptr>,
-    List<typename _tcI0::PTR::ptr>> &s) {
+/// @p s is unannotated: Rocq infers it from top's domain. The return type still
+/// names fused.
+template <ParamsV ParamsVI>
+fused<typename ParamsVI::PROV::provenance,
+      typename ParamsVI::PROV::allocationId, typename ParamsVI::PTR::ptr> step(
+    const std::pair<state<typename ParamsVI::PROV::provenance,
+                          typename ParamsVI::PROV::allocationId,
+                          typename ParamsVI::PTR::ptr>,
+                    List<typename ParamsVI::PTR::ptr>> &s) {
   return std::make_pair(s.first, s.second);
 }
 
-/// @tparam _tcI0 instance of class ParamsV
-template <ParamsV _tcI0>
-fused<typename _tcI0::PROV::provenance, typename _tcI0::PROV::allocationId,
-      typename _tcI0::PTR::ptr> initial() {
+template <ParamsV ParamsVI>
+fused<typename ParamsVI::PROV::provenance,
+      typename ParamsVI::PROV::allocationId, typename ParamsVI::PTR::ptr>
+initial() {
   return std::make_pair(
-      state<typename _tcI0::PROV::provenance,
-            typename _tcI0::PROV::allocationId, typename _tcI0::PTR::ptr>{
-          _tcI0::PROV::a_provenance(), _tcI0::PROV::an_allocationId(),
-          _tcI0::PTR::zero_ptr()},
-      List<typename _tcI0::PTR::ptr>::nil());
+      state<typename ParamsVI::PROV::provenance,
+            typename ParamsVI::PROV::allocationId, typename ParamsVI::PTR::ptr>{
+          ParamsVI::PROV::a_provenance(), ParamsVI::PROV::an_allocationId(),
+          ParamsVI::PTR::zero_ptr()},
+      List<typename ParamsVI::PTR::ptr>::nil());
 }
 
 struct ExpandedProductWrongClassField {
-  /// @tparam _tcI0 instance of class ParamsV
-  template <ParamsV _tcI0> static typename _tcI0::PTR::ptr use() {
-    return top<_tcI0>(step<_tcI0>(initial<_tcI0>()));
+  template <ParamsV ParamsVI> static typename ParamsVI::PTR::ptr use() {
+    return top<ParamsVI>(step<ParamsVI>(initial<ParamsVI>()));
   }
 };

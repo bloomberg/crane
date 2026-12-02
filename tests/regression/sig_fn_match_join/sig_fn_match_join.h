@@ -1,36 +1,28 @@
 #pragma once
 /// @file
-/// Found by Ephyra round 28. A `match` whose branches are `sig`s of a
-/// function (`{f : nat -> nat | True}`, the witness under
-/// <tt>Mapping\.Shared</tt>): one branch `exist _ (fun _ => 1) I`, the other
-/// the
-/// result of a call (`pick h k1 k2 0`). The match became an immediately
-/// invoked C++ lambda with no declared return type, returning a bare lambda
-/// in one branch and a `crane::fn<uint64_t(uint64_t)>` in the other
-/// ("return type 'crane::fn\<...\>' must match previous return type
-/// '(lambda ...)'"). Over plain `nat -> nat` the branches were joined at
-/// `crane::fn`.
+/// Found by Ephyra round 28. A `match` whose branches are `sig`s of a function
+/// (`{f : nat -> nat | True}`, the witness under `Mapping.Shared`): one branch
+/// `exist _ (fun _ => 1) I`, the other the result of a call (`pick h k1 k2 0`).
+/// The match became an immediately invoked C++ lambda with no declared return
+/// type, returning a bare lambda in one branch and a
+/// `crane::fn<uint64_t(uint64_t)>` in the other ("return type
+/// 'crane::fn\<...\>' must match previous return type '(lambda ...)'"). Over
+/// plain `nat -> nat` the branches were joined at `crane::fn`.
 ///
-/// Fixed: the join asked whether the branches' type is a function type of
-/// its C++ spelling as written, `sig<fn(nat) -> nat>`, which is not one; it
-/// now asks it of the type with aliases and component mappings unfolded
-/// (<tt>Match_types\.declared_at</tt>, <tt>Coerce\.aliases_in</tt>), so the
-/// lambda is
-/// declared at the witness's `crane::fn`.
+/// Fixed: the join asked whether the branches' type is a function type of its
+/// C++ spelling as written, `sig<fn(nat) -> nat>`, which is not one; it now
+/// asks it of the type with aliases and component mappings unfolded
+/// (`Match_types.declared_at`, `Coerce.aliases_in`), so the lambda is declared
+/// at the witness's `crane::fn`.
 ///
 /// Expected: compiles, `result = 1`.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -55,28 +47,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -115,7 +85,7 @@ public:
 };
 
 struct SigFnMatchJoin {
-  template <typename T1> static T1 pick(bool b, T1 x, T1 y) {
+  template <typename A> static A pick(bool b, A x, A y) {
     if (b) {
       return x;
     }
@@ -126,12 +96,12 @@ struct SigFnMatchJoin {
     crane::fn<uint64_t(uint64_t)> w = []() -> crane::fn<uint64_t(uint64_t)> {
       auto &&_sv = pick<List<bool>>(true, List<bool>::nil(),
                                     List<bool>::cons(true, List<bool>::nil()));
-      if (std::holds_alternative<typename List<bool>::Nil>(_sv.v())) {
+      if (std::holds_alternative<List<bool>::Nil>(_sv.v())) {
         return [](uint64_t) { return UINT64_C(1); };
       } else {
-        const auto &[a0, _] = std::get<typename List<bool>::Cons>(_sv.v());
+        const auto &[h, _] = std::get<List<bool>::Cons>(_sv.v());
         return pick<crane::fn<crane::fn<uint64_t(uint64_t)>(uint64_t)>>(
-            a0,
+            h,
             [](uint64_t) {
               return [](uint64_t) { return UINT64_C(2); };
             },

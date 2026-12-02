@@ -1,7 +1,7 @@
 #pragma once
 /// @file
-/// Contributed by Laurent Théry (INRIA);
-/// Adapted to Coq V8 by the Coq Development Team
+/// Contributed by Laurent Théry (INRIA); Adapted to Coq V8 by the Coq
+/// Development Team
 
 #include "crane_fn.h"
 #include <atomic>
@@ -13,8 +13,6 @@
 #include "Ascii.h"
 
 namespace String {
-struct String;
-
 /// Implementation of string as list of ascii characters
 struct String {
   // TYPES
@@ -79,22 +77,22 @@ public:
     // cell fills.
     std::optional<String> _root{};
     std::shared_ptr<String> *_write = nullptr;
-    const String *_loop_self = this;
+    const String *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename String::EmptyString>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
         auto _value = std::move(s2);
         (_write ? *(*_write = std::make_shared<String>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename String::String0>(_sv.v());
-        auto _cell = typename String::String0(a0, nullptr);
+        const auto &[c, s1_] = std::get<String::String0>(_sv.v());
+        auto _cell = String::String0(c, nullptr);
         String &_node =
-            (_write ? *(*_write = std::make_shared<String>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename String::String0>(_node.v_mut()).a1;
-        _loop_self = crane_raw(a1);
+            _write ? *(*_write = std::make_shared<String>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<String::String0>(_node.v_mut()).a1;
+        cur = s1_.get();
         continue;
       }
     }

@@ -1,26 +1,21 @@
 #pragma once
 /// @file
 /// An interaction-tree-shaped coinductive under SharedVariant: `tree` is a
-/// record around one `treeF` layer, a shared variant, so the layer is one
-/// word naming its own block.  A `crane::lazy` holds such a layer, once
-/// evaluated, in its own word rather than in a node (`Ret` and `Vis` build
-/// no node), while a suspended layer (`Tau` under a cofix) keeps its thunk
-/// node.  The driver checks the semantics of both kinds of cell: forcing
-/// once through aliases, a thunk that throws and is forced again, a thunk
-/// that forces itself, long delegated chains, copies and moves, a nullary
-/// alternative, and boxing into `crane::obj`.
+/// record around one `treeF` layer, a shared variant, so the layer is one word
+/// naming its own block. A `crane::lazy` holds such a layer, once evaluated, in
+/// its own word rather than in a node (`Ret` and `Vis` build no node), while a
+/// suspended layer (`Tau` under a cofix) keeps its thunk node. The driver
+/// checks the semantics of both kinds of cell: forcing once through aliases, a
+/// thunk that throws and is forced again, a thunk that forces itself, long
+/// delegated chains, copies and moves, a nullary alternative, and boxing into
+/// `crane::obj`.
 
-#include "crane_fn.h"
 #include "crane_variant.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
-#include "shared_block.h"
 #include "shared_variant.h"
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 
 struct LazyDirectLayer {
@@ -58,36 +53,6 @@ struct LazyDirectLayer {
     explicit treeF(VisF _v) : v_(std::move(_v)) {}
 
     explicit treeF(StopF _v) : v_(_v) {}
-
-    template <typename CraneU>
-    treeF(const treeF<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (crane::holds_alternative<typename treeF<CraneU>::RetF>(
-                    _other.v())) {
-              const auto &[r] =
-                  crane::get<typename treeF<CraneU>::RetF>(_other.v());
-              return RetF{r};
-            } else if (crane::holds_alternative<typename treeF<CraneU>::TauF>(
-                           _other.v())) {
-              const auto &[t] =
-                  crane::get<typename treeF<CraneU>::TauF>(_other.v());
-              return TauF{[&]() -> tree {
-                if constexpr (crane_convertible<tree, const CraneU &>) {
-                  return crane_convert<tree>(t);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else if (crane::holds_alternative<typename treeF<CraneU>::VisF>(
-                           _other.v())) {
-              const auto &[e, k] =
-                  crane::get<typename treeF<CraneU>::VisF>(_other.v());
-              return VisF{e, crane_convert<crane::fn<tree(uint64_t)>>(k)};
-            } else {
-              return StopF{};
-            }
-          }()) {}
 
     static treeF<tree> retf(uint64_t r) { return treeF<tree>(RetF{r}); }
 

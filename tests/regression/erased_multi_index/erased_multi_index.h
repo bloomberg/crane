@@ -2,9 +2,9 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <utility>
@@ -12,9 +12,8 @@
 
 /// Memory safety probe: type-indexed inductives with multiple indices.
 ///
-/// Tests code generation for inductives indexed by multiple types.
-/// These should all be erased to std::any, and any_cast must use
-/// the correct type.
+/// Tests code generation for inductives indexed by multiple types. These should
+/// all be erased to std::any, and any_cast must use the correct type.
 struct ErasedMultiIndex {
   /// Two type indices — both erased
   struct tagged {
@@ -30,30 +29,28 @@ struct ErasedMultiIndex {
       return {std::move(k), std::move(v_1)};
     }
 
-    template <typename T2> T2 get_val() const {
-      const auto &[_, v_1] = *this;
-      return crane_any_cast<T2>(v_1);
+    template <typename V> V get_val() const {
+      const auto &[_, v] = *this;
+      return crane_any_cast<V>(v);
     }
 
-    template <typename T1> T1 get_key() const {
-      const auto &[k0, _] = *this;
-      return crane_any_cast<T1>(k0);
+    template <typename K> K get_key() const {
+      const auto &[k, _] = *this;
+      return crane_any_cast<K>(k);
     }
 
-    template <typename T1, typename T2, typename T3, typename F0>
-    T1 tagged_rec(F0 &&f) const {
-      const auto &[k0, v_1] = *this;
-      return crane_any_cast<T1>(
-          crane_call_erased(f, crane_any_cast<T2>(k0),
-                            crane_any_cast<T3>(v_1)));
+    template <typename P, typename S, typename S0, typename F0>
+    P tagged_rec(F0 &&f) const {
+      const auto &[k, v] = *this;
+      return crane_any_cast<P>(
+          crane_call_erased(f, crane_any_cast<S>(k), crane_any_cast<S0>(v)));
     }
 
-    template <typename T1, typename T2, typename T3, typename F0>
-    T1 tagged_rect(F0 &&f) const {
-      const auto &[k0, v_1] = *this;
-      return crane_any_cast<T1>(
-          crane_call_erased(f, crane_any_cast<T2>(k0),
-                            crane_any_cast<T3>(v_1)));
+    template <typename P, typename S, typename S0, typename F0>
+    P tagged_rect(F0 &&f) const {
+      const auto &[k, v] = *this;
+      return crane_any_cast<P>(
+          crane_call_erased(f, crane_any_cast<S>(k), crane_any_cast<S0>(v)));
     }
   };
 
@@ -122,85 +119,64 @@ struct ErasedMultiIndex {
     const variant_t &v() const { return v_; }
 
     uint64_t hlist_length() const {
-      const hlist *_self = this;
-
-      // Explicit stack replaces the non-tail recursion of hlist_length: _call
-      // frames are pending calls, _after frames resume a caller.
-      struct _call {
-        const hlist *_self;
-      };
-
-      struct _after_hlist_length_in_HCons {};
-
-      using _frame = std::variant<_call, _after_hlist_length_in_HCons>;
-      uint64_t _result{};
-      crane::small_vector<_frame> _stack;
-      _stack.emplace_back(_call{_self});
-      while (!_stack.empty()) {
-        _frame &_popped = _stack.back();
-        if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
-          _stack.pop_back();
-          const hlist *_self = _f._self;
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename hlist::HNil>(_sv.v())) {
-            _result = 0;
-          } else {
-            const auto &[_, a1] = std::get<typename hlist::HCons>(_sv.v());
-            _stack.emplace_back(_after_hlist_length_in_HCons{});
-            _stack.emplace_back(_call{crane_raw(a1)});
+      // Loop replaces the recursion; _pending counts the calls still to finish.
+      std::size_t _pending = 0;
+      const hlist *cur = this;
+      while (true) {
+        auto &&_sv = *cur;
+        if (std::holds_alternative<hlist::HNil>(_sv.v())) {
+          uint64_t _result = 0;
+          while (_pending != 0) {
+            ++_result;
+            --_pending;
           }
+          return _result;
         } else {
-          auto _f = std::move(std::get<_after_hlist_length_in_HCons>(_popped));
-          _stack.pop_back();
-          _result = 1 + _result;
+          const auto &[_, rest] = std::get<hlist::HCons>(_sv.v());
+          ++_pending;
+          cur = rest.get();
         }
       }
-      return _result;
     }
 
-    template <typename T1, typename F1> T1 hlist_rec(T1 f, F1 &&f0) const {
-      return this->template hlist_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P hlist_rec(P f, F1 &&f0) const {
+      return this->template hlist_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 hlist_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P hlist_rect(P f, F1 &&f0) const {
       const hlist *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of hlist_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of hlist_rect.
       struct _call {
         const hlist *_self;
       };
 
-      struct _after_hlist_rect_in_HCons {
-        crane::obj a0;
-        std::shared_ptr<hlist> a1;
+      struct _after_hlist_rect {
+        crane::obj a;
+        std::shared_ptr<hlist> h0;
       };
 
-      using _frame = std::variant<_call, _after_hlist_rect_in_HCons>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_hlist_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const hlist *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename hlist::HNil>(_sv.v())) {
+          if (std::holds_alternative<hlist::HNil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] = std::get<typename hlist::HCons>(_sv.v());
-            _stack.emplace_back(_after_hlist_rect_in_HCons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[a, h0] = std::get<hlist::HCons>(_sv.v());
+            _stack.emplace_back(_after_hlist_rect{a, h0});
+            _stack.emplace_back(_call{h0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_hlist_rect_in_HCons>(_popped));
+          auto [a, h0] = std::move(std::get<_after_hlist_rect>(_popped));
           _stack.pop_back();
-          crane::obj a0 = std::move(_f.a0);
-          std::shared_ptr<hlist> a1 = std::move(_f.a1);
-          _result = crane_any_cast<T1>(f0(a0, *a1, std::move(_result)));
+          _result = crane_any_cast<P>(f0(a, *h0, std::move(_result)));
         }
       }
       return _result;

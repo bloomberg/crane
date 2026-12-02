@@ -2,22 +2,15 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct Lst;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -78,22 +71,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -123,28 +116,6 @@ public:
   explicit Lst(Nil _v) : v_(_v) {}
 
   explicit Lst(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  Lst(const Lst<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Lst<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[x, xs] =
-                std::get<typename Lst<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(x);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (xs ? std::make_shared<Lst<A>>(crane_convert<Lst<A>>(*xs))
-                    : nullptr)};
-          }
-        }()) {}
 
   static Lst<A> nil() { return Lst<A>(Nil{}); }
 
@@ -182,32 +153,31 @@ public:
   const variant_t &v() const { return v_; }
 
   /// The callable takes a membership proof, so the recursive call cannot pass
-  /// it
-  /// through unchanged.
+  /// it through unchanged.
   template <typename T1> Lst<T1> map_In(crane::fn<T1(A)> f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<Lst<T1>> _root{};
     std::shared_ptr<Lst<T1>> *_write = nullptr;
-    const Lst<A> *_loop_self = this;
-    crane::fn<T1(A)> _loop_f = std::move(f);
+    const Lst<A> *cur = this;
+    crane::fn<T1(A)> cur_f = std::move(f);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename Lst<A>::Nil>(_sv.v())) {
         auto _value = Lst<T1>::nil();
         (_write ? *(*_write = std::make_shared<Lst<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[x0, xs0] = std::get<typename Lst<A>::Cons>(_sv.v());
-        const Lst<A> &xs0_value = *xs0;
-        auto _cell = typename Lst<T1>::Cons(_loop_f(x0), nullptr);
+        const auto &[x, xs] = std::get<typename Lst<A>::Cons>(_sv.v());
+        const Lst<A> &xs_value = *xs;
+        auto _cell = typename Lst<T1>::Cons(cur_f(x), nullptr);
         Lst<T1> &_node =
-            (_write ? *(*_write = std::make_shared<Lst<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<Lst<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename Lst<T1>::Cons>(_node.v_mut()).xs;
-        _loop_self = &xs0_value;
-        _loop_f = [=](const A &y) { return _loop_f(y); };
+        cur = &xs_value;
+        cur_f = [=](const A &y) { return cur_f(y); };
         continue;
       }
     }

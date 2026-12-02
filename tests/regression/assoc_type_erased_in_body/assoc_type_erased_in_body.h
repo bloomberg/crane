@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -10,10 +9,8 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-struct IPZ;
 using iptr = crane::obj;
+struct Nat;
 template <typename I>
 concept IPtr = requires {
   typename I::iptr;
@@ -49,9 +46,8 @@ struct AssocTypeErasedInBody {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -149,8 +145,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -200,12 +196,12 @@ static_assert(IPtr<IPZ>);
 using prov = List<Nat>;
 [[gnu::used]] inline const prov nil_prov = List<Nat>::nil();
 
-template <IPtr _tcI0> struct PointerV {
-  using iptr = typename _tcI0::iptr;
-  using ptr = std::pair<typename _tcI0::iptr, prov>;
+template <IPtr IPtrI> struct PointerV {
+  using iptr = typename IPtrI::iptr;
+  using ptr = std::pair<typename IPtrI::iptr, prov>;
 
-  static std::pair<typename _tcI0::iptr, prov> null() {
-    return std::make_pair(_tcI0::zero_iptr(), nil_prov);
+  static std::pair<typename IPtrI::iptr, prov> null() {
+    return std::make_pair(IPtrI::zero_iptr(), nil_prov);
   }
 
   static Nat ptr_tag() {

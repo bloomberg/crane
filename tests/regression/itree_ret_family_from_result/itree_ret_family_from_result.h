@@ -1,26 +1,19 @@
 #pragma once
 /// @file
-/// A `Ret` says nothing about its tree's event family, so its annotation
-/// leaves the family erased; the family is the one the enclosing `go` is
-/// built at.  Built at the erased family instead, every `Ret` of `run_exc`
-/// (Vellvm's exception catcher) was converted to the result's family, node
-/// by node, as the tree was read.
+/// A `Ret` says nothing about its tree's event family, so its annotation leaves
+/// the family erased; the family is the one the enclosing `go` is built at.
+/// Built at the erased family instead, every `Ret` of `run_exc` (Vellvm's
+/// exception catcher) was converted to the result's family, node by node, as
+/// the tree was read.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A, typename B> struct Sum;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-template <typename E1, typename E2, typename X> struct Sum1;
 
 /// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
@@ -87,8 +80,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -187,10 +180,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -240,18 +232,16 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
@@ -343,75 +333,73 @@ struct ItreeRetFamilyFromResult {
     static BE b(uint64_t a0) { return {a0}; }
   };
 
-  template <typename x> using TopE = Sum1<AE, BE, x>;
-  template <typename r> using top = Itree<TopE<crane::obj>, r>;
+  template <typename X> using TopE = Sum1<AE, BE, X>;
+  template <typename R> using top = Itree<TopE<crane::obj>, R>;
 
-  template <typename T1>
-  static std::optional<uint64_t> exc_of(const Sum1<AE, BE, T1> &e) {
-    if (std::holds_alternative<typename Sum1<AE, BE, T1>::Inl1>(e.v())) {
+  template <typename X>
+  static std::optional<uint64_t> exc_of(const Sum1<AE, BE, X> &e) {
+    if (std::holds_alternative<typename Sum1<AE, BE, X>::Inl1>(e.v())) {
       return std::optional<uint64_t>();
     } else {
-      const auto &[a0] = std::get<typename Sum1<AE, BE, T1>::Inr1>(e.v());
-      const auto &[a00] = a0;
-      return std::make_optional<uint64_t>(a00);
+      const auto &[b] = std::get<typename Sum1<AE, BE, X>::Inr1>(e.v());
+      const auto &[n] = b;
+      return std::make_optional<uint64_t>(n);
     }
   }
 
-  template <typename T1>
-  static top<Sum<uint64_t, T1>>
-  run_exc(const Itree<Sum1<AE, BE, crane::obj>, T1> &t) {
+  template <typename R>
+  static top<Sum<uint64_t, R>>
+  run_exc(const Itree<Sum1<AE, BE, crane::obj>, R> &t) {
     auto &&_sv = t.observe();
     if (std::holds_alternative<
-            typename ItreeF<Sum1<AE, BE, crane::obj>, T1,
-                            Itree<Sum1<AE, BE, crane::obj>, T1>>::RetF>(_sv.v())) {
-      const auto &[r0] =
-          std::get<typename ItreeF<Sum1<AE, BE, crane::obj>, T1,
-                                   Itree<Sum1<AE, BE, crane::obj>, T1>>::RetF>(
+            typename ItreeF<Sum1<AE, BE, crane::obj>, R,
+                            Itree<Sum1<AE, BE, crane::obj>, R>>::RetF>(_sv.v())) {
+      const auto &[r] =
+          std::get<typename ItreeF<Sum1<AE, BE, crane::obj>, R,
+                                   Itree<Sum1<AE, BE, crane::obj>, R>>::RetF>(
               _sv.v());
-      return Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>>::go(
-          ItreeF<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>,
-                 Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>>>::retf(
-              Sum<uint64_t, T1>::inr(r0)));
-    } else if (std::holds_alternative<
-                   typename ItreeF<Sum1<AE, BE, crane::obj>, T1,
-                                   Itree<Sum1<AE, BE, crane::obj>, T1>>::TauF>(
-                   _sv.v())) {
-      const auto &[t0] =
-          std::get<typename ItreeF<Sum1<AE, BE, crane::obj>, T1,
-                                   Itree<Sum1<AE, BE, crane::obj>, T1>>::TauF>(
+      return Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, R>>::go(
+          ItreeF<Sum1<AE, BE, crane::obj>, Sum<uint64_t, R>,
+                 Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, R>>>::retf(
+              Sum<uint64_t, R>::inr(r)));
+    } else if (
+        std::holds_alternative<
+            typename ItreeF<Sum1<AE, BE, crane::obj>, R,
+                            Itree<Sum1<AE, BE, crane::obj>, R>>::TauF>(_sv.v())) {
+      const auto &[t_] =
+          std::get<typename ItreeF<Sum1<AE, BE, crane::obj>, R,
+                                   Itree<Sum1<AE, BE, crane::obj>, R>>::TauF>(
               _sv.v());
-      return Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>>::lazy_(
+      return Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, R>>::lazy_(
           [=]() mutable -> typename Itree<Sum1<AE, BE, crane::obj>,
-                                          Sum<uint64_t,
-                                              T1>>::Go {
-            return {ItreeF<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>,
-                           Itree<Sum1<AE, BE, crane::obj>,
-                                 Sum<uint64_t, T1>>>::tauf(run_exc<T1>(t0))};
+                                          Sum<uint64_t, R>>::Go {
+            return {
+                ItreeF<Sum1<AE, BE, crane::obj>, Sum<uint64_t, R>,
+                       Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, R>>>::tauf(
+                    run_exc<R>(t_))};
           });
     } else {
-      const auto &[x, e0] =
-          std::get<typename ItreeF<Sum1<AE, BE, crane::obj>, T1,
-                                   Itree<Sum1<AE, BE, crane::obj>, T1>>::VisF>(
+      const auto &[e, k] =
+          std::get<typename ItreeF<Sum1<AE, BE, crane::obj>, R,
+                                   Itree<Sum1<AE, BE, crane::obj>, R>>::VisF>(
               _sv.v());
-      auto _cs = exc_of(x);
+      auto _cs = exc_of(e);
       if (_cs.has_value()) {
         const uint64_t &n = *_cs;
-        return Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>>::go(
-            ItreeF<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>,
-                   Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>>>::retf(
-                Sum<uint64_t, T1>::inl(n)));
-      } else {
-        return Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>>::go(
-            ItreeF<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>,
-                   Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>>>::visf(
-                x,
-                crane::fn<Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>>(
-                    crane::obj)>(
-                    [=, e0 = e0](const crane::obj &x0)
-                        -> Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, T1>> {
-                      return run_exc<T1>(crane_call_erased(e0, x0));
-                    })));
+        return Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, R>>::go(
+            ItreeF<Sum1<AE, BE, crane::obj>, Sum<uint64_t, R>,
+                   Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, R>>>::retf(
+                Sum<uint64_t, R>::inl(n)));
       }
+      return Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, R>>::go(
+          ItreeF<Sum1<AE, BE, crane::obj>, Sum<uint64_t, R>,
+                 Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, R>>>::visf(
+              e, crane::fn<Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, R>>(
+                     crane::obj)>(
+                     [=, k = k](const crane::obj &x)
+                         -> Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, R>> {
+                       return run_exc<R>(crane_call_erased(k, x));
+                     })));
     }
   }
 
@@ -444,8 +432,7 @@ struct ItreeRetFamilyFromResult {
   static uint64_t
   result(uint64_t fuel,
          const Itree<Sum1<AE, BE, crane::obj>, Sum<uint64_t, uint64_t>> &t);
-  static inline const uint64_t ok_result =
-      result(UINT64_C(10), run_exc<uint64_t>(ok));
+  static inline const uint64_t ok_result = result(10, run_exc<uint64_t>(ok));
   static inline const uint64_t raises_result =
-      result(UINT64_C(10), run_exc<uint64_t>(raises));
+      result(10, run_exc<uint64_t>(raises));
 };

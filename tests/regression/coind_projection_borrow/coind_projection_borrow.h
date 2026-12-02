@@ -1,16 +1,15 @@
 #pragma once
 /// @file
 /// A coinductive's field projections are split by `Borrow_projection`: an
-/// lvalue receiver gets a reference into the receiver, a temporary one gets
-/// a copy, so no projection of a call's result dangles.  The projections are
+/// lvalue receiver gets a reference into the receiver, a temporary one gets a
+/// copy, so no projection of a call's result dangles. The projections are
 /// methods because `Stream` is eponymous with `stream`.
 ///
-/// Streams are only consumed here; the test driver builds them.  Producing
-/// one in this layout meets one of two unrelated bugs, recorded as
+/// Streams are only consumed here; the test driver builds them. Producing one
+/// in this layout meets one of two unrelated bugs, recorded as
 /// `tests/wip/cofix_nested_eponymous_undefined` and
 /// `tests/wip/cofix_ctor_outside_eponymous`.
 
-#include "fn.h"
 #include "lazy.h"
 #include <cstdint>
 #include <utility>
@@ -60,23 +59,23 @@ struct CoindProjectionBorrow {
       const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
       const uint64_t &hd() const & {
-        const auto &[a0, _] = std::get<typename stream::Scons>(this->v());
-        return a0;
+        const auto &[x, _] = std::get<stream::Scons>(this->v());
+        return x;
       }
 
       uint64_t hd() const && {
-        const auto &[a0, _] = std::get<typename stream::Scons>(this->v());
-        return a0;
+        const auto &[x, _] = std::get<stream::Scons>(this->v());
+        return x;
       }
 
       const stream &tl() const & {
-        const auto &[_, a1] = std::get<typename stream::Scons>(this->v());
-        return a1;
+        const auto &[_, t] = std::get<stream::Scons>(this->v());
+        return t;
       }
 
       stream tl() const && {
-        const auto &[_, a1] = std::get<typename stream::Scons>(this->v());
-        return a1;
+        const auto &[_, t] = std::get<stream::Scons>(this->v());
+        return t;
       }
     };
   };

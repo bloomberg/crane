@@ -1,10 +1,6 @@
 #include "embed_effect.h"
 
-void bug_create(const std::string &title) {
-  {
-    bug_create_impl(title);
-  }
-}
+void bug_create(const std::string &title) { bug_create_impl(title); }
 
 int64_t bug_read() { return bug_read_impl(); }
 

@@ -1,26 +1,22 @@
 #pragma once
 /// @file
-/// A custom constructor nested in another takes the outer one's field type
-/// as its own.
+/// A custom constructor nested in another takes the outer one's field type as
+/// its own.
 ///
-/// In run_exc, `Ret (inr (inr a)) : itree E (itree E A + (exc + A))`
-/// builds the inner `inr` at `exc + A`, the outer `inr`'s field.  Giving a
-/// custom constructor's argument its field's type (rather than the
-/// constructor's i-th type argument) made the inner constructor come out one
-/// level too deep:
+/// In run_exc, `Ret (inr (inr a)) : itree E (itree E A + (exc + A))` builds the
+/// inner `inr` at `exc + A`, the outer `inr`'s field. Giving a custom
+/// constructor's argument its field's type (rather than the constructor's i-th
+/// type argument) made the inner constructor come out one level too deep:
 ///
 /// Sum\<ITree\<T1\>, Sum\<Dvalue, T1\>\>::inr(Sum\<Dvalue, Sum\<Dvalue,
 /// T1\>\>::inr(a))
 ///
-/// and the same for `inl x`.  It takes the Params section, and exc over
-/// a promoted type, to reproduce; a plain `nat + (bool + A)` comes out
-/// right.
+/// and the same for `inl x`. It takes the Params section, and exc over a
+/// promoted type, to reproduce; a plain `nat + (bool + A)` comes out right.
 ///
 /// Reported by the Vellvm-side session at install \#19, in run_exc
 /// (Semantics/Denotation.v:838), as a regression from 56ea1fc04.
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
@@ -30,11 +26,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A, typename B> struct Sum;
-template <typename ptr> struct Dvalue;
-enum class FailE;
-struct natParams;
 using ptr = crane::obj;
 template <typename I>
 concept Params = requires {
@@ -52,9 +43,8 @@ concept Params = requires {
 });
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -230,50 +220,47 @@ public:
 
 template <typename ptr> using exc = Dvalue<ptr>;
 enum class FailE { FAIL };
-template <typename r> using CFGtop = std::shared_ptr<ITree<r>>;
+template <typename R> using CFGtop = std::shared_ptr<ITree<R>>;
 
-/// @tparam _tcI0 instance of class Params
-template <Params _tcI0>
-std::optional<exc<typename _tcI0::ptr>> exc_of_event(FailE) {
-  return std::optional<Dvalue<typename _tcI0::ptr>>();
+template <Params ParamsI>
+std::optional<exc<typename ParamsI::ptr>> exc_of_event(FailE) {
+  return std::optional<Dvalue<typename ParamsI::ptr>>();
 }
 
-/// @tparam _tcI0 instance of class Params
-template <Params _tcI0, typename T1>
-CFGtop<Sum<exc<typename _tcI0::ptr>, T1>>
-run_exc(const std::shared_ptr<ITree<T1>> &t) {
+template <Params ParamsI, typename A>
+CFGtop<Sum<exc<typename ParamsI::ptr>, A>>
+run_exc(const std::shared_ptr<ITree<A>> &t) {
   return itree_iter(
-      [](const std::shared_ptr<ITree<T1>> &u)
-          -> std::shared_ptr<ITree<Sum<std::shared_ptr<ITree<T1>>, Sum<exc<typename _tcI0::ptr>, T1>>>> {
+      [](const std::shared_ptr<ITree<A>> &u)
+          -> std::shared_ptr<ITree<Sum<std::shared_ptr<ITree<A>>, Sum<exc<typename ParamsI::ptr>, A>>>> {
         auto _cs = u->observe();
-        if (std::holds_alternative<typename ITree<T1>::Ret>(_cs)) {
-          T1 a = std::get_if<typename ITree<T1>::Ret>(&_cs)->value;
-          return itree_ret(Sum<std::shared_ptr<ITree<T1>>,
-                               Sum<Dvalue<typename _tcI0::ptr>, T1>>::inr(
-              Sum<Dvalue<typename _tcI0::ptr>, T1>::inr(std::move(a))));
-        } else if (std::holds_alternative<typename ITree<T1>::Tau>(_cs)) {
-          std::shared_ptr<ITree<T1>> u_ =
-              std::get_if<typename ITree<T1>::Tau>(&_cs)->next;
+        if (std::holds_alternative<typename ITree<A>::Ret>(_cs)) {
+          A a = std::get_if<typename ITree<A>::Ret>(&_cs)->value;
+          return itree_ret(Sum<std::shared_ptr<ITree<A>>,
+                               Sum<Dvalue<typename ParamsI::ptr>, A>>::inr(
+              Sum<Dvalue<typename ParamsI::ptr>, A>::inr(std::move(a))));
+        } else if (std::holds_alternative<typename ITree<A>::Tau>(_cs)) {
+          std::shared_ptr<ITree<A>> u_ =
+              std::get_if<typename ITree<A>::Tau>(&_cs)->next;
           return itree_ret(
-              Sum<std::shared_ptr<ITree<T1>>,
-                  Sum<Dvalue<typename _tcI0::ptr>, T1>>::inl(std::move(u_)));
+              Sum<std::shared_ptr<ITree<A>>,
+                  Sum<Dvalue<typename ParamsI::ptr>, A>>::inl(std::move(u_)));
         } else {
           auto e = crane_event_as<FailE>(
-              std::get_if<typename ITree<T1>::Vis>(&_cs)->effect);
-          auto k = std::get_if<typename ITree<T1>::Vis>(&_cs)->cont;
-          auto _cs1 = exc_of_event<_tcI0>(e);
+              std::get_if<typename ITree<A>::Vis>(&_cs)->effect);
+          auto k = std::get_if<typename ITree<A>::Vis>(&_cs)->cont;
+          auto _cs1 = exc_of_event<ParamsI>(e);
           if (_cs1.has_value()) {
-            const Dvalue<typename _tcI0::ptr> &x = *_cs1;
-            return itree_ret(Sum<std::shared_ptr<ITree<T1>>,
-                                 Sum<Dvalue<typename _tcI0::ptr>, T1>>::inr(
-                Sum<Dvalue<typename _tcI0::ptr>, T1>::inl(x)));
-          } else {
-            return itree_vis(e, [=, k = std::move(k)](const auto &y) {
-              return itree_ret(Sum<std::shared_ptr<ITree<T1>>,
-                                   Sum<Dvalue<typename _tcI0::ptr>, T1>>::inl(
-                  crane_call_erased(k, y)));
-            });
+            const Dvalue<typename ParamsI::ptr> &x = *_cs1;
+            return itree_ret(Sum<std::shared_ptr<ITree<A>>,
+                                 Sum<Dvalue<typename ParamsI::ptr>, A>>::inr(
+                Sum<Dvalue<typename ParamsI::ptr>, A>::inl(x)));
           }
+          return itree_vis(e, [=, k = std::move(k)](const auto &y) {
+            return itree_ret(Sum<std::shared_ptr<ITree<A>>,
+                                 Sum<Dvalue<typename ParamsI::ptr>, A>>::inl(
+                crane_call_erased(k, y)));
+          });
         }
       },
       t);
@@ -288,5 +275,5 @@ struct natParams {
 static_assert(Params<natParams>);
 
 struct NestedCustomCtorFieldType {
-  static std::shared_ptr<ITree<Sum<exc<typename natParams::ptr>, Nat>>> run();
+  static std::shared_ptr<ITree<Sum<exc<natParams::ptr>, Nat>>> run();
 };

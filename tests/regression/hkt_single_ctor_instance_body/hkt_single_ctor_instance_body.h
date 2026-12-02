@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -11,12 +9,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -74,11 +69,11 @@ public:
 };
 
 /// A single-constructor inductive is generated as a plain struct with no
-/// `variant_t` and no `v()`.  An instance method whose body pattern-matches on
+/// `variant_t` and no `v()`. An instance method whose body pattern-matches on
 /// it is still emitted in variant style, against the erased carrier:
 ///
-/// error: use of undeclared identifier 'Mkbox'
-/// error: no member named 'v' in 'box\<std::any\>'
+/// error: use of undeclared identifier 'Mkbox' error: no member named 'v' in
+/// 'box\<std::any\>'
 template <typename I>
 concept Ftor = requires {
   typename I::template F<crane::obj>;
@@ -96,11 +91,9 @@ concept Pointed = requires {
 };
 
 struct HktSingleCtorInstanceBody {
-  /// @tparam _tcI0 instance of class Pointed
-  /// @tparam _tcI1 instance of class Ftor
-  template <Pointed _tcI0, Ftor _tcI1, typename T2>
-  static typename _tcI0::template F<T2> pnt(const T2 &x) {
-    return _tcI0::template pnt<T2>(x);
+  template <Pointed PointedI, Ftor FtorI, typename A>
+  static typename PointedI::template F<A> pnt(const A &x) {
+    return PointedI::template pnt<A>(x);
   }
 
   template <typename A> struct box {
@@ -130,8 +123,8 @@ struct HktSingleCtorInstanceBody {
 
     static box<crane::obj> fmap(crane::fn<crane::obj(crane::obj)> f,
                                 box<crane::obj> b) {
-      auto &[a0] = b;
-      return box<crane::obj>::mkbox(f(std::move(a0)));
+      auto &[x] = b;
+      return box<crane::obj>::mkbox(f(std::move(x)));
     }
   };
 
@@ -147,11 +140,9 @@ struct HktSingleCtorInstanceBody {
 
   static_assert(Pointed<PB>);
 
-  /// @tparam _tcI0 instance of class Pointed
-  /// @tparam _tcI1 instance of class Ftor
-  template <Pointed _tcI0, Ftor _tcI1>
-  static typename _tcI0::template F<Nat> liftme(const Nat &x2_) {
-    return pnt<_tcI0, _tcI1, Nat>(x2_);
+  template <Pointed PointedI, Ftor FtorI>
+  static typename PointedI::template F<Nat> liftme(const Nat &x) {
+    return pnt<PointedI, FtorI, Nat>(x);
   }
 
   static box<Nat> run(const Nat &n);

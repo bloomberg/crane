@@ -2,27 +2,25 @@
 
 bool DependentChoiceContinuation::run(
     const DependentChoiceContinuation::MemS<bool> &m) {
-  if (std::holds_alternative<
-          typename DependentChoiceContinuation::MemS<bool>::MRet>(m.v())) {
-    const auto &[a0] =
-        std::get<typename DependentChoiceContinuation::MemS<bool>::MRet>(m.v());
-    return a0;
+  if (std::holds_alternative<DependentChoiceContinuation::MemS<bool>::MRet>(
+          m.v())) {
+    const auto &[a] =
+        std::get<DependentChoiceContinuation::MemS<bool>::MRet>(m.v());
+    return a;
   } else {
-    const auto &[c0, k0] =
-        std::get<typename DependentChoiceContinuation::MemS<bool>::Mchoose>(
-            m.v());
-    switch (c0) {
+    const auto &[c, k] =
+        std::get<DependentChoiceContinuation::MemS<bool>::Mchoose>(m.v());
+    switch (c) {
     case MemC::CNEXT_KEY: {
       return false;
     }
     case MemC::CFRESH_PROV: {
-      auto &&_sv0 = k0(true);
-      if (std::holds_alternative<
-              typename DependentChoiceContinuation::MemS<bool>::MRet>(_sv0.v())) {
-        const auto &[a0] =
-            std::get<typename DependentChoiceContinuation::MemS<bool>::MRet>(
-                _sv0.v());
-        return a0;
+      auto &&_sv0 = k(true);
+      if (std::holds_alternative<DependentChoiceContinuation::MemS<bool>::MRet>(
+              _sv0.v())) {
+        const auto &[b] =
+            std::get<DependentChoiceContinuation::MemS<bool>::MRet>(_sv0.v());
+        return b;
       } else {
         return false;
       }

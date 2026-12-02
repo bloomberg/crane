@@ -2,7 +2,6 @@
 /// @file
 
 #include "small_vector.h"
-#include <atomic>
 #include <cstdint>
 #include <numeric>
 #include <utility>

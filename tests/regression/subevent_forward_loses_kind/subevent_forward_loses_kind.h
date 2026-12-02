@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -11,17 +10,12 @@
 #include <utility>
 #include <variant>
 
-enum class Unit;
-struct Nat;
-template <typename A> struct List;
-template <typename A> struct UBE;
 /// unit is a singleton datatype with sole inhabitant `tt`
 enum class Unit { TT };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -119,8 +113,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -164,22 +158,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = Nat::o();
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
         auto _cell = typename Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a1);
+        cur = l_.get();
         continue;
       }
     }
@@ -210,22 +204,20 @@ concept Sub = requires {
   } -> std::convertible_to<typename I::template G<crane::obj>>;
 };
 
-/// @tparam _tcI0 instance of class Sub
-template <Sub _tcI0, typename T3>
-typename _tcI0::template G<T3> inj(typename _tcI0::template F<T3> x) {
-  return _tcI0::template inj<T3>(std::move(x));
+template <Sub SubI, typename X>
+typename SubI::template G<X> inj(typename SubI::template F<X> x) {
+  return SubI::template inj<X>(std::move(x));
 }
 
-template <typename T1 = void, typename T2, typename CraneP0>
-List<T2> trigger_cast(CraneP0) {
-  return List<T2>::nil();
+template <typename E = void, typename B, typename CraneP0>
+List<B> trigger_cast(CraneP0) {
+  return List<B>::nil();
 }
 
 struct SubeventForwardLosesKind {
-  /// @tparam _tcI0 instance of class Sub
-  template <Sub _tcI0, typename T2> static List<T2> raiseUB() {
-    return trigger_cast<void, T2>(
-        _tcI0::template inj<Nat>(UBE<crane::obj>::throwub(Unit::TT)));
+  template <Sub SubI, typename B> static List<B> raiseUB() {
+    return trigger_cast<void, B>(
+        SubI::template inj<Nat>(UBE<crane::obj>::throwub(Unit::TT)));
   }
 
   struct sub_refl {

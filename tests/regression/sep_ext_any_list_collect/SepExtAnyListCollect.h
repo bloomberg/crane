@@ -1,11 +1,9 @@
 #pragma once
 /// @file
-/// WIP: A list of Fixpoint-computed tuples (symbols_semty) has
-/// element type erased to std::any.  Accessing tuple components
-/// of list elements (e.g. fst on the head) generates .first on
-/// std::any, which fails to compile.
+/// WIP: A list of Fixpoint-computed tuples (symbols_semty) has element type
+/// erased to std::any. Accessing tuple components of list elements (e.g. fst on
+/// the head) generates .first on std::any, which fails to compile.
 
-#include "crane_fn.h"
 #include "obj.h"
 #include <utility>
 #include <variant>
@@ -26,23 +24,20 @@ template <SymTypes Ty> struct ListCollect {
   static typename Datatypes::template List<symbols_semty>
   collect(typename Ty::sym,
           const typename Datatypes::template List<typename Ty::sym> &,
-          const typename Datatypes::Nat &n, symbols_semty default0) {
-    typename Datatypes::template List<symbols_semty> _lc1_acc =
+          const typename Datatypes::Nat &n, symbols_semty default_) {
+    typename Datatypes::template List<symbols_semty> acc =
         Datatypes::template List<symbols_semty>::nil();
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    typename Datatypes::template List<symbols_semty> _lc1_loop_acc =
-        std::move(_lc1_acc);
-    const typename Datatypes::Nat *_lc1_loop_n0 = &n;
+    // Tail recursion as a loop.
+    typename Datatypes::template List<symbols_semty> cur_acc = std::move(acc);
+    const typename Datatypes::Nat *cur_n0 = &n;
     while (true) {
-      if (std::holds_alternative<typename Datatypes::Nat::O>(_lc1_loop_n0->v())) {
-        return _lc1_loop_acc;
+      if (std::holds_alternative<typename Datatypes::Nat::O>(cur_n0->v())) {
+        return cur_acc;
       } else {
-        const auto &[a0] =
-            std::get<typename Datatypes::Nat::S>(_lc1_loop_n0->v());
-        _lc1_loop_acc = Datatypes::template List<symbols_semty>::cons(
-            default0, std::move(_lc1_loop_acc));
-        _lc1_loop_n0 = crane_raw(a0);
+        const auto &[n_] = std::get<typename Datatypes::Nat::S>(cur_n0->v());
+        cur_acc = Datatypes::template List<symbols_semty>::cons(
+            default_, std::move(cur_acc));
+        cur_n0 = n_.get();
       }
     }
   }
@@ -51,15 +46,15 @@ template <SymTypes Ty> struct ListCollect {
   head_first(typename Ty::sym,
              const typename Datatypes::template List<typename Ty::sym> &,
              const typename Datatypes::template List<symbols_semty> &l,
-             crane::obj default0) {
+             crane::obj default_) {
     if (std::holds_alternative<
             typename Datatypes::template List<symbols_semty>::Nil>(l.v())) {
-      return default0;
+      return default_;
     } else {
-      const auto &[a0, _] =
+      const auto &[vs, _] =
           std::get<typename Datatypes::template List<symbols_semty>::Cons>(
               l.v());
-      return crane::any_cast<std::pair<crane::obj, crane::obj>>(a0).first;
+      return crane::any_cast<std::pair<crane::obj, crane::obj>>(vs).first;
     }
   }
 

@@ -1,34 +1,27 @@
 #pragma once
 /// @file
-/// Found by Ephyra (round 21). A fold step lambda containing a local
-/// fixpoint that passes the function's parameter `v` as an accumulator the
-/// fixpoint never reads (`go rest v`, `a` unused).
+/// Found by Ephyra (round 21). A fold step lambda containing a local fixpoint
+/// that passes the function's parameter `v` as an accumulator the fixpoint
+/// never reads (`go rest v`, `a` unused).
 ///
 /// Expected: compiles; `result = 3` (`go [] u = u = "abc"`).
 ///
-/// Fixed: compile error "use of undeclared identifier 'v'". `op`'s
-/// parameter was printed unnamed (`String op(String u, String)`) because
-/// nothing reads it once Loopify drops the unread accumulator, but the step
-/// lambda still captured it (`=, u = std::move(u), v = std::move(v)`):
-/// the planned moves were written as captures whether or not the final
-/// body read them.  A lambda now captures by move only what its body
-/// reads.
+/// Fixed: compile error "use of undeclared identifier 'v'". `op`'s parameter
+/// was printed unnamed (`String op(String u, String)`) because nothing reads it
+/// once Loopify drops the unread accumulator, but the step lambda still
+/// captured it (`=, u = std::move(u), v = std::move(v)`): the planned moves
+/// were written as captures whether or not the final body read them. A lambda
+/// now captures by move only what its body reads.
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-struct Ascii;
-struct String;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -53,28 +46,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -114,18 +85,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -214,41 +184,24 @@ public:
 
   /// Length
   uint64_t length() const {
-    const String *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const String *_self;
-    };
-
-    struct _after_length_in_String0 {};
-
-    using _frame = std::variant<_call, _after_length_in_String0>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const String *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename String::EmptyString>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename String::String0>(_sv.v());
-          _stack.emplace_back(_after_length_in_String0{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const String *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_String0>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, s_] = std::get<String::String0>(_sv.v());
+        ++_pending;
+        cur = s_.get();
       }
     }
-    return _result;
   }
 };
 

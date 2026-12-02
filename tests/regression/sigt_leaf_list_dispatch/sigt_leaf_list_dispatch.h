@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -11,8 +9,6 @@
 #include <utility>
 #include <variant>
 
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
 using domty = crane::obj;
 
 /// Polymorphic lists and some operations
@@ -56,8 +52,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -131,20 +127,20 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 
   P projT2() const {
-    const auto &[_, a1] = *this;
-    return a1;
+    const auto &[_, h] = *this;
+    return h;
   }
 };
 
-/// A LIST is built by generically dispatching to another production's
-/// result (mirroring how a grammar builds e.g. `TREES ::= TREE TREES` via a
-/// generic \`find_predicate_and_action\`-style call whose return type is
-/// production-dependent, hence erased to `std::any`), and consing that
-/// generic result onto an accumulating list, then forwarding the whole list
-/// to a concretely-typed top-level function. run's return type
-/// `domty (projT1 e)` depends on the runtime witness `e`, so its call sites
-/// only see `std::any`; the erased list is boxed as `List<std::any>`, while
-/// wrap_list expects the concrete `List<uint64_t>`.
+/// A LIST is built by generically dispatching to another production's result
+/// (mirroring how a grammar builds e.g. `TREES ::= TREE TREES` via a generic
+/// \`find_predicate_and_action\`-style call whose return type is
+/// production-dependent, hence erased to `std::any`), and consing that generic
+/// result onto an accumulating list, then forwarding the whole list to a
+/// concretely-typed top-level function. run's return type `domty (projT1 e)`
+/// depends on the runtime witness `e`, so its call sites only see `std::any`;
+/// the erased list is boxed as `List<std::any>`, while wrap_list expects the
+/// concrete `List<uint64_t>`.
 bool wrap_list(const List<uint64_t> &_x);
 using entry = SigT<uint64_t, crane::fn<domty(std::monostate)>>;
 
@@ -153,10 +149,8 @@ template <typename F1> entry mk(uint64_t p, F1 &&f) {
 }
 
 domty run(const SigT<uint64_t, crane::fn<crane::obj(std::monostate)>> &e);
-const entry entry_tree =
-    mk(UINT64_C(1), [](std::monostate) { return UINT64_C(42); });
-[[gnu::used]] inline const entry entry_trees =
-    mk(UINT64_C(0), [](std::monostate) {
-      return List<crane::obj>::cons(run(entry_tree), List<crane::obj>::nil());
-    });
+const entry entry_tree = mk(1, [](std::monostate) { return UINT64_C(42); });
+[[gnu::used]] inline const entry entry_trees = mk(0, [](std::monostate) {
+  return List<crane::obj>::cons(run(entry_tree), List<crane::obj>::nil());
+});
 bool check();

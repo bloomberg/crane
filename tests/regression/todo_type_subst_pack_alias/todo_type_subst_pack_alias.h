@@ -28,19 +28,17 @@ concept Pack = requires {
 struct TodoTypeSubstPackAlias {
   using carrier = crane::obj;
 
-  /// @tparam _tcI0 instance of class Pack
-  template <Pack _tcI0>
-  static typename _tcI0::carrier step_of(const typename _tcI0::carrier &x0_) {
-    return _tcI0::step(x0_);
+  template <Pack PackI>
+  static typename PackI::carrier step_of(const typename PackI::carrier &x) {
+    return PackI::step(x);
   }
 
-  /// @tparam _tcI0 instance of class Pack
-  template <Pack _tcI0> static typename _tcI0::carrier run_twice() {
-    crane::fn<typename _tcI0::carrier(typename _tcI0::carrier)> alias =
-        [](typename _tcI0::carrier _x0) -> typename _tcI0::carrier {
-          return step_of<_tcI0>(_x0);
+  template <Pack PackI> static typename PackI::carrier run_twice() {
+    crane::fn<typename PackI::carrier(typename PackI::carrier)> alias =
+        [](typename PackI::carrier _x0) -> typename PackI::carrier {
+          return step_of<PackI>(_x0);
         };
-    return alias(alias(_tcI0::seed()));
+    return alias(alias(PackI::seed()));
   }
 
   struct nat_pack {
@@ -48,7 +46,7 @@ struct TodoTypeSubstPackAlias {
 
     constexpr static uint64_t seed() { return 3; }
 
-    constexpr static uint64_t step(uint64_t x) { return (x + 1); }
+    constexpr static uint64_t step(uint64_t x) { return x + 1; }
   };
 
   static_assert(Pack<nat_pack>);

@@ -2,22 +2,23 @@
 
 Comparison PairAbstractComponentsByReference::NatListCmp::compare(
     const List<uint64_t> &x, const List<uint64_t> &y) {
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(x.v())) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(y.v())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(x.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(y.v())) {
       return Comparison::EQ;
     } else {
       return Comparison::LT;
     }
   } else {
-    const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(x.v());
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(y.v())) {
+    const auto &[a, x_] = std::get<List<uint64_t>::Cons>(x.v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(y.v())) {
       return Comparison::GT;
     } else {
-      const auto &[a00, a10] = std::get<typename List<uint64_t>::Cons>(y.v());
-      switch ((a0 < a00 ? Comparison::LT
-                        : (a00 < a0 ? Comparison::GT : Comparison::EQ))) {
+      const auto &[b, y_] = std::get<List<uint64_t>::Cons>(y.v());
+      switch (
+          (a < b ? Comparison::LT
+                 : (b < a ? Comparison::GT : Comparison::EQ))) {
       case Comparison::EQ: {
-        return compare(*a1, *a10);
+        return compare(*x_, *y_);
       }
       case Comparison::LT: {
         return Comparison::LT;
@@ -32,10 +33,9 @@ Comparison PairAbstractComponentsByReference::NatListCmp::compare(
   }
 }
 
-Comparison PairAbstractComponentsByReference::NatCmp::compare(uint64_t x0_,
-                                                              uint64_t x1_) {
-  return (x0_ < x1_ ? Comparison::LT
-                    : (x1_ < x0_ ? Comparison::GT : Comparison::EQ));
+Comparison PairAbstractComponentsByReference::NatCmp::compare(uint64_t n,
+                                                              uint64_t m) {
+  return n < m ? Comparison::LT : (m < n ? Comparison::GT : Comparison::EQ);
 }
 
 uint64_t

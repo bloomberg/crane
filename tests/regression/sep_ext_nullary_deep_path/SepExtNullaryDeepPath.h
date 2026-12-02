@@ -1,12 +1,11 @@
 #pragma once
 /// @file
-/// Regression: accessing a nullary field through a 3-level nested module
-/// path inside a functor must emit () in C++.
-/// Pattern: R.M.L.val where R is a functor parameter whose module type
-/// declares nested sub-modules M and L, with val being a nullary field
-/// at the leaf.
-/// This mirrors the TabT.R.Ty.SigmaEnum and D.Defs.NtSet.empty patterns
-/// in the parse-a-lot benchmark.
+/// Regression: accessing a nullary field through a 3-level nested module path
+/// inside a functor must emit () in C++. Pattern: R.M.L.val where R is a
+/// functor parameter whose module type declares nested sub-modules M and L,
+/// with val being a nullary field at the leaf. This mirrors the
+/// TabT.R.Ty.SigmaEnum and D.Defs.NtSet.empty patterns in the parse-a-lot
+/// benchmark.
 
 #include <concepts>
 #include <cstdint>

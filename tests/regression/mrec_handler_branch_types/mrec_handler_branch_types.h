@@ -1,45 +1,32 @@
 #pragma once
 /// @file
-/// Crane bug: mrec's handler (<tt>fun T call =\> match call with \.\.\.</tt> of
-/// type
+/// Crane bug: mrec's handler (`fun T call => match call with ...` of type
 /// `callE ~> itree (callE +' E)`) is emitted as a lambda with no explicit
 /// return type whose branches return different `Itree` instantiations.
 ///
-/// Observed (bac0be39f):
-/// [](const callE \&call) { ...
-/// if (...) return Itree\<Sum1\<callE, OtherE\<T1, std::any\>, std::any\>,
-/// std::any\>::go(...);
+/// Observed (bac0be39f): [](const callE \&call) { ... if (...) return
+/// Itree\<Sum1\<callE, OtherE\<T1, std::any\>, std::any\>, std::any\>::go(...);
 /// else return Functor0::template fmap\<Functor_itree\<Sum1\<callE, OtherE\<T1,
-/// std::any\>, std::any\>\>,
-/// Nat, Sum\<Nat, Nat\>\>(..., ext_call\<T1\>(a0)); // Itree\<..., Sum\<Nat,
-/// Nat\>\>
-/// The handler's index `T` is erased (it is the `forall T` of `~>`), so
-/// the lambda's result should be the erased-index tree in every branch
-/// (or be written with an explicit return type the branches convert to).
-/// Diagnostic:
-/// error: return type 'Itree\<<tt>\.\.\.</tt>, Sum\<Nat, Nat\>\>' must match
-/// previous
-/// return type 'Itree\<<tt>\.\.\.</tt>, std::any\>' when lambda expression has
-/// unspecified explicit return type
+/// std::any\>, std::any\>\>, Nat, Sum\<Nat, Nat\>\>(..., ext_call\<T1\>(a0));
+/// // Itree\<..., Sum\<Nat, Nat\>\> The handler's index `T` is erased (it is
+/// the `forall T` of `~>`), so the lambda's result should be the erased-index
+/// tree in every branch (or be written with an explicit return type the
+/// branches convert to). Diagnostic: error: return type 'Itree\<`...`,
+/// Sum\<Nat, Nat\>\>' must match previous return type 'Itree\<`...`,
+/// std::any\>' when lambda expression has unspecified explicit return type
 ///
-/// Reduced from Vellvm, <tt>Semantics/Denotation\.v</tt> `denote_mcfg`:
-/// \@mrec CallE (ExternalCallE +' _) (fun T call =\> match call with
-/// | Call dt fv args =\> match lookup_defn fv fundefs with
-/// | Some f_den =\> f_den args
-/// | None =\> inr \<$\> external_call dt fv args end end) _ (Call ...)
-/// where Vellvm's variant of the same error is
-/// return type 'Itree\<Sum1\<std::any, std::any, <tt>\.\.\.</tt>\>,
-/// <tt>\.\.\.</tt>\>' must match
-/// previous return type 'Itree\<Sum1\<CallE\<...\>, Sum1\<ExternalCallE\<...\>,
-/// ...
-/// (the `fmap` branch's instance is `Functor_itree<Sum1<std::any, std::any,
-/// std::any>>`, i.e. the family also erased there). One of Vellvm's twelve
-/// remaining errors.
+/// Reduced from Vellvm, `Semantics/Denotation.v` `denote_mcfg`: \@mrec CallE
+/// (ExternalCallE +' _) (fun T call =\> match call with | Call dt fv args =\>
+/// match lookup_defn fv fundefs with | Some f_den =\> f_den args | None =\> inr
+/// \<$\> external_call dt fv args end end) _ (Call ...) where Vellvm's variant
+/// of the same error is return type 'Itree\<Sum1\<std::any, std::any, `...`\>,
+/// `...`\>' must match previous return type 'Itree\<Sum1\<CallE\<...\>,
+/// Sum1\<ExternalCallE\<...\>, ... (the `fmap` branch's instance is
+/// `Functor_itree<Sum1<std::any, std::any, std::any>>`, i.e. the family also
+/// erased there). One of Vellvm's twelve remaining errors.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -49,12 +36,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A, typename B> struct Sum;
-template <typename E1, typename E2, typename X> struct Sum1;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-template <typename T1> struct Functor_itree;
 template <typename I>
 concept Functor = requires {
   typename I::template F<crane::obj>;
@@ -66,9 +47,8 @@ concept Functor = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -125,26 +105,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -155,22 +134,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -244,10 +223,9 @@ public:
 };
 
 struct Functor0 {
-  /// @tparam _tcI0 instance of class Functor
-  template <Functor _tcI0, typename T2, typename T3, typename F0>
-  static typename _tcI0::template F<T3> fmap(F0 &&x,
-                                             typename _tcI0::template F<T2> x0);
+  template <Functor FunctorI, typename A, typename B, typename F0>
+  static typename FunctorI::template F<B>
+  fmap(F0 &&x, typename FunctorI::template F<A> x0);
 };
 
 /// Sum of type constructors `Type -> Type`.
@@ -324,8 +302,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -424,10 +402,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -477,95 +454,87 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
-/// These are meant to be imported qualified, e.g., ITree::bind,
-/// ITree::trigger, to avoid ambiguity with identifiers of the same
-/// name (some of which are overloaded generalizations of these).
+/// These are meant to be imported qualified, e.g., ITree::bind, ITree::trigger,
+/// to avoid ambiguity with identifiers of the same name (some of which are
+/// overloaded generalizations of these).
 struct ITree {
   /// ITree::bind: monadic composition, tree substitution, sequencing of
   /// computations. `bind t k` is also denoted by `t >>= k` and using
   /// "do-notation" `x <- t ;; k x`.
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
-        const Itree<T1, T2> &u) {
+  template <typename E, typename T, typename U>
+  static Itree<E, U> subst(std::type_identity_t<crane::fn<Itree<E, U>(T)>> k,
+                           const Itree<E, T> &u) {
     auto &&_sv = u.observe();
-    if (std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(
+    if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::RetF>(
             _sv.v())) {
-      const auto &[r0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(_sv.v());
-      return k(r0);
-    } else if (
-        std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(
-            _sv.v())) {
-      const auto &[t0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(_sv.v());
-      return Itree<T1, T3>::lazy_(
-          [=, k = std::move(k)]() mutable -> typename Itree<T1,
-                                                            T3>::Go {
-            return {ItreeF<T1, T3, Itree<T1, T3>>::tauf(
-                subst<T1, T2, T3>(std::move(k), t0))};
+      const auto &[r] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::RetF>(_sv.v());
+      return k(r);
+    } else if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::TauF>(
+                   _sv.v())) {
+      const auto &[t] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::TauF>(_sv.v());
+      return Itree<E, U>::lazy_(
+          [=, k = std::move(k)]() mutable -> typename Itree<E, U>::Go {
+            return {ItreeF<E, U, Itree<E, U>>::tauf(
+                subst<E, T, U>(std::move(k), t))};
           });
     } else {
-      const auto &[x, e0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::VisF>(_sv.v());
-      return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
-          x,
-          crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0) -> Itree<T1, T3> {
-            return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
-          })));
+      const auto &[e, h] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::VisF>(_sv.v());
+      return Itree<E, U>::go(ItreeF<E, U, Itree<E, U>>::visf(
+          e, crane::fn<Itree<E, U>(crane::obj)>([=, h = h, k = std::move(k)](
+                 const crane::obj &x) -> Itree<E, U> {
+               return subst<E, T, U>(k, crane_call_erased(h, x));
+             })));
     }
   }
 
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  bind(const Itree<T1, T2> &u,
-       std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k) {
-    return subst<T1, T2, T3>(std::move(k), u);
+  template <typename E, typename T, typename U>
+  static Itree<E, U> bind(const Itree<E, T> &u,
+                          std::type_identity_t<crane::fn<Itree<E, U>(T)>> k) {
+    return subst<E, T, U>(std::move(k), u);
   }
 
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T2>
-  iter(const std::type_identity_t<crane::fn<Itree<T1, Sum<T3, T2>>(T3)>> &step,
-       const T3 &i) {
-    return bind<T1, Sum<T3, T2>, T2>(
-        step(i), [=, step = step](const Sum<T3, T2> &lr) -> Itree<T1, T2> {
-          if (std::holds_alternative<typename Sum<T3, T2>::Inl>(lr.v())) {
-            const auto &[a0] = std::get<typename Sum<T3, T2>::Inl>(lr.v());
-            return Itree<T1, T2>::lazy_(
-                [=, a0 = a0, step = step]() mutable -> typename Itree<T1,
-                                                                      T2>::Go {
-                  return {ItreeF<T1, T2, Itree<T1, T2>>::tauf(
-                      iter<T1, T2, T3>(step, a0))};
+  template <typename E, typename R, typename I>
+  static Itree<E, R>
+  iter(const std::type_identity_t<crane::fn<Itree<E, Sum<I, R>>(I)>> &step,
+       const I &i) {
+    return bind<E, Sum<I, R>, R>(
+        step(i), [=, step = step](const Sum<I, R> &lr) -> Itree<E, R> {
+          if (std::holds_alternative<typename Sum<I, R>::Inl>(lr.v())) {
+            const auto &[l] = std::get<typename Sum<I, R>::Inl>(lr.v());
+            return Itree<E, R>::lazy_(
+                [=, l = l, step = step]() mutable -> typename Itree<E, R>::Go {
+                  return {
+                      ItreeF<E, R, Itree<E, R>>::tauf(iter<E, R, I>(step, l))};
                 });
           } else {
-            const auto &[a0] = std::get<typename Sum<T3, T2>::Inr>(lr.v());
-            return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::retf(a0));
+            const auto &[r] = std::get<typename Sum<I, R>::Inr>(lr.v());
+            return Itree<E, R>::go(ItreeF<E, R, Itree<E, R>>::retf(r));
           }
         });
   }
 
   /// Functorial map (`fmap` in Haskell)
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3> map(const std::type_identity_t<crane::fn<T3(T2)>> &f,
-                           const Itree<T1, T2> &t) {
-    return bind<T1, T2, T3>(t, [=, f = f](const T2 &x) {
-      return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::retf(f(x)));
+  template <typename E, typename R, typename S>
+  static Itree<E, S> map(const std::type_identity_t<crane::fn<S(R)>> &f,
+                         const Itree<E, R> &t) {
+    return bind<E, R, S>(t, [=, f = f](const R &x) {
+      return Itree<E, S>::go(ItreeF<E, S, Itree<E, S>>::retf(f(x)));
     });
   }
 };
@@ -576,20 +545,20 @@ template <typename T1> struct Functor_itree {
   template <typename CraneA0, typename CraneA1>
   static Itree<T1, CraneA1> fmap(crane::fn<CraneA1(CraneA0)> a0,
                                  Itree<T1, CraneA0> a1) {
-    return ITree::template map<T1, CraneA0, CraneA1>(std::move(a0), a1);
+    return ITree::template map<T1, CraneA0, CraneA1>(a0, a1);
   }
 };
 
 struct Recursion {
-  /// Interpret an itree in the context of a mutually recursive
-  /// definition (@p ctx).
-  template <typename T1, typename T2, typename T3, typename F0>
-  static Itree<T2, T3>
-  interp_mrec(F0 &&ctx, const Itree<Sum1<T1, T2, crane::obj>, T3> &i);
-  /// Unfold a mutually recursive definition into separate trees,
-  /// resolving the mutual references.
-  template <typename T1, typename T2, typename T3, typename F0>
-  static Itree<T2, T3> mrec(F0 &&ctx, crane::rebind_t<T1, T3> d);
+  /// Interpret an itree in the context of a mutually recursive definition (@p
+  /// ctx).
+  template <typename D, typename E, typename T, typename F0>
+  static Itree<E, T> interp_mrec(F0 &&ctx,
+                                 const Itree<Sum1<D, E, crane::obj>, T> &i);
+  /// Unfold a mutually recursive definition into separate trees, resolving the
+  /// mutual references.
+  template <typename D, typename E, typename T, typename F0>
+  static Itree<E, T> mrec(F0 &&ctx, crane::rebind_t<D, T> d);
 };
 
 struct MrecHandlerBranchTypes {
@@ -627,37 +596,36 @@ struct MrecHandlerBranchTypes {
   };
 
   enum class FailE { FAIL };
-  template <typename p, typename x> using OtherE = Sum1<extE<p>, FailE, x>;
+  template <typename P, typename X> using OtherE = Sum1<extE<P>, FailE, X>;
 
-  template <typename T1>
-  static Itree<Sum1<callE, OtherE<T1, crane::obj>, crane::obj>, Nat>
+  template <typename P>
+  static Itree<Sum1<callE, OtherE<P, crane::obj>, crane::obj>, Nat>
   ext_call(const Nat &n) {
-    return Itree<Sum1<callE, OtherE<T1, crane::obj>, crane::obj>, Nat>::go(
-        ItreeF<Sum1<callE, OtherE<T1, crane::obj>, crane::obj>, Nat,
-               Itree<Sum1<callE, OtherE<T1, crane::obj>, crane::obj>,
+    return Itree<Sum1<callE, OtherE<P, crane::obj>, crane::obj>, Nat>::go(
+        ItreeF<Sum1<callE, OtherE<P, crane::obj>, crane::obj>, Nat,
+               Itree<Sum1<callE, OtherE<P, crane::obj>, crane::obj>,
                      Nat>>::retf(n.add(Nat::s(Nat::o()))));
   }
 
-  template <typename T1>
-  static Itree<OtherE<T1, crane::obj>, Sum<Nat, Nat>> den(const Nat &n) {
-    return Recursion::template mrec<callE, OtherE<T1, crane::obj>,
-                                    Sum<Nat, Nat>>(
+  template <typename P>
+  static Itree<OtherE<P, crane::obj>, Sum<Nat, Nat>> den(const Nat &n) {
+    return Recursion::mrec<callE, OtherE<P, crane::obj>, Sum<Nat, Nat>>(
         []<typename T>(std::type_identity<T>,
                        const callE &call)
-            -> Itree<Sum1<callE, OtherE<T1, crane::obj>, crane::obj>, T> {
-          const auto &[a0] = call;
-          if (std::holds_alternative<typename Nat::O>(a0.v())) {
-            return Itree<Sum1<callE, OtherE<T1, crane::obj>, crane::obj>,
-                         T>::go(ItreeF<
-                Sum1<callE, OtherE<T1, crane::obj>, crane::obj>, T,
-                Itree<Sum1<callE, OtherE<T1, crane::obj>, crane::obj>,
-                      T>>::retf(Sum<Nat, crane::obj>::inl(Nat::o())));
+            -> Itree<Sum1<callE, OtherE<P, crane::obj>, crane::obj>, T> {
+          const auto &[k] = call;
+          if (std::holds_alternative<Nat::O>(k.v())) {
+            return Itree<Sum1<callE, OtherE<P, crane::obj>, crane::obj>, T>::go(
+                ItreeF<Sum1<callE, OtherE<P, crane::obj>, crane::obj>, T,
+                       Itree<Sum1<callE, OtherE<P, crane::obj>, crane::obj>,
+                             T>>::retf(Sum<Nat, crane::obj>::inl(Nat::o())));
           } else {
-            return Functor_itree<
-                Sum1<callE, OtherE<T1, crane::obj>, crane::obj>>::template fmap<
-                Nat, Sum<Nat, Nat>>(
+            return Functor_itree<Sum1<callE, OtherE<P, crane::obj>,
+                                      crane::obj>>::template fmap<Nat,
+                                                                  Sum<Nat,
+                                                                      Nat>>(
                 [](const Nat &x) { return Sum<Nat, Nat>::inr(x); },
-                ext_call<T1>(a0));
+                ext_call<P>(k));
           }
         },
         callE::call(n));
@@ -674,17 +642,19 @@ struct MrecHandlerBranchTypes {
           Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit0)))))))))))))))))))))))))))))));
       auto _lit2 =
           Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit1)))))))))))))))))))))))))))))));
-      return run(Nat::s(Nat::s(Nat::s(Nat::s(
-          Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit2))))))))))),
-                 den<Nat>(Nat::s(Nat::s(Nat::o()))));
+      return run(
+          Nat::s(
+              Nat::s(Nat::s(Nat::s(Nat::s(
+                  Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit2))))))))))),
+          den<Nat>(Nat::s(Nat::s(Nat::o()))));
     }();
     if (_cs.has_value()) {
       const Sum<Nat, Nat> &s = *_cs;
-      if (std::holds_alternative<typename Sum<Nat, Nat>::Inl>(s.v())) {
+      if (std::holds_alternative<Sum<Nat, Nat>::Inl>(s.v())) {
         return false;
       } else {
-        const auto &[a0] = std::get<typename Sum<Nat, Nat>::Inr>(s.v());
-        return a0.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
+        const auto &[n] = std::get<Sum<Nat, Nat>::Inr>(s.v());
+        return n.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
       }
     } else {
       return false;
@@ -692,121 +662,105 @@ struct MrecHandlerBranchTypes {
   }();
 };
 
-template <Functor _tcI0, typename T2, typename T3, typename F0>
-typename _tcI0::template F<T3>
-Functor0::fmap(F0 &&x, typename _tcI0::template F<T2> x0) {
-  return _tcI0::template fmap<T2, T3>(x, std::move(x0));
+template <Functor FunctorI, typename A, typename B, typename F0>
+typename FunctorI::template F<B>
+Functor0::fmap(F0 &&x, typename FunctorI::template F<A> x0) {
+  return FunctorI::template fmap<A, B>(x, std::move(x0));
 }
 
-template <typename T1, typename T2, typename T3, typename F0>
-Itree<T2, T3>
-Recursion::interp_mrec(F0 &&ctx, const Itree<Sum1<T1, T2, crane::obj>, T3> &i) {
+template <typename D, typename E, typename T, typename F0>
+Itree<E, T> Recursion::interp_mrec(F0 &&ctx,
+                                   const Itree<Sum1<D, E, crane::obj>, T> &i) {
   auto &&_sv = i.observe();
   if (std::holds_alternative<
-          typename ItreeF<Sum1<T1, T2, crane::obj>, T3,
-                          Itree<Sum1<T1, T2, crane::obj>, T3>>::RetF>(_sv.v())) {
-    const auto &[r0] =
-        std::get<typename ItreeF<Sum1<T1, T2, crane::obj>, T3,
-                                 Itree<Sum1<T1, T2, crane::obj>, T3>>::RetF>(
+          typename ItreeF<Sum1<D, E, crane::obj>, T,
+                          Itree<Sum1<D, E, crane::obj>, T>>::RetF>(_sv.v())) {
+    const auto &[r] =
+        std::get<typename ItreeF<Sum1<D, E, crane::obj>, T,
+                                 Itree<Sum1<D, E, crane::obj>, T>>::RetF>(
             _sv.v());
-    return Itree<T2, T3>::go(ItreeF<T2, T3, Itree<T2, T3>>::retf(r0));
+    return Itree<E, T>::go(ItreeF<E, T, Itree<E, T>>::retf(r));
   } else if (
       std::holds_alternative<
-          typename ItreeF<Sum1<T1, T2, crane::obj>, T3,
-                          Itree<Sum1<T1, T2, crane::obj>, T3>>::TauF>(_sv.v())) {
-    const auto &[t0] =
-        std::get<typename ItreeF<Sum1<T1, T2, crane::obj>, T3,
-                                 Itree<Sum1<T1, T2, crane::obj>, T3>>::TauF>(
+          typename ItreeF<Sum1<D, E, crane::obj>, T,
+                          Itree<Sum1<D, E, crane::obj>, T>>::TauF>(_sv.v())) {
+    const auto &[t] =
+        std::get<typename ItreeF<Sum1<D, E, crane::obj>, T,
+                                 Itree<Sum1<D, E, crane::obj>, T>>::TauF>(
             _sv.v());
-    return Itree<T2, T3>::lazy_([=]() mutable -> typename Itree<T2,
-                                                                T3>::Go {
-      return {ItreeF<T2, T3, Itree<T2, T3>>::tauf(
-          Recursion::template interp_mrec<T1, T2, T3>(ctx, t0))};
+    return Itree<E, T>::lazy_([=]() mutable -> typename Itree<E, T>::Go {
+      return {ItreeF<E, T, Itree<E, T>>::tauf(interp_mrec<D, E, T>(ctx, t))};
     });
   } else {
-    const auto &[x, e] =
-        std::get<typename ItreeF<Sum1<T1, T2, crane::obj>, T3,
-                                 Itree<Sum1<T1, T2, crane::obj>, T3>>::VisF>(
-            _sv.v());
+    const auto &[e0, k] = std::get<typename ItreeF<
+        Sum1<D, E, crane::obj>, T, Itree<Sum1<D, E, crane::obj>, T>>::VisF>(
+        _sv.v());
     auto step = [&]() {
-      if (std::holds_alternative<typename Sum1<T1, T2, crane::obj>::Inl1>(x.v())) {
-        const auto &[a00] =
-            std::get<typename Sum1<T1, T2, crane::obj>::Inl1>(x.v());
-        return Itree<T2, Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>>::lazy_([
-            =, a00 = a00, e = e]() mutable -> typename Itree<
-            T2,
-            Sum<Itree<Sum1<T1, T2, crane::obj>, T3>,
-                T3>>::Go {
+      if (std::holds_alternative<typename Sum1<D, E, crane::obj>::Inl1>(e0.v())) {
+        const auto &[d] =
+            std::get<typename Sum1<D, E, crane::obj>::Inl1>(e0.v());
+        return Itree<E, Sum<Itree<Sum1<D, E, crane::obj>, T>, T>>::lazy_([
+            =, d = d, k = k]() mutable -> typename Itree<
+            E,
+            Sum<Itree<Sum1<D, E, crane::obj>, T>, T>>::Go {
           return {
-              ItreeF<T2, Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>,
-                     Itree<T2,
-                           Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>>>::retf(
-                  Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>::inl(
-                      ITree::template bind<Sum1<T1, T2, crane::obj>, crane::obj,
-                                           T3>(
+              ItreeF<E, Sum<Itree<Sum1<D, E, crane::obj>, T>, T>,
+                     Itree<E, Sum<Itree<Sum1<D, E, crane::obj>, T>, T>>>::retf(
+                  Sum<Itree<Sum1<D, E, crane::obj>, T>, T>::inl(
+                      ITree::bind<Sum1<D, E, crane::obj>, crane::obj, T>(
                           ctx(std::type_identity<crane::obj>{},
-                              crane_any_cast<T1>(a00)),
-                          e)))};
+                              crane_any_cast<D>(d)),
+                          k)))};
         });
       } else {
-        const auto &[a00] =
-            std::get<typename Sum1<T1, T2, crane::obj>::Inr1>(x.v());
-        return Itree<T2, Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>>::go(
-            ItreeF<T2, Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>,
-                   Itree<T2,
-                         Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>>>::visf(
-                a00,
-                crane::fn<
-                    Itree<T2, Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>>(
-                        crane::obj)>(
-                    [=, e = e](const crane::obj &x0)
-                        -> Itree<T2, Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>> {
-                      return Itree<T2,
-                                   Sum<Itree<Sum1<T1, T2, crane::obj>, T3>,
-                                       T3>>::lazy_(
-                          [=, e = e]() mutable -> typename Itree<
-                              T2,
-                              Sum<Itree<Sum1<T1, T2, crane::obj>, T3>,
-                                  T3>>::Go {
-                            return {ItreeF<
-                                T2,
-                                Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>,
-                                Itree<T2,
-                                      Sum<Itree<Sum1<T1, T2, crane::obj>, T3>,
-                                          T3>>>::retf(
-                                Sum<Itree<Sum1<T1, T2, crane::obj>, T3>,
-                                    T3>::inl(crane_call_erased(e, x0)))};
-                          });
-                    })));
+        const auto &[e] =
+            std::get<typename Sum1<D, E, crane::obj>::Inr1>(e0.v());
+        return Itree<E, Sum<Itree<Sum1<D, E, crane::obj>, T>, T>>::go(ItreeF<
+            E, Sum<Itree<Sum1<D, E, crane::obj>, T>, T>,
+            Itree<E, Sum<Itree<Sum1<D, E, crane::obj>, T>, T>>>::visf(
+            e, crane::fn<Itree<E, Sum<Itree<Sum1<D, E, crane::obj>, T>, T>>(
+                   crane::obj)>(
+                   [=, k = k](const crane::obj &x)
+                       -> Itree<E, Sum<Itree<Sum1<D, E, crane::obj>, T>, T>> {
+                     return Itree<E,
+                                  Sum<Itree<Sum1<D, E, crane::obj>, T>,
+                                      T>>::lazy_(
+                         [=, k = k]() mutable -> typename Itree<
+                             E,
+                             Sum<Itree<Sum1<D, E, crane::obj>, T>, T>>::Go {
+                           return {ItreeF<
+                               E, Sum<Itree<Sum1<D, E, crane::obj>, T>, T>,
+                               Itree<E,
+                                     Sum<Itree<Sum1<D, E, crane::obj>, T>,
+                                         T>>>::retf(
+                               Sum<Itree<Sum1<D, E, crane::obj>, T>, T>::inl(
+                                   crane_call_erased(k, x)))};
+                         });
+                   })));
       }
     }();
-    return ITree::template bind<
-        T2, Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>, T3>(
-        step, [=](const auto &lr) -> Itree<T2, T3> {
+    return ITree::bind<E, Sum<Itree<Sum1<D, E, crane::obj>, T>, T>, T>(
+        step, [=](const auto &lr) -> Itree<E, T> {
           if (std::holds_alternative<
-                  typename Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>::Inl>(
+                  typename Sum<Itree<Sum1<D, E, crane::obj>, T>, T>::Inl>(
                   lr.v())) {
-            const auto &[a0] = std::get<
-                typename Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>::Inl>(
-                lr.v());
-            return Itree<T2, T3>::lazy_(
-                [=, ctx = ctx]() mutable -> typename Itree<T2,
-                                                           T3>::Go {
-                  return {ItreeF<T2, T3, Itree<T2, T3>>::tauf(
-                      Recursion::template interp_mrec<T1, T2, T3>(ctx, a0))};
+            const auto &[l] = std::get<
+                typename Sum<Itree<Sum1<D, E, crane::obj>, T>, T>::Inl>(lr.v());
+            return Itree<E, T>::lazy_(
+                [=, ctx = ctx]() mutable -> typename Itree<E, T>::Go {
+                  return {ItreeF<E, T, Itree<E, T>>::tauf(
+                      interp_mrec<D, E, T>(ctx, l))};
                 });
           } else {
-            const auto &[a0] = std::get<
-                typename Sum<Itree<Sum1<T1, T2, crane::obj>, T3>, T3>::Inr>(
-                lr.v());
-            return Itree<T2, T3>::go(ItreeF<T2, T3, Itree<T2, T3>>::retf(a0));
+            const auto &[r] = std::get<
+                typename Sum<Itree<Sum1<D, E, crane::obj>, T>, T>::Inr>(lr.v());
+            return Itree<E, T>::go(ItreeF<E, T, Itree<E, T>>::retf(r));
           }
         });
   }
 }
 
-template <typename T1, typename T2, typename T3, typename F0>
-Itree<T2, T3> Recursion::mrec(F0 &&ctx, crane::rebind_t<T1, T3> d) {
-  return Recursion::template interp_mrec<T1, T2, T3>(
-      ctx, ctx(std::type_identity<T3>{}, std::move(d)));
+template <typename D, typename E, typename T, typename F0>
+Itree<E, T> Recursion::mrec(F0 &&ctx, crane::rebind_t<D, T> d) {
+  return interp_mrec<D, E, T>(ctx, ctx(std::type_identity<T>{}, std::move(d)));
 }

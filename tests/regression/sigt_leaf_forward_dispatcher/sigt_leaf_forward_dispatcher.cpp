@@ -3,42 +3,44 @@
 bool wrap_string(const std::string &s) { return String0::eqb1(s, s); }
 
 bool mk_action(uint64_t n, domty tup) {
-  if (n <= 0) {
+  if (n == 0) {
     auto [v, _] =
         crane::any_cast<std::pair<crane::obj, crane::obj>>(std::move(tup));
     return wrap_string(crane::any_cast<std::string>(std::move(v)));
   } else {
-    uint64_t _x = n - 1;
     auto [v, _] =
         crane::any_cast<std::pair<crane::obj, crane::obj>>(std::move(tup));
-    return crane::any_cast<uint64_t>(v) < ((crane::any_cast<uint64_t>(v) + 1));
+    return crane::any_cast<uint64_t>(v) < crane::any_cast<uint64_t>(v) + 1;
   }
 }
 
 domty garg(uint64_t n) {
-  if (n <= 0) {
-    return std::make_pair(crane::obj(
-        std::string(1, (static_cast<char>((false ? 1 : 0) | (false ? 2 : 0) |
+  if (n == 0) {
+    return std::make_pair(
+        crane::obj(
+            std::string(1,
+                        static_cast<char>((false ? 1 : 0) | (false ? 2 : 0) |
                                           (false ? 4 : 0) | (true ? 8 : 0) |
                                           (false ? 16 : 0) | (true ? 32 : 0) |
                                           (true ? 64 : 0) |
-                                          (false ? 128 : 0)))) +
-        std::string(1, (static_cast<char>((true ? 1 : 0) | (false ? 2 : 0) |
+                                          (false ? 128 : 0))) +
+            std::string(1,
+                        static_cast<char>((true ? 1 : 0) | (false ? 2 : 0) |
                                           (false ? 4 : 0) | (true ? 8 : 0) |
                                           (false ? 16 : 0) | (true ? 32 : 0) |
                                           (true ? 64 : 0) |
-                                          (false ? 128 : 0)))) +
-        std::string()),
-                          crane::obj(std::monostate{}));
+                                          (false ? 128 : 0))) +
+            std::string()),
+        crane::obj(std::monostate{}));
   }
   return std::make_pair(crane::obj(UINT64_C(0)), crane::obj(std::monostate{}));
 }
 
 bool run(const SigT<std::pair<uint64_t, List<uint64_t>>,
                     std::pair<crane::obj, crane::obj>> &e) {
-  const auto &[x0, a1] = e;
-  const auto &[n, _] = x0;
-  const auto &[f, _] = a1;
+  const auto &[x, fg] = e;
+  const auto &[n, _] = x;
+  const auto &[f, _] = fg;
   if (crane::any_cast<bool>(
           crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(garg(n)))) {
     return true;
@@ -79,14 +81,13 @@ bool Ascii0::eqb0(char a, char b) {
   bool b6 = static_cast<bool>((b >> 6) & 1);
   bool b7 = static_cast<bool>((b >> 7) & 1);
   if ((
-          (((((Bool::eqb(a0, b0) ? Bool::eqb(a1, b1) : false) ? Bool::eqb(a2,
-                                                                          b2)
-                                                              : false)
-                 ? Bool::eqb(a3, b3)
-                 : false) ? Bool::eqb(a4, b4) : false) ? Bool::eqb(a5, b5)
-                                                       : false) ? Bool::eqb(a6,
-                                                                            b6)
-                                                                : false)) {
+          ((((Bool::eqb(a0, b0) ? Bool::eqb(a1, b1) : false) ? Bool::eqb(a2, b2)
+                                                             : false)
+                ? Bool::eqb(a3, b3)
+                : false) ? Bool::eqb(a4, b4) : false) ? Bool::eqb(a5, b5)
+                                                      : false) ? Bool::eqb(a6,
+                                                                           b6)
+                                                               : false) {
     return Bool::eqb(a7, b7);
   }
   return false;
@@ -107,7 +108,7 @@ bool String0::eqb1(const std::string &s1, const std::string &s2) {
   char c2 = s2[0];
   std::string s2_ = s2.substr(1);
   if (Ascii0::eqb0(c1, c2)) {
-    return String0::eqb1(std::move(s1_), std::move(s2_));
+    return eqb1(s1_, s2_);
   }
   return false;
 }

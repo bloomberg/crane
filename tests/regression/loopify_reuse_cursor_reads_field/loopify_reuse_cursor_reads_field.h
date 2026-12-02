@@ -1,19 +1,19 @@
 #pragma once
 /// @file
-/// A tail-modulo-cons loop with the Perceus reuse cursor, where the
-/// iteration reads the recursive field it walks to besides walking to it.
+/// A tail-modulo-cons loop with the Perceus reuse cursor, where the iteration
+/// reads the recursive field it walks to besides walking to it.
 ///
-/// `crane::reuse_step` moves that field out of a uniquely owned cell, ahead
-/// of the cell being recycled into the output.  The new cell's argument
-/// `x + len xs` in `pairs`, and the next accumulator `len xs` in `weigh`,
-/// were evaluated after the step, through the null handle it had left.
+/// `crane::reuse_step` moves that field out of a uniquely owned cell, ahead of
+/// the cell being recycled into the output. The new cell's argument
+/// `x + len xs` in `pairs`, and the next accumulator `len xs` in `weigh`, were
+/// evaluated after the step, through the null handle it had left.
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <utility>
 #include <variant>
 #define CRANE_NON_ATOMIC_RC 1
-#include "crane_fn.h"
 #include "rc.h"
 #include "small_vector.h"
 
@@ -82,50 +82,47 @@ struct LoopifyReuseCursorReadsField {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 lst_rect(T1 f, F1 &&f0, const lst &l) {
-    // Explicit stack replaces the non-tail recursion of lst_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename P, typename F1>
+  static P lst_rect(P f, F1 &&f0, const lst &l) {
+    // Explicit stack for the non-tail recursion of lst_rect.
     struct _call {
       const lst *l;
     };
 
-    struct _after_lst_rect_in_Cons {
-      uint64_t a0;
-      crane::rc<lst> a1;
+    struct _after_lst_rect {
+      uint64_t n;
+      crane::rc<lst> l0;
     };
 
-    using _frame = std::variant<_call, _after_lst_rect_in_Cons>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_lst_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [l_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const lst &l = *_f.l;
-        if (std::holds_alternative<typename lst::Nil>(l.v())) {
+        const lst &l = *l_ptr;
+        if (std::holds_alternative<lst::Nil>(l.v())) {
           _result = f;
         } else {
-          const auto &[a0, a1] = std::get<typename lst::Cons>(l.v());
-          _stack.emplace_back(_after_lst_rect_in_Cons{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[n, l0] = std::get<lst::Cons>(l.v());
+          _stack.emplace_back(_after_lst_rect{n, l0});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_lst_rect_in_Cons>(_popped));
+        auto [n, l0] = std::move(std::get<_after_lst_rect>(_popped));
         _stack.pop_back();
-        uint64_t a0 = _f.a0;
-        crane::rc<lst> a1 = std::move(_f.a1);
-        _result = f0(a0, *a1, std::move(_result));
+        _result = f0(n, *l0, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F1>
-  static T1 lst_rec(T1 f, F1 &&f0, const lst &l) {
-    return lst_rect<T1>(std::move(f), f0, l);
+  template <typename P, typename F1>
+  static P lst_rec(P f, F1 &&f0, const lst &l) {
+    return lst_rect<P>(std::move(f), f0, l);
   }
 
   static uint64_t len(const lst &l);

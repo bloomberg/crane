@@ -40,11 +40,10 @@ EffectComplexReturn::mixed_effects(const std::string &name) {
     const std::string &v = *mv;
     std::cout << v << '\n';
     return std::make_pair(t, v);
-  } else {
-    std::string line;
-    std::getline(std::cin, line);
-    return std::make_pair(t, std::move(line));
   }
+  std::string line;
+  std::getline(std::cin, line);
+  return std::make_pair(t, std::move(line));
 }
 
 int64_t EffectComplexReturn::elapsed_ms() {
@@ -62,17 +61,17 @@ int64_t EffectComplexReturn::elapsed_ms() {
 }
 
 List<std::string> EffectComplexReturn::read_n(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return List<std::string>::nil();
   }
   uint64_t n0 = n - 1;
-  if (n0 <= 0) {
+  if (n0 == 0) {
     std::string x;
     std::getline(std::cin, x);
     return List<std::string>::cons(std::move(x), List<std::string>::nil());
   }
   uint64_t n1 = n0 - 1;
-  if (n1 <= 0) {
+  if (n1 == 0) {
     std::string x;
     std::getline(std::cin, x);
     std::string y;
@@ -92,15 +91,14 @@ std::string EffectComplexReturn::env_or_prompt(const std::string &name) {
   if (mv.has_value()) {
     const std::string &v = *mv;
     return v;
-  } else {
-    std::cout << (std::string("Enter ") +
-                  (name + std::string(":")).substr(0, 16777211))
-                     .substr(0, 16777211) <<
-    '\n';
-    return []() -> std::string {
-      std::string _r;
-      std::getline(std::cin, _r);
-      return _r;
-    }();
   }
+  std::cout << (std::string("Enter ") +
+                (name + std::string(":")).substr(0, 16777211))
+                   .substr(0, 16777211) <<
+  '\n';
+  return []() -> std::string {
+    std::string _r;
+    std::getline(std::cin, _r);
+    return _r;
+  }();
 }

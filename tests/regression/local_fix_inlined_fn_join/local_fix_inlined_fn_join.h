@@ -2,34 +2,29 @@
 /// @file
 /// Found by Ephyra round 28. Variant of round 24's `local_fix_fn_result_join`.
 /// A local fixpoint returning `nat -> nat`, applied to [] and passed to a
-/// lambda, was lowered to an immediately invoked C++ lambda with no
-/// declared return type: its `nil` branch returns the accumulator
-/// (`std::move(acc)`, a `crane::fn<uint64_t(uint64_t)>`) while its `cons`
-/// branch returns a fresh lambda partially applying an inner local
-/// fixpoint, so the two returns deduced different types ("return type
-/// '(lambda ...)' must match previous return type 'crane::fn\<...\>'").
+/// lambda, was lowered to an immediately invoked C++ lambda with no declared
+/// return type: its `nil` branch returns the accumulator (`std::move(acc)`, a
+/// `crane::fn<uint64_t(uint64_t)>`) while its `cons` branch returns a fresh
+/// lambda partially applying an inner local fixpoint, so the two returns
+/// deduced different types ("return type '(lambda ...)' must match previous
+/// return type 'crane::fn\<...\>'").
 ///
-/// Fixed: the join reads the type each `return` was lowered at, recorded
-/// by node identity.  The `cons` branch's closure captures the pattern
-/// field `a1`, which the branch then reads through its local `a1_value`;
-/// that substitution rebuilt the closure, which was no longer found and
-/// counted as unannotated.  A value the substitution rebuilds is now
-/// recorded at its original's type (<tt>Lifting\.local_var_subst_stmts</tt>,
-/// <tt>Lowering_state\.carry_returns</tt>).
+/// Fixed: the join reads the type each `return` was lowered at, recorded by
+/// node identity. The `cons` branch's closure captures the pattern field `a1`,
+/// which the branch then reads through its local `a1_value`; that substitution
+/// rebuilt the closure, which was no longer found and counted as unannotated. A
+/// value the substitution rebuilds is now recorded at its original's type
+/// (`Lifting.local_var_subst_stmts`, `Lowering_state.carry_returns`).
 ///
 /// Expected: compiles, `result = 2`.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -72,8 +67,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -120,29 +115,26 @@ struct LocalFixInlinedFnJoin {
       List<bool> l = List<bool>::nil();
       crane::fn<uint64_t(uint64_t)> acc = [](uint64_t) { return UINT64_C(1); };
       w = [&]() -> crane::fn<uint64_t(uint64_t)> {
-        if (std::holds_alternative<typename List<bool>::Nil>(l.v_mut())) {
+        if (std::holds_alternative<List<bool>::Nil>(l.v_mut())) {
           return std::move(acc);
         } else {
-          auto &[_, a1] = std::get<typename List<bool>::Cons>(l.v_mut());
-          const List<bool> &a1_value = *a1;
+          auto &[_, r] = std::get<List<bool>::Cons>(l.v_mut());
+          const List<bool> &r_value = *r;
           auto go2 = [](List<bool> l2, crane::fn<uint64_t(uint64_t)>,
                         uint64_t) -> uint64_t {
-            // Loop replaces the tail recursion: each recursive call updates the
-            // loop variables.
-            List<bool> _loop_l2 = std::move(l2);
+            // Tail recursion as a loop.
+            List<bool> cur_l2 = std::move(l2);
             while (true) {
-              if (std::holds_alternative<typename List<bool>::Nil>(
-                      _loop_l2.v_mut())) {
+              if (std::holds_alternative<List<bool>::Nil>(cur_l2.v_mut())) {
                 return 0;
               } else {
-                auto &[_, a10] =
-                    std::get<typename List<bool>::Cons>(_loop_l2.v_mut());
-                _loop_l2 = List<bool>(*a10);
+                auto &[_, r2] = std::get<List<bool>::Cons>(cur_l2.v_mut());
+                cur_l2 = List<bool>(*r2);
               }
             }
           };
-          return [=, a1_value = a1_value](uint64_t _pa0) {
-            return go2(a1_value, [](uint64_t) { return UINT64_C(0); }, _pa0);
+          return [=, r_value = r_value](uint64_t _pa0) {
+            return go2(r_value, [](uint64_t) { return UINT64_C(0); }, _pa0);
           };
         }
       }();

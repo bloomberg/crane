@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
@@ -13,8 +12,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -57,8 +54,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -100,18 +97,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -123,22 +119,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -165,17 +161,17 @@ struct RecordFieldPatterns {
   static uint64_t classify_point(const Point &p);
   static uint64_t zero_x(const Point &p);
 
-  template <typename T1> static T1 identity(T1 x) { return x; }
+  template <typename A> static A identity(A x) { return x; }
 
-  /// Apply a polymorphic function to a record — the record type flows
-  /// through a type variable.
-  static Point id_point(Point x0_);
+  /// Apply a polymorphic function to a record — the record type flows through a
+  /// type variable.
+  static Point id_point(Point x);
 
   /// Polymorphic projection: the match happens inside a polymorphic context
   /// where the scrutinee's type might not be Tglob.
-  template <typename T1, typename T2>
-  static T1 generic_first(const std::pair<T1, T2> &x0_) {
-    return x0_.first;
+  template <typename A, typename B>
+  static A generic_first(const std::pair<A, B> &p) {
+    return p.first;
   }
 
   static std::pair<uint64_t, uint64_t> point_pair(const Point &p);
@@ -188,11 +184,11 @@ struct RecordFieldPatterns {
   };
 
   static uint64_t scaled_sum(uint64_t scale, const ScaledPoint &sp);
-  /// After section closing, scaled_sum is parameterized by `scale : nat`.
-  /// The record type itself is NOT parameterized (scale is only used in
-  /// the function body), but the function signature changes.
+  /// After section closing, scaled_sum is parameterized by `scale : nat`. The
+  /// record type itself is NOT parameterized (scale is only used in the
+  /// function body), but the function signature changes.
   static inline const uint64_t test_labeled =
-      scaled_sum(UINT64_C(3), ScaledPoint{UINT64_C(10), UINT64_C(20)});
+      scaled_sum(3, ScaledPoint{UINT64_C(10), UINT64_C(20)});
 
   struct PointImpl {
     using R = Point;

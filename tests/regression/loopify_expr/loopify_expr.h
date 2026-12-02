@@ -2,18 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +34,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -254,613 +228,594 @@ struct LoopifyExpr {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// `simplify e` performs algebraic simplification:
-    /// Add(x, Val 0) = x, Add(Val 0, x) = x,
-    /// Mul(x, Val 1) = x, Mul(Val 1, x) = x,
-    /// Mul(_, Val 0) = Val 0, Mul(Val 0, _) = Val 0.
+    /// `simplify e` performs algebraic simplification: Add(x, Val 0) = x,
+    /// Add(Val 0, x) = x, Mul(x, Val 1) = x, Mul(Val 1, x) = x, Mul(_, Val 0) =
+    /// Val 0, Mul(Val 0, _) = Val 0.
     expr simplify() const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of simplify: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of simplify.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_simplify_in_Add {
-        const expr *a1;
+      struct _after_simplify {};
+
+      struct _after_first_simplify {
+        const expr *e2;
       };
 
-      struct _after_simplify_in_Add_2 {
+      struct _after_second_simplify {
         expr s1;
       };
 
-      struct _after_simplify_in_Add_3 {
+      struct _after_second_simplify_in_Succ {
         expr s1;
       };
 
-      struct _after_simplify_in_Cond {
+      struct _after_second_simplify_in_Add {
         expr s1;
       };
 
-      struct _after_simplify_in_Cond_2 {
+      struct _after_second_simplify_in_Mul {
         expr s1;
       };
 
-      struct _after_simplify_in_Cond_3 {
-        const expr *a1;
-        const expr *a2;
-      };
-
-      struct _after_simplify_in_Cond_4 {
-        const expr *a2;
-        expr _tmp16;
-      };
-
-      struct _after_simplify_in_Cond_5 {
-        expr _tmp16;
-        expr _tmp15;
-      };
-
-      struct _after_simplify_in_Mul {
+      struct _after_second_simplify_in_Cond {
         expr s1;
       };
 
-      struct _after_simplify_in_Mul_2 {
-        const expr *a1;
+      struct _after_first_simplify_in_Mul {
+        const expr *e2;
       };
 
-      struct _after_simplify_in_Mul_3 {
+      struct _after_second_simplify_in_S {
+        uint64_t n;
+      };
+
+      struct _after_second_simplify_in_Succ_2 {
         expr s1;
       };
 
-      struct _after_simplify_in_S {
+      struct _after_second_simplify_in_Add_2 {
         expr s1;
       };
 
-      struct _after_simplify_in_S_2 {
-        uint64_t a00;
-      };
-
-      struct _after_simplify_in_Succ {};
-
-      struct _after_simplify_in_Succ_2 {
+      struct _after_second_simplify_in_Mul_2 {
         expr s1;
       };
 
-      struct _after_simplify_in_Succ_3 {
+      struct _after_second_simplify_in_Cond_2 {
         expr s1;
+      };
+
+      struct _after_first_simplify_in_Cond {
+        const expr *t;
+        const expr *e_;
+      };
+
+      struct _after_second_simplify_in_Cond_3 {
+        const expr *e_;
+        expr simplify_result;
+      };
+
+      struct _after_third_simplify {
+        expr simplify_result_0;
+        expr simplify_result_1;
       };
 
       using _frame =
-          std::variant<_call, _after_simplify_in_Add, _after_simplify_in_Add_2,
-                       _after_simplify_in_Add_3, _after_simplify_in_Cond,
-                       _after_simplify_in_Cond_2, _after_simplify_in_Cond_3,
-                       _after_simplify_in_Cond_4, _after_simplify_in_Cond_5,
-                       _after_simplify_in_Mul, _after_simplify_in_Mul_2,
-                       _after_simplify_in_Mul_3, _after_simplify_in_S,
-                       _after_simplify_in_S_2, _after_simplify_in_Succ,
-                       _after_simplify_in_Succ_2, _after_simplify_in_Succ_3>;
+          std::variant<
+              _call, _after_simplify, _after_first_simplify,
+              _after_second_simplify, _after_second_simplify_in_Succ,
+              _after_second_simplify_in_Add, _after_second_simplify_in_Mul,
+              _after_second_simplify_in_Cond, _after_first_simplify_in_Mul,
+              _after_second_simplify_in_S, _after_second_simplify_in_Succ_2,
+              _after_second_simplify_in_Add_2, _after_second_simplify_in_Mul_2,
+              _after_second_simplify_in_Cond_2, _after_first_simplify_in_Cond,
+              _after_second_simplify_in_Cond_3, _after_third_simplify>;
       expr _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Val>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Val>(_sv.v());
-            _result = expr::val(a0);
-          } else if (std::holds_alternative<typename expr::Succ>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Succ>(_sv.v());
-            _stack.emplace_back(_after_simplify_in_Succ{});
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Add>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Add>(_sv.v());
-            _stack.emplace_back(_after_simplify_in_Add{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Mul>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Mul>(_sv.v());
-            _stack.emplace_back(_after_simplify_in_Mul_2{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          if (std::holds_alternative<expr::Val>(_sv.v())) {
+            const auto &[n] = std::get<expr::Val>(_sv.v());
+            _result = expr::val(n);
+          } else if (std::holds_alternative<expr::Succ>(_sv.v())) {
+            const auto &[e1] = std::get<expr::Succ>(_sv.v());
+            _stack.emplace_back(_after_simplify{});
+            _stack.emplace_back(_call{e1.get()});
+          } else if (std::holds_alternative<expr::Add>(_sv.v())) {
+            const auto &[e1, e2] = std::get<expr::Add>(_sv.v());
+            _stack.emplace_back(_after_first_simplify{e2.get()});
+            _stack.emplace_back(_call{e1.get()});
+          } else if (std::holds_alternative<expr::Mul>(_sv.v())) {
+            const auto &[e1, e2] = std::get<expr::Mul>(_sv.v());
+            _stack.emplace_back(_after_first_simplify_in_Mul{e2.get()});
+            _stack.emplace_back(_call{e1.get()});
           } else {
-            const auto &[a0, a1, a2] = std::get<typename expr::Cond>(_sv.v());
+            const auto &[c, t, e_] = std::get<expr::Cond>(_sv.v());
             _stack.emplace_back(
-                _after_simplify_in_Cond_3{crane_raw(a1), crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+                _after_first_simplify_in_Cond{t.get(), e_.get()});
+            _stack.emplace_back(_call{c.get()});
           }
-        } else if (std::holds_alternative<_after_simplify_in_Add>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_Add>(_popped));
-          _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          expr _tmp7 = std::move(_result);
-          if (std::holds_alternative<typename expr::Val>(_tmp7.v_mut())) {
-            auto &[a00] = std::get<typename expr::Val>(_tmp7.v_mut());
-            if (a00 <= 0) {
-              _stack.emplace_back(_call{_f.a1});
-            } else {
-              uint64_t n0 = a00 - 1;
-              _stack.emplace_back(_after_simplify_in_S{expr::val((n0 + 1))});
-              _stack.emplace_back(_call{_f.a1});
-            }
-          } else if (std::holds_alternative<typename expr::Succ>(_tmp7.v_mut())) {
-            auto &[a00] = std::get<typename expr::Succ>(_tmp7.v_mut());
-            _stack.emplace_back(
-                _after_simplify_in_Succ_2{expr::succ(crane::shared_child(a00))});
-            _stack.emplace_back(_call{_f.a1});
-          } else if (std::holds_alternative<typename expr::Add>(_tmp7.v_mut())) {
-            auto &[a00, a10] = std::get<typename expr::Add>(_tmp7.v_mut());
-            _stack.emplace_back(_after_simplify_in_Add_2{
-                expr::add(crane::shared_child(a00), crane::shared_child(a10))});
-            _stack.emplace_back(_call{_f.a1});
-          } else if (std::holds_alternative<typename expr::Mul>(_tmp7.v_mut())) {
-            auto &[a00, a10] = std::get<typename expr::Mul>(_tmp7.v_mut());
-            _stack.emplace_back(_after_simplify_in_Mul{
-                expr::mul(crane::shared_child(a00), crane::shared_child(a10))});
-            _stack.emplace_back(_call{_f.a1});
-          } else {
-            auto &[a00, a10, a20] =
-                std::get<typename expr::Cond>(_tmp7.v_mut());
-            _stack.emplace_back(_after_simplify_in_Cond{
-                expr::cond(crane::shared_child(a00), crane::shared_child(a10),
-                           crane::shared_child(a20))});
-            _stack.emplace_back(_call{_f.a1});
-          }
-        } else if (std::holds_alternative<_after_simplify_in_Add_2>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_Add_2>(_popped));
-          _stack.pop_back();
-          expr s1 = std::move(_f.s1);
-          expr _tmp4 = std::move(_result);
-          if (std::holds_alternative<typename expr::Val>(_tmp4.v_mut())) {
-            auto &[a01] = std::get<typename expr::Val>(_tmp4.v_mut());
-            if (a01 <= 0) {
-              _result = std::move(s1);
-            } else {
-              uint64_t n0 = a01 - 1;
-              _result = expr::add(std::move(s1), expr::val((n0 + 1)));
-            }
-          } else if (std::holds_alternative<typename expr::Succ>(_tmp4.v_mut())) {
-            auto &[a01] = std::get<typename expr::Succ>(_tmp4.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::succ(crane::shared_child(a01)));
-          } else if (std::holds_alternative<typename expr::Add>(_tmp4.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Add>(_tmp4.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::add(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else if (std::holds_alternative<typename expr::Mul>(_tmp4.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Mul>(_tmp4.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::mul(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else {
-            auto &[a01, a11, a21] =
-                std::get<typename expr::Cond>(_tmp4.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::cond(crane::shared_child(a01),
-                                                    crane::shared_child(a11),
-                                                    crane::shared_child(a21)));
-          }
-        } else if (std::holds_alternative<_after_simplify_in_Add_3>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_Add_3>(_popped));
-          _stack.pop_back();
-          expr s1 = std::move(_f.s1);
-          expr _tmp10 = std::move(_result);
-          if (std::holds_alternative<typename expr::Val>(_tmp10.v_mut())) {
-            auto &[a01] = std::get<typename expr::Val>(_tmp10.v_mut());
-            if (a01 <= 0) {
-              _result = expr::val(UINT64_C(0));
-            } else {
-              uint64_t _x = a01 - 1;
-              if (a01 == 1) {
-                _result = std::move(s1);
-              } else {
-                _result = expr::mul(std::move(s1), expr::val(std::move(a01)));
-              }
-            }
-          } else if (
-                  std::holds_alternative<typename expr::Succ>(_tmp10.v_mut())) {
-            auto &[a01] = std::get<typename expr::Succ>(_tmp10.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::succ(crane::shared_child(a01)));
-          } else if (std::holds_alternative<typename expr::Add>(_tmp10.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Add>(_tmp10.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::add(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else if (std::holds_alternative<typename expr::Mul>(_tmp10.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Mul>(_tmp10.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::mul(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else {
-            auto &[a01, a11, a21] =
-                std::get<typename expr::Cond>(_tmp10.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::cond(crane::shared_child(a01),
-                                                    crane::shared_child(a11),
-                                                    crane::shared_child(a21)));
-          }
-        } else if (std::holds_alternative<_after_simplify_in_Cond>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_Cond>(_popped));
-          _stack.pop_back();
-          expr s1 = std::move(_f.s1);
-          expr _tmp6 = std::move(_result);
-          if (std::holds_alternative<typename expr::Val>(_tmp6.v_mut())) {
-            auto &[a01] = std::get<typename expr::Val>(_tmp6.v_mut());
-            if (a01 <= 0) {
-              _result = std::move(s1);
-            } else {
-              uint64_t n0 = a01 - 1;
-              _result = expr::add(std::move(s1), expr::val((n0 + 1)));
-            }
-          } else if (std::holds_alternative<typename expr::Succ>(_tmp6.v_mut())) {
-            auto &[a01] = std::get<typename expr::Succ>(_tmp6.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::succ(crane::shared_child(a01)));
-          } else if (std::holds_alternative<typename expr::Add>(_tmp6.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Add>(_tmp6.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::add(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else if (std::holds_alternative<typename expr::Mul>(_tmp6.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Mul>(_tmp6.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::mul(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else {
-            auto &[a01, a11, a21] =
-                std::get<typename expr::Cond>(_tmp6.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::cond(crane::shared_child(a01),
-                                                    crane::shared_child(a11),
-                                                    crane::shared_child(a21)));
-          }
-        } else if (std::holds_alternative<_after_simplify_in_Cond_2>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_Cond_2>(_popped));
-          _stack.pop_back();
-          expr s1 = std::move(_f.s1);
-          expr _tmp12 = std::move(_result);
-          if (std::holds_alternative<typename expr::Val>(_tmp12.v_mut())) {
-            auto &[a01] = std::get<typename expr::Val>(_tmp12.v_mut());
-            if (a01 <= 0) {
-              _result = expr::val(UINT64_C(0));
-            } else {
-              uint64_t _x = a01 - 1;
-              if (a01 == 1) {
-                _result = std::move(s1);
-              } else {
-                _result = expr::mul(std::move(s1), expr::val(std::move(a01)));
-              }
-            }
-          } else if (
-                  std::holds_alternative<typename expr::Succ>(_tmp12.v_mut())) {
-            auto &[a01] = std::get<typename expr::Succ>(_tmp12.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::succ(crane::shared_child(a01)));
-          } else if (std::holds_alternative<typename expr::Add>(_tmp12.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Add>(_tmp12.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::add(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else if (std::holds_alternative<typename expr::Mul>(_tmp12.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Mul>(_tmp12.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::mul(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else {
-            auto &[a01, a11, a21] =
-                std::get<typename expr::Cond>(_tmp12.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::cond(crane::shared_child(a01),
-                                                    crane::shared_child(a11),
-                                                    crane::shared_child(a21)));
-          }
-        } else if (std::holds_alternative<_after_simplify_in_Cond_3>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_Cond_3>(_popped));
-          _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          const expr &a2 = *_f.a2;
-          _stack.emplace_back(
-              _after_simplify_in_Cond_4{&a2, std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_simplify_in_Cond_4>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_Cond_4>(_popped));
-          _stack.pop_back();
-          const expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_simplify_in_Cond_5{std::move(_f._tmp16),
-                                                        std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
-        } else if (std::holds_alternative<_after_simplify_in_Cond_5>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_Cond_5>(_popped));
-          _stack.pop_back();
-          _result = expr::cond(std::move(_f._tmp16), std::move(_f._tmp15),
-                               std::move(_result));
-        } else if (std::holds_alternative<_after_simplify_in_Mul>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_Mul>(_popped));
-          _stack.pop_back();
-          expr s1 = std::move(_f.s1);
-          expr _tmp5 = std::move(_result);
-          if (std::holds_alternative<typename expr::Val>(_tmp5.v_mut())) {
-            auto &[a01] = std::get<typename expr::Val>(_tmp5.v_mut());
-            if (a01 <= 0) {
-              _result = std::move(s1);
-            } else {
-              uint64_t n0 = a01 - 1;
-              _result = expr::add(std::move(s1), expr::val((n0 + 1)));
-            }
-          } else if (std::holds_alternative<typename expr::Succ>(_tmp5.v_mut())) {
-            auto &[a01] = std::get<typename expr::Succ>(_tmp5.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::succ(crane::shared_child(a01)));
-          } else if (std::holds_alternative<typename expr::Add>(_tmp5.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Add>(_tmp5.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::add(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else if (std::holds_alternative<typename expr::Mul>(_tmp5.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Mul>(_tmp5.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::mul(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else {
-            auto &[a01, a11, a21] =
-                std::get<typename expr::Cond>(_tmp5.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::cond(crane::shared_child(a01),
-                                                    crane::shared_child(a11),
-                                                    crane::shared_child(a21)));
-          }
-        } else if (std::holds_alternative<_after_simplify_in_Mul_2>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_Mul_2>(_popped));
-          _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          expr _tmp13 = std::move(_result);
-          if (std::holds_alternative<typename expr::Val>(_tmp13.v_mut())) {
-            auto &[a00] = std::get<typename expr::Val>(_tmp13.v_mut());
-            if (a00 <= 0) {
-              _result = expr::val(UINT64_C(0));
-            } else {
-              uint64_t _x = a00 - 1;
-              _stack.emplace_back(_after_simplify_in_S_2{a00});
-              _stack.emplace_back(_call{_f.a1});
-            }
-          } else if (
-                  std::holds_alternative<typename expr::Succ>(_tmp13.v_mut())) {
-            auto &[a00] = std::get<typename expr::Succ>(_tmp13.v_mut());
-            _stack.emplace_back(
-                _after_simplify_in_Succ_3{expr::succ(crane::shared_child(a00))});
-            _stack.emplace_back(_call{_f.a1});
-          } else if (std::holds_alternative<typename expr::Add>(_tmp13.v_mut())) {
-            auto &[a00, a10] = std::get<typename expr::Add>(_tmp13.v_mut());
-            _stack.emplace_back(_after_simplify_in_Add_3{
-                expr::add(crane::shared_child(a00), crane::shared_child(a10))});
-            _stack.emplace_back(_call{_f.a1});
-          } else if (std::holds_alternative<typename expr::Mul>(_tmp13.v_mut())) {
-            auto &[a00, a10] = std::get<typename expr::Mul>(_tmp13.v_mut());
-            _stack.emplace_back(_after_simplify_in_Mul_3{
-                expr::mul(crane::shared_child(a00), crane::shared_child(a10))});
-            _stack.emplace_back(_call{_f.a1});
-          } else {
-            auto &[a00, a10, a20] =
-                std::get<typename expr::Cond>(_tmp13.v_mut());
-            _stack.emplace_back(_after_simplify_in_Cond_2{
-                expr::cond(crane::shared_child(a00), crane::shared_child(a10),
-                           crane::shared_child(a20))});
-            _stack.emplace_back(_call{_f.a1});
-          }
-        } else if (std::holds_alternative<_after_simplify_in_Mul_3>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_Mul_3>(_popped));
-          _stack.pop_back();
-          expr s1 = std::move(_f.s1);
-          expr _tmp11 = std::move(_result);
-          if (std::holds_alternative<typename expr::Val>(_tmp11.v_mut())) {
-            auto &[a01] = std::get<typename expr::Val>(_tmp11.v_mut());
-            if (a01 <= 0) {
-              _result = expr::val(UINT64_C(0));
-            } else {
-              uint64_t _x = a01 - 1;
-              if (a01 == 1) {
-                _result = std::move(s1);
-              } else {
-                _result = expr::mul(std::move(s1), expr::val(std::move(a01)));
-              }
-            }
-          } else if (
-                  std::holds_alternative<typename expr::Succ>(_tmp11.v_mut())) {
-            auto &[a01] = std::get<typename expr::Succ>(_tmp11.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::succ(crane::shared_child(a01)));
-          } else if (std::holds_alternative<typename expr::Add>(_tmp11.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Add>(_tmp11.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::add(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else if (std::holds_alternative<typename expr::Mul>(_tmp11.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Mul>(_tmp11.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::mul(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else {
-            auto &[a01, a11, a21] =
-                std::get<typename expr::Cond>(_tmp11.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::cond(crane::shared_child(a01),
-                                                    crane::shared_child(a11),
-                                                    crane::shared_child(a21)));
-          }
-        } else if (std::holds_alternative<_after_simplify_in_S>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_S>(_popped));
-          _stack.pop_back();
-          expr s1 = std::move(_f.s1);
-          expr _tmp2 = std::move(_result);
-          if (std::holds_alternative<typename expr::Val>(_tmp2.v_mut())) {
-            auto &[a01] = std::get<typename expr::Val>(_tmp2.v_mut());
-            if (a01 <= 0) {
-              _result = std::move(s1);
-            } else {
-              uint64_t n2 = a01 - 1;
-              _result = expr::add(std::move(s1), expr::val((n2 + 1)));
-            }
-          } else if (std::holds_alternative<typename expr::Succ>(_tmp2.v_mut())) {
-            auto &[a01] = std::get<typename expr::Succ>(_tmp2.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::succ(crane::shared_child(a01)));
-          } else if (std::holds_alternative<typename expr::Add>(_tmp2.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Add>(_tmp2.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::add(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else if (std::holds_alternative<typename expr::Mul>(_tmp2.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Mul>(_tmp2.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::mul(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else {
-            auto &[a01, a11, a21] =
-                std::get<typename expr::Cond>(_tmp2.v_mut());
-            _result =
-                expr::add(std::move(s1), expr::cond(crane::shared_child(a01),
-                                                    crane::shared_child(a11),
-                                                    crane::shared_child(a21)));
-          }
-        } else if (std::holds_alternative<_after_simplify_in_S_2>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_S_2>(_popped));
-          _stack.pop_back();
-          uint64_t a00 = _f.a00;
-          expr _tmp8 = std::move(_result);
-          if (std::holds_alternative<typename expr::Val>(_tmp8.v_mut())) {
-            auto &[a01] = std::get<typename expr::Val>(_tmp8.v_mut());
-            if (a01 <= 0) {
-              _result = expr::val(UINT64_C(0));
-            } else {
-              uint64_t n1 = a01 - 1;
-              expr s2 = expr::val((n1 + 1));
-              if (a00 == 1) {
-                _result = std::move(s2);
-              } else {
-                _result = expr::mul(expr::val(a00), std::move(s2));
-              }
-            }
-          } else if (std::holds_alternative<typename expr::Succ>(_tmp8.v_mut())) {
-            auto &[a01] = std::get<typename expr::Succ>(_tmp8.v_mut());
-            expr s2 = expr::succ(crane::shared_child(a01));
-            if (a00 == 1) {
-              _result = std::move(s2);
-            } else {
-              _result = expr::mul(expr::val(a00), std::move(s2));
-            }
-          } else if (std::holds_alternative<typename expr::Add>(_tmp8.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Add>(_tmp8.v_mut());
-            expr s2 =
-                expr::add(crane::shared_child(a01), crane::shared_child(a11));
-            if (a00 == 1) {
-              _result = std::move(s2);
-            } else {
-              _result = expr::mul(expr::val(a00), std::move(s2));
-            }
-          } else if (std::holds_alternative<typename expr::Mul>(_tmp8.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Mul>(_tmp8.v_mut());
-            expr s2 =
-                expr::mul(crane::shared_child(a01), crane::shared_child(a11));
-            if (a00 == 1) {
-              _result = std::move(s2);
-            } else {
-              _result = expr::mul(expr::val(a00), std::move(s2));
-            }
-          } else {
-            auto &[a01, a11, a21] =
-                std::get<typename expr::Cond>(_tmp8.v_mut());
-            expr s2 =
-                expr::cond(crane::shared_child(a01), crane::shared_child(a11),
-                           crane::shared_child(a21));
-            if (a00 == 1) {
-              _result = std::move(s2);
-            } else {
-              _result = expr::mul(expr::val(a00), std::move(s2));
-            }
-          }
-        } else if (std::holds_alternative<_after_simplify_in_Succ>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_Succ>(_popped));
+        } else if (std::holds_alternative<_after_simplify>(_popped)) {
           _stack.pop_back();
           _result = expr::succ(std::move(_result));
-        } else if (std::holds_alternative<_after_simplify_in_Succ_2>(_popped)) {
-          auto _f = std::move(std::get<_after_simplify_in_Succ_2>(_popped));
+        } else if (std::holds_alternative<_after_first_simplify>(_popped)) {
+          auto [e2_ptr] = std::move(std::get<_after_first_simplify>(_popped));
           _stack.pop_back();
-          expr s1 = std::move(_f.s1);
-          expr _tmp3 = std::move(_result);
-          if (std::holds_alternative<typename expr::Val>(_tmp3.v_mut())) {
-            auto &[a01] = std::get<typename expr::Val>(_tmp3.v_mut());
-            if (a01 <= 0) {
+          const expr &e2 = *e2_ptr;
+          expr _tmp7 = std::move(_result);
+          if (std::holds_alternative<expr::Val>(_tmp7.v_mut())) {
+            auto &[n] = std::get<expr::Val>(_tmp7.v_mut());
+            if (n != 0) {
+              uint64_t n0 = n - 1;
+              _stack.emplace_back(_after_second_simplify{expr::val(n0 + 1)});
+            }
+            _stack.emplace_back(_call{e2_ptr});
+          } else if (std::holds_alternative<expr::Succ>(_tmp7.v_mut())) {
+            auto &[e0] = std::get<expr::Succ>(_tmp7.v_mut());
+            _stack.emplace_back(_after_second_simplify_in_Succ{
+                expr::succ(crane::shared_child(e0))});
+            _stack.emplace_back(_call{e2_ptr});
+          } else if (std::holds_alternative<expr::Add>(_tmp7.v_mut())) {
+            auto &[e0, e3] = std::get<expr::Add>(_tmp7.v_mut());
+            _stack.emplace_back(_after_second_simplify_in_Add{
+                expr::add(crane::shared_child(e0), crane::shared_child(e3))});
+            _stack.emplace_back(_call{e2_ptr});
+          } else if (std::holds_alternative<expr::Mul>(_tmp7.v_mut())) {
+            auto &[e0, e3] = std::get<expr::Mul>(_tmp7.v_mut());
+            _stack.emplace_back(_after_second_simplify_in_Mul{
+                expr::mul(crane::shared_child(e0), crane::shared_child(e3))});
+            _stack.emplace_back(_call{e2_ptr});
+          } else {
+            auto &[e0, e3, e4] = std::get<expr::Cond>(_tmp7.v_mut());
+            _stack.emplace_back(_after_second_simplify_in_Cond{
+                expr::cond(crane::shared_child(e0), crane::shared_child(e3),
+                           crane::shared_child(e4))});
+            _stack.emplace_back(_call{e2_ptr});
+          }
+        } else if (std::holds_alternative<_after_second_simplify>(_popped)) {
+          auto [s1] = std::move(std::get<_after_second_simplify>(_popped));
+          _stack.pop_back();
+          expr _tmp2 = std::move(_result);
+          if (std::holds_alternative<expr::Val>(_tmp2.v_mut())) {
+            auto &[n1] = std::get<expr::Val>(_tmp2.v_mut());
+            if (n1 == 0) {
               _result = std::move(s1);
             } else {
-              uint64_t n0 = a01 - 1;
-              _result = expr::add(std::move(s1), expr::val((n0 + 1)));
+              uint64_t n2 = n1 - 1;
+              _result = expr::add(std::move(s1), expr::val(n2 + 1));
             }
-          } else if (std::holds_alternative<typename expr::Succ>(_tmp3.v_mut())) {
-            auto &[a01] = std::get<typename expr::Succ>(_tmp3.v_mut());
+          } else if (std::holds_alternative<expr::Succ>(_tmp2.v_mut())) {
+            auto &[e0] = std::get<expr::Succ>(_tmp2.v_mut());
             _result =
-                expr::add(std::move(s1), expr::succ(crane::shared_child(a01)));
-          } else if (std::holds_alternative<typename expr::Add>(_tmp3.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Add>(_tmp3.v_mut());
+                expr::add(std::move(s1), expr::succ(crane::shared_child(e0)));
+          } else if (std::holds_alternative<expr::Add>(_tmp2.v_mut())) {
+            auto &[e0, e3] = std::get<expr::Add>(_tmp2.v_mut());
             _result =
-                expr::add(std::move(s1), expr::add(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else if (std::holds_alternative<typename expr::Mul>(_tmp3.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Mul>(_tmp3.v_mut());
+                expr::add(std::move(s1), expr::add(crane::shared_child(e0),
+                                                   crane::shared_child(e3)));
+          } else if (std::holds_alternative<expr::Mul>(_tmp2.v_mut())) {
+            auto &[e0, e3] = std::get<expr::Mul>(_tmp2.v_mut());
             _result =
-                expr::add(std::move(s1), expr::mul(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
+                expr::add(std::move(s1), expr::mul(crane::shared_child(e0),
+                                                   crane::shared_child(e3)));
           } else {
-            auto &[a01, a11, a21] =
-                std::get<typename expr::Cond>(_tmp3.v_mut());
+            auto &[e0, e3, e4] = std::get<expr::Cond>(_tmp2.v_mut());
             _result =
-                expr::add(std::move(s1), expr::cond(crane::shared_child(a01),
-                                                    crane::shared_child(a11),
-                                                    crane::shared_child(a21)));
+                expr::add(std::move(s1), expr::cond(crane::shared_child(e0),
+                                                    crane::shared_child(e3),
+                                                    crane::shared_child(e4)));
           }
-        } else {
-          auto _f = std::move(std::get<_after_simplify_in_Succ_3>(_popped));
+        } else if (std::holds_alternative<_after_second_simplify_in_Succ>(
+                       _popped)) {
+          auto [s1] =
+              std::move(std::get<_after_second_simplify_in_Succ>(_popped));
           _stack.pop_back();
-          expr s1 = std::move(_f.s1);
-          expr _tmp9 = std::move(_result);
-          if (std::holds_alternative<typename expr::Val>(_tmp9.v_mut())) {
-            auto &[a01] = std::get<typename expr::Val>(_tmp9.v_mut());
-            if (a01 <= 0) {
+          expr _tmp3 = std::move(_result);
+          if (std::holds_alternative<expr::Val>(_tmp3.v_mut())) {
+            auto &[n] = std::get<expr::Val>(_tmp3.v_mut());
+            if (n == 0) {
+              _result = std::move(s1);
+            } else {
+              uint64_t n0 = n - 1;
+              _result = expr::add(std::move(s1), expr::val(n0 + 1));
+            }
+          } else if (std::holds_alternative<expr::Succ>(_tmp3.v_mut())) {
+            auto &[e3] = std::get<expr::Succ>(_tmp3.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::succ(crane::shared_child(e3)));
+          } else if (std::holds_alternative<expr::Add>(_tmp3.v_mut())) {
+            auto &[e3, e4] = std::get<expr::Add>(_tmp3.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::add(crane::shared_child(e3),
+                                                   crane::shared_child(e4)));
+          } else if (std::holds_alternative<expr::Mul>(_tmp3.v_mut())) {
+            auto &[e3, e4] = std::get<expr::Mul>(_tmp3.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::mul(crane::shared_child(e3),
+                                                   crane::shared_child(e4)));
+          } else {
+            auto &[e3, e4, e5] = std::get<expr::Cond>(_tmp3.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::cond(crane::shared_child(e3),
+                                                    crane::shared_child(e4),
+                                                    crane::shared_child(e5)));
+          }
+        } else if (std::holds_alternative<_after_second_simplify_in_Add>(
+                       _popped)) {
+          auto [s1] =
+              std::move(std::get<_after_second_simplify_in_Add>(_popped));
+          _stack.pop_back();
+          expr _tmp4 = std::move(_result);
+          if (std::holds_alternative<expr::Val>(_tmp4.v_mut())) {
+            auto &[n] = std::get<expr::Val>(_tmp4.v_mut());
+            if (n == 0) {
+              _result = std::move(s1);
+            } else {
+              uint64_t n0 = n - 1;
+              _result = expr::add(std::move(s1), expr::val(n0 + 1));
+            }
+          } else if (std::holds_alternative<expr::Succ>(_tmp4.v_mut())) {
+            auto &[e4] = std::get<expr::Succ>(_tmp4.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::succ(crane::shared_child(e4)));
+          } else if (std::holds_alternative<expr::Add>(_tmp4.v_mut())) {
+            auto &[e4, e5] = std::get<expr::Add>(_tmp4.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::add(crane::shared_child(e4),
+                                                   crane::shared_child(e5)));
+          } else if (std::holds_alternative<expr::Mul>(_tmp4.v_mut())) {
+            auto &[e4, e5] = std::get<expr::Mul>(_tmp4.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::mul(crane::shared_child(e4),
+                                                   crane::shared_child(e5)));
+          } else {
+            auto &[e4, e5, e6] = std::get<expr::Cond>(_tmp4.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::cond(crane::shared_child(e4),
+                                                    crane::shared_child(e5),
+                                                    crane::shared_child(e6)));
+          }
+        } else if (std::holds_alternative<_after_second_simplify_in_Mul>(
+                       _popped)) {
+          auto [s1] =
+              std::move(std::get<_after_second_simplify_in_Mul>(_popped));
+          _stack.pop_back();
+          expr _tmp5 = std::move(_result);
+          if (std::holds_alternative<expr::Val>(_tmp5.v_mut())) {
+            auto &[n] = std::get<expr::Val>(_tmp5.v_mut());
+            if (n == 0) {
+              _result = std::move(s1);
+            } else {
+              uint64_t n0 = n - 1;
+              _result = expr::add(std::move(s1), expr::val(n0 + 1));
+            }
+          } else if (std::holds_alternative<expr::Succ>(_tmp5.v_mut())) {
+            auto &[e4] = std::get<expr::Succ>(_tmp5.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::succ(crane::shared_child(e4)));
+          } else if (std::holds_alternative<expr::Add>(_tmp5.v_mut())) {
+            auto &[e4, e5] = std::get<expr::Add>(_tmp5.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::add(crane::shared_child(e4),
+                                                   crane::shared_child(e5)));
+          } else if (std::holds_alternative<expr::Mul>(_tmp5.v_mut())) {
+            auto &[e4, e5] = std::get<expr::Mul>(_tmp5.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::mul(crane::shared_child(e4),
+                                                   crane::shared_child(e5)));
+          } else {
+            auto &[e4, e5, e6] = std::get<expr::Cond>(_tmp5.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::cond(crane::shared_child(e4),
+                                                    crane::shared_child(e5),
+                                                    crane::shared_child(e6)));
+          }
+        } else if (std::holds_alternative<_after_second_simplify_in_Cond>(
+                       _popped)) {
+          auto [s1] =
+              std::move(std::get<_after_second_simplify_in_Cond>(_popped));
+          _stack.pop_back();
+          expr _tmp6 = std::move(_result);
+          if (std::holds_alternative<expr::Val>(_tmp6.v_mut())) {
+            auto &[n] = std::get<expr::Val>(_tmp6.v_mut());
+            if (n == 0) {
+              _result = std::move(s1);
+            } else {
+              uint64_t n0 = n - 1;
+              _result = expr::add(std::move(s1), expr::val(n0 + 1));
+            }
+          } else if (std::holds_alternative<expr::Succ>(_tmp6.v_mut())) {
+            auto &[e5] = std::get<expr::Succ>(_tmp6.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::succ(crane::shared_child(e5)));
+          } else if (std::holds_alternative<expr::Add>(_tmp6.v_mut())) {
+            auto &[e5, e6] = std::get<expr::Add>(_tmp6.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::add(crane::shared_child(e5),
+                                                   crane::shared_child(e6)));
+          } else if (std::holds_alternative<expr::Mul>(_tmp6.v_mut())) {
+            auto &[e5, e6] = std::get<expr::Mul>(_tmp6.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::mul(crane::shared_child(e5),
+                                                   crane::shared_child(e6)));
+          } else {
+            auto &[e5, e6, e7] = std::get<expr::Cond>(_tmp6.v_mut());
+            _result =
+                expr::add(std::move(s1), expr::cond(crane::shared_child(e5),
+                                                    crane::shared_child(e6),
+                                                    crane::shared_child(e7)));
+          }
+        } else if (
+                       std::holds_alternative<_after_first_simplify_in_Mul>(
+                           _popped)) {
+          auto [e2_ptr] =
+              std::move(std::get<_after_first_simplify_in_Mul>(_popped));
+          _stack.pop_back();
+          const expr &e2 = *e2_ptr;
+          expr _tmp13 = std::move(_result);
+          if (std::holds_alternative<expr::Val>(_tmp13.v_mut())) {
+            auto &[n] = std::get<expr::Val>(_tmp13.v_mut());
+            if (n == 0) {
               _result = expr::val(UINT64_C(0));
             } else {
-              uint64_t _x = a01 - 1;
-              if (a01 == 1) {
-                _result = std::move(s1);
+              _stack.emplace_back(_after_second_simplify_in_S{n});
+              _stack.emplace_back(_call{e2_ptr});
+            }
+          } else if (std::holds_alternative<expr::Succ>(_tmp13.v_mut())) {
+            auto &[e0] = std::get<expr::Succ>(_tmp13.v_mut());
+            _stack.emplace_back(_after_second_simplify_in_Succ_2{
+                expr::succ(crane::shared_child(e0))});
+            _stack.emplace_back(_call{e2_ptr});
+          } else if (std::holds_alternative<expr::Add>(_tmp13.v_mut())) {
+            auto &[e0, e3] = std::get<expr::Add>(_tmp13.v_mut());
+            _stack.emplace_back(_after_second_simplify_in_Add_2{
+                expr::add(crane::shared_child(e0), crane::shared_child(e3))});
+            _stack.emplace_back(_call{e2_ptr});
+          } else if (std::holds_alternative<expr::Mul>(_tmp13.v_mut())) {
+            auto &[e0, e3] = std::get<expr::Mul>(_tmp13.v_mut());
+            _stack.emplace_back(_after_second_simplify_in_Mul_2{
+                expr::mul(crane::shared_child(e0), crane::shared_child(e3))});
+            _stack.emplace_back(_call{e2_ptr});
+          } else {
+            auto &[e0, e3, e4] = std::get<expr::Cond>(_tmp13.v_mut());
+            _stack.emplace_back(_after_second_simplify_in_Cond_2{
+                expr::cond(crane::shared_child(e0), crane::shared_child(e3),
+                           crane::shared_child(e4))});
+            _stack.emplace_back(_call{e2_ptr});
+          }
+        } else if (std::holds_alternative<_after_second_simplify_in_S>(_popped)) {
+          auto [n] = std::move(std::get<_after_second_simplify_in_S>(_popped));
+          _stack.pop_back();
+          expr _tmp8 = std::move(_result);
+          if (std::holds_alternative<expr::Val>(_tmp8.v_mut())) {
+            auto &[n0] = std::get<expr::Val>(_tmp8.v_mut());
+            if (n0 == 0) {
+              _result = expr::val(UINT64_C(0));
+            } else {
+              uint64_t n1 = n0 - 1;
+              expr s2 = expr::val(n1 + 1);
+              if (n == UINT64_C(1)) {
+                _result = std::move(s2);
               } else {
-                _result = expr::mul(std::move(s1), expr::val(std::move(a01)));
+                _result = expr::mul(expr::val(n), std::move(s2));
               }
             }
-          } else if (std::holds_alternative<typename expr::Succ>(_tmp9.v_mut())) {
-            auto &[a01] = std::get<typename expr::Succ>(_tmp9.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::succ(crane::shared_child(a01)));
-          } else if (std::holds_alternative<typename expr::Add>(_tmp9.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Add>(_tmp9.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::add(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
-          } else if (std::holds_alternative<typename expr::Mul>(_tmp9.v_mut())) {
-            auto &[a01, a11] = std::get<typename expr::Mul>(_tmp9.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::mul(crane::shared_child(a01),
-                                                   crane::shared_child(a11)));
+          } else if (std::holds_alternative<expr::Succ>(_tmp8.v_mut())) {
+            auto &[e0] = std::get<expr::Succ>(_tmp8.v_mut());
+            expr s2 = expr::succ(crane::shared_child(e0));
+            if (n == UINT64_C(1)) {
+              _result = std::move(s2);
+            } else {
+              _result = expr::mul(expr::val(n), std::move(s2));
+            }
+          } else if (std::holds_alternative<expr::Add>(_tmp8.v_mut())) {
+            auto &[e0, e3] = std::get<expr::Add>(_tmp8.v_mut());
+            expr s2 =
+                expr::add(crane::shared_child(e0), crane::shared_child(e3));
+            if (n == UINT64_C(1)) {
+              _result = std::move(s2);
+            } else {
+              _result = expr::mul(expr::val(n), std::move(s2));
+            }
+          } else if (std::holds_alternative<expr::Mul>(_tmp8.v_mut())) {
+            auto &[e0, e3] = std::get<expr::Mul>(_tmp8.v_mut());
+            expr s2 =
+                expr::mul(crane::shared_child(e0), crane::shared_child(e3));
+            if (n == UINT64_C(1)) {
+              _result = std::move(s2);
+            } else {
+              _result = expr::mul(expr::val(n), std::move(s2));
+            }
           } else {
-            auto &[a01, a11, a21] =
-                std::get<typename expr::Cond>(_tmp9.v_mut());
-            _result =
-                expr::mul(std::move(s1), expr::cond(crane::shared_child(a01),
-                                                    crane::shared_child(a11),
-                                                    crane::shared_child(a21)));
+            auto &[e0, e3, e4] = std::get<expr::Cond>(_tmp8.v_mut());
+            expr s2 =
+                expr::cond(crane::shared_child(e0), crane::shared_child(e3),
+                           crane::shared_child(e4));
+            if (n == UINT64_C(1)) {
+              _result = std::move(s2);
+            } else {
+              _result = expr::mul(expr::val(n), std::move(s2));
+            }
           }
+        } else if (std::holds_alternative<_after_second_simplify_in_Succ_2>(
+                       _popped)) {
+          auto [s1] =
+              std::move(std::get<_after_second_simplify_in_Succ_2>(_popped));
+          _stack.pop_back();
+          expr _tmp9 = std::move(_result);
+          if (std::holds_alternative<expr::Val>(_tmp9.v_mut())) {
+            auto &[n] = std::get<expr::Val>(_tmp9.v_mut());
+            if (n == 0) {
+              _result = expr::val(UINT64_C(0));
+            } else if (n == 1) {
+              _result = std::move(s1);
+            } else {
+              _result = expr::mul(std::move(s1), expr::val(std::move(n)));
+            }
+          } else if (std::holds_alternative<expr::Succ>(_tmp9.v_mut())) {
+            auto &[e3] = std::get<expr::Succ>(_tmp9.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::succ(crane::shared_child(e3)));
+          } else if (std::holds_alternative<expr::Add>(_tmp9.v_mut())) {
+            auto &[e3, e4] = std::get<expr::Add>(_tmp9.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::add(crane::shared_child(e3),
+                                                   crane::shared_child(e4)));
+          } else if (std::holds_alternative<expr::Mul>(_tmp9.v_mut())) {
+            auto &[e3, e4] = std::get<expr::Mul>(_tmp9.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::mul(crane::shared_child(e3),
+                                                   crane::shared_child(e4)));
+          } else {
+            auto &[e3, e4, e5] = std::get<expr::Cond>(_tmp9.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::cond(crane::shared_child(e3),
+                                                    crane::shared_child(e4),
+                                                    crane::shared_child(e5)));
+          }
+        } else if (std::holds_alternative<_after_second_simplify_in_Add_2>(
+                       _popped)) {
+          auto [s1] =
+              std::move(std::get<_after_second_simplify_in_Add_2>(_popped));
+          _stack.pop_back();
+          expr _tmp10 = std::move(_result);
+          if (std::holds_alternative<expr::Val>(_tmp10.v_mut())) {
+            auto &[n] = std::get<expr::Val>(_tmp10.v_mut());
+            if (n == 0) {
+              _result = expr::val(UINT64_C(0));
+            } else if (n == 1) {
+              _result = std::move(s1);
+            } else {
+              _result = expr::mul(std::move(s1), expr::val(std::move(n)));
+            }
+          } else if (std::holds_alternative<expr::Succ>(_tmp10.v_mut())) {
+            auto &[e4] = std::get<expr::Succ>(_tmp10.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::succ(crane::shared_child(e4)));
+          } else if (std::holds_alternative<expr::Add>(_tmp10.v_mut())) {
+            auto &[e4, e5] = std::get<expr::Add>(_tmp10.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::add(crane::shared_child(e4),
+                                                   crane::shared_child(e5)));
+          } else if (std::holds_alternative<expr::Mul>(_tmp10.v_mut())) {
+            auto &[e4, e5] = std::get<expr::Mul>(_tmp10.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::mul(crane::shared_child(e4),
+                                                   crane::shared_child(e5)));
+          } else {
+            auto &[e4, e5, e6] = std::get<expr::Cond>(_tmp10.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::cond(crane::shared_child(e4),
+                                                    crane::shared_child(e5),
+                                                    crane::shared_child(e6)));
+          }
+        } else if (std::holds_alternative<_after_second_simplify_in_Mul_2>(
+                       _popped)) {
+          auto [s1] =
+              std::move(std::get<_after_second_simplify_in_Mul_2>(_popped));
+          _stack.pop_back();
+          expr _tmp11 = std::move(_result);
+          if (std::holds_alternative<expr::Val>(_tmp11.v_mut())) {
+            auto &[n] = std::get<expr::Val>(_tmp11.v_mut());
+            if (n == 0) {
+              _result = expr::val(UINT64_C(0));
+            } else if (n == 1) {
+              _result = std::move(s1);
+            } else {
+              _result = expr::mul(std::move(s1), expr::val(std::move(n)));
+            }
+          } else if (std::holds_alternative<expr::Succ>(_tmp11.v_mut())) {
+            auto &[e4] = std::get<expr::Succ>(_tmp11.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::succ(crane::shared_child(e4)));
+          } else if (std::holds_alternative<expr::Add>(_tmp11.v_mut())) {
+            auto &[e4, e5] = std::get<expr::Add>(_tmp11.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::add(crane::shared_child(e4),
+                                                   crane::shared_child(e5)));
+          } else if (std::holds_alternative<expr::Mul>(_tmp11.v_mut())) {
+            auto &[e4, e5] = std::get<expr::Mul>(_tmp11.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::mul(crane::shared_child(e4),
+                                                   crane::shared_child(e5)));
+          } else {
+            auto &[e4, e5, e6] = std::get<expr::Cond>(_tmp11.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::cond(crane::shared_child(e4),
+                                                    crane::shared_child(e5),
+                                                    crane::shared_child(e6)));
+          }
+        } else if (std::holds_alternative<_after_second_simplify_in_Cond_2>(
+                       _popped)) {
+          auto [s1] =
+              std::move(std::get<_after_second_simplify_in_Cond_2>(_popped));
+          _stack.pop_back();
+          expr _tmp12 = std::move(_result);
+          if (std::holds_alternative<expr::Val>(_tmp12.v_mut())) {
+            auto &[n] = std::get<expr::Val>(_tmp12.v_mut());
+            if (n == 0) {
+              _result = expr::val(UINT64_C(0));
+            } else if (n == 1) {
+              _result = std::move(s1);
+            } else {
+              _result = expr::mul(std::move(s1), expr::val(std::move(n)));
+            }
+          } else if (std::holds_alternative<expr::Succ>(_tmp12.v_mut())) {
+            auto &[e5] = std::get<expr::Succ>(_tmp12.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::succ(crane::shared_child(e5)));
+          } else if (std::holds_alternative<expr::Add>(_tmp12.v_mut())) {
+            auto &[e5, e6] = std::get<expr::Add>(_tmp12.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::add(crane::shared_child(e5),
+                                                   crane::shared_child(e6)));
+          } else if (std::holds_alternative<expr::Mul>(_tmp12.v_mut())) {
+            auto &[e5, e6] = std::get<expr::Mul>(_tmp12.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::mul(crane::shared_child(e5),
+                                                   crane::shared_child(e6)));
+          } else {
+            auto &[e5, e6, e7] = std::get<expr::Cond>(_tmp12.v_mut());
+            _result =
+                expr::mul(std::move(s1), expr::cond(crane::shared_child(e5),
+                                                    crane::shared_child(e6),
+                                                    crane::shared_child(e7)));
+          }
+        } else if (std::holds_alternative<_after_first_simplify_in_Cond>(
+                       _popped)) {
+          auto [t_ptr, e_ptr_] =
+              std::move(std::get<_after_first_simplify_in_Cond>(_popped));
+          _stack.pop_back();
+          const expr &t = *t_ptr;
+          const expr &e_ = *e_ptr_;
+          _stack.emplace_back(
+              _after_second_simplify_in_Cond_3{&e_, std::move(_result)});
+          _stack.emplace_back(_call{t_ptr});
+        } else if (std::holds_alternative<_after_second_simplify_in_Cond_3>(
+                       _popped)) {
+          auto [e_ptr_, simplify_result] =
+              std::move(std::get<_after_second_simplify_in_Cond_3>(_popped));
+          _stack.pop_back();
+          const expr &e_ = *e_ptr_;
+          _stack.emplace_back(_after_third_simplify{std::move(simplify_result),
+                                                    std::move(_result)});
+          _stack.emplace_back(_call{e_ptr_});
+        } else {
+          auto [simplify_result_0, simplify_result_1] =
+              std::move(std::get<_after_third_simplify>(_popped));
+          _stack.pop_back();
+          _result =
+              expr::cond(std::move(simplify_result_0),
+                         std::move(simplify_result_1), std::move(_result));
         }
       }
       return _result;
@@ -870,120 +825,122 @@ struct LoopifyExpr {
     uint64_t size() const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of size: _call frames
-      // are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of size.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_size_in_Add {
-        const expr *a1;
+      struct _after_size {};
+
+      struct _after_first_size {
+        const expr *e2;
       };
 
-      struct _after_size_in_Add_2 {
-        uint64_t _tmp3;
+      struct _after_second_size {
+        uint64_t size_result;
       };
 
-      struct _after_size_in_Cond {
-        const expr *a1;
-        const expr *a2;
+      struct _after_first_size_in_Mul {
+        const expr *e2;
       };
 
-      struct _after_size_in_Cond_2 {
-        const expr *a2;
-        uint64_t _tmp8;
+      struct _after_second_size_in_Mul {
+        uint64_t size_result;
       };
 
-      struct _after_size_in_Cond_3 {
-        uint64_t _tmp8;
-        uint64_t _tmp7;
+      struct _after_first_size_in_Cond {
+        const expr *t;
+        const expr *e_;
       };
 
-      struct _after_size_in_Mul {
-        const expr *a1;
+      struct _after_second_size_in_Cond {
+        const expr *e_;
+        uint64_t size_result;
       };
 
-      struct _after_size_in_Mul_2 {
-        uint64_t _tmp5;
+      struct _after_third_size {
+        uint64_t size_result_0;
+        uint64_t size_result_1;
       };
 
-      struct _after_size_in_Succ {};
-
-      using _frame = std::variant<
-          _call, _after_size_in_Add, _after_size_in_Add_2, _after_size_in_Cond,
-          _after_size_in_Cond_2, _after_size_in_Cond_3, _after_size_in_Mul,
-          _after_size_in_Mul_2, _after_size_in_Succ>;
+      using _frame =
+          std::variant<_call, _after_size, _after_first_size,
+                       _after_second_size, _after_first_size_in_Mul,
+                       _after_second_size_in_Mul, _after_first_size_in_Cond,
+                       _after_second_size_in_Cond, _after_third_size>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Val>(_sv.v())) {
+          if (std::holds_alternative<expr::Val>(_sv.v())) {
             _result = 1;
-          } else if (std::holds_alternative<typename expr::Succ>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Succ>(_sv.v());
-            _stack.emplace_back(_after_size_in_Succ{});
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Add>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Add>(_sv.v());
-            _stack.emplace_back(_after_size_in_Add{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Mul>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Mul>(_sv.v());
-            _stack.emplace_back(_after_size_in_Mul{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          } else if (std::holds_alternative<expr::Succ>(_sv.v())) {
+            const auto &[e1] = std::get<expr::Succ>(_sv.v());
+            _stack.emplace_back(_after_size{});
+            _stack.emplace_back(_call{e1.get()});
+          } else if (std::holds_alternative<expr::Add>(_sv.v())) {
+            const auto &[e1, e2] = std::get<expr::Add>(_sv.v());
+            _stack.emplace_back(_after_first_size{e2.get()});
+            _stack.emplace_back(_call{e1.get()});
+          } else if (std::holds_alternative<expr::Mul>(_sv.v())) {
+            const auto &[e1, e2] = std::get<expr::Mul>(_sv.v());
+            _stack.emplace_back(_after_first_size_in_Mul{e2.get()});
+            _stack.emplace_back(_call{e1.get()});
           } else {
-            const auto &[a0, a1, a2] = std::get<typename expr::Cond>(_sv.v());
-            _stack.emplace_back(
-                _after_size_in_Cond{crane_raw(a1), crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[c, t, e_] = std::get<expr::Cond>(_sv.v());
+            _stack.emplace_back(_after_first_size_in_Cond{t.get(), e_.get()});
+            _stack.emplace_back(_call{c.get()});
           }
-        } else if (std::holds_alternative<_after_size_in_Add>(_popped)) {
-          auto _f = std::move(std::get<_after_size_in_Add>(_popped));
+        } else if (std::holds_alternative<_after_size>(_popped)) {
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_size_in_Add_2{_result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_size_in_Add_2>(_popped)) {
-          auto _f = std::move(std::get<_after_size_in_Add_2>(_popped));
+          ++_result;
+        } else if (std::holds_alternative<_after_first_size>(_popped)) {
+          auto [e2_ptr] = std::move(std::get<_after_first_size>(_popped));
           _stack.pop_back();
-          _result = ((_f._tmp3 + _result) + 1);
-        } else if (std::holds_alternative<_after_size_in_Cond>(_popped)) {
-          auto _f = std::move(std::get<_after_size_in_Cond>(_popped));
+          const expr &e2 = *e2_ptr;
+          _stack.emplace_back(_after_second_size{_result});
+          _stack.emplace_back(_call{e2_ptr});
+        } else if (std::holds_alternative<_after_second_size>(_popped)) {
+          auto [size_result] = std::move(std::get<_after_second_size>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          const expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_size_in_Cond_2{&a2, _result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_size_in_Cond_2>(_popped)) {
-          auto _f = std::move(std::get<_after_size_in_Cond_2>(_popped));
+          _result = size_result + _result + 1;
+        } else if (std::holds_alternative<_after_first_size_in_Mul>(_popped)) {
+          auto [e2_ptr] =
+              std::move(std::get<_after_first_size_in_Mul>(_popped));
           _stack.pop_back();
-          const expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_size_in_Cond_3{_f._tmp8, _result});
-          _stack.emplace_back(_call{_f.a2});
-        } else if (std::holds_alternative<_after_size_in_Cond_3>(_popped)) {
-          auto _f = std::move(std::get<_after_size_in_Cond_3>(_popped));
+          const expr &e2 = *e2_ptr;
+          _stack.emplace_back(_after_second_size_in_Mul{_result});
+          _stack.emplace_back(_call{e2_ptr});
+        } else if (std::holds_alternative<_after_second_size_in_Mul>(_popped)) {
+          auto [size_result] =
+              std::move(std::get<_after_second_size_in_Mul>(_popped));
           _stack.pop_back();
-          _result = ((_f._tmp8 + (_f._tmp7 + _result)) + 1);
-        } else if (std::holds_alternative<_after_size_in_Mul>(_popped)) {
-          auto _f = std::move(std::get<_after_size_in_Mul>(_popped));
+          _result = size_result + _result + 1;
+        } else if (std::holds_alternative<_after_first_size_in_Cond>(_popped)) {
+          auto [t_ptr, e_ptr_] =
+              std::move(std::get<_after_first_size_in_Cond>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_size_in_Mul_2{_result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_size_in_Mul_2>(_popped)) {
-          auto _f = std::move(std::get<_after_size_in_Mul_2>(_popped));
+          const expr &t = *t_ptr;
+          const expr &e_ = *e_ptr_;
+          _stack.emplace_back(_after_second_size_in_Cond{&e_, _result});
+          _stack.emplace_back(_call{t_ptr});
+        } else if (std::holds_alternative<_after_second_size_in_Cond>(_popped)) {
+          auto [e_ptr_, size_result] =
+              std::move(std::get<_after_second_size_in_Cond>(_popped));
           _stack.pop_back();
-          _result = ((_f._tmp5 + _result) + 1);
+          const expr &e_ = *e_ptr_;
+          _stack.emplace_back(_after_third_size{size_result, _result});
+          _stack.emplace_back(_call{e_ptr_});
         } else {
-          auto _f = std::move(std::get<_after_size_in_Succ>(_popped));
+          auto [size_result_0, size_result_1] =
+              std::move(std::get<_after_third_size>(_popped));
           _stack.pop_back();
-          _result = (_result + 1);
+          _result = size_result_0 + (size_result_1 + _result) + 1;
         }
       }
       return _result;
@@ -993,114 +950,123 @@ struct LoopifyExpr {
     uint64_t count_vals() const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of count_vals: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of count_vals.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_count_vals_in_Add {
-        const expr *a1;
+      struct _after_first_count_vals {
+        const expr *e2;
       };
 
-      struct _after_count_vals_in_Add_2 {
-        uint64_t _tmp2;
+      struct _after_second_count_vals {
+        uint64_t count_vals_result;
       };
 
-      struct _after_count_vals_in_Cond {
-        const expr *a1;
-        const expr *a2;
+      struct _after_first_count_vals_in_Mul {
+        const expr *e2;
       };
 
-      struct _after_count_vals_in_Cond_2 {
-        const expr *a2;
-        uint64_t _tmp7;
+      struct _after_second_count_vals_in_Mul {
+        uint64_t count_vals_result;
       };
 
-      struct _after_count_vals_in_Cond_3 {
-        uint64_t _tmp7;
-        uint64_t _tmp6;
+      struct _after_first_count_vals_in_Cond {
+        const expr *t;
+        const expr *e_;
       };
 
-      struct _after_count_vals_in_Mul {
-        const expr *a1;
+      struct _after_second_count_vals_in_Cond {
+        const expr *e_;
+        uint64_t count_vals_result;
       };
 
-      struct _after_count_vals_in_Mul_2 {
-        uint64_t _tmp4;
+      struct _after_third_count_vals {
+        uint64_t count_vals_result_0;
+        uint64_t count_vals_result_1;
       };
 
-      using _frame =
-          std::variant<_call, _after_count_vals_in_Add,
-                       _after_count_vals_in_Add_2, _after_count_vals_in_Cond,
-                       _after_count_vals_in_Cond_2, _after_count_vals_in_Cond_3,
-                       _after_count_vals_in_Mul, _after_count_vals_in_Mul_2>;
+      using _frame = std::variant<
+          _call, _after_first_count_vals, _after_second_count_vals,
+          _after_first_count_vals_in_Mul, _after_second_count_vals_in_Mul,
+          _after_first_count_vals_in_Cond, _after_second_count_vals_in_Cond,
+          _after_third_count_vals>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Val>(_sv.v())) {
+          if (std::holds_alternative<expr::Val>(_sv.v())) {
             _result = 1;
-          } else if (std::holds_alternative<typename expr::Succ>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Succ>(_sv.v());
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Add>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Add>(_sv.v());
-            _stack.emplace_back(_after_count_vals_in_Add{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Mul>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Mul>(_sv.v());
-            _stack.emplace_back(_after_count_vals_in_Mul{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          } else if (std::holds_alternative<expr::Succ>(_sv.v())) {
+            const auto &[e1] = std::get<expr::Succ>(_sv.v());
+            _stack.emplace_back(_call{e1.get()});
+          } else if (std::holds_alternative<expr::Add>(_sv.v())) {
+            const auto &[e1, e2] = std::get<expr::Add>(_sv.v());
+            _stack.emplace_back(_after_first_count_vals{e2.get()});
+            _stack.emplace_back(_call{e1.get()});
+          } else if (std::holds_alternative<expr::Mul>(_sv.v())) {
+            const auto &[e1, e2] = std::get<expr::Mul>(_sv.v());
+            _stack.emplace_back(_after_first_count_vals_in_Mul{e2.get()});
+            _stack.emplace_back(_call{e1.get()});
           } else {
-            const auto &[a0, a1, a2] = std::get<typename expr::Cond>(_sv.v());
+            const auto &[c, t, e_] = std::get<expr::Cond>(_sv.v());
             _stack.emplace_back(
-                _after_count_vals_in_Cond{crane_raw(a1), crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+                _after_first_count_vals_in_Cond{t.get(), e_.get()});
+            _stack.emplace_back(_call{c.get()});
           }
-        } else if (std::holds_alternative<_after_count_vals_in_Add>(_popped)) {
-          auto _f = std::move(std::get<_after_count_vals_in_Add>(_popped));
+        } else if (std::holds_alternative<_after_first_count_vals>(_popped)) {
+          auto [e2_ptr] = std::move(std::get<_after_first_count_vals>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_count_vals_in_Add_2{_result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_count_vals_in_Add_2>(_popped)) {
-          auto _f = std::move(std::get<_after_count_vals_in_Add_2>(_popped));
+          const expr &e2 = *e2_ptr;
+          _stack.emplace_back(_after_second_count_vals{_result});
+          _stack.emplace_back(_call{e2_ptr});
+        } else if (std::holds_alternative<_after_second_count_vals>(_popped)) {
+          auto [count_vals_result] =
+              std::move(std::get<_after_second_count_vals>(_popped));
           _stack.pop_back();
-          _result = _f._tmp2 + _result;
-        } else if (std::holds_alternative<_after_count_vals_in_Cond>(_popped)) {
-          auto _f = std::move(std::get<_after_count_vals_in_Cond>(_popped));
+          _result = count_vals_result + _result;
+        } else if (std::holds_alternative<_after_first_count_vals_in_Mul>(
+                       _popped)) {
+          auto [e2_ptr] =
+              std::move(std::get<_after_first_count_vals_in_Mul>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          const expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_count_vals_in_Cond_2{&a2, _result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_count_vals_in_Cond_2>(_popped)) {
-          auto _f = std::move(std::get<_after_count_vals_in_Cond_2>(_popped));
+          const expr &e2 = *e2_ptr;
+          _stack.emplace_back(_after_second_count_vals_in_Mul{_result});
+          _stack.emplace_back(_call{e2_ptr});
+        } else if (std::holds_alternative<_after_second_count_vals_in_Mul>(
+                       _popped)) {
+          auto [count_vals_result] =
+              std::move(std::get<_after_second_count_vals_in_Mul>(_popped));
           _stack.pop_back();
-          const expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_count_vals_in_Cond_3{_f._tmp7, _result});
-          _stack.emplace_back(_call{_f.a2});
-        } else if (std::holds_alternative<_after_count_vals_in_Cond_3>(_popped)) {
-          auto _f = std::move(std::get<_after_count_vals_in_Cond_3>(_popped));
+          _result = count_vals_result + _result;
+        } else if (std::holds_alternative<_after_first_count_vals_in_Cond>(
+                       _popped)) {
+          auto [t_ptr, e_ptr_] =
+              std::move(std::get<_after_first_count_vals_in_Cond>(_popped));
           _stack.pop_back();
-          _result = _f._tmp7 + (_f._tmp6 + _result);
-        } else if (std::holds_alternative<_after_count_vals_in_Mul>(_popped)) {
-          auto _f = std::move(std::get<_after_count_vals_in_Mul>(_popped));
+          const expr &t = *t_ptr;
+          const expr &e_ = *e_ptr_;
+          _stack.emplace_back(_after_second_count_vals_in_Cond{&e_, _result});
+          _stack.emplace_back(_call{t_ptr});
+        } else if (std::holds_alternative<_after_second_count_vals_in_Cond>(
+                       _popped)) {
+          auto [e_ptr_, count_vals_result] =
+              std::move(std::get<_after_second_count_vals_in_Cond>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_count_vals_in_Mul_2{_result});
-          _stack.emplace_back(_call{_f.a1});
+          const expr &e_ = *e_ptr_;
+          _stack.emplace_back(
+              _after_third_count_vals{count_vals_result, _result});
+          _stack.emplace_back(_call{e_ptr_});
         } else {
-          auto _f = std::move(std::get<_after_count_vals_in_Mul_2>(_popped));
+          auto [count_vals_result_0, count_vals_result_1] =
+              std::move(std::get<_after_third_count_vals>(_popped));
           _stack.pop_back();
-          _result = _f._tmp4 + _result;
+          _result = count_vals_result_0 + (count_vals_result_1 + _result);
         }
       }
       return _result;
@@ -1110,120 +1076,124 @@ struct LoopifyExpr {
     uint64_t depth() const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of depth: _call frames
-      // are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of depth.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_depth_in_Add {
-        const expr *a1;
+      struct _after_depth {};
+
+      struct _after_first_depth {
+        const expr *e2;
       };
 
-      struct _after_depth_in_Add_2 {
-        uint64_t _tmp3;
+      struct _after_second_depth {
+        uint64_t depth_result;
       };
 
-      struct _after_depth_in_Cond {
-        const expr *a1;
-        const expr *a2;
+      struct _after_first_depth_in_Mul {
+        const expr *e2;
       };
 
-      struct _after_depth_in_Cond_2 {
-        const expr *a2;
-        uint64_t _tmp8;
+      struct _after_second_depth_in_Mul {
+        uint64_t depth_result;
       };
 
-      struct _after_depth_in_Cond_3 {
-        uint64_t _tmp8;
-        uint64_t _tmp7;
+      struct _after_first_depth_in_Cond {
+        const expr *t;
+        const expr *e_;
       };
 
-      struct _after_depth_in_Mul {
-        const expr *a1;
+      struct _after_second_depth_in_Cond {
+        const expr *e_;
+        uint64_t depth_result;
       };
 
-      struct _after_depth_in_Mul_2 {
-        uint64_t _tmp5;
+      struct _after_third_depth {
+        uint64_t depth_result_0;
+        uint64_t depth_result_1;
       };
 
-      struct _after_depth_in_Succ {};
-
-      using _frame = std::variant<
-          _call, _after_depth_in_Add, _after_depth_in_Add_2,
-          _after_depth_in_Cond, _after_depth_in_Cond_2, _after_depth_in_Cond_3,
-          _after_depth_in_Mul, _after_depth_in_Mul_2, _after_depth_in_Succ>;
+      using _frame =
+          std::variant<_call, _after_depth, _after_first_depth,
+                       _after_second_depth, _after_first_depth_in_Mul,
+                       _after_second_depth_in_Mul, _after_first_depth_in_Cond,
+                       _after_second_depth_in_Cond, _after_third_depth>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Val>(_sv.v())) {
+          if (std::holds_alternative<expr::Val>(_sv.v())) {
             _result = 0;
-          } else if (std::holds_alternative<typename expr::Succ>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Succ>(_sv.v());
-            _stack.emplace_back(_after_depth_in_Succ{});
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Add>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Add>(_sv.v());
-            _stack.emplace_back(_after_depth_in_Add{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Mul>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Mul>(_sv.v());
-            _stack.emplace_back(_after_depth_in_Mul{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          } else if (std::holds_alternative<expr::Succ>(_sv.v())) {
+            const auto &[e1] = std::get<expr::Succ>(_sv.v());
+            _stack.emplace_back(_after_depth{});
+            _stack.emplace_back(_call{e1.get()});
+          } else if (std::holds_alternative<expr::Add>(_sv.v())) {
+            const auto &[e1, e2] = std::get<expr::Add>(_sv.v());
+            _stack.emplace_back(_after_first_depth{e2.get()});
+            _stack.emplace_back(_call{e1.get()});
+          } else if (std::holds_alternative<expr::Mul>(_sv.v())) {
+            const auto &[e1, e2] = std::get<expr::Mul>(_sv.v());
+            _stack.emplace_back(_after_first_depth_in_Mul{e2.get()});
+            _stack.emplace_back(_call{e1.get()});
           } else {
-            const auto &[a0, a1, a2] = std::get<typename expr::Cond>(_sv.v());
-            _stack.emplace_back(
-                _after_depth_in_Cond{crane_raw(a1), crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[c, t, e_] = std::get<expr::Cond>(_sv.v());
+            _stack.emplace_back(_after_first_depth_in_Cond{t.get(), e_.get()});
+            _stack.emplace_back(_call{c.get()});
           }
-        } else if (std::holds_alternative<_after_depth_in_Add>(_popped)) {
-          auto _f = std::move(std::get<_after_depth_in_Add>(_popped));
+        } else if (std::holds_alternative<_after_depth>(_popped)) {
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_depth_in_Add_2{_result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_depth_in_Add_2>(_popped)) {
-          auto _f = std::move(std::get<_after_depth_in_Add_2>(_popped));
+          ++_result;
+        } else if (std::holds_alternative<_after_first_depth>(_popped)) {
+          auto [e2_ptr] = std::move(std::get<_after_first_depth>(_popped));
           _stack.pop_back();
-          _result = (std::max(_f._tmp3, _result) + 1);
-        } else if (std::holds_alternative<_after_depth_in_Cond>(_popped)) {
-          auto _f = std::move(std::get<_after_depth_in_Cond>(_popped));
+          const expr &e2 = *e2_ptr;
+          _stack.emplace_back(_after_second_depth{_result});
+          _stack.emplace_back(_call{e2_ptr});
+        } else if (std::holds_alternative<_after_second_depth>(_popped)) {
+          auto [depth_result] =
+              std::move(std::get<_after_second_depth>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          const expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_depth_in_Cond_2{&a2, _result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_depth_in_Cond_2>(_popped)) {
-          auto _f = std::move(std::get<_after_depth_in_Cond_2>(_popped));
+          _result = std::max(depth_result, _result) + 1;
+        } else if (std::holds_alternative<_after_first_depth_in_Mul>(_popped)) {
+          auto [e2_ptr] =
+              std::move(std::get<_after_first_depth_in_Mul>(_popped));
           _stack.pop_back();
-          const expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_depth_in_Cond_3{_f._tmp8, _result});
-          _stack.emplace_back(_call{_f.a2});
-        } else if (std::holds_alternative<_after_depth_in_Cond_3>(_popped)) {
-          auto _f = std::move(std::get<_after_depth_in_Cond_3>(_popped));
+          const expr &e2 = *e2_ptr;
+          _stack.emplace_back(_after_second_depth_in_Mul{_result});
+          _stack.emplace_back(_call{e2_ptr});
+        } else if (std::holds_alternative<_after_second_depth_in_Mul>(_popped)) {
+          auto [depth_result] =
+              std::move(std::get<_after_second_depth_in_Mul>(_popped));
           _stack.pop_back();
-          _result = (std::max(_f._tmp8, std::max(_f._tmp7, _result)) + 1);
-        } else if (std::holds_alternative<_after_depth_in_Mul>(_popped)) {
-          auto _f = std::move(std::get<_after_depth_in_Mul>(_popped));
+          _result = std::max(depth_result, _result) + 1;
+        } else if (std::holds_alternative<_after_first_depth_in_Cond>(_popped)) {
+          auto [t_ptr, e_ptr_] =
+              std::move(std::get<_after_first_depth_in_Cond>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_depth_in_Mul_2{_result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_depth_in_Mul_2>(_popped)) {
-          auto _f = std::move(std::get<_after_depth_in_Mul_2>(_popped));
+          const expr &t = *t_ptr;
+          const expr &e_ = *e_ptr_;
+          _stack.emplace_back(_after_second_depth_in_Cond{&e_, _result});
+          _stack.emplace_back(_call{t_ptr});
+        } else if (std::holds_alternative<_after_second_depth_in_Cond>(_popped)) {
+          auto [e_ptr_, depth_result] =
+              std::move(std::get<_after_second_depth_in_Cond>(_popped));
           _stack.pop_back();
-          _result = (std::max(_f._tmp5, _result) + 1);
+          const expr &e_ = *e_ptr_;
+          _stack.emplace_back(_after_third_depth{depth_result, _result});
+          _stack.emplace_back(_call{e_ptr_});
         } else {
-          auto _f = std::move(std::get<_after_depth_in_Succ>(_popped));
+          auto [depth_result_0, depth_result_1] =
+              std::move(std::get<_after_third_depth>(_popped));
           _stack.pop_back();
-          _result = (_result + 1);
+          _result =
+              std::max(depth_result_0, std::max(depth_result_1, _result)) + 1;
         }
       }
       return _result;
@@ -1233,271 +1203,274 @@ struct LoopifyExpr {
     uint64_t eval() const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of eval: _call frames
-      // are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of eval.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_eval_in_Add {
-        const expr *a1;
+      struct _after_eval {};
+
+      struct _after_first_eval {
+        const expr *e2;
       };
 
-      struct _after_eval_in_Add_2 {
-        uint64_t _tmp3;
+      struct _after_second_eval {
+        uint64_t eval_result;
       };
 
-      struct _after_eval_in_Cond {
-        const expr *a1;
-        const expr *a2;
+      struct _after_first_eval_in_Mul {
+        const expr *e2;
       };
 
-      struct _after_eval_in_Mul {
-        const expr *a1;
+      struct _after_second_eval_in_Mul {
+        uint64_t eval_result;
       };
 
-      struct _after_eval_in_Mul_2 {
-        uint64_t _tmp5;
+      struct _after_first_eval_in_Cond {
+        const expr *then_;
+        const expr *else_;
       };
 
-      struct _after_eval_in_Succ {};
-
-      using _frame = std::variant<
-          _call, _after_eval_in_Add, _after_eval_in_Add_2, _after_eval_in_Cond,
-          _after_eval_in_Mul, _after_eval_in_Mul_2, _after_eval_in_Succ>;
+      using _frame =
+          std::variant<_call, _after_eval, _after_first_eval,
+                       _after_second_eval, _after_first_eval_in_Mul,
+                       _after_second_eval_in_Mul, _after_first_eval_in_Cond>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Val>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Val>(_sv.v());
-            _result = std::move(a0);
-          } else if (std::holds_alternative<typename expr::Succ>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Succ>(_sv.v());
-            _stack.emplace_back(_after_eval_in_Succ{});
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Add>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Add>(_sv.v());
-            _stack.emplace_back(_after_eval_in_Add{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Mul>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Mul>(_sv.v());
-            _stack.emplace_back(_after_eval_in_Mul{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          if (std::holds_alternative<expr::Val>(_sv.v())) {
+            const auto &[n] = std::get<expr::Val>(_sv.v());
+            _result = std::move(n);
+          } else if (std::holds_alternative<expr::Succ>(_sv.v())) {
+            const auto &[e1] = std::get<expr::Succ>(_sv.v());
+            _stack.emplace_back(_after_eval{});
+            _stack.emplace_back(_call{e1.get()});
+          } else if (std::holds_alternative<expr::Add>(_sv.v())) {
+            const auto &[e1, e2] = std::get<expr::Add>(_sv.v());
+            _stack.emplace_back(_after_first_eval{e2.get()});
+            _stack.emplace_back(_call{e1.get()});
+          } else if (std::holds_alternative<expr::Mul>(_sv.v())) {
+            const auto &[e1, e2] = std::get<expr::Mul>(_sv.v());
+            _stack.emplace_back(_after_first_eval_in_Mul{e2.get()});
+            _stack.emplace_back(_call{e1.get()});
           } else {
-            const auto &[a0, a1, a2] = std::get<typename expr::Cond>(_sv.v());
+            const auto &[cond, then_, else_] = std::get<expr::Cond>(_sv.v());
             _stack.emplace_back(
-                _after_eval_in_Cond{crane_raw(a1), crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+                _after_first_eval_in_Cond{then_.get(), else_.get()});
+            _stack.emplace_back(_call{cond.get()});
           }
-        } else if (std::holds_alternative<_after_eval_in_Add>(_popped)) {
-          auto _f = std::move(std::get<_after_eval_in_Add>(_popped));
+        } else if (std::holds_alternative<_after_eval>(_popped)) {
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_eval_in_Add_2{_result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_eval_in_Add_2>(_popped)) {
-          auto _f = std::move(std::get<_after_eval_in_Add_2>(_popped));
+          ++_result;
+        } else if (std::holds_alternative<_after_first_eval>(_popped)) {
+          auto [e2_ptr] = std::move(std::get<_after_first_eval>(_popped));
           _stack.pop_back();
-          _result = _f._tmp3 + _result;
-        } else if (std::holds_alternative<_after_eval_in_Cond>(_popped)) {
-          auto _f = std::move(std::get<_after_eval_in_Cond>(_popped));
+          const expr &e2 = *e2_ptr;
+          _stack.emplace_back(_after_second_eval{_result});
+          _stack.emplace_back(_call{e2_ptr});
+        } else if (std::holds_alternative<_after_second_eval>(_popped)) {
+          auto [eval_result] = std::move(std::get<_after_second_eval>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          const expr &a2 = *_f.a2;
-          if (0 < _result) {
-            _stack.emplace_back(_call{_f.a1});
-          } else {
-            _stack.emplace_back(_call{_f.a2});
-          }
-        } else if (std::holds_alternative<_after_eval_in_Mul>(_popped)) {
-          auto _f = std::move(std::get<_after_eval_in_Mul>(_popped));
+          _result = eval_result + _result;
+        } else if (std::holds_alternative<_after_first_eval_in_Mul>(_popped)) {
+          auto [e2_ptr] =
+              std::move(std::get<_after_first_eval_in_Mul>(_popped));
           _stack.pop_back();
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_eval_in_Mul_2{_result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_eval_in_Mul_2>(_popped)) {
-          auto _f = std::move(std::get<_after_eval_in_Mul_2>(_popped));
+          const expr &e2 = *e2_ptr;
+          _stack.emplace_back(_after_second_eval_in_Mul{_result});
+          _stack.emplace_back(_call{e2_ptr});
+        } else if (std::holds_alternative<_after_second_eval_in_Mul>(_popped)) {
+          auto [eval_result] =
+              std::move(std::get<_after_second_eval_in_Mul>(_popped));
           _stack.pop_back();
-          _result = _f._tmp5 * _result;
+          _result = eval_result * _result;
         } else {
-          auto _f = std::move(std::get<_after_eval_in_Succ>(_popped));
+          auto [then_ptr_, else_ptr_] =
+              std::move(std::get<_after_first_eval_in_Cond>(_popped));
           _stack.pop_back();
-          _result = (_result + 1);
+          const expr &then_ = *then_ptr_;
+          const expr &else_ = *else_ptr_;
+          if (0 < _result) {
+            _stack.emplace_back(_call{then_ptr_});
+          } else {
+            _stack.emplace_back(_call{else_ptr_});
+          }
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F0, typename F1, typename F2, typename F3,
+    template <typename P, typename F0, typename F1, typename F2, typename F3,
               typename F4>
-    T1 expr_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3) const {
-      return this->template expr_rect<T1>(f, f0, f1, f2, f3);
+    P expr_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3) const {
+      return this->template expr_rect<P>(f, f0, f1, f2, f3);
     }
 
-    template <typename T1, typename F0, typename F1, typename F2, typename F3,
+    template <typename P, typename F0, typename F1, typename F2, typename F3,
               typename F4>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-    T1 expr_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3) const {
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+    P expr_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3) const {
       const expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of expr_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of expr_rect.
       struct _call {
         const expr *_self;
       };
 
-      struct _after_expr_rect_in_Add {
-        std::shared_ptr<expr> a0;
-        const expr *a1;
+      struct _after_expr_rect {
+        std::shared_ptr<expr> e0;
       };
 
-      struct _after_expr_rect_in_Add_2 {
-        std::shared_ptr<expr> a0;
-        const expr *a1;
-        T1 _tmp3;
+      struct _after_first_expr_rect {
+        std::shared_ptr<expr> e0;
+        const expr *e1;
       };
 
-      struct _after_expr_rect_in_Cond {
-        std::shared_ptr<expr> a0;
-        const expr *a1;
-        const expr *a2;
+      struct _after_second_expr_rect {
+        std::shared_ptr<expr> e0;
+        const expr *e1;
+        P expr_rect_result;
       };
 
-      struct _after_expr_rect_in_Cond_2 {
-        std::shared_ptr<expr> a0;
-        const expr *a1;
-        const expr *a2;
-        T1 _tmp8;
+      struct _after_first_expr_rect_in_Mul {
+        std::shared_ptr<expr> e0;
+        const expr *e1;
       };
 
-      struct _after_expr_rect_in_Cond_3 {
-        std::shared_ptr<expr> a0;
-        const expr *a1;
-        const expr *a2;
-        T1 _tmp8;
-        T1 _tmp7;
+      struct _after_second_expr_rect_in_Mul {
+        std::shared_ptr<expr> e0;
+        const expr *e1;
+        P expr_rect_result;
       };
 
-      struct _after_expr_rect_in_Mul {
-        std::shared_ptr<expr> a0;
-        const expr *a1;
+      struct _after_first_expr_rect_in_Cond {
+        std::shared_ptr<expr> e0;
+        const expr *e1;
+        const expr *e2;
       };
 
-      struct _after_expr_rect_in_Mul_2 {
-        std::shared_ptr<expr> a0;
-        const expr *a1;
-        T1 _tmp5;
+      struct _after_second_expr_rect_in_Cond {
+        std::shared_ptr<expr> e0;
+        const expr *e1;
+        const expr *e2;
+        P expr_rect_result;
       };
 
-      struct _after_expr_rect_in_Succ {
-        std::shared_ptr<expr> a0;
+      struct _after_third_expr_rect {
+        std::shared_ptr<expr> e0;
+        const expr *e1;
+        const expr *e2;
+        P expr_rect_result_0;
+        P expr_rect_result_1;
       };
 
       using _frame = std::variant<
-          _call, _after_expr_rect_in_Add, _after_expr_rect_in_Add_2,
-          _after_expr_rect_in_Cond, _after_expr_rect_in_Cond_2,
-          _after_expr_rect_in_Cond_3, _after_expr_rect_in_Mul,
-          _after_expr_rect_in_Mul_2, _after_expr_rect_in_Succ>;
-      T1 _result{};
+          _call, _after_expr_rect, _after_first_expr_rect,
+          _after_second_expr_rect, _after_first_expr_rect_in_Mul,
+          _after_second_expr_rect_in_Mul, _after_first_expr_rect_in_Cond,
+          _after_second_expr_rect_in_Cond, _after_third_expr_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename expr::Val>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Val>(_sv.v());
-            _result = f(a0);
-          } else if (std::holds_alternative<typename expr::Succ>(_sv.v())) {
-            const auto &[a0] = std::get<typename expr::Succ>(_sv.v());
-            _stack.emplace_back(_after_expr_rect_in_Succ{a0});
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Add>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Add>(_sv.v());
-            _stack.emplace_back(_after_expr_rect_in_Add{a0, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
-          } else if (std::holds_alternative<typename expr::Mul>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename expr::Mul>(_sv.v());
-            _stack.emplace_back(_after_expr_rect_in_Mul{a0, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          if (std::holds_alternative<expr::Val>(_sv.v())) {
+            const auto &[n] = std::get<expr::Val>(_sv.v());
+            _result = f(n);
+          } else if (std::holds_alternative<expr::Succ>(_sv.v())) {
+            const auto &[e0] = std::get<expr::Succ>(_sv.v());
+            _stack.emplace_back(_after_expr_rect{e0});
+            _stack.emplace_back(_call{e0.get()});
+          } else if (std::holds_alternative<expr::Add>(_sv.v())) {
+            const auto &[e0, e1] = std::get<expr::Add>(_sv.v());
+            _stack.emplace_back(_after_first_expr_rect{e0, e1.get()});
+            _stack.emplace_back(_call{e0.get()});
+          } else if (std::holds_alternative<expr::Mul>(_sv.v())) {
+            const auto &[e0, e1] = std::get<expr::Mul>(_sv.v());
+            _stack.emplace_back(_after_first_expr_rect_in_Mul{e0, e1.get()});
+            _stack.emplace_back(_call{e0.get()});
           } else {
-            const auto &[a0, a1, a2] = std::get<typename expr::Cond>(_sv.v());
+            const auto &[e0, e1, e2] = std::get<expr::Cond>(_sv.v());
             _stack.emplace_back(
-                _after_expr_rect_in_Cond{a0, crane_raw(a1), crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+                _after_first_expr_rect_in_Cond{e0, e1.get(), e2.get()});
+            _stack.emplace_back(_call{e0.get()});
           }
-        } else if (std::holds_alternative<_after_expr_rect_in_Add>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_rect_in_Add>(_popped));
+        } else if (std::holds_alternative<_after_expr_rect>(_popped)) {
+          auto [e0] = std::move(std::get<_after_expr_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          const expr &a1 = *_f.a1;
+          _result = f0(*e0, std::move(_result));
+        } else if (std::holds_alternative<_after_first_expr_rect>(_popped)) {
+          auto [e0, e1_ptr] =
+              std::move(std::get<_after_first_expr_rect>(_popped));
+          _stack.pop_back();
+          const expr &e1 = *e1_ptr;
           _stack.emplace_back(
-              _after_expr_rect_in_Add_2{std::move(a0), &a1,
-                                        std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_expr_rect_in_Add_2>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_rect_in_Add_2>(_popped));
+              _after_second_expr_rect{std::move(e0), &e1, std::move(_result)});
+          _stack.emplace_back(_call{e1_ptr});
+        } else if (std::holds_alternative<_after_second_expr_rect>(_popped)) {
+          auto [e0, e1_ptr, expr_rect_result] =
+              std::move(std::get<_after_second_expr_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          const expr &a1 = *_f.a1;
-          _result = f1(*a0, std::move(_f._tmp3), a1, std::move(_result));
-        } else if (std::holds_alternative<_after_expr_rect_in_Cond>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_rect_in_Cond>(_popped));
+          const expr &e1 = *e1_ptr;
+          _result =
+              f1(*e0, std::move(expr_rect_result), e1, std::move(_result));
+        } else if (std::holds_alternative<_after_first_expr_rect_in_Mul>(
+                       _popped)) {
+          auto [e0, e1_ptr] =
+              std::move(std::get<_after_first_expr_rect_in_Mul>(_popped));
           _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          const expr &a1 = *_f.a1;
-          const expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_expr_rect_in_Cond_2{
-              std::move(a0), &a1, &a2, std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_expr_rect_in_Cond_2>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_rect_in_Cond_2>(_popped));
+          const expr &e1 = *e1_ptr;
+          _stack.emplace_back(
+              _after_second_expr_rect_in_Mul{std::move(e0), &e1,
+                                             std::move(_result)});
+          _stack.emplace_back(_call{e1_ptr});
+        } else if (std::holds_alternative<_after_second_expr_rect_in_Mul>(
+                       _popped)) {
+          auto [e0, e1_ptr, expr_rect_result] =
+              std::move(std::get<_after_second_expr_rect_in_Mul>(_popped));
           _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          const expr &a1 = *_f.a1;
-          const expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_expr_rect_in_Cond_3{
-              std::move(a0), &a1, &a2, std::move(_f._tmp8),
+          const expr &e1 = *e1_ptr;
+          _result =
+              f2(*e0, std::move(expr_rect_result), e1, std::move(_result));
+        } else if (std::holds_alternative<_after_first_expr_rect_in_Cond>(
+                       _popped)) {
+          auto [e0, e1_ptr, e2_ptr] =
+              std::move(std::get<_after_first_expr_rect_in_Cond>(_popped));
+          _stack.pop_back();
+          const expr &e1 = *e1_ptr;
+          const expr &e2 = *e2_ptr;
+          _stack.emplace_back(_after_second_expr_rect_in_Cond{
+              std::move(e0), &e1, &e2, std::move(_result)});
+          _stack.emplace_back(_call{e1_ptr});
+        } else if (std::holds_alternative<_after_second_expr_rect_in_Cond>(
+                       _popped)) {
+          auto [e0, e1_ptr, e2_ptr, expr_rect_result] =
+              std::move(std::get<_after_second_expr_rect_in_Cond>(_popped));
+          _stack.pop_back();
+          const expr &e1 = *e1_ptr;
+          const expr &e2 = *e2_ptr;
+          _stack.emplace_back(_after_third_expr_rect{
+              std::move(e0), &e1, &e2, std::move(expr_rect_result),
               std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
-        } else if (std::holds_alternative<_after_expr_rect_in_Cond_3>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_rect_in_Cond_3>(_popped));
-          _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          const expr &a1 = *_f.a1;
-          const expr &a2 = *_f.a2;
-          _result = f3(*a0, std::move(_f._tmp8), a1, std::move(_f._tmp7), a2,
-                       std::move(_result));
-        } else if (std::holds_alternative<_after_expr_rect_in_Mul>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_rect_in_Mul>(_popped));
-          _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          const expr &a1 = *_f.a1;
-          _stack.emplace_back(
-              _after_expr_rect_in_Mul_2{std::move(a0), &a1,
-                                        std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_expr_rect_in_Mul_2>(_popped)) {
-          auto _f = std::move(std::get<_after_expr_rect_in_Mul_2>(_popped));
-          _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          const expr &a1 = *_f.a1;
-          _result = f2(*a0, std::move(_f._tmp5), a1, std::move(_result));
+          _stack.emplace_back(_call{e2_ptr});
         } else {
-          auto _f = std::move(std::get<_after_expr_rect_in_Succ>(_popped));
+          auto [e0, e1_ptr, e2_ptr, expr_rect_result_0, expr_rect_result_1] =
+              std::move(std::get<_after_third_expr_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<expr> a0 = std::move(_f.a0);
-          _result = f0(*a0, std::move(_result));
+          const expr &e1 = *e1_ptr;
+          const expr &e2 = *e2_ptr;
+          _result = f3(*e0, std::move(expr_rect_result_0), e1,
+                       std::move(expr_rect_result_1), e2, std::move(_result));
         }
       }
       return _result;
@@ -1618,97 +1591,97 @@ struct LoopifyExpr {
     uint64_t depth_simple() const {
       const simple_expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of depth_simple: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of depth_simple.
       struct _call {
         const simple_expr *_self;
       };
 
-      struct _after_depth_simple_in_IfPos {
-        const simple_expr *a1;
-        const simple_expr *a2;
+      struct _after_first_depth_simple {
+        const simple_expr *b;
       };
 
-      struct _after_depth_simple_in_IfPos_2 {
-        const simple_expr *a2;
-        uint64_t _tmp5;
+      struct _after_second_depth_simple {
+        uint64_t depth_simple_result;
       };
 
-      struct _after_depth_simple_in_IfPos_3 {
-        uint64_t _tmp5;
-        uint64_t _tmp4;
+      struct _after_first_depth_simple_in_IfPos {
+        const simple_expr *t;
+        const simple_expr *e_;
       };
 
-      struct _after_depth_simple_in_Plus {
-        const simple_expr *a1;
+      struct _after_second_depth_simple_in_IfPos {
+        const simple_expr *e_;
+        uint64_t depth_simple_result;
       };
 
-      struct _after_depth_simple_in_Plus_2 {
-        uint64_t _tmp2;
+      struct _after_third_depth_simple {
+        uint64_t depth_simple_result_0;
+        uint64_t depth_simple_result_1;
       };
 
       using _frame = std::variant<
-          _call, _after_depth_simple_in_IfPos, _after_depth_simple_in_IfPos_2,
-          _after_depth_simple_in_IfPos_3, _after_depth_simple_in_Plus,
-          _after_depth_simple_in_Plus_2>;
+          _call, _after_first_depth_simple, _after_second_depth_simple,
+          _after_first_depth_simple_in_IfPos,
+          _after_second_depth_simple_in_IfPos, _after_third_depth_simple>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const simple_expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename simple_expr::Lit>(_sv.v())) {
+          if (std::holds_alternative<simple_expr::Lit>(_sv.v())) {
             _result = 0;
-          } else if (
-                  std::holds_alternative<typename simple_expr::Plus>(_sv.v())) {
-            const auto &[a0, a1] =
-                std::get<typename simple_expr::Plus>(_sv.v());
-            _stack.emplace_back(_after_depth_simple_in_Plus{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          } else if (std::holds_alternative<simple_expr::Plus>(_sv.v())) {
+            const auto &[a, b] = std::get<simple_expr::Plus>(_sv.v());
+            _stack.emplace_back(_after_first_depth_simple{b.get()});
+            _stack.emplace_back(_call{a.get()});
           } else {
-            const auto &[a0, a1, a2] =
-                std::get<typename simple_expr::IfPos>(_sv.v());
+            const auto &[c, t, e_] = std::get<simple_expr::IfPos>(_sv.v());
             _stack.emplace_back(
-                _after_depth_simple_in_IfPos{crane_raw(a1), crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+                _after_first_depth_simple_in_IfPos{t.get(), e_.get()});
+            _stack.emplace_back(_call{c.get()});
           }
-        } else if (
-                std::holds_alternative<_after_depth_simple_in_IfPos>(_popped)) {
-          auto _f = std::move(std::get<_after_depth_simple_in_IfPos>(_popped));
+        } else if (std::holds_alternative<_after_first_depth_simple>(_popped)) {
+          auto [b_ptr] =
+              std::move(std::get<_after_first_depth_simple>(_popped));
           _stack.pop_back();
-          const simple_expr &a1 = *_f.a1;
-          const simple_expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_depth_simple_in_IfPos_2{&a2, _result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (
-                std::holds_alternative<_after_depth_simple_in_IfPos_2>(_popped)) {
-          auto _f =
-              std::move(std::get<_after_depth_simple_in_IfPos_2>(_popped));
+          const simple_expr &b = *b_ptr;
+          _stack.emplace_back(_after_second_depth_simple{_result});
+          _stack.emplace_back(_call{b_ptr});
+        } else if (std::holds_alternative<_after_second_depth_simple>(_popped)) {
+          auto [depth_simple_result] =
+              std::move(std::get<_after_second_depth_simple>(_popped));
           _stack.pop_back();
-          const simple_expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_depth_simple_in_IfPos_3{_f._tmp5,
-                                                             _result});
-          _stack.emplace_back(_call{_f.a2});
-        } else if (
-                std::holds_alternative<_after_depth_simple_in_IfPos_3>(_popped)) {
-          auto _f =
-              std::move(std::get<_after_depth_simple_in_IfPos_3>(_popped));
+          _result = std::max(depth_simple_result, _result) + 1;
+        } else if (std::holds_alternative<_after_first_depth_simple_in_IfPos>(
+                       _popped)) {
+          auto [t_ptr, e_ptr_] =
+              std::move(std::get<_after_first_depth_simple_in_IfPos>(_popped));
           _stack.pop_back();
-          _result = (std::max(_f._tmp5, std::max(_f._tmp4, _result)) + 1);
-        } else if (std::holds_alternative<_after_depth_simple_in_Plus>(_popped)) {
-          auto _f = std::move(std::get<_after_depth_simple_in_Plus>(_popped));
+          const simple_expr &t = *t_ptr;
+          const simple_expr &e_ = *e_ptr_;
+          _stack.emplace_back(_after_second_depth_simple_in_IfPos{&e_,
+                                                                  _result});
+          _stack.emplace_back(_call{t_ptr});
+        } else if (std::holds_alternative<_after_second_depth_simple_in_IfPos>(
+                       _popped)) {
+          auto [e_ptr_, depth_simple_result] =
+              std::move(std::get<_after_second_depth_simple_in_IfPos>(_popped));
           _stack.pop_back();
-          const simple_expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_depth_simple_in_Plus_2{_result});
-          _stack.emplace_back(_call{_f.a1});
+          const simple_expr &e_ = *e_ptr_;
+          _stack.emplace_back(
+              _after_third_depth_simple{depth_simple_result, _result});
+          _stack.emplace_back(_call{e_ptr_});
         } else {
-          auto _f = std::move(std::get<_after_depth_simple_in_Plus_2>(_popped));
+          auto [depth_simple_result_0, depth_simple_result_1] =
+              std::move(std::get<_after_third_depth_simple>(_popped));
           _stack.pop_back();
-          _result = (std::max(_f._tmp2, _result) + 1);
+          _result = std::max(depth_simple_result_0,
+                             std::max(depth_simple_result_1, _result)) +
+                    1;
         }
       }
       return _result;
@@ -1718,209 +1691,202 @@ struct LoopifyExpr {
     uint64_t eval_simple() const {
       const simple_expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of eval_simple: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of eval_simple.
       struct _call {
         const simple_expr *_self;
       };
 
-      struct _after_eval_simple_in_IfPos {
-        const simple_expr *a1;
-        const simple_expr *a2;
+      struct _after_first_eval_simple {
+        const simple_expr *b;
       };
 
-      struct _after_eval_simple_in_Plus {
-        const simple_expr *a1;
+      struct _after_second_eval_simple {
+        uint64_t eval_simple_result;
       };
 
-      struct _after_eval_simple_in_Plus_2 {
-        uint64_t _tmp2;
+      struct _after_first_eval_simple_in_IfPos {
+        const simple_expr *then_;
+        const simple_expr *else_;
       };
 
-      using _frame = std::variant<_call, _after_eval_simple_in_IfPos,
-                                  _after_eval_simple_in_Plus,
-                                  _after_eval_simple_in_Plus_2>;
+      using _frame = std::variant<_call, _after_first_eval_simple,
+                                  _after_second_eval_simple,
+                                  _after_first_eval_simple_in_IfPos>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const simple_expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename simple_expr::Lit>(_sv.v())) {
-            const auto &[a0] = std::get<typename simple_expr::Lit>(_sv.v());
-            _result = std::move(a0);
-          } else if (
-                  std::holds_alternative<typename simple_expr::Plus>(_sv.v())) {
-            const auto &[a0, a1] =
-                std::get<typename simple_expr::Plus>(_sv.v());
-            _stack.emplace_back(_after_eval_simple_in_Plus{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          if (std::holds_alternative<simple_expr::Lit>(_sv.v())) {
+            const auto &[n] = std::get<simple_expr::Lit>(_sv.v());
+            _result = std::move(n);
+          } else if (std::holds_alternative<simple_expr::Plus>(_sv.v())) {
+            const auto &[a, b] = std::get<simple_expr::Plus>(_sv.v());
+            _stack.emplace_back(_after_first_eval_simple{b.get()});
+            _stack.emplace_back(_call{a.get()});
           } else {
-            const auto &[a0, a1, a2] =
-                std::get<typename simple_expr::IfPos>(_sv.v());
+            const auto &[cond, then_, else_] =
+                std::get<simple_expr::IfPos>(_sv.v());
             _stack.emplace_back(
-                _after_eval_simple_in_IfPos{crane_raw(a1), crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+                _after_first_eval_simple_in_IfPos{then_.get(), else_.get()});
+            _stack.emplace_back(_call{cond.get()});
           }
-        } else if (std::holds_alternative<_after_eval_simple_in_IfPos>(_popped)) {
-          auto _f = std::move(std::get<_after_eval_simple_in_IfPos>(_popped));
+        } else if (std::holds_alternative<_after_first_eval_simple>(_popped)) {
+          auto [b_ptr] = std::move(std::get<_after_first_eval_simple>(_popped));
           _stack.pop_back();
-          const simple_expr &a1 = *_f.a1;
-          const simple_expr &a2 = *_f.a2;
-          if (0 < _result) {
-            _stack.emplace_back(_call{_f.a1});
-          } else {
-            _stack.emplace_back(_call{_f.a2});
-          }
-        } else if (std::holds_alternative<_after_eval_simple_in_Plus>(_popped)) {
-          auto _f = std::move(std::get<_after_eval_simple_in_Plus>(_popped));
+          const simple_expr &b = *b_ptr;
+          _stack.emplace_back(_after_second_eval_simple{_result});
+          _stack.emplace_back(_call{b_ptr});
+        } else if (std::holds_alternative<_after_second_eval_simple>(_popped)) {
+          auto [eval_simple_result] =
+              std::move(std::get<_after_second_eval_simple>(_popped));
           _stack.pop_back();
-          const simple_expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_eval_simple_in_Plus_2{_result});
-          _stack.emplace_back(_call{_f.a1});
+          _result = eval_simple_result + _result;
         } else {
-          auto _f = std::move(std::get<_after_eval_simple_in_Plus_2>(_popped));
+          auto [then_ptr_, else_ptr_] =
+              std::move(std::get<_after_first_eval_simple_in_IfPos>(_popped));
           _stack.pop_back();
-          _result = _f._tmp2 + _result;
+          const simple_expr &then_ = *then_ptr_;
+          const simple_expr &else_ = *else_ptr_;
+          if (0 < _result) {
+            _stack.emplace_back(_call{then_ptr_});
+          } else {
+            _stack.emplace_back(_call{else_ptr_});
+          }
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F0, typename F1, typename F2>
-    T1 simple_expr_rec(F0 &&f, F1 &&f0, F2 &&f1) const {
-      return this->template simple_expr_rect<T1>(f, f0, f1);
+    template <typename P, typename F0, typename F1, typename F2>
+    P simple_expr_rec(F0 &&f, F1 &&f0, F2 &&f1) const {
+      return this->template simple_expr_rect<P>(f, f0, f1);
     }
 
-    template <typename T1, typename F0, typename F1, typename F2>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-    T1 simple_expr_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
+    template <typename P, typename F0, typename F1, typename F2>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+    P simple_expr_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
       const simple_expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of simple_expr_rect:
-      // _call frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of simple_expr_rect.
       struct _call {
         const simple_expr *_self;
       };
 
-      struct _after_simple_expr_rect_in_IfPos {
-        std::shared_ptr<simple_expr> a0;
-        const simple_expr *a1;
-        const simple_expr *a2;
+      struct _after_first_simple_expr_rect {
+        std::shared_ptr<simple_expr> s0;
+        const simple_expr *s1;
       };
 
-      struct _after_simple_expr_rect_in_IfPos_2 {
-        std::shared_ptr<simple_expr> a0;
-        const simple_expr *a1;
-        const simple_expr *a2;
-        T1 _tmp5;
+      struct _after_second_simple_expr_rect {
+        std::shared_ptr<simple_expr> s0;
+        const simple_expr *s1;
+        P simple_expr_rect_result;
       };
 
-      struct _after_simple_expr_rect_in_IfPos_3 {
-        std::shared_ptr<simple_expr> a0;
-        const simple_expr *a1;
-        const simple_expr *a2;
-        T1 _tmp5;
-        T1 _tmp4;
+      struct _after_first_simple_expr_rect_in_IfPos {
+        std::shared_ptr<simple_expr> s0;
+        const simple_expr *s1;
+        const simple_expr *s2;
       };
 
-      struct _after_simple_expr_rect_in_Plus {
-        std::shared_ptr<simple_expr> a0;
-        const simple_expr *a1;
+      struct _after_second_simple_expr_rect_in_IfPos {
+        std::shared_ptr<simple_expr> s0;
+        const simple_expr *s1;
+        const simple_expr *s2;
+        P simple_expr_rect_result;
       };
 
-      struct _after_simple_expr_rect_in_Plus_2 {
-        std::shared_ptr<simple_expr> a0;
-        const simple_expr *a1;
-        T1 _tmp2;
+      struct _after_third_simple_expr_rect {
+        std::shared_ptr<simple_expr> s0;
+        const simple_expr *s1;
+        const simple_expr *s2;
+        P simple_expr_rect_result_0;
+        P simple_expr_rect_result_1;
       };
 
-      using _frame = std::variant<_call, _after_simple_expr_rect_in_IfPos,
-                                  _after_simple_expr_rect_in_IfPos_2,
-                                  _after_simple_expr_rect_in_IfPos_3,
-                                  _after_simple_expr_rect_in_Plus,
-                                  _after_simple_expr_rect_in_Plus_2>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_first_simple_expr_rect,
+                                  _after_second_simple_expr_rect,
+                                  _after_first_simple_expr_rect_in_IfPos,
+                                  _after_second_simple_expr_rect_in_IfPos,
+                                  _after_third_simple_expr_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const simple_expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename simple_expr::Lit>(_sv.v())) {
-            const auto &[a0] = std::get<typename simple_expr::Lit>(_sv.v());
-            _result = f(a0);
-          } else if (
-                  std::holds_alternative<typename simple_expr::Plus>(_sv.v())) {
-            const auto &[a0, a1] =
-                std::get<typename simple_expr::Plus>(_sv.v());
-            _stack.emplace_back(
-                _after_simple_expr_rect_in_Plus{a0, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          if (std::holds_alternative<simple_expr::Lit>(_sv.v())) {
+            const auto &[n] = std::get<simple_expr::Lit>(_sv.v());
+            _result = f(n);
+          } else if (std::holds_alternative<simple_expr::Plus>(_sv.v())) {
+            const auto &[s0, s1] = std::get<simple_expr::Plus>(_sv.v());
+            _stack.emplace_back(_after_first_simple_expr_rect{s0, s1.get()});
+            _stack.emplace_back(_call{s0.get()});
           } else {
-            const auto &[a0, a1, a2] =
-                std::get<typename simple_expr::IfPos>(_sv.v());
-            _stack.emplace_back(_after_simple_expr_rect_in_IfPos{
-                a0, crane_raw(a1), crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[s0, s1, s2] = std::get<simple_expr::IfPos>(_sv.v());
+            _stack.emplace_back(
+                _after_first_simple_expr_rect_in_IfPos{s0, s1.get(), s2.get()});
+            _stack.emplace_back(_call{s0.get()});
           }
-        } else if (std::holds_alternative<_after_simple_expr_rect_in_IfPos>(
-                       _popped)) {
-          auto _f =
-              std::move(std::get<_after_simple_expr_rect_in_IfPos>(_popped));
+        } else if (
+                std::holds_alternative<_after_first_simple_expr_rect>(_popped)) {
+          auto [s0, s1_ptr] =
+              std::move(std::get<_after_first_simple_expr_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<simple_expr> a0 = std::move(_f.a0);
-          const simple_expr &a1 = *_f.a1;
-          const simple_expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_simple_expr_rect_in_IfPos_2{
-              std::move(a0), &a1, &a2, std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_simple_expr_rect_in_IfPos_2>(
-                       _popped)) {
-          auto _f =
-              std::move(std::get<_after_simple_expr_rect_in_IfPos_2>(_popped));
+          const simple_expr &s1 = *s1_ptr;
+          _stack.emplace_back(
+              _after_second_simple_expr_rect{std::move(s0), &s1,
+                                             std::move(_result)});
+          _stack.emplace_back(_call{s1_ptr});
+        } else if (
+                std::holds_alternative<_after_second_simple_expr_rect>(_popped)) {
+          auto [s0, s1_ptr, simple_expr_rect_result] =
+              std::move(std::get<_after_second_simple_expr_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<simple_expr> a0 = std::move(_f.a0);
-          const simple_expr &a1 = *_f.a1;
-          const simple_expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_simple_expr_rect_in_IfPos_3{
-              std::move(a0), &a1, &a2, std::move(_f._tmp5),
-              std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
-        } else if (std::holds_alternative<_after_simple_expr_rect_in_IfPos_3>(
-                       _popped)) {
-          auto _f =
-              std::move(std::get<_after_simple_expr_rect_in_IfPos_3>(_popped));
-          _stack.pop_back();
-          std::shared_ptr<simple_expr> a0 = std::move(_f.a0);
-          const simple_expr &a1 = *_f.a1;
-          const simple_expr &a2 = *_f.a2;
-          _result = f1(*a0, std::move(_f._tmp5), a1, std::move(_f._tmp4), a2,
+          const simple_expr &s1 = *s1_ptr;
+          _result = f0(*s0, std::move(simple_expr_rect_result), s1,
                        std::move(_result));
-        } else if (std::holds_alternative<_after_simple_expr_rect_in_Plus>(
-                       _popped)) {
-          auto _f =
-              std::move(std::get<_after_simple_expr_rect_in_Plus>(_popped));
+        } else if (
+                std::holds_alternative<_after_first_simple_expr_rect_in_IfPos>(
+                    _popped)) {
+          auto [s0, s1_ptr, s2_ptr] = std::move(
+              std::get<_after_first_simple_expr_rect_in_IfPos>(_popped));
           _stack.pop_back();
-          std::shared_ptr<simple_expr> a0 = std::move(_f.a0);
-          const simple_expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_simple_expr_rect_in_Plus_2{
-              std::move(a0), &a1, std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
+          const simple_expr &s1 = *s1_ptr;
+          const simple_expr &s2 = *s2_ptr;
+          _stack.emplace_back(_after_second_simple_expr_rect_in_IfPos{
+              std::move(s0), &s1, &s2, std::move(_result)});
+          _stack.emplace_back(_call{s1_ptr});
+        } else if (
+                std::holds_alternative<_after_second_simple_expr_rect_in_IfPos>(
+                    _popped)) {
+          auto [s0, s1_ptr, s2_ptr, simple_expr_rect_result] = std::move(
+              std::get<_after_second_simple_expr_rect_in_IfPos>(_popped));
+          _stack.pop_back();
+          const simple_expr &s1 = *s1_ptr;
+          const simple_expr &s2 = *s2_ptr;
+          _stack.emplace_back(_after_third_simple_expr_rect{
+              std::move(s0), &s1, &s2, std::move(simple_expr_rect_result),
+              std::move(_result)});
+          _stack.emplace_back(_call{s2_ptr});
         } else {
-          auto _f =
-              std::move(std::get<_after_simple_expr_rect_in_Plus_2>(_popped));
+          auto [s0, s1_ptr, s2_ptr, simple_expr_rect_result_0,
+                simple_expr_rect_result_1] =
+              std::move(std::get<_after_third_simple_expr_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<simple_expr> a0 = std::move(_f.a0);
-          const simple_expr &a1 = *_f.a1;
-          _result = f0(*a0, std::move(_f._tmp2), a1, std::move(_result));
+          const simple_expr &s1 = *s1_ptr;
+          const simple_expr &s2 = *s2_ptr;
+          _result =
+              f1(*s0, std::move(simple_expr_rect_result_0), s1,
+                 std::move(simple_expr_rect_result_1), s2, std::move(_result));
         }
       }
       return _result;
@@ -1970,31 +1936,31 @@ struct LoopifyExpr {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F0, typename F1, typename F2>
-    T1 shape_rec(F0 &&f, F1 &&f0, F2 &&f1) const {
-      return this->template shape_rect<T1>(f, f0, f1);
+    template <typename P, typename F0, typename F1, typename F2>
+    P shape_rec(F0 &&f, F1 &&f0, F2 &&f1) const {
+      return this->template shape_rect<P>(f, f0, f1);
     }
 
-    template <typename T1, typename F0, typename F1, typename F2>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<T1, F1 &, const uint64_t &> &&
-               std::is_invocable_r_v<T1, F2 &, const uint64_t &>
-    T1 shape_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
-      if (std::holds_alternative<typename shape::Circle>(this->v())) {
-        const auto &[a0] = std::get<typename shape::Circle>(this->v());
-        return f(a0);
-      } else if (std::holds_alternative<typename shape::Square>(this->v())) {
-        const auto &[a0] = std::get<typename shape::Square>(this->v());
-        return f0(a0);
+    template <typename P, typename F0, typename F1, typename F2>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+               std::is_invocable_r_v<P, F1 &, const uint64_t &> &&
+               std::is_invocable_r_v<P, F2 &, const uint64_t &>
+    P shape_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
+      if (std::holds_alternative<shape::Circle>(this->v())) {
+        const auto &[n] = std::get<shape::Circle>(this->v());
+        return f(n);
+      } else if (std::holds_alternative<shape::Square>(this->v())) {
+        const auto &[n] = std::get<shape::Square>(this->v());
+        return f0(n);
       } else {
-        const auto &[a0] = std::get<typename shape::Triangle>(this->v());
-        return f1(a0);
+        const auto &[n] = std::get<shape::Triangle>(this->v());
+        return f1(n);
       }
     }
   };
 
-  /// `sum_shapes l` sums values from shapes using unified pattern.
-  /// Tests or-pattern style matching in Coq.
+  /// `sum_shapes l` sums values from shapes using unified pattern. Tests
+  /// or-pattern style matching in Coq.
   static uint64_t sum_shapes(const List<shape> &l);
   /// `count_by_shape l` counts shapes: (circles, squares, triangles).
   static std::pair<std::pair<uint64_t, uint64_t>, uint64_t>
@@ -2115,91 +2081,95 @@ struct LoopifyExpr {
     uint64_t depth_cond() const {
       const cond_expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of depth_cond: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of depth_cond.
       struct _call {
         const cond_expr *_self;
       };
 
-      struct _after_depth_cond_in_CCond {
-        const cond_expr *a1;
-        const cond_expr *a2;
+      struct _after_first_depth_cond {
+        const cond_expr *b;
       };
 
-      struct _after_depth_cond_in_CCond_2 {
-        const cond_expr *a2;
-        uint64_t _tmp5;
+      struct _after_second_depth_cond {
+        uint64_t depth_cond_result;
       };
 
-      struct _after_depth_cond_in_CCond_3 {
-        uint64_t _tmp5;
-        uint64_t _tmp4;
+      struct _after_first_depth_cond_in_CCond {
+        const cond_expr *t;
+        const cond_expr *e_;
       };
 
-      struct _after_depth_cond_in_CPlus {
-        const cond_expr *a1;
+      struct _after_second_depth_cond_in_CCond {
+        const cond_expr *e_;
+        uint64_t depth_cond_result;
       };
 
-      struct _after_depth_cond_in_CPlus_2 {
-        uint64_t _tmp2;
+      struct _after_third_depth_cond {
+        uint64_t depth_cond_result_0;
+        uint64_t depth_cond_result_1;
       };
 
       using _frame = std::variant<
-          _call, _after_depth_cond_in_CCond, _after_depth_cond_in_CCond_2,
-          _after_depth_cond_in_CCond_3, _after_depth_cond_in_CPlus,
-          _after_depth_cond_in_CPlus_2>;
+          _call, _after_first_depth_cond, _after_second_depth_cond,
+          _after_first_depth_cond_in_CCond, _after_second_depth_cond_in_CCond,
+          _after_third_depth_cond>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const cond_expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename cond_expr::CLit>(_sv.v())) {
+          if (std::holds_alternative<cond_expr::CLit>(_sv.v())) {
             _result = 0;
-          } else if (std::holds_alternative<typename cond_expr::CPlus>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename cond_expr::CPlus>(_sv.v());
-            _stack.emplace_back(_after_depth_cond_in_CPlus{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          } else if (std::holds_alternative<cond_expr::CPlus>(_sv.v())) {
+            const auto &[a, b] = std::get<cond_expr::CPlus>(_sv.v());
+            _stack.emplace_back(_after_first_depth_cond{b.get()});
+            _stack.emplace_back(_call{a.get()});
           } else {
-            const auto &[a0, a1, a2] =
-                std::get<typename cond_expr::CCond>(_sv.v());
+            const auto &[c, t, e_] = std::get<cond_expr::CCond>(_sv.v());
             _stack.emplace_back(
-                _after_depth_cond_in_CCond{crane_raw(a1), crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+                _after_first_depth_cond_in_CCond{t.get(), e_.get()});
+            _stack.emplace_back(_call{c.get()});
           }
-        } else if (std::holds_alternative<_after_depth_cond_in_CCond>(_popped)) {
-          auto _f = std::move(std::get<_after_depth_cond_in_CCond>(_popped));
+        } else if (std::holds_alternative<_after_first_depth_cond>(_popped)) {
+          auto [b_ptr] = std::move(std::get<_after_first_depth_cond>(_popped));
           _stack.pop_back();
-          const cond_expr &a1 = *_f.a1;
-          const cond_expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_depth_cond_in_CCond_2{&a2, _result});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (
-                std::holds_alternative<_after_depth_cond_in_CCond_2>(_popped)) {
-          auto _f = std::move(std::get<_after_depth_cond_in_CCond_2>(_popped));
+          const cond_expr &b = *b_ptr;
+          _stack.emplace_back(_after_second_depth_cond{_result});
+          _stack.emplace_back(_call{b_ptr});
+        } else if (std::holds_alternative<_after_second_depth_cond>(_popped)) {
+          auto [depth_cond_result] =
+              std::move(std::get<_after_second_depth_cond>(_popped));
           _stack.pop_back();
-          const cond_expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_depth_cond_in_CCond_3{_f._tmp5, _result});
-          _stack.emplace_back(_call{_f.a2});
-        } else if (
-                std::holds_alternative<_after_depth_cond_in_CCond_3>(_popped)) {
-          auto _f = std::move(std::get<_after_depth_cond_in_CCond_3>(_popped));
+          _result = std::max(depth_cond_result, _result) + 1;
+        } else if (std::holds_alternative<_after_first_depth_cond_in_CCond>(
+                       _popped)) {
+          auto [t_ptr, e_ptr_] =
+              std::move(std::get<_after_first_depth_cond_in_CCond>(_popped));
           _stack.pop_back();
-          _result = (std::max(_f._tmp5, std::max(_f._tmp4, _result)) + 1);
-        } else if (std::holds_alternative<_after_depth_cond_in_CPlus>(_popped)) {
-          auto _f = std::move(std::get<_after_depth_cond_in_CPlus>(_popped));
+          const cond_expr &t = *t_ptr;
+          const cond_expr &e_ = *e_ptr_;
+          _stack.emplace_back(_after_second_depth_cond_in_CCond{&e_, _result});
+          _stack.emplace_back(_call{t_ptr});
+        } else if (std::holds_alternative<_after_second_depth_cond_in_CCond>(
+                       _popped)) {
+          auto [e_ptr_, depth_cond_result] =
+              std::move(std::get<_after_second_depth_cond_in_CCond>(_popped));
           _stack.pop_back();
-          const cond_expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_depth_cond_in_CPlus_2{_result});
-          _stack.emplace_back(_call{_f.a1});
+          const cond_expr &e_ = *e_ptr_;
+          _stack.emplace_back(
+              _after_third_depth_cond{depth_cond_result, _result});
+          _stack.emplace_back(_call{e_ptr_});
         } else {
-          auto _f = std::move(std::get<_after_depth_cond_in_CPlus_2>(_popped));
+          auto [depth_cond_result_0, depth_cond_result_1] =
+              std::move(std::get<_after_third_depth_cond>(_popped));
           _stack.pop_back();
-          _result = (std::max(_f._tmp2, _result) + 1);
+          _result = std::max(depth_cond_result_0,
+                             std::max(depth_cond_result_1, _result)) +
+                    1;
         }
       }
       return _result;
@@ -2209,204 +2179,198 @@ struct LoopifyExpr {
     uint64_t eval_cond() const {
       const cond_expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of eval_cond: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of eval_cond.
       struct _call {
         const cond_expr *_self;
       };
 
-      struct _after_eval_cond_in_CCond {
-        const cond_expr *a1;
-        const cond_expr *a2;
+      struct _after_first_eval_cond {
+        const cond_expr *b;
       };
 
-      struct _after_eval_cond_in_CPlus {
-        const cond_expr *a1;
+      struct _after_second_eval_cond {
+        uint64_t eval_cond_result;
       };
 
-      struct _after_eval_cond_in_CPlus_2 {
-        uint64_t _tmp2;
+      struct _after_first_eval_cond_in_CCond {
+        const cond_expr *then_;
+        const cond_expr *else_;
       };
 
       using _frame =
-          std::variant<_call, _after_eval_cond_in_CCond,
-                       _after_eval_cond_in_CPlus, _after_eval_cond_in_CPlus_2>;
+          std::variant<_call, _after_first_eval_cond, _after_second_eval_cond,
+                       _after_first_eval_cond_in_CCond>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const cond_expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename cond_expr::CLit>(_sv.v())) {
-            const auto &[a0] = std::get<typename cond_expr::CLit>(_sv.v());
-            _result = std::move(a0);
-          } else if (std::holds_alternative<typename cond_expr::CPlus>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename cond_expr::CPlus>(_sv.v());
-            _stack.emplace_back(_after_eval_cond_in_CPlus{crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          if (std::holds_alternative<cond_expr::CLit>(_sv.v())) {
+            const auto &[n] = std::get<cond_expr::CLit>(_sv.v());
+            _result = std::move(n);
+          } else if (std::holds_alternative<cond_expr::CPlus>(_sv.v())) {
+            const auto &[a, b] = std::get<cond_expr::CPlus>(_sv.v());
+            _stack.emplace_back(_after_first_eval_cond{b.get()});
+            _stack.emplace_back(_call{a.get()});
           } else {
-            const auto &[a0, a1, a2] =
-                std::get<typename cond_expr::CCond>(_sv.v());
+            const auto &[cond, then_, else_] =
+                std::get<cond_expr::CCond>(_sv.v());
             _stack.emplace_back(
-                _after_eval_cond_in_CCond{crane_raw(a1), crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+                _after_first_eval_cond_in_CCond{then_.get(), else_.get()});
+            _stack.emplace_back(_call{cond.get()});
           }
-        } else if (std::holds_alternative<_after_eval_cond_in_CCond>(_popped)) {
-          auto _f = std::move(std::get<_after_eval_cond_in_CCond>(_popped));
+        } else if (std::holds_alternative<_after_first_eval_cond>(_popped)) {
+          auto [b_ptr] = std::move(std::get<_after_first_eval_cond>(_popped));
           _stack.pop_back();
-          const cond_expr &a1 = *_f.a1;
-          const cond_expr &a2 = *_f.a2;
-          if (0 < _result) {
-            _stack.emplace_back(_call{_f.a1});
-          } else {
-            _stack.emplace_back(_call{_f.a2});
-          }
-        } else if (std::holds_alternative<_after_eval_cond_in_CPlus>(_popped)) {
-          auto _f = std::move(std::get<_after_eval_cond_in_CPlus>(_popped));
+          const cond_expr &b = *b_ptr;
+          _stack.emplace_back(_after_second_eval_cond{_result});
+          _stack.emplace_back(_call{b_ptr});
+        } else if (std::holds_alternative<_after_second_eval_cond>(_popped)) {
+          auto [eval_cond_result] =
+              std::move(std::get<_after_second_eval_cond>(_popped));
           _stack.pop_back();
-          const cond_expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_eval_cond_in_CPlus_2{_result});
-          _stack.emplace_back(_call{_f.a1});
+          _result = eval_cond_result + _result;
         } else {
-          auto _f = std::move(std::get<_after_eval_cond_in_CPlus_2>(_popped));
+          auto [then_ptr_, else_ptr_] =
+              std::move(std::get<_after_first_eval_cond_in_CCond>(_popped));
           _stack.pop_back();
-          _result = _f._tmp2 + _result;
+          const cond_expr &then_ = *then_ptr_;
+          const cond_expr &else_ = *else_ptr_;
+          if (0 < _result) {
+            _stack.emplace_back(_call{then_ptr_});
+          } else {
+            _stack.emplace_back(_call{else_ptr_});
+          }
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F0, typename F1, typename F2>
-    T1 cond_expr_rec(F0 &&f, F1 &&f0, F2 &&f1) const {
-      return this->template cond_expr_rect<T1>(f, f0, f1);
+    template <typename P, typename F0, typename F1, typename F2>
+    P cond_expr_rec(F0 &&f, F1 &&f0, F2 &&f1) const {
+      return this->template cond_expr_rect<P>(f, f0, f1);
     }
 
-    template <typename T1, typename F0, typename F1, typename F2>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-    T1 cond_expr_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
+    template <typename P, typename F0, typename F1, typename F2>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+    P cond_expr_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
       const cond_expr *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of cond_expr_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of cond_expr_rect.
       struct _call {
         const cond_expr *_self;
       };
 
-      struct _after_cond_expr_rect_in_CCond {
-        std::shared_ptr<cond_expr> a0;
-        const cond_expr *a1;
-        const cond_expr *a2;
+      struct _after_first_cond_expr_rect {
+        std::shared_ptr<cond_expr> c0;
+        const cond_expr *c1;
       };
 
-      struct _after_cond_expr_rect_in_CCond_2 {
-        std::shared_ptr<cond_expr> a0;
-        const cond_expr *a1;
-        const cond_expr *a2;
-        T1 _tmp5;
+      struct _after_second_cond_expr_rect {
+        std::shared_ptr<cond_expr> c0;
+        const cond_expr *c1;
+        P cond_expr_rect_result;
       };
 
-      struct _after_cond_expr_rect_in_CCond_3 {
-        std::shared_ptr<cond_expr> a0;
-        const cond_expr *a1;
-        const cond_expr *a2;
-        T1 _tmp5;
-        T1 _tmp4;
+      struct _after_first_cond_expr_rect_in_CCond {
+        std::shared_ptr<cond_expr> c0;
+        const cond_expr *c1;
+        const cond_expr *c2;
       };
 
-      struct _after_cond_expr_rect_in_CPlus {
-        std::shared_ptr<cond_expr> a0;
-        const cond_expr *a1;
+      struct _after_second_cond_expr_rect_in_CCond {
+        std::shared_ptr<cond_expr> c0;
+        const cond_expr *c1;
+        const cond_expr *c2;
+        P cond_expr_rect_result;
       };
 
-      struct _after_cond_expr_rect_in_CPlus_2 {
-        std::shared_ptr<cond_expr> a0;
-        const cond_expr *a1;
-        T1 _tmp2;
+      struct _after_third_cond_expr_rect {
+        std::shared_ptr<cond_expr> c0;
+        const cond_expr *c1;
+        const cond_expr *c2;
+        P cond_expr_rect_result_0;
+        P cond_expr_rect_result_1;
       };
 
       using _frame = std::variant<
-          _call, _after_cond_expr_rect_in_CCond,
-          _after_cond_expr_rect_in_CCond_2, _after_cond_expr_rect_in_CCond_3,
-          _after_cond_expr_rect_in_CPlus, _after_cond_expr_rect_in_CPlus_2>;
-      T1 _result{};
+          _call, _after_first_cond_expr_rect, _after_second_cond_expr_rect,
+          _after_first_cond_expr_rect_in_CCond,
+          _after_second_cond_expr_rect_in_CCond, _after_third_cond_expr_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const cond_expr *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename cond_expr::CLit>(_sv.v())) {
-            const auto &[a0] = std::get<typename cond_expr::CLit>(_sv.v());
-            _result = f(a0);
-          } else if (std::holds_alternative<typename cond_expr::CPlus>(_sv.v())) {
-            const auto &[a0, a1] = std::get<typename cond_expr::CPlus>(_sv.v());
-            _stack.emplace_back(
-                _after_cond_expr_rect_in_CPlus{a0, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+          if (std::holds_alternative<cond_expr::CLit>(_sv.v())) {
+            const auto &[n] = std::get<cond_expr::CLit>(_sv.v());
+            _result = f(n);
+          } else if (std::holds_alternative<cond_expr::CPlus>(_sv.v())) {
+            const auto &[c0, c1] = std::get<cond_expr::CPlus>(_sv.v());
+            _stack.emplace_back(_after_first_cond_expr_rect{c0, c1.get()});
+            _stack.emplace_back(_call{c0.get()});
           } else {
-            const auto &[a0, a1, a2] =
-                std::get<typename cond_expr::CCond>(_sv.v());
-            _stack.emplace_back(_after_cond_expr_rect_in_CCond{
-                a0, crane_raw(a1), crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[c0, c1, c2] = std::get<cond_expr::CCond>(_sv.v());
+            _stack.emplace_back(
+                _after_first_cond_expr_rect_in_CCond{c0, c1.get(), c2.get()});
+            _stack.emplace_back(_call{c0.get()});
           }
+        } else if (std::holds_alternative<_after_first_cond_expr_rect>(_popped)) {
+          auto [c0, c1_ptr] =
+              std::move(std::get<_after_first_cond_expr_rect>(_popped));
+          _stack.pop_back();
+          const cond_expr &c1 = *c1_ptr;
+          _stack.emplace_back(_after_second_cond_expr_rect{std::move(c0), &c1,
+                                                           std::move(_result)});
+          _stack.emplace_back(_call{c1_ptr});
         } else if (
-                std::holds_alternative<_after_cond_expr_rect_in_CCond>(_popped)) {
-          auto _f =
-              std::move(std::get<_after_cond_expr_rect_in_CCond>(_popped));
+                std::holds_alternative<_after_second_cond_expr_rect>(_popped)) {
+          auto [c0, c1_ptr, cond_expr_rect_result] =
+              std::move(std::get<_after_second_cond_expr_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<cond_expr> a0 = std::move(_f.a0);
-          const cond_expr &a1 = *_f.a1;
-          const cond_expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_cond_expr_rect_in_CCond_2{
-              std::move(a0), &a1, &a2, std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
-        } else if (std::holds_alternative<_after_cond_expr_rect_in_CCond_2>(
+          const cond_expr &c1 = *c1_ptr;
+          _result =
+              f0(*c0, std::move(cond_expr_rect_result), c1, std::move(_result));
+        } else if (std::holds_alternative<_after_first_cond_expr_rect_in_CCond>(
                        _popped)) {
-          auto _f =
-              std::move(std::get<_after_cond_expr_rect_in_CCond_2>(_popped));
+          auto [c0, c1_ptr, c2_ptr] = std::move(
+              std::get<_after_first_cond_expr_rect_in_CCond>(_popped));
           _stack.pop_back();
-          std::shared_ptr<cond_expr> a0 = std::move(_f.a0);
-          const cond_expr &a1 = *_f.a1;
-          const cond_expr &a2 = *_f.a2;
-          _stack.emplace_back(_after_cond_expr_rect_in_CCond_3{
-              std::move(a0), &a1, &a2, std::move(_f._tmp5),
+          const cond_expr &c1 = *c1_ptr;
+          const cond_expr &c2 = *c2_ptr;
+          _stack.emplace_back(_after_second_cond_expr_rect_in_CCond{
+              std::move(c0), &c1, &c2, std::move(_result)});
+          _stack.emplace_back(_call{c1_ptr});
+        } else if (
+                std::holds_alternative<_after_second_cond_expr_rect_in_CCond>(
+                    _popped)) {
+          auto [c0, c1_ptr, c2_ptr, cond_expr_rect_result] = std::move(
+              std::get<_after_second_cond_expr_rect_in_CCond>(_popped));
+          _stack.pop_back();
+          const cond_expr &c1 = *c1_ptr;
+          const cond_expr &c2 = *c2_ptr;
+          _stack.emplace_back(_after_third_cond_expr_rect{
+              std::move(c0), &c1, &c2, std::move(cond_expr_rect_result),
               std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
-        } else if (std::holds_alternative<_after_cond_expr_rect_in_CCond_3>(
-                       _popped)) {
-          auto _f =
-              std::move(std::get<_after_cond_expr_rect_in_CCond_3>(_popped));
-          _stack.pop_back();
-          std::shared_ptr<cond_expr> a0 = std::move(_f.a0);
-          const cond_expr &a1 = *_f.a1;
-          const cond_expr &a2 = *_f.a2;
-          _result = f1(*a0, std::move(_f._tmp5), a1, std::move(_f._tmp4), a2,
-                       std::move(_result));
-        } else if (
-                std::holds_alternative<_after_cond_expr_rect_in_CPlus>(_popped)) {
-          auto _f =
-              std::move(std::get<_after_cond_expr_rect_in_CPlus>(_popped));
-          _stack.pop_back();
-          std::shared_ptr<cond_expr> a0 = std::move(_f.a0);
-          const cond_expr &a1 = *_f.a1;
-          _stack.emplace_back(_after_cond_expr_rect_in_CPlus_2{
-              std::move(a0), &a1, std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
+          _stack.emplace_back(_call{c2_ptr});
         } else {
-          auto _f =
-              std::move(std::get<_after_cond_expr_rect_in_CPlus_2>(_popped));
+          auto [c0, c1_ptr, c2_ptr, cond_expr_rect_result_0,
+                cond_expr_rect_result_1] =
+              std::move(std::get<_after_third_cond_expr_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<cond_expr> a0 = std::move(_f.a0);
-          const cond_expr &a1 = *_f.a1;
-          _result = f0(*a0, std::move(_f._tmp2), a1, std::move(_result));
+          const cond_expr &c1 = *c1_ptr;
+          const cond_expr &c2 = *c2_ptr;
+          _result =
+              f1(*c0, std::move(cond_expr_rect_result_0), c1,
+                 std::move(cond_expr_rect_result_1), c2, std::move(_result));
         }
       }
       return _result;

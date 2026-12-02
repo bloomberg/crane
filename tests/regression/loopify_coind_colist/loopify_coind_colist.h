@@ -2,18 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -124,31 +97,6 @@ struct LoopifyCoindColist {
     explicit colist(Cocons _v)
         : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
 
-    template <typename CraneU>
-    colist(const colist<CraneU> &_other)
-        : lazy_v_(
-        crane::lazy<variant_t>::converted_from(
-            _other.lazy_cell(), [=]() -> variant_t {
-              if (std::holds_alternative<typename colist<CraneU>::Conil>(
-                      _other.v())) {
-                return Conil{};
-              } else {
-                const auto &[a0, a1] =
-                    std::get<typename colist<CraneU>::Cocons>(_other.v());
-                return Cocons{
-                    [&]() -> A {
-                      if constexpr (crane_convertible<A, const CraneU &>) {
-                        return crane_convert<A>(a0);
-                      } else {
-                        throw std::logic_error("unreachable: inactive "
-                                               "constructor field at this "
-                                               "instantiation");
-                      }
-                    }(),
-                    crane_convert<colist<A>>(a1)};
-              }
-            })) {}
-
     explicit colist(crane::fn<variant_t()> _thunk)
         : lazy_v_(crane::lazy<variant_t>(std::move(_thunk))) {}
 
@@ -174,79 +122,78 @@ struct LoopifyCoindColist {
     const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
   };
 
-  template <typename T1, typename T2>
-  static colist<T2> comap(const std::type_identity_t<crane::fn<T2(T1)>> &f,
-                          const colist<T1> &l) {
-    if (std::holds_alternative<typename colist<T1>::Conil>(l.v())) {
-      return colist<T2>::conil();
+  template <typename A, typename B>
+  static colist<B> comap(const std::type_identity_t<crane::fn<B(A)>> &f,
+                         const colist<A> &l) {
+    if (std::holds_alternative<typename colist<A>::Conil>(l.v())) {
+      return colist<B>::conil();
     } else {
-      const auto &[a0, a1] = std::get<typename colist<T1>::Cocons>(l.v());
-      return colist<T2>::lazy_(
-          [=, a0 = a0, f = f]() mutable -> typename colist<T2>::Cocons {
-            return {f(a0), comap<T1, T2>(f, a1)};
+      const auto &[x, xs] = std::get<typename colist<A>::Cocons>(l.v());
+      return colist<B>::lazy_(
+          [=, f = f, x = x]() mutable -> typename colist<B>::Cocons {
+            return {f(x), comap<A, B>(f, xs)};
           });
     }
   }
 
-  template <typename T1>
-  static colist<T1> cotake(uint64_t n, const colist<T1> &l) {
-    if (n <= 0) {
-      return colist<T1>::conil();
+  template <typename A>
+  static colist<A> cotake(uint64_t n, const colist<A> &l) {
+    if (n == 0) {
+      return colist<A>::conil();
     }
     uint64_t n_ = n - 1;
-    if (std::holds_alternative<typename colist<T1>::Conil>(l.v())) {
-      return colist<T1>::conil();
+    if (std::holds_alternative<typename colist<A>::Conil>(l.v())) {
+      return colist<A>::conil();
     } else {
-      const auto &[a0, a1] = std::get<typename colist<T1>::Cocons>(l.v());
-      return colist<T1>::lazy_(
-          [=, a0 = a0]() mutable -> typename colist<T1>::Cocons {
-            return {a0, cotake<T1>(n_, a1)};
+      const auto &[x, xs] = std::get<typename colist<A>::Cocons>(l.v());
+      return colist<A>::lazy_(
+          [=, x = x]() mutable -> typename colist<A>::Cocons {
+            return {x, cotake<A>(n_, xs)};
           });
     }
   }
 
-  template <typename T1> static colist<T1> from_list(const List<T1> &l) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return colist<T1>::conil();
+  template <typename A> static colist<A> from_list(const List<A> &l) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return colist<A>::conil();
     } else {
-      const auto &[a0, a1] = std::get<typename List<T1>::Cons>(l.v());
-      const List<T1> &a1_value = *a1;
-      return colist<T1>::lazy_(
-          [=, a0 = a0, a1_value = a1_value]() mutable -> typename colist<T1>::Cocons {
-            return {a0, from_list<T1>(a1_value)};
+      const auto &[x, xs] = std::get<typename List<A>::Cons>(l.v());
+      const List<A> &xs_value = *xs;
+      return colist<A>::lazy_(
+          [=, x = x, xs_value = xs_value]() mutable -> typename colist<A>::Cocons {
+            return {x, from_list<A>(xs_value)};
           });
     }
   }
 
-  template <typename T1>
-  static List<T1> to_list(uint64_t fuel, const colist<T1> &l) {
+  template <typename A>
+  static List<A> to_list(uint64_t fuel, const colist<A> &l) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
-    std::optional<List<T1>> _root{};
-    std::shared_ptr<List<T1>> *_write = nullptr;
-    colist<T1> _loop_l = l;
+    std::optional<List<A>> _root{};
+    std::shared_ptr<List<A>> *_write = nullptr;
+    colist<A> cur_l = l;
     while (true) {
-      if (fuel <= 0) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+      if (fuel == 0) {
+        auto _value = List<A>::nil();
+        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       }
       uint64_t f = fuel - 1;
-      if (std::holds_alternative<typename colist<T1>::Conil>(_loop_l.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+      if (std::holds_alternative<typename colist<A>::Conil>(cur_l.v())) {
+        auto _value = List<A>::nil();
+        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename colist<T1>::Cocons>(_loop_l.v());
-        auto _cell = typename List<T1>::Cons(a0, nullptr);
-        List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_l = a1;
+        const auto &[x, xs] = std::get<typename colist<A>::Cocons>(cur_l.v());
+        auto _cell = typename List<A>::Cons(x, nullptr);
+        List<A> &_node =
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
+        cur_l = xs;
         fuel = f;
         continue;
       }
@@ -255,7 +202,7 @@ struct LoopifyCoindColist {
   }
 
   static inline const List<uint64_t> test_comap = to_list<uint64_t>(
-      UINT64_C(5),
+      5,
       comap<uint64_t, uint64_t>(
           [](uint64_t n) { return n * 2; },
           from_list<uint64_t>(List<uint64_t>::cons(
@@ -264,13 +211,12 @@ struct LoopifyCoindColist {
                   UINT64_C(2),
                   List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))))));
   static inline const List<uint64_t> test_cotake = to_list<uint64_t>(
-      UINT64_C(10),
-      cotake<uint64_t>(
-          UINT64_C(2),
-          from_list<uint64_t>(List<uint64_t>::cons(
-              UINT64_C(10),
-              List<uint64_t>::cons(
-                  UINT64_C(20),
-                  List<uint64_t>::cons(UINT64_C(30),
-                                       List<uint64_t>::nil()))))));
+      10,
+      cotake<uint64_t>(2,
+                       from_list<uint64_t>(List<uint64_t>::cons(
+                           UINT64_C(10),
+                           List<uint64_t>::cons(
+                               UINT64_C(20),
+                               List<uint64_t>::cons(UINT64_C(30),
+                                                    List<uint64_t>::nil()))))));
 };

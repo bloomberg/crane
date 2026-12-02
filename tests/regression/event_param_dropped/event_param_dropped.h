@@ -1,8 +1,6 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <concepts>
 #include <crane_itree.h>
 #include <memory>
@@ -11,9 +9,8 @@
 #include <utility>
 #include <variant>
 
-template <typename A, typename B> struct Sum;
-enum class Provenance;
 using prov = crane::obj;
+enum class Provenance;
 template <typename I>
 concept Params = requires {
   { I::PROV() } -> std::convertible_to<Provenance>;
@@ -84,11 +81,10 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// An event family defined under a class `Context` (`FailE` carries the
-/// class's prov), observed by <tt>ITree\.iter</tt> in `run_exc`.  The name
-/// records the defect it was written for, an event parameter dropped.
-/// Added without a dune stanza in 0fb638f2a; it extracts, compiles and
-/// runs.
+/// An event family defined under a class `Context` (`FailE` carries the class's
+/// prov), observed by `ITree.iter` in `run_exc`. The name records the defect it
+/// was written for, an event parameter dropped. Added without a dune stanza in
+/// 0fb638f2a; it extracts, compiles and runs.
 enum class Provenance { BUILD_PROVENANCE };
 
 struct Denotation {
@@ -106,11 +102,10 @@ struct Denotation {
   };
 
   enum class TickE { TICK };
-  template <typename x> using E = Sum1<TickE, FailE, x>;
+  template <typename X> using E = Sum1<TickE, FailE, X>;
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0, typename T1>
-  static std::optional<exc> exc_of_event(const Sum1<TickE, FailE, T1> &e) {
+  template <Params ParamsI, typename X>
+  static std::optional<exc> exc_of_event(const Sum1<TickE, FailE, X> &e) {
     if (std::holds_alternative<typename std::decay_t<decltype(e)>::Inl1>(e.v())) {
       const auto &_x =
           std::get<typename std::decay_t<decltype(e)>::Inl1>(e.v()).a0;
@@ -118,47 +113,45 @@ struct Denotation {
     } else {
       const auto &f =
           std::get<typename std::decay_t<decltype(e)>::Inr1>(e.v()).a0;
-      const auto &[a0] = f;
-      return std::make_optional<exc>(a0);
+      const auto &[x] = f;
+      return std::make_optional<exc>(x);
     }
   }
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0, typename T1>
-  static std::shared_ptr<ITree<Sum<exc, T1>>>
-  run_exc(const std::shared_ptr<ITree<T1>> &t) {
+  template <Params ParamsI, typename A>
+  static std::shared_ptr<ITree<Sum<exc, A>>>
+  run_exc(const std::shared_ptr<ITree<A>> &t) {
     return itree_iter(
-        [](const std::shared_ptr<ITree<T1>> &u)
-            -> std::shared_ptr<ITree<Sum<std::shared_ptr<ITree<T1>>, Sum<exc, T1>>>> {
+        [](const std::shared_ptr<ITree<A>> &u)
+            -> std::shared_ptr<ITree<Sum<std::shared_ptr<ITree<A>>, Sum<exc, A>>>> {
           auto _cs = u->observe();
-          if (std::holds_alternative<typename ITree<T1>::Ret>(_cs)) {
-            T1 a = std::get_if<typename ITree<T1>::Ret>(&_cs)->value;
+          if (std::holds_alternative<typename ITree<A>::Ret>(_cs)) {
+            A a = std::get_if<typename ITree<A>::Ret>(&_cs)->value;
             return itree_ret(
-                Sum<std::shared_ptr<ITree<T1>>, Sum<crane::obj, T1>>::inr(
-                    Sum<crane::obj, T1>::inr(std::move(a))));
-          } else if (std::holds_alternative<typename ITree<T1>::Tau>(_cs)) {
-            auto u_ = std::get_if<typename ITree<T1>::Tau>(&_cs)->next;
+                Sum<std::shared_ptr<ITree<A>>, Sum<crane::obj, A>>::inr(
+                    Sum<crane::obj, A>::inr(std::move(a))));
+          } else if (std::holds_alternative<typename ITree<A>::Tau>(_cs)) {
+            auto u_ = std::get_if<typename ITree<A>::Tau>(&_cs)->next;
             return itree_ret(
-                Sum<std::shared_ptr<ITree<T1>>, Sum<crane::obj, T1>>::inl(
+                Sum<std::shared_ptr<ITree<A>>, Sum<crane::obj, A>>::inl(
                     std::move(u_)));
           } else {
             auto e = crane_event_as<Sum1<TickE, FailE, crane::obj>>(
-                std::get_if<typename ITree<T1>::Vis>(&_cs)->effect);
-            auto k = std::get_if<typename ITree<T1>::Vis>(&_cs)->cont;
-            auto _cs1 = exc_of_event<_tcI0>(e);
+                std::get_if<typename ITree<A>::Vis>(&_cs)->effect);
+            auto k = std::get_if<typename ITree<A>::Vis>(&_cs)->cont;
+            auto _cs1 = exc_of_event<ParamsI>(e);
             if (_cs1.has_value()) {
               const auto &x = *_cs1;
               return itree_ret(
-                  Sum<std::shared_ptr<ITree<T1>>, Sum<crane::obj, T1>>::inr(
-                      Sum<crane::obj, T1>::inl(x)));
-            } else {
-              return itree_vis(
-                  std::move(e), [=, k = std::move(k)](const auto &y) {
-                    return itree_ret(
-                        Sum<std::shared_ptr<ITree<T1>>,
-                            Sum<crane::obj, T1>>::inl(crane_call_erased(k, y)));
-                  });
+                  Sum<std::shared_ptr<ITree<A>>, Sum<crane::obj, A>>::inr(
+                      Sum<crane::obj, A>::inl(x)));
             }
+            return itree_vis(
+                std::move(e), [=, k = std::move(k)](const auto &y) {
+                  return itree_ret(
+                      Sum<std::shared_ptr<ITree<A>>, Sum<crane::obj, A>>::inl(
+                          crane_call_erased(k, y)));
+                });
           }
         },
         t);
@@ -166,10 +159,9 @@ struct Denotation {
 };
 
 struct EventParamDropped {
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
+  template <Params ParamsI>
   static std::shared_ptr<ITree<Sum<prov, prov>>>
-  use(const std::shared_ptr<ITree<prov>> &x1_) {
-    return Denotation::template run_exc<_tcI0, prov>(x1_);
+  use(const std::shared_ptr<ITree<prov>> &t) {
+    return Denotation::run_exc<ParamsI, prov>(t);
   }
 };

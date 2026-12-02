@@ -5,9 +5,6 @@
 #include <cstdint>
 #include <utility>
 
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
-
 template <typename M>
 concept TotalLeBool_ = requires {
   typename M::t;
@@ -18,7 +15,7 @@ concept TotalLeBool_ = requires {
 
 /// A module type declared in another library is re-emitted as a concept, but
 /// its name is copied verbatim instead of being sanitised, so the apostrophe in
-/// `TotalLeBool'` reaches the C++ output.  The reference in the functor's
+/// `TotalLeBool'` reaches the C++ output. The reference in the functor's
 /// template head is sanitised, to `TotalLeBool_`, so the two never agree.
 struct ImportedModuleTypePrime {
   template <TotalLeBool_ X> struct F {
@@ -32,7 +29,7 @@ struct ImportedModuleTypePrime {
 
   struct NatOrd {
     using t = uint64_t;
-    static bool leb(uint64_t x0_, uint64_t x1_);
+    static bool leb(uint64_t n, uint64_t m);
   };
 
   using FN = F<NatOrd>;

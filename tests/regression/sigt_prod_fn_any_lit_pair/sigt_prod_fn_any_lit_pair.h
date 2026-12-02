@@ -2,18 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "shared_block.h"
 #include <atomic>
 #include <functional>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -56,8 +50,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -148,12 +142,12 @@ concept SEM = requires {
 /// (its domain is partly erased), so at runtime it is only ever invoked with
 /// its whole argument boxed as a single raw `std::any` — but the generated
 /// parameter was a generic `auto&` that, once deduced as `std::any`, can't be
-/// destructured via a structured binding (`std::any` is not tuple-like).
-/// Fixed by `mark_own_param_for_pair_erasure` (translation.ml): when a
-/// lambda literal is about to be routed through `crane_erase_fn`, its
-/// immediate self-match on its own parameter is marked `MLmagic` so the
-/// scrutinee is any_cast to `pair<any,any>` before destructuring, matching
-/// what `run`'s application site actually constructs and passes.
+/// destructured via a structured binding (`std::any` is not tuple-like). Fixed
+/// by `mark_own_param_for_pair_erasure` (translation.ml): when a lambda literal
+/// is about to be routed through `crane_erase_fn`, its immediate self-match on
+/// its own parameter is marked `MLmagic` so the scrutinee is any_cast to
+/// `pair<any,any>` before destructuring, matching what `run`'s application site
+/// actually constructs and passes.
 template <SEM S> struct Make {
   using dom = std::pair<crane::obj, std::monostate>;
   using prod2 = std::pair<typename S::idx, List<typename S::idx>>;
@@ -180,9 +174,9 @@ template <SEM S> struct Make {
   static bool run(const SigT<std::pair<typename S::idx, List<typename S::idx>>,
                              std::pair<crane::obj, crane::obj>> &e,
                   F1 &&arg) {
-    const auto &[x0, a1] = e;
-    const auto &[a, _] = x0;
-    const auto &[f, _] = a1;
+    const auto &[x, fg] = e;
+    const auto &[a, _] = x;
+    const auto &[f, _] = fg;
     if (crane::any_cast<bool>(
             crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(
                 std::make_pair(crane::obj(arg(a)),

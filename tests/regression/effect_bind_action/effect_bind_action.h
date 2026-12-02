@@ -1,8 +1,8 @@
 #pragma once
 /// @file
 /// Tests for match/conditional expressions used as the ACTION side of a bind.
-/// E.g., <tt>x \<- (if b then effect1 else effect2) ;; \.\.\.</tt>.
-/// This exercises how gen_stmts handles monadic match in expression context.
+/// E.g., `x <- (if b then effect1 else effect2) ;; ...`. This exercises how
+/// gen_stmts handles monadic match in expression context.
 
 #include <chrono>
 #include <cstdint>
@@ -13,7 +13,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <variant>
 
 struct EffectBindAction {
   /// 1. Bool match inside bind action: one branch block template
@@ -22,7 +21,7 @@ struct EffectBindAction {
   static int64_t conditional_effect(bool flag);
   /// 3. Option match inside bind: conditional effect based on env
   static std::string maybe_override(const std::string &name,
-                                    const std::string &default0);
+                                    const std::string &default_);
   /// 4. Nested: effect result used in another conditional effect
   static std::pair<int64_t, int64_t> timed_if_needed(bool measure);
   /// 5. Block template get_line, then conditional print

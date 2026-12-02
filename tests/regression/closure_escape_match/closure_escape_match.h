@@ -2,13 +2,10 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -35,31 +32,6 @@ struct ClosureEscapeMatch {
     explicit mylist(Mynil _v) : v_(_v) {}
 
     explicit mylist(Mycons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    mylist(const mylist<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename mylist<CraneU>::Mynil>(
-                    _other.v())) {
-              return Mynil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename mylist<CraneU>::Mycons>(_other.v());
-              return Mycons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<mylist<A>>(
-                            crane_convert<mylist<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static mylist<A> mynil() { return mylist<A>(Mynil{}); }
 
@@ -97,47 +69,47 @@ struct ClosureEscapeMatch {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rect(T2 f, F1 &&f0, const mylist<T1> &m) {
-    if (std::holds_alternative<typename mylist<T1>::Mynil>(m.v())) {
+  template <typename A, typename P, typename F1>
+  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
+    if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename mylist<T1>::Mycons>(m.v());
-      return f0(a0, *a1, mylist_rect<T1, T2>(std::move(f), f0, *a1));
+      const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+      return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
     }
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rec(T2 f, F1 &&f0, const mylist<T1> &m) {
-    return mylist_rect<T1, T2>(std::move(f), f0, m);
+  template <typename A, typename P, typename F1>
+  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+    return mylist_rect<A, P>(std::move(f), f0, m);
   }
 
-  template <typename T1> static uint64_t length(const mylist<T1> &l) {
-    if (std::holds_alternative<typename mylist<T1>::Mynil>(l.v())) {
+  template <typename A> static uint64_t length(const mylist<A> &l) {
+    if (std::holds_alternative<typename mylist<A>::Mynil>(l.v())) {
       return 0;
     } else {
-      const auto &[_, a1] = std::get<typename mylist<T1>::Mycons>(l.v());
-      return (length<T1>(*a1) + 1);
+      const auto &[_, xs] = std::get<typename mylist<A>::Mycons>(l.v());
+      return length<A>(*xs) + 1;
     }
   }
 
-  template <typename T1>
-  static mylist<T1> app(const mylist<T1> &l1, mylist<T1> l2) {
-    if (std::holds_alternative<typename mylist<T1>::Mynil>(l1.v())) {
+  template <typename A>
+  static mylist<A> app(const mylist<A> &l1, mylist<A> l2) {
+    if (std::holds_alternative<typename mylist<A>::Mynil>(l1.v())) {
       return l2;
     } else {
-      const auto &[a0, a1] = std::get<typename mylist<T1>::Mycons>(l1.v());
-      return mylist<T1>::mycons(a0, app<T1>(*a1, std::move(l2)));
+      const auto &[x, xs] = std::get<typename mylist<A>::Mycons>(l1.v());
+      return mylist<A>::mycons(x, app<A>(*xs, std::move(l2)));
     }
   }
 
-  /// Return a closure wrapped in option — prevents uncurrying.
-  /// The closure captures a pattern variable `hd` (a shared_ptr),
-  /// which is an inlined _args.d_a0 inside the std::visit callback.
+  /// Return a closure wrapped in option — prevents uncurrying. The closure
+  /// captures a pattern variable `hd` (a shared_ptr), which is an inlined
+  /// _args.d_a0 inside the std::visit callback.
   static std::optional<crane::fn<mylist<uint64_t>(mylist<uint64_t>)>>
   make_prepender_opt(const mylist<mylist<uint64_t>> &l);
-  /// Return a closure in a pair — prevents uncurrying.
-  /// Captures pattern variables `x` and `xs`.
+  /// Return a closure in a pair — prevents uncurrying. Captures pattern
+  /// variables `x` and `xs`.
   static std::optional<crane::fn<std::pair<uint64_t, uint64_t>(std::monostate)>>
   make_pair_fn_opt(const mylist<uint64_t> &l);
   /// Nested matches with closures returned in option.

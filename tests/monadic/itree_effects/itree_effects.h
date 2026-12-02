@@ -2,8 +2,8 @@
 /// @file
 /// Test: Effect composition using the real InteractionTrees library.
 ///
-/// Demonstrates multiple effect types defined as inductives, composed
-/// with `+'`, and lifted via `embed`.
+/// Demonstrates multiple effect types defined as inductives, composed with
+/// `+'`, and lifted via `embed`.
 
 #include <cstdint>
 #include <cstdlib>

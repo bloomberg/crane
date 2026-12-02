@@ -2,22 +2,21 @@
 /// @file
 /// Test for: Erase statement-only unit to void instead of std::monostate.
 ///
-/// These definitions exercise patterns where Rocq `unit` appears inside
-/// ITree programs as a discarded intermediate value.  Crane currently wraps
-/// some of them in `std::monostate`-returning IIFEs instead of lowering to
-/// plain `void` control flow.
+/// These definitions exercise patterns where Rocq `unit` appears inside ITree
+/// programs as a discarded intermediate value. Crane currently wraps some of
+/// them in `std::monostate`-returning IIFEs instead of lowering to plain `void`
+/// control flow.
 
 #include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
-#include <variant>
 
 struct UnitMonostateErase {
   /// --- Example 1: sequenced `if` returning unit ---
   ///
-  /// The `if` result has type `itree ioE unit`, but its value is discarded
-  /// by `;;`.  Crane should lower this to plain `if` control flow.
+  /// The `if` result has type `itree ioE unit`, but its value is discarded by
+  /// `;;`. Crane should lower this to plain `if` control flow.
   static void seq_if(bool b);
   /// --- Example 2: sequenced `if` where both branches are effects ---
   ///
@@ -25,11 +24,11 @@ struct UnitMonostateErase {
   static void seq_if_both(bool b);
   /// --- Example 3: tail-position match returning unit ---
   ///
-  /// A match on a custom type, all branches `unit`-typed, in tail
-  /// position of a void function.
+  /// A match on a custom type, all branches `unit`-typed, in tail position of a
+  /// void function.
   enum class Color { RED, GREEN, BLUE };
 
-  template <typename T1> static T1 color_rect(T1 f, T1 f0, T1 f1, Color c) {
+  template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
     switch (c) {
     case Color::RED: {
       return f;
@@ -45,8 +44,8 @@ struct UnitMonostateErase {
     }
   }
 
-  template <typename T1> static T1 color_rec(T1 f, T1 f0, T1 f1, Color c) {
-    return color_rect<T1>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
+    return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
   }
 
   static void match_unit_tail(Color c);

@@ -1,31 +1,24 @@
 #pragma once
 /// @file
 /// A module whose only inductive is its eponymous type is promoted: the
-/// module's struct is the type itself.  A definition that is not a method of
-/// the type (`sizes`, whose first argument is a list) is declared in the
-/// struct as a static member and defined in the implementation, where the
-/// type is spelled by the struct's own qualifier.  The implementation of a
-/// promoted module was once skipped altogether, so `example`, which calls
-/// `sizes`, did not link.
+/// module's struct is the type itself. A definition that is not a method of the
+/// type (`sizes`, whose first argument is a list) is declared in the struct as
+/// a static member and defined in the implementation, where the type is spelled
+/// by the struct's own qualifier. The implementation of a promoted module was
+/// once skipped altogether, so `example`, which calls `sizes`, did not link.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -86,22 +79,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -132,28 +125,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -193,18 +164,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -216,22 +186,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -323,34 +293,32 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F1>
-  T1 promotedModuleStaticFnUndefined_rect(T1 f, F1 &&f0) const {
-    if (std::holds_alternative<typename PromotedModuleStaticFnUndefined::Leaf>(
-            this->v())) {
+  template <typename P, typename F1>
+  P promotedModuleStaticFnUndefined_rect(P f, F1 &&f0) const {
+    if (std::holds_alternative<PromotedModuleStaticFnUndefined::Leaf>(this->v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] =
-          std::get<typename PromotedModuleStaticFnUndefined::Node>(this->v());
+      const auto &[p0, n, p1] =
+          std::get<PromotedModuleStaticFnUndefined::Node>(this->v());
       return f0(
-          *a0, a0->template promotedModuleStaticFnUndefined_rect<T1>(f, f0), a1,
-          *a2, a2->template promotedModuleStaticFnUndefined_rect<T1>(f, f0));
+          *p0, p0->template promotedModuleStaticFnUndefined_rect<P>(f, f0), n,
+          *p1, p1->template promotedModuleStaticFnUndefined_rect<P>(f, f0));
     }
   }
 
-  template <typename T1, typename F1>
-  T1 promotedModuleStaticFnUndefined_rec(T1 f, F1 &&f0) const {
-    return this->template promotedModuleStaticFnUndefined_rect<T1>(std::move(f),
-                                                                   f0);
+  template <typename P, typename F1>
+  P promotedModuleStaticFnUndefined_rec(P f, F1 &&f0) const {
+    return this->template promotedModuleStaticFnUndefined_rect<P>(std::move(f),
+                                                                  f0);
   }
 
   Nat size() const {
-    if (std::holds_alternative<typename PromotedModuleStaticFnUndefined::Leaf>(
-            this->v())) {
+    if (std::holds_alternative<PromotedModuleStaticFnUndefined::Leaf>(this->v())) {
       return Nat::o();
     } else {
-      const auto &[a0, _, a2] =
-          std::get<typename PromotedModuleStaticFnUndefined::Node>(this->v());
-      return Nat::s(a0->size().add(a2->size()));
+      const auto &[l, _, r] =
+          std::get<PromotedModuleStaticFnUndefined::Node>(this->v());
+      return Nat::s(l->size().add(r->size()));
     }
   }
 

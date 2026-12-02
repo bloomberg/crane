@@ -22,6 +22,6 @@ template <T D> struct PredFn {
     return v;
   }
 
-  static uint64_t size(const cache &x0_) { return x0_.length(); }
+  static uint64_t size(const cache &x) { return x.length(); }
 };
 } // namespace Pred

@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -54,8 +50,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -129,8 +125,8 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 
   A projT1() const {
-    const auto &[x0, _] = *this;
-    return x0;
+    const auto &[a, _] = *this;
+    return a;
   }
 };
 
@@ -141,9 +137,8 @@ struct SigmaTypes {
   static uint64_t double_positive(uint64_t n);
   static uint64_t use_nat_double(uint64_t n);
   static List<uint64_t> positives_up_to(uint64_t k);
-  static inline const uint64_t test_double_5 = use_nat_double(UINT64_C(5));
-  static inline const uint64_t test_positive_3 = get_positive(UINT64_C(3));
-  static inline const uint64_t test_double_pos = double_positive(UINT64_C(3));
-  static inline const List<uint64_t> test_positives =
-      positives_up_to(UINT64_C(5));
+  static inline const uint64_t test_double_5 = use_nat_double(5);
+  static inline const uint64_t test_positive_3 = get_positive(3);
+  static inline const uint64_t test_double_pos = double_positive(3);
+  static inline const List<uint64_t> test_positives = positives_up_to(5);
 };

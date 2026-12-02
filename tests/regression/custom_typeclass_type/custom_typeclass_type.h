@@ -6,8 +6,6 @@
 #include <cstdint>
 #include <utility>
 
-struct RefNat;
-struct nat_ref;
 template <typename CraneInst, typename I>
 concept RefClass = requires {
   { CraneInst::mkRef(std::declval<I>()) } -> std::convertible_to<crane::obj>;

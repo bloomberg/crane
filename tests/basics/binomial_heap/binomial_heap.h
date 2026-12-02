@@ -2,18 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -177,20 +150,19 @@ struct BinomialHeap {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-  static T1 tree_rect(F0 &&f, T1 f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Node>(t.v())) {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return f(a0, *a1, tree_rect<T1>(f, f0, *a1), *a2,
-               tree_rect<T1>(f, f0, *a2));
+  template <typename P, typename F0>
+  static P tree_rect(F0 &&f, P f0, const tree &t) {
+    if (std::holds_alternative<tree::Node>(t.v())) {
+      const auto &[k, t0, t1] = std::get<tree::Node>(t.v());
+      return f(k, *t0, tree_rect<P>(f, f0, *t0), *t1, tree_rect<P>(f, f0, *t1));
     } else {
       return f0;
     }
   }
 
-  template <typename T1, typename F0>
-  static T1 tree_rec(F0 &&f, T1 f0, const tree &t) {
-    return tree_rect<T1>(f, std::move(f0), t);
+  template <typename P, typename F0>
+  static P tree_rec(F0 &&f, P f0, const tree &t) {
+    return tree_rect<P>(f, std::move(f0), t);
   }
 
   using priqueue = List<tree>;
@@ -211,14 +183,10 @@ struct BinomialHeap {
   static priqueue insert_list(const List<uint64_t> &l, List<tree> q);
   static List<uint64_t> make_list(uint64_t n, const List<uint64_t> &l);
   static key help(const List<tree> &c);
-  static inline const key example1 = help(merge(
-      insert(UINT64_C(5),
-             insert(UINT64_C(3), insert(UINT64_C(7), List<tree>::nil()))),
-      insert(UINT64_C(3),
-             insert(UINT64_C(6), insert(UINT64_C(9), List<tree>::nil())))));
-  static inline const key example2 =
-      help(merge(insert_list(make_list(UINT64_C(10), List<uint64_t>::nil()),
-                             List<tree>::nil()),
-                 insert_list(make_list(UINT64_C(11), List<uint64_t>::nil()),
-                             List<tree>::nil())));
+  static inline const key example1 =
+      help(merge(insert(5, insert(3, insert(7, List<tree>::nil()))),
+                 insert(3, insert(6, insert(9, List<tree>::nil())))));
+  static inline const key example2 = help(merge(
+      insert_list(make_list(10, List<uint64_t>::nil()), List<tree>::nil()),
+      insert_list(make_list(11, List<uint64_t>::nil()), List<tree>::nil())));
 };

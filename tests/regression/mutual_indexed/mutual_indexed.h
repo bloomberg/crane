@@ -60,15 +60,15 @@ struct MutualIndexed {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<EvenTree>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<OddTree>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
-              if (auto *_alt = std::get_if<typename OddTree::ONode>(&_pv)) {
+              if (auto *_alt = std::get_if<OddTree::ONode>(&_pv)) {
                 if (_alt->a2 && _alt->a2.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a2));
                 }
@@ -131,15 +131,15 @@ struct MutualIndexed {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<OddTree>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<EvenTree>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
-              if (auto *_alt = std::get_if<typename EvenTree::ENode>(&_pv)) {
+              if (auto *_alt = std::get_if<EvenTree::ENode>(&_pv)) {
                 if (_alt->a2 && _alt->a2.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a2));
                 }
@@ -161,30 +161,30 @@ struct MutualIndexed {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 EvenTree_rect(T1 f, F1 &&f0, uint64_t, const EvenTree &e) {
-    if (std::holds_alternative<typename EvenTree::ELeaf>(e.v())) {
+  template <typename P, typename F1>
+  static P EvenTree_rect(P f, F1 &&f0, uint64_t, const EvenTree &e) {
+    if (std::holds_alternative<EvenTree::ELeaf>(e.v())) {
       return f;
     } else {
-      const auto &[n1, a1, a2] = std::get<typename EvenTree::ENode>(e.v());
-      return f0(n1, a1, *a2);
+      const auto &[n, n0, o] = std::get<EvenTree::ENode>(e.v());
+      return f0(n, n0, *o);
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 EvenTree_rec(T1 f, F1 &&f0, uint64_t _x, const EvenTree &e) {
-    return EvenTree_rect<T1>(std::move(f), f0, _x, e);
+  template <typename P, typename F1>
+  static P EvenTree_rec(P f, F1 &&f0, uint64_t _x, const EvenTree &e) {
+    return EvenTree_rect<P>(std::move(f), f0, _x, e);
   }
 
-  template <typename T1, typename F0>
-  static T1 OddTree_rect(F0 &&f, uint64_t, const OddTree &o) {
-    const auto &[n1, a1, a2] = std::get<typename OddTree::ONode>(o.v());
-    return f(n1, a1, *a2);
+  template <typename P, typename F0>
+  static P OddTree_rect(F0 &&f, uint64_t, const OddTree &o) {
+    const auto &[n, n0, e] = std::get<OddTree::ONode>(o.v());
+    return f(n, n0, *e);
   }
 
-  template <typename T1, typename F0>
-  static T1 OddTree_rec(F0 &&f, uint64_t _x, const OddTree &o) {
-    return OddTree_rect<T1>(f, _x, o);
+  template <typename P, typename F0>
+  static P OddTree_rec(F0 &&f, uint64_t _x, const OddTree &o) {
+    return OddTree_rect<P>(f, _x, o);
   }
 
   static uint64_t even_val(uint64_t _x, const EvenTree &t);
@@ -195,7 +195,7 @@ struct MutualIndexed {
   static inline const EvenTree tree2 = EvenTree::enode(
       UINT64_C(1), UINT64_C(20),
       OddTree::onode(UINT64_C(0), UINT64_C(10), EvenTree::eleaf()));
-  static inline const uint64_t test_leaf_val = even_val(UINT64_C(0), leaf);
-  static inline const uint64_t test_tree1_val = odd_val(UINT64_C(1), tree1);
-  static inline const uint64_t test_tree2_val = even_val(UINT64_C(2), tree2);
+  static inline const uint64_t test_leaf_val = even_val(0, leaf);
+  static inline const uint64_t test_tree1_val = odd_val(1, tree1);
+  static inline const uint64_t test_tree2_val = even_val(2, tree2);
 };

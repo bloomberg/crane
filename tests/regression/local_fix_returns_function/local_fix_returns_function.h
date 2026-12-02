@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -18,22 +16,20 @@ template <typename A> struct List;
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// A local <tt>let fix go \.\.\. : nat -\> nat</tt> applied to one more
-/// argument than it
-/// binds. The C++ lambda for `go` is eta-expanded to return `uint64_t`, but its
-/// branches still return lambdas, and the recursive call names `go` inside its
-/// own `auto` initializer.  Under CRANE_CHECK_IR=1 (the test suite) extraction
-/// stops first: "closure escape: the local fixpoint go escapes in its
-/// generated code but nowhere in Core".
+/// argument than it binds. The C++ lambda for `go` is eta-expanded to return
+/// `uint64_t`, but its branches still return lambdas, and the recursive call
+/// names `go` inside its own `auto` initializer. Under CRANE_CHECK_IR=1 (the
+/// test suite) extraction stops first: "closure escape: the local fixpoint go
+/// escapes in its generated code but nowhere in Core".
 struct LocalFixReturnsFunction {
   static uint64_t t(const List<uint64_t> &l);
-  /// The same fixpoint at top level, applied to fewer arguments than it
-  /// binds once eta-expansion gives it the definition's last parameter: the
-  /// closure for the partial application passed the written arguments last
-  /// first, `go(acc, l, _pa0)`, which does not compile for
-  /// LocalFixReturnsFunction::g and swaps
-  /// `l` and `acc` for LocalFixReturnsFunction::h.
-  static std::optional<uint64_t> g(uint64_t _x, std::optional<uint64_t> x0_);
-  static std::optional<uint64_t> h(uint64_t n, std::optional<uint64_t> x0_);
+  /// The same fixpoint at top level, applied to fewer arguments than it binds
+  /// once eta-expansion gives it the definition's last parameter: the closure
+  /// for the partial application passed the written arguments last first,
+  /// `go(acc, l, _pa0)`, which does not compile for LocalFixReturnsFunction::g
+  /// and swaps `l` and `acc` for LocalFixReturnsFunction::h.
+  static std::optional<uint64_t> g(uint64_t _x, std::optional<uint64_t> x);
+  static std::optional<uint64_t> h(uint64_t n, std::optional<uint64_t> x);
 };
 
 /// Polymorphic lists and some operations
@@ -77,8 +73,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 

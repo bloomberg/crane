@@ -2,7 +2,7 @@
 
 uint64_t FinOperatesOnPairs::get_reg(const FinOperatesOnPairs::state &s,
                                      uint64_t r) {
-  return ListDef::template nth<uint64_t>(r, s.regs, UINT64_C(0));
+  return ListDef::nth<uint64_t>(r, s.regs, UINT64_C(0));
 }
 
 FinOperatesOnPairs::state
@@ -30,6 +30,5 @@ FinOperatesOnPairs::state
 FinOperatesOnPairs::execute_fin(const FinOperatesOnPairs::state &s,
                                 uint64_t r) {
   return set_reg_pair(
-      s, r, ListDef::template nth<uint64_t>(get_reg_pair(s, UINT64_C(0)), s.rom,
-                                            UINT64_C(0)));
+      s, r, ListDef::nth<uint64_t>(get_reg_pair(s, 0), s.rom, UINT64_C(0)));
 }

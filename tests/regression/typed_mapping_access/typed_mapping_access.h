@@ -1,32 +1,30 @@
 #pragma once
 /// @file
-/// Parameter access planning (src/core_plan/access.mli): a generated
-/// function's parameter of a typed-mapped type takes the physical form its
-/// uses require, the requirements joined across direct calls to a fixed
-/// point.
+/// Parameter access planning (src/core_plan/access.mli): a generated function's
+/// parameter of a typed-mapped type takes the physical form its uses require,
+/// the requirements joined across direct calls to a fixed point.
 ///
 /// - Handle, a mutable handle passed by const reference
-/// (`MutableHandle HandleByConstReference`, `std::shared_ptr`): reading
-/// and writing through it take `const T&`, reseating it (`Replace`)
-/// takes `T&`, keeping it (`Take`) takes `T`.
-/// - Buf, a mutable value read by const reference (`MutableValue`):
-/// reading takes `const T&`, writing it in place takes `T&`, at every
-/// level of a chain of calls ending in the write.
-/// - A recursive group reaches the requirement through the partner that
-/// has it.
-/// - A function passed as a value keeps the canonical ABI: it takes a copy
-/// by value, which it may replace.
-/// - An argument that is not a variable the caller may write is
-/// materialised for a call that writes or replaces it in place.
-/// - Self recursion lowered to a loop rebinds the caller's object through
-/// the reference; a stack of frames holds a copy per frame.
-/// - Under a closure a parameter is a copy the closure holds, so the
-/// closure's replacement makes the parameter only read.
+/// (`MutableHandle HandleByConstReference`, `std::shared_ptr`): reading and
+/// writing through it take `const T&`, reseating it (`Replace`) takes `T&`,
+/// keeping it (`Take`) takes `T`.
+/// - Buf, a mutable value read by const reference (`MutableValue`): reading
+/// takes `const T&`, writing it in place takes `T&`, at every level of a chain
+/// of calls ending in the write.
+/// - A recursive group reaches the requirement through the partner that has it.
+/// - A function passed as a value keeps the canonical ABI: it takes a copy by
+/// value, which it may replace.
+/// - An argument that is not a variable the caller may write is materialised
+/// for a call that writes or replaces it in place.
+/// - Self recursion lowered to a loop rebinds the caller's object through the
+/// reference; a stack of frames holds a copy per frame.
+/// - Under a closure a parameter is a copy the closure holds, so the closure's
+/// replacement makes the parameter only read.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -35,8 +33,6 @@
 #include <typed_mapping_access_support.h>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -79,8 +75,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -126,22 +122,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -151,10 +147,10 @@ public:
 
 struct TypedMappingAccess {
   /// Reads only: the canonical read form.
-  static uint64_t peek(const access_support::handle &x0_);
+  static uint64_t peek(const access_support::handle &x);
   /// Writes through the handle, two calls deep.
-  static access_support::handle poke(const access_support::handle &x0_,
-                                     uint64_t x1_);
+  static access_support::handle poke(const access_support::handle &x,
+                                     uint64_t x0);
   static access_support::handle poke_middle(const access_support::handle &h,
                                             uint64_t n);
   static uint64_t poke_outer(const access_support::handle &h, uint64_t n);
@@ -162,11 +158,11 @@ struct TypedMappingAccess {
   static uint64_t reseat(access_support::handle &h, uint64_t n);
   static uint64_t reseat_outer(access_support::handle &h, uint64_t n);
   /// Keeps the handle: owned, by value, even though it is reseated too.
-  static access_support::handle keep(access_support::handle x0_);
+  static access_support::handle keep(access_support::handle x);
   static uint64_t keep_and_reseat(access_support::handle h);
   /// Writes the buffer in place, two calls deep.
-  static uint64_t buf_size(const access_support::buf &x0_);
-  static access_support::buf push(access_support::buf &x0_, uint64_t x1_);
+  static uint64_t buf_size(const access_support::buf &x);
+  static access_support::buf push(access_support::buf &x, uint64_t x0);
   static access_support::buf push_middle(access_support::buf &b);
   static uint64_t push_outer(access_support::buf &b);
   /// A recursive group: TypedMappingAccess::ping reseats,
@@ -182,19 +178,19 @@ struct TypedMappingAccess {
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &,
                                    const access_support::handle &>
-  static uint64_t apply_handle(F0 &&f, const access_support::handle &x0_) {
-    return f(x0_);
+  static uint64_t apply_handle(F0 &&f, const access_support::handle &x) {
+    return f(x);
   }
 
   static uint64_t reseat_value(access_support::handle h);
   static uint64_t through_value(const access_support::handle &h);
-  /// A value that is not a variable, passed where the callee replaces or
-  /// writes it in place, is materialised for the call.
+  /// A value that is not a variable, passed where the callee replaces or writes
+  /// it in place, is materialised for the call.
   static uint64_t reseat_fresh(uint64_t n);
   static uint64_t reseat_fresh_op(uint64_t n);
   static uint64_t push_fresh(uint64_t n);
-  /// Self recursion: in a loop, and through a stack of frames
-  /// (`Crane Loopify` is set).
+  /// Self recursion: in a loop, and through a stack of frames (`Crane Loopify`
+  /// is set).
   static uint64_t reseat_loop(access_support::handle &h, uint64_t n);
   static uint64_t push_loop(access_support::buf &b, uint64_t n);
   static uint64_t reseat_sum(access_support::handle &h, uint64_t n);

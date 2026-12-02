@@ -2,8 +2,7 @@
 
 uint64_t LoopifyPartnerBackUnderFixpoint::tree_size(
     const LoopifyPartnerBackUnderFixpoint::tree &t) {
-  // Explicit stack replaces the non-tail recursion of tree_size: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of tree_size.
   struct _call {
     const LoopifyPartnerBackUnderFixpoint::tree *t;
   };
@@ -12,66 +11,63 @@ uint64_t LoopifyPartnerBackUnderFixpoint::tree_size(
     const List<LoopifyPartnerBackUnderFixpoint::tree> *l;
   };
 
-  struct _after_sizes_in_Cons {
-    uint64_t _tmp2;
+  struct _after_sizes {
+    uint64_t n;
   };
 
-  struct _after_sizes_in_Forest0 {
-    uint64_t n0;
+  struct _after_first_tree_size {
+    const List<LoopifyPartnerBackUnderFixpoint::tree> *rest;
   };
 
-  struct _after_tree_size_in_Cons {
-    const List<LoopifyPartnerBackUnderFixpoint::tree> *a11;
+  struct _after_second_sizes {
+    uint64_t tree_size_t0;
   };
 
-  using _frame =
-      std::variant<_call, _call_sizes, _after_sizes_in_Cons,
-                   _after_sizes_in_Forest0, _after_tree_size_in_Cons>;
+  using _frame = std::variant<_call, _call_sizes, _after_sizes,
+                              _after_first_tree_size, _after_second_sizes>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&t});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [t_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const LoopifyPartnerBackUnderFixpoint::tree &t = *_f.t;
-      const auto &[n0, kids0] =
-          std::get<typename LoopifyPartnerBackUnderFixpoint::tree::Node>(t.v());
-      auto &&_sv0 = *kids0;
-      const auto &[ts0] =
-          std::get<typename LoopifyPartnerBackUnderFixpoint::forest::Forest0>(
-              _sv0.v());
-      _stack.emplace_back(_after_sizes_in_Forest0{n0});
-      _stack.emplace_back(_call_sizes{crane_raw(ts0)});
+      const LoopifyPartnerBackUnderFixpoint::tree &t = *t_ptr;
+      const auto &[n, kids] =
+          std::get<LoopifyPartnerBackUnderFixpoint::tree::Node>(t.v());
+      auto &&_sv0 = *kids;
+      const auto &[ts] =
+          std::get<LoopifyPartnerBackUnderFixpoint::forest::Forest0>(_sv0.v());
+      _stack.emplace_back(_after_sizes{n});
+      _stack.emplace_back(_call_sizes{ts.get()});
     } else if (std::holds_alternative<_call_sizes>(_popped)) {
-      auto _f = std::move(std::get<_call_sizes>(_popped));
+      auto [l_ptr] = std::move(std::get<_call_sizes>(_popped));
       _stack.pop_back();
-      const List<LoopifyPartnerBackUnderFixpoint::tree> &l = *_f.l;
+      const List<LoopifyPartnerBackUnderFixpoint::tree> &l = *l_ptr;
       if (std::holds_alternative<
-              typename List<LoopifyPartnerBackUnderFixpoint::tree>::Nil>(l.v())) {
+              List<LoopifyPartnerBackUnderFixpoint::tree>::Nil>(l.v())) {
         _result = 0;
       } else {
-        const auto &[a01, a11] = std::get<
-            typename List<LoopifyPartnerBackUnderFixpoint::tree>::Cons>(l.v());
-        _stack.emplace_back(_after_tree_size_in_Cons{crane_raw(a11)});
-        _stack.emplace_back(_call{&a01});
+        const auto &[t0, rest] =
+            std::get<List<LoopifyPartnerBackUnderFixpoint::tree>::Cons>(l.v());
+        _stack.emplace_back(_after_first_tree_size{rest.get()});
+        _stack.emplace_back(_call{&t0});
       }
-    } else if (std::holds_alternative<_after_sizes_in_Cons>(_popped)) {
-      auto _f = std::move(std::get<_after_sizes_in_Cons>(_popped));
+    } else if (std::holds_alternative<_after_sizes>(_popped)) {
+      auto [n] = std::move(std::get<_after_sizes>(_popped));
       _stack.pop_back();
-      _result = _f._tmp2 + _result;
-    } else if (std::holds_alternative<_after_sizes_in_Forest0>(_popped)) {
-      auto _f = std::move(std::get<_after_sizes_in_Forest0>(_popped));
+      _result = n + _result;
+    } else if (std::holds_alternative<_after_first_tree_size>(_popped)) {
+      auto [rest_ptr] = std::move(std::get<_after_first_tree_size>(_popped));
       _stack.pop_back();
-      uint64_t n0 = _f.n0;
-      _result = n0 + _result;
+      const List<LoopifyPartnerBackUnderFixpoint::tree> &rest = *rest_ptr;
+      _stack.emplace_back(_after_second_sizes{_result});
+      _stack.emplace_back(_call_sizes{&rest});
     } else {
-      auto _f = std::move(std::get<_after_tree_size_in_Cons>(_popped));
+      auto [tree_size_t0] = std::move(std::get<_after_second_sizes>(_popped));
       _stack.pop_back();
-      const List<LoopifyPartnerBackUnderFixpoint::tree> &a11 = *_f.a11;
-      _stack.emplace_back(_after_sizes_in_Cons{_result});
-      _stack.emplace_back(_call_sizes{&a11});
+      _result = tree_size_t0 + _result;
     }
   }
   return _result;
@@ -79,70 +75,63 @@ uint64_t LoopifyPartnerBackUnderFixpoint::tree_size(
 
 uint64_t LoopifyPartnerBackUnderFixpoint::forest_size(
     const LoopifyPartnerBackUnderFixpoint::forest &f) {
-  const auto &[ts0] = std::get<
-      typename LoopifyPartnerBackUnderFixpoint::forest::Forest0>(f.v());
-  const List<LoopifyPartnerBackUnderFixpoint::tree> &_lc1_l = *ts0;
+  const auto &[ts] =
+      std::get<LoopifyPartnerBackUnderFixpoint::forest::Forest0>(f.v());
+  const List<LoopifyPartnerBackUnderFixpoint::tree> &l = *ts;
 
-  // Explicit stack replaces the non-tail recursion of sizes: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of sizes.
   struct _call {
     const List<LoopifyPartnerBackUnderFixpoint::tree> *l;
   };
 
-  struct _after_sizes_in_Cons {
+  struct _after_sizes {
     uint64_t _tmp2;
   };
 
-  using _frame = std::variant<_call, _after_sizes_in_Cons>;
-  uint64_t _lc1_result{};
-  crane::small_vector<_frame> _lc1_stack;
-  _lc1_stack.emplace_back(_call{&_lc1_l});
-  while (!_lc1_stack.empty()) {
-    _frame &_popped = _lc1_stack.back();
+  using _frame = std::variant<_call, _after_sizes>;
+  uint64_t _result{};
+  crane::small_vector<_frame> _stack;
+  _stack.emplace_back(_call{&l});
+  while (!_stack.empty()) {
+    _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
-      _lc1_stack.pop_back();
-      const List<LoopifyPartnerBackUnderFixpoint::tree> &_lc1_l = *_f.l;
+      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      _stack.pop_back();
+      const List<LoopifyPartnerBackUnderFixpoint::tree> &l = *l_ptr;
       if (std::holds_alternative<
-              typename List<LoopifyPartnerBackUnderFixpoint::tree>::Nil>(
-              _lc1_l.v())) {
-        _lc1_result = 0;
+              List<LoopifyPartnerBackUnderFixpoint::tree>::Nil>(l.v())) {
+        _result = 0;
       } else {
-        const auto &[a00, a10] = std::get<
-            typename List<LoopifyPartnerBackUnderFixpoint::tree>::Cons>(
-            _lc1_l.v());
-        _lc1_stack.emplace_back(_after_sizes_in_Cons{tree_size(a00)});
-        _lc1_stack.emplace_back(_call{crane_raw(a10)});
+        const auto &[t, rest] =
+            std::get<List<LoopifyPartnerBackUnderFixpoint::tree>::Cons>(l.v());
+        _stack.emplace_back(_after_sizes{tree_size(t)});
+        _stack.emplace_back(_call{rest.get()});
       }
     } else {
-      auto _f = std::move(std::get<_after_sizes_in_Cons>(_popped));
-      _lc1_stack.pop_back();
-      _lc1_result = _f._tmp2 + _lc1_result;
+      auto [_tmp2_saved] = std::move(std::get<_after_sizes>(_popped));
+      _stack.pop_back();
+      _result = _tmp2_saved + _result;
     }
   }
-  return _lc1_result;
+  return _result;
 }
 
 LoopifyPartnerBackUnderFixpoint::tree LoopifyPartnerBackUnderFixpoint::chain(
     uint64_t k, LoopifyPartnerBackUnderFixpoint::tree t) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  LoopifyPartnerBackUnderFixpoint::tree _loop_t = std::move(t);
-  while (true) {
-    if (k <= 0) {
-      return _loop_t;
-    }
-    uint64_t k_ = k - 1;
-    _loop_t = tree::node(
+  // Tail recursion as a loop.
+  LoopifyPartnerBackUnderFixpoint::tree cur_t = std::move(t);
+  while (k != 0) {
+    cur_t = tree::node(
         UINT64_C(1),
         forest::forest0(List<LoopifyPartnerBackUnderFixpoint::tree>::cons(
-            std::move(_loop_t),
+            std::move(cur_t),
             List<LoopifyPartnerBackUnderFixpoint::tree>::cons(
                 tree::node(
                     UINT64_C(1),
                     forest::forest0(
                         List<LoopifyPartnerBackUnderFixpoint::tree>::nil())),
                 List<LoopifyPartnerBackUnderFixpoint::tree>::nil()))));
-    k = k_;
+    --k;
   }
+  return cur_t;
 }

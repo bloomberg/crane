@@ -1,15 +1,10 @@
 #pragma once
 /// @file
-/// ST references: create, read, write and swap mutable cells holding
-/// naturals or booleans. Proofs are in `STRefsProofs`.
+/// ST references: create, read, write and swap mutable cells holding naturals
+/// or booleans. Proofs are in `STRefsProofs`.
 
-#include <crane_itree.h>
 #include <cstdint>
-#include <memory>
-#include <string>
-#include <string_view>
 #include <utility>
-#include <variant>
 
 /// Two references read back their own initial values.
 std::pair<uint64_t, uint64_t> new_and_read_both_nat();
@@ -17,8 +12,7 @@ std::pair<uint64_t, uint64_t> new_and_read_both_nat();
 uint64_t tree_simp_nat();
 /// A reference reads back its last write.
 uint64_t tree_simp_another_nat();
-/// swap from "Lazy Functional State Threads" (Launchbury and Peyton
-/// Jones).
+/// swap from "Lazy Functional State Threads" (Launchbury and Peyton Jones).
 void swap(uint64_t *v, uint64_t *w);
 /// swap on two fresh references, read back.
 std::pair<uint64_t, uint64_t> swapped();

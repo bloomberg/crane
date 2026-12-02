@@ -2,35 +2,29 @@
 
 uint64_t LoopifyVariantSelfAssign::drain(
     uint64_t n, const LoopifyVariantSelfAssign::lst &l, uint64_t s) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  LoopifyVariantSelfAssign::lst _loop_l = l;
-  while (true) {
-    if (n <= 0) {
-      return s;
-    }
+  // Tail recursion as a loop.
+  LoopifyVariantSelfAssign::lst cur_l = l;
+  while (n != 0) {
     uint64_t m = n - 1;
-    if (std::holds_alternative<typename LoopifyVariantSelfAssign::lst::Nil>(
-            _loop_l.v())) {
+    if (std::holds_alternative<LoopifyVariantSelfAssign::lst::Nil>(cur_l.v())) {
       return s;
-    } else if (
-        std::holds_alternative<typename LoopifyVariantSelfAssign::lst::One>(
-            _loop_l.v())) {
-      const auto &[a0] =
-          std::get<typename LoopifyVariantSelfAssign::lst::One>(_loop_l.v());
-      s = s + a0;
-      _loop_l = lst::cons(a0, lst::one(a0 + 1));
+    } else if (std::holds_alternative<LoopifyVariantSelfAssign::lst::One>(
+                   cur_l.v())) {
+      const auto &[k] = std::get<LoopifyVariantSelfAssign::lst::One>(cur_l.v());
+      s = s + k;
+      cur_l = lst::cons(k, lst::one(k + 1));
       n = m;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename LoopifyVariantSelfAssign::lst::Cons>(_loop_l.v());
-      s = s + a0;
-      _loop_l = LoopifyVariantSelfAssign::lst(*a1);
+      const auto &[x, t] =
+          std::get<LoopifyVariantSelfAssign::lst::Cons>(cur_l.v());
+      s = s + x;
+      cur_l = LoopifyVariantSelfAssign::lst(*t);
       n = m;
     }
   }
+  return s;
 }
 
 uint64_t LoopifyVariantSelfAssign::go(uint64_t n) {
-  return drain(n, lst::one(UINT64_C(1)), UINT64_C(0));
+  return drain(n, lst::one(UINT64_C(1)), 0);
 }

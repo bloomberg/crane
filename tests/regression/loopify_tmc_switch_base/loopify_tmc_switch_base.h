@@ -4,6 +4,7 @@
 #include "crane_fn.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -13,11 +14,11 @@
 /// A base case of a tail-modulo-cons loop inside an enum's match.
 ///
 /// Tail modulo cons builds the result in a `while (true)` loop and leaves it
-/// from a base case by `break`, once the base value is in place.  A match on
-/// an enum is a `switch`, where `break` leaves only the switch: the loop went
-/// round again on the same input and never returned.  `f Blue` reaches a base
-/// case at once, inside the switch; `f Red` and `f Green` reach one through
-/// the recursion, the second nested in a match inside the switch.
+/// from a base case by `break`, once the base value is in place. A match on an
+/// enum is a `switch`, where `break` leaves only the switch: the loop went
+/// round again on the same input and never returned. `f Blue` reaches a base
+/// case at once, inside the switch; `f Red` and `f Green` reach one through the
+/// recursion, the second nested in a match inside the switch.
 struct LoopifyTmcSwitchBase {
   struct num {
     // TYPES
@@ -75,53 +76,51 @@ struct LoopifyTmcSwitchBase {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 num_rect(T1 f0, F1 &&f1, const num &n) {
-    // Explicit stack replaces the non-tail recursion of num_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename P, typename F1>
+  static P num_rect(P f0, F1 &&f1, const num &n) {
+    // Explicit stack for the non-tail recursion of num_rect.
     struct _call {
       const num *n;
     };
 
-    struct _after_num_rect_in_Su {
-      std::shared_ptr<num> n1;
+    struct _after_num_rect {
+      std::shared_ptr<num> n0;
     };
 
-    using _frame = std::variant<_call, _after_num_rect_in_Su>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_num_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&n});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [n_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const num &n = *_f.n;
-        if (std::holds_alternative<typename num::Z>(n.v())) {
+        const num &n = *n_ptr;
+        if (std::holds_alternative<num::Z>(n.v())) {
           _result = f0;
         } else {
-          const auto &[n1] = std::get<typename num::Su>(n.v());
-          _stack.emplace_back(_after_num_rect_in_Su{n1});
-          _stack.emplace_back(_call{crane_raw(n1)});
+          const auto &[n0] = std::get<num::Su>(n.v());
+          _stack.emplace_back(_after_num_rect{n0});
+          _stack.emplace_back(_call{n0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_num_rect_in_Su>(_popped));
+        auto [n0] = std::move(std::get<_after_num_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<num> n1 = std::move(_f.n1);
-        _result = f1(*n1, std::move(_result));
+        _result = f1(*n0, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F1>
-  static T1 num_rec(T1 f0, F1 &&f1, const num &n) {
-    return num_rect<T1>(std::move(f0), f1, n);
+  template <typename P, typename F1>
+  static P num_rec(P f0, F1 &&f1, const num &n) {
+    return num_rect<P>(std::move(f0), f1, n);
   }
 
   enum class Color { RED, GREEN, BLUE };
 
-  template <typename T1> static T1 color_rect(T1 f0, T1 f1, T1 f2, Color c) {
+  template <typename P> static P color_rect(P f0, P f1, P f2, Color c) {
     switch (c) {
     case Color::RED: {
       return f0;
@@ -137,8 +136,8 @@ struct LoopifyTmcSwitchBase {
     }
   }
 
-  template <typename T1> static T1 color_rec(T1 f0, T1 f1, T1 f2, Color c) {
-    return color_rect<T1>(std::move(f0), std::move(f1), std::move(f2), c);
+  template <typename P> static P color_rec(P f0, P f1, P f2, Color c) {
+    return color_rect<P>(std::move(f0), std::move(f1), std::move(f2), c);
   }
 
   static num f(Color c, const num &n);

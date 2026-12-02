@@ -43,23 +43,23 @@ struct CountLoopTestTarget {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &, const uint64_t &>
-  static T1 instruction_rect(F0 &&f, T1 f0, const instruction &i) {
-    if (std::holds_alternative<typename instruction::ISZ>(i.v())) {
-      const auto &[a0, a1] = std::get<typename instruction::ISZ>(i.v());
-      return f(a0, a1);
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &, const uint64_t &>
+  static P instruction_rect(F0 &&f, P f0, const instruction &i) {
+    if (std::holds_alternative<instruction::ISZ>(i.v())) {
+      const auto &[n, n0] = std::get<instruction::ISZ>(i.v());
+      return f(n, n0);
     } else {
       return f0;
     }
   }
 
-  template <typename T1, typename F0>
-  static T1 instruction_rec(F0 &&f, T1 f0, const instruction &i) {
-    return instruction_rect<T1>(f, std::move(f0), i);
+  template <typename P, typename F0>
+  static P instruction_rec(F0 &&f, P f0, const instruction &i) {
+    return instruction_rect<P>(f, std::move(f0), i);
   }
 
   static instruction count_loop_test(uint64_t loop_addr);
   static uint64_t target_of(const instruction &i);
-  static inline const uint64_t t = target_of(count_loop_test(UINT64_C(37)));
+  static inline const uint64_t t = target_of(count_loop_test(37));
 };

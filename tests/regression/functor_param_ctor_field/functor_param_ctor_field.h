@@ -8,12 +8,12 @@
 #include <utility>
 #include <variant>
 
-/// A constructor field whose type is a custom applied to a functor's
-/// parameter type: `lhs : option nt`, `option` a custom, its inductive
-/// declared in the parameter's signature.  Extraction carried the type
-/// argument `nt` among the custom's term arguments too, and the field's
-/// conversion read it as a value -- a callee no callable plan exists for.
-/// From ParseALot's `SllOptimizationSound`.
+/// A constructor field whose type is a custom applied to a functor's parameter
+/// type: `lhs : option nt`, `option` a custom, its inductive declared in the
+/// parameter's signature. Extraction carried the type argument `nt` among the
+/// custom's term arguments too, and the field's conversion read it as a value
+/// -- a callee no callable plan exists for. From ParseALot's
+/// `SllOptimizationSound`.
 template <typename M>
 concept T = requires {
   typename M::nt;
@@ -28,8 +28,8 @@ struct FunctorParamCtorField {
     }
 
     static uint64_t depth(const typename D::frame &f) {
-      const auto &[_, n0] = f;
-      return n0;
+      const auto &[_, n] = f;
+      return n;
     }
   };
 
@@ -50,17 +50,17 @@ struct FunctorParamCtorField {
       }
     };
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const std::optional<bool> &,
+    template <typename P, typename F0>
+      requires std::is_invocable_r_v<P, F0 &, const std::optional<bool> &,
                                      const uint64_t &>
-    static T1 frame_rect(F0 &&f, const frame &f0) {
-      const auto &[lhs0, n0] = f0;
-      return f(lhs0, n0);
+    static P frame_rect(F0 &&f, const frame &f0) {
+      const auto &[lhs, n] = f0;
+      return f(lhs, n);
     }
 
-    template <typename T1, typename F0>
-    static T1 frame_rec(F0 &&f, const frame &f0) {
-      return frame_rect<T1>(f, f0);
+    template <typename P, typename F0>
+    static P frame_rec(F0 &&f, const frame &f0) {
+      return frame_rect<P>(f, f0);
     }
   };
 

@@ -74,19 +74,19 @@ struct R {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 lst_rect(T1 f, F1 &&f0, const lst &l) {
-    if (std::holds_alternative<typename lst::Nil>(l.v())) {
+  template <typename P, typename F1>
+  static P lst_rect(P f, F1 &&f0, const lst &l) {
+    if (std::holds_alternative<lst::Nil>(l.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename lst::Cons>(l.v());
-      return f0(a0, *a1, lst_rect<T1>(std::move(f), f0, *a1));
+      const auto &[n, l0] = std::get<lst::Cons>(l.v());
+      return f0(n, *l0, lst_rect<P>(std::move(f), f0, *l0));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 lst_rec(T1 f, F1 &&f0, const lst &l) {
-    return lst_rect<T1>(std::move(f), f0, l);
+  template <typename P, typename F1>
+  static P lst_rec(P f, F1 &&f0, const lst &l) {
+    return lst_rect<P>(std::move(f), f0, l);
   }
 
   template <typename F0>
@@ -96,25 +96,25 @@ struct R {
     // Reuse the matched cell in place when this is its only owner; otherwise
     // rebuild.
     if (l.v().index() == 1) {
-      if (std::get<typename lst::Cons>(l.v_mut()).a1.use_count() == 1) {
-        uint64_t x = std::move(std::get<typename lst::Cons>(l.v_mut()).a0);
-        lst xs = std::move(*std::get<typename lst::Cons>(l.v_mut()).a1);
+      if (std::get<lst::Cons>(l.v_mut()).a1.use_count() == 1) {
+        uint64_t x = std::move(std::get<lst::Cons>(l.v_mut()).a0);
+        lst xs = std::move(*std::get<lst::Cons>(l.v_mut()).a1);
         return lst::cons_crane_reuse(
-            std::move(std::get<typename lst::Cons>(l.v_mut()).a1), f(x),
+            std::move(std::get<lst::Cons>(l.v_mut()).a1), f(x),
             map1(f, std::move(xs)));
       }
-      if (std::holds_alternative<typename lst::Nil>(l.v_mut())) {
+      if (std::holds_alternative<lst::Nil>(l.v_mut())) {
         return lst::nil();
       } else {
-        auto &[a0, a1] = std::get<typename lst::Cons>(l.v_mut());
-        return lst::cons(f(std::move(a0)), map1(f, *a1));
+        auto &[x, xs] = std::get<lst::Cons>(l.v_mut());
+        return lst::cons(f(std::move(x)), map1(f, *xs));
       }
     } else {
-      if (std::holds_alternative<typename lst::Nil>(l.v_mut())) {
+      if (std::holds_alternative<lst::Nil>(l.v_mut())) {
         return lst::nil();
       } else {
-        auto &[a0, a1] = std::get<typename lst::Cons>(l.v_mut());
-        return lst::cons(f(std::move(a0)), map1(f, *a1));
+        auto &[x, xs] = std::get<lst::Cons>(l.v_mut());
+        return lst::cons(f(std::move(x)), map1(f, *xs));
       }
     }
   }

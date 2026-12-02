@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -11,13 +9,11 @@
 #include <utility>
 #include <variant>
 
+using iptr = crane::obj;
 struct Nat;
 template <typename A> struct List;
-struct IPZ;
-struct MonId;
-using iptr = crane::obj;
 using prov = List<Nat>;
-template <typename a> using Id = a;
+template <typename A> using Id = A;
 template <typename I>
 concept IPtr = requires {
   typename I::iptr;
@@ -33,8 +29,8 @@ concept IPtr = requires {
   -> std::convertible_to<typename I::iptr>;
 });
 /// Stands in for `EOU_monad`: the callback is handed to a {e dictionary}
-/// method, not to a plain polymorphic function.  A plain one does not
-/// reproduce -- see the header.
+/// method, not to a plain polymorphic function. A plain one does not reproduce
+/// -- see the header.
 template <typename I>
 concept Mon = requires {
   typename I::template m<crane::obj>;
@@ -42,11 +38,9 @@ concept Mon = requires {
     I::template ret<crane::obj>(std::declval<crane::obj>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
   {
-    I::template bind0<crane::obj, crane::obj>(std::declval<
-        typename I::template m<crane::obj>>(),
-                                              std::declval<crane::fn<
-                                                  typename I::template m<
-                                                      crane::obj>(crane::obj)>>())
+    I::template bind0<crane::obj, crane::obj>(
+        std::declval<typename I::template m<crane::obj>>(),
+        std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 template <typename I>
@@ -63,9 +57,8 @@ struct AssocTypeErasedInLambdaBody {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -163,8 +156,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -212,17 +205,13 @@ struct IPZ {
 
 static_assert(IPtr<IPZ>);
 
-/// @tparam _tcI0 instance of class Mon
-template <Mon _tcI0, typename T2>
-typename _tcI0::template m<T2> ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Mon MonI, typename A> typename MonI::template m<A> ret(const A &x) {
+  return MonI::template ret<A>(x);
 }
 
-/// @tparam _tcI0 instance of class Mon
-template <Mon _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> bind0(typename _tcI0::template m<T2> x,
-                                     F1 &&x0) {
-  return _tcI0::template bind0<T2, T3>(std::move(x), x0);
+template <Mon MonI, typename A, typename B, typename F1>
+typename MonI::template m<B> bind0(typename MonI::template m<A> x, F1 &&x0) {
+  return MonI::template bind0<A, B>(std::move(x), x0);
 }
 
 struct MonId {
@@ -238,17 +227,17 @@ struct MonId {
 
 static_assert(Mon<MonId>);
 
-template <IPtr _tcI0> struct PointerV {
-  using iptr = typename _tcI0::iptr;
-  using ptr = std::pair<typename _tcI0::iptr, prov>;
+template <IPtr IPtrI> struct PointerV {
+  using iptr = typename IPtrI::iptr;
+  using ptr = std::pair<typename IPtrI::iptr, prov>;
 
-  static Id<std::pair<typename _tcI0::iptr, prov>> int_to_ptr(Nat,
+  static Id<std::pair<typename IPtrI::iptr, prov>> int_to_ptr(Nat,
                                                               List<Nat> pr) {
-    return MonId::template bind0<typename _tcI0::iptr,
-                                 std::pair<typename _tcI0::iptr, prov>>(
-        MonId::template ret<typename _tcI0::iptr>(_tcI0::zero_iptr()),
-        [=, pr = std::move(pr)](const typename _tcI0::iptr &x) {
-          return MonId::template ret<std::pair<typename _tcI0::iptr, prov>>(
+    return MonId::template bind0<typename IPtrI::iptr,
+                                 std::pair<typename IPtrI::iptr, prov>>(
+        MonId::template ret<typename IPtrI::iptr>(IPtrI::zero_iptr()),
+        [=, pr = std::move(pr)](const typename IPtrI::iptr &x) {
+          return MonId::template ret<std::pair<typename IPtrI::iptr, prov>>(
               std::make_pair(x, pr));
         });
   }

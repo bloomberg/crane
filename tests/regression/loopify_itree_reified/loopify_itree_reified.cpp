@@ -3,27 +3,24 @@
 uint64_t
 LoopifyItreeReified::count_taus(uint64_t fuel,
                                 const std::shared_ptr<ITree<uint64_t>> &t) {
-  // Explicit stack replaces the non-tail recursion of count_taus: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of count_taus.
   struct _call {
     std::shared_ptr<ITree<uint64_t>> t;
     uint64_t fuel;
   };
 
-  struct _after_count_taus_in_TauF {};
+  struct _after_count_taus {};
 
-  using _frame = std::variant<_call, _after_count_taus_in_TauF>;
+  using _frame = std::variant<_call, _after_count_taus>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{t, fuel});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [t, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const std::shared_ptr<ITree<uint64_t>> &t = _f.t;
-      uint64_t fuel = _f.fuel;
-      if (fuel <= 0) {
+      if (fuel == 0) {
         _result = 0;
       } else {
         uint64_t fuel_ = fuel - 1;
@@ -33,7 +30,7 @@ LoopifyItreeReified::count_taus(uint64_t fuel,
           _result = 0;
         } else if (std::holds_alternative<typename ITree<uint64_t>::Tau>(_cs)) {
           auto t_ = std::get_if<typename ITree<uint64_t>::Tau>(&_cs)->next;
-          _stack.emplace_back(_after_count_taus_in_TauF{});
+          _stack.emplace_back(_after_count_taus{});
           _stack.emplace_back(_call{std::move(t_), fuel_});
         } else {
           auto _x = crane_event_as<crane::obj>(
@@ -43,9 +40,8 @@ LoopifyItreeReified::count_taus(uint64_t fuel,
         }
       }
     } else {
-      auto _f = std::move(std::get<_after_count_taus_in_TauF>(_popped));
       _stack.pop_back();
-      _result = (_result + 1);
+      ++_result;
     }
   }
   return _result;

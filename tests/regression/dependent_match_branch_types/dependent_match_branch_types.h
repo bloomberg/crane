@@ -8,12 +8,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -71,11 +68,10 @@ public:
 };
 
 /// A match with a `return` clause computing a *different* type per branch is
-/// given one C++ return type for all branches — the one the use site wants.
-/// The `vnil` branch returns `tt`, whose type is `unit`, and clang rejects "no
-/// viable conversion from returned value of type 'Unit' to function return
-/// type 'Nat'".  Dependent matches whose branches agree on a type extract
-/// fine.
+/// given one C++ return type for all branches — the one the use site wants. The
+/// `vnil` branch returns `tt`, whose type is `unit`, and clang rejects "no
+/// viable conversion from returned value of type 'Unit' to function return type
+/// 'Nat'". Dependent matches whose branches agree on a type extract fine.
 struct DependentMatchBranchTypes {
   struct vec {
     // TYPES
@@ -137,19 +133,19 @@ struct DependentMatchBranchTypes {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 vec_rect(T1 f, F1 &&f0, const Nat &, const vec &v) {
-    if (std::holds_alternative<typename vec::Vnil>(v.v())) {
+  template <typename P, typename F1>
+  static P vec_rect(P f, F1 &&f0, const Nat &, const vec &v) {
+    if (std::holds_alternative<vec::Vnil>(v.v())) {
       return f;
     } else {
-      const auto &[n1, a1, a2] = std::get<typename vec::Vcons>(v.v());
-      return f0(n1, a1, *a2, vec_rect<T1>(std::move(f), f0, n1, *a2));
+      const auto &[n, n0, v0] = std::get<vec::Vcons>(v.v());
+      return f0(n, n0, *v0, vec_rect<P>(std::move(f), f0, n, *v0));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 vec_rec(T1 f, F1 &&f0, const Nat &_x, const vec &v) {
-    return vec_rect<T1>(std::move(f), f0, _x, v);
+  template <typename P, typename F1>
+  static P vec_rec(P f, F1 &&f0, const Nat &_x, const vec &v) {
+    return vec_rect<P>(std::move(f), f0, _x, v);
   }
 
   static Nat hd(const Nat &_x, const vec &v);

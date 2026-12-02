@@ -1,46 +1,37 @@
 #pragma once
 /// @file
-/// A hoisted concept spells an inductive that is printed inside a file
-/// module's struct, which C++ gives no way to forward-declare.
+/// A hoisted concept spells an inductive that is printed inside a file module's
+/// struct, which C++ gives no way to forward-declare.
 ///
-/// `list` is declared in `Datatypes`, but once a function from the Stdlib
-/// file `List` is extracted -- `nth_error` here -- that file becomes
-/// `struct List`, and `list` is printed inside it as its eponymous type,
-/// `List::list<A>`.  The concept prerequisites travel with the concept
-/// (`tests/regression/concept_mentions_alias_and_module_type`), and they
-/// reach DList and DString here, but the struct that `List::list` names
-/// is not one of them: it stays where the file prints it, below the
-/// concept.
+/// `list` is declared in `Datatypes`, but once a function from the Stdlib file
+/// `List` is extracted -- `nth_error` here -- that file becomes `struct List`,
+/// and `list` is printed inside it as its eponymous type, `List::list<A>`. The
+/// concept prerequisites travel with the concept
+/// (`tests/regression/concept_mentions_alias_and_module_type`), and they reach
+/// DList and DString here, but the struct that `List::list` names is not one of
+/// them: it stays where the file prints it, below the concept.
 ///
-/// Expected: `struct List`, and what its own body needs (`Nat`), precedes
-/// the aliases and the concept.
-/// Actual:   error: use of undeclared identifier 'List'
-/// at `template <typename a> using DList =
-/// std::function<List::list<a>(List::list<a>)>;`
+/// Expected: `struct List`, and what its own body needs (`Nat`), precedes the
+/// aliases and the concept. Actual: error: use of undeclared identifier 'List'
+/// at
+/// `template <typename a> using DList = std::function<List::list<a>(List::list<a>)>;`
 ///
 /// Without `nth_error` there is no `struct List`, `list` prints as the
-/// forward-declared `List<A>`, and everything compiles.  Seen in Vellvm at
+/// forward-declared `List<A>`, and everything compiles. Seen in Vellvm at
 /// install \#15 (1109cc29d), where the same wrapper blocks the whole header
 /// from parsing.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct Nat;
-struct dshowNat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -122,32 +113,6 @@ struct List {
 
     explicit list(Cons _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    list(const typename List::template list<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<
-                    typename List::template list<CraneU>::Nil>(_other.v())) {
-              return Nil{};
-            } else {
-              const auto &[a, l] =
-                  std::get<typename List::template list<CraneU>::Cons>(
-                      _other.v());
-              return Cons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (l ? std::make_shared<typename List::template list<A>>(
-                           crane_convert<typename List::template list<A>>(*l))
-                     : nullptr)};
-            }
-          }()) {}
-
     static typename List::template list<A> nil() {
       return typename List::template list<A>(Nil{});
     }
@@ -188,11 +153,11 @@ struct List {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1>
-  static std::optional<T1> nth_error(const List::list<T1> &l, const Nat &n);
+  template <typename A>
+  static std::optional<A> nth_error(const List::list<A> &l, const Nat &n);
 };
 
-template <typename a> using DList = crane::fn<List::list<a>(List::list<a>)>;
+template <typename A> using DList = crane::fn<List::list<A>(List::list<A>)>;
 using DString = DList<bool>;
 template <typename I, typename A>
 concept DShow = requires {
@@ -203,13 +168,12 @@ concept DShow = requires {
 struct dshowNat {
   static DString dshow(Nat) {
     return [](const List::list<bool> &l) {
-      return List::template list<bool>::cons(true, l);
+      return List::list<bool>::cons(true, l);
     };
   }
 
   static List::list<Nat> dlist(Nat n) {
-    return List::template list<Nat>::cons(std::move(n),
-                                          List::template list<Nat>::nil());
+    return List::list<Nat>::cons(std::move(n), List::list<Nat>::nil());
   }
 };
 
@@ -217,30 +181,30 @@ static_assert(DShow<dshowNat, Nat>);
 
 struct ConceptMentionsEponymousFileType {
   static inline const List::list<bool> run = dshowNat::dshow(
-      Nat::s(Nat::s(Nat::s(Nat::o()))))(List::template list<bool>::nil());
+      Nat::s(Nat::s(Nat::s(Nat::o()))))(List::list<bool>::nil());
   static inline const List::list<Nat> run2 =
       dshowNat::dlist(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))));
-  static inline const std::optional<Nat> run3 = List::template nth_error<Nat>(
+  static inline const std::optional<Nat> run3 = List::nth_error<Nat>(
       dshowNat::dlist(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))),
       Nat::o());
 };
 
-template <typename T1>
-std::optional<T1> List::nth_error(const List::list<T1> &l, const Nat &n) {
-  if (std::holds_alternative<typename Nat::O>(n.v())) {
-    if (std::holds_alternative<typename List::list<T1>::Nil>(l.v())) {
-      return std::optional<T1>();
+template <typename A>
+std::optional<A> List::nth_error(const List::list<A> &l, const Nat &n) {
+  if (std::holds_alternative<Nat::O>(n.v())) {
+    if (std::holds_alternative<typename List::list<A>::Nil>(l.v())) {
+      return std::optional<A>();
     } else {
-      const auto &[a00, _] = std::get<typename List::list<T1>::Cons>(l.v());
-      return std::make_optional<T1>(a00);
+      const auto &[x, _] = std::get<typename List::list<A>::Cons>(l.v());
+      return std::make_optional<A>(x);
     }
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(n.v());
-    if (std::holds_alternative<typename List::list<T1>::Nil>(l.v())) {
-      return std::optional<T1>();
+    const auto &[n0] = std::get<Nat::S>(n.v());
+    if (std::holds_alternative<typename List::list<A>::Nil>(l.v())) {
+      return std::optional<A>();
     } else {
-      const auto &[_, a10] = std::get<typename List::list<T1>::Cons>(l.v());
-      return List::template nth_error<T1>(*a10, *a0);
+      const auto &[_, l_] = std::get<typename List::list<A>::Cons>(l.v());
+      return nth_error<A>(*l_, *n0);
     }
   }
 }

@@ -5,8 +5,8 @@
 #include <concepts>
 
 namespace ParamsDef {
-enum class Provenance;
 using prov = crane::obj;
+enum class Provenance;
 template <typename I>
 concept Params = requires {
   { I::PROV() } -> std::convertible_to<Provenance>;

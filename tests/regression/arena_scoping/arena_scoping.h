@@ -4,21 +4,15 @@
 #include <atomic>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 #define CRANE_ARENA 1
 #include "arena.h"
-#include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -81,22 +75,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -127,30 +121,6 @@ public:
   explicit Tree(Leaf _v) : v_(_v) {}
 
   explicit Tree(Node _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  Tree(const Tree<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Tree<CraneU>::Leaf>(_other.v())) {
-            return Leaf{};
-          } else {
-            const auto &[t1, x, t2] =
-                std::get<typename Tree<CraneU>::Node>(_other.v());
-            return Node{
-                (t1 ? std::make_shared<Tree<A>>(crane_convert<Tree<A>>(*t1))
-                    : nullptr),
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(x);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (t2 ? std::make_shared<Tree<A>>(crane_convert<Tree<A>>(*t2))
-                    : nullptr)};
-          }
-        }()) {}
 
   static Tree<A> leaf() { return Tree<A>(Leaf{}); }
 
@@ -209,9 +179,9 @@ public:
     if (std::holds_alternative<typename Tree<A>::Leaf>(this->v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename Tree<A>::Node>(this->v());
-      return f0(*a0, a0->template tree_rect<T1>(f, f0), a1, *a2,
-                a2->template tree_rect<T1>(f, f0));
+      const auto &[t0, y, t1] = std::get<typename Tree<A>::Node>(this->v());
+      return f0(*t0, t0->template tree_rect<T1>(f, f0), y, *t1,
+                t1->template tree_rect<T1>(f, f0));
     }
   }
 
@@ -223,8 +193,8 @@ public:
     if (std::holds_alternative<typename Tree<A>::Leaf>(this->v())) {
       return Nat::s(Nat::o());
     } else {
-      const auto &[a0, _, a2] = std::get<typename Tree<A>::Node>(this->v());
-      return Nat::s(Nat::o()).add(a0->size()).add(a2->size());
+      const auto &[l, _, r] = std::get<typename Tree<A>::Node>(this->v());
+      return Nat::s(Nat::o()).add(l->size()).add(r->size());
     }
   }
 };

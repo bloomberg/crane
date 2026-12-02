@@ -1,62 +1,54 @@
 #include "loopify_frame_ptr_escape.h"
 
 uint64_t LoopifyFramePtrEscape::hd(const LoopifyFramePtrEscape::lst &l) {
-  if (std::holds_alternative<typename LoopifyFramePtrEscape::lst::Nil>(l.v())) {
+  if (std::holds_alternative<LoopifyFramePtrEscape::lst::Nil>(l.v())) {
     return 0;
   } else {
-    const auto &[a0, _] =
-        std::get<typename LoopifyFramePtrEscape::lst::Cons>(l.v());
-    return a0;
+    const auto &[x, _] = std::get<LoopifyFramePtrEscape::lst::Cons>(l.v());
+    return x;
   }
 }
 
 uint64_t LoopifyFramePtrEscape::walk(uint64_t n,
                                      const LoopifyFramePtrEscape::lst &l,
                                      const LoopifyFramePtrEscape::lst &acc) {
-  // Explicit stack replaces the non-tail recursion of walk: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of walk.
   struct _call {
     LoopifyFramePtrEscape::lst acc;
     LoopifyFramePtrEscape::lst l;
     uint64_t n;
   };
 
-  struct _after_walk_in_Cons {
-    uint64_t a0;
+  struct _after_walk {
+    uint64_t x;
   };
 
-  using _frame = std::variant<_call, _after_walk_in_Cons>;
+  using _frame = std::variant<_call, _after_walk>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{acc, l, n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [acc, l, n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      LoopifyFramePtrEscape::lst acc = std::move(_f.acc);
-      const LoopifyFramePtrEscape::lst &l = _f.l;
-      uint64_t n = _f.n;
-      if (n <= 0) {
-        _result = hd(std::move(acc));
+      if (n == 0) {
+        _result = hd(acc);
       } else {
         uint64_t m = n - 1;
-        if (std::holds_alternative<typename LoopifyFramePtrEscape::lst::Nil>(
-                l.v())) {
+        if (std::holds_alternative<LoopifyFramePtrEscape::lst::Nil>(l.v_mut())) {
           _result = 0;
         } else {
-          const auto &[a0, a1] =
-              std::get<typename LoopifyFramePtrEscape::lst::Cons>(l.v());
-          _stack.emplace_back(_after_walk_in_Cons{a0});
+          auto &[x, t] = std::get<LoopifyFramePtrEscape::lst::Cons>(l.v_mut());
+          _stack.emplace_back(_after_walk{x});
           _stack.emplace_back(
-              _call{*a1, lst::cons((m + 1), lst::cons(m, lst::nil())), m});
+              _call{*t, lst::cons(m + 1, lst::cons(m, lst::nil())), m});
         }
       }
     } else {
-      auto _f = std::move(std::get<_after_walk_in_Cons>(_popped));
+      auto [x] = std::move(std::get<_after_walk>(_popped));
       _stack.pop_back();
-      uint64_t a0 = _f.a0;
-      _result = a0 + _result;
+      _result = x + _result;
     }
   }
   return _result;

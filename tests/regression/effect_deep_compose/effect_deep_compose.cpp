@@ -36,10 +36,8 @@ void EffectDeepCompose::show_env(const std::string &name) {
   if (mv.has_value()) {
     const std::string &v = *mv;
     std::cout << v << '\n';
-    return;
   } else {
     std::cout << std::string("not set") << '\n';
-    return;
   }
 }
 
@@ -54,7 +52,7 @@ int64_t EffectDeepCompose::maybe_time(bool measure) {
 }
 
 void EffectDeepCompose::repeat_n(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return;
   }
   uint64_t n_ = n - 1;

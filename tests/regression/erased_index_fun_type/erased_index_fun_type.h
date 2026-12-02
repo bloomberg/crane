@@ -2,9 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "shared_block.h"
 #include "small_vector.h"
 #include <atomic>
 #include <functional>
@@ -12,12 +9,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -74,7 +68,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// A type-indexed inductive whose index can be a function type.  `dflt` is
+/// A type-indexed inductive whose index can be a function type. `dflt` is
 /// declared as returning `std::any`, and the call site then applies the result
 /// directly: "type 'std::any' does not provide a call operator".
 struct ErasedIndexFunType {
@@ -154,30 +148,30 @@ struct ErasedIndexFunType {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 ty_rect(T1 f, F1 &&f0, const ty &t) {
-    if (std::holds_alternative<typename ty::TN>(t.v())) {
+  template <typename P, typename F1>
+  static P ty_rect(P f, F1 &&f0, const ty &t) {
+    if (std::holds_alternative<ty::TN>(t.v())) {
       return f;
     } else {
-      const auto &[a, b] = std::get<typename ty::TF>(t.v());
-      return crane_any_cast<T1>(
-          f0(*a, ty_rect(f, f0, *a), *b, ty_rect(f, f0, *b)));
+      const auto &[t0, t1] = std::get<ty::TF>(t.v());
+      return crane_any_cast<P>(
+          f0(*t0, ty_rect(f, f0, *t0), *t1, ty_rect(f, f0, *t1)));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 ty_rec(T1 f, F1 &&f0, const ty &t) {
-    if (std::holds_alternative<typename ty::TN>(t.v())) {
+  template <typename P, typename F1>
+  static P ty_rec(P f, F1 &&f0, const ty &t) {
+    if (std::holds_alternative<ty::TN>(t.v())) {
       return f;
     } else {
-      const auto &[a, b] = std::get<typename ty::TF>(t.v());
-      return crane_any_cast<T1>(
-          f0(*a, ty_rec(f, f0, *a), *b, ty_rec(f, f0, *b)));
+      const auto &[t0, t1] = std::get<ty::TF>(t.v());
+      return crane_any_cast<P>(
+          f0(*t0, ty_rec(f, f0, *t0), *t1, ty_rec(f, f0, *t1)));
     }
   }
 
   static crane::obj dflt(const ty &t);
-  static Nat ex(const Nat &x0_);
+  static Nat ex(const Nat &t);
   static inline const Nat run =
       ex(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))));
 };

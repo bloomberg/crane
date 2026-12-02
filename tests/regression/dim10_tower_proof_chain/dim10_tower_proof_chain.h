@@ -2,14 +2,10 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <cstdint>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A, typename P> struct SigT;
 
 /// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
 /// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
@@ -66,15 +62,15 @@ struct Dim10TowerProofChainCase {
 
   static inline const GradedObj go_zero = GradedObj{UINT64_C(0)};
   static uint64_t nat_sub(uint64_t n, uint64_t m);
-  static uint64_t poly_approx_dim(uint64_t x0_, uint64_t x1_);
+  static uint64_t poly_approx_dim(uint64_t n, uint64_t m);
   static uint64_t layer_dim(uint64_t base_dim, uint64_t n);
   static GradedObj layer_obj(uint64_t base_dim, uint64_t n);
   static QPos layer_measure(uint64_t base_dim, uint64_t n);
   static EventuallyZero layer_measure_eventually_zero(uint64_t base_dim);
   static GradedObj P_n_obj(uint64_t n, const GradedObj &x);
-  static GradedObj D_n_obj(uint64_t x0_, uint64_t x1_);
-  static QPos D_n_measure(uint64_t x0_, uint64_t x1_);
-  static EventuallyZero D_n_measure_eventually_zero(uint64_t x0_);
+  static GradedObj D_n_obj(uint64_t base_dim, uint64_t n);
+  static QPos D_n_measure(uint64_t base_dim, uint64_t n);
+  static EventuallyZero D_n_measure_eventually_zero(uint64_t base_dim);
 
   struct GradedGoodwillieTower {
     crane::fn<GradedObj(uint64_t)> ggt_P;
@@ -87,16 +83,16 @@ struct Dim10TowerProofChainCase {
   static SigT<uint64_t, crane::obj>
   graded_goodwillie_P_stabilizes(uint64_t base_dim);
   static inline const GradedGoodwillieTower dim10_tower =
-      make_graded_goodwillie_tower(UINT64_C(10));
+      make_graded_goodwillie_tower(10);
   static inline const SigT<uint64_t, crane::obj> dim10_layers_stabilize = []() {
-    auto s = graded_goodwillie_layers_stabilize(UINT64_C(10));
-    auto &[x0, _] = s;
-    return SigT<uint64_t, crane::obj>::existt(std::move(x0), crane::obj());
+    auto s = graded_goodwillie_layers_stabilize(10);
+    auto &[x, _] = s;
+    return SigT<uint64_t, crane::obj>::existt(std::move(x), crane::obj());
   }();
   static inline const SigT<uint64_t, crane::obj> dim10_P_stabilizes = []() {
-    auto s = graded_goodwillie_P_stabilizes(UINT64_C(10));
-    auto &[x0, _] = s;
-    return SigT<uint64_t, crane::obj>::existt(std::move(x0), crane::obj());
+    auto s = graded_goodwillie_P_stabilizes(10);
+    auto &[x, _] = s;
+    return SigT<uint64_t, crane::obj>::existt(std::move(x), crane::obj());
   }();
   static std::pair<std::pair<std::pair<IsIntegerValued, EventuallyZero>,
                              SigT<uint64_t, crane::obj>>,
@@ -111,11 +107,12 @@ struct Dim10TowerProofChainCase {
 
   static GoodwillieProofChain make_goodwillie_proof_chain(uint64_t base_dim);
   static inline const GoodwillieProofChain dim10_chain =
-      make_goodwillie_proof_chain(UINT64_C(10));
-  static inline const std::pair<std::pair<
-      std::pair<IsIntegerValued, EventuallyZero>, SigT<uint64_t, crane::obj>>,
-                                SigT<uint64_t, crane::obj>> dim10_pair_chain =
-      graded_complete_proof_chain(UINT64_C(10));
+      make_goodwillie_proof_chain(10);
+  static inline const std::pair<
+      std::pair<std::pair<IsIntegerValued, EventuallyZero>,
+                SigT<uint64_t, crane::obj>>,
+      SigT<uint64_t, crane::obj>> dim10_pair_chain =
+      graded_complete_proof_chain(10);
 
   struct Dim10Bundle {
     GradedGoodwillieTower dt_tower;
@@ -144,13 +141,13 @@ struct Dim10TowerProofChainCase {
       dim10_bundle.dt_tower.ggt_D(UINT64_C(10)).go_dim;
   static inline const uint64_t dim10_layers_cutoff = []() {
     const auto &_sv = dim10_bundle.dt_chain.gc_layers_stabilize;
-    const auto &[x, _] = _sv;
-    return x;
+    const auto &[n, _] = _sv;
+    return n;
   }();
   static inline const uint64_t dim10_P_cutoff = []() {
     const auto &_sv = dim10_bundle.dt_chain.gc_P_stabilize;
-    const auto &[x, _] = _sv;
-    return x;
+    const auto &[n, _] = _sv;
+    return n;
   }();
   static inline const bool dim10_layers_cutoff_matches =
       dim10_layers_cutoff == UINT64_C(10);

@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -96,7 +70,7 @@ public:
 };
 
 struct UniversePoly {
-  template <typename T1> static T1 poly_id(T1 x) { return x; }
+  template <typename A> static A poly_id(A x) { return x; }
 
   static inline const uint64_t test_id_nat = poly_id<uint64_t>(UINT64_C(42));
   static inline const bool test_id_bool = poly_id<bool>(true);
@@ -104,27 +78,6 @@ struct UniversePoly {
   template <typename A, typename B> struct ppair {
     A pfst;
     B psnd;
-
-    // ACCESSORS
-    template <typename CraneU0, typename CraneU1>
-    operator ppair<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU0 {
-                if constexpr (crane_convertible<CraneU0, const A &>) {
-                  return crane_convert<CraneU0>(pfst);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              [&]() -> CraneU1 {
-                if constexpr (crane_convertible<CraneU1, const B &>) {
-                  return crane_convert<CraneU1>(psnd);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-    }
   };
 
   static inline const ppair<uint64_t, bool> test_pair =
@@ -154,26 +107,6 @@ struct UniversePoly {
 
     explicit poption(Psome _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    poption(const poption<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename poption<CraneU>::Pnone>(
-                    _other.v())) {
-              return Pnone{};
-            } else {
-              const auto &[a0] =
-                  std::get<typename poption<CraneU>::Psome>(_other.v());
-              return Psome{[&]() -> A {
-                if constexpr (crane_convertible<A, const CraneU &>) {
-                  return crane_convert<A>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            }
-          }()) {}
-
     static poption<A> pnone() { return poption<A>(Pnone{}); }
 
     static poption<A> psome(A a0) { return poption<A>(Psome{std::move(a0)}); }
@@ -185,41 +118,41 @@ struct UniversePoly {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-    requires std::is_invocable_r_v<T2, F1 &, const T1 &>
-  static T2 poption_rect(T2 f, F1 &&f0, const poption<T1> &p) {
-    if (std::holds_alternative<typename poption<T1>::Pnone>(p.v())) {
+  template <typename A, typename P, typename F1>
+    requires std::is_invocable_r_v<P, F1 &, const A &>
+  static P poption_rect(P f, F1 &&f0, const poption<A> &p) {
+    if (std::holds_alternative<typename poption<A>::Pnone>(p.v())) {
       return f;
     } else {
-      const auto &[a0] = std::get<typename poption<T1>::Psome>(p.v());
-      return f0(a0);
+      const auto &[a] = std::get<typename poption<A>::Psome>(p.v());
+      return f0(a);
     }
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 poption_rec(T2 f, F1 &&f0, const poption<T1> &p) {
-    return poption_rect<T1, T2>(std::move(f), f0, p);
+  template <typename A, typename P, typename F1>
+  static P poption_rec(P f, F1 &&f0, const poption<A> &p) {
+    return poption_rect<A, P>(std::move(f), f0, p);
   }
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, const T1 &>
-  static poption<T2> poption_map(F0 &&f, const poption<T1> &o) {
-    if (std::holds_alternative<typename poption<T1>::Pnone>(o.v())) {
-      return poption<T2>::pnone();
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, const A &>
+  static poption<B> poption_map(F0 &&f, const poption<A> &o) {
+    if (std::holds_alternative<typename poption<A>::Pnone>(o.v())) {
+      return poption<B>::pnone();
     } else {
-      const auto &[a0] = std::get<typename poption<T1>::Psome>(o.v());
-      return poption<T2>::psome(f(a0));
+      const auto &[x] = std::get<typename poption<A>::Psome>(o.v());
+      return poption<B>::psome(f(x));
     }
   }
 
-  template <typename T1, typename T2, typename F1>
-    requires std::is_invocable_r_v<poption<T2>, F1 &, const T1 &>
-  static poption<T2> poption_bind(const poption<T1> &o, F1 &&f) {
-    if (std::holds_alternative<typename poption<T1>::Pnone>(o.v())) {
-      return poption<T2>::pnone();
+  template <typename A, typename B, typename F1>
+    requires std::is_invocable_r_v<poption<B>, F1 &, const A &>
+  static poption<B> poption_bind(const poption<A> &o, F1 &&f) {
+    if (std::holds_alternative<typename poption<A>::Pnone>(o.v())) {
+      return poption<B>::pnone();
     } else {
-      const auto &[a0] = std::get<typename poption<T1>::Psome>(o.v());
-      return f(a0);
+      const auto &[x] = std::get<typename poption<A>::Psome>(o.v());
+      return f(x);
     }
   }
 
@@ -236,12 +169,12 @@ struct UniversePoly {
           poption<uint64_t>::psome(UINT64_C(3)),
           [](uint64_t n) { return poption<uint64_t>::psome(n + n); });
 
-  template <typename T1> static uint64_t poly_length(const List<T1> &l) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
+  template <typename A> static uint64_t poly_length(const List<A> &l) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return 0;
     } else {
-      const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-      return (poly_length<T1>(*a1) + 1);
+      const auto &[_, rest] = std::get<typename List<A>::Cons>(l.v());
+      return poly_length<A>(*rest) + 1;
     }
   }
 

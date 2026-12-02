@@ -1,22 +1,18 @@
 #pragma once
 /// @file
-/// Loopify infers a saved-frame field type with `decltype` over a
-/// reconstructed call expression, and that expression contains `std::declval`
-/// in an evaluated position:
+/// Loopify infers a saved-frame field type with `decltype` over a reconstructed
+/// call expression, and that expression contains `std::declval` in an evaluated
+/// position:
 ///
-/// {v
-/// static assertion failed ... std::declval can only be used in an
-/// unevaluated context
-/// v}
+/// {v static assertion failed ... std::declval can only be used in an
+/// unevaluated context v}
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -50,28 +46,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -108,49 +82,45 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// list_prod has the same signature as combine, but unlike
-  /// combine, it adds every possible pairs, not only those at the
-  /// same position.
+  /// list_prod has the same signature as combine, but unlike combine, it adds
+  /// every possible pairs, not only those at the same position.
   template <typename T1>
   List<std::pair<A, T1>> list_prod(const List<T1> &l_) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of list_prod: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of list_prod.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_list_prod_in_Cons {
-      A a0;
+    struct _after_list_prod {
+      A x;
     };
 
-    using _frame = std::variant<_call, _after_list_prod_in_Cons>;
+    using _frame = std::variant<_call, _after_list_prod>;
     List<std::pair<A, T1>> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = List<std::pair<A, T1>>::nil();
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          const List<A> &a1_value = *a1;
-          _stack.emplace_back(_after_list_prod_in_Cons{a0});
-          _stack.emplace_back(_call{&a1_value});
+          const auto &[x, t] = std::get<typename List<A>::Cons>(_sv.v());
+          const List<A> &t_value = *t;
+          _stack.emplace_back(_after_list_prod{x});
+          _stack.emplace_back(_call{&t_value});
         }
       } else {
-        auto _f = std::move(std::get<_after_list_prod_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_list_prod>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
         _result =
             l_.template map<std::pair<A, T1>>(
-                [=](const T1 &y) { return std::make_pair(a0, y); })
+                [=](const T1 &y) { return std::make_pair(x, y); })
                 .app(std::move(_result));
       }
     }
@@ -164,22 +134,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -192,22 +162,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }

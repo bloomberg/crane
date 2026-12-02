@@ -10,10 +10,9 @@ bool TypedMappingCopy::flag_both(bool a, bool b) {
 uint64_t TypedMappingCopy::bag_count(const std::vector<uint64_t> &b) {
   if (b.empty()) {
     return 0;
-  } else {
-    const uint64_t &x = b.front();
-    return x;
   }
+  const uint64_t &x = b.front();
+  return x;
 }
 
 bool TypedMappingCopy::cell_flag(std::array<bool, 1> c) {
@@ -35,9 +34,8 @@ bool TypedMappingCopy::flag_of_option(std::optional<bool> o) {
   if (o.has_value()) {
     const bool &f = *o;
     return f;
-  } else {
-    return false;
   }
+  return false;
 }
 
 std::vector<uint64_t>
@@ -45,7 +43,6 @@ TypedMappingCopy::bag_of_option(std::optional<uint64_t> o) {
   if (o.has_value()) {
     const uint64_t &n = *o;
     return std::vector<uint64_t>{n};
-  } else {
-    return std::vector<uint64_t>{};
   }
+  return std::vector<uint64_t>{};
 }

@@ -3,7 +3,7 @@
 /// A class used as an ordinary *value* argument type.
 ///
 /// Shw's method takes a Params as its first explicit argument -- the shape
-/// Vellvm gets from `Context {Pa : Params}` inside a section.  A class is a
+/// Vellvm gets from `Context {Pa : Params}` inside a section. A class is a
 /// concept in C++, so the instance meeting it is a type, not a value: the
 /// argument becomes one of the method's own template parameters, and every
 /// caller -- the concept's own probe included -- passes it as a template
@@ -13,7 +13,6 @@
 /// `Context {Pa : Params}`.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -22,8 +21,6 @@
 #include <variant>
 
 struct Nat;
-struct memory_bit;
-struct Shw_memory_bit;
 template <typename I>
 concept Params = requires {
   { I::width() } -> std::convertible_to<Nat>;
@@ -36,9 +33,8 @@ concept Shw = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -99,22 +95,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -135,8 +131,7 @@ struct Shw_memory_bit {
 static_assert(Shw<Shw_memory_bit, memory_bit>);
 
 struct ClassAsValueArg {
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0> static Nat use(const memory_bit &b) {
-    return Shw_memory_bit::template shw<_tcI0>(b);
+  template <Params ParamsI> static Nat use(const memory_bit &b) {
+    return Shw_memory_bit::template shw<ParamsI>(b);
   }
 };

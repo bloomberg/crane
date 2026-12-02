@@ -10,11 +10,12 @@ crane::obj Function::Cat_IFun(const IFun<crane::obj, crane::obj> &f1,
 
 crane::obj Function::Case_sum1(IFun<crane::obj, crane::obj> x,
                                IFun<crane::obj, crane::obj> x0, crane::obj x1) {
-  return Function::case_sum1(
-      [=, x = std::move(x)]<typename T>(std::type_identity<T>,
-                                        const auto &x0_) { return x(x0_); },
+  return case_sum1(
+      [=, x = std::move(x)]<typename T>(std::type_identity<T>, const auto &x2) {
+        return x(x2);
+      },
       [=, x0 = std::move(x0)]<typename T>(std::type_identity<T>,
-                                          const auto &x0_) { return x0(x0_); },
+                                          const auto &x2) { return x0(x2); },
       crane::any_cast<Sum1<crane::obj, crane::obj, crane::obj>>(x1));
 }
 

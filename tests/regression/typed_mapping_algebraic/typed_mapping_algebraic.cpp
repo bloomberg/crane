@@ -21,19 +21,19 @@ std::uint8_t TypedMappingAlgebraic::next_suit(std::uint8_t s) {
 }
 
 std::optional<std::uint8_t> TypedMappingAlgebraic::suit_of_code(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return std::optional<std::uint8_t>{};
   }
   uint64_t n0 = n - 1;
-  if (n0 <= 0) {
+  if (n0 == 0) {
     return std::optional<std::uint8_t>{std::uint8_t{0}};
   }
   uint64_t n1 = n0 - 1;
-  if (n1 <= 0) {
+  if (n1 == 0) {
     return std::optional<std::uint8_t>{std::uint8_t{1}};
   }
   uint64_t n2 = n1 - 1;
-  if (n2 <= 0) {
+  if (n2 == 0) {
     return std::optional<std::uint8_t>{std::uint8_t{2}};
   }
   return std::optional<std::uint8_t>{};
@@ -50,8 +50,7 @@ uint64_t TypedMappingAlgebraic::code_after(uint64_t n) {
 uint64_t
 TypedMappingAlgebraic::lengths(const List<std::optional<uint64_t>> &l) {
   return l.template fold_left<uint64_t>(
-      [](uint64_t acc,
-         std::optional<uint64_t> m) {
+      [](uint64_t acc, std::optional<uint64_t> m) {
         return acc + maybe_default<uint64_t>(m, UINT64_C(0));
       },
       UINT64_C(0));

@@ -1,22 +1,17 @@
 #pragma once
 /// @file
-/// Found by Ephyra (round 21, BDE flavour). <tt>List\.app</tt> (`++`) under
-/// <tt>Mapping\.BDE</tt>, built as BDE tests are
-/// (<tt>scripts/compile-bde\.sh</tt>).
+/// Found by Ephyra (round 21, BDE flavour). `List.app` (`++`) under
+/// `Mapping.BDE`, built as BDE tests are (`scripts/compile-bde.sh`).
 ///
 /// Expected: compiles; `total = 6`.
 ///
 /// Fixed: `app` is lowered modulo cons (TMC) and builds the result front to
-/// back from a `bsl::optional<List<A>> _root`; the demand for `optional`
-/// was raised, but a BDE header included only a fixed list of standard
-/// headers, so <tt>\<bsl_optional\.h\></tt> was never included ("no template
-/// named
-/// 'optional' in namespace 'bsl'").  A BDE header now includes every
-/// standard header demanded, as <tt>bsl_\<h\>\.h</tt> for what Crane writes in
-/// `bsl::`.
+/// back from a `bsl::optional<List<A>> _root`; the demand for `optional` was
+/// raised, but a BDE header included only a fixed list of standard headers, so
+/// `<bsl_optional.h>` was never included ("no template named 'optional' in
+/// namespace 'bsl'"). A BDE header now includes every standard header demanded,
+/// as `bsl_<h>.h` for what Crane writes in `bsl::`.
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <bsl_concepts.h>
 #include <bsl_functional.h>
@@ -36,8 +31,6 @@ concept convertible_to = bsl::is_convertible<From, To>::value;
 
 template <class T, class U>
 concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
-
-template <typename t_A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename t_A> struct List {
@@ -62,29 +55,6 @@ public:
   explicit List(Nil _v) : d_v_(_v) {}
 
   explicit List(Cons _v) : d_v_(bsl::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : d_v_([&]() -> variant_t {
-          if (bsl::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[d_a, d_l] =
-                bsl::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> t_A {
-                  if constexpr (crane_convertible<t_A, const CraneU &>) {
-                    return crane_convert<t_A>(d_a);
-                  } else {
-                    throw bsl::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (d_l ? bsl::make_shared<List<t_A>>(
-                           crane_convert<List<t_A>>(*d_l))
-                     : nullptr)};
-          }
-        }()) {}
 
   static List<t_A> nil() { return List<t_A>(Nil{}); }
 
@@ -122,21 +92,20 @@ public:
   // ACCESSORS
   const variant_t &v() const { return d_v_; }
 
-  template <typename T1, typename F0>
-    requires bsl::is_invocable_r_v<T1, F0 &, T1 &&, const t_A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<t_A> *_loop_self = this;
-    T1 _loop_a0 = bsl::move(a0);
+  template <typename A, typename F0>
+    requires bsl::is_invocable_r_v<A, F0 &, A &&, const t_A &>
+  A fold_left(F0 &&f, A a0) const {
+    // Tail recursion as a loop.
+    const List<t_A> *cur = this;
+    A cur_a0 = bsl::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (bsl::holds_alternative<typename List<t_A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[d_a0, d_a1] = bsl::get<typename List<t_A>::Cons>(_sv.v());
-        _loop_self = crane_raw(d_a1);
-        _loop_a0 = f(bsl::move(_loop_a0), d_a0);
+        const auto &[b, l0] = bsl::get<typename List<t_A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(bsl::move(cur_a0), b);
       }
     }
   }
@@ -147,22 +116,22 @@ public:
     // cell fills.
     bsl::optional<List<t_A>> _root{};
     bsl::shared_ptr<List<t_A>> *_write = nullptr;
-    const List<t_A> *_loop_self = this;
+    const List<t_A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (bsl::holds_alternative<typename List<t_A>::Nil>(_sv.v())) {
         auto _value = bsl::move(m);
         (_write ? *(*_write = bsl::make_shared<List<t_A>>(bsl::move(_value)))
                 : _root.emplace(bsl::move(_value)));
         break;
       } else {
-        const auto &[d_a0, d_a1] = bsl::get<typename List<t_A>::Cons>(_sv.v());
-        auto _cell = typename List<t_A>::Cons(d_a0, nullptr);
+        const auto &[a, l1] = bsl::get<typename List<t_A>::Cons>(_sv.v());
+        auto _cell = typename List<t_A>::Cons(a, nullptr);
         List<t_A> &_node =
-            (_write ? *(*_write = bsl::make_shared<List<t_A>>(bsl::move(_cell)))
-                    : _root.emplace(bsl::move(_cell)));
+            _write ? *(*_write = bsl::make_shared<List<t_A>>(bsl::move(_cell)))
+                   : _root.emplace(bsl::move(_cell));
         _write = &bsl::get<typename List<t_A>::Cons>(_node.v_mut()).d_l;
-        _loop_self = crane_raw(d_a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -177,7 +146,8 @@ struct TmcOptionalBde {
           .app(List<unsigned int>::cons(3u, List<unsigned int>::nil()));
   static inline const unsigned int total =
       joined.template fold_left<unsigned int>(
-          [](unsigned int _x0,
-             unsigned int _x1) -> unsigned int { return _x0 + _x1; },
+          [](unsigned int _x0, unsigned int _x1) -> unsigned int {
+            return _x0 + _x1;
+          },
           0u);
 };

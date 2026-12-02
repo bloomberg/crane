@@ -2,12 +2,10 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -34,29 +32,6 @@ struct ListOfProdDeep {
     explicit lst(Lnil _v) : v_(_v) {}
 
     explicit lst(Lcons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    lst(const lst<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename lst<CraneU>::Lnil>(_other.v())) {
-              return Lnil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename lst<CraneU>::Lcons>(_other.v());
-              return Lcons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<lst<A>>(crane_convert<lst<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static lst<A> lnil() { return lst<A>(Lnil{}); }
 
@@ -100,41 +75,37 @@ struct ListOfProdDeep {
     template <typename T1, typename F1> T1 lst_rect(T1 f, F1 &&f0) const {
       const lst<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of lst_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of lst_rect.
       struct _call {
         const lst<A> *_self;
       };
 
-      struct _after_lst_rect_in_Lcons {
-        A a0;
-        std::shared_ptr<lst<A>> a1;
+      struct _after_lst_rect {
+        A y;
+        std::shared_ptr<lst<A>> l0;
       };
 
-      using _frame = std::variant<_call, _after_lst_rect_in_Lcons>;
+      using _frame = std::variant<_call, _after_lst_rect>;
       T1 _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const lst<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename lst<A>::Lnil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] = std::get<typename lst<A>::Lcons>(_sv.v());
-            _stack.emplace_back(_after_lst_rect_in_Lcons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[y, l0] = std::get<typename lst<A>::Lcons>(_sv.v());
+            _stack.emplace_back(_after_lst_rect{y, l0});
+            _stack.emplace_back(_call{l0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_lst_rect_in_Lcons>(_popped));
+          auto [y, l0] = std::move(std::get<_after_lst_rect>(_popped));
           _stack.pop_back();
-          auto a0 = std::move(_f.a0);
-          std::shared_ptr<lst<A>> a1 = std::move(_f.a1);
-          _result = f0(a0, *a1, std::move(_result));
+          _result = f0(y, *l0, std::move(_result));
         }
       }
       return _result;
@@ -175,9 +146,8 @@ struct ListOfProdDeep {
             std::atomic_thread_fence(std::memory_order_acquire);
             crane::small_vector<std::shared_ptr<lst<std::pair<t,
                                                               uint64_t>>>> _hw1;
-            if (auto *_ha5 =
-                    std::get_if<typename lst<std::pair<t, uint64_t>>::Lcons>(
-                        &(*_alt->a0).v_mut())) {
+            if (auto *_ha5 = std::get_if<lst<std::pair<t, uint64_t>>::Lcons>(
+                    &_alt->a0->v_mut())) {
               _stack.push_back(std::make_shared<t>(std::move(_ha5->a0.first)));
               _hw1.push_back(std::move(_ha5->a1));
             }
@@ -189,9 +159,8 @@ struct ListOfProdDeep {
               }
               std::atomic_thread_fence(std::memory_order_acquire);
               auto &_hw1e = *_hw1p;
-              if (auto *_ha3 =
-                      std::get_if<typename lst<std::pair<t, uint64_t>>::Lcons>(
-                          &_hw1e.v_mut())) {
+              if (auto *_ha3 = std::get_if<lst<std::pair<t, uint64_t>>::Lcons>(
+                      &_hw1e.v_mut())) {
                 _stack.push_back(std::make_shared<t>(std::move(_ha3->a0.first)));
                 _hw1.push_back(std::move(_ha3->a1));
               }
@@ -226,13 +195,13 @@ struct ListOfProdDeep {
           std::make_pair(*this, k), lst<std::pair<t, uint64_t>>::lnil()));
     }
 
-    template <typename T1, typename F0> T1 t_rec(F0 &&f) const {
-      return this->template t_rect<T1>(f);
+    template <typename P, typename F0> P t_rec(F0 &&f) const {
+      return this->template t_rect<P>(f);
     }
 
-    template <typename T1, typename F0> T1 t_rect(F0 &&f) const {
-      const auto &[a0] = std::get<typename t::Node>(this->v());
-      return f(*a0);
+    template <typename P, typename F0> P t_rect(F0 &&f) const {
+      const auto &[l] = std::get<t::Node>(this->v());
+      return f(*l);
     }
   };
 

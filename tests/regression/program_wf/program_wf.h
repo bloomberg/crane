@@ -2,17 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -37,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -138,24 +112,24 @@ struct ProgramWf {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-  static T1 instruction_rect(F0 &&f, F1 &&f0, T1 f1, const instruction &i) {
-    if (std::holds_alternative<typename instruction::JUN>(i.v())) {
-      const auto &[a0] = std::get<typename instruction::JUN>(i.v());
-      return f(a0);
-    } else if (std::holds_alternative<typename instruction::JMS>(i.v())) {
-      const auto &[a0] = std::get<typename instruction::JMS>(i.v());
-      return f0(a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F1 &, const uint64_t &>
+  static P instruction_rect(F0 &&f, F1 &&f0, P f1, const instruction &i) {
+    if (std::holds_alternative<instruction::JUN>(i.v())) {
+      const auto &[n] = std::get<instruction::JUN>(i.v());
+      return f(n);
+    } else if (std::holds_alternative<instruction::JMS>(i.v())) {
+      const auto &[n] = std::get<instruction::JMS>(i.v());
+      return f0(n);
     } else {
       return f1;
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 instruction_rec(F0 &&f, F1 &&f0, T1 f1, const instruction &i) {
-    return instruction_rect<T1>(f, f0, std::move(f1), i);
+  template <typename P, typename F0, typename F1>
+  static P instruction_rec(F0 &&f, F1 &&f0, P f1, const instruction &i) {
+    return instruction_rect<P>(f, f0, std::move(f1), i);
   }
 
   struct layout {

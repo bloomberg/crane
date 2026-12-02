@@ -3,8 +3,7 @@
 uint64_t FoldGlobalStepCurriedAcc::t1(const List<uint64_t> &l) {
   return l.template fold_left<crane::fn<uint64_t(int64_t, bool)>>(
       [](crane::fn<uint64_t(int64_t, bool)> _ec0, uint64_t _ec1) {
-        return [=, _ec0 = std::move(_ec0)](int64_t _ec2,
-                                           bool _ec3) {
+        return [=, _ec0 = std::move(_ec0)](int64_t _ec2, bool _ec3) {
           return step(_ec0, _ec1, _ec2, _ec3);
         };
       },

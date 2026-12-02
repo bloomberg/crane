@@ -24,8 +24,8 @@ template <WS M> struct KeyFacts {
   using ME = typename M::E;
 };
 
-/// Module abbreviation: M (P : WS) := OrdFacts P.E P
-/// Bug 2: should extract to struct WFacts : OrdFacts\<typename P::E, P\> {}
-/// Bug 3: the P.E arg needs typename
+/// Module abbreviation: M (P : WS) := OrdFacts P.E P Bug 2: should extract to
+/// struct WFacts : OrdFacts\<typename P::E, P\> {} Bug 3: the P.E arg needs
+/// typename
 template <WS P> struct WFacts : OrdFacts<typename P::E, P> {};
 } // namespace SepExtModuleAbbrev

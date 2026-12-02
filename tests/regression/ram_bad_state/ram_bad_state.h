@@ -2,15 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -35,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -95,26 +69,26 @@ public:
 };
 
 struct ListDef {
-  template <typename T1> static List<T1> repeat(const T1 &x, uint64_t n);
+  template <typename A> static List<A> repeat(const A &x, uint64_t n);
 };
 
 struct RamBadState {
-  template <typename T1>
-  static List<T1> update_nth(uint64_t n, const T1 &x, const List<T1> &l) {
-    if (n <= 0) {
-      if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-        return List<T1>::nil();
+  template <typename A>
+  static List<A> update_nth(uint64_t n, const A &x, const List<A> &l) {
+    if (n == 0) {
+      if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+        return List<A>::nil();
       } else {
-        const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-        return List<T1>::cons(x, crane::shared_child(a1));
+        const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
+        return List<A>::cons(x, crane::shared_child(xs));
       }
     } else {
       uint64_t n_ = n - 1;
-      if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-        return List<T1>::nil();
+      if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+        return List<A>::nil();
       } else {
-        const auto &[a00, a10] = std::get<typename List<T1>::Cons>(l.v());
-        return List<T1>::cons(a00, update_nth<T1>(n_, x, *a10));
+        const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
+        return List<A>::cons(y, update_nth<A>(n_, x, *ys));
       }
     }
   }
@@ -152,29 +126,27 @@ struct RamBadState {
   };
 
   static inline const ram_reg empty_reg =
-      ram_reg{ListDef::template repeat<uint64_t>(UINT64_C(0), UINT64_C(16)),
-              ListDef::template repeat<uint64_t>(UINT64_C(0), UINT64_C(4))};
-  static inline const ram_chip empty_chip = ram_chip{
-      ListDef::template repeat<ram_reg>(empty_reg, UINT64_C(4)), UINT64_C(0)};
+      ram_reg{ListDef::repeat<uint64_t>(UINT64_C(0), 16),
+              ListDef::repeat<uint64_t>(UINT64_C(0), 4)};
+  static inline const ram_chip empty_chip =
+      ram_chip{ListDef::repeat<ram_reg>(empty_reg, 4), UINT64_C(0)};
   static inline const ram_bank empty_bank =
-      ram_bank{ListDef::template repeat<ram_chip>(empty_chip, UINT64_C(4))};
+      ram_bank{ListDef::repeat<ram_chip>(empty_chip, 4)};
   static inline const List<ram_bank> empty_ram =
-      ListDef::template repeat<ram_bank>(empty_bank, UINT64_C(4));
+      ListDef::repeat<ram_bank>(empty_bank, 4);
   static inline const ram_sel default_sel =
       ram_sel{UINT64_C(0), UINT64_C(0), UINT64_C(0), UINT64_C(0)};
   static inline const state bad_state_acc_overflow =
-      state{ListDef::template repeat<uint64_t>(UINT64_C(0), UINT64_C(16)),
-            UINT64_C(16), false, UINT64_C(0), List<uint64_t>::nil(), empty_ram,
-            default_sel,
-            ListDef::template repeat<uint64_t>(UINT64_C(0), UINT64_C(8))};
+      state{ListDef::repeat<uint64_t>(UINT64_C(0), 16), UINT64_C(16), false,
+            UINT64_C(0), List<uint64_t>::nil(), empty_ram, default_sel,
+            ListDef::repeat<uint64_t>(UINT64_C(0), 8)};
   static inline const state bad_state_pc_overflow =
-      state{ListDef::template repeat<uint64_t>(UINT64_C(0), UINT64_C(16)),
-            UINT64_C(0), false, UINT64_C(4096), List<uint64_t>::nil(),
-            empty_ram, default_sel,
-            ListDef::template repeat<uint64_t>(UINT64_C(0), UINT64_C(8))};
+      state{ListDef::repeat<uint64_t>(UINT64_C(0), 16), UINT64_C(0), false,
+            UINT64_C(4096), List<uint64_t>::nil(), empty_ram, default_sel,
+            ListDef::repeat<uint64_t>(UINT64_C(0), 8)};
   static inline const state bad_state_stack_overflow = state{
-      ListDef::template repeat<uint64_t>(UINT64_C(0), UINT64_C(16)),
-      UINT64_C(0), false, UINT64_C(0),
+      ListDef::repeat<uint64_t>(UINT64_C(0), 16), UINT64_C(0), false,
+      UINT64_C(0),
       List<uint64_t>::cons(
           UINT64_C(0),
           List<uint64_t>::cons(
@@ -182,20 +154,18 @@ struct RamBadState {
               List<uint64_t>::cons(
                   UINT64_C(2),
                   List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())))),
-      empty_ram, default_sel,
-      ListDef::template repeat<uint64_t>(UINT64_C(0), UINT64_C(8))};
+      empty_ram, default_sel, ListDef::repeat<uint64_t>(UINT64_C(0), 8)};
   static inline const state bad_state_wrong_reg_count =
-      state{ListDef::template repeat<uint64_t>(UINT64_C(0), UINT64_C(15)),
-            UINT64_C(0), false, UINT64_C(0), List<uint64_t>::nil(), empty_ram,
-            default_sel,
-            ListDef::template repeat<uint64_t>(UINT64_C(0), UINT64_C(8))};
+      state{ListDef::repeat<uint64_t>(UINT64_C(0), 15), UINT64_C(0), false,
+            UINT64_C(0), List<uint64_t>::nil(), empty_ram, default_sel,
+            ListDef::repeat<uint64_t>(UINT64_C(0), 8)};
   static inline const uint64_t overflow_acc = bad_state_acc_overflow.state_acc;
 };
 
-template <typename T1> List<T1> ListDef::repeat(const T1 &x, uint64_t n) {
-  if (n <= 0) {
-    return List<T1>::nil();
+template <typename A> List<A> ListDef::repeat(const A &x, uint64_t n) {
+  if (n == 0) {
+    return List<A>::nil();
   }
   uint64_t k = n - 1;
-  return List<T1>::cons(x, ListDef::template repeat<T1>(x, k));
+  return List<A>::cons(x, repeat<A>(x, k));
 }

@@ -1,24 +1,19 @@
 #pragma once
 /// @file
-/// A variable whose type reconstruction has not settled yet, applied and
-/// then passed where a quantifier is expected: `h 0` is eta-expanded into
-/// the type abstraction `fun X => h 0 X`, and unifying `h`'s type there
-/// must not solve it, made outside the abstraction, to a type reading the
-/// abstraction's `X`.
+/// A variable whose type reconstruction has not settled yet, applied and then
+/// passed where a quantifier is expected: `h 0` is eta-expanded into the type
+/// abstraction `fun X => h 0 X`, and unifying `h`'s type there must not solve
+/// it, made outside the abstraction, to a type reading the abstraction's `X`.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -61,8 +56,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -105,54 +100,35 @@ public:
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return List<A>::nil();
     } else {
-      const auto &[_, a1] = std::get<typename List<A>::Cons>(this->v());
-      return *a1;
+      const auto &[_, l_] = std::get<typename List<A>::Cons>(this->v());
+      return *l_;
     }
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
 struct Rank2MetaScope {
-  template <typename T1> static List<T1> nt3(const List<T1> &x0_) {
-    return x0_.tl();
-  }
+  template <typename X> static List<X> nt3(const List<X> &l) { return l.tl(); }
 
   template <typename F0> static uint64_t use(F0 &&h) {
     return h(List<uint64_t>::cons(
@@ -167,18 +143,18 @@ struct Rank2MetaScope {
                .length();
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, const T1 &>
-  static uint64_t app1(F0 &&f, const T1 &x0_) {
-    return f(x0_);
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<uint64_t, F0 &, const A &>
+  static uint64_t app1(F0 &&f, const A &x) {
+    return f(x);
   }
 
   static inline const uint64_t t_1 = []() {
     return app1<crane::fn<List<crane::obj>(uint64_t, List<crane::obj>)>>(
         [](const auto &h) {
-          return use([=]<typename X>(const List<X> &x0_) -> List<X> {
+          return use([=]<typename X>(const List<X> &x) -> List<X> {
             return [=](List<crane::obj> _pa0) { return h(UINT64_C(0), _pa0); }(
-                x0_);
+                x);
           });
         },
         [](uint64_t _ee0, List<crane::obj> _ee1) {

@@ -2,9 +2,7 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -14,8 +12,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -58,8 +54,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -101,18 +97,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -121,17 +116,15 @@ public:
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// Memory safety: use after return.  A corecursive branch builds a local
+/// Memory safety: use after return. A corecursive branch builds a local
 /// fixpoint lambda `go` that captures `m` (a local of `h`) by reference, then
-/// returns <tt>stream::lazy_([=] { return go(\.\.\.); })</tt>. The thunk copies
-/// `go`
-/// but not what it refers to; when it is forced after `h` returned, `m` is a
-/// dead stack slot, so `h(m)` recurses on garbage (the test runs away in time
-/// and memory).  CRANE_CHECK_IR=1 reported it first: "closure captures: the
-/// local fixpoint lambda go reads its scope by reference and escapes it".
-/// Escape analysis now counts what the value of a body suspended whole names,
-/// and what a suspended constructor's arguments name, as escaping, so `go`
-/// holds copies.
+/// returns `stream::lazy_([=] { return go(...); })`. The thunk copies `go` but
+/// not what it refers to; when it is forced after `h` returned, `m` is a dead
+/// stack slot, so `h(m)` recurses on garbage (the test runs away in time and
+/// memory). CRANE_CHECK_IR=1 reported it first: "closure captures: the local
+/// fixpoint lambda go reads its scope by reference and escapes it". Escape
+/// analysis now counts what the value of a body suspended whole names, and what
+/// a suspended constructor's arguments name, as escaping, so `go` holds copies.
 struct CofixThunkDanglingCapture {
   struct stream {
     // TYPES
@@ -254,31 +247,31 @@ struct CofixThunkDanglingCapture {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t0) {
-    if (std::holds_alternative<typename tree::Leaf>(t0.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t0) {
+    if (std::holds_alternative<tree::Leaf>(t0.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t0.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t1, n, t3] = std::get<tree::Node>(t0.v());
+      return f0(*t1, tree_rect<P>(f, f0, *t1), n, *t3,
+                tree_rect<P>(f, f0, *t3));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t0) {
-    return tree_rect<T1>(std::move(f), f0, t0);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t0) {
+    return tree_rect<P>(std::move(f), f0, t0);
   }
 
   /// Nested local fixpoints, the inner returning the outer's accumulator.
   static stream g2(const tree &t0);
   static List<uint64_t> stake(uint64_t k, const stream &s);
   static inline const uint64_t t =
-      stake(UINT64_C(3), h(UINT64_C(3))).template fold_left<uint64_t>(
+      stake(3, h(3)).template fold_left<uint64_t>(
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
           UINT64_C(0));
   static inline const uint64_t t2 =
-      stake(UINT64_C(3),
+      stake(3,
             g2(tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
                           UINT64_C(2), tree::leaf())))
           .template fold_left<uint64_t>(

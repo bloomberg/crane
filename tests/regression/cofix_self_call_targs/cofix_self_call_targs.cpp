@@ -3,30 +3,30 @@
 std::optional<Nat> CofixSelfCallTargs::run(
     const Nat &fuel,
     const CofixSelfCallTargs::tree<CofixSelfCallTargs::noE, Nat> &t) {
-  if (std::holds_alternative<typename Nat::O>(fuel.v())) {
+  if (std::holds_alternative<Nat::O>(fuel.v())) {
     return std::optional<Nat>();
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(fuel.v());
+    const auto &[f] = std::get<Nat::S>(fuel.v());
     auto &&_sv0 = observe<CofixSelfCallTargs::noE, Nat>(t);
-    if (std::holds_alternative<typename CofixSelfCallTargs::treeF<
+    if (std::holds_alternative<CofixSelfCallTargs::treeF<
             CofixSelfCallTargs::noE, Nat,
             CofixSelfCallTargs::tree<CofixSelfCallTargs::noE, Nat>>::RetF>(
             _sv0.v())) {
-      const auto &[r0] = std::get<typename CofixSelfCallTargs::treeF<
+      const auto &[r] = std::get<CofixSelfCallTargs::treeF<
           CofixSelfCallTargs::noE, Nat,
           CofixSelfCallTargs::tree<CofixSelfCallTargs::noE, Nat>>::RetF>(
           _sv0.v());
-      return std::make_optional<Nat>(r0);
+      return std::make_optional<Nat>(r);
     } else if (
-        std::holds_alternative<typename CofixSelfCallTargs::treeF<
+        std::holds_alternative<CofixSelfCallTargs::treeF<
             CofixSelfCallTargs::noE, Nat,
             CofixSelfCallTargs::tree<CofixSelfCallTargs::noE, Nat>>::TauF>(
             _sv0.v())) {
-      const auto &[t2] = std::get<typename CofixSelfCallTargs::treeF<
+      const auto &[t_] = std::get<CofixSelfCallTargs::treeF<
           CofixSelfCallTargs::noE, Nat,
           CofixSelfCallTargs::tree<CofixSelfCallTargs::noE, Nat>>::TauF>(
           _sv0.v());
-      return run(*a0, t2);
+      return run(*f, t_);
     } else {
       throw std::logic_error("absurd case");
     }

@@ -1,8 +1,6 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <crane_itree.h>
 #include <memory>
@@ -10,20 +8,14 @@
 #include <utility>
 #include <variant>
 
-struct Empty_set;
-struct Nat;
-template <typename A> struct List;
-struct FailE;
-
 /// Empty_set is a datatype with no inhabitant
 struct Empty_set {
   Empty_set() = delete;
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -121,8 +113,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -172,23 +164,23 @@ struct FailE {
   // CREATORS
   static FailE Throw_(std::monostate a0) { return {a0}; }
 
-  template <typename T1, typename T2> std::shared_ptr<ITree<T2>> cast_() const;
+  template <typename E, typename A> std::shared_ptr<ITree<A>> cast_() const;
 };
 
-template <typename T2> std::shared_ptr<ITree<T2>> raise0(const Nat &) {
-  return FailE::Throw_(std::monostate{}).template cast_<crane::obj, T2>();
+template <typename A> std::shared_ptr<ITree<A>> raise0(const Nat &) {
+  return FailE::Throw_(std::monostate{}).template cast_<crane::obj, A>();
 }
 
-template <typename x> using E2 = Sum1<FailE, FailE, x>;
+template <typename X> using E2 = Sum1<FailE, FailE, X>;
 
 struct SumEventDropsResultTarg {
   static std::shared_ptr<ITree<std::pair<Nat, Nat>>> use(const List<Nat> &l);
 };
 
-template <typename T1, typename T2>
-std::shared_ptr<ITree<T2>> FailE::cast_() const {
+template <typename E, typename A>
+std::shared_ptr<ITree<A>> FailE::cast_() const {
   return itree_bind(itree_trigger(*this), [](Empty_set)
-                        -> std::shared_ptr<ITree<T2>> {
+                        -> std::shared_ptr<ITree<A>> {
                           throw std::logic_error("absurd case");
                         });
 }

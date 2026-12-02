@@ -2,7 +2,7 @@
 
 ReuseScrutineeConcurrentUnit::lst
 ReuseScrutineeConcurrentUnit::build(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return lst::nil();
   }
   uint64_t k = n - 1;
@@ -11,19 +11,18 @@ ReuseScrutineeConcurrentUnit::build(uint64_t n) {
 
 uint64_t
 ReuseScrutineeConcurrentUnit::len(const ReuseScrutineeConcurrentUnit::lst &l) {
-  if (std::holds_alternative<typename ReuseScrutineeConcurrentUnit::lst::Nil>(
-          l.v())) {
+  if (std::holds_alternative<ReuseScrutineeConcurrentUnit::lst::Nil>(l.v())) {
     return 0;
   } else {
-    const auto &[_, a1] =
-        std::get<typename ReuseScrutineeConcurrentUnit::lst::Cons>(l.v());
-    return (len(*a1) + 1);
+    const auto &[_, r] =
+        std::get<ReuseScrutineeConcurrentUnit::lst::Cons>(l.v());
+    return len(*r) + 1;
   }
 }
 
 uint64_t ReuseScrutineeConcurrentUnit::churn(
     uint64_t n, const ReuseScrutineeConcurrentUnit::lst &l) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t k = n - 1;
@@ -31,17 +30,16 @@ uint64_t ReuseScrutineeConcurrentUnit::churn(
 }
 
 void ReuseScrutineeConcurrentUnit::worker(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return;
   }
   uint64_t k = n - 1;
-  []() -> void {
-    if (churn(UINT64_C(100), shared) == 500) {
-      return;
+  {
+    if (churn(100, shared) == 500) {
+    } else {
+      std::cout << std::string("wrong total") << '\n';
     }
-    std::cout << std::string("wrong total") << '\n';
-    return;
-  }();
+  }
   worker(k);
 }
 
@@ -64,12 +62,6 @@ void ReuseScrutineeConcurrentUnit::test() {
   t2.wait();
 }
 
-void ReuseScrutineeConcurrentUnit::run() {
-  {
-    test();
-  }
-}
+void ReuseScrutineeConcurrentUnit::run() { test(); }
 
-uint64_t ReuseScrutineeConcurrentUnit::total() {
-  return churn(UINT64_C(10), shared);
-}
+uint64_t ReuseScrutineeConcurrentUnit::total() { return churn(10, shared); }

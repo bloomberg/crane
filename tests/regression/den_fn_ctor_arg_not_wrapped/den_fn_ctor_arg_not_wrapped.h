@@ -1,16 +1,14 @@
 #pragma once
 /// @file
-/// Crane bug: a function passed to a constructor for a field of type `den t`
-/// is stored in the field's `std::any` unwrapped.  The consumer reads every
+/// Crane bug: a function passed to a constructor for a field of type `den t` is
+/// stored in the field's `std::any` unwrapped. The consumer reads every
 /// function-typed `den` value as a `crane::fn<crane::obj(crane::obj)>`, so
-/// producers erase functions through `crane_erase_fn`; a function passed
-/// to an ordinary function's `den` parameter gets that wrapper, but the
-/// factory argument `box::box0(S)` does not, and `unbox fb 4` throws
+/// producers erase functions through `crane_erase_fn`; a function passed to an
+/// ordinary function's `den` parameter gets that wrapper, but the factory
+/// argument `box::box0(S)` does not, and `unbox fb 4` throws
 /// `std::bad_any_cast`.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -96,63 +94,61 @@ struct DenFnCtorArgNotWrapped {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 ty_rec(T1 f, F1 &&f0) const {
-      return this->template ty_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P ty_rec(P f, F1 &&f0) const {
+      return this->template ty_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 ty_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P ty_rect(P f, F1 &&f0) const {
       const ty *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of ty_rect: _call frames
-      // are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of ty_rect.
       struct _call {
         const ty *_self;
       };
 
-      struct _after_ty_rect_in_TFun {
-        std::shared_ptr<ty> a0;
-        const ty *a1;
+      struct _after_first_ty_rect {
+        std::shared_ptr<ty> t0;
+        const ty *t1;
       };
 
-      struct _after_ty_rect_in_TFun_2 {
-        std::shared_ptr<ty> a0;
-        const ty *a1;
-        T1 _tmp2;
+      struct _after_second_ty_rect {
+        std::shared_ptr<ty> t0;
+        const ty *t1;
+        P ty_rect_result;
       };
 
       using _frame =
-          std::variant<_call, _after_ty_rect_in_TFun, _after_ty_rect_in_TFun_2>;
-      T1 _result{};
+          std::variant<_call, _after_first_ty_rect, _after_second_ty_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const ty *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename ty::TNat>(_sv.v())) {
+          if (std::holds_alternative<ty::TNat>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] = std::get<typename ty::TFun>(_sv.v());
-            _stack.emplace_back(_after_ty_rect_in_TFun{a0, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[t0, t1] = std::get<ty::TFun>(_sv.v());
+            _stack.emplace_back(_after_first_ty_rect{t0, t1.get()});
+            _stack.emplace_back(_call{t0.get()});
           }
-        } else if (std::holds_alternative<_after_ty_rect_in_TFun>(_popped)) {
-          auto _f = std::move(std::get<_after_ty_rect_in_TFun>(_popped));
+        } else if (std::holds_alternative<_after_first_ty_rect>(_popped)) {
+          auto [t0, t1_ptr] =
+              std::move(std::get<_after_first_ty_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<ty> a0 = std::move(_f.a0);
-          const ty &a1 = *_f.a1;
+          const ty &t1 = *t1_ptr;
           _stack.emplace_back(
-              _after_ty_rect_in_TFun_2{std::move(a0), &a1, std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
+              _after_second_ty_rect{std::move(t0), &t1, std::move(_result)});
+          _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_ty_rect_in_TFun_2>(_popped));
+          auto [t0, t1_ptr, ty_rect_result] =
+              std::move(std::get<_after_second_ty_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<ty> a0 = std::move(_f.a0);
-          const ty &a1 = *_f.a1;
-          _result = f0(*a0, std::move(_f._tmp2), a1, std::move(_result));
+          const ty &t1 = *t1_ptr;
+          _result = f0(*t0, std::move(ty_rect_result), t1, std::move(_result));
         }
       }
       return _result;
@@ -172,21 +168,21 @@ struct DenFnCtorArgNotWrapped {
     static box box0(den a0) { return {std::move(a0)}; }
   };
 
-  template <typename T1, typename F1>
-    requires std::is_invocable_r_v<T1, F1 &, const den &>
-  static T1 box_rect(const ty &, F1 &&f, const box &b) {
-    const auto &[a0] = b;
-    return f(a0);
+  template <typename P, typename F1>
+    requires std::is_invocable_r_v<P, F1 &, const den &>
+  static P box_rect(const ty &, F1 &&f, const box &b) {
+    const auto &[d] = b;
+    return f(d);
   }
 
-  template <typename T1, typename F1>
-  static T1 box_rec(const ty &_x, F1 &&f, const box &b) {
-    return box_rect<T1>(_x, f, b);
+  template <typename P, typename F1>
+  static P box_rec(const ty &_x, F1 &&f, const box &b) {
+    return box_rect<P>(_x, f, b);
   }
 
   static den unbox(const ty &_x, const box &b);
   static inline const box fb =
-      box::box0(crane_erase_fn([](uint64_t x) { return (x + 1); }));
+      box::box0(crane_erase_fn([](uint64_t x) { return x + 1; }));
   static inline const uint64_t result =
       crane::any_cast<uint64_t>(
           crane::any_cast<crane::fn<crane::obj(crane::obj)>>(

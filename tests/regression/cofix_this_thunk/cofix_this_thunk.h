@@ -2,18 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -119,25 +92,6 @@ public:
   explicit Sseq(SCons _v)
       : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
 
-  template <typename CraneU>
-  Sseq(const Sseq<CraneU> &_other)
-      : lazy_v_(
-      crane::lazy<variant_t>::converted_from(
-          _other.lazy_cell(), [=]() -> variant_t {
-            const auto &[shead, stail] =
-                std::get<typename Sseq<CraneU>::SCons>(_other.v());
-            return SCons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(shead);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                crane_convert<Sseq<A>>(stail)};
-          })) {}
-
   explicit Sseq(crane::fn<variant_t()> _thunk)
       : lazy_v_(crane::lazy<variant_t>(std::move(_thunk))) {}
 
@@ -158,27 +112,27 @@ public:
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
   const A &shead() const & {
-    const auto &[shead1, _] = std::get<typename Sseq<A>::SCons>(this->v());
-    return shead1;
+    const auto &[shead0, _] = std::get<typename Sseq<A>::SCons>(this->v());
+    return shead0;
   }
 
   A shead() const && {
-    const auto &[shead1, _] = std::get<typename Sseq<A>::SCons>(this->v());
-    return shead1;
+    const auto &[shead0, _] = std::get<typename Sseq<A>::SCons>(this->v());
+    return shead0;
   }
 
   const Sseq<A> &stail() const & {
-    const auto &[_, stail1] = std::get<typename Sseq<A>::SCons>(this->v());
-    return stail1;
+    const auto &[_, stail0] = std::get<typename Sseq<A>::SCons>(this->v());
+    return stail0;
   }
 
   Sseq<A> stail() const && {
-    const auto &[_, stail1] = std::get<typename Sseq<A>::SCons>(this->v());
-    return stail1;
+    const auto &[_, stail0] = std::get<typename Sseq<A>::SCons>(this->v());
+    return stail0;
   }
 
-  /// This will be methodified on sseq because first arg is sseq A
-  /// and the module is eponymous.
+  /// This will be methodified on sseq because first arg is sseq A and the
+  /// module is eponymous.
   ///
   /// @tparam F0 callable for parameter @p f
   template <typename F0>
@@ -187,9 +141,9 @@ public:
     return f(this->shead());
   }
 
-  /// Cofixpoint also methodified on sseq. Body calls double_head on
-  /// the first arg WITHOUT destructuring via match. This creates
-  /// this-\>double_head(f) inside the lazy thunk.
+  /// Cofixpoint also methodified on sseq. Body calls double_head on the first
+  /// arg WITHOUT destructuring via match. This creates this-\>double_head(f)
+  /// inside the lazy thunk.
   Sseq<A> smap(const crane::fn<A(A)> &f) const {
     Sseq<A> _self_val = *this;
     return Sseq<A>::lazy_(
@@ -199,8 +153,8 @@ public:
         });
   }
 
-  /// Direct shead access variant — uses the record projection directly
-  /// in the cofixpoint body
+  /// Direct shead access variant — uses the record projection directly in the
+  /// cofixpoint body
   Sseq<A> smap_direct(const crane::fn<A(A)> &f) const {
     Sseq<A> _self_val = *this;
     return Sseq<A>::lazy_(
@@ -212,7 +166,7 @@ public:
 
   /// Take n elements
   List<A> take(uint64_t n) const {
-    if (n <= 0) {
+    if (n == 0) {
       return List<A>::nil();
     }
     uint64_t m = n - 1;
@@ -223,7 +177,7 @@ public:
   static Sseq<uint64_t> nats_from(uint64_t n) {
     return Sseq<uint64_t>::lazy_(
         [=]() mutable -> typename Sseq<uint64_t>::SCons {
-          return {n, nats_from((n + 1))};
+          return {n, nats_from(n + 1)};
         });
   }
 
@@ -232,30 +186,27 @@ public:
     if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
       return 0;
     } else {
-      const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-      return a0 + sum(*a1);
+      const auto &[x, xs] = std::get<typename List<uint64_t>::Cons>(l.v());
+      return x + sum(*xs);
     }
   }
 
-  /// test1: smap (nats_from 0) S gives <tt>1, 2, 3, 4, \.\.\.</tt>
-  /// take 4 -\> `1, 2, 3, 4` -\> sum = 10
+  /// test1: smap (nats_from 0) S gives `1, 2, 3, 4, ...` take 4 -\>
+  /// `1, 2, 3, 4` -\> sum = 10
   static const uint64_t &test1() {
     static const uint64_t v = []() {
-      Sseq<uint64_t> s =
-          nats_from(UINT64_C(0)).smap([](uint64_t x) { return (x + 1); });
+      Sseq<uint64_t> s = nats_from(0).smap([](uint64_t x) { return x + 1; });
       return sum(s.take(UINT64_C(4)));
     }();
     return v;
   }
 
-  /// test2: smap_direct (nats_from 0) S gives <tt>1, 2, 3, 4, \.\.\.</tt>
-  /// take 4 -\> `1, 2, 3, 4` -\> sum = 10
+  /// test2: smap_direct (nats_from 0) S gives `1, 2, 3, 4, ...` take 4 -\>
+  /// `1, 2, 3, 4` -\> sum = 10
   static const uint64_t &test2() {
     static const uint64_t v = []() {
       Sseq<uint64_t> s =
-          nats_from(UINT64_C(0)).smap_direct([](uint64_t x) {
-            return (x + 1);
-          });
+          nats_from(0).smap_direct([](uint64_t x) { return x + 1; });
       return sum(s.take(UINT64_C(4)));
     }();
     return v;

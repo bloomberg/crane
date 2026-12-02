@@ -44,8 +44,8 @@ struct DoubleOptionNest {
         if (auto *_alt = std::get_if<Node>(&_v)) {
           if (_alt->a1 && _alt->a1.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
-            if ((*_alt->a1).has_value()) {
-              if ((*(*_alt->a1)).has_value()) {
+            if (_alt->a1->has_value()) {
+              if ((*_alt->a1)->has_value()) {
                 _stack.push_back(
                     std::make_shared<t>(std::move(*(*(*_alt->a1)))));
               }
@@ -76,13 +76,13 @@ struct DoubleOptionNest {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0> static T1 t_rect(F0 &&f, const t &t0) {
-    const auto &[a0, a1] = std::get<typename t::Node>(t0.v());
-    return f(a0, *a1);
+  template <typename P, typename F0> static P t_rect(F0 &&f, const t &t0) {
+    const auto &[n, o] = std::get<t::Node>(t0.v());
+    return f(n, *o);
   }
 
-  template <typename T1, typename F0> static T1 t_rec(F0 &&f, const t &t0) {
-    return t_rect<T1>(f, t0);
+  template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+    return t_rect<P>(f, t0);
   }
 
   static t wrap(uint64_t k, const t &acc);

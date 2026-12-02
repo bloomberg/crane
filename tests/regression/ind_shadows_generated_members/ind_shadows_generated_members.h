@@ -10,9 +10,9 @@
 #include <variant>
 
 /// Every generated inductive carries a `variant_t` alias and `v` / `v_mut`
-/// accessors.  An inductive that is itself named `variant_t`, with
-/// constructors named `v_mut` and `v_`, redeclares them, and the pattern match
-/// then calls `std::get_if` against the constructor rather than the alias.
+/// accessors. An inductive that is itself named `variant_t`, with constructors
+/// named `v_mut` and `v_`, redeclares them, and the pattern match then calls
+/// `std::get_if` against the constructor rather than the alias.
 struct IndShadowsGeneratedMembers {
   struct variant_t0 {
     // TYPES
@@ -74,21 +74,21 @@ struct IndShadowsGeneratedMembers {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 variant_t_rect(F0 &&f, F1 &&f0, const variant_t0 &v) {
-    if (std::holds_alternative<typename variant_t0::V_mut>(v.v())) {
-      const auto &[a0] = std::get<typename variant_t0::V_mut>(v.v());
-      return f(a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P variant_t_rect(F0 &&f, F1 &&f0, const variant_t0 &v) {
+    if (std::holds_alternative<variant_t0::V_mut>(v.v())) {
+      const auto &[n] = std::get<variant_t0::V_mut>(v.v());
+      return f(n);
     } else {
-      const auto &[a0] = std::get<typename variant_t0::V_>(v.v());
-      return f0(*a0, variant_t_rect<T1>(f, f0, *a0));
+      const auto &[v0] = std::get<variant_t0::V_>(v.v());
+      return f0(*v0, variant_t_rect<P>(f, f0, *v0));
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 variant_t_rec(F0 &&f, F1 &&f0, const variant_t0 &v) {
-    return variant_t_rect<T1>(f, f0, v);
+  template <typename P, typename F0, typename F1>
+  static P variant_t_rec(F0 &&f, F1 &&f0, const variant_t0 &v) {
+    return variant_t_rect<P>(f, f0, v);
   }
 
   static uint64_t depth(const variant_t0 &x);

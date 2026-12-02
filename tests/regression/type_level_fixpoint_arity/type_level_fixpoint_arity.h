@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <cstdint>
 #include <functional>
 #include <utility>
@@ -16,7 +14,6 @@ struct TypeLevelFixpointArity {
   static uint64_t apply1(nfun f, uint64_t x);
   static uint64_t apply2(nfun f, uint64_t x, uint64_t y);
   static inline const uint64_t total =
-      crane::any_cast<uint64_t>(constN(UINT64_C(0), UINT64_C(7))) +
-      apply1(constN(UINT64_C(1), UINT64_C(8)), UINT64_C(0)) +
-      apply2(constN(UINT64_C(2), UINT64_C(9)), UINT64_C(0), UINT64_C(0));
+      crane::any_cast<uint64_t>(constN(0, 7)) + apply1(constN(1, 8), 0) +
+      apply2(constN(2, 9), 0, 0);
 };

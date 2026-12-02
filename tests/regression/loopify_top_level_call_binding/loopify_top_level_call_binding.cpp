@@ -2,22 +2,21 @@
 
 uint64_t
 LoopifyTopLevelCallBinding::key(const LoopifyTopLevelCallBinding::cell &c) {
-  const auto &[key1, _] =
-      std::get<typename LoopifyTopLevelCallBinding::cell::MkCell>(c.v());
-  return key1;
+  const auto &[key0, _] =
+      std::get<LoopifyTopLevelCallBinding::cell::MkCell>(c.v());
+  return key0;
 }
 
 List<LoopifyTopLevelCallBinding::cell>
 LoopifyTopLevelCallBinding::kids(const LoopifyTopLevelCallBinding::cell &c) {
-  const auto &[_, kids1] =
-      std::get<typename LoopifyTopLevelCallBinding::cell::MkCell>(c.v());
-  return *kids1;
+  const auto &[_, kids0] =
+      std::get<LoopifyTopLevelCallBinding::cell::MkCell>(c.v());
+  return *kids0;
 }
 
 uint64_t
 LoopifyTopLevelCallBinding::csum(const LoopifyTopLevelCallBinding::cell &c) {
-  // Explicit stack replaces the non-tail recursion of csum: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of csum.
   struct _call {
     LoopifyTopLevelCallBinding::cell c;
   };
@@ -26,61 +25,55 @@ LoopifyTopLevelCallBinding::csum(const LoopifyTopLevelCallBinding::cell &c) {
     List<LoopifyTopLevelCallBinding::cell> l;
   };
 
-  struct _after_csum_in_Cons {
-    std::shared_ptr<List<LoopifyTopLevelCallBinding::cell>> a1;
-  };
-
   struct _after_go {
     LoopifyTopLevelCallBinding::cell c;
   };
 
-  struct _after_go_in_Cons {
-    uint64_t _tmp2;
+  struct _after_first_csum {
+    std::shared_ptr<List<LoopifyTopLevelCallBinding::cell>> r;
   };
 
-  using _frame = std::variant<_call, _call_go, _after_csum_in_Cons, _after_go,
-                              _after_go_in_Cons>;
+  struct _after_second_go {
+    uint64_t csum_x;
+  };
+
+  using _frame = std::variant<_call, _call_go, _after_go, _after_first_csum,
+                              _after_second_go>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{c});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [c] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      LoopifyTopLevelCallBinding::cell c = std::move(_f.c);
       _stack.emplace_back(_after_go{c});
-      _stack.emplace_back(_call_go{kids(std::move(c))});
+      _stack.emplace_back(_call_go{kids(c)});
     } else if (std::holds_alternative<_call_go>(_popped)) {
-      auto _f = std::move(std::get<_call_go>(_popped));
+      auto [l] = std::move(std::get<_call_go>(_popped));
       _stack.pop_back();
-      const List<LoopifyTopLevelCallBinding::cell> &l = _f.l;
-      if (std::holds_alternative<
-              typename List<LoopifyTopLevelCallBinding::cell>::Nil>(l.v())) {
+      if (std::holds_alternative<List<LoopifyTopLevelCallBinding::cell>::Nil>(
+              l.v())) {
         _result = 0;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<LoopifyTopLevelCallBinding::cell>::Cons>(
-                l.v());
-        _stack.emplace_back(_after_csum_in_Cons{a1});
-        _stack.emplace_back(_call{a0});
+        const auto &[x, r] =
+            std::get<List<LoopifyTopLevelCallBinding::cell>::Cons>(l.v());
+        _stack.emplace_back(_after_first_csum{r});
+        _stack.emplace_back(_call{x});
       }
-    } else if (std::holds_alternative<_after_csum_in_Cons>(_popped)) {
-      auto _f = std::move(std::get<_after_csum_in_Cons>(_popped));
-      _stack.pop_back();
-      std::shared_ptr<List<LoopifyTopLevelCallBinding::cell>> a1 =
-          std::move(_f.a1);
-      _stack.emplace_back(_after_go_in_Cons{_result});
-      _stack.emplace_back(_call_go{*a1});
     } else if (std::holds_alternative<_after_go>(_popped)) {
-      auto _f = std::move(std::get<_after_go>(_popped));
+      auto [c] = std::move(std::get<_after_go>(_popped));
       _stack.pop_back();
-      LoopifyTopLevelCallBinding::cell c = std::move(_f.c);
-      _result = key(std::move(c)) + _result;
+      _result = key(c) + _result;
+    } else if (std::holds_alternative<_after_first_csum>(_popped)) {
+      auto [r] = std::move(std::get<_after_first_csum>(_popped));
+      _stack.pop_back();
+      _stack.emplace_back(_after_second_go{_result});
+      _stack.emplace_back(_call_go{*r});
     } else {
-      auto _f = std::move(std::get<_after_go_in_Cons>(_popped));
+      auto [csum_x] = std::move(std::get<_after_second_go>(_popped));
       _stack.pop_back();
-      _result = _f._tmp2 + _result;
+      _result = csum_x + _result;
     }
   }
   return _result;
@@ -88,34 +81,31 @@ LoopifyTopLevelCallBinding::csum(const LoopifyTopLevelCallBinding::cell &c) {
 
 LoopifyTopLevelCallBinding::cell LoopifyTopLevelCallBinding::chain(uint64_t n,
                                                                    uint64_t k) {
-  // Explicit stack replaces the non-tail recursion of chain: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of chain.
   struct _call {
     uint64_t n;
   };
 
-  struct _after_chain_in_S {};
+  struct _after_chain {};
 
-  using _frame = std::variant<_call, _after_chain_in_S>;
+  using _frame = std::variant<_call, _after_chain>;
   LoopifyTopLevelCallBinding::cell _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result =
             cell::mkcell(k, List<LoopifyTopLevelCallBinding::cell>::nil());
       } else {
         uint64_t m = n - 1;
-        _stack.emplace_back(_after_chain_in_S{});
+        _stack.emplace_back(_after_chain{});
         _stack.emplace_back(_call{m});
       }
     } else {
-      auto _f = std::move(std::get<_after_chain_in_S>(_popped));
       _stack.pop_back();
       _result =
           cell::mkcell(k, List<LoopifyTopLevelCallBinding::cell>::cons(

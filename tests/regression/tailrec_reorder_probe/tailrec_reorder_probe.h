@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -56,9 +55,9 @@ struct TailrecReorderProbe {
                                              "instantiation");
                     }
                   }(),
-                  (a1 ? std::make_shared<mylist<A>>(
-                            crane_convert<mylist<A>>(*a1))
-                      : nullptr)};
+                  a1 ? std::make_shared<mylist<A>>(
+                           crane_convert<mylist<A>>(*a1))
+                     : nullptr};
             }
           }()) {}
 
@@ -98,126 +97,119 @@ struct TailrecReorderProbe {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rect(T2 f, F1 &&f0, const mylist<T1> &m) {
-    // Explicit stack replaces the non-tail recursion of mylist_rect: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename A, typename P, typename F1>
+  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
+    // Explicit stack for the non-tail recursion of mylist_rect.
     struct _call {
-      const mylist<T1> *m;
+      const mylist<A> *m;
     };
 
-    struct _after_mylist_rect_in_Mycons {
-      T1 a0;
-      std::shared_ptr<mylist<T1>> a1;
+    struct _after_mylist_rect {
+      A y;
+      std::shared_ptr<mylist<A>> m0;
     };
 
-    using _frame = std::variant<_call, _after_mylist_rect_in_Mycons>;
-    T2 _result{};
+    using _frame = std::variant<_call, _after_mylist_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&m});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [m_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const mylist<T1> &m = *_f.m;
-        if (std::holds_alternative<typename mylist<T1>::Mynil>(m.v())) {
+        const mylist<A> &m = *m_ptr;
+        if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
           _result = f;
         } else {
-          const auto &[a0, a1] = std::get<typename mylist<T1>::Mycons>(m.v());
-          _stack.emplace_back(_after_mylist_rect_in_Mycons{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+          _stack.emplace_back(_after_mylist_rect{y, m0});
+          _stack.emplace_back(_call{m0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_mylist_rect_in_Mycons>(_popped));
+        auto [y, m0] = std::move(std::get<_after_mylist_rect>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        std::shared_ptr<mylist<T1>> a1 = std::move(_f.a1);
-        _result = f0(a0, *a1, std::move(_result));
+        _result = f0(y, *m0, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rec(T2 f, F1 &&f0, const mylist<T1> &m) {
-    return mylist_rect<T1, T2>(std::move(f), f0, m);
+  template <typename A, typename P, typename F1>
+  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+    return mylist_rect<A, P>(std::move(f), f0, m);
   }
 
   /// Tail-recursive reverse via accumulator.
   ///
-  /// BUG HYPOTHESIS: When loopified, the assignments to loop variables
-  /// `l := t` and `acc := mycons h acc` must happen in the right order.
-  /// If `l := t` fires first, the old list node may be freed (when
-  /// use_count drops to 0), making `h` a dangling reference in the
-  /// subsequent `mycons h acc` construction.
+  /// BUG HYPOTHESIS: When loopified, the assignments to loop variables `l := t`
+  /// and `acc := mycons h acc` must happen in the right order. If `l := t`
+  /// fires first, the old list node may be freed (when use_count drops to 0),
+  /// making `h` a dangling reference in the subsequent `mycons h acc`
+  /// construction.
   ///
-  /// This is a potential evaluation-order / use-after-free bug in the
-  /// loopify pass.
-  template <typename T1>
-  static mylist<T1> my_rev_append(const mylist<T1> &l, mylist<T1> acc) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    mylist<T1> _loop_acc = std::move(acc);
-    const mylist<T1> *_loop_l = &l;
+  /// This is a potential evaluation-order / use-after-free bug in the loopify
+  /// pass.
+  template <typename A>
+  static mylist<A> my_rev_append(const mylist<A> &l, mylist<A> acc) {
+    // Tail recursion as a loop.
+    mylist<A> cur_acc = std::move(acc);
+    const mylist<A> *cur_l = &l;
     while (true) {
-      if (std::holds_alternative<typename mylist<T1>::Mynil>(_loop_l->v())) {
-        return _loop_acc;
+      if (std::holds_alternative<typename mylist<A>::Mynil>(cur_l->v())) {
+        return cur_acc;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename mylist<T1>::Mycons>(_loop_l->v());
-        _loop_acc = mylist<T1>::mycons(a0, std::move(_loop_acc));
-        _loop_l = crane_raw(a1);
+        const auto &[h, t] = std::get<typename mylist<A>::Mycons>(cur_l->v());
+        cur_acc = mylist<A>::mycons(h, std::move(cur_acc));
+        cur_l = t.get();
       }
     }
   }
 
-  template <typename T1> static mylist<T1> my_reverse(const mylist<T1> &l) {
-    return my_rev_append<T1>(l, mylist<T1>::mynil());
+  template <typename A> static mylist<A> my_reverse(const mylist<A> &l) {
+    return my_rev_append<A>(l, mylist<A>::mynil());
   }
 
   /// Variant: TWO arguments depend on pattern-matched fields.
-  /// `l := t, acc1 := mycons h acc1, acc2 := mycons (h+1) acc2`
-  /// Both acc1 and acc2 need `h` from the OLD @p l.
+  /// `l := t, acc1 := mycons h acc1, acc2 := mycons (h+1) acc2` Both acc1 and
+  /// acc2 need `h` from the OLD @p l.
   static std::pair<mylist<uint64_t>, mylist<uint64_t>>
   dual_accum(const mylist<uint64_t> &l, const mylist<uint64_t> &acc1,
              const mylist<uint64_t> &acc2);
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, T1 &>
-  static uint64_t mylist_sum(F0 &&f, const mylist<T1> &l) {
-    // Explicit stack replaces the non-tail recursion of mylist_sum: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<uint64_t, F0 &, A &>
+  static uint64_t mylist_sum(F0 &&f, const mylist<A> &l) {
+    // Explicit stack for the non-tail recursion of mylist_sum.
     struct _call {
-      const mylist<T1> *l;
+      const mylist<A> *l;
     };
 
-    struct _after_mylist_sum_in_Mycons {
-      T1 a0;
+    struct _after_mylist_sum {
+      A h;
     };
 
-    using _frame = std::variant<_call, _after_mylist_sum_in_Mycons>;
+    using _frame = std::variant<_call, _after_mylist_sum>;
     uint64_t _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [l_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const mylist<T1> &l = *_f.l;
-        if (std::holds_alternative<typename mylist<T1>::Mynil>(l.v())) {
+        const mylist<A> &l = *l_ptr;
+        if (std::holds_alternative<typename mylist<A>::Mynil>(l.v())) {
           _result = 0;
         } else {
-          const auto &[a0, a1] = std::get<typename mylist<T1>::Mycons>(l.v());
-          _stack.emplace_back(_after_mylist_sum_in_Mycons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[h, t] = std::get<typename mylist<A>::Mycons>(l.v());
+          _stack.emplace_back(_after_mylist_sum{h});
+          _stack.emplace_back(_call{t.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_mylist_sum_in_Mycons>(_popped));
+        auto [h] = std::move(std::get<_after_mylist_sum>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = f(a0) + _result;
+        _result = f(h) + _result;
       }
     }
     return _result;
@@ -232,28 +224,28 @@ struct TailrecReorderProbe {
                   UINT64_C(2), mylist<uint64_t>::mycons(
                                    UINT64_C(3), mylist<uint64_t>::mynil())))));
   static inline const uint64_t test_dual = []() -> uint64_t {
-    auto [a, b] = dual_accum(mylist<uint64_t>::mycons(
-        UINT64_C(10),
+    auto [a, b] = dual_accum(
         mylist<uint64_t>::mycons(
-            UINT64_C(20),
-            mylist<uint64_t>::mycons(UINT64_C(30), mylist<uint64_t>::mynil()))),
-                             mylist<uint64_t>::mynil(),
-                             mylist<uint64_t>::mynil());
-    return mylist_sum<uint64_t>([](uint64_t x) { return x; }, std::move(a)) +
-           mylist_sum<uint64_t>([](uint64_t x) { return x; }, std::move(b));
+            UINT64_C(10),
+            mylist<uint64_t>::mycons(
+                UINT64_C(20), mylist<uint64_t>::mycons(
+                                  UINT64_C(30), mylist<uint64_t>::mynil()))),
+        mylist<uint64_t>::mynil(), mylist<uint64_t>::mynil());
+    return mylist_sum<uint64_t>([](uint64_t x) { return x; }, a) +
+           mylist_sum<uint64_t>([](uint64_t x) { return x; }, b);
   }();
   /// Tail-recursive function where the recursive argument is a COMPLEX
   /// expression involving multiple pattern variables.
   static mylist<uint64_t> weave(mylist<uint64_t> l1, mylist<uint64_t> l2,
                                 const mylist<uint64_t> &acc);
-  static inline const uint64_t test_weave =
-      mylist_sum<uint64_t>(
-          [](uint64_t x) { return x; },
-          weave(mylist<uint64_t>::mycons(
+  static inline const uint64_t test_weave = mylist_sum<uint64_t>(
+      [](uint64_t x) { return x; },
+      weave(
+          mylist<uint64_t>::mycons(
               UINT64_C(1),
               mylist<uint64_t>::mycons(UINT64_C(3), mylist<uint64_t>::mynil())),
-                mylist<uint64_t>::mycons(
-                    UINT64_C(2), mylist<uint64_t>::mycons(
-                                     UINT64_C(4), mylist<uint64_t>::mynil())),
-                mylist<uint64_t>::mynil()));
+          mylist<uint64_t>::mycons(
+              UINT64_C(2),
+              mylist<uint64_t>::mycons(UINT64_C(4), mylist<uint64_t>::mynil())),
+          mylist<uint64_t>::mynil()));
 };

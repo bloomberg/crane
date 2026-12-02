@@ -30,8 +30,8 @@ concept RawSig = requires {
 
 template <RawSig Raw> struct MakeOps {
   static typename Datatypes::template List<typename Raw::elt>
-  to_list(typename Raw::tree x0_) {
-    return Raw::elements(std::move(x0_));
+  to_list(typename Raw::tree x) {
+    return Raw::elements(std::move(x));
   }
 
   static bool is_empty(typename Raw::tree t) {

@@ -1,7 +1,7 @@
 #pragma once
 /// @file
-/// A generic lambda reaches `crane_erase_fn`'s callability probe, and the
-/// probe instantiates it at `std::any`, where its structured binding tries to
+/// A generic lambda reaches `crane_erase_fn`'s callability probe, and the probe
+/// instantiates it at `std::any`, where its structured binding tries to
 /// decompose `std::any` itself.
 ///
 /// Vellvm's `TFunctor_modul` (rocq/Syntax/Traversal.v:859) maps over its type
@@ -12,11 +12,9 @@
 /// Crane emits the pattern as a structured binding inside a *generic* lambda,
 /// and `Traversal::tfmap` passes it to `crane_erase_fn`:
 ///
-/// `=`(const auto\& pat) mutable {
-/// const auto\& `id, t` = pat;
-/// return std::make_pair(std::any(std::any_cast\<Ident\>(id)),
-/// std::any(crane_call_erased(f, t)));
-/// }
+/// `=`(const auto\& pat) mutable { const auto\& `id, t` = pat; return
+/// std::make_pair(std::any(std::any_cast\<Ident\>(id)),
+/// std::any(crane_call_erased(f, t))); }
 ///
 /// In `crane_erase_fn` (theories/cpp/crane_fn.h:94) the first branch,
 /// `requires { std::function{f}; }`, cannot fire -- CTAD does not apply to a
@@ -24,34 +22,32 @@
 ///
 /// } else if constexpr (!requires { f(std::declval\<std::any\>()); }) {
 ///
-/// which substitutes `std::any` for `pat`.  The structured binding is in the
+/// which substitutes `std::any` for `pat`. The structured binding is in the
 /// lambda's *body*, not its signature, so this is not a substitution failure
-/// that the probe can absorb.  It is a hard error, twice, one per private
+/// that the probe can absorb. It is a hard error, twice, one per private
 /// member:
 ///
-/// error: cannot bind private member '__h_' of 'std::any'
-/// error: cannot bind private member '__s_' of 'std::any'
+/// error: cannot bind private member '__h_' of 'std::any' error: cannot bind
+/// private member '__s_' of 'std::any'
 ///
 /// The instantiation chain in Vellvm, shortest first:
 ///
 /// Traversal::tfmap\<List::list, std::pair\<Ident, std::any\>, LAMBDA,
-/// std::pair\<std::any, std::any\>\>       vellvm_bench.h:13003
-/// -\> crane_erase_fn\<std::any, LAMBDA\&\>                vellvm_bench.h:12791
-/// -\> requires { f(std::declval\<std::any\>()) }       crane_fn.h:95
+/// std::pair\<std::any, std::any\>\> vellvm_bench.h:13003 -\>
+/// crane_erase_fn\<std::any, LAMBDA\&\> vellvm_bench.h:12791 -\> requires {
+/// f(std::declval\<std::any\>()) } crane_fn.h:95
 ///
 /// This surfaced at 486862356 only because the carrier fix let instantiation
 /// reach it; the lambda itself is unchanged.
 ///
-/// NOTE ON MEASURING IT: compile the .cpp, not the .h.  run is only declared
-/// in the header, so nothing instantiates the template and the header alone
+/// NOTE ON MEASURING IT: compile the .cpp, not the .h. run is only declared in
+/// the header, so nothing instantiates the template and the header alone
 /// reports zero errors.
 ///
-/// Expected: the probe is well-formed and selects a branch, rather than being
-/// a hard error.
+/// Expected: the probe is well-formed and selects a branch, rather than being a
+/// hard error.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -61,18 +57,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-struct TFunctor_list;
-struct ident;
-template <typename T> struct box;
-struct TFunctor_box;
-template <typename T, typename Body> struct pairs;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -133,22 +120,21 @@ public:
   }
 
   bool leb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         return true;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -196,8 +182,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -243,22 +229,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -276,10 +262,10 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
-/// @tparam _tcI0 instance of class TFunctor
-template <TFunctor _tcI0, typename T2, typename T3, typename F0>
-typename _tcI0::template T<T3> tfmap(F0 &&f, typename _tcI0::template T<T2> x) {
-  return _tcI0::template tfmap<T2, T3>(f, std::move(x));
+template <TFunctor TFunctorI, typename U, typename V, typename F0>
+typename TFunctorI::template T<V> tfmap(F0 &&f,
+                                        typename TFunctorI::template T<U> x) {
+  return TFunctorI::template tfmap<U, V>(f, std::move(x));
 }
 
 struct TFunctor_list {
@@ -343,15 +329,15 @@ template <typename T, typename Body> struct pairs {
   }
 };
 
-template <TFunctor _tcI0> struct TFunctor_pairs {
+template <TFunctor TFunctorI> struct TFunctor_pairs {
   template <typename CraneA0>
-  using T = pairs<CraneA0, typename _tcI0::template T<CraneA0>>;
+  using T = pairs<CraneA0, typename TFunctorI::template T<CraneA0>>;
 
   template <typename CraneA0, typename CraneA1>
-  static pairs<CraneA1, typename _tcI0::template T<CraneA1>>
+  static pairs<CraneA1, typename TFunctorI::template T<CraneA1>>
   tfmap(crane::fn<CraneA1(CraneA0)> f,
-        pairs<CraneA0, typename _tcI0::template T<CraneA0>> m) {
-    return pairs<CraneA1, typename _tcI0::template T<CraneA1>>{
+        pairs<CraneA0, typename TFunctorI::template T<CraneA0>> m) {
+    return pairs<CraneA1, typename TFunctorI::template T<CraneA1>>{
         TFunctor_list::template tfmap<std::pair<ident, CraneA0>,
                                       std::pair<ident, CraneA1>>(
             [=](std::pair<ident, CraneA0> pat) {
@@ -359,7 +345,7 @@ template <TFunctor _tcI0> struct TFunctor_pairs {
               return std::make_pair(std::move(id), f(std::move(t)));
             },
             m.p_defs),
-        _tcI0::template tfmap<CraneA0, CraneA1>(f, m.p_body)};
+        TFunctorI::template tfmap<CraneA0, CraneA1>(f, m.p_body)};
   }
 };
 

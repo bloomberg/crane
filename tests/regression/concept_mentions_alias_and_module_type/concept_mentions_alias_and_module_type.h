@@ -5,40 +5,30 @@
 /// forward declarations that precede it.
 ///
 /// Hoisting a file-scope concept to the top is correct for most of what a
-/// concept mentions: the body of a `requires` expression is unevaluated, so
-/// a plain mention is satisfied by a forward declaration, and those are
-/// already emitted first.  Two kinds are not.
+/// concept mentions: the body of a `requires` expression is unevaluated, so a
+/// plain mention is satisfied by a forward declaration, and those are already
+/// emitted first. Two kinds are not.
 ///
-/// - A `using` alias has no forward declaration in C++ at all.  Name is
-/// one, and the concept spells it in the result of show.
-/// - A name used {e qualified} -- `Coll::bag` -- needs the definition and
-/// not a declaration, because a member is being looked up in it.  A module
-/// is emitted as a struct and is not forward-declared at all, so this one
-/// has neither.
+/// - A `using` alias has no forward declaration in C++ at all. Name is one, and
+/// the concept spells it in the result of show.
+/// - A name used {e qualified} -- `Coll::bag` -- needs the definition and not a
+/// declaration, because a member is being looked up in it. A module is emitted
+/// as a struct and is not forward-declared at all, so this one has neither.
 ///
 /// Expected: the concept follows every name it cannot merely have declared.
-/// Actual:   error: use of undeclared identifier 'Name'
-/// error: use of undeclared identifier 'Coll'
-/// plus the four wrecked diagnostics behind those two.
+/// Actual: error: use of undeclared identifier 'Name' error: use of undeclared
+/// identifier 'Coll' plus the four wrecked diagnostics behind those two.
 ///
 /// Seen in Vellvm as three referents across 21 concepts -- the aliases
-/// `DString` and `memM`, and `List` used as <tt>List::list\<\.\.\.\></tt> --
-/// accounting
-/// for 10 direct diagnostics and 7 wrecked `expected` diagnostics behind
-/// them.
+/// `DString` and `memM`, and `List` used as `List::list<...>` -- accounting for
+/// 10 direct diagnostics and 7 wrecked `expected` diagnostics behind them.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-enum class Bool0;
-struct Nat;
-struct showNat;
 
 /// Named qualified by the concept, so a forward declaration will not do.
 struct Coll {
@@ -64,29 +54,6 @@ struct Coll {
     explicit bag(Nil _v) : v_(_v) {}
 
     explicit bag(Cons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    bag(const bag<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename bag<CraneU>::Nil>(_other.v())) {
-              return Nil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename bag<CraneU>::Cons>(_other.v());
-              return Cons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<bag<A>>(crane_convert<bag<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static bag<A> nil() { return bag<A>(Nil{}); }
 
@@ -125,20 +92,21 @@ struct Coll {
   };
 };
 
+struct Nat;
 /// An alias, which is the kind of declaration C++ cannot forward-declare.
 using Name = Coll::bag<Nat>;
+enum class Bool_;
 template <typename I, typename A>
 concept Show = requires {
   { I::show(std::declval<A>()) } -> std::convertible_to<Name>;
-  { I::tag(std::declval<A>()) } -> std::convertible_to<Coll::bag<Bool0>>;
+  { I::tag(std::declval<A>()) } -> std::convertible_to<Coll::bag<Bool_>>;
 };
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -197,13 +165,11 @@ public:
 
 struct showNat {
   static Name show(Nat n) {
-    return Coll::template bag<Nat>::cons(std::move(n),
-                                         Coll::template bag<Nat>::nil());
+    return Coll::bag<Nat>::cons(std::move(n), Coll::bag<Nat>::nil());
   }
 
-  static Coll::bag<Bool0> tag(Nat) {
-    return Coll::template bag<Bool0>::cons(Bool0::TRUE_,
-                                           Coll::template bag<Bool0>::nil());
+  static Coll::bag<Bool_> tag(Nat) {
+    return Coll::bag<Bool_>::cons(Bool_::TRUE_, Coll::bag<Bool_>::nil());
   }
 };
 

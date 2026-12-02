@@ -104,15 +104,15 @@ ValidatedVirtualCrossmatchTraceCase::allele_epitopes(
     const ValidatedVirtualCrossmatchTraceCase::HLAAllele &a) {
   switch (a.hla_locus) {
   case HLALocus::LOCUS_A: {
-    if (a.hla_group <= 0) {
+    if (a.hla_group == 0) {
       return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
     } else {
       uint64_t n = a.hla_group - 1;
-      if (n <= 0) {
+      if (n == 0) {
         return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
       } else {
         uint64_t n0 = n - 1;
-        if (n0 <= 0) {
+        if (n0 == 0) {
           return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
               eplet_62GE,
               List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
@@ -120,56 +120,50 @@ ValidatedVirtualCrossmatchTraceCase::allele_epitopes(
                   List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil()));
         } else {
           uint64_t n1 = n0 - 1;
-          if (n1 <= 0) {
-            return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
-                eplet_62GE,
-                List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil());
-          } else {
-            uint64_t _x = n1 - 1;
-            return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
-          }
+          return n1 == 0
+              ? List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
+                    eplet_62GE,
+                    List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil())
+              : List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
         }
       }
     }
     break;
   }
   case HLALocus::LOCUS_B: {
-    if (a.hla_group <= 0) {
+    if (a.hla_group == 0) {
       return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
     } else {
       uint64_t n = a.hla_group - 1;
-      if (n <= 0) {
+      if (n == 0) {
         return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
       } else {
         uint64_t n0 = n - 1;
-        if (n0 <= 0) {
+        if (n0 == 0) {
           return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
         } else {
           uint64_t n1 = n0 - 1;
-          if (n1 <= 0) {
+          if (n1 == 0) {
             return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
           } else {
             uint64_t n2 = n1 - 1;
-            if (n2 <= 0) {
+            if (n2 == 0) {
               return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
             }
             uint64_t n3 = n2 - 1;
-            if (n3 <= 0) {
+            if (n3 == 0) {
               return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
             }
             uint64_t n4 = n3 - 1;
-            if (n4 <= 0) {
+            if (n4 == 0) {
               return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
             }
             uint64_t n5 = n4 - 1;
-            if (n5 <= 0) {
-              return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
-                  eplet_142T,
-                  List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil());
-            } else {
-              uint64_t _x = n5 - 1;
-              return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
-            }
+            return n5 == 0
+                ? List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
+                      eplet_142T,
+                      List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil())
+                : List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
           }
         }
       }
@@ -177,30 +171,27 @@ ValidatedVirtualCrossmatchTraceCase::allele_epitopes(
     break;
   }
   case HLALocus::LOCUS_DR: {
-    if (a.hla_group <= 0) {
+    if (a.hla_group == 0) {
       return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
     } else {
       uint64_t n = a.hla_group - 1;
-      if (n <= 0) {
+      if (n == 0) {
         return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
       } else {
         uint64_t n0 = n - 1;
-        if (n0 <= 0) {
+        if (n0 == 0) {
           return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
         } else {
           uint64_t n1 = n0 - 1;
-          if (n1 <= 0) {
+          if (n1 == 0) {
             return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
           } else {
             uint64_t n2 = n1 - 1;
-            if (n2 <= 0) {
-              return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
-                  eplet_77N,
-                  List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil());
-            } else {
-              uint64_t _x = n2 - 1;
-              return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
-            }
+            return n2 == 0
+                ? List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
+                      eplet_77N,
+                      List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil())
+                : List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
           }
         }
       }
@@ -223,31 +214,27 @@ List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>
 ValidatedVirtualCrossmatchTraceCase::epitope_dedup(
     const List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope> &l) {
   if (std::holds_alternative<
-          typename List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::Nil>(
-          l.v())) {
+          List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::Nil>(l.v())) {
     return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
   } else {
-    const auto &[a0, a1] = std::get<
-        typename List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::Cons>(
-        l.v());
-    const List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope> &a1_value = *a1;
-
-    if (a1_value.existsb(
-            [=, a0 = a0](ValidatedVirtualCrossmatchTraceCase::HLAEpitope _x0)
-                -> bool { return epitope_eqb(a0, _x0); })) {
-      return epitope_dedup(a1_value);
-    }
-
-    return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
-        a0, epitope_dedup(a1_value));
+    const auto &[x, xs] =
+        std::get<List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::Cons>(
+            l.v());
+    const List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope> &xs_value = *xs;
+    return xs_value.existsb(
+        [=, x = x](ValidatedVirtualCrossmatchTraceCase::HLAEpitope _x0)
+            -> bool { return epitope_eqb(x, _x0); })
+        ? epitope_dedup(xs_value)
+        : List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
+              x, epitope_dedup(xs_value));
   }
 }
 
 bool ValidatedVirtualCrossmatchTraceCase::mfi_config_valid(
     const ValidatedVirtualCrossmatchTraceCase::MFIThresholdConfig &cfg) {
-  return (((cfg.mfi_cfg_negative < cfg.mfi_cfg_weak_positive) &&
-           (cfg.mfi_cfg_weak_positive < cfg.mfi_cfg_moderate)) &&
-          (cfg.mfi_cfg_moderate < cfg.mfi_cfg_strong));
+  return cfg.mfi_cfg_negative < cfg.mfi_cfg_weak_positive &&
+         cfg.mfi_cfg_weak_positive < cfg.mfi_cfg_moderate &&
+         cfg.mfi_cfg_moderate < cfg.mfi_cfg_strong;
 }
 
 ValidatedVirtualCrossmatchTraceCase::MFIStrength
@@ -308,10 +295,10 @@ bool ValidatedVirtualCrossmatchTraceCase::has_complement_fixing_dsa(
                                                 std::move(donor_epitopes)](
       const ValidatedVirtualCrossmatchTraceCase::EpitopeAntibody &ab) {
     const auto &ab_ab_epitope = ab.ab_epitope;
-    return ((ab.ab_complement_fixing && (mfi_negative_threshold < ab.ab_mfi)) &&
-            donor_epitopes.existsb(
-                [=](ValidatedVirtualCrossmatchTraceCase::HLAEpitope _x0)
-                    -> bool { return epitope_eqb(ab_ab_epitope, _x0); }));
+    return ab.ab_complement_fixing && mfi_negative_threshold < ab.ab_mfi &&
+           donor_epitopes.existsb(
+               [=](ValidatedVirtualCrossmatchTraceCase::HLAEpitope _x0)
+                   -> bool { return epitope_eqb(ab_ab_epitope, _x0); });
   });
 }
 
@@ -406,7 +393,7 @@ bool ValidatedVirtualCrossmatchTraceCase::transfusion_order_authorized(
   bool sample_ok =
       order_sample_valid(order.sto_sample_collection_time, current_time);
   bool emergency = order.sto_emergency_release;
-  return (((compat_ok && xm_ok) && sample_ok) || emergency);
+  return (compat_ok && xm_ok && sample_ok) || emergency;
 }
 
 std::optional<ValidatedVirtualCrossmatchTraceCase::SafeTransfusionOrder>

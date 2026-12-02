@@ -1,21 +1,19 @@
 #pragma once
 /// @file
 /// Crane bug: a Rocq identifier containing a prime is emitted verbatim into
-/// C++, where `'`  is not an identifier character.
+/// C++, where `'` is not an identifier character.
 ///
 /// Both a user definition (twice_) and a Rocq-generated instance name
 /// (Sized_nat_, from two instances of the same class on the same type) are
 /// affected.
 ///
-/// Expected: the prime is mangled, e.g. `twice_`.
-/// Actual:   Nat twice'(const Nat\& n)
-/// warning: missing terminating ' character
-/// error: expected ';' after top level declarator
-/// error: redefinition of 'twice'
+/// Expected: the prime is mangled, e.g. `twice_`. Actual: Nat twice'(const
+/// Nat\& n) warning: missing terminating ' character error: expected ';' after
+/// top level declarator error: redefinition of 'twice'
 ///
 /// The generated file's layout also collapses from the prime onward --
-/// statements are jammed onto single lines -- so the pretty-printer is
-/// reading the `'`  as an open quote too.
+/// statements are jammed onto single lines -- so the pretty-printer is reading
+/// the `'` as an open quote too.
 ///
 /// Seen in Vellvm as `Traversal::TFunctor_list'(h4)`.
 
@@ -28,16 +26,14 @@
 #include <variant>
 
 struct Nat;
-struct Sized_nat_;
 
 struct PrimedIdentifier {
   static Nat use(const Nat &n);
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -98,22 +94,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -126,11 +122,10 @@ concept Sized = requires {
   { I::size(std::declval<T>()) } -> std::convertible_to<Nat>;
 };
 
-/// @tparam _tcI0 instance of class Sized
-template <typename _tcI0, typename T1>
-  requires Sized<_tcI0, T1>
-Nat size(const T1 &x0_) {
-  return _tcI0::size(x0_);
+template <typename SizedI, typename T>
+  requires Sized<SizedI, T>
+Nat size(const T &x) {
+  return SizedI::size(x);
 }
 
 struct Sized_nat_ {

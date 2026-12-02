@@ -1,25 +1,21 @@
 #pragma once
 /// @file
-/// <tt>Mem\.handle</tt> is generic in a monad `M : Type -> Type` that only its
-/// rank-2 handler parameter and its result type mention (a variant of
-/// `rank2_promoted_field_slot`).  C++ cannot deduce `M` (a template
-/// template parameter) from a generic lambda, so a call must write it.
+/// `Mem.handle` is generic in a monad `M : Type -> Type` that only its rank-2
+/// handler parameter and its result type mention (a variant of
+/// `rank2_promoted_field_slot`). C++ cannot deduce `M` (a template template
+/// parameter) from a generic lambda, so a call must write it.
 ///
-/// The call's reading fills `M` from the expected result, as it does an
-/// event family ({!Core_plan.Elaborate.resolve_from_context}), and the call
-/// is written <tt>handle\<_tcI0, std::optional\>(\.\.\.)</tt>. Its typed result
-/// was
-/// then left to the Core instantiation, which has `M` erased
+/// The call's reading fills `M` from the expected result, as it does an event
+/// family ({!Core_plan.Elaborate.resolve_from_context}), and the call is
+/// written `handle<_tcI0, std::optional>(...)`. Its typed result was then left
+/// to the Core instantiation, which has `M` erased
 /// (`stateT<StateV<key>, tc(erased), nat>` against `on_mem`'s
 /// `stateT<StateV<key>, tc(option), nat>`, a typed-fit failure under
-/// `CRANE_CHECK_IR`): the call counted the dictionary's domain as one its
-/// one value argument had to fill, so it did not read its result off the
-/// declared type at the template arguments it writes.
+/// `CRANE_CHECK_IR`): the call counted the dictionary's domain as one its one
+/// value argument had to fill, so it did not read its result off the declared
+/// type at the template arguments it writes.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "shared_block.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
@@ -69,8 +65,8 @@ concept Prims = requires {
 
 struct Rank2HandlerMonadTparam {
   using key = crane::obj;
-  template <typename s, template <typename> class m, typename a>
-  using stateT = crane::fn<m<std::pair<s, a>>(s)>;
+  template <typename S, template <typename> class M, typename A>
+  using stateT = crane::fn<M<std::pair<S, A>>(S)>;
   using state = crane::obj;
 
   template <typename S, typename X> struct memS {
@@ -144,9 +140,9 @@ struct Rank2HandlerMonadTparam {
                                              "instantiation");
                     }
                   }(),
-                  (a1 ? std::make_shared<memS<S, X>>(
-                            crane_convert<memS<S, X>>(*a1))
-                      : nullptr)};
+                  a1 ? std::make_shared<memS<S, X>>(
+                           crane_convert<memS<S, X>>(*a1))
+                     : nullptr};
             } else {
               return Mfail{};
             }
@@ -194,59 +190,60 @@ struct Rank2HandlerMonadTparam {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename T3>
-  static T3 memS_rect(
-      const std::type_identity_t<crane::fn<T3(T2)>> &f,
-      const std::type_identity_t<
-          crane::fn<T3(crane::fn<memS<T1, T2>(T1)>, crane::fn<T3(T1)>)>> &f0,
-      const std::type_identity_t<crane::fn<T3(T1, memS<T1, T2>, T3)>> &f1,
-      T3 f2, const memS<T1, T2> &m) {
-    if (std::holds_alternative<typename memS<T1, T2>::Mret>(m.v())) {
-      const auto &[a0] = std::get<typename memS<T1, T2>::Mret>(m.v());
-      return f(a0);
-    } else if (std::holds_alternative<typename memS<T1, T2>::Mget>(m.v())) {
-      const auto &[a0] = std::get<typename memS<T1, T2>::Mget>(m.v());
-      return f0(a0, [=, a0 = a0, f = f, f0 = f0, f1 = f1, f2 = std::move(f2)](
-                        const T1 &y) {
-                      return memS_rect<T1, T2, T3>(f, f0, f1, f2, a0(y));
+  template <typename S, typename X, typename P>
+  static P
+  memS_rect(const std::type_identity_t<crane::fn<P(X)>> &f,
+            const std::type_identity_t<
+                crane::fn<P(crane::fn<memS<S, X>(S)>, crane::fn<P(S)>)>> &f0,
+            const std::type_identity_t<crane::fn<P(S, memS<S, X>, P)>> &f1,
+            P f2, const memS<S, X> &m) {
+    if (std::holds_alternative<typename memS<S, X>::Mret>(m.v())) {
+      const auto &[y] = std::get<typename memS<S, X>::Mret>(m.v());
+      return f(y);
+    } else if (std::holds_alternative<typename memS<S, X>::Mget>(m.v())) {
+      const auto &[m0] = std::get<typename memS<S, X>::Mget>(m.v());
+      return f0(m0, [=, f = f, f0 = f0, f1 = f1, m0 = m0, f2 = std::move(f2)](
+                        const S &y) {
+                      return memS_rect<S, X, P>(f, f0, f1, f2, m0(y));
                     });
-    } else if (std::holds_alternative<typename memS<T1, T2>::Mput>(m.v())) {
-      const auto &[a0, a1] = std::get<typename memS<T1, T2>::Mput>(m.v());
-      return f1(a0, *a1, memS_rect<T1, T2, T3>(f, f0, f1, std::move(f2), *a1));
+    } else if (std::holds_alternative<typename memS<S, X>::Mput>(m.v())) {
+      const auto &[y, m0] = std::get<typename memS<S, X>::Mput>(m.v());
+      return f1(y, *m0, memS_rect<S, X, P>(f, f0, f1, std::move(f2), *m0));
     } else {
       return f2;
     }
   }
 
-  template <typename T1, typename T2, typename T3, typename F0, typename F1,
+  template <typename S, typename X, typename P, typename F0, typename F1,
             typename F2>
-  static T3 memS_rec(F0 &&f, F1 &&f0, F2 &&f1, T3 f2, const memS<T1, T2> &m) {
-    return memS_rect<T1, T2, T3>(f, f0, f1, std::move(f2), m);
+  static P memS_rec(F0 &&f, F1 &&f0, F2 &&f1, P f2, const memS<S, X> &m) {
+    return memS_rect<S, X, P>(f, f0, f1, std::move(f2), m);
   }
 
-  template <typename state, typename x> using memM = memS<state, x>;
+  template <typename state, typename X> using memM = memS<state, X>;
 
   template <typename key> struct StateV {
     key mem;
     uint64_t ticks;
   };
 
-  template <Params _tcI0> struct StV {
-    using key = typename _tcI0::key;
-    using state = StateV<typename _tcI0::key>;
+  template <Params ParamsI> struct StV {
+    using key = typename ParamsI::key;
+    using state = StateV<typename ParamsI::key>;
 
-    static StateV<typename _tcI0::key> initial() {
-      return StateV<typename _tcI0::key>{_tcI0::key0(), UINT64_C(0)};
+    static StateV<typename ParamsI::key> initial() {
+      return StateV<typename ParamsI::key>{ParamsI::key0(), UINT64_C(0)};
     }
 
-    static StateV<typename _tcI0::key> touch(StateV<typename _tcI0::key> s) {
-      return StateV<typename _tcI0::key>{s.mem, (s.ticks + 1)};
+    static StateV<typename ParamsI::key>
+    touch(StateV<typename ParamsI::key> s) {
+      return StateV<typename ParamsI::key>{s.mem, s.ticks + 1};
     }
   };
 
-  template <Params _tcI0> struct PrimsV {
-    using mm_state = StV<_tcI0>;
-    using key = typename _tcI0::key;
+  template <Params ParamsI> struct PrimsV {
+    using mm_state = StV<ParamsI>;
+    using key = typename ParamsI::key;
     using state = typename mm_state::state;
 
     constexpr static uint64_t cost() { return 1; }
@@ -261,25 +258,25 @@ struct Rank2HandlerMonadTparam {
           -> std::optional<std::pair<StateV<typename _tcI0::key>, T1>> {
         if (std::holds_alternative<typename memS<
                 typename PrimsV<_tcI0>::mm_state::state, T1>::Mret>(m.v())) {
-          const auto &[a0] = std::get<
+          const auto &[x0] = std::get<
               typename memS<typename PrimsV<_tcI0>::mm_state::state, T1>::Mret>(
               m.v());
           return std::make_optional<std::pair<StateV<typename _tcI0::key>, T1>>(
-              std::make_pair(x, a0));
+              std::make_pair(x, x0));
         } else if (
             std::holds_alternative<typename memS<
                 typename PrimsV<_tcI0>::mm_state::state, T1>::Mget>(m.v())) {
-          const auto &[a0] = std::get<
+          const auto &[k] = std::get<
               typename memS<typename PrimsV<_tcI0>::mm_state::state, T1>::Mget>(
               m.v());
-          return memM_interp<_tcI0, T1>(a0(x))(x);
+          return memM_interp<_tcI0, T1>(k(x))(x);
         } else if (
             std::holds_alternative<typename memS<
                 typename PrimsV<_tcI0>::mm_state::state, T1>::Mput>(m.v())) {
-          const auto &[a0, a1] = std::get<
+          const auto &[s_, k] = std::get<
               typename memS<typename PrimsV<_tcI0>::mm_state::state, T1>::Mput>(
               m.v());
-          return memM_interp<_tcI0, T1>(*a1)(PrimsV<_tcI0>::mm_state::touch(a0));
+          return memM_interp<_tcI0, T1>(*k)(PrimsV<_tcI0>::mm_state::touch(s_));
         } else {
           return std::optional<std::pair<StateV<typename _tcI0::key>, T1>>();
         }
@@ -334,10 +331,9 @@ struct Rank2HandlerMonadTparam {
     template <Params _tcI0>
     static stateT<FusedS<typename _tcI0::key>, std::optional, uint64_t>
     fused() {
-      return on_mem<_tcI0, uint64_t>(Mem::template handle<_tcI0, std::optional>(
-          []<typename T>(std::type_identity<T>,
-                         const auto &x0_) {
-            return Mem::template memM_interp<_tcI0, T>(x0_);
+      return on_mem<_tcI0, uint64_t>(Mem::handle<_tcI0, std::optional>(
+          []<typename T>(std::type_identity<T>, const auto &x) {
+            return Mem::memM_interp<_tcI0, T>(x);
           }));
     }
   };
@@ -349,17 +345,15 @@ struct Rank2HandlerMonadTparam {
   };
 
   static_assert(Params<NatParams>);
-  static inline const Stack::template FusedS<typename NatParams::key> start =
-      std::make_pair(StateV<typename NatParams::key>{UINT64_C(0), UINT64_C(3)},
-                     UINT64_C(7));
+  static inline const Stack::FusedS<NatParams::key> start = std::make_pair(
+      StateV<NatParams::key>{UINT64_C(0), UINT64_C(3)}, UINT64_C(7));
   static inline const uint64_t read_ticks = []() -> uint64_t {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
-    static const auto fused_1 =
-        crane::immortal(Stack::template fused<NatParams>());
+    static const auto fused_1 = crane::immortal(Stack::fused<NatParams>());
     auto _cs = fused_1(start);
     if (_cs.has_value()) {
-      const std::pair<std::pair<StateV<typename NatParams::key>, uint64_t>,
+      const std::pair<std::pair<StateV<NatParams::key>, uint64_t>,
                       uint64_t> &p = *_cs;
       const auto &[_, n] = p;
       return n;

@@ -3,14 +3,12 @@
 /// Test: Reified ITree extraction.
 ///
 /// Exercises:
-/// - Functions that take `itree` as a parameter (value position),
-/// extracted as `std::shared_ptr<ITree<R>>`.
-/// - CoFixpoint tree traversal with `observe` / pattern matching on
-/// `itreeF` constructors (RetF, TauF, VisF).
+/// - Functions that take `itree` as a parameter (value position), extracted as
+/// `std::shared_ptr<ITree<R>>`.
+/// - CoFixpoint tree traversal with `observe` / pattern matching on `itreeF`
+/// constructors (RetF, TauF, VisF).
 /// - A `main` function with automatic wrapper generation.
 
-#include "fn.h"
-#include "obj.h"
 #include <any>
 #include <crane_itree.h>
 #include <iostream>
@@ -30,19 +28,19 @@ struct ITreeReified {
   /// Direct mode (no itree params) should be unchanged.
   static std::shared_ptr<ITree<std::monostate>> test_direct();
 
-  /// Traverse an `itree E T`, logging at every Tau and Vis node.
-  /// The result lives in `itree (ioE +' E) T`: original effects on
-  /// the right, logging effects (IO) on the left.
-  template <typename T2>
-  static std::shared_ptr<ITree<T2>>
-  with_logging_body(const std::type_identity_t<
-      crane::fn<std::shared_ptr<ITree<T2>>(std::shared_ptr<ITree<T2>>)>> &rec,
-                    const itreeF_t<T2> &ot) {
-    if (std::holds_alternative<typename ITree<T2>::Ret>(ot)) {
-      T2 r = std::get_if<typename ITree<T2>::Ret>(&ot)->value;
-      return ITree<T2>::ret(std::move(r));
-    } else if (std::holds_alternative<typename ITree<T2>::Tau>(ot)) {
-      auto t_ = std::get_if<typename ITree<T2>::Tau>(&ot)->next;
+  /// Traverse an `itree E T`, logging at every Tau and Vis node. The result
+  /// lives in `itree (ioE +' E) T`: original effects on the right, logging
+  /// effects (IO) on the left.
+  template <typename T>
+  static std::shared_ptr<ITree<T>> with_logging_body(
+      const std::type_identity_t<
+          crane::fn<std::shared_ptr<ITree<T>>(std::shared_ptr<ITree<T>>)>> &rec,
+      const itreeF_t<T> &ot) {
+    if (std::holds_alternative<typename ITree<T>::Ret>(ot)) {
+      T r = std::get_if<typename ITree<T>::Ret>(&ot)->value;
+      return ITree<T>::ret(std::move(r));
+    } else if (std::holds_alternative<typename ITree<T>::Tau>(ot)) {
+      auto t_ = std::get_if<typename ITree<T>::Tau>(&ot)->next;
       return itree_vis(
           sum1_inl([&]() -> std::any {
             std::cout << std::string("[tau]") << '\n';
@@ -53,8 +51,8 @@ struct ITreeReified {
           });
     } else {
       auto e = crane_event_as<crane::obj>(
-          std::get_if<typename ITree<T2>::Vis>(&ot)->effect);
-      auto k = std::get_if<typename ITree<T2>::Vis>(&ot)->cont;
+          std::get_if<typename ITree<T>::Vis>(&ot)->effect);
+      auto k = std::get_if<typename ITree<T>::Vis>(&ot)->cont;
       return itree_vis(
           sum1_inl([&]() -> std::any {
             std::cout << std::string("[vis]") << '\n';
@@ -68,10 +66,10 @@ struct ITreeReified {
     }
   }
 
-  template <typename T2>
-  static std::shared_ptr<ITree<T2>>
-  with_logging(const std::shared_ptr<ITree<T2>> &t) {
-    return with_logging_body<T2>(with_logging<T2>, t->observe());
+  template <typename T>
+  static std::shared_ptr<ITree<T>>
+  with_logging(const std::shared_ptr<ITree<T>> &t) {
+    return with_logging_body<T>(with_logging<T>, t->observe());
   }
 
   /// A simple tree to instrument.

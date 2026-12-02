@@ -14,20 +14,19 @@ struct FixHigherOrder {
     return std::make_optional<crane::fn<uint64_t(uint64_t)>>(f);
   }
 
-  /// Creates a fixpoint and passes it through FixHigherOrder::wrap_fn.
-  /// The fixpoint escapes through the function call, not through
-  /// direct constructor application.
+  /// Creates a fixpoint and passes it through FixHigherOrder::wrap_fn. The
+  /// fixpoint escapes through the function call, not through direct constructor
+  /// application.
   ///
   /// BUG HYPOTHESIS: When the fixpoint is passed as an argument to
   /// FixHigherOrder::wrap_fn, the translation may use `&` capture.
-  /// FixHigherOrder::wrap_fn stores
-  /// it in `Some` and returns. After FixHigherOrder::make_wrapped returns, the
-  /// captured @p base is destroyed.
+  /// FixHigherOrder::wrap_fn stores it in `Some` and returns. After
+  /// FixHigherOrder::make_wrapped returns, the captured @p base is destroyed.
   static std::optional<crane::fn<uint64_t(uint64_t)>>
   make_wrapped(uint64_t base);
   /// test1: make_wrapped(5) -\> Some(go), go(3) = 5+3 = 8.
   static inline const uint64_t test1 = []() -> uint64_t {
-    auto _cs = make_wrapped(UINT64_C(5));
+    auto _cs = make_wrapped(5);
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(3));
@@ -37,7 +36,7 @@ struct FixHigherOrder {
   }();
   /// test2: with noise between creation and use.
   static inline const uint64_t test2 = []() {
-    std::optional<crane::fn<uint64_t(uint64_t)>> o = make_wrapped(UINT64_C(42));
+    std::optional<crane::fn<uint64_t(uint64_t)>> o = make_wrapped(42);
     uint64_t noise = UINT64_C(3) + UINT64_C(3) + UINT64_C(4) + UINT64_C(5);
     if (o.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *o;
@@ -59,7 +58,7 @@ struct FixHigherOrder {
   make_double_wrapped(uint64_t base);
   /// test3: Doubly wrapped fixpoint. go(7) = 100+7 = 107.
   static inline const uint64_t test3 = []() -> uint64_t {
-    auto _cs = make_double_wrapped(UINT64_C(100));
+    auto _cs = make_double_wrapped(100);
     if (_cs.has_value()) {
       const std::optional<crane::fn<uint64_t(uint64_t)>> &o = *_cs;
       if (o.has_value()) {

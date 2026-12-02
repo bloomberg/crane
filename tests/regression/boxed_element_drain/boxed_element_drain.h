@@ -10,9 +10,9 @@
 #include <utility>
 #include <variant>
 
-/// A rose tree over a container with a `BoxedComponent` box and a
-/// `Drain` clause, as ParseALot's ConsList.v maps lists: the destructor
-/// takes a deep tree apart through the drain rather than by recursion.
+/// A rose tree over a container with a `BoxedComponent` box and a `Drain`
+/// clause, as ParseALot's ConsList.v maps lists: the destructor takes a deep
+/// tree apart through the drain rather than by recursion.
 struct BoxedElementDrain {
   struct rose {
     // TYPES
@@ -72,17 +72,16 @@ struct BoxedElementDrain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &,
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
                                    const crane::list<crane::box<rose>> &>
-  static T1 rose_rect(F0 &&f, const rose &r) {
-    const auto &[n0, kids0] = std::get<typename rose::Node>(r.v());
-    return f(n0, kids0);
+  static P rose_rect(F0 &&f, const rose &r) {
+    const auto &[n, kids] = std::get<rose::Node>(r.v());
+    return f(n, kids);
   }
 
-  template <typename T1, typename F0>
-  static T1 rose_rec(F0 &&f, const rose &r) {
-    return rose_rect<T1>(f, r);
+  template <typename P, typename F0> static P rose_rec(F0 &&f, const rose &r) {
+    return rose_rect<P>(f, r);
   }
 
   static uint64_t total(const rose &r);
@@ -90,12 +89,14 @@ struct BoxedElementDrain {
   static inline const rose sample =
       rose::node(
           UINT64_C(2),
-          crane::cons(rose::node(UINT64_C(3), crane::list<crane::box<rose>>{}),
-                      crane::cons(rose::node(
-                          UINT64_C(4),
-                          crane::cons(rose::node(
-                              UINT64_C(5), crane::list<crane::box<rose>>{}),
-                                      crane::list<crane::box<rose>>{})),
-                                  crane::list<crane::box<rose>>{})));
+          crane::cons(
+              rose::node(UINT64_C(3), crane::list<crane::box<rose>>{}),
+              crane::cons(
+                  rose::node(
+                      UINT64_C(4),
+                      crane::cons(rose::node(UINT64_C(5),
+                                             crane::list<crane::box<rose>>{}),
+                                  crane::list<crane::box<rose>>{})),
+                  crane::list<crane::box<rose>>{})));
   static inline const uint64_t sample_total = total(sample);
 };

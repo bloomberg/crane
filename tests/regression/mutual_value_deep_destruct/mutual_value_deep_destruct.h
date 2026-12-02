@@ -13,11 +13,11 @@ struct MutualValueDeepDestruct {
   struct b;
 
   /// Same mutual-recursive ownership shape as the copy test, but this test does
-  /// not copy the value.  It isolates destruction: dropping a deep alternating
+  /// not copy the value. It isolates destruction: dropping a deep alternating
   /// MutualValueDeepDestruct::a/MutualValueDeepDestruct::b value currently
-  /// recurses through the default `unique_ptr` destructor
-  /// chain. The generated classes do not get an iterative mutual destructor, so
-  /// leaving scope after building a deep value overflows the C++ stack.
+  /// recurses through the default `unique_ptr` destructor chain. The generated
+  /// classes do not get an iterative mutual destructor, so leaving scope after
+  /// building a deep value overflows the C++ stack.
   struct a {
     // TYPES
     struct AEnd {};
@@ -64,15 +64,15 @@ struct MutualValueDeepDestruct {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<a>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<b>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
-              if (auto *_alt = std::get_if<typename b::BNode>(&_pv)) {
+              if (auto *_alt = std::get_if<b::BNode>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a0));
                 }
@@ -133,15 +133,15 @@ struct MutualValueDeepDestruct {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<b>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<a>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
-              if (auto *_alt = std::get_if<typename a::ANode>(&_pv)) {
+              if (auto *_alt = std::get_if<a::ANode>(&_pv)) {
                 if (_alt->a1 && _alt->a1.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a1));
                 }
@@ -163,28 +163,27 @@ struct MutualValueDeepDestruct {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 a_rect(T1 f, F1 &&f0, const a &a0) {
-    if (std::holds_alternative<typename a::AEnd>(a0.v())) {
+  template <typename P, typename F1>
+  static P a_rect(P f, F1 &&f0, const a &a0) {
+    if (std::holds_alternative<a::AEnd>(a0.v())) {
       return f;
     } else {
-      const auto &[a1, a2] = std::get<typename a::ANode>(a0.v());
-      return f0(a1, *a2);
+      const auto &[b0, b1] = std::get<a::ANode>(a0.v());
+      return f0(b0, *b1);
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 a_rec(T1 f, F1 &&f0, const a &a0) {
-    return a_rect<T1>(std::move(f), f0, a0);
+  template <typename P, typename F1> static P a_rec(P f, F1 &&f0, const a &a0) {
+    return a_rect<P>(std::move(f), f0, a0);
   }
 
-  template <typename T1, typename F0> static T1 b_rect(F0 &&f, const b &b0) {
-    const auto &[a1] = std::get<typename b::BNode>(b0.v());
-    return f(*a1);
+  template <typename P, typename F0> static P b_rect(F0 &&f, const b &b0) {
+    const auto &[a0] = std::get<b::BNode>(b0.v());
+    return f(*a0);
   }
 
-  template <typename T1, typename F0> static T1 b_rec(F0 &&f, const b &b0) {
-    return b_rect<T1>(f, b0);
+  template <typename P, typename F0> static P b_rec(F0 &&f, const b &b0) {
+    return b_rect<P>(f, b0);
   }
 
   static a keep_a(a x);

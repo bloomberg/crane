@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
@@ -14,17 +12,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-template <typename t> struct Exp;
-struct TFunctor_tagged;
-template <typename t> struct blk;
-struct TFunctor_blk;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -122,8 +112,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -169,22 +159,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -195,25 +185,24 @@ public:
 /// A higher-kinded carrier whose traversed type sits inside a {e pair}.
 ///
 /// `dict_carrier_type_args` recovers the carrier by abstracting the
-/// dictionary's codomain over the type the traversal varies in, and found
-/// that type by descending the {e leading} argument of each application.
-/// That conflates two questions -- how far to descend, and which argument the
-/// composition is applied in -- which coincide only while every constructor
-/// in the chain takes one argument. A pair separates them: the descent takes
-/// the first component and abstracts over `option nat`, giving a carrier of
-/// the right shape varying in the wrong place.
+/// dictionary's codomain over the type the traversal varies in, and found that
+/// type by descending the {e leading} argument of each application. That
+/// conflates two questions -- how far to descend, and which argument the
+/// composition is applied in -- which coincide only while every constructor in
+/// the chain takes one argument. A pair separates them: the descent takes the
+/// first component and abstracts over `option nat`, giving a carrier of the
+/// right shape varying in the wrong place.
 ///
 /// Deliberately none of the three contexts that produced the neighbouring
-/// carrier defects: no mixed-class dictionary list, no <tt>List\.map</tt>
-/// lambda over
-/// an erased binder, no dictionary reached through a class constraint. What
-/// is left is the pair.
+/// carrier defects: no mixed-class dictionary list, no `List.map` lambda over
+/// an erased binder, no dictionary reached through a class constraint. What is
+/// left is the pair.
 ///
-/// The first component is an `option` rather than a bare `nat` so the defect
-/// is observable. A wrong carrier is usually latent: every Crane-owned type
-/// has an element-wise converting constructor that absorbs the difference
-/// through `std::any`. `std::optional` has none, so the mismatch is an
-/// error rather than a silently wrong instantiation.
+/// The first component is an `option` rather than a bare `nat` so the defect is
+/// observable. A wrong carrier is usually latent: every Crane-owned type has an
+/// element-wise converting constructor that absorbs the difference through
+/// `std::any`. `std::optional` has none, so the mismatch is an error rather
+/// than a silently wrong instantiation.
 template <typename t> struct Exp {
   // TYPES
   struct E_leaf {
@@ -257,10 +246,10 @@ public:
             const auto &[a0, a1] =
                 std::get<typename Exp<CraneU>::E_node>(_other.v());
             return E_node{
-                (a0 ? std::make_shared<Exp<t>>(crane_convert<Exp<t>>(*a0))
-                    : nullptr),
-                (a1 ? std::make_shared<Exp<t>>(crane_convert<Exp<t>>(*a1))
-                    : nullptr)};
+                a0 ? std::make_shared<Exp<t>>(crane_convert<Exp<t>>(*a0))
+                   : nullptr,
+                a1 ? std::make_shared<Exp<t>>(crane_convert<Exp<t>>(*a1))
+                   : nullptr};
           }
         }()) {}
 
@@ -316,55 +305,54 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const t &>
-  Exp<T1> exp_map(F0 &&f) const {
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, const t &>
+  Exp<A> exp_map(F0 &&f) const {
     const Exp<t> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of exp_map: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of exp_map.
     struct _call {
       const Exp<t> *_self;
     };
 
-    struct _after_exp_map_in_E_node {
-      const Exp<t> *a1;
+    struct _after_first_exp_map {
+      const Exp<t> *r;
     };
 
-    struct _after_exp_map_in_E_node_2 {
-      Exp<T1> _tmp2;
+    struct _after_second_exp_map {
+      Exp<A> exp_map_result;
     };
 
-    using _frame = std::variant<_call, _after_exp_map_in_E_node,
-                                _after_exp_map_in_E_node_2>;
-    Exp<T1> _result{};
+    using _frame =
+        std::variant<_call, _after_first_exp_map, _after_second_exp_map>;
+    Exp<A> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const Exp<t> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename Exp<t>::E_leaf>(_sv.v())) {
-          const auto &[a0] = std::get<typename Exp<t>::E_leaf>(_sv.v());
-          _result = Exp<T1>::e_leaf(f(a0));
+          const auto &[x] = std::get<typename Exp<t>::E_leaf>(_sv.v());
+          _result = Exp<A>::e_leaf(f(x));
         } else {
-          const auto &[a0, a1] = std::get<typename Exp<t>::E_node>(_sv.v());
-          _stack.emplace_back(_after_exp_map_in_E_node{crane_raw(a1)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[l, r] = std::get<typename Exp<t>::E_node>(_sv.v());
+          _stack.emplace_back(_after_first_exp_map{r.get()});
+          _stack.emplace_back(_call{l.get()});
         }
-      } else if (std::holds_alternative<_after_exp_map_in_E_node>(_popped)) {
-        auto _f = std::move(std::get<_after_exp_map_in_E_node>(_popped));
+      } else if (std::holds_alternative<_after_first_exp_map>(_popped)) {
+        auto [r_ptr] = std::move(std::get<_after_first_exp_map>(_popped));
         _stack.pop_back();
-        const Exp<t> &a1 = *_f.a1;
-        _stack.emplace_back(_after_exp_map_in_E_node_2{std::move(_result)});
-        _stack.emplace_back(_call{_f.a1});
+        const Exp<t> &r = *r_ptr;
+        _stack.emplace_back(_after_second_exp_map{std::move(_result)});
+        _stack.emplace_back(_call{r_ptr});
       } else {
-        auto _f = std::move(std::get<_after_exp_map_in_E_node_2>(_popped));
+        auto [exp_map_result] =
+            std::move(std::get<_after_second_exp_map>(_popped));
         _stack.pop_back();
-        _result = Exp<T1>::e_node(std::move(_f._tmp2), std::move(_result));
+        _result = Exp<A>::e_node(std::move(exp_map_result), std::move(_result));
       }
     }
     return _result;
@@ -381,11 +369,10 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
-/// @tparam _tcI0 instance of class TFunctor
-template <TFunctor _tcI0, typename T2, typename T3, typename F0>
-typename _tcI0::template T<T3> tfmap(F0 &&x,
-                                     typename _tcI0::template T<T2> x0) {
-  return _tcI0::template tfmap<T2, T3>(x, std::move(x0));
+template <TFunctor TFunctorI, typename U, typename V, typename F0>
+typename TFunctorI::template T<V> tfmap(F0 &&x,
+                                        typename TFunctorI::template T<U> x0) {
+  return TFunctorI::template tfmap<U, V>(x, std::move(x0));
 }
 
 /// The traversed type under a pair.
@@ -399,8 +386,7 @@ struct TFunctor_tagged {
         List<std::pair<std::optional<Nat>, Exp<CraneA0>>> l) {
     return l.template map<std::pair<std::optional<Nat>, Exp<CraneA1>>>(
         [=, f = std::move(f)](
-            const std::pair<std::optional<Nat>,
-                            Exp<CraneA0>> &p) {
+            const std::pair<std::optional<Nat>, Exp<CraneA0>> &p) {
           return std::make_pair(p.first, p.second.template exp_map<CraneA1>(f));
         });
   }

@@ -44,24 +44,24 @@ struct DepMatchUnitFun {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &,
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &,
                                    const crane::fn<uint64_t(uint64_t)> &>
-  static T1 tg_rect(F0 &&f, T1 f0, bool, const tg &t) {
-    if (std::holds_alternative<typename tg::TF>(t.v())) {
-      const auto &[a0] = std::get<typename tg::TF>(t.v());
-      return f(a0);
+  static P tg_rect(F0 &&f, P f0, bool, const tg &t) {
+    if (std::holds_alternative<tg::TF>(t.v())) {
+      const auto &[n] = std::get<tg::TF>(t.v());
+      return f(n);
     } else {
       return f0;
     }
   }
 
-  template <typename T1, typename F0>
-  static T1 tg_rec(F0 &&f, T1 f0, bool _x, const tg &t) {
-    return tg_rect<T1>(f, std::move(f0), _x, t);
+  template <typename P, typename F0>
+  static P tg_rec(F0 &&f, P f0, bool _x, const tg &t) {
+    return tg_rect<P>(f, std::move(f0), _x, t);
   }
 
-  static uint64_t get(const tg &t, uint64_t x0_);
+  static uint64_t get(const tg &t, uint64_t x);
   static inline const uint64_t go =
-      get(tg::tf([](uint64_t x) { return x + 1; }), UINT64_C(4));
+      get(tg::tf([](uint64_t x) { return x + 1; }), 4);
 };

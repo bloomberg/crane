@@ -2,22 +2,20 @@
 /// @file
 /// A `let`-bound inner `fix` that calls the {e enclosing} `Fixpoint` cannot be
 /// lifted to a top-level helper --- the call would have nothing to name --- so
-/// it stays inline as a lambda.  Its type is therefore written by a different
+/// it stays inline as a lambda. Its type is therefore written by a different
 /// path from the lifted one's, and this pins that path down: every occurrence
 /// of the enclosing class instance must still be spelled through to its field,
 /// `typename _tcI0::IPTR::iptr` and not the instance `typename _tcI0::IPTR`.
 ///
 /// Written as a candidate reduction of Vellvm h:40291 and {e it does not
-/// reproduce it} --- the inline path is correct here.  Kept as the guard that
+/// reproduce it} --- the inline path is correct here. Kept as the guard that
 /// says so, because it is the immediate neighbour of
 /// `tests/regression/lifted_inner_fix_drops_class_param`: the two differ only
 /// in whether the inner `fix` mentions the enclosing `Fixpoint`, that one
 /// choice decides lifted against inline, and only the lifted side was ever
-/// broken.  Whatever h:40291 turns out to be, it is not this.
+/// broken. Whatever h:40291 turns out to be, it is not this.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -26,8 +24,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
 using iptr = crane::obj;
 using ptr = crane::obj;
 template <typename I>
@@ -66,9 +62,8 @@ concept Params = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -166,8 +161,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -208,121 +203,116 @@ public:
 };
 
 template <typename ptr, typename iptr> using dv = std::pair<ptr, iptr>;
-/// The monad the inner `fix` returns into, a plain inductive as Vellvm's
-/// EOU is --- the class-typed part of the return type is dv, not the
-/// carrier.
-template <typename a> using EOU = std::optional<a>;
+/// The monad the inner `fix` returns into, a plain inductive as Vellvm's EOU is
+/// --- the class-typed part of the return type is dv, not the carrier.
+template <typename A> using EOU = std::optional<A>;
 
-template <typename T1> EOU<T1> eou_ret(const T1 &a) {
-  return std::make_optional<T1>(a);
+template <typename A> EOU<A> eou_ret(const A &a) {
+  return std::make_optional<A>(a);
 }
 
-/// @tparam _tcI0 instance of class Params
-template <Params _tcI0>
-EOU<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>
-collect(const Nat &n, const List<std::pair<typename _tcI0::PTR::ptr,
-                                           typename _tcI0::IPTR::iptr>> &xs) {
-  crane::fn<EOU<List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
-      std::optional<Nat>, Nat,
-      List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>)> go_all =
-      [](std::optional<Nat> pad, const Nat &x,
-         const List<dv<typename _tcI0::PTR::ptr,
-                       typename _tcI0::IPTR::iptr>> &x0) {
-        auto go_impl = [&](auto &_self_go, const Nat &m,
-                           const List<dv<typename _tcI0::PTR::ptr,
-                                         typename _tcI0::IPTR::iptr>> &ys)
-            -> EOU<List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>> {
-          if (std::holds_alternative<typename List<
-                  dv<typename _tcI0::PTR::ptr,
-                     typename _tcI0::IPTR::iptr>>::Nil>(ys.v())) {
-            return eou_ret<
-                List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
-                List<dv<typename _tcI0::PTR::ptr,
-                        typename _tcI0::IPTR::iptr>>::nil());
-          } else {
-            const auto &[_, a1] = std::get<typename List<
-                dv<typename _tcI0::PTR::ptr,
-                   typename _tcI0::IPTR::iptr>>::Cons>(ys.v());
-            auto _cs = collect<_tcI0>(m, *a1);
-            if (_cs.has_value()) {
-              const dv<typename _tcI0::PTR::ptr,
-                       typename _tcI0::IPTR::iptr> &z = *_cs;
-              auto _cs1 = _self_go(_self_go, m, *a1);
-              if (_cs1.has_value()) {
-                const List<
-                    dv<typename _tcI0::PTR::ptr,
-                       typename _tcI0::IPTR::iptr>> &rest = *_cs1;
-                return eou_ret<List<
-                    dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
-                    List<dv<typename _tcI0::PTR::ptr,
-                            typename _tcI0::IPTR::iptr>>::cons(z, rest));
-              } else {
-                if (pad.has_value()) {
-                  const Nat &_x0 = *pad;
-                  return std::optional<List<crane::obj>>();
-                } else {
-                  return std::optional<List<crane::obj>>();
-                }
-              }
-            } else {
-              return std::optional<List<crane::obj>>();
-            }
+template <Params ParamsI>
+EOU<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>
+collect(const Nat &n, const List<std::pair<typename ParamsI::PTR::ptr,
+                                           typename ParamsI::IPTR::iptr>> &xs) {
+  crane::fn<
+      EOU<List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>>(
+          std::optional<Nat>, Nat,
+          List<dv<typename ParamsI::PTR::ptr,
+                  typename ParamsI::IPTR::iptr>>)> go_all = [](
+      std::optional<Nat> pad, const Nat &x,
+      const List<dv<typename ParamsI::PTR::ptr,
+                    typename ParamsI::IPTR::iptr>> &x0) {
+    auto go_impl = [&](auto &_self_go, const Nat &m,
+                       const List<dv<typename ParamsI::PTR::ptr,
+                                     typename ParamsI::IPTR::iptr>> &ys)
+        -> EOU<List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>> {
+      if (std::holds_alternative<typename List<
+              dv<typename ParamsI::PTR::ptr,
+                 typename ParamsI::IPTR::iptr>>::Nil>(ys.v())) {
+        return eou_ret<
+            List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>>(
+            List<dv<typename ParamsI::PTR::ptr,
+                    typename ParamsI::IPTR::iptr>>::nil());
+      } else {
+        const auto &[_, ys_] = std::get<typename List<
+            dv<typename ParamsI::PTR::ptr,
+               typename ParamsI::IPTR::iptr>>::Cons>(ys.v());
+        auto _cs = collect<ParamsI>(m, *ys_);
+        if (_cs.has_value()) {
+          const dv<typename ParamsI::PTR::ptr,
+                   typename ParamsI::IPTR::iptr> &z = *_cs;
+          auto _cs1 = _self_go(_self_go, m, *ys_);
+          if (_cs1.has_value()) {
+            const List<
+                dv<typename ParamsI::PTR::ptr,
+                   typename ParamsI::IPTR::iptr>> &rest = *_cs1;
+            return eou_ret<List<
+                dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>>(
+                List<dv<typename ParamsI::PTR::ptr,
+                        typename ParamsI::IPTR::iptr>>::cons(z, rest));
           }
-        };
-        auto go = [&](const Nat &m,
-                      const List<dv<typename _tcI0::PTR::ptr,
-                                    typename _tcI0::IPTR::iptr>> &ys)
-            -> EOU<List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>> {
-          return go_impl(go_impl, m, ys);
-        };
-        return go(x, x0);
-      };
-  if (std::holds_alternative<typename List<
-          std::pair<typename _tcI0::PTR::ptr,
-                    typename _tcI0::IPTR::iptr>>::Nil>(xs.v())) {
+          if (pad.has_value()) {
+            return std::optional<List<crane::obj>>();
+          }
+          return std::optional<List<crane::obj>>();
+        }
+        return std::optional<List<crane::obj>>();
+      }
+    };
+    auto go = [&](const Nat &m,
+                  const List<dv<typename ParamsI::PTR::ptr,
+                                typename ParamsI::IPTR::iptr>> &ys)
+        -> EOU<List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>> {
+      return go_impl(go_impl, m, ys);
+    };
+    return go(x, x0);
+  };
+  if (std::holds_alternative<
+          typename List<std::pair<typename ParamsI::PTR::ptr,
+                                  typename ParamsI::IPTR::iptr>>::Nil>(xs.v())) {
     return std::optional<
-        std::pair<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>();
+        std::pair<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>();
   } else {
-    const auto &[a0, a1] = std::get<typename List<
-        std::pair<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>::Cons>(
-        xs.v());
-    if (std::holds_alternative<typename Nat::O>(n.v())) {
+    const auto &[x, xs_] = std::get<typename List<
+        std::pair<typename ParamsI::PTR::ptr,
+                  typename ParamsI::IPTR::iptr>>::Cons>(xs.v());
+    if (std::holds_alternative<Nat::O>(n.v())) {
       auto _cs = go_all(std::optional<Nat>(), n, xs);
       if (_cs.has_value()) {
-        const List<dv<typename _tcI0::PTR::ptr,
-                      typename _tcI0::IPTR::iptr>> &l = *_cs;
-        if (std::holds_alternative<typename List<
-                dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>::Nil>(
-                l.v())) {
+        const List<dv<typename ParamsI::PTR::ptr,
+                      typename ParamsI::IPTR::iptr>> &l = *_cs;
+        if (std::holds_alternative<
+                typename List<dv<typename ParamsI::PTR::ptr,
+                                 typename ParamsI::IPTR::iptr>>::Nil>(l.v())) {
           return eou_ret<
-              dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>(a0);
+              dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>(x);
         } else {
-          const auto &[a01, _] = std::get<typename List<
-              dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>::Cons>(
-              l.v());
+          const auto &[z, _] = std::get<typename List<
+              dv<typename ParamsI::PTR::ptr,
+                 typename ParamsI::IPTR::iptr>>::Cons>(l.v());
           return eou_ret<
-              dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>(a01);
+              dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>(z);
         }
       } else {
-        return eou_ret<dv<typename _tcI0::PTR::ptr,
-                          typename _tcI0::IPTR::iptr>>(a0);
+        return eou_ret<
+            dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>(x);
       }
     } else {
-      const auto &[a00] = std::get<typename Nat::S>(n.v());
-      return collect<_tcI0>(*a00, *a1);
+      const auto &[n_] = std::get<Nat::S>(n.v());
+      return collect<ParamsI>(*n_, *xs_);
     }
   }
 }
 
 struct InlineInnerFixWritesInstance {
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static EOU<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>
-  use(const dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr> &x) {
-    return collect<_tcI0>(
-        Nat::o(), List<std::pair<typename _tcI0::PTR::ptr,
-                                 typename _tcI0::IPTR::iptr>>::cons(
-                      x, List<std::pair<typename _tcI0::PTR::ptr,
-                                        typename _tcI0::IPTR::iptr>>::nil()));
+  template <Params ParamsI>
+  static EOU<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>
+  use(const dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr> &x) {
+    return collect<ParamsI>(
+        Nat::o(), List<std::pair<typename ParamsI::PTR::ptr,
+                                 typename ParamsI::IPTR::iptr>>::cons(
+                      x, List<std::pair<typename ParamsI::PTR::ptr,
+                                        typename ParamsI::IPTR::iptr>>::nil()));
   }
 };

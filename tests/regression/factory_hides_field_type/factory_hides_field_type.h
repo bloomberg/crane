@@ -1,11 +1,11 @@
 #pragma once
 /// @file
 /// Crane bug: a constructor's factory method takes its name by lowercasing the
-/// constructor, and nothing checks the result against the types the
-/// inductive's other factories mention.  `Pt : pt -> shape` gets the factory
-/// `shape::pt`, which hides the record type `pt` inside `shape`, so the
-/// next factory, `static shape tag(pt a0)`, no longer names the type:
-/// "must use 'struct' tag to refer to type 'pt' in this scope".
+/// constructor, and nothing checks the result against the types the inductive's
+/// other factories mention. `Pt : pt -> shape` gets the factory `shape::pt`,
+/// which hides the record type `pt` inside `shape`, so the next factory,
+/// `static shape tag(pt a0)`, no longer names the type: "must use 'struct' tag
+/// to refer to type 'pt' in this scope".
 
 #include <cstdint>
 #include <type_traits>
@@ -53,22 +53,22 @@ struct FactoryHidesFieldType {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const pt &> &&
-             std::is_invocable_r_v<T1, F1 &, const pt &>
-  static T1 shape_rect(F0 &&f, F1 &&f0, const shape &s) {
-    if (std::holds_alternative<typename shape::Pt>(s.v())) {
-      const auto &[a0] = std::get<typename shape::Pt>(s.v());
-      return f(a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const pt &> &&
+             std::is_invocable_r_v<P, F1 &, const pt &>
+  static P shape_rect(F0 &&f, F1 &&f0, const shape &s) {
+    if (std::holds_alternative<shape::Pt>(s.v())) {
+      const auto &[p] = std::get<shape::Pt>(s.v());
+      return f(p);
     } else {
-      const auto &[a0] = std::get<typename shape::Tag>(s.v());
-      return f0(a0);
+      const auto &[p] = std::get<shape::Tag>(s.v());
+      return f0(p);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 shape_rec(F0 &&f, F1 &&f0, const shape &s) {
-    return shape_rect<T1>(f, f0, s);
+  template <typename P, typename F0, typename F1>
+  static P shape_rec(F0 &&f, F1 &&f0, const shape &s) {
+    return shape_rect<P>(f, f0, s);
   }
 
   static uint64_t area(const shape &s);

@@ -8,12 +8,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -71,12 +68,12 @@ public:
 };
 
 struct SiblingModuleSameInductive {
-  /// Two sibling submodules each declare an inductive named `t`.  Both are
+  /// Two sibling submodules each declare an inductive named `t`. Both are
   /// nested structs, so neither shadows a global-scope `t`; the out-of-line
   /// definitions must stay plainly qualified:
   ///
-  /// Nat SiblingModuleSameInductive::A::get(
-  /// const SiblingModuleSameInductive::A::t \&x)
+  /// Nat SiblingModuleSameInductive::A::get( const
+  /// SiblingModuleSameInductive::A::t \&x)
   struct A {
     struct t {
       // DATA
@@ -89,15 +86,15 @@ struct SiblingModuleSameInductive {
       static t mk(Nat a0) { return {std::move(a0)}; }
     };
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const Nat &>
-    static T1 t_rect(F0 &&f, const t &t0) {
-      const auto &[a0] = t0;
-      return f(a0);
+    template <typename P, typename F0>
+      requires std::is_invocable_r_v<P, F0 &, const Nat &>
+    static P t_rect(F0 &&f, const t &t0) {
+      const auto &[n] = t0;
+      return f(n);
     }
 
-    template <typename T1, typename F0> static T1 t_rec(F0 &&f, const t &t0) {
-      return t_rect<T1>(f, t0);
+    template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+      return t_rect<P>(f, t0);
     }
 
     static Nat get(const t &x);
@@ -115,15 +112,15 @@ struct SiblingModuleSameInductive {
       static t mk(bool a0) { return {a0}; }
     };
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const bool &>
-    static T1 t_rect(F0 &&f, const t &t0) {
-      const auto &[a0] = t0;
-      return f(a0);
+    template <typename P, typename F0>
+      requires std::is_invocable_r_v<P, F0 &, const bool &>
+    static P t_rect(F0 &&f, const t &t0) {
+      const auto &[b] = t0;
+      return f(b);
     }
 
-    template <typename T1, typename F0> static T1 t_rec(F0 &&f, const t &t0) {
-      return t_rect<T1>(f, t0);
+    template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+      return t_rect<P>(f, t0);
     }
 
     static bool get(const t &x);

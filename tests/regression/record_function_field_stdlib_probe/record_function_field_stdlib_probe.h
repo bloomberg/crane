@@ -4,20 +4,20 @@
 #include "fn.h"
 #include <utility>
 
-enum class Bool0;
+enum class Bool_;
 
 struct Datatypes {
-  static Bool0 negb(Bool0 b);
+  static Bool_ negb(Bool_ b);
 };
 
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 struct RecordFunctionFieldStdlibProbe {
   struct endo {
-    crane::fn<Bool0(Bool0)> run;
+    crane::fn<Bool_(Bool_)> run;
   };
 
   static inline const endo e = endo{Datatypes::negb};
-  static inline const Bool0 sample = e.run(Bool0::TRUE_);
+  static inline const Bool_ sample = e.run(Bool_::TRUE_);
 };

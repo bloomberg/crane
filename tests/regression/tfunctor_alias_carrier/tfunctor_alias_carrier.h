@@ -5,24 +5,20 @@
 ///
 /// Observed (e888c04f0), in `TFunctor_cmpxchg`:
 /// tfmap\<TfunctorAliasCarrier::texp, std::any, std::any\>(..., c.c_ptr)
-/// `tfmap`'s first template parameter is a plain `typename T1` (the
-/// carrier at the current instantiation), so it should be
-/// `texp<std::any>`.  (The `exp` field just above gets
-/// `tfmap<exp<std::any>, std::any, std::any>`, correctly.)  Diagnostic:
-/// error: no matching function for call to 'tfmap'
-/// note: candidate template ignored: invalid explicitly-specified
-/// argument for template parameter 'T1'
+/// `tfmap`'s first template parameter is a plain `typename T1` (the carrier at
+/// the current instantiation), so it should be `texp<std::any>`. (The `exp`
+/// field just above gets `tfmap<exp<std::any>, std::any, std::any>`,
+/// correctly.) Diagnostic: error: no matching function for call to 'tfmap'
+/// note: candidate template ignored: invalid explicitly-specified argument for
+/// template parameter 'T1'
 ///
-/// Reduced from Vellvm, <tt>Syntax/LLVMAst\.v:516</tt>
-/// (`Definition texp : Set := T * exp`) and <tt>Syntax/Traversal\.v:591</tt>
+/// Reduced from Vellvm, `Syntax/LLVMAst.v:516`
+/// (`Definition texp : Set := T * exp`) and `Syntax/Traversal.v:591`
 /// `TFunctor_texp`, used by `TFunctor_cmpxchg` etc.:
-/// <tt>Traversal::template tfmap\<texp, std::any, std::any\>(h4, f,
-/// c\.c_ptr)</tt>
-/// (28 errors on e888c04f0, most of what is left).
+/// `Traversal::template tfmap<texp, std::any, std::any>(h4, f, c.c_ptr)` (28
+/// errors on e888c04f0, most of what is left).
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -32,12 +28,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -94,26 +87,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -124,22 +116,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -158,11 +150,10 @@ concept TFunctor = requires {
 };
 
 struct TfunctorAliasCarrier {
-  /// @tparam _tcI0 instance of class TFunctor
-  template <TFunctor _tcI0, typename T2, typename T3, typename F0>
-  static typename _tcI0::template T<T3>
-  tfmap(F0 &&f, typename _tcI0::template T<T2> x) {
-    return _tcI0::template tfmap<T2, T3>(f, std::move(x));
+  template <TFunctor TFunctorI, typename U, typename V, typename F0>
+  static typename TFunctorI::template T<V>
+  tfmap(F0 &&f, typename TFunctorI::template T<U> x) {
+    return TFunctorI::template tfmap<U, V>(f, std::move(x));
   }
 
   template <typename T> struct exp {
@@ -204,9 +195,8 @@ struct TfunctorAliasCarrier {
               }()};
             } else {
               const auto &[e] = std::get<typename exp<CraneU>::Neg>(_other.v());
-              return Neg{
-                  (e ? std::make_shared<exp<T>>(crane_convert<exp<T>>(*e))
-                     : nullptr)};
+              return Neg{e ? std::make_shared<exp<T>>(crane_convert<exp<T>>(*e))
+                           : nullptr};
             }
           }()) {}
 
@@ -246,24 +236,24 @@ struct TfunctorAliasCarrier {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F0, typename F1>
-    requires std::is_invocable_r_v<T2, F0 &, const T1 &>
-  static T2 exp_rect(F0 &&f, F1 &&f0, const exp<T1> &e) {
-    if (std::holds_alternative<typename exp<T1>::Lit>(e.v())) {
-      const auto &[t0] = std::get<typename exp<T1>::Lit>(e.v());
-      return f(t0);
+  template <typename T, typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const T &>
+  static P exp_rect(F0 &&f, F1 &&f0, const exp<T> &e) {
+    if (std::holds_alternative<typename exp<T>::Lit>(e.v())) {
+      const auto &[t] = std::get<typename exp<T>::Lit>(e.v());
+      return f(t);
     } else {
-      const auto &[e1] = std::get<typename exp<T1>::Neg>(e.v());
-      return f0(*e1, exp_rect<T1, T2>(f, f0, *e1));
+      const auto &[e0] = std::get<typename exp<T>::Neg>(e.v());
+      return f0(*e0, exp_rect<T, P>(f, f0, *e0));
     }
   }
 
-  template <typename T1, typename T2, typename F0, typename F1>
-  static T2 exp_rec(F0 &&f, F1 &&f0, const exp<T1> &e) {
-    return exp_rect<T1, T2>(f, f0, e);
+  template <typename T, typename P, typename F0, typename F1>
+  static P exp_rec(F0 &&f, F1 &&f0, const exp<T> &e) {
+    return exp_rect<T, P>(f, f0, e);
   }
 
-  template <typename t> using texp = std::pair<t, exp<t>>;
+  template <typename T> using texp = std::pair<T, exp<T>>;
 
   template <typename T> struct cmpxchg {
     texp<T> c_ptr;
@@ -282,18 +272,18 @@ struct TfunctorAliasCarrier {
     template <typename CraneA0, typename CraneA1>
     static exp<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, exp<CraneA0> e) {
       if (std::holds_alternative<typename exp<CraneA0>::Lit>(e.v_mut())) {
-        auto &[t0] = std::get<typename exp<CraneA0>::Lit>(e.v_mut());
-        return exp<CraneA1>::lit(f(std::move(t0)));
+        auto &[t] = std::get<typename exp<CraneA0>::Lit>(e.v_mut());
+        return exp<CraneA1>::lit(f(std::move(t)));
       } else {
-        auto &[e0] = std::get<typename exp<CraneA0>::Neg>(e.v_mut());
-        return exp<CraneA1>::neg(TFunctor_exp::tfmap(std::move(f), *e0));
+        auto &[e_] = std::get<typename exp<CraneA0>::Neg>(e.v_mut());
+        return exp<CraneA1>::neg(TFunctor_exp::tfmap(std::move(f), *e_));
       }
     }
   };
 
   static_assert(TFunctor<TFunctor_exp>);
 
-  template <TFunctor _tcI0> struct TFunctor_texp {
+  template <TFunctor TFunctorI> struct TFunctor_texp {
     template <typename CraneA0> using T = texp<CraneA0>;
 
     template <typename CraneA0, typename CraneA1>
@@ -302,7 +292,7 @@ struct TfunctorAliasCarrier {
       auto [t, e] = std::move(pat);
       return std::make_pair(
           f(std::move(t)),
-          _tcI0::template tfmap<CraneA0, CraneA1>(f, std::move(e)));
+          TFunctorI::template tfmap<CraneA0, CraneA1>(f, std::move(e)));
     }
   };
 
@@ -312,10 +302,11 @@ struct TfunctorAliasCarrier {
     template <typename CraneA0, typename CraneA1>
     static cmpxchg<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f,
                                   cmpxchg<CraneA0> c) {
-      return cmpxchg<CraneA1>{TFunctor_texp<TFunctor_exp>::template tfmap<
-          CraneA0, CraneA1>(f, c.c_ptr),
-                              TFunctor_texp<TFunctor_exp>::template tfmap<
-                                  CraneA0, CraneA1>(f, c.c_new)};
+      return cmpxchg<CraneA1>{
+          TFunctor_texp<TFunctor_exp>::template tfmap<CraneA0, CraneA1>(f,
+                                                                        c.c_ptr),
+          TFunctor_texp<TFunctor_exp>::template tfmap<CraneA0, CraneA1>(f,
+                                                                        c.c_new)};
     }
   };
 

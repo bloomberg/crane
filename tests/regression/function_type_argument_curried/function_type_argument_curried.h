@@ -1,35 +1,25 @@
 #pragma once
 /// @file
-/// Crane bug: an explicit template argument standing for a function type of
-/// two or more arguments is printed curried, while values of that type are
-/// flat. A `nat -> nat -> nat` is a `crane::fn<uint64_t(uint64_t, uint64_t)>`
-/// as a field, a list element or a declaration, but a call's
-/// type argument goes through a conversion that curries it:
-/// - <tt>wrap Nat\.add</tt> calls
-/// `wrap<crane::fn<crane::fn<uint64_t(uint64_t)>(uint64_t)>>`
-/// to initialise a `List<crane::fn<uint64_t(uint64_t, uint64_t)>>`;
-/// - <tt>List\.map A [1;2]</tt>, `A` a three-field constructor, instantiates
-/// `map` at the curried type with a flat-returning lambda;
-/// - `myfst pf` instantiates `myfst` curried where `pf`'s component is
-/// flat.
+/// Crane bug: an explicit template argument standing for a function type of two
+/// or more arguments is printed curried, while values of that type are flat. A
+/// `nat -> nat -> nat` is a `crane::fn<uint64_t(uint64_t, uint64_t)>` as a
+/// field, a list element or a declaration, but a call's type argument goes
+/// through a conversion that curries it:
+/// - `wrap Nat.add` calls
+/// `wrap<crane::fn<crane::fn<uint64_t(uint64_t)>(uint64_t)>>` to initialise a
+/// `List<crane::fn<uint64_t(uint64_t, uint64_t)>>`;
+/// - `List.map A [1;2]`, `A` a three-field constructor, instantiates `map` at
+/// the curried type with a flat-returning lambda;
+/// - `myfst pf` instantiates `myfst` curried where `pf`'s component is flat.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "shared_block.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -54,28 +44,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -115,18 +83,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -138,22 +105,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -162,12 +129,12 @@ public:
 };
 
 struct FunctionTypeArgumentCurried {
-  template <typename T1> static T1 idp(T1 x) { return x; }
+  template <typename A> static A idp(A x) { return x; }
 
-  static uint64_t f2(uint64_t x0_, uint64_t x1_);
+  static uint64_t f2(uint64_t a, uint64_t x);
 
-  template <typename T1> static List<T1> wrap(const T1 &x) {
-    return List<T1>::cons(x, List<T1>::nil());
+  template <typename A> static List<A> wrap(const A &x) {
+    return List<A>::cons(x, List<A>::nil());
   }
 
   static inline const List<crane::fn<uint64_t(uint64_t, uint64_t)>> ws =
@@ -176,14 +143,12 @@ struct FunctionTypeArgumentCurried {
   static inline const uint64_t from_wrap = []() {
     auto &&_sv = ws;
     if (std::holds_alternative<
-            typename List<crane::fn<uint64_t(uint64_t, uint64_t)>>::Nil>(
-            _sv.v())) {
+            List<crane::fn<uint64_t(uint64_t, uint64_t)>>::Nil>(_sv.v())) {
       return UINT64_C(0);
     } else {
-      const auto &[a0, _] =
-          std::get<typename List<crane::fn<uint64_t(uint64_t,
-                                                    uint64_t)>>::Cons>(_sv.v());
-      return a0(UINT64_C(3), UINT64_C(4));
+      const auto &[g, _] = std::get<
+          List<crane::fn<uint64_t(uint64_t, uint64_t)>>::Cons>(_sv.v());
+      return g(UINT64_C(3), UINT64_C(4));
     }
   }();
 
@@ -200,16 +165,16 @@ struct FunctionTypeArgumentCurried {
     static t a(uint64_t a0, uint64_t a1, uint64_t a2) { return {a0, a1, a2}; }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &, const uint64_t &,
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &, const uint64_t &,
                                    const uint64_t &>
-  static T1 t_rect(F0 &&f, const t &t0) {
-    const auto &[a0, a1, a2] = t0;
-    return f(a0, a1, a2);
+  static P t_rect(F0 &&f, const t &t0) {
+    const auto &[n, n0, n1] = t0;
+    return f(n, n0, n1);
   }
 
-  template <typename T1, typename F0> static T1 t_rec(F0 &&f, const t &t0) {
-    return t_rect<T1>(f, t0);
+  template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+    return t_rect<P>(f, t0);
   }
 
   static uint64_t ev(const t &x);
@@ -222,14 +187,12 @@ struct FunctionTypeArgumentCurried {
     });
   }();
   static inline const uint64_t from_ctor = fs.template fold_left<uint64_t>(
-      [](uint64_t acc,
-         const crane::fn<t(uint64_t,
-                           uint64_t)> &f) {
+      [](uint64_t acc, const crane::fn<t(uint64_t, uint64_t)> &f) {
         return acc + ev(f(UINT64_C(0), UINT64_C(5)));
       },
       UINT64_C(0));
 
-  template <typename T1, typename T2> static T1 myfst(std::pair<T1, T2> p) {
+  template <typename X, typename Y> static X myfst(std::pair<X, Y> p) {
     auto [a, _] = std::move(p);
     return std::move(a);
   }
@@ -243,5 +206,5 @@ struct FunctionTypeArgumentCurried {
       myfst<crane::fn<uint64_t(uint64_t, uint64_t)>, uint64_t>(pf)(UINT64_C(2),
                                                                    UINT64_C(3));
   static inline const uint64_t result =
-      f2(UINT64_C(1), UINT64_C(2)) + from_wrap + from_ctor + from_pair;
+      f2(1, 2) + from_wrap + from_ctor + from_pair;
 };

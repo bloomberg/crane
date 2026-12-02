@@ -2,21 +2,18 @@
 
 uint64_t
 NestedMod::Outer::Inner::area(const NestedMod::Outer::Inner::shape &s) {
-  if (std::holds_alternative<typename NestedMod::Outer::Inner::shape::Circle>(
-          s.v())) {
-    const auto &[a0] =
-        std::get<typename NestedMod::Outer::Inner::shape::Circle>(s.v());
-    return a0 * a0 * 3;
+  if (std::holds_alternative<NestedMod::Outer::Inner::shape::Circle>(s.v())) {
+    const auto &[r] = std::get<NestedMod::Outer::Inner::shape::Circle>(s.v());
+    return r * r * 3;
   } else if (
-      std::holds_alternative<typename NestedMod::Outer::Inner::shape::Square>(
-          s.v())) {
-    const auto &[a0] =
-        std::get<typename NestedMod::Outer::Inner::shape::Square>(s.v());
-    return a0 * a0;
+          std::holds_alternative<NestedMod::Outer::Inner::shape::Square>(s.v())) {
+    const auto &[side] =
+        std::get<NestedMod::Outer::Inner::shape::Square>(s.v());
+    return side * side;
   } else {
-    const auto &[a0, a1, _] =
-        std::get<typename NestedMod::Outer::Inner::shape::Triangle>(s.v());
-    return a0 * a1 / 2;
+    const auto &[a, b, _] =
+        std::get<NestedMod::Outer::Inner::shape::Triangle>(s.v());
+    return a * b / 2;
   }
 }
 

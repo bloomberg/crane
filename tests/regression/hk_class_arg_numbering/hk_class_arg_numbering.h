@@ -1,42 +1,37 @@
 #pragma once
 /// @file
-/// Crane bug: a class over a *type constructor* reaches its uses with the
-/// wrong number of template arguments.
+/// Crane bug: a class over a *type constructor* reaches its uses with the wrong
+/// number of template arguments.
 ///
-/// run takes `iM : Iter M`, where `M : Type -> Type`.  Its own signature is
+/// run takes `iM : Iter M`, where `M : Type -> Type`. Its own signature is
 /// right -- the carrier resolves to the class parameter's alias template:
 ///
-/// typename *tcI0::template F\<T2\> run(Iter\<_tcI0::F\> x0*, F1 \&\&x1_,
-/// const T2 \&x2_)
+/// typename *tcI0::template F\<T2\> run(Iter\<_tcI0::F\> x0*, F1 \&\&x1_, const
+/// T2 \&x2_)
 ///
-/// What is left is the arity of that carrier everywhere else.  In iter the
+/// What is left is the arity of that carrier everywhere else. In iter the
 /// erasure helper applies it to two arguments:
 ///
-/// T1\<T2\> iter(Iter\<T1\> iter0, F1 \&\&x, const T2 \&x0) {
-/// return iter0(crane_erase_fn\<T1\<std::any, std::any\>\>(x), x0);
-/// ^^ `T1` takes one
+/// T1\<T2\> iter(Iter\<T1\> iter0, F1 \&\&x, const T2 \&x0) { return
+/// iter0(crane_erase_fn\<T1\<std::any, std::any\>\>(x), x0); ^^ `T1` takes one
 ///
-/// and run's call passes the carrier as a type rather than as the template
-/// it is:
+/// and run's call passes the carrier as a type rather than as the template it
+/// is:
 ///
-/// iter\<typename _tcI0::F, T2\>(...)
-/// ^^ deduction is not allowed for an alias template member
+/// iter\<typename _tcI0::F, T2\>(...) ^^ deduction is not allowed for an alias
+/// template member
 ///
 /// Expected: `crane_erase_fn<std::function<T1<std::any>(std::any)>>` and a
-/// template template argument `_tcI0::F`.
-/// Actual:   error: too many template arguments for template template
-/// parameter 'T1'
-/// error: template argument for template template parameter must be
-/// a class template or type alias template
+/// template template argument `_tcI0::F`. Actual: error: too many template
+/// arguments for template template parameter 'T1' error: template argument for
+/// template template parameter must be a class template or type alias template
 ///
 /// Seen in Vellvm on ITree's `interp`.
 ///
-/// This test also shows `fwd_decl_before_concept`; it is not isolated from
-/// it, because the instances here are concept-constrained by construction.
+/// This test also shows `fwd_decl_before_concept`; it is not isolated from it,
+/// because the instances here are concept-constrained by construction.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -44,9 +39,6 @@
 #include <utility>
 #include <variant>
 
-struct Monad_option;
-struct Nat;
-struct Iter_option;
 template <typename I>
 concept Functor = requires {
   typename I::template F<crane::obj>;
@@ -67,15 +59,15 @@ concept Monad = requires {
         std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
+struct Nat;
 
 struct HkClassArgNumbering {
   static std::optional<Nat> use(const Nat &n);
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -133,29 +125,26 @@ public:
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
+  template <Monad MonadI, typename T, typename U, typename F1>
+  static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
                                              F1 &&x0);
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3>
-  static typename _tcI0::template m<T3>
-  liftM(const std::type_identity_t<crane::fn<T3(T2)>> &f,
-        typename _tcI0::template m<T2> x);
+  template <Monad MonadI, typename T, typename U>
+  static typename MonadI::template m<U>
+  liftM(const std::type_identity_t<crane::fn<U(T)>> &f,
+        typename MonadI::template m<T> x);
 };
 
-template <Monad _tcI0> struct Functor_Monad {
-  template <typename CraneA0> using m = typename _tcI0::template m<CraneA0>;
-  template <typename CraneA0> using F = typename _tcI0::template m<CraneA0>;
+template <Monad MonadI> struct Functor_Monad {
+  template <typename CraneA0> using m = typename MonadI::template m<CraneA0>;
+  template <typename CraneA0> using F = typename MonadI::template m<CraneA0>;
 
-  static typename _tcI0::template m<crane::obj>
+  static typename MonadI::template m<crane::obj>
   fmap(crane::fn<crane::obj(crane::obj)> a0,
-       typename _tcI0::template m<crane::obj> a1) {
-    return Monad0::template liftM<_tcI0, crane::obj, crane::obj>(std::move(a0),
-                                                                 std::move(a1));
+       typename MonadI::template m<crane::obj> a1) {
+    return Monad0::template liftM<MonadI, crane::obj, crane::obj>(a0,
+                                                                  std::move(a1));
   }
 };
 
@@ -173,9 +162,8 @@ struct Monad_option {
     if (c1.has_value()) {
       const CraneA0 &v = *c1;
       return c2(v);
-    } else {
-      return std::optional<CraneA1>();
     }
+    return std::optional<CraneA1>();
   }
 };
 
@@ -184,24 +172,20 @@ template <typename I>
 concept Iter = requires {
   typename I::template M<crane::obj>;
   {
-    I::template iter<crane::obj>(std::declval<
-        crane::fn<typename I::template M<crane::obj>(crane::obj)>>(),
-                                 std::declval<crane::obj>())
+    I::template iter<crane::obj>(
+        std::declval<crane::fn<typename I::template M<crane::obj>(crane::obj)>>(),
+        std::declval<crane::obj>())
   } -> std::convertible_to<typename I::template M<crane::obj>>;
 };
 
-/// @tparam _tcI0 instance of class Iter
-template <Iter _tcI0, typename T2, typename F0>
-typename _tcI0::template M<T2> iter(F0 &&x, const T2 &x0) {
-  return _tcI0::template iter<T2>(x, x0);
+template <Iter IterI, typename A, typename F0>
+typename IterI::template M<A> iter(F0 &&x, const A &x0) {
+  return IterI::template iter<A>(x, x0);
 }
 
-/// @tparam _tcI0 instance of class Iter
-/// @tparam _tcI1 instance of class Functor
-/// @tparam _tcI2 instance of class Monad
-template <Iter _tcI0, Functor _tcI1, Monad _tcI2, typename T2, typename F0>
-typename _tcI0::template M<T2> run(F0 &&x1_, const T2 &x2_) {
-  return _tcI0::template iter<T2>(x1_, x2_);
+template <Iter IterI, Functor FunctorI, Monad MonadI, typename R, typename F0>
+typename IterI::template M<R> run(F0 &&x, const R &x0) {
+  return IterI::template iter<R>(x, x0);
 }
 
 struct Iter_option {
@@ -216,22 +200,22 @@ struct Iter_option {
 
 static_assert(Iter<Iter_option>);
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }
 
-template <Monad _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> Monad0::bind(typename _tcI0::template m<T2> x,
+template <Monad MonadI, typename T, typename U, typename F1>
+typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
                                             F1 &&x0) {
-  return _tcI0::template bind<T2, T3>(std::move(x), x0);
+  return MonadI::template bind<T, U>(std::move(x), x0);
 }
 
-template <Monad _tcI0, typename T2, typename T3>
-typename _tcI0::template m<T3>
-Monad0::liftM(const std::type_identity_t<crane::fn<T3(T2)>> &f,
-              typename _tcI0::template m<T2> x) {
-  return _tcI0::template bind<T2, T3>(std::move(x), [=, f = f](const T2 &x0) {
-    return _tcI0::template ret<T3>(f(x0));
+template <Monad MonadI, typename T, typename U>
+typename MonadI::template m<U>
+Monad0::liftM(const std::type_identity_t<crane::fn<U(T)>> &f,
+              typename MonadI::template m<T> x) {
+  return MonadI::template bind<T, U>(std::move(x), [=, f = f](const T &x0) {
+    return MonadI::template ret<U>(f(x0));
   });
 }

@@ -1,7 +1,6 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -9,21 +8,20 @@
 #include "Datatypes.h"
 
 namespace List {
-template <typename T1, typename T2, typename F0>
-  requires std::is_invocable_r_v<T1, F0 &, T1 &&, const T2 &>
-T1 fold_left(F0 &&f, const Datatypes::List<T2> &l, T1 a0) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  T1 _loop_a0 = std::move(a0);
-  const Datatypes::List<T2> *_loop_l = &l;
+template <typename A, typename B, typename F0>
+  requires std::is_invocable_r_v<A, F0 &, A &&, const B &>
+A fold_left(F0 &&f, const Datatypes::List<B> &l, A a0) {
+  // Tail recursion as a loop.
+  A cur_a0 = std::move(a0);
+  const Datatypes::List<B> *cur_l = &l;
   while (true) {
-    if (std::holds_alternative<typename Datatypes::List<T2>::Nil>(_loop_l->v())) {
-      return _loop_a0;
+    if (std::holds_alternative<typename Datatypes::List<B>::Nil>(cur_l->v())) {
+      return cur_a0;
     } else {
-      const auto &[a1, a2] =
-          std::get<typename Datatypes::List<T2>::Cons>(_loop_l->v());
-      _loop_a0 = f(std::move(_loop_a0), a1);
-      _loop_l = crane_raw(a2);
+      const auto &[b, l0] =
+          std::get<typename Datatypes::List<B>::Cons>(cur_l->v());
+      cur_a0 = f(std::move(cur_a0), b);
+      cur_l = l0.get();
     }
   }
 }

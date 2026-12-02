@@ -1,13 +1,12 @@
 #pragma once
 /// @file
-/// A list returned in a box -- `make`'s result type is a value-indexed
-/// family, `sel b`, an alias of the box -- matched on at the type its index
-/// reduces to.  The box holds the list with its elements boxed one at a
-/// time, `List<crane::obj>`; the match read it as `List<uint64_t>` and threw
+/// A list returned in a box -- `make`'s result type is a value-indexed family,
+/// `sel b`, an alias of the box -- matched on at the type its index reduces to.
+/// The box holds the list with its elements boxed one at a time,
+/// `List<crane::obj>`; the match read it as `List<uint64_t>` and threw
 /// `bad_any_cast`, where a call passing it on read the right shape.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -15,8 +14,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -59,8 +56,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -102,18 +99,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -129,6 +125,6 @@ struct BoxedListScrutinee {
   static sel make(bool b, uint64_t n);
   static uint64_t head_of(uint64_t n);
   static uint64_t sum_of(uint64_t n);
-  static inline const uint64_t h = head_of(UINT64_C(7));
-  static inline const uint64_t s = sum_of(UINT64_C(7));
+  static inline const uint64_t h = head_of(7);
+  static inline const uint64_t s = sum_of(7);
 };

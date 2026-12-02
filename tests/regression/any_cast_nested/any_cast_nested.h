@@ -2,13 +2,10 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <cstdint>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A, typename P> struct SigT;
 
 /// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
 /// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
@@ -45,20 +42,19 @@ template <typename A, typename P> struct SigT {
 };
 
 struct AnyCastNested {
-  template <typename a = void> using payload_ty = crane::obj;
+  template <typename A = void> using payload_ty = crane::obj;
 
-  template <typename T1>
-  static T1 extract_a(const SigT<uint64_t, payload_ty<T1>> &s) {
-    const auto &[x0, a1] = s;
-    if (x0 <= 0) {
+  template <typename A>
+  static A extract_a(const SigT<uint64_t, payload_ty<A>> &s) {
+    const auto &[x, a] = s;
+    if (x == 0) {
       const auto &[_, rest] =
-          crane::any_cast<std::pair<crane::obj, crane::obj>>(a1);
+          crane::any_cast<std::pair<crane::obj, crane::obj>>(a);
       const auto &[_, v] =
           crane::any_cast<std::pair<crane::obj, crane::obj>>(rest);
-      return crane_any_cast<T1>(v);
+      return crane_any_cast<A>(v);
     } else {
-      uint64_t _x = x0 - 1;
-      return crane_any_cast<T1>(crane_any_cast<T1>(a1));
+      return crane_any_cast<A>(crane_any_cast<A>(a));
     }
   }
 

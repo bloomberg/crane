@@ -10,12 +10,11 @@
 
 struct OptionalSelfDeepCopy {
   /// Self-recursion hidden under `option` is not the direct field shape handled
-  /// by the iterative clone/destructor generator.  Crane currently lowers the
+  /// by the iterative clone/destructor generator. Crane currently lowers the
   /// field to an owned `std::optional` containing an owned
-  /// OptionalSelfDeepCopy::chain, then emits
-  /// invalid clone code that tries to call <tt>\.clone()</tt> on the
-  /// `std::optional`
-  /// object itself.  The generated C++ does not compile.
+  /// OptionalSelfDeepCopy::chain, then emits invalid clone code that tries to
+  /// call `.clone()` on the `std::optional` object itself. The generated C++
+  /// does not compile.
   struct chain {
     // TYPES
     struct Stop {};
@@ -56,7 +55,7 @@ struct OptionalSelfDeepCopy {
         if (auto *_alt = std::get_if<More>(&_v)) {
           if (_alt->a0 && _alt->a0.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
-            if ((*_alt->a0).has_value()) {
+            if (_alt->a0->has_value()) {
               _stack.push_back(std::make_shared<chain>(std::move(*(*_alt->a0))));
             }
             _alt->a0.reset();
@@ -85,19 +84,19 @@ struct OptionalSelfDeepCopy {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 chain_rect(T1 f, F1 &&f0, const chain &c) {
-    if (std::holds_alternative<typename chain::Stop>(c.v())) {
+  template <typename P, typename F1>
+  static P chain_rect(P f, F1 &&f0, const chain &c) {
+    if (std::holds_alternative<chain::Stop>(c.v())) {
       return f;
     } else {
-      const auto &[a0] = std::get<typename chain::More>(c.v());
-      return f0(*a0);
+      const auto &[o] = std::get<chain::More>(c.v());
+      return f0(*o);
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 chain_rec(T1 f, F1 &&f0, const chain &c) {
-    return chain_rect<T1>(std::move(f), f0, c);
+  template <typename P, typename F1>
+  static P chain_rec(P f, F1 &&f0, const chain &c) {
+    return chain_rect<P>(std::move(f), f0, c);
   }
 
   static std::pair<chain, chain> dup_chain(const chain &c);

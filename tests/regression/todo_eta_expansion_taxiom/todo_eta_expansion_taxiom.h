@@ -1,10 +1,7 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <cstdint>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -18,54 +15,33 @@ struct TodoEtaExpansionTaxiom {
     // ACCESSORS
     Pair<A, B> clone() const { return {a0, a1}; }
 
-    template <typename CraneU0, typename CraneU1>
-    operator Pair<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU0 {
-                if constexpr (crane_convertible<CraneU0, const A &>) {
-                  return crane_convert<CraneU0>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              [&]() -> CraneU1 {
-                if constexpr (crane_convertible<CraneU1, const B &>) {
-                  return crane_convert<CraneU1>(a1);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-    }
-
     // CREATORS
     static Pair<A, B> mkpair(A a0, B a1) {
       return {std::move(a0), std::move(a1)};
     }
   };
 
-  template <typename T1, typename T2, typename T3, typename F0>
-    requires std::is_invocable_r_v<T3, F0 &, const T1 &, const T2 &>
-  static T3 Pair_rect(F0 &&f, const Pair<T1, T2> &p) {
-    const auto &[a0, a1] = p;
-    return f(a0, a1);
+  template <typename A, typename B, typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const A &, const B &>
+  static P Pair_rect(F0 &&f, const Pair<A, B> &p) {
+    const auto &[a, b] = p;
+    return f(a, b);
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-  static T3 Pair_rec(F0 &&f, const Pair<T1, T2> &p) {
-    return Pair_rect<T1, T2, T3>(f, p);
+  template <typename A, typename B, typename P, typename F0>
+  static P Pair_rec(F0 &&f, const Pair<A, B> &p) {
+    return Pair_rect<A, B, P>(f, p);
   }
 
-  template <typename T1, typename T2>
-  static Pair<T2, T1> swap_pair(const Pair<T1, T2> &p) {
-    const auto &[a0, a1] = p;
-    return Pair<T2, T1>::mkpair(a1, a0);
+  template <typename A, typename B>
+  static Pair<B, A> swap_pair(const Pair<A, B> &p) {
+    const auto &[a, b] = p;
+    return Pair<B, A>::mkpair(b, a);
   }
 
-  template <typename T1, typename T2>
-  static T1 fst_pair(const Pair<T1, T2> &p) {
-    const auto &[a0, _] = p;
-    return a0;
+  template <typename A, typename B> static A fst_pair(const Pair<A, B> &p) {
+    const auto &[a, _] = p;
+    return a;
   }
 
   static inline const Pair<bool, uint64_t> test_swap =

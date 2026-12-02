@@ -1,17 +1,13 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A, typename B> struct Sum;
 
 /// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
@@ -37,35 +33,6 @@ public:
   explicit Sum(Inl _v) : v_(std::move(_v)) {}
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
-            return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
-                return crane_convert<A>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
-            return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
-                return crane_convert<B>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          }
-        }()) {}
 
   static Sum<A, B> inl(A a0) { return Sum<A, B>(Inl{std::move(a0)}); }
 
@@ -110,8 +77,8 @@ struct SumDrain {
         if (auto *_alt = std::get_if<N>(&_v)) {
           if (_alt->a0 && _alt->a0.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
-            if (auto *_ha2 = std::get_if<typename Sum<uint64_t, t>::Inr>(
-                    &(*_alt->a0).v_mut())) {
+            if (auto *_ha2 =
+                    std::get_if<Sum<uint64_t, t>::Inr>(&_alt->a0->v_mut())) {
               _stack.push_back(std::make_shared<t>(std::move(_ha2->a0)));
             }
             _alt->a0.reset();
@@ -140,13 +107,13 @@ struct SumDrain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0> static T1 t_rect(F0 &&f, const t &t0) {
-    const auto &[a0] = std::get<typename t::N>(t0.v());
-    return f(*a0);
+  template <typename P, typename F0> static P t_rect(F0 &&f, const t &t0) {
+    const auto &[s] = std::get<t::N>(t0.v());
+    return f(*s);
   }
 
-  template <typename T1, typename F0> static T1 t_rec(F0 &&f, const t &t0) {
-    return t_rect<T1>(f, t0);
+  template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+    return t_rect<P>(f, t0);
   }
 
   static t build(uint64_t n, t acc);

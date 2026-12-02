@@ -1,25 +1,22 @@
 #pragma once
 /// @file
-/// The carrier holder for `itree AllE` with `AllE := memE +' failE` over
-/// a promoted class field.  In Vellvm the holder was printed before the
-/// alias it names (<tt>vellvm_bench\.h:1383: use of undeclared identifier
-/// 'MCFGEbot'</tt>, e888c04f0).
+/// The carrier holder for `itree AllE` with `AllE := memE +' failE` over a
+/// promoted class field. In Vellvm the holder was printed before the alias it
+/// names (`vellvm_bench.h:1383: use of undeclared identifier 'MCFGEbot'`,
+/// e888c04f0).
 ///
 /// That ordering defect no longer reproduces here: `get_st` compiles.
 ///
-/// Fixed (2026-11-26): the same defect as carrier_alias_promoted.
-/// `is_three` matched `observe r` at the struct's `using ptr = crane::obj`
-/// (<tt>ItreeF\<Sum1\<memE\<crane::obj\>, FailE, crane::obj\>, \.\.\.\></tt>)
-/// while `r` is an <tt>Itree\<Sum1\<memE\<Nat\>, \.\.\.\>\></tt>; `std::get`
-/// failed its
-/// `static_assert`.  Here `r`'s recorded shape is `itree` applied to
-/// `@AllE natParams`, an alias, not an instance; a class argument that is
-/// no instance now supplies what its own arguments do.
+/// Fixed (2026-11-26): the same defect as carrier_alias_promoted. `is_three`
+/// matched `observe r` at the struct's `using ptr = crane::obj`
+/// (`ItreeF<Sum1<memE<crane::obj>, FailE, crane::obj>, ...>`) while `r` is an
+/// `Itree<Sum1<memE<Nat>, ...>>`; `std::get` failed its `static_assert`. Here
+/// `r`'s recorded shape is `itree` applied to `@AllE natParams`, an alias, not
+/// an instance; a class argument that is no instance now supplies what its own
+/// arguments do.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -28,15 +25,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-template <typename E1, typename E2, typename X> struct Sum1;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -93,26 +84,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -123,22 +113,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -146,8 +136,8 @@ public:
   }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -246,10 +236,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -299,18 +288,16 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
@@ -404,8 +391,8 @@ concept Params = requires {
 });
 
 struct CarrierHolderBeforeAlias {
-  template <typename s, template <typename> class m, typename a>
-  using stateT = crane::fn<m<std::pair<s, a>>(s)>;
+  template <typename S, template <typename> class M, typename A>
+  using stateT = crane::fn<M<std::pair<S, A>>(S)>;
   using ptr = crane::obj;
 
   template <typename ptr> struct memE {
@@ -422,7 +409,7 @@ struct CarrierHolderBeforeAlias {
   };
 
   enum class FailE { FAIL };
-  template <typename ptr, typename x> using AllE = Sum1<memE<ptr>, FailE, x>;
+  template <typename ptr, typename X> using AllE = Sum1<memE<ptr>, FailE, X>;
 
   template <typename CraneP0> struct crane_carrier_tch_39cd911840c5c5a4 {
     template <typename CraneTcArg>
@@ -449,23 +436,21 @@ struct CarrierHolderBeforeAlias {
   };
 
   static_assert(Params<natParams>);
-  static inline const Itree<AllE<typename natParams::ptr, crane::obj>,
+  static inline const Itree<AllE<natParams::ptr, crane::obj>,
                             std::pair<Nat, Nat>> r = crane::any_cast<
-      Itree<AllE<typename natParams::ptr, crane::obj>, std::pair<Nat, Nat>>>(
+      Itree<AllE<natParams::ptr, crane::obj>, std::pair<Nat, Nat>>>(
       get_st<natParams>(Nat::s(Nat::o()))(Nat::s(Nat::s(Nat::o()))));
   static inline const bool is_three = []() {
     auto &&_sv = r.observe();
-    if (std::holds_alternative<typename ItreeF<
-            Sum1<memE<typename natParams::ptr>, FailE, crane::obj>,
-            std::pair<Nat, Nat>,
-            Itree<Sum1<memE<typename natParams::ptr>, FailE, crane::obj>,
+    if (std::holds_alternative<ItreeF<
+            Sum1<memE<natParams::ptr>, FailE, crane::obj>, std::pair<Nat, Nat>,
+            Itree<Sum1<memE<natParams::ptr>, FailE, crane::obj>,
                   std::pair<Nat, Nat>>>::RetF>(_sv.v())) {
-      const auto &[r1] = std::get<typename ItreeF<
-          Sum1<memE<typename natParams::ptr>, FailE, crane::obj>,
-          std::pair<Nat, Nat>,
-          Itree<Sum1<memE<typename natParams::ptr>, FailE, crane::obj>,
+      const auto &[r0] = std::get<ItreeF<
+          Sum1<memE<natParams::ptr>, FailE, crane::obj>, std::pair<Nat, Nat>,
+          Itree<Sum1<memE<natParams::ptr>, FailE, crane::obj>,
                 std::pair<Nat, Nat>>>::RetF>(_sv.v());
-      const auto &[a, _] = r1;
+      const auto &[a, _] = r0;
       return a.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
     } else {
       return false;

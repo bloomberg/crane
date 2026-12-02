@@ -1,31 +1,25 @@
 #pragma once
 /// @file
-/// Loops under Crane Reuse that read what they walk through borrowed
-/// views, and that failed to compile.
+/// Loops under Crane Reuse that read what they walk through borrowed views, and
+/// that failed to compile.
 ///
-/// `carry` walks its list with the Perceus reuse cursor, which borrows the
-/// cell it stands on: a match on a field of that cell -- the tree `u` --
-/// took it apart destructively, through `v_mut()`, which a `const` view
-/// does not offer.  `combine`'s machine enters a local fixpoint that reads
-/// the tail `l` of the cell its enclosing turn took apart, kept in the
-/// frame by reference: the push passing `l` on named the pointer the
-/// enclosing turn had bound, which the fixpoint's own turn does not
-/// have.
+/// `carry` walks its list with the Perceus reuse cursor, which borrows the cell
+/// it stands on: a match on a field of that cell -- the tree `u` -- took it
+/// apart destructively, through `v_mut()`, which a `const` view does not offer.
+/// `combine`'s machine enters a local fixpoint that reads the tail `l` of the
+/// cell its enclosing turn took apart, kept in the frame by reference: the push
+/// passing `l` on named the pointer the enclosing turn had bound, which the
+/// fixpoint's own turn does not have.
 
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 #define CRANE_NON_ATOMIC_RC 1
-#include "crane_fn.h"
-#include "obj.h"
 #include "rc.h"
 #include "small_vector.h"
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -50,28 +44,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? crane::make_rc<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -119,22 +91,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     crane::rc<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = crane::make_rc<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = crane::make_rc<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = crane::make_rc<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -226,69 +198,67 @@ struct ReuseForcedViews {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    // Explicit stack replaces the non-tail recursion of tree_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    // Explicit stack for the non-tail recursion of tree_rect.
     struct _call {
       const tree *t;
     };
 
-    struct _after_tree_rect_in_Node {
-      uint64_t a0;
-      crane::rc<tree> a1;
-      const tree *a2;
+    struct _after_first_tree_rect {
+      uint64_t n;
+      crane::rc<tree> t0;
+      const tree *t1;
     };
 
-    struct _after_tree_rect_in_Node_2 {
-      uint64_t a0;
-      crane::rc<tree> a1;
-      const tree *a2;
-      T1 _tmp2;
+    struct _after_second_tree_rect {
+      uint64_t n;
+      crane::rc<tree> t0;
+      const tree *t1;
+      P tree_rect_result;
     };
 
-    using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                _after_tree_rect_in_Node_2>;
-    T1 _result{};
+    using _frame =
+        std::variant<_call, _after_first_tree_rect, _after_second_tree_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&t});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [t_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree &t = *_f.t;
-        if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+        const tree &t = *t_ptr;
+        if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
-          const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-          _stack.emplace_back(_after_tree_rect_in_Node{a0, a1, crane_raw(a2)});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[n, t0, t1] = std::get<tree::Node>(t.v());
+          _stack.emplace_back(_after_first_tree_rect{n, t0, t1.get()});
+          _stack.emplace_back(_call{t0.get()});
         }
-      } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-        auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+      } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+        auto [n, t0, t1_ptr] =
+            std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        uint64_t a0 = _f.a0;
-        crane::rc<tree> a1 = std::move(_f.a1);
-        const tree &a2 = *_f.a2;
-        _stack.emplace_back(_after_tree_rect_in_Node_2{a0, std::move(a1), &a2,
-                                                       std::move(_result)});
-        _stack.emplace_back(_call{&a2});
+        const tree &t1 = *t1_ptr;
+        _stack.emplace_back(
+            _after_second_tree_rect{n, std::move(t0), &t1, std::move(_result)});
+        _stack.emplace_back(_call{&t1});
       } else {
-        auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+        auto [n, t0, t1_ptr, tree_rect_result] =
+            std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        uint64_t a0 = _f.a0;
-        crane::rc<tree> a1 = std::move(_f.a1);
-        const tree &a2 = *_f.a2;
-        _result = f0(a0, *a1, std::move(_f._tmp2), a2, std::move(_result));
+        const tree &t1 = *t1_ptr;
+        _result =
+            f0(n, *t0, std::move(tree_rect_result), t1, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   static tree smash(tree t, tree u);
@@ -296,5 +266,5 @@ struct ReuseForcedViews {
   static List<std::pair<
       uint64_t, std::pair<std::optional<uint64_t>, std::optional<uint64_t>>>>
   combine(List<std::pair<uint64_t, uint64_t>> m,
-          const List<std::pair<uint64_t, uint64_t>> &x0_);
+          const List<std::pair<uint64_t, uint64_t>> &x);
 };

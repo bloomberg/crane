@@ -1,8 +1,8 @@
 #pragma once
 /// @file
-/// The <tt>Nat\.iter</tt> mapping in `Mapping/NatInt` expands to an inline loop
-/// whose accumulator is a local named `_acc`.  A user binder of the same name
-/// is captured by the expansion, so the iterated function reads the loop
+/// The `Nat.iter` mapping in `Mapping/NatInt` expands to an inline loop whose
+/// accumulator is a local named `_acc`. A user binder of the same name is
+/// captured by the expansion, so the iterated function reads the loop
 /// accumulator instead of the user's value and the result is wrong.
 
 #include <cstdint>

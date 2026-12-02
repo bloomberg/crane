@@ -1,18 +1,16 @@
 #pragma once
 /// @file
 
-#include "fn.h"
 #include "lazy.h"
 #include <utility>
 #include <variant>
 
 struct crane_ {
-  /// Coinductive extraction includes <tt>lazy\.h</tt>, which declares namespace
-  /// `crane`.
-  /// If the extracted Rocq module is also named `crane`, Crane emits a global
-  /// C++ struct `crane` in the same namespace scope. The generated C++ does not
-  /// compile because a namespace and a struct cannot share the same global
-  /// name.
+  /// Coinductive extraction includes `lazy.h`, which declares namespace
+  /// `crane`. If the extracted Rocq module is also named `crane`, Crane emits a
+  /// global C++ struct `crane` in the same namespace scope. The generated C++
+  /// does not compile because a namespace and a struct cannot share the same
+  /// global name.
   struct stream {
     // TYPES
     template <typename CraneS0 = stream> struct Cons_ {

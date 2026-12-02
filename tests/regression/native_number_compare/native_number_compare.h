@@ -5,29 +5,12 @@
 #include <type_traits>
 #include <utility>
 
-enum class Comparison;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
-
-/// Every definitions and early properties about positive numbers
-/// are placed in a module `Pos` for qualification purpose.
-struct Pos {};
-
-/// Every definitions and early properties about positive numbers
-/// are placed in a module `N` for qualification purpose.
-struct N {};
-
-/// Every definitions and early properties about binary integers
-/// are placed in a module `Z` for qualification purpose.
-struct Z {};
-
 enum class Comparison { EQ, LT, GT };
 
-/// `compare` and `eq_dec` on numbers mapped to machine integers become
-/// native comparisons.  The structural versions count both arguments down
-/// to zero, so the large values in the test would take hours (`compare`)
-/// or overflow the stack (`eq_dec`).
+/// `compare` and `eq_dec` on numbers mapped to machine integers become native
+/// comparisons. The structural versions count both arguments down to zero, so
+/// the large values in the test would take hours (`compare`) or overflow the
+/// stack (`eq_dec`).
 struct NativeNumberCompare {
   static uint64_t code(Comparison c);
   static uint64_t nat_cmp(uint64_t a, uint64_t b);

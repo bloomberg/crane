@@ -5,6 +5,5 @@
 #include "Foo.h"
 
 namespace SepExtConceptRenamedNamespace {
-/// @tparam _tcI0 instance of class Foo
-template <Foo_::Foo _tcI0> Datatypes::Nat use_it() { return _tcI0::foo_val(); }
+template <Foo_::Foo FooI> Datatypes::Nat use_it() { return FooI::foo_val(); }
 } // namespace SepExtConceptRenamedNamespace

@@ -14,15 +14,15 @@ std::string EffectBindAction::conditional_read(bool use_stdin) {
 }
 
 int64_t EffectBindAction::conditional_effect(bool flag) {
-  return (flag ? static_cast<int64_t>(
-                     std::chrono::duration_cast<std::chrono::milliseconds>(
-                         std::chrono::steady_clock::now().time_since_epoch())
-                         .count())
-               : INT64_C(0));
+  return flag ? static_cast<int64_t>(
+                    std::chrono::duration_cast<std::chrono::milliseconds>(
+                        std::chrono::steady_clock::now().time_since_epoch())
+                        .count())
+              : INT64_C(0);
 }
 
 std::string EffectBindAction::maybe_override(const std::string &name,
-                                             const std::string &default0) {
+                                             const std::string &default_) {
   std::optional<std::string> r = [&]() -> std::optional<std::string> {
     auto *v = std::getenv(name.c_str());
     return v ? std::optional<std::string>(v) : std::optional<std::string>();
@@ -31,38 +31,35 @@ std::string EffectBindAction::maybe_override(const std::string &name,
     if (r.has_value()) {
       const std::string &v = *r;
       return v;
-    } else {
-      return default0;
     }
+    return default_;
   }();
 }
 
 std::pair<int64_t, int64_t> EffectBindAction::timed_if_needed(bool measure) {
   int64_t t1 =
-      (measure ? static_cast<int64_t>(
-                     std::chrono::duration_cast<std::chrono::milliseconds>(
-                         std::chrono::steady_clock::now().time_since_epoch())
-                         .count())
-               : INT64_C(0));
+      measure ? static_cast<int64_t>(
+                    std::chrono::duration_cast<std::chrono::milliseconds>(
+                        std::chrono::steady_clock::now().time_since_epoch())
+                        .count())
+              : INT64_C(0);
   int64_t t2 =
-      (measure ? static_cast<int64_t>(
-                     std::chrono::duration_cast<std::chrono::milliseconds>(
-                         std::chrono::steady_clock::now().time_since_epoch())
-                         .count())
-               : INT64_C(0));
+      measure ? static_cast<int64_t>(
+                    std::chrono::duration_cast<std::chrono::milliseconds>(
+                        std::chrono::steady_clock::now().time_since_epoch())
+                        .count())
+              : INT64_C(0);
   return std::make_pair(t1, t2);
 }
 
 std::string EffectBindAction::echo_if(bool flag) {
   std::string line;
   std::getline(std::cin, line);
-  [&]() -> void {
+  {
     if (flag) {
       std::cout << line << '\n';
-      return;
     }
-    return;
-  }();
+  }
   return line;
 }
 
@@ -72,17 +69,12 @@ std::string EffectBindAction::helper(const std::string &s) {
 }
 
 std::string EffectBindAction::use_helper(bool flag) {
-  return [&]() -> std::string {
-    if (flag) {
-      return helper("yes");
-    }
-    return helper("no");
-  }();
+  return [&]() -> std::string { return flag ? helper("yes") : helper("no"); }();
 }
 
 std::string EffectBindAction::let_match_then_effect(uint64_t n) {
   std::string msg;
-  if (n <= 0) {
+  if (n == 0) {
     msg = "zero";
   } else {
     msg = "other";
@@ -92,12 +84,10 @@ std::string EffectBindAction::let_match_then_effect(uint64_t n) {
 }
 
 uint64_t EffectBindAction::discard_conditional(bool flag) {
-  [&]() -> void {
+  {
     if (flag) {
       std::cout << std::string("flagged") << '\n';
-      return;
     }
-    return;
-  }();
+  }
   return 42;
 }

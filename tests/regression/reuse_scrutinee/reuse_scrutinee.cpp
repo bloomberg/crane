@@ -1,35 +1,31 @@
 #include "reuse_scrutinee.h"
 
 uint64_t ReuseScrutinee::left_val(const ReuseScrutinee::tree &t) {
-  if (std::holds_alternative<typename ReuseScrutinee::tree::Leaf>(t.v())) {
+  if (std::holds_alternative<ReuseScrutinee::tree::Leaf>(t.v())) {
     return 0;
   } else {
-    const auto &[a0, _, _] =
-        std::get<typename ReuseScrutinee::tree::Node>(t.v());
-    auto &&_sv0 = *a0;
-    if (std::holds_alternative<typename ReuseScrutinee::tree::Leaf>(_sv0.v())) {
+    const auto &[l, _, _] = std::get<ReuseScrutinee::tree::Node>(t.v());
+    auto &&_sv0 = *l;
+    if (std::holds_alternative<ReuseScrutinee::tree::Leaf>(_sv0.v())) {
       return 0;
     } else {
-      const auto &[_, a10, _] =
-          std::get<typename ReuseScrutinee::tree::Node>(_sv0.v());
-      return a10;
+      const auto &[_, v, _] = std::get<ReuseScrutinee::tree::Node>(_sv0.v());
+      return v;
     }
   }
 }
 
 uint64_t ReuseScrutinee::right_val(const ReuseScrutinee::tree &t) {
-  if (std::holds_alternative<typename ReuseScrutinee::tree::Leaf>(t.v())) {
+  if (std::holds_alternative<ReuseScrutinee::tree::Leaf>(t.v())) {
     return 0;
   } else {
-    const auto &[_, _, a2] =
-        std::get<typename ReuseScrutinee::tree::Node>(t.v());
-    auto &&_sv0 = *a2;
-    if (std::holds_alternative<typename ReuseScrutinee::tree::Leaf>(_sv0.v())) {
+    const auto &[_, _, r] = std::get<ReuseScrutinee::tree::Node>(t.v());
+    auto &&_sv0 = *r;
+    if (std::holds_alternative<ReuseScrutinee::tree::Leaf>(_sv0.v())) {
       return 0;
     } else {
-      const auto &[_, a10, _] =
-          std::get<typename ReuseScrutinee::tree::Node>(_sv0.v());
-      return a10;
+      const auto &[_, v, _] = std::get<ReuseScrutinee::tree::Node>(_sv0.v());
+      return v;
     }
   }
 }

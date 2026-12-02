@@ -1,13 +1,13 @@
 #pragma once
 /// @file
 /// A constructor's factory method takes its name by lowercasing the
-/// constructor, without asking the naming oracle for a fresh one.  Two
+/// constructor, without asking the naming oracle for a fresh one. Two
 /// independent sources of collision follow, and both are expected to be
 /// resolved by renaming the factory, not by emitting a clash:
 ///
-/// - `lst` is methodified, so the definition `nil` lands inside the same
-/// struct as the factory for `Nil`.  Both take no argument, so they differ
-/// only in return type, which C++ refuses to overload.
+/// - `lst` is methodified, so the definition `nil` lands inside the same struct
+/// as the factory for `Nil`. Both take no argument, so they differ only in
+/// return type, which C++ refuses to overload.
 ///
 /// - `Cons` and `CONS` differ only in case, so they lowercase to one factory
 /// name and the second declaration redeclares the first.
@@ -24,10 +24,10 @@
 struct FactoryNameCollision {
   enum class Other { ONLY };
 
-  template <typename T1> static T1 other_rect(T1 f) { return f; }
+  template <typename P> static P other_rect(P f) { return f; }
 
-  template <typename T1> static T1 other_rec(T1 f) {
-    return other_rect<T1>(std::move(f));
+  template <typename P> static P other_rec(P f) {
+    return other_rect<P>(std::move(f));
   }
 
   struct lst {
@@ -91,56 +91,52 @@ struct FactoryNameCollision {
     /// Methodified onto FactoryNameCollision::lst: its C++ name must stay clear
     /// of `Nil`'s factory.
     uint64_t nil0() const {
-      if (std::holds_alternative<typename lst::Nil>(this->v())) {
+      if (std::holds_alternative<lst::Nil>(this->v())) {
         return 0;
       } else {
-        const auto &[a0, _] = std::get<typename lst::Cons>(this->v());
-        return a0;
+        const auto &[x, _] = std::get<lst::Cons>(this->v());
+        return x;
       }
     }
 
-    template <typename T1, typename F1> T1 lst_rec(T1 f, F1 &&f0) const {
-      return this->template lst_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P lst_rec(P f, F1 &&f0) const {
+      return this->template lst_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 lst_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P lst_rect(P f, F1 &&f0) const {
       const lst *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of lst_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of lst_rect.
       struct _call {
         const lst *_self;
       };
 
-      struct _after_lst_rect_in_Cons {
-        uint64_t a0;
-        std::shared_ptr<lst> a1;
+      struct _after_lst_rect {
+        uint64_t n;
+        std::shared_ptr<lst> l0;
       };
 
-      using _frame = std::variant<_call, _after_lst_rect_in_Cons>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_lst_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const lst *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename lst::Nil>(_sv.v())) {
+          if (std::holds_alternative<lst::Nil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] = std::get<typename lst::Cons>(_sv.v());
-            _stack.emplace_back(_after_lst_rect_in_Cons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[n, l0] = std::get<lst::Cons>(_sv.v());
+            _stack.emplace_back(_after_lst_rect{n, l0});
+            _stack.emplace_back(_call{l0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_lst_rect_in_Cons>(_popped));
+          auto [n, l0] = std::move(std::get<_after_lst_rect>(_popped));
           _stack.pop_back();
-          uint64_t a0 = _f.a0;
-          std::shared_ptr<lst> a1 = std::move(_f.a1);
-          _result = f0(a0, *a1, std::move(_result));
+          _result = f0(n, *l0, std::move(_result));
         }
       }
       return _result;
@@ -182,30 +178,30 @@ struct FactoryNameCollision {
     const variant_t &v() const { return v_; }
 
     uint64_t uncase() const {
-      if (std::holds_alternative<typename cased::Mk>(this->v())) {
-        const auto &[a0] = std::get<typename cased::Mk>(this->v());
-        return a0;
+      if (std::holds_alternative<cased::Mk>(this->v())) {
+        const auto &[n] = std::get<cased::Mk>(this->v());
+        return n;
       } else {
-        const auto &[a0] = std::get<typename cased::MK0>(this->v());
-        return a0 + 1;
+        const auto &[n] = std::get<cased::MK0>(this->v());
+        return n + 1;
       }
     }
 
-    template <typename T1, typename F0, typename F1>
-    T1 cased_rec(F0 &&f, F1 &&f0) const {
-      return this->template cased_rect<T1>(f, f0);
+    template <typename P, typename F0, typename F1>
+    P cased_rec(F0 &&f, F1 &&f0) const {
+      return this->template cased_rect<P>(f, f0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-    T1 cased_rect(F0 &&f, F1 &&f0) const {
-      if (std::holds_alternative<typename cased::Mk>(this->v())) {
-        const auto &[a0] = std::get<typename cased::Mk>(this->v());
-        return f(a0);
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+               std::is_invocable_r_v<P, F1 &, const uint64_t &>
+    P cased_rect(F0 &&f, F1 &&f0) const {
+      if (std::holds_alternative<cased::Mk>(this->v())) {
+        const auto &[n] = std::get<cased::Mk>(this->v());
+        return f(n);
       } else {
-        const auto &[a0] = std::get<typename cased::MK0>(this->v());
-        return f0(a0);
+        const auto &[n] = std::get<cased::MK0>(this->v());
+        return f0(n);
       }
     }
   };

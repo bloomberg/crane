@@ -1,39 +1,36 @@
 #include "fix_move_capture.h"
 
 uint64_t FixMoveCapture::length(const FixMoveCapture::mylist &l) {
-  if (std::holds_alternative<typename FixMoveCapture::mylist::Mynil>(l.v())) {
+  if (std::holds_alternative<FixMoveCapture::mylist::Mynil>(l.v())) {
     return 0;
   } else {
-    const auto &[_, a1] =
-        std::get<typename FixMoveCapture::mylist::Mycons>(l.v());
-    return 1 + length(*a1);
+    const auto &[_, xs] = std::get<FixMoveCapture::mylist::Mycons>(l.v());
+    return 1 + length(*xs);
   }
 }
 
 uint64_t FixMoveCapture::sum(const FixMoveCapture::mylist &l) {
-  if (std::holds_alternative<typename FixMoveCapture::mylist::Mynil>(l.v())) {
+  if (std::holds_alternative<FixMoveCapture::mylist::Mynil>(l.v())) {
     return 0;
   } else {
-    const auto &[a0, a1] =
-        std::get<typename FixMoveCapture::mylist::Mycons>(l.v());
-    return a0 + sum(*a1);
+    const auto &[h, xs] = std::get<FixMoveCapture::mylist::Mycons>(l.v());
+    return h + sum(*xs);
   }
 }
 
 FixMoveCapture::mylist
 FixMoveCapture::dup_head(const FixMoveCapture::mylist &l) {
-  if (std::holds_alternative<typename FixMoveCapture::mylist::Mynil>(l.v())) {
+  if (std::holds_alternative<FixMoveCapture::mylist::Mynil>(l.v())) {
     return mylist::mynil();
   } else {
-    const auto &[a0, _] =
-        std::get<typename FixMoveCapture::mylist::Mycons>(l.v());
-    return mylist::mycons(a0, l);
+    const auto &[h, _] = std::get<FixMoveCapture::mylist::Mycons>(l.v());
+    return mylist::mycons(h, l);
   }
 }
 
 uint64_t FixMoveCapture::f(FixMoveCapture::mylist l) {
   auto go_impl = [&](auto &_self_go, uint64_t n) -> uint64_t {
-    if (n <= 0) {
+    if (n == 0) {
       return sum(l);
     }
     uint64_t m = n - 1;
@@ -45,7 +42,7 @@ uint64_t FixMoveCapture::f(FixMoveCapture::mylist l) {
 
 uint64_t FixMoveCapture::f2(FixMoveCapture::mylist l) {
   auto go_impl = [&](auto &_self_go, uint64_t n) -> uint64_t {
-    if (n <= 0) {
+    if (n == 0) {
       return sum(l);
     }
     uint64_t m = n - 1;

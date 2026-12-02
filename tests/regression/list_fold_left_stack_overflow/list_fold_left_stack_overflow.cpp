@@ -1,22 +1,20 @@
 #include "list_fold_left_stack_overflow.h"
 
 List<uint64_t> ListFoldLeftStackOverflow::bld(uint64_t n, List<uint64_t> acc) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  List<uint64_t> _loop_acc = std::move(acc);
-  while (true) {
-    if (n <= 0) {
-      return _loop_acc;
-    }
+  // Tail recursion as a loop.
+  List<uint64_t> cur_acc = std::move(acc);
+  while (n != 0) {
     uint64_t j = n - 1;
-    _loop_acc = List<uint64_t>::cons(j, std::move(_loop_acc));
+    cur_acc = List<uint64_t>::cons(j, std::move(cur_acc));
     n = j;
   }
+  return cur_acc;
 }
 
 uint64_t ListFoldLeftStackOverflow::run(uint64_t k) {
   return bld(k + 200000, List<uint64_t>::nil()).template fold_left<uint64_t>(
-                     [](uint64_t _x0,
-                        uint64_t _x1) -> uint64_t { return _x0 + _x1; },
+                     [](uint64_t _x0, uint64_t _x1) -> uint64_t {
+                       return _x0 + _x1;
+                     },
                      UINT64_C(0));
 }

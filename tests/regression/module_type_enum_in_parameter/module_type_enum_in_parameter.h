@@ -1,14 +1,12 @@
 #pragma once
 /// @file
 /// Crane bug: a module type's `Parameter` whose type mentions an enum the
-/// module type declares is required with the enum misspelled.  The enum is
+/// module type declares is required with the enum misspelled. The enum is
 /// declared `enum class Color` and the concept requires `typename M::Color` for
-/// the type itself
-/// (`regression/module_type_enum_concept`), but the requirement for
-/// `paint : color -> t -> t` prints its parameter types with the Rocq
-/// spelling: <tt>M::paint(std::declval\<typename M::color\>(), \.\.\.)</tt>,
-/// "no type
-/// named 'color'".
+/// the type itself (`regression/module_type_enum_concept`), but the requirement
+/// for `paint : color -> t -> t` prints its parameter types with the Rocq
+/// spelling: `M::paint(std::declval<typename M::color>(), ...)`, "no type named
+/// 'color'".
 
 #include <concepts>
 #include <cstdint>
@@ -38,7 +36,7 @@ struct ModuleTypeEnumInParameter {
   struct Impl {
     enum class Color { RED, GREEN, BLUE };
 
-    template <typename T1> static T1 color_rect(T1 f, T1 f0, T1 f1, Color c) {
+    template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
       switch (c) {
       case Color::RED: {
         return f;
@@ -54,8 +52,8 @@ struct ModuleTypeEnumInParameter {
       }
     }
 
-    template <typename T1> static T1 color_rec(T1 f, T1 f0, T1 f1, Color c) {
-      return color_rect<T1>(std::move(f), std::move(f0), std::move(f1), c);
+    template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
+      return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
     }
 
     using t = uint64_t;

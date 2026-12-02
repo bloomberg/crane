@@ -8,13 +8,11 @@
 #include <utility>
 #include <variant>
 
-struct Positive;
-
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -91,17 +89,17 @@ public:
 
 /// A helper lifted out of a module member's initialiser is defined after the
 /// struct it came out of, so its call site -- the initialiser, which is not a
-/// complete-class context -- names it before it is declared: "use of
-/// undeclared identifier '_shifted_F'".
+/// complete-class context -- names it before it is declared: "use of undeclared
+/// identifier '_shifted_F'".
 ///
-/// The declaration belongs at the top of the file, above every definition.
-/// Two members so that the pair exercises the claim table that decides which
+/// The declaration belongs at the top of the file, above every definition. Two
+/// members so that the pair exercises the claim table that decides which
 /// emission path owns a lifted helper; one alone does not distinguish them.
 struct LiftedHelperInMemberInit {
   static inline const std::pair<bool, Positive> shifted = []() {
     return std::make_pair(false, []() {
       auto f_impl = [](auto &_self_f, uint64_t n) -> Positive {
-        if (n <= 0) {
+        if (n == 0) {
           return Positive::xh();
         } else {
           uint64_t n0 = n - 1;
@@ -115,7 +113,7 @@ struct LiftedHelperInMemberInit {
   static inline const std::pair<bool, Positive> doubled = []() {
     return std::make_pair(true, []() {
       auto f_impl = [](auto &_self_f, uint64_t n) -> Positive {
-        if (n <= 0) {
+        if (n == 0) {
           return Positive::xh();
         } else {
           uint64_t n0 = n - 1;

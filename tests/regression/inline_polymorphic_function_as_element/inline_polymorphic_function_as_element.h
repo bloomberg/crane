@@ -1,25 +1,20 @@
 #pragma once
 /// @file
-/// Crane bug: `Crane Extraction Inline` of a polymorphic higher-order
-/// function, used partially applied as a list element (`twice S`), does
-/// not compile.  The inlined body's `let f := S` is lifted to
-/// `template <typename T1> T1 fs_crane_f(uint64_t)`, whose result type no
-/// call can deduce, and called at `crane::obj`: "no matching function for
-/// call to 'fs_crane_f'".  The same code written out by hand compiles, and
-/// inlining `twice` where it is called works.
+/// Crane bug: `Crane Extraction Inline` of a polymorphic higher-order function,
+/// used partially applied as a list element (`twice S`), does not compile. The
+/// inlined body's `let f := S` is lifted to
+/// `template <typename T1> T1 fs_crane_f(uint64_t)`, whose result type no call
+/// can deduce, and called at `crane::obj`: "no matching function for call to
+/// 'fs_crane_f'". The same code written out by hand compiles, and inlining
+/// `twice` where it is called works.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -44,28 +39,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -105,35 +78,34 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
 };
 
 struct InlinePolymorphicFunctionAsElement {
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1> &&
-             std::is_invocable_r_v<T1, F0 &, const T1 &>
-  static T1 twice(F0 &&f, const T1 &x) {
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, A> &&
+             std::is_invocable_r_v<A, F0 &, const A &>
+  static A twice(F0 &&f, const A &x) {
     return f(f(x));
   }
 
   static inline const List<crane::fn<uint64_t(uint64_t)>> fs = []() {
     return List<crane::fn<uint64_t(uint64_t)>>::cons(
         []() {
-          crane::fn<uint64_t(uint64_t)> f = [](uint64_t x) { return (x + 1); };
+          crane::fn<uint64_t(uint64_t)> f = [](uint64_t x) { return x + 1; };
           return [=, f = std::move(f)](uint64_t x) { return f(f(x)); };
         }(),
         List<crane::fn<uint64_t(uint64_t)>>::nil());

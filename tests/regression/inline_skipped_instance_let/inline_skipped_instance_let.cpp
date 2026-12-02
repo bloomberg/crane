@@ -2,7 +2,7 @@
 
 void InlineSkippedInstanceLet::bump(const stm::TVar<uint64_t> &x) {
   uint64_t v = stm::readTVar(x);
-  stm::writeTVar(x, (v + 1));
+  stm::writeTVar(x, v + 1);
 }
 
 uint64_t InlineSkippedInstanceLet::increment(uint64_t x) {
@@ -11,7 +11,7 @@ uint64_t InlineSkippedInstanceLet::increment(uint64_t x) {
   stm::atomically([&] {
     return [&]() {
       uint64_t v = stm::readTVar(c);
-      stm::writeTVar(c, (v + 1));
+      stm::writeTVar(c, v + 1);
       return std::monostate{};
     }();
   });

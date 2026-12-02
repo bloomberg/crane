@@ -1,11 +1,11 @@
 #pragma once
 /// @file
 /// Every inductive's C++ struct declares members of its own — `v`, `v_`,
-/// `v_mut`, `clone` and `variant_t`.  A user name that lands beside them in
-/// that struct must be renamed, but two spellings are not:
+/// `v_mut`, `clone` and `variant_t`. A user name that lands beside them in that
+/// struct must be renamed, but two spellings are not:
 ///
-/// - a constructor field named `clone` becomes a data member `clone` beside
-/// the generated `clone()`, which C++ rejects as a redefinition;
+/// - a constructor field named `clone` becomes a data member `clone` beside the
+/// generated `clone()`, which C++ rejects as a redefinition;
 ///
 /// - an inductive named `clone` gives a struct `clone` whose generated
 /// `clone()` then reads as a constructor with a return type.
@@ -29,20 +29,20 @@ struct GeneratedMemberNameCollision {
     }
 
     uint64_t unbox() const {
-      const auto &[clone_0, v_mut_1] = *this;
-      return clone_0 + v_mut_1;
+      const auto &[a, b0] = *this;
+      return a + b0;
     }
 
-    template <typename T1, typename F0> T1 boxed_rec(F0 &&f) const {
-      return this->template boxed_rect<T1>(f);
+    template <typename P, typename F0> P boxed_rec(F0 &&f) const {
+      return this->template boxed_rect<P>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &,
+    template <typename P, typename F0>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
                                      const uint64_t &>
-    T1 boxed_rect(F0 &&f) const {
-      const auto &[clone_0, v_mut_1] = *this;
-      return f(clone_0, v_mut_1);
+    P boxed_rect(F0 &&f) const {
+      const auto &[clone, v_mut] = *this;
+      return f(clone, v_mut);
     }
   };
 
@@ -57,19 +57,19 @@ struct GeneratedMemberNameCollision {
     static clone0 dup(uint64_t a0) { return {a0}; }
 
     uint64_t undup() const {
-      const auto &[a0] = *this;
-      return a0;
+      const auto &[n] = *this;
+      return n;
     }
 
-    template <typename T1, typename F0> T1 clone_rec(F0 &&f) const {
-      return this->template clone_rect<T1>(f);
+    template <typename P, typename F0> P clone_rec(F0 &&f) const {
+      return this->template clone_rect<P>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-    T1 clone_rect(F0 &&f) const {
-      const auto &[a0] = *this;
-      return f(a0);
+    template <typename P, typename F0>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+    P clone_rect(F0 &&f) const {
+      const auto &[n] = *this;
+      return f(n);
     }
   };
 

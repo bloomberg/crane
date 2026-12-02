@@ -2,9 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "shared_block.h"
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -12,9 +9,6 @@
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -57,8 +51,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -135,9 +129,9 @@ template <typename A, typename P> struct SigT {
 /// Minimal reproduction of the parse-a-lot LL-parser `bad_any_cast`, now fixed.
 ///
 /// The previous repro (sigt_prod_fn_any) stored the predicate/action via a
-/// *named* `mk` parameter of (abstract, erased) function type, so Crane
-/// emitted `std::make_pair(std::any(f), std::any(g))` — an explicit
-/// <tt>std::any(\.\.\.)</tt> wrap of a variable. That case was handled first.
+/// *named* `mk` parameter of (abstract, erased) function type, so Crane emitted
+/// `std::make_pair(std::any(f), std::any(g))` — an explicit `std::any(...)`
+/// wrap of a variable. That case was handled first.
 ///
 /// But parse-a-lot never calls such an `mk`. It builds each grammar entry with
 /// *inline lambda literals* placed directly where the erased payload
@@ -145,17 +139,14 @@ template <typename A, typename P> struct SigT {
 /// `jsonGrammarEntries` in examples/JSON/Parser/JSON.v). Crane previously
 /// emitted the two lambdas converted to `std::any` *implicitly* through the
 /// `std::pair` converting constructor, storing the raw closures — but
-/// <tt>Parser\.h</tt> reads them back with
-/// `any_cast<std::function<std::any(std::any)>>`,
-/// which crashed.
+/// `Parser.h` reads them back with
+/// `any_cast<std::function<std::any(std::any)>>`, which crashed.
 ///
 /// `gen_expr_custom_cons`'s constructor-arg boxing now checks whether the arg
 /// is a function value (whether or not it is a `CPPlambda`) and routes it
 /// through `crane_erase_fn`, which adapts even *generic* lambdas
-/// (<tt>[](const auto\&){\.\.\.}</tt>, produced here because the lambda's
-/// domain is the
-/// abstract <tt>S\.sem a</tt>) via a compile-time dispatch on `std::function`
-/// CTAD
+/// (`[](const auto&){...}`, produced here because the lambda's domain is the
+/// abstract `S.sem a`) via a compile-time dispatch on `std::function` CTAD
 /// viability. This file reproduces the exact inline-lambda-literal shape that
 /// the earlier fix (a named `mk` parameter) didn't cover.
 template <typename M>
@@ -174,10 +165,8 @@ template <SEM S> struct Make {
   using entry = SigT<prod2, psem>;
 
   /// Build the entry INSIDE the functor with inline lambda literals whose
-  /// domain is the abstract <tt>S\.sem a</tt>. Crane renders these as *generic*
-  /// lambdas
-  /// <tt>[](const auto\&){\.\.\.}</tt> — exactly the predicate/action shape
-  /// parse-a-lot's
+  /// domain is the abstract `S.sem a`. Crane renders these as *generic* lambdas
+  /// `[](const auto&){...}` — exactly the predicate/action shape parse-a-lot's
   /// grammar produces — and now wraps each with `crane_erase_fn` before storing
   /// it into the `pair<std::any,std::any>` payload.
   static entry mk_entry(typename S::idx a) {
@@ -192,14 +181,14 @@ template <SEM S> struct Make {
         std::make_pair(crane::obj(erased_fn_1), crane::obj(erased_fn)));
   }
 
-  /// Apply the predicate, exactly like Parser.v:113 <tt>if p vs' \.\.\.</tt>.
+  /// Apply the predicate, exactly like Parser.v:113 `if p vs' ...`.
   template <typename F1>
   static bool run(const SigT<std::pair<typename S::idx, List<typename S::idx>>,
                              std::pair<crane::obj, crane::obj>> &e,
                   F1 &&arg) {
-    const auto &[x0, a1] = e;
-    const auto &[a, _] = x0;
-    const auto &[f, _] = a1;
+    const auto &[x, fg] = e;
+    const auto &[a, _] = x;
+    const auto &[f, _] = fg;
     if (crane::any_cast<bool>(
             crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(arg(a)))) {
       return true;
@@ -220,6 +209,5 @@ using M = Make<Inst>;
 [[gnu::used]] inline const M::entry my_entry = M::mk_entry(std::monostate{});
 Inst::sem my_arg(std::monostate _x);
 /// In Rocq this is `true` (predicate <tt>0 =\? 0</tt>), and the extracted C++
-/// now
-/// agrees.
+/// now agrees.
 bool check();

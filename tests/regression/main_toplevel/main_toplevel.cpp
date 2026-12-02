@@ -5,8 +5,6 @@ void Greeter::greet() {
 }
 
 int main() {
-  {
-    Greeter::greet();
-    return 0;
-  }
+  Greeter::greet();
+  return 0;
 }

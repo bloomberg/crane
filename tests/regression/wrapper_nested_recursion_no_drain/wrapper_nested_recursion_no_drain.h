@@ -1,37 +1,24 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
 struct WrapperNestedRecursionNoDrain {
-  /// A user-defined wrapper. Nothing special about it: one type parameter,
-  /// one constructor, one field.
+  /// A user-defined wrapper. Nothing special about it: one type parameter, one
+  /// constructor, one field.
   template <typename A> struct box {
     // DATA
     A a0;
 
     // ACCESSORS
     box<A> clone() const { return {a0}; }
-
-    template <typename CraneU> operator box<CraneU>() const {
-      return {[&]() -> CraneU {
-        if constexpr (crane_convertible<CraneU, const A &>) {
-          return crane_convert<CraneU>(a0);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
 
     // CREATORS
     static box<A> box0(A a0) { return {std::move(a0)}; }
@@ -43,8 +30,8 @@ struct WrapperNestedRecursionNoDrain {
     template <typename T1, typename F0>
       requires std::is_invocable_r_v<T1, F0 &, const A &>
     T1 box_rect(F0 &&f) const {
-      const auto &[a0] = *this;
-      return f(a0);
+      const auto &[a] = *this;
+      return f(a);
     }
   };
 
@@ -54,14 +41,14 @@ struct WrapperNestedRecursionNoDrain {
   /// (`"classify_ml_self_ref"` in "src/gen_decls.ml") used to recognise only
   /// those two shapes, reported no self-recursion here, and emitted no
   /// iterative destructor for WrapperNestedRecursionNoDrain::rose at all.
-  /// Destruction then fell back to the
-  /// default member-wise `~shared_ptr` chain, recursing once per level and
-  /// overflowing the C++ call stack on a deep value (CWE-674).
+  /// Destruction then fell back to the default member-wise `~shared_ptr` chain,
+  /// recursing once per level and overflowing the C++ call stack on a deep
+  /// value (CWE-674).
   ///
   /// It now classifies recursion through a flat single-constructor wrapper too,
   /// and the generated `~rose` reaches through a uniquely-owned
-  /// WrapperNestedRecursionNoDrain::box cell to
-  /// move the nested WrapperNestedRecursionNoDrain::rose onto its worklist.
+  /// WrapperNestedRecursionNoDrain::box cell to move the nested
+  /// WrapperNestedRecursionNoDrain::rose onto its worklist.
   struct rose {
     // TYPES
     struct RLeaf {
@@ -130,20 +117,20 @@ struct WrapperNestedRecursionNoDrain {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F0, typename F1>
-    T1 rose_rec(F0 &&f, F1 &&f0) const {
-      return this->template rose_rect<T1>(f, f0);
+    template <typename P, typename F0, typename F1>
+    P rose_rec(F0 &&f, F1 &&f0) const {
+      return this->template rose_rect<P>(f, f0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-    T1 rose_rect(F0 &&f, F1 &&f0) const {
-      if (std::holds_alternative<typename rose::RLeaf>(this->v())) {
-        const auto &[a0] = std::get<typename rose::RLeaf>(this->v());
-        return f(a0);
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+    P rose_rect(F0 &&f, F1 &&f0) const {
+      if (std::holds_alternative<rose::RLeaf>(this->v())) {
+        const auto &[n] = std::get<rose::RLeaf>(this->v());
+        return f(n);
       } else {
-        const auto &[a0] = std::get<typename rose::RNode>(this->v());
-        return f0(*a0);
+        const auto &[b] = std::get<rose::RNode>(this->v());
+        return f0(*b);
       }
     }
   };

@@ -17,8 +17,8 @@ struct PathologicalRecord {
   static uint64_t countdown(uint64_t n, const Rec &r);
   static uint64_t double_match(const Rec &r1, const Rec &r2);
   static uint64_t closure_over_fields(const Rec &r, uint64_t x);
-  static inline const uint64_t use_closure = closure_over_fields(
-      Rec{UINT64_C(1), UINT64_C(2), UINT64_C(3)}, UINT64_C(10));
+  static inline const uint64_t use_closure =
+      closure_over_fields(Rec{UINT64_C(1), UINT64_C(2), UINT64_C(3)}, 10);
   static uint64_t guarded_pattern(const Rec &r);
 
   struct BigRec {

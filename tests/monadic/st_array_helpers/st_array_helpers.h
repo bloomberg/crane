@@ -1,51 +1,41 @@
 #pragma once
 /// @file
-/// Helper functions taking an ST array.  An array is a
-/// `std::shared_ptr<std::vector<A>>`, a mutable handle with a read
-/// view `std::span<const A>` and a writable view `std::span<A>`, so each
-/// helper below is a function of its own:
+/// Helper functions taking an ST array. An array is a
+/// `std::shared_ptr<std::vector<A>>`, a mutable handle with a read view
+/// `std::span<const A>` and a writable view `std::span<A>`, so each helper
+/// below is a function of its own:
 ///
 /// - `peek` only reads a cell: `std::span<const T>`.
 /// - `bump` reads one cell and writes it back: `std::span<T>` (Read + Write
-/// joins to the writable view, which narrows to the read view for the
-/// read).
-/// - <tt>ST\.swap_array</tt> (from `ST`, not unfolded) likewise.
-/// - <tt>outer -\> middle -\> ST\.write_array</tt>: the write reaches `outer`
-/// through
+/// joins to the writable view, which narrows to the read view for the read).
+/// - `ST.swap_array` (from `ST`, not unfolded) likewise.
+/// - `outer -> middle -> ST.write_array`: the write reaches `outer` through
 /// `middle`; both take `std::span<T>`.
-/// - `write_and_refill` writes a cell and calls `refill`, a test-only
-/// operation that writes the whole array canonically (`WriteCanonical`):
-/// Write + WriteCanonical gives the canonical write-through form,
-/// <tt>const std::shared_ptr\<\.\.\.\>\&</tt>.
-/// - `pick` returns one of its arrays, so it takes them by value, and so
-/// does `write_then_pick`, which writes one and passes both to `pick`
-/// (`keep`, which returns its array through `Ret`, stays `const&`: see
-/// there); `regrow` (a test-only operation that reseats the handle,
-/// `Replace`) makes `regrow_then_write` take
-/// <tt>std::shared_ptr\<\.\.\.\>\&</tt>.
+/// - `write_and_refill` writes a cell and calls `refill`, a test-only operation
+/// that writes the whole array canonically (`WriteCanonical`): Write +
+/// WriteCanonical gives the canonical write-through form,
+/// `const std::shared_ptr<...>&`.
+/// - `pick` returns one of its arrays, so it takes them by value, and so does
+/// `write_then_pick`, which writes one and passes both to `pick` (`keep`, which
+/// returns its array through `Ret`, stays `const&`: see there); `regrow` (a
+/// test-only operation that reseats the handle, `Replace`) makes
+/// `regrow_then_write` take `std::shared_ptr<...>&`.
 /// - Arrays of `nat` and of `bool`: an array of `bool`s is a
-/// `std::valarray<bool>` (the more specific <tt>ST\.bool_array_mapping</tt>),
-/// whose elements a span views, so `flip` takes a `std::span<bool>`.
+/// `std::valarray<bool>` (the more specific `ST.bool_array_mapping`), whose
+/// elements a span views, so `flip` takes a `std::span<bool>`.
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <algorithm>
 #include <atomic>
-#include <crane_itree.h>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
 #include <span>
-#include <stdexcept>
-#include <string>
-#include <string_view>
 #include <utility>
 #include <valarray>
 #include <variant>
 #include <vector>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -70,28 +60,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -130,72 +98,58 @@ public:
 
   /// @p n plus the length of `xs`.
   uint64_t length_onto(uint64_t n) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         return n;
       } else {
-        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a1);
-        n = (n + 1);
+        const auto &[_, xs_] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = xs_.get();
+        ++n;
       }
     }
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
 struct ST {
-  /// The elements of @p arr below position @p i, in order, in front of
-  /// @p acc: read from position `i - 1` down, each consed on, so the loop
-  /// builds the list in place.
-  template <typename T3>
-  static List<T3> read_below(std::span<const T3> arr, uint64_t i,
-                             const List<T3> &acc);
+  /// The elements of @p arr below position @p i, in order, in front of @p acc:
+  /// read from position `i - 1` down, each consed on, so the loop builds the
+  /// list in place.
+  template <typename A>
+  static List<A> read_below(std::span<const A> arr, uint64_t i,
+                            const List<A> &acc);
   /// A snapshot of the elements, in order; later writes do not change it.
-  template <typename T3> static List<T3> array_to_list(std::span<const T3> arr);
+  template <typename A> static List<A> array_to_list(std::span<const A> arr);
   /// Write @p xs into @p arr from position @p i on.
-  template <typename T3>
-  static void write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs);
+  template <typename A>
+  static void write_from(std::span<A> arr, uint64_t i, const List<A> &xs);
+  /// A fresh array holding @p elems, in order: filled with the first element,
+  /// the others then written over it.
+  template <typename A>
+  static std::shared_ptr<std::vector<A>> array_of_list(const List<A> &elems);
 };
 
 struct STArrayHelpers {
@@ -208,16 +162,14 @@ struct STArrayHelpers {
   /// Writes only through STArrayHelpers::middle, so still takes the writable
   /// view.
   static void outer(std::span<uint64_t> arr);
-  /// Swaps the first and last cells: <tt>ST\.swap_array</tt> is called, not
-  /// unfolded.
+  /// Swaps the first and last cells: `ST.swap_array` is called, not unfolded.
   static void swap_ends(std::span<uint64_t> arr, uint64_t last);
   /// Returns one of its arrays: it keeps them, so takes them by value.
   static std::shared_ptr<std::vector<uint64_t>>
   pick(bool b, std::shared_ptr<std::vector<uint64_t>> arr1,
        std::shared_ptr<std::vector<uint64_t>> arr2);
   /// Writes its first array and passes both to STArrayHelpers::pick, which
-  /// keeps them:
-  /// by value too.
+  /// keeps them: by value too.
   static std::shared_ptr<std::vector<uint64_t>>
   write_then_pick(std::shared_ptr<std::vector<uint64_t>> arr1,
                   std::shared_ptr<std::vector<uint64_t>> arr2);
@@ -261,40 +213,48 @@ struct STArrayHelpers {
   static std::pair<bool, List<bool>> bools_filled(uint64_t n);
 };
 
-template <typename T3>
-List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
-                        const List<T3> &acc) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  List<T3> _loop_acc = acc;
-  while (true) {
-    if (i <= 0) {
-      return _loop_acc;
-    }
+template <typename A>
+List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
+  // Tail recursion as a loop.
+  List<A> cur_acc = acc;
+  while (i != 0) {
     uint64_t i_ = i - 1;
-    _loop_acc = List<T3>::cons(arr[i_], std::move(_loop_acc));
+    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
     i = i_;
+  }
+  return cur_acc;
+}
+
+template <typename A> List<A> ST::array_to_list(std::span<const A> arr) {
+  uint64_t n = static_cast<uint64_t>(arr.size());
+  return read_below<A>(arr, n, List<A>::nil());
+}
+
+template <typename A>
+void ST::write_from(std::span<A> arr, uint64_t i, const List<A> &xs) {
+  // Tail recursion as a loop.
+  const List<A> *cur_xs = &xs;
+  while (true) {
+    if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
+      return;
+    } else {
+      const auto &[x, xs_] = std::get<typename List<A>::Cons>(cur_xs->v());
+      arr[i] = x;
+      cur_xs = xs_.get();
+      ++i;
+    }
   }
 }
 
-template <typename T3> List<T3> ST::array_to_list(std::span<const T3> arr) {
-  uint64_t n = static_cast<uint64_t>(arr.size());
-  return ST::template read_below<T3>(arr, n, List<T3>::nil());
-}
-
-template <typename T3>
-void ST::write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  const List<T3> *_loop_xs = &xs;
-  while (true) {
-    if (std::holds_alternative<typename List<T3>::Nil>(_loop_xs->v())) {
-      return;
-    } else {
-      const auto &[a0, a1] = std::get<typename List<T3>::Cons>(_loop_xs->v());
-      arr[i] = a0;
-      _loop_xs = crane_raw(a1);
-      i = (i + 1);
-    }
+template <typename A>
+std::shared_ptr<std::vector<A>> ST::array_of_list(const List<A> &elems) {
+  if (std::holds_alternative<typename List<A>::Nil>(elems.v())) {
+    return std::make_shared<std::vector<A>>();
+  } else {
+    const auto &[x, xs] = std::get<typename List<A>::Cons>(elems.v());
+    std::shared_ptr<std::vector<A>> arr = std::make_shared<std::vector<A>>(
+        static_cast<std::size_t>(xs->length_onto(UINT64_C(1))), x);
+    write_from<A>(*arr, 1, *xs);
+    return arr;
   }
 }

@@ -42,22 +42,22 @@ struct ForwardSpecAscii {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-  static T1 node_rect(F0 &&f, F1 &&f0, const node &n) {
-    if (std::holds_alternative<typename node::ANode>(n.v())) {
-      const auto &[a0] = std::get<typename node::ANode>(n.v());
-      return f(a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F1 &, const uint64_t &>
+  static P node_rect(F0 &&f, F1 &&f0, const node &n) {
+    if (std::holds_alternative<node::ANode>(n.v())) {
+      const auto &[n0] = std::get<node::ANode>(n.v());
+      return f(n0);
     } else {
-      const auto &[a0] = std::get<typename node::BNode>(n.v());
-      return f0(a0);
+      const auto &[n0] = std::get<node::BNode>(n.v());
+      return f0(n0);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 node_rec(F0 &&f, F1 &&f0, const node &n) {
-    return node_rect<T1>(f, f0, n);
+  template <typename P, typename F0, typename F1>
+  static P node_rec(F0 &&f, F1 &&f0, const node &n) {
+    return node_rect<P>(f, f0, n);
   }
 
   static uint64_t helper_nat(uint64_t n);

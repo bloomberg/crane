@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -62,15 +61,15 @@ struct MutualLoopifyAcc {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<tree>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<forest>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
-              if (auto *_alt = std::get_if<typename forest::Fcons>(&_pv)) {
+              if (auto *_alt = std::get_if<forest::Fcons>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a0));
                 }
@@ -144,15 +143,15 @@ struct MutualLoopifyAcc {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<forest>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<tree>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
-              if (auto *_alt = std::get_if<typename tree::Node>(&_pv)) {
+              if (auto *_alt = std::get_if<tree::Node>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a0));
                 }
@@ -174,67 +173,64 @@ struct MutualLoopifyAcc {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 tree_rect(F0 &&f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
-      const auto &[a0] = std::get<typename tree::Leaf>(t.v());
-      return f(a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P tree_rect(F0 &&f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
+      const auto &[n] = std::get<tree::Leaf>(t.v());
+      return f(n);
     } else {
-      const auto &[a0] = std::get<typename tree::Node>(t.v());
-      return f0(*a0);
+      const auto &[f1] = std::get<tree::Node>(t.v());
+      return f0(*f1);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 tree_rec(F0 &&f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(f, f0, t);
+  template <typename P, typename F0, typename F1>
+  static P tree_rec(F0 &&f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(f, f0, t);
   }
 
-  template <typename T1, typename F1>
-  static T1 forest_rect(T1 f, F1 &&f0, const forest &f1) {
-    // Explicit stack replaces the non-tail recursion of forest_rect: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename P, typename F1>
+  static P forest_rect(P f, F1 &&f0, const forest &f1) {
+    // Explicit stack for the non-tail recursion of forest_rect.
     struct _call {
       const forest *f1;
     };
 
-    struct _after_forest_rect_in_Fcons {
-      std::shared_ptr<tree> a0;
-      std::shared_ptr<forest> a1;
+    struct _after_forest_rect {
+      std::shared_ptr<tree> t;
+      std::shared_ptr<forest> f2;
     };
 
-    using _frame = std::variant<_call, _after_forest_rect_in_Fcons>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_forest_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&f1});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [f1_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const forest &f1 = *_f.f1;
-        if (std::holds_alternative<typename forest::Fnil>(f1.v())) {
+        const forest &f1 = *f1_ptr;
+        if (std::holds_alternative<forest::Fnil>(f1.v())) {
           _result = f;
         } else {
-          const auto &[a0, a1] = std::get<typename forest::Fcons>(f1.v());
-          _stack.emplace_back(_after_forest_rect_in_Fcons{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[t, f2] = std::get<forest::Fcons>(f1.v());
+          _stack.emplace_back(_after_forest_rect{t, f2});
+          _stack.emplace_back(_call{f2.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_forest_rect_in_Fcons>(_popped));
+        auto [t, f2] = std::move(std::get<_after_forest_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<tree> a0 = std::move(_f.a0);
-        std::shared_ptr<forest> a1 = std::move(_f.a1);
-        _result = f0(*a0, *a1, std::move(_result));
+        _result = f0(*t, *f2, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F1>
-  static T1 forest_rec(T1 f, F1 &&f0, const forest &f1) {
-    return forest_rect<T1>(std::move(f), f0, f1);
+  template <typename P, typename F1>
+  static P forest_rec(P f, F1 &&f0, const forest &f1) {
+    return forest_rect<P>(std::move(f), f0, f1);
   }
 
   static uint64_t tsum(uint64_t acc, const tree &t);

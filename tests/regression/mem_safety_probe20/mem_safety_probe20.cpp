@@ -77,40 +77,38 @@ MemSafetyProbe20::wrap_list(MemSafetyProbe20::tree t, bool b) {
 
 uint64_t MemSafetyProbe20::sum_wrapped(
     const MemSafetyProbe20::mylist<MemSafetyProbe20::wrapped> &l, uint64_t x) {
-  // Explicit stack replaces the non-tail recursion of sum_wrapped: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of sum_wrapped.
   struct _call {
     const MemSafetyProbe20::mylist<MemSafetyProbe20::wrapped> *l;
   };
 
-  struct _after_sum_wrapped_in_Mycons {
-    MemSafetyProbe20::wrapped a0;
+  struct _after_sum_wrapped {
+    MemSafetyProbe20::wrapped w;
   };
 
-  using _frame = std::variant<_call, _after_sum_wrapped_in_Mycons>;
+  using _frame = std::variant<_call, _after_sum_wrapped>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&l});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [l_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe20::mylist<MemSafetyProbe20::wrapped> &l = *_f.l;
-      if (std::holds_alternative<typename MemSafetyProbe20::mylist<
-              MemSafetyProbe20::wrapped>::Mynil>(l.v())) {
+      const MemSafetyProbe20::mylist<MemSafetyProbe20::wrapped> &l = *l_ptr;
+      if (std::holds_alternative<
+              MemSafetyProbe20::mylist<MemSafetyProbe20::wrapped>::Mynil>(l.v())) {
         _result = 0;
       } else {
-        const auto &[a0, a1] = std::get<typename MemSafetyProbe20::mylist<
-            MemSafetyProbe20::wrapped>::Mycons>(l.v());
-        _stack.emplace_back(_after_sum_wrapped_in_Mycons{a0});
-        _stack.emplace_back(_call{crane_raw(a1)});
+        const auto &[w, rest] = std::get<
+            MemSafetyProbe20::mylist<MemSafetyProbe20::wrapped>::Mycons>(l.v());
+        _stack.emplace_back(_after_sum_wrapped{w});
+        _stack.emplace_back(_call{rest.get()});
       }
     } else {
-      auto _f = std::move(std::get<_after_sum_wrapped_in_Mycons>(_popped));
+      auto [w] = std::move(std::get<_after_sum_wrapped>(_popped));
       _stack.pop_back();
-      MemSafetyProbe20::wrapped a0 = std::move(_f.a0);
-      _result = a0.unwrap(x) + _result;
+      _result = w.unwrap(x) + _result;
     }
   }
   return _result;

@@ -1,23 +1,18 @@
 #pragma once
 /// @file
-/// References that are only ever written.  Scalar replacement keeps a
-/// reference used only where it is created in a local, and a store into it
-/// nothing reads is dropped with it; what is left must not be a variable
-/// only ever set, which `-Wunused-but-set-variable` rejects:
+/// References that are only ever written. Scalar replacement keeps a reference
+/// used only where it is created in a local, and a store into it nothing reads
+/// is dropped with it; what is left must not be a variable only ever set, which
+/// `-Wunused-but-set-variable` rejects:
 /// - written_only: a reference a loop helper writes and nothing reads;
-/// - read_by_dead_store: a loop parameter read only to initialise a
-/// reference nothing reads -- the parameter is then only ever assigned;
-/// - written_in_branch: a reference written in one branch of a
-/// conditional, read in neither;
-/// - written_in_unused_branch: the same where nothing reads the
-/// conditional's value either: what computes it still runs, without
-/// the store.
+/// - read_by_dead_store: a loop parameter read only to initialise a reference
+/// nothing reads -- the parameter is then only ever assigned;
+/// - written_in_branch: a reference written in one branch of a conditional,
+/// read in neither;
+/// - written_in_unused_branch: the same where nothing reads the conditional's
+/// value either: what computes it still runs, without the store.
 
-#include <crane_itree.h>
 #include <cstdint>
-#include <string>
-#include <string_view>
-#include <variant>
 
 /// A loop helper writes `r` three times; nothing reads it.
 uint64_t written_only();

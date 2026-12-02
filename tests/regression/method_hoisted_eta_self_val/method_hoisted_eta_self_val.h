@@ -2,32 +2,27 @@
 /// @file
 /// Found by Ephyra (round 19). A method whose receiver is not its first
 /// argument (`sf4 (c : bool) (t : tree)` in the eponymous module `Tree`),
-/// returning a closed `fold_left` whose step returns the partial
-/// application `f2 [7]`.
+/// returning a closed `fold_left` whose step returns the partial application
+/// `f2 [7]`.
 ///
-/// Fixed: neither `c` nor `t` is read, so both binders are named apart as
-/// `_x` and `_x0`, and the eta-expansion of `f2 [7]` names its own
-/// parameter `_x0` as well.  Substituting the receiver by `*this` was not
-/// capture-avoiding: it rewrote the lambda's read of its parameter, which
-/// then printed unnamed, and the closure's `*this` became the receiver's
-/// copy `_self_val` ("use of undeclared identifier '_self_val'"), declared
-/// after the hoisted static that read it.  The substitution now stops at a
-/// lambda binding the same name.  Expected `t_1 = 4`.
+/// Fixed: neither `c` nor `t` is read, so both binders are named apart as `_x`
+/// and `_x0`, and the eta-expansion of `f2 [7]` names its own parameter `_x0`
+/// as well. Substituting the receiver by `*this` was not capture-avoiding: it
+/// rewrote the lambda's read of its parameter, which then printed unnamed, and
+/// the closure's `*this` became the receiver's copy `_self_val` ("use of
+/// undeclared identifier '_self_val'"), declared after the hoisted static that
+/// read it. The substitution now stops at a lambda binding the same name.
+/// Expected `t_1 = 4`.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "shared_block.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -52,28 +47,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -113,58 +86,40 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
@@ -246,74 +201,70 @@ struct MethodHoistedEtaSelfVal {
       // ACCESSORS
       const variant_t &v() const { return v_; }
 
-      template <typename T1, typename F1> T1 tree_rect(T1 f, F1 &&f0) const {
+      template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
         const tree *_self = this;
 
-        // Explicit stack replaces the non-tail recursion of tree_rect: _call
-        // frames are pending calls, _after frames resume a caller.
+        // Explicit stack for the non-tail recursion of tree_rect.
         struct _call {
           const tree *_self;
         };
 
-        struct _after_tree_rect_in_Node {
-          std::shared_ptr<tree> l0;
-          uint64_t x0;
-          const tree *r0;
+        struct _after_first_tree_rect {
+          std::shared_ptr<tree> l;
+          uint64_t x;
+          const tree *r;
         };
 
-        struct _after_tree_rect_in_Node_2 {
-          std::shared_ptr<tree> l0;
-          uint64_t x0;
-          const tree *r0;
-          T1 _tmp2;
+        struct _after_second_tree_rect {
+          std::shared_ptr<tree> l;
+          uint64_t x;
+          const tree *r;
+          P tree_rect_result;
         };
 
-        using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                    _after_tree_rect_in_Node_2>;
-        T1 _result{};
+        using _frame = std::variant<_call, _after_first_tree_rect,
+                                    _after_second_tree_rect>;
+        P _result{};
         crane::small_vector<_frame> _stack;
         _stack.emplace_back(_call{_self});
         while (!_stack.empty()) {
           _frame &_popped = _stack.back();
           if (std::holds_alternative<_call>(_popped)) {
-            auto _f = std::move(std::get<_call>(_popped));
+            auto [_self] = std::move(std::get<_call>(_popped));
             _stack.pop_back();
-            const tree *_self = _f._self;
             auto &&_sv = *_self;
-            if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
+            if (std::holds_alternative<tree::Leaf>(_sv.v())) {
               _result = f;
             } else {
-              const auto &[l0, x0, r0] = std::get<typename tree::Node>(_sv.v());
-              _stack.emplace_back(
-                  _after_tree_rect_in_Node{l0, x0, crane_raw(r0)});
-              _stack.emplace_back(_call{crane_raw(l0)});
+              const auto &[l, x, r] = std::get<tree::Node>(_sv.v());
+              _stack.emplace_back(_after_first_tree_rect{l, x, r.get()});
+              _stack.emplace_back(_call{l.get()});
             }
-          } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-            auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+          } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+            auto [l, x, r_ptr] =
+                std::move(std::get<_after_first_tree_rect>(_popped));
             _stack.pop_back();
-            std::shared_ptr<tree> l0 = std::move(_f.l0);
-            uint64_t x0 = _f.x0;
-            const tree &r0 = *_f.r0;
-            _stack.emplace_back(_after_tree_rect_in_Node_2{
-                std::move(l0), x0, &r0, std::move(_result)});
-            _stack.emplace_back(_call{_f.r0});
+            const tree &r = *r_ptr;
+            _stack.emplace_back(_after_second_tree_rect{std::move(l), x, &r,
+                                                        std::move(_result)});
+            _stack.emplace_back(_call{r_ptr});
           } else {
-            auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+            auto [l, x, r_ptr, tree_rect_result] =
+                std::move(std::get<_after_second_tree_rect>(_popped));
             _stack.pop_back();
-            std::shared_ptr<tree> l0 = std::move(_f.l0);
-            uint64_t x0 = _f.x0;
-            const tree &r0 = *_f.r0;
-            _result = f0(*l0, std::move(_f._tmp2), x0, r0, std::move(_result));
+            const tree &r = *r_ptr;
+            _result =
+                f0(*l, std::move(tree_rect_result), x, r, std::move(_result));
           }
         }
         return _result;
       }
 
-      template <typename T1, typename F1> T1 tree_rec(T1 f, F1 &&f0) const {
-        return this->template tree_rect<T1>(std::move(f), f0);
+      template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+        return this->template tree_rect<P>(std::move(f), f0);
       }
 
-      uint64_t sf4(bool, uint64_t x0_) const {
+      uint64_t sf4(bool, uint64_t a0) const {
         // Built on the first call and immortal: every thread reads it without
         // touching its counts.
         static const auto fold_left_1 = crane::immortal(List<bool>::cons(
@@ -326,7 +277,7 @@ struct MethodHoistedEtaSelfVal {
               return [=](uint64_t _x0) -> uint64_t { return f2(_pa0, _x0); };
             },
             [](uint64_t) { return UINT64_C(0); }));
-        return fold_left_1(x0_);
+        return fold_left_1(a0);
       }
     };
 

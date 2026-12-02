@@ -2,12 +2,10 @@
 /// @file
 
 #include <crane_real.h>
-#include <cstdint>
 
-/// <tt>Mapping\.Real</tt> is integer-flavor-agnostic, so a program that uses
-/// `IZR`
+/// `Mapping.Real` is integer-flavor-agnostic, so a program that uses `IZR`
 /// imports one as well -- here `ZInt`, which makes `from_z`'s argument an
-/// `int64_t`.  What remains is reading the result back out: `Real` wraps a
+/// `int64_t`. What remains is reading the result back out: `Real` wraps a
 /// `long double` and must offer a conversion to it.
 struct RealMappingGetD {
   static inline const Real x =

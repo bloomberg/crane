@@ -1,82 +1,57 @@
 #include "count_down.h"
 
 void CountDown::count_down(uint64_t n) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  while (true) {
-    if (n <= 0) {
-      return;
-    }
-    uint64_t n_ = n - 1;
+  // Tail recursion as a loop.
+  while (n != 0) {
     std::cout << std::string("tick") << '\n';
-    n = n_;
+    --n;
   }
 }
 
 void CountDown::two_prints(uint64_t n) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  while (true) {
-    if (n <= 0) {
-      return;
-    }
-    uint64_t n_ = n - 1;
+  // Tail recursion as a loop.
+  while (n != 0) {
     std::cout <<
     (std::string("step ") + std::to_string(n)).substr(0, 16777211) << '\n';
     std::cout << std::string("---") << '\n';
-    n = n_;
+    --n;
   }
 }
 
 void CountDown::echo_loop(uint64_t n) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  while (true) {
-    if (n <= 0) {
-      return;
-    }
-    uint64_t n_ = n - 1;
+  // Tail recursion as a loop.
+  while (n != 0) {
     std::string line;
     std::getline(std::cin, line);
     std::cout << (std::string("echo: ") + line).substr(0, 16777211) << '\n';
-    n = n_;
+    --n;
   }
 }
 
 void CountDown::announce(uint64_t n) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  while (true) {
-    if (n <= 0) {
-      std::cout << std::string("done") << '\n';
-      return;
-    }
-    uint64_t n_ = n - 1;
+  // Tail recursion as a loop.
+  while (n != 0) {
     std::cout <<
     (std::string("counting ") + std::to_string(n)).substr(0, 16777211) << '\n';
-    n = n_;
+    --n;
   }
+  std::cout << std::string("done") << '\n';
 }
 
 void CountDown::repeat_msg(uint64_t n, const std::string &msg) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  while (true) {
-    if (n <= 0) {
-      return;
-    }
-    uint64_t n_ = n - 1;
+  // Tail recursion as a loop.
+  while (n != 0) {
     std::cout << msg << '\n';
-    n = n_;
+    --n;
   }
 }
 
 void CountDown::run_fixpoint() {
-  count_down(UINT64_C(3));
-  two_prints(UINT64_C(3));
-  echo_loop(UINT64_C(0));
-  announce(UINT64_C(2));
-  repeat_msg(UINT64_C(2), "hello");
+  count_down(3);
+  two_prints(3);
+  echo_loop(0);
+  announce(2);
+  repeat_msg(2, "hello");
 }
 
 bool CountDown::string_eq(std::string_view s1, std::string_view s2) {
@@ -91,8 +66,7 @@ bool CountDown::string_eq(std::string_view s1, std::string_view s2) {
 }
 
 void CountDown::co_count_down() {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
+  // Tail recursion as a loop.
   while (true) {
     std::string line;
     std::getline(std::cin, line);
@@ -104,8 +78,7 @@ void CountDown::co_count_down() {
 }
 
 void CountDown::co_two_prints() {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
+  // Tail recursion as a loop.
   while (true) {
     std::string line;
     std::getline(std::cin, line);
@@ -118,8 +91,7 @@ void CountDown::co_two_prints() {
 }
 
 void CountDown::co_echo_loop() {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
+  // Tail recursion as a loop.
   while (true) {
     std::string line;
     std::getline(std::cin, line);
@@ -131,8 +103,7 @@ void CountDown::co_echo_loop() {
 }
 
 void CountDown::co_announce(uint64_t round) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
+  // Tail recursion as a loop.
   while (true) {
     std::string line;
     std::getline(std::cin, line);
@@ -142,13 +113,12 @@ void CountDown::co_announce(uint64_t round) {
     }
     std::cout <<
     (std::string("round ") + std::to_string(round)).substr(0, 16777211) << '\n';
-    round = (round + 1);
+    ++round;
   }
 }
 
 void CountDown::co_repeat(const std::string &msg) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
+  // Tail recursion as a loop.
   while (true) {
     std::string line;
     std::getline(std::cin, line);

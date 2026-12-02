@@ -2,19 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-template <typename A> struct List;
 enum class Comparison;
-struct Positive;
-struct Z;
 struct Q;
 
 struct Datatypes {
@@ -48,28 +43,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -109,11 +82,11 @@ public:
 
 enum class Comparison { EQ, LT, GT };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -188,12 +161,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way.
-/// An integer is either zero or a strictly positive number
-/// (coded as a positive) or a strictly negative number
-/// (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation;
-/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
+/// Z is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a positive) or a
+/// strictly negative number (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -243,19 +215,19 @@ struct Pos {
   static Positive mul(const Positive &x, Positive y);
   static Comparison compare_cont(Comparison r, const Positive &x,
                                  const Positive &y);
-  static Comparison compare(const Positive &x0_, const Positive &x1_);
+  static Comparison compare(const Positive &x, const Positive &y);
   static bool eqb(const Positive &p, const Positive &q);
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &, T1> &&
-             std::is_invocable_r_v<T1, F0 &, T1 &, T1 &>
-  static T1 iter_op(F0 &&op, const Positive &p, T1 a) {
-    if (std::holds_alternative<typename Positive::XI>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XI>(p.v());
-      return op(a, iter_op<T1>(op, *a0, op(a, a)));
-    } else if (std::holds_alternative<typename Positive::XO>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XO>(p.v());
-      return iter_op<T1>(op, *a0, op(a, a));
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
+             std::is_invocable_r_v<A, F0 &, A &, A &>
+  static A iter_op(F0 &&op, const Positive &p, A a) {
+    if (std::holds_alternative<Positive::XI>(p.v())) {
+      const auto &[p0] = std::get<Positive::XI>(p.v());
+      return op(a, iter_op<A>(op, *p0, op(a, a)));
+    } else if (std::holds_alternative<Positive::XO>(p.v())) {
+      const auto &[p0] = std::get<Positive::XO>(p.v());
+      return iter_op<A>(op, *p0, op(a, a));
     } else {
       return a;
     }
@@ -280,8 +252,8 @@ struct BinInt {
   static bool eqb(const Z &x, const Z &y);
   /// From `Z` to `nat` by rounding negative numbers to 0
   static uint64_t to_nat(const Z &z);
-  /// First, a division for positive numbers. Even if the second
-  /// argument is a Z, the answer is arbitrary if it isn't a Zpos.
+  /// First, a division for positive numbers. Even if the second argument is a
+  /// Z, the answer is arbitrary if it isn't a Zpos.
   static std::pair<Z, Z> pos_div_eucl(const Positive &a, const Z &b);
   /// Then the general euclidean division
   static std::pair<Z, Z> div_eucl(const Z &a, const Z &b);
@@ -299,8 +271,8 @@ struct Q {
 struct EpochCellGlyphTraceCase {
   enum class LunarPhase { NEWMOON, FIRSTQUARTER, FULLMOON, LASTQUARTER };
 
-  template <typename T1>
-  static T1 LunarPhase_rect(T1 f, T1 f0, T1 f1, T1 f2, LunarPhase l) {
+  template <typename P>
+  static P LunarPhase_rect(P f, P f0, P f1, P f2, LunarPhase l) {
     switch (l) {
     case LunarPhase::NEWMOON: {
       return f;
@@ -319,10 +291,10 @@ struct EpochCellGlyphTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 LunarPhase_rec(T1 f, T1 f0, T1 f1, T1 f2, LunarPhase l) {
-    return LunarPhase_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                               std::move(f2), l);
+  template <typename P>
+  static P LunarPhase_rec(P f, P f0, P f1, P f2, LunarPhase l) {
+    return LunarPhase_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                              std::move(f2), l);
   }
 
   static uint64_t phase_code(LunarPhase p);
@@ -342,9 +314,9 @@ struct EpochCellGlyphTraceCase {
     PISCES
   };
 
-  template <typename T1>
-  static T1 ZodiacSign_rect(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, T1 f4, T1 f5,
-                            T1 f6, T1 f7, T1 f8, T1 f9, T1 f10, ZodiacSign z) {
+  template <typename P>
+  static P ZodiacSign_rect(P f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7,
+                           P f8, P f9, P f10, ZodiacSign z) {
     switch (z) {
     case ZodiacSign::ARIES: {
       return f;
@@ -387,13 +359,13 @@ struct EpochCellGlyphTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 ZodiacSign_rec(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, T1 f4, T1 f5,
-                           T1 f6, T1 f7, T1 f8, T1 f9, T1 f10, ZodiacSign z) {
-    return ZodiacSign_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                               std::move(f2), std::move(f3), std::move(f4),
-                               std::move(f5), std::move(f6), std::move(f7),
-                               std::move(f8), std::move(f9), std::move(f10), z);
+  template <typename P>
+  static P ZodiacSign_rec(P f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7,
+                          P f8, P f9, P f10, ZodiacSign z) {
+    return ZodiacSign_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                              std::move(f2), std::move(f3), std::move(f4),
+                              std::move(f5), std::move(f6), std::move(f7),
+                              std::move(f8), std::move(f9), std::move(f10), z);
   }
 
   static uint64_t zodiac_code(ZodiacSign z);
@@ -443,9 +415,9 @@ struct EpochCellGlyphTraceCase {
     EC_PARTIALSOLAR
   };
 
-  template <typename T1>
-  static T1 EclipseCategory_rect(T1 f, T1 f0, T1 f1, T1 f2, T1 f3,
-                                 EclipseCategory e) {
+  template <typename P>
+  static P EclipseCategory_rect(P f, P f0, P f1, P f2, P f3,
+                                EclipseCategory e) {
     switch (e) {
     case EclipseCategory::EC_TOTALLUNAR: {
       return f;
@@ -467,11 +439,10 @@ struct EpochCellGlyphTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 EclipseCategory_rec(T1 f, T1 f0, T1 f1, T1 f2, T1 f3,
-                                EclipseCategory e) {
-    return EclipseCategory_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                                    std::move(f2), std::move(f3), e);
+  template <typename P>
+  static P EclipseCategory_rec(P f, P f0, P f1, P f2, P f3, EclipseCategory e) {
+    return EclipseCategory_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                                   std::move(f2), std::move(f3), e);
   }
 
   static uint64_t eclipse_category_code(EclipseCategory c);
@@ -495,8 +466,8 @@ struct EpochCellGlyphTraceCase {
     GLYPH_EMPTY
   };
 
-  template <typename T1>
-  static T1 DialGlyph_rect(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, DialGlyph d) {
+  template <typename P>
+  static P DialGlyph_rect(P f, P f0, P f1, P f2, P f3, DialGlyph d) {
     switch (d) {
     case DialGlyph::GLYPH_SIGMA: {
       return f;
@@ -518,10 +489,10 @@ struct EpochCellGlyphTraceCase {
     }
   }
 
-  template <typename T1>
-  static T1 DialGlyph_rec(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, DialGlyph d) {
-    return DialGlyph_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                              std::move(f2), std::move(f3), d);
+  template <typename P>
+  static P DialGlyph_rec(P f, P f0, P f1, P f2, P f3, DialGlyph d) {
+    return DialGlyph_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                             std::move(f2), std::move(f3), d);
   }
 
   static uint64_t glyph_code(DialGlyph g);
@@ -696,16 +667,15 @@ struct EpochCellGlyphTraceCase {
                             epoch_205_bc_valid.ve_eclipse.he_magnitude);
   static inline const bool sample_step_roundtrip_saros =
       BinInt::eqb(step_reverse(step(initial_state)).saros_dial, Z::z0());
-  static inline const bool sample_olympiad_year_is_one_after_4 =
-      BinInt::eqb(predict_olympiad_year(step_n(UINT64_C(4), initial_state)),
-                  Z::zpos(Positive::xh()));
+  static inline const bool sample_olympiad_year_is_one_after_4 = BinInt::eqb(
+      predict_olympiad_year(step_n(4, initial_state)), Z::zpos(Positive::xh()));
   static inline const bool sample_eclipse_possible_after_6 =
-      eclipse_possible_at_dial(step_n(UINT64_C(6), initial_state).saros_dial);
-  static inline const bool sample_epoch_178_misaligned =
-      !(BinInt::eqb(saros_cell(
-            Z::zneg(Positive::xo(Positive::xo(Positive::xi(Positive::xi(
-                Positive::xo(Positive::xo(Positive::xi(Positive::xh())))))))),
-            Z::zpos(Positive::xi(Positive::xo(Positive::xh()))),
-            eclipse_jun_178_bc),
-                    Z::z0()));
+      eclipse_possible_at_dial(step_n(6, initial_state).saros_dial);
+  static inline const bool sample_epoch_178_misaligned = !BinInt::eqb(
+      saros_cell(
+          Z::zneg(Positive::xo(Positive::xo(Positive::xi(Positive::xi(
+              Positive::xo(Positive::xo(Positive::xi(Positive::xh())))))))),
+          Z::zpos(Positive::xi(Positive::xo(Positive::xh()))),
+          eclipse_jun_178_bc),
+      Z::z0());
 };

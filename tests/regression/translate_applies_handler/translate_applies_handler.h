@@ -1,14 +1,11 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <crane_itree.h>
 #include <cstdint>
+#include <memory>
 #include <utility>
 
-enum class AE;
-enum class BE;
 enum class AE { A0 };
 enum class BE { B0, B1 };
 BE relabel(AE _x);
@@ -19,7 +16,7 @@ struct TranslateAppliesHandler {
   static std::shared_ptr<ITree<uint64_t>> injected();
   static uint64_t which_b(BE e);
 
-  template <typename T1> static uint64_t which_side(const Sum1<AE, AE, T1> &e) {
+  template <typename X> static uint64_t which_side(const Sum1<AE, AE, X> &e) {
     if (std::holds_alternative<typename std::decay_t<decltype(e)>::Inl1>(e.v())) {
       const auto &_x =
           std::get<typename std::decay_t<decltype(e)>::Inl1>(e.v()).a0;

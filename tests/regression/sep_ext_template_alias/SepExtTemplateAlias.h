@@ -12,7 +12,7 @@ template <OT X> struct WFacts_fun {
 };
 
 /// Module abbreviation without explicit parameters — Rocq's extraction
-/// eta-reduces this to MEident(WFacts_fun).  The generated C++ alias
-/// must carry the template parameter from the module type.
+/// eta-reduces this to MEident(WFacts_fun). The generated C++ alias must carry
+/// the template parameter from the module type.
 template <OT X> using WFacts = WFacts_fun<X>;
 } // namespace SepExtTemplateAlias

@@ -12,7 +12,7 @@ uint64_t LetMatchType::let_match_nat(bool b) {
 
 std::string LetMatchType::let_match_string(uint64_t n) {
   std::string s;
-  if (n <= 0) {
+  if (n == 0) {
     s = "zero";
   } else {
     s = "nonzero";
@@ -62,7 +62,7 @@ uint64_t LetMatchType::multi_let_match(bool a, bool b) {
 
 uint64_t LetMatchType::let_match_in_arg(uint64_t n) {
   uint64_t x;
-  if (n <= 0) {
+  if (n == 0) {
     x = 0;
   } else {
     uint64_t n_ = n - 1;

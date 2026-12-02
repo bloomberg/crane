@@ -2,12 +2,12 @@
 
 bool GeneratedVariantFactoryNameClash::is_variant(
     const GeneratedVariantFactoryNameClash::token &t) {
-  if (std::holds_alternative<
-          typename GeneratedVariantFactoryNameClash::token::Variant_t>(t.v())) {
+  if (std::holds_alternative<GeneratedVariantFactoryNameClash::token::Variant_t>(
+          t.v())) {
     return true;
   } else {
-    const auto &[a0] = std::get<
-        typename GeneratedVariantFactoryNameClash::token::Other>(t.v());
-    return a0;
+    const auto &[b] =
+        std::get<GeneratedVariantFactoryNameClash::token::Other>(t.v());
+    return b;
   }
 }

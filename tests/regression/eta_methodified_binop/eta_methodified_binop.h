@@ -1,33 +1,25 @@
 #pragma once
 /// @file
 /// A binary function passed as an argument, where the callee has been
-/// methodified onto its first argument.  The eta wrapper Crane builds takes
-/// only one parameter and calls the method with no arguments at all:
+/// methodified onto its first argument. The eta wrapper Crane builds takes only
+/// one parameter and calls the method with no arguments at all:
 ///
-/// {v
-/// [](const auto \&_x) { return _x.eqb(); }
-/// no matching function for call to 'count'
-/// v}
+/// {v [](const auto \&_x) { return _x.eqb(); } no matching function for call to
+/// 'count' v}
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-enum class Bool0;
-struct Nat;
-template <typename A> struct List;
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -83,27 +75,26 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  Bool0 eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+  Bool_ eqb(const Nat &m) const {
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
-          return Bool0::TRUE_;
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
+          return Bool_::TRUE_;
         } else {
-          return Bool0::FALSE_;
+          return Bool_::FALSE_;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
-          return Bool0::FALSE_;
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
+          return Bool_::FALSE_;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -133,28 +124,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -193,19 +162,19 @@ public:
 };
 
 struct EtaMethodifiedBinop {
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<Bool0, F0 &, const T1 &, const T1 &>
-  static Nat count(F0 &&eqb0, const T1 &x, const List<T1> &l) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<Bool_, F0 &, const A &, const A &>
+  static Nat count(F0 &&eqb0, const A &x, const List<A> &l) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return Nat::o();
     } else {
-      const auto &[a0, a1] = std::get<typename List<T1>::Cons>(l.v());
-      switch (eqb0(x, a0)) {
-      case Bool0::TRUE_: {
-        return Nat::s(count<T1>(eqb0, x, *a1));
+      const auto &[y, r] = std::get<typename List<A>::Cons>(l.v());
+      switch (eqb0(x, y)) {
+      case Bool_::TRUE_: {
+        return Nat::s(count<A>(eqb0, x, *r));
       }
-      case Bool0::FALSE_: {
-        return count<T1>(eqb0, x, *a1);
+      case Bool_::FALSE_: {
+        return count<A>(eqb0, x, *r);
       }
       default:
         std::unreachable();

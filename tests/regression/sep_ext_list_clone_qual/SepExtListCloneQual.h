@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <memory>
@@ -13,8 +12,6 @@
 #include "Datatypes.h"
 
 namespace SepExtListCloneQual {
-template <typename A> struct Forest;
-
 template <typename A> struct Forest {
   // TYPES
   struct Leaf {};
@@ -55,13 +52,11 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (
-                    a1 ? std::make_shared<
-                             typename Datatypes::template List<Forest<A>>>(
-                             crane_convert<
-                                 typename Datatypes::template List<Forest<A>>>(
-                                 *a1))
-                       : nullptr)};
+                a1 ? std::make_shared<
+                         typename Datatypes::template List<Forest<A>>>(
+                         crane_convert<
+                             typename Datatypes::template List<Forest<A>>>(*a1))
+                   : nullptr};
           }
         }()) {}
 

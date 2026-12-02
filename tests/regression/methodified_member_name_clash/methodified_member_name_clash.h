@@ -68,46 +68,43 @@ struct MethodifiedMemberNameClash {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 other_rec(T1 f, F1 &&f0) const {
-      return this->template other_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P other_rec(P f, F1 &&f0) const {
+      return this->template other_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 other_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P other_rect(P f, F1 &&f0) const {
       const other *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of other_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of other_rect.
       struct _call {
         const other *_self;
       };
 
-      struct _after_other_rect_in_O2 {
-        std::shared_ptr<other> a0;
+      struct _after_other_rect {
+        std::shared_ptr<other> o0;
       };
 
-      using _frame = std::variant<_call, _after_other_rect_in_O2>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_other_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const other *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename other::O1>(_sv.v())) {
+          if (std::holds_alternative<other::O1>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0] = std::get<typename other::O2>(_sv.v());
-            _stack.emplace_back(_after_other_rect_in_O2{a0});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[o0] = std::get<other::O2>(_sv.v());
+            _stack.emplace_back(_after_other_rect{o0});
+            _stack.emplace_back(_call{o0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_other_rect_in_O2>(_popped));
+          auto [o0] = std::move(std::get<_after_other_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<other> a0 = std::move(_f.a0);
-          _result = f0(*a0, std::move(_result));
+          _result = f0(*o0, std::move(_result));
         }
       }
       return _result;
@@ -177,50 +174,47 @@ struct MethodifiedMemberNameClash {
 
     uint64_t v0() const { return 0; }
 
-    template <typename T1, typename F0, typename F1>
-    T1 wrap_rec(F0 &&f, F1 &&f0) const {
-      return this->template wrap_rect<T1>(f, f0);
+    template <typename P, typename F0, typename F1>
+    P wrap_rec(F0 &&f, F1 &&f0) const {
+      return this->template wrap_rect<P>(f, f0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const other &>
-    T1 wrap_rect(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const other &>
+    P wrap_rect(F0 &&f, F1 &&f0) const {
       const wrap *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of wrap_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of wrap_rect.
       struct _call {
         const wrap *_self;
       };
 
-      struct _after_wrap_rect_in_WW {
-        std::shared_ptr<wrap> a0;
+      struct _after_wrap_rect {
+        std::shared_ptr<wrap> w0;
       };
 
-      using _frame = std::variant<_call, _after_wrap_rect_in_WW>;
-      T1 _result{};
+      using _frame = std::variant<_call, _after_wrap_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const wrap *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename wrap::W>(_sv.v())) {
-            const auto &[a0] = std::get<typename wrap::W>(_sv.v());
-            _result = f(a0);
+          if (std::holds_alternative<wrap::W>(_sv.v())) {
+            const auto &[o] = std::get<wrap::W>(_sv.v());
+            _result = f(o);
           } else {
-            const auto &[a0] = std::get<typename wrap::WW>(_sv.v());
-            _stack.emplace_back(_after_wrap_rect_in_WW{a0});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[w0] = std::get<wrap::WW>(_sv.v());
+            _stack.emplace_back(_after_wrap_rect{w0});
+            _stack.emplace_back(_call{w0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_wrap_rect_in_WW>(_popped));
+          auto [w0] = std::move(std::get<_after_wrap_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<wrap> a0 = std::move(_f.a0);
-          _result = f0(*a0, std::move(_result));
+          _result = f0(*w0, std::move(_result));
         }
       }
       return _result;

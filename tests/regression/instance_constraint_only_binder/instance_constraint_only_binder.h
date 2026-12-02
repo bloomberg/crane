@@ -2,19 +2,15 @@
 /// @file
 /// Crane bug: an instance binder that occurs only in the instance's
 /// constraints, not in its class arguments, is dropped from the template
-/// header.  ``via {A B C} `{Conv A B} `{Conv B C} : Sz (A * C)`` mentions `B`
-/// only in its two constraints.  The template header is built from the
-/// variables of the class arguments, renumbered densely, so it declares
-/// `T1, T2` for `A` and `C`; the constraints and the body still use the
-/// original numbering, and name `T3`: "use of undeclared identifier
-/// 'T3'".
+/// header. ``via {A B C} `{Conv A B} `{Conv B C} : Sz (A * C)`` mentions `B`
+/// only in its two constraints. The template header is built from the variables
+/// of the class arguments, renumbered densely, so it declares `T1, T2` for `A`
+/// and `C`; the constraints and the body still use the original numbering, and
+/// name `T3`: "use of undeclared identifier 'T3'".
 
 #include <concepts>
 #include <cstdint>
 #include <utility>
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 template <typename I, typename A>
 concept Sz = requires {
@@ -43,9 +39,9 @@ struct InstanceConstraintOnlyBinder {
 
   static_assert(Conv<boolNat, bool, uint64_t>);
 
-  template <typename _tcI0, typename _tcI1, typename T1, typename T2,
+  template <typename ConvI, typename ConvI0, typename T1, typename T2,
             typename T3>
-    requires Conv<_tcI0, T1, T2> && Conv<_tcI1, T2, T3>
+    requires Conv<ConvI, T1, T2> && Conv<ConvI0, T2, T3>
   struct via {
     static uint64_t sz(std::pair<T1, T3>) { return 1; }
   };

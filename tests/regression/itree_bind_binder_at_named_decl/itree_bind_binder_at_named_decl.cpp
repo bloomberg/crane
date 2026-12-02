@@ -2,18 +2,18 @@
 
 
 
-std::shared_ptr<ITree<Sum<Nat, Dval<typename ParamsV<natIPtr>::PTR::ptr, typename ParamsV<natIPtr>::IPTR::iptr>>>> ItreeBindBinderAtNamedDecl::runM(){
-return runS<ParamsV<natIPtr>>();}Nat ItreeBindBinderAtNamedDecl::to_natM(const Dval<typename ParamsV<natIPtr>::PTR::ptr, typename ParamsV<natIPtr>::IPTR::iptr>& d){
+std::shared_ptr<ITree<Sum<Nat, Dval<ParamsV<natIPtr>::PTR::ptr, ParamsV<natIPtr>::IPTR::iptr>>>> ItreeBindBinderAtNamedDecl::runM(){
+return runS<ParamsV<natIPtr>>();}Nat ItreeBindBinderAtNamedDecl::to_natM(const Dval<ParamsV<natIPtr>::PTR::ptr, ParamsV<natIPtr>::IPTR::iptr>& d){
 return d.template to_nat<ParamsV<natIPtr>>();}std::shared_ptr<ITree<Nat>> ItreeBindBinderAtNamedDecl::check(){
-return itree_bind(runM(), [](const Sum<Nat, Dval<typename ParamsV<natIPtr>::PTR::ptr, typename ParamsV<natIPtr>::IPTR::iptr>>& r) {
+return itree_bind(runM(), [](const Sum<Nat, Dval<ParamsV<natIPtr>::PTR::ptr, ParamsV<natIPtr>::IPTR::iptr>>& r) {
 return itree_ret([&]() {
-if (std::holds_alternative<typename Sum<Nat, Dval<typename ParamsV<natIPtr>::PTR::ptr, typename ParamsV<natIPtr>::IPTR::iptr>>::Inl>(r.v())) {
-const auto& [a0] = std::get<typename Sum<Nat, Dval<typename ParamsV<natIPtr>::PTR::ptr, typename ParamsV<natIPtr>::IPTR::iptr>>::Inl>(r.v());
-return a0;
+if (std::holds_alternative<Sum<Nat, Dval<ParamsV<natIPtr>::PTR::ptr, ParamsV<natIPtr>::IPTR::iptr>>::Inl>(r.v())) {
+const auto& [e] = std::get<Sum<Nat, Dval<ParamsV<natIPtr>::PTR::ptr, ParamsV<natIPtr>::IPTR::iptr>>::Inl>(r.v());
+return e;
 } else {
-const auto& [a0] = std::get<typename Sum<Nat, Dval<typename ParamsV<natIPtr>::PTR::ptr,
-typename ParamsV<natIPtr>::IPTR::iptr>>::Inr>(r.v());
-return to_natM(a0);
+const auto& [dv] = std::get<Sum<Nat, Dval<ParamsV<natIPtr>::PTR::ptr,
+ParamsV<natIPtr>::IPTR::iptr>>::Inr>(r.v());
+return to_natM(dv);
 }
 }());
 });}

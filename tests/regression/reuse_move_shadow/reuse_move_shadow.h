@@ -10,9 +10,8 @@
 #include <variant>
 
 struct ReuseMoveShadow {
-  /// Define `node` FIRST so it gets variant index 0 and the reuse
-  /// optimization picks the `node` branch via <tt>List\.hd
-  /// reuse_candidates</tt>.
+  /// Define `node` FIRST so it gets variant index 0 and the reuse optimization
+  /// picks the `node` branch via `List.hd reuse_candidates`.
   struct tree {
     // TYPES
     struct Node {
@@ -90,20 +89,19 @@ struct ReuseMoveShadow {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-  static T1 tree_rect(F0 &&f, T1 f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Node>(t.v())) {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return f(a0, *a1, tree_rect<T1>(f, f0, *a1), *a2,
-               tree_rect<T1>(f, f0, *a2));
+  template <typename P, typename F0>
+  static P tree_rect(F0 &&f, P f0, const tree &t) {
+    if (std::holds_alternative<tree::Node>(t.v())) {
+      const auto &[n, t0, t1] = std::get<tree::Node>(t.v());
+      return f(n, *t0, tree_rect<P>(f, f0, *t0), *t1, tree_rect<P>(f, f0, *t1));
     } else {
       return f0;
     }
   }
 
-  template <typename T1, typename F0>
-  static T1 tree_rec(F0 &&f, T1 f0, const tree &t) {
-    return tree_rect<T1>(f, std::move(f0), t);
+  template <typename P, typename F0>
+  static P tree_rec(F0 &&f, P f0, const tree &t) {
+    return tree_rect<P>(f, std::move(f0), t);
   }
 
   static uint64_t tree_sum(const tree &t);
@@ -111,51 +109,51 @@ struct ReuseMoveShadow {
   /// `move_owned_vars` when pushing pattern variables.
   ///
   /// In ReuseMoveShadow::dup_left, the parameter @p t is at de Bruijn index 2,
-  /// and is owned
-  /// (escapes in the `else` branch).  After pushing 3 pattern variables
-  /// (v at 1, l at 2, r at 3), the pattern variable `l` lands at index 2 —
-  /// colliding with the un-shifted index for @p t in `move_dead_after` and
-  /// `move_owned_vars`.
+  /// and is owned (escapes in the `else` branch). After pushing 3 pattern
+  /// variables (v at 1, l at 2, r at 3), the pattern variable `l` lands at
+  /// index 2 — colliding with the un-shifted index for @p t in
+  /// `move_dead_after` and `move_owned_vars`.
   ///
   /// The non-reuse path correctly calls `with_shifted_move_tracking` which
-  /// shifts both sets by `n_pat_vars` and clears `move_dead_after`.  But the
+  /// shifts both sets by `n_pat_vars` and clears `move_dead_after`. But the
   /// reuse path (lines ~4537-4602 in translation.ml) calls
   /// `process_match_pattern_vars` WITHOUT shifting.
   ///
   /// Since `l` appears TWICE in the body (`node v l l`), the assign loop
-  /// generates `gen_expr body_env (MLrel 2)` for each.  Both checks hit
+  /// generates `gen_expr body_env (MLrel 2)` for each. Both checks hit
   /// `move_dead_after` and `move_owned_vars` at index 2 (thinking it refers to
   /// the dead/owned @p t), so both emit `std::move(l)`:
   ///
-  /// _rf.d_a1 = std::move(l);   // l moved, now null
-  /// _rf.d_a2 = std::move(l);   // l is null!  assigns null
+  /// _rf.d_a1 = std::move(l); // l moved, now null _rf.d_a2 = std::move(l); //
+  /// l is null! assigns null
   ///
-  /// The returned tree has `d_a2 = nullptr`.  Traversing the right subtree
+  /// The returned tree has `d_a2 = nullptr`. Traversing the right subtree
   /// crashes with a null-pointer dereference.
   static tree dup_left(const tree &t, bool b);
   /// test1: `dup_left (node 10 (node 1 leaf leaf) (node 2 leaf leaf)) true`
-  /// Expected result: `node 10 (node 1 leaf leaf) (node 1 leaf leaf)`
-  /// tree_sum = 10 + 1 + 0 + 0 + 1 + 0 + 0 = 12
-  /// BUG: right subtree is null -\> crash in tree_sum.
-  static inline const uint64_t test1 = tree_sum(dup_left(tree::node(
-      UINT64_C(10), tree::node(UINT64_C(1), tree::leaf(), tree::leaf()),
-      tree::node(UINT64_C(2), tree::leaf(), tree::leaf())),
-                                                         true));
+  /// Expected result: `node 10 (node 1 leaf leaf) (node 1 leaf leaf)` tree_sum
+  /// = 10 + 1 + 0 + 0 + 1 + 0 + 0 = 12 BUG: right subtree is null -\> crash in
+  /// tree_sum.
+  static inline const uint64_t test1 = tree_sum(
+      dup_left(tree::node(UINT64_C(10),
+                          tree::node(UINT64_C(1), tree::leaf(), tree::leaf()),
+                          tree::node(UINT64_C(2), tree::leaf(), tree::leaf())),
+               true));
   /// test2: Deeper tree to stress memory.
-  /// `dup_left (node 5 (node 3 (node 4 leaf leaf) leaf) leaf) true`
-  /// Expected: `node 5 (node 3 (node 4 leaf leaf) leaf) (node 3 (node 4 leaf
-  /// leaf) leaf)`
-  /// tree_sum = 5 + (3 + 4 + 0) + (3 + 4 + 0) = 19
-  /// BUG: right subtree is null -\> crash.
-  static inline const uint64_t test2 = tree_sum(dup_left(tree::node(
-      UINT64_C(5), tree::node(UINT64_C(3), tree::node(UINT64_C(4), tree::leaf(),
-                                                      tree::leaf()),
-                              tree::leaf()),
-      tree::leaf()),
-                                                         true));
-  /// test3: Non-reuse path (use_count \> 1).
-  /// This should work correctly because the normal branch uses
-  /// `with_shifted_move_tracking` which properly shifts the indices.
+  /// `dup_left (node 5 (node 3 (node 4 leaf leaf) leaf) leaf) true` Expected:
+  /// `node 5 (node 3 (node 4 leaf leaf) leaf) (node 3 (node 4 leaf leaf) leaf)`
+  /// tree_sum = 5 + (3 + 4 + 0) + (3 + 4 + 0) = 19 BUG: right subtree is null
+  /// -\> crash.
+  static inline const uint64_t test2 = tree_sum(dup_left(
+      tree::node(UINT64_C(5),
+                 tree::node(UINT64_C(3),
+                            tree::node(UINT64_C(4), tree::leaf(), tree::leaf()),
+                            tree::leaf()),
+                 tree::leaf()),
+      true));
+  /// test3: Non-reuse path (use_count \> 1). This should work correctly because
+  /// the normal branch uses `with_shifted_move_tracking` which properly shifts
+  /// the indices.
   static inline const uint64_t test3 = []() {
     tree t = tree::node(UINT64_C(7),
                         tree::node(UINT64_C(8), tree::leaf(), tree::leaf()),

@@ -18,27 +18,25 @@ std::string EffectHigherOrder::lookup_or_ask(const std::string &name) {
   if (mv.has_value()) {
     const std::string &v = *mv;
     return v;
-  } else {
-    std::cout << (std::string("Enter ") +
-                  (name + std::string(":")).substr(0, 16777211))
-                     .substr(0, 16777211) <<
-    '\n';
-    std::string line;
-    std::getline(std::cin, line);
-    setenv(name.c_str(), line.c_str(), 1);
-    return line;
   }
+  std::cout << (std::string("Enter ") +
+                (name + std::string(":")).substr(0, 16777211))
+                   .substr(0, 16777211) <<
+  '\n';
+  std::string line;
+  std::getline(std::cin, line);
+  setenv(name.c_str(), line.c_str(), 1);
+  return line;
 }
 
 List<std::string>
 EffectHigherOrder::lookup_all(const List<std::string> &names) {
-  if (std::holds_alternative<typename List<std::string>::Nil>(names.v())) {
+  if (std::holds_alternative<List<std::string>::Nil>(names.v())) {
     return List<std::string>::nil();
   } else {
-    const auto &[a0, a1] =
-        std::get<typename List<std::string>::Cons>(names.v());
-    std::string v = lookup_or_ask(a0);
-    return List<std::string>::cons(std::move(v), lookup_all(*a1));
+    const auto &[name, rest] = std::get<List<std::string>::Cons>(names.v());
+    std::string v = lookup_or_ask(name);
+    return List<std::string>::cons(std::move(v), lookup_all(*rest));
   }
 }
 

@@ -69,29 +69,29 @@ struct ReuseSelfCycle {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-  static T1 mylist_rect(F0 &&f, T1 f0, const mylist &m) {
-    if (std::holds_alternative<typename mylist::Mycons>(m.v())) {
-      const auto &[a0, a1] = std::get<typename mylist::Mycons>(m.v());
-      return f(a0, *a1, mylist_rect<T1>(f, std::move(f0), *a1));
+  template <typename P, typename F0>
+  static P mylist_rect(F0 &&f, P f0, const mylist &m) {
+    if (std::holds_alternative<mylist::Mycons>(m.v())) {
+      const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
+      return f(n, *m0, mylist_rect<P>(f, std::move(f0), *m0));
     } else {
       return f0;
     }
   }
 
-  template <typename T1, typename F0>
-  static T1 mylist_rec(F0 &&f, T1 f0, const mylist &m) {
-    return mylist_rect<T1>(f, std::move(f0), m);
+  template <typename P, typename F0>
+  static P mylist_rec(F0 &&f, P f0, const mylist &m) {
+    return mylist_rect<P>(f, std::move(f0), m);
   }
 
   static uint64_t length(const mylist &l);
-  /// BUG: The reuse optimization fires and sets `d_a1 = l`, where @p l
-  /// is the scrutinee (the very node being mutated).
-  /// This creates a CYCLE: the node's tail points to itself.
+  /// BUG: The reuse optimization fires and sets `d_a1 = l`, where @p l is the
+  /// scrutinee (the very node being mutated). This creates a CYCLE: the node's
+  /// tail points to itself.
   ///
-  /// In Rocq, `mycons x l` creates a FRESH cons cell whose tail is @p l.
-  /// With reuse, the SAME cell is mutated: `d_a1 <- l` makes the cell
-  /// point to itself.
+  /// In Rocq, `mycons x l` creates a FRESH cons cell whose tail is @p l. With
+  /// reuse, the SAME cell is mutated: `d_a1 <- l` makes the cell point to
+  /// itself.
   ///
   /// Calling ReuseSelfCycle::length on the result causes infinite recursion -\>
   /// stack overflow.
@@ -99,18 +99,18 @@ struct ReuseSelfCycle {
   /// Reuse fires because:
   /// 1. @p l escapes in `else l` -\> owned
   /// 2. mycons branch tail is mycons with arity 2 = 2
-  /// 3. mycons is index 0 -\> <tt>List\.hd</tt> picks it
+  /// 3. mycons is index 0 -\> `List.hd` picks it
   /// 4. `use_count() == 1` for fresh values
   static mylist prepend_self(const mylist &l, bool b);
-  /// test1: prepend_self(`1, 2`, true) should produce `1, 1, 2`.
-  /// In Rocq: mycons 1 (mycons 1 (mycons 2 mynil)), length = 3.
-  /// With reuse bug: mycons 1 -\> itself (cycle), length = infinite loop.
+  /// test1: prepend_self(`1, 2`, true) should produce `1, 1, 2`. In Rocq:
+  /// mycons 1 (mycons 1 (mycons 2 mynil)), length = 3. With reuse bug: mycons 1
+  /// -\> itself (cycle), length = infinite loop.
   static inline const uint64_t test1 = length(prepend_self(
       mylist::mycons(UINT64_C(1), mylist::mycons(UINT64_C(2), mylist::mynil())),
       true));
-  /// test2: Even simpler - single element list.
-  /// prepend_self(`42`, true) should produce `42, 42`, length = 2.
-  /// With bug: `42` -\> itself, length = infinite.
+  /// test2: Even simpler - single element list. prepend_self(`42`, true) should
+  /// produce `42, 42`, length = 2. With bug: `42` -\> itself, length =
+  /// infinite.
   static inline const uint64_t test2 =
       length(prepend_self(mylist::mycons(UINT64_C(42), mylist::mynil()), true));
 };

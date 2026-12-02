@@ -1,9 +1,6 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
@@ -13,10 +10,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A, typename B> struct Sum;
-enum class AE;
-enum class BE;
 template <typename I>
 concept Functor = requires {
   typename I::template F<crane::obj>;
@@ -40,9 +33,8 @@ concept Monad = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -165,57 +157,51 @@ public:
 };
 
 struct Functor0 {
-  /// @tparam _tcI0 instance of class Functor
-  template <Functor _tcI0, typename T2, typename T3, typename F0>
-  static typename _tcI0::template F<T3> fmap(F0 &&x,
-                                             typename _tcI0::template F<T2> x0);
+  template <Functor FunctorI, typename A, typename B, typename F0>
+  static typename FunctorI::template F<B>
+  fmap(F0 &&x, typename FunctorI::template F<A> x0);
 };
 
-/// iter: A primitive for general recursion.
-/// Iterate a function updating an accumulator `I`, until it produces
-/// an output `R`.
+/// iter: A primitive for general recursion. Iterate a function updating an
+/// accumulator `I`, until it produces an output `R`.
 template <typename I>
 concept MonadIter = requires {
   typename I::template M<crane::obj>;
   {
-    I::template iter<crane::obj, crane::obj>(std::declval<crane::fn<
-        typename I::template M<Sum<crane::obj, crane::obj>>(crane::obj)>>(),
-                                             std::declval<crane::obj>())
+    I::template iter<crane::obj, crane::obj>(
+        std::declval<crane::fn<
+            typename I::template M<Sum<crane::obj, crane::obj>>(crane::obj)>>(),
+        std::declval<crane::obj>())
   } -> std::convertible_to<typename I::template M<crane::obj>>;
 };
 
 struct Basics {
-  /// @tparam _tcI0 instance of class MonadIter
-  template <MonadIter _tcI0, typename T2, typename T3, typename F0>
-  static typename _tcI0::template M<T2> iter(F0 &&x, const T3 &x0);
+  template <MonadIter MonadIterI, typename R, typename I, typename F0>
+  static typename MonadIterI::template M<R> iter(F0 &&x, const I &x0);
 };
 
 struct Interp {
-  /// An event handler `E ~> M` defines a monad morphism
-  /// `itree E ~> M` for any monad `M` with a loop operator.
-  ///
-  /// @tparam _tcI0 instance of class MonadIter
-  /// @tparam _tcI1 instance of class Monad
-  /// @tparam _tcI2 instance of class Functor
-  template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1,
-            typename T3, typename F0>
-  static typename _tcI0::template M<T3>
-  interp(F0 &&h0, const std::shared_ptr<ITree<T3>> &x0_);
+  /// An event handler `E ~> M` defines a monad morphism `itree E ~> M` for any
+  /// monad `M` with a loop operator.
+  template <MonadIter MonadIterI, Monad MonadI, Functor FunctorI, typename E,
+            typename T, typename F0>
+  static typename MonadIterI::template M<T>
+  interp(F0 &&h0, const std::shared_ptr<ITree<T>> &x);
 };
 
 enum class AE { A0 };
 enum class BE { B0 };
-template <typename x> using Eff = Sum1<AE, BE, x>;
+template <typename X> using Eff = Sum1<AE, BE, X>;
 
-template <typename T1> std::shared_ptr<ITree<T1>> e_trigger(AE e) {
+template <typename T> std::shared_ptr<ITree<T>> e_trigger(AE e) {
   return itree_trigger(e);
 }
 
-template <typename T1> std::shared_ptr<ITree<T1>> b_trigger(BE e) {
+template <typename T> std::shared_ptr<ITree<T>> b_trigger(BE e) {
   return itree_trigger(e);
 }
 
-template <typename T1> std::shared_ptr<ITree<T1>> h(Sum1<AE, BE, T1> x) {
+template <typename T> std::shared_ptr<ITree<T>> h(Sum1<AE, BE, T> x) {
   return itree_case(
       [](const AE &a0) -> std::shared_ptr<ITree<crane::obj>> {
         return e_trigger<crane::obj>(crane_convert<AE>(a0));
@@ -229,44 +215,44 @@ struct HandlerCaseHasNoName {
   static std::shared_ptr<ITree<Nat>> use(const Nat &n);
 };
 
-template <Functor _tcI0, typename T2, typename T3, typename F0>
-typename _tcI0::template F<T3>
-Functor0::fmap(F0 &&x, typename _tcI0::template F<T2> x0) {
-  return _tcI0::template fmap<T2, T3>(x, std::move(x0));
+template <Functor FunctorI, typename A, typename B, typename F0>
+typename FunctorI::template F<B>
+Functor0::fmap(F0 &&x, typename FunctorI::template F<A> x0) {
+  return FunctorI::template fmap<A, B>(x, std::move(x0));
 }
 
-template <MonadIter _tcI0, typename T2, typename T3, typename F0>
-typename _tcI0::template M<T2> Basics::iter(F0 &&x, const T3 &x0) {
-  return _tcI0::template iter<T2, T3>(x, x0);
+template <MonadIter MonadIterI, typename R, typename I, typename F0>
+typename MonadIterI::template M<R> Basics::iter(F0 &&x, const I &x0) {
+  return MonadIterI::template iter<R, I>(x, x0);
 }
 
-template <MonadIter _tcI0, Monad _tcI1, Functor _tcI2, typename T1, typename T3,
-          typename F0>
-typename _tcI0::template M<T3>
-Interp::interp(F0 &&h0, const std::shared_ptr<ITree<T3>> &x0_) {
-  return _tcI0::template iter<T3, std::shared_ptr<ITree<T3>>>(
-      [=](const std::shared_ptr<ITree<T3>> &t)
-          -> typename _tcI0::template M<Sum<std::shared_ptr<ITree<T3>>, T3>> {
+template <MonadIter MonadIterI, Monad MonadI, Functor FunctorI, typename E,
+          typename T, typename F0>
+typename MonadIterI::template M<T>
+Interp::interp(F0 &&h0, const std::shared_ptr<ITree<T>> &x) {
+  return MonadIterI::template iter<T, std::shared_ptr<ITree<T>>>(
+      [=](const std::shared_ptr<ITree<T>> &t)
+          -> typename MonadIterI::template M<Sum<std::shared_ptr<ITree<T>>, T>> {
         auto _cs = t->observe();
-        if (std::holds_alternative<typename ITree<T3>::Ret>(_cs)) {
-          T3 r = std::get_if<typename ITree<T3>::Ret>(&_cs)->value;
-          return _tcI1::template ret<Sum<std::shared_ptr<ITree<T3>>, T3>>(
-              Sum<std::shared_ptr<ITree<T3>>, T3>::inr(std::move(r)));
-        } else if (std::holds_alternative<typename ITree<T3>::Tau>(_cs)) {
-          auto t0 = std::get_if<typename ITree<T3>::Tau>(&_cs)->next;
-          return _tcI1::template ret<Sum<std::shared_ptr<ITree<T3>>, T3>>(
-              Sum<std::shared_ptr<ITree<T3>>, T3>::inl(std::move(t0)));
+        if (std::holds_alternative<typename ITree<T>::Ret>(_cs)) {
+          T r = std::get_if<typename ITree<T>::Ret>(&_cs)->value;
+          return MonadI::template ret<Sum<std::shared_ptr<ITree<T>>, T>>(
+              Sum<std::shared_ptr<ITree<T>>, T>::inr(std::move(r)));
+        } else if (std::holds_alternative<typename ITree<T>::Tau>(_cs)) {
+          auto t0 = std::get_if<typename ITree<T>::Tau>(&_cs)->next;
+          return MonadI::template ret<Sum<std::shared_ptr<ITree<T>>, T>>(
+              Sum<std::shared_ptr<ITree<T>>, T>::inl(std::move(t0)));
         } else {
-          auto e = crane_event_as<T1>(std::get_if<typename ITree<T3>::Vis>(&_cs)
-                                          ->effect);
-          auto k = std::get_if<typename ITree<T3>::Vis>(&_cs)->cont;
-          return _tcI2::template fmap<crane::obj,
-                                      Sum<std::shared_ptr<ITree<T3>>, T3>>(
-              [=, k = std::move(k)](const auto &x) {
-                return Sum<std::shared_ptr<ITree<T3>>, T3>::inl(k(x));
+          auto e = crane_event_as<E>(std::get_if<typename ITree<T>::Vis>(&_cs)
+                                         ->effect);
+          auto k = std::get_if<typename ITree<T>::Vis>(&_cs)->cont;
+          return FunctorI::template fmap<crane::obj,
+                                         Sum<std::shared_ptr<ITree<T>>, T>>(
+              [=, k = std::move(k)](const auto &x0) {
+                return Sum<std::shared_ptr<ITree<T>>, T>::inl(k(x0));
               },
               h0(std::type_identity<crane::obj>{}, std::move(e)));
         }
       },
-      x0_);
+      x);
 }

@@ -1,14 +1,13 @@
 #pragma once
 /// @file
 /// Crane bug: a loopified function over a tree with a field
-/// `(nat * option tree)` -- <tt>Mapping\.Std</tt>'s `std::pair` of a
-/// `std::optional` -- does not compile.  The continuation frame saves the
-/// `option tree` bound out of the pair, an `std::optional<tree>`, but
-/// types the frame field at the storage type of a recursive field,
-/// `std::optional<std::shared_ptr<tree>>`: "no viable conversion", and then
-/// a `std::shared_ptr<tree>` read where a `tree` is wanted. An `option tree`
-/// field alone, or a pair alone, is fine, as is either without
-/// loopification.
+/// `(nat * option tree)` -- `Mapping.Std`'s `std::pair` of a `std::optional` --
+/// does not compile. The continuation frame saves the `option tree` bound out
+/// of the pair, an `std::optional<tree>`, but types the frame field at the
+/// storage type of a recursive field, `std::optional<std::shared_ptr<tree>>`:
+/// "no viable conversion", and then a `std::shared_ptr<tree>` read where a
+/// `tree` is wanted. An `option tree` field alone, or a pair alone, is fine, as
+/// is either without loopification.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -97,51 +96,47 @@ struct LoopifyPairOptionChild {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    // Explicit stack replaces the non-tail recursion of tree_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    // Explicit stack for the non-tail recursion of tree_rect.
     struct _call {
       const tree *t;
     };
 
-    struct _after_tree_rect_in_Node {
-      std::shared_ptr<tree> a0;
-      std::shared_ptr<std::pair<uint64_t, std::optional<tree>>> a1;
+    struct _after_tree_rect {
+      std::shared_ptr<tree> t0;
+      std::shared_ptr<std::pair<uint64_t, std::optional<tree>>> p;
     };
 
-    using _frame = std::variant<_call, _after_tree_rect_in_Node>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_tree_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&t});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [t_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree &t = *_f.t;
-        if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+        const tree &t = *t_ptr;
+        if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
-          const auto &[a0, a1] = std::get<typename tree::Node>(t.v());
-          _stack.emplace_back(_after_tree_rect_in_Node{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[t0, p] = std::get<tree::Node>(t.v());
+          _stack.emplace_back(_after_tree_rect{t0, p});
+          _stack.emplace_back(_call{t0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+        auto [t0, p] = std::move(std::get<_after_tree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<tree> a0 = std::move(_f.a0);
-        std::shared_ptr<std::pair<uint64_t, std::optional<tree>>> a1 =
-            std::move(_f.a1);
-        _result = f0(*a0, std::move(_result), *a1);
+        _result = f0(*t0, std::move(_result), *p);
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   static uint64_t sum(const tree &t);

@@ -1,31 +1,24 @@
 #pragma once
 /// @file
 /// Crane bug (runtime): a Monad instance at an alias of an applied type
-/// (`EOUP Z := EOU (MaybePoison Z)`) declares its carrier as the outer
-/// type constructor alone.
+/// (`EOUP Z := EOU (MaybePoison Z)`) declares its carrier as the outer type
+/// constructor alone.
 ///
-/// Observed (9506ee474):
-/// struct EOUP_Monad {
-/// template \<typename _A0\> using m = EOU\<_A0\>; // should be
-/// EOU\<MaybePoison\<_A0\>\>
-/// template \<typename _A0\> static EOU\<MaybePoison\<_A0\>\> ret(_A0 a) { ...
-/// }
-/// so `Monad0::ret<EOUP_Monad, nat>` returns `m<nat> = EOU<Nat>` built by
+/// Observed (9506ee474): struct EOUP_Monad { template \<typename _A0\> using m
+/// = EOU\<_A0\>; // should be EOU\<MaybePoison\<_A0\>\> template \<typename
+/// _A0\> static EOU\<MaybePoison\<_A0\>\> ret(_A0 a) { ... } so
+/// `Monad0::ret<EOUP_Monad, nat>` returns `m<nat> = EOU<Nat>` built by
 /// converting an `EOU<MaybePoison<Nat>>`, and at run time the converting
-/// constructor hits the inactive field:
-/// libc++abi: terminating due to uncaught exception of type
-/// std::logic_error: unreachable: inactive constructor field at this
-/// instantiation
+/// constructor hits the inactive field: libc++abi: terminating due to uncaught
+/// exception of type std::logic_error: unreachable: inactive constructor field
+/// at this instantiation
 ///
-/// Reduced from Vellvm, <tt>Semantics/MemoryBytes\.v:76-90</tt> (`MaybePoison`,
-/// `EOUP`, `EOUP_Monad`, `dvalue_base_extract_byte`): the alloca-churn
-/// benchmark aborts with exactly this, thrown from
-/// `EOU<Z>::EOU<MaybePoison<Z>>` under `Monad0::ret<EOUP_Monad, Z>` in
-/// `MemoryBytes::dvalue_base_extract_byte`.
+/// Reduced from Vellvm, `Semantics/MemoryBytes.v:76-90` (`MaybePoison`, `EOUP`,
+/// `EOUP_Monad`, `dvalue_base_extract_byte`): the alloca-churn benchmark aborts
+/// with exactly this, thrown from `EOU<Z>::EOU<MaybePoison<Z>>` under
+/// `Monad0::ret<EOUP_Monad, Z>` in `MemoryBytes::dvalue_base_extract_byte`.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -33,7 +26,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -48,9 +40,8 @@ concept Monad = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -107,26 +98,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -134,12 +124,10 @@ public:
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
+  template <Monad MonadI, typename T, typename U, typename F1>
+  static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
                                              F1 &&x0);
 };
 
@@ -214,11 +202,11 @@ struct MonadAliasOfApplied {
     static EOU<CraneA1> bind(EOU<CraneA0> c,
                              crane::fn<EOU<CraneA1>(CraneA0)> k) {
       if (std::holds_alternative<typename EOU<CraneA0>::Raise_error>(c.v_mut())) {
-        auto &[n] = std::get<typename EOU<CraneA0>::Raise_error>(c.v_mut());
-        return EOU<CraneA1>::raise_error(std::move(n));
+        auto &[s] = std::get<typename EOU<CraneA0>::Raise_error>(c.v_mut());
+        return EOU<CraneA1>::raise_error(std::move(s));
       } else {
-        auto &[x0] = std::get<typename EOU<CraneA0>::Raise_ret>(c.v_mut());
-        return k(std::move(x0));
+        auto &[x] = std::get<typename EOU<CraneA0>::Raise_ret>(c.v_mut());
+        return k(std::move(x));
       }
     }
   };
@@ -280,7 +268,7 @@ struct MonadAliasOfApplied {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename z> using EOUP = EOU<MaybePoison<z>>;
+  template <typename Z> using EOUP = EOU<MaybePoison<Z>>;
 
   struct EOUP_Monad {
     template <typename CraneA0> using m = EOU<MaybePoison<CraneA0>>;
@@ -304,9 +292,9 @@ struct MonadAliasOfApplied {
                   return EOU_monad::template ret<MaybePoison<CraneA1>>(
                       MaybePoison<CraneA1>::pois());
                 } else {
-                  const auto &[a0] =
+                  const auto &[a] =
                       std::get<typename MaybePoison<CraneA0>::NoPois>(pov.v());
-                  return k(a0);
+                  return k(a);
                 }
               });
     }
@@ -316,29 +304,27 @@ struct MonadAliasOfApplied {
   static EOUP<Nat> extract(bool b, const Nat &n);
   static inline const bool is_three = []() {
     auto &&_sv = extract(true, Nat::s(Nat::s(Nat::o())));
-    if (std::holds_alternative<typename EOU<MaybePoison<Nat>>::Raise_error>(
-            _sv.v())) {
+    if (std::holds_alternative<EOU<MaybePoison<Nat>>::Raise_error>(_sv.v())) {
       return false;
     } else {
-      const auto &[x0] =
-          std::get<typename EOU<MaybePoison<Nat>>::Raise_ret>(_sv.v());
-      if (std::holds_alternative<typename MaybePoison<Nat>::Pois>(x0.v())) {
+      const auto &[x] = std::get<EOU<MaybePoison<Nat>>::Raise_ret>(_sv.v());
+      if (std::holds_alternative<MaybePoison<Nat>::Pois>(x.v())) {
         return false;
       } else {
-        const auto &[a0] = std::get<typename MaybePoison<Nat>::NoPois>(x0.v());
-        return a0.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
+        const auto &[k] = std::get<MaybePoison<Nat>::NoPois>(x.v());
+        return k.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
       }
     }
   }();
 };
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }
 
-template <Monad _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> Monad0::bind(typename _tcI0::template m<T2> x,
+template <Monad MonadI, typename T, typename U, typename F1>
+typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
                                             F1 &&x0) {
-  return _tcI0::template bind<T2, T3>(std::move(x), x0);
+  return MonadI::template bind<T, U>(std::move(x), x0);
 }

@@ -2,9 +2,8 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -12,8 +11,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -56,8 +53,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -97,41 +94,24 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
@@ -222,53 +202,42 @@ struct TypeConstructorParamInductive {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename T3, typename F0, typename F1>
-    requires std::is_invocable_r_v<T3, F0 &, const crane::rebind_t<T1, T2> &> &&
-             std::is_invocable_r_v<T3, F1 &, const crane::rebind_t<T1, T2> &,
-                                   const crane::rebind_t<T1, T2> &>
-  static T3 wrapped_rect(F0 &&f, F1 &&f0, const wrapped<T1, T2> &w) {
-    if (std::holds_alternative<typename wrapped<T1, T2>::Wrap>(w.v())) {
-      const auto &[a0] = std::get<typename wrapped<T1, T2>::Wrap>(w.v());
-      return f(a0);
+  template <typename F, typename A, typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const crane::rebind_t<F, A> &> &&
+             std::is_invocable_r_v<P, F1 &, const crane::rebind_t<F, A> &,
+                                   const crane::rebind_t<F, A> &>
+  static P wrapped_rect(F0 &&f, F1 &&f0, const wrapped<F, A> &w) {
+    if (std::holds_alternative<typename wrapped<F, A>::Wrap>(w.v())) {
+      const auto &[f1] = std::get<typename wrapped<F, A>::Wrap>(w.v());
+      return f(f1);
     } else {
-      const auto &[a0, a1] = std::get<typename wrapped<T1, T2>::Pair2>(w.v());
-      return f0(a0, a1);
+      const auto &[f1, f2] = std::get<typename wrapped<F, A>::Pair2>(w.v());
+      return f0(f1, f2);
     }
   }
 
-  template <typename T1, typename T2, typename T3, typename F0, typename F1>
-  static T3 wrapped_rec(F0 &&f, F1 &&f0, const wrapped<T1, T2> &w) {
-    return wrapped_rect<T1, T2, T3>(f, f0, w);
+  template <typename F, typename A, typename P, typename F0, typename F1>
+  static P wrapped_rec(F0 &&f, F1 &&f0, const wrapped<F, A> &w) {
+    return wrapped_rect<F, A, P>(f, f0, w);
   }
 
   static uint64_t size_list(const wrapped<List<crane::obj>, uint64_t> &w);
   static uint64_t
   size_opt(const wrapped<std::optional<crane::obj>, uint64_t> &w);
-  static inline const uint64_t total = size_list(
-      wrapped<List<crane::obj>, uint64_t>::wrap(List<uint64_t>::cons(
+  static inline const uint64_t total =
+      size_list(wrapped<List<crane::obj>, uint64_t>::wrap(List<uint64_t>::cons(
           UINT64_C(1),
           List<uint64_t>::cons(
               UINT64_C(2),
               List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))))) +
-                                       size_list(wrapped<List<crane::obj>,
-                                                         uint64_t>::pair2(
-                                           List<uint64_t>::cons(
-                                               UINT64_C(1),
-                                               List<uint64_t>::nil()),
-                                           List<uint64_t>::cons(
-                                               UINT64_C(2),
-                                               List<uint64_t>::cons(
-                                                   UINT64_C(3),
-                                                   List<uint64_t>::nil())))) +
-                                       size_opt(
-                                           wrapped<std::optional<crane::obj>,
-                                                   uint64_t>::wrap(
-                                               std::make_optional<uint64_t>(
-                                                   UINT64_C(1)))) +
-                                       size_opt(
-                                           wrapped<std::optional<crane::obj>,
-                                                   uint64_t>::pair2(
-                                               std::make_optional<uint64_t>(
-                                                   UINT64_C(1)),
-                                               std::optional<uint64_t>()));
+      size_list(wrapped<List<crane::obj>, uint64_t>::pair2(
+          List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()),
+          List<uint64_t>::cons(
+              UINT64_C(2),
+              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())))) +
+      size_opt(wrapped<std::optional<crane::obj>, uint64_t>::wrap(
+          std::make_optional<uint64_t>(UINT64_C(1)))) +
+      size_opt(wrapped<std::optional<crane::obj>, uint64_t>::pair2(
+          std::make_optional<uint64_t>(UINT64_C(1)),
+          std::optional<uint64_t>()));
 };

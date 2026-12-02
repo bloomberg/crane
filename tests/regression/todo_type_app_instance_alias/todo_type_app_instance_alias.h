@@ -16,11 +16,10 @@ struct TodoTypeAppInstanceAlias {
 
   static_assert(Boxed<natBoxed, uint64_t>);
 
-  /// @tparam _tcI0 instance of class Boxed
-  template <typename _tcI0, typename T1>
-    requires Boxed<_tcI0, T1>
-  static T1 pick() {
-    return _tcI0::boxed_default();
+  template <typename BoxedI, typename A>
+    requires Boxed<BoxedI, A>
+  static A pick() {
+    return BoxedI::boxed_default();
   }
 
   static inline const uint64_t test_value =

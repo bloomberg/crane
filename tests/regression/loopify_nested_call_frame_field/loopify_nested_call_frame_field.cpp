@@ -3,62 +3,55 @@
 List<uint64_t>
 LoopifyNestedCallFrameField::g(const List<std::pair<uint64_t, bool>> &l,
                                const List<uint64_t> &a) {
-  // Explicit stack replaces the non-tail recursion of g: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of g.
   struct _call {
     List<uint64_t> a;
     const List<std::pair<uint64_t, bool>> *l;
   };
 
-  struct _after_g_in_pair {
+  struct _after_first_g {
     List<uint64_t> a;
-    std::shared_ptr<List<std::pair<uint64_t, bool>>> a1;
+    std::shared_ptr<List<std::pair<uint64_t, bool>>> r;
   };
 
-  struct _after_g_in_pair_2 {
+  struct _after_second_g {
     List<uint64_t> a;
-    std::shared_ptr<List<std::pair<uint64_t, bool>>> a1;
+    std::shared_ptr<List<std::pair<uint64_t, bool>>> r;
   };
 
-  using _frame = std::variant<_call, _after_g_in_pair, _after_g_in_pair_2>;
+  using _frame = std::variant<_call, _after_first_g, _after_second_g>;
   List<uint64_t> _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{a, &l});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [a, l_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      List<uint64_t> a = std::move(_f.a);
-      const List<std::pair<uint64_t, bool>> &l = *_f.l;
-      if (std::holds_alternative<typename List<std::pair<uint64_t, bool>>::Nil>(
-              l.v())) {
+      const List<std::pair<uint64_t, bool>> &l = *l_ptr;
+      if (std::holds_alternative<List<std::pair<uint64_t, bool>>::Nil>(l.v())) {
         _result = List<uint64_t>::nil();
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<std::pair<uint64_t, bool>>::Cons>(l.v());
-        const List<std::pair<uint64_t, bool>> &a1_value = *a1;
-        const auto &[_, _] = a0;
-        _stack.emplace_back(_after_g_in_pair{a, a1});
-        _stack.emplace_back(_call{std::move(a), crane_raw(a1)});
+        const auto &[h, r] =
+            std::get<List<std::pair<uint64_t, bool>>::Cons>(l.v());
+        const List<std::pair<uint64_t, bool>> &r_value = *r;
+        const auto &[_, _] = h;
+        _stack.emplace_back(_after_first_g{a, r});
+        _stack.emplace_back(_call{std::move(a), r.get()});
       }
-    } else if (std::holds_alternative<_after_g_in_pair>(_popped)) {
-      auto _f = std::move(std::get<_after_g_in_pair>(_popped));
+    } else if (std::holds_alternative<_after_first_g>(_popped)) {
+      auto [a, r] = std::move(std::get<_after_first_g>(_popped));
       _stack.pop_back();
-      List<uint64_t> a = std::move(_f.a);
-      std::shared_ptr<List<std::pair<uint64_t, bool>>> a1 = std::move(_f.a1);
-      const List<std::pair<uint64_t, bool>> &a1_value = *a1;
+      const List<std::pair<uint64_t, bool>> &r_value = *r;
       List<uint64_t> _tmp3 = std::move(_result);
-      _stack.emplace_back(_after_g_in_pair_2{std::move(a), a1});
-      _stack.emplace_back(_call{std::move(_tmp3), crane_raw(a1)});
+      _stack.emplace_back(_after_second_g{std::move(a), r});
+      _stack.emplace_back(_call{std::move(_tmp3), crane_raw(r)});
     } else {
-      auto _f = std::move(std::get<_after_g_in_pair_2>(_popped));
+      auto [a, r] = std::move(std::get<_after_second_g>(_popped));
       _stack.pop_back();
-      List<uint64_t> a = std::move(_f.a);
-      std::shared_ptr<List<std::pair<uint64_t, bool>>> a1 = std::move(_f.a1);
-      const List<std::pair<uint64_t, bool>> &a1_value = *a1;
-      _result = _result.filter([=, a1_value = a1_value, a = std::move(a)](
-          uint64_t y) { return g(a1_value, g(a1_value, a)).length() == y; });
+      const List<std::pair<uint64_t, bool>> &r_value = *r;
+      _result = _result.filter([=, r_value = r_value, a = std::move(a)](
+          uint64_t y) { return g(r_value, g(r_value, a)).length() == y; });
     }
   }
   return _result;

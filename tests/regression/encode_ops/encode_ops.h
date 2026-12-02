@@ -2,18 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +34,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -97,41 +71,24 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
@@ -231,71 +188,71 @@ struct EncodeOps {
     const variant_t &v() const { return v_; }
 
     std::pair<uint64_t, uint64_t> encode1() const {
-      if (std::holds_alternative<typename instruction1::CLB>(this->v())) {
+      if (std::holds_alternative<instruction1::CLB>(this->v())) {
         return std::make_pair(UINT64_C(240), UINT64_C(0));
-      } else if (std::holds_alternative<typename instruction1::CMC>(this->v())) {
+      } else if (std::holds_alternative<instruction1::CMC>(this->v())) {
         return std::make_pair(UINT64_C(243), UINT64_C(0));
-      } else if (std::holds_alternative<typename instruction1::DAA>(this->v())) {
+      } else if (std::holds_alternative<instruction1::DAA>(this->v())) {
         return std::make_pair(UINT64_C(251), UINT64_C(0));
-      } else if (std::holds_alternative<typename instruction1::FIM>(this->v())) {
-        const auto &[a0, a1] = std::get<typename instruction1::FIM>(this->v());
-        return std::make_pair(32 + std::sub_sat(a0, a0 % 2), a1 % 256);
-      } else if (std::holds_alternative<typename instruction1::JUN>(this->v())) {
-        const auto &[a0] = std::get<typename instruction1::JUN>(this->v());
-        return std::make_pair(64 + a0 / 256, a0 % 256);
-      } else if (std::holds_alternative<typename instruction1::LDM1>(this->v())) {
-        const auto &[a0] = std::get<typename instruction1::LDM1>(this->v());
-        return std::make_pair(208 + a0 % 16, UINT64_C(0));
-      } else if (std::holds_alternative<typename instruction1::NOP1>(this->v())) {
+      } else if (std::holds_alternative<instruction1::FIM>(this->v())) {
+        const auto &[r, d] = std::get<instruction1::FIM>(this->v());
+        return std::make_pair(32 + std::sub_sat(r, r % 2), d % 256);
+      } else if (std::holds_alternative<instruction1::JUN>(this->v())) {
+        const auto &[a] = std::get<instruction1::JUN>(this->v());
+        return std::make_pair(64 + a / 256, a % 256);
+      } else if (std::holds_alternative<instruction1::LDM1>(this->v())) {
+        const auto &[n] = std::get<instruction1::LDM1>(this->v());
+        return std::make_pair(208 + n % 16, UINT64_C(0));
+      } else if (std::holds_alternative<instruction1::NOP1>(this->v())) {
         return std::make_pair(UINT64_C(0), UINT64_C(0));
-      } else if (std::holds_alternative<typename instruction1::RDM>(this->v())) {
+      } else if (std::holds_alternative<instruction1::RDM>(this->v())) {
         return std::make_pair(UINT64_C(233), UINT64_C(0));
-      } else if (std::holds_alternative<typename instruction1::TCS>(this->v())) {
+      } else if (std::holds_alternative<instruction1::TCS>(this->v())) {
         return std::make_pair(UINT64_C(249), UINT64_C(0));
-      } else if (std::holds_alternative<typename instruction1::WPM>(this->v())) {
+      } else if (std::holds_alternative<instruction1::WPM>(this->v())) {
         return std::make_pair(UINT64_C(227), UINT64_C(0));
       } else {
         return std::make_pair(UINT64_C(228), UINT64_C(0));
       }
     }
 
-    template <typename T1, typename F3, typename F4, typename F5>
-    T1 instruction1_rec(T1 f, T1 f0, T1 f1, F3 &&f2, F4 &&f3, F5 &&f4, T1 f5,
-                        T1 f6, T1 f7, T1 f8, T1 f9) const {
-      return this->template instruction1_rect<T1>(
+    template <typename P, typename F3, typename F4, typename F5>
+    P instruction1_rec(P f, P f0, P f1, F3 &&f2, F4 &&f3, F5 &&f4, P f5, P f6,
+                       P f7, P f8, P f9) const {
+      return this->template instruction1_rect<P>(
           std::move(f), std::move(f0), std::move(f1), f2, f3, f4, std::move(f5),
           std::move(f6), std::move(f7), std::move(f8), std::move(f9));
     }
 
-    template <typename T1, typename F3, typename F4, typename F5>
-      requires std::is_invocable_r_v<T1, F3 &, const uint64_t &,
+    template <typename P, typename F3, typename F4, typename F5>
+      requires std::is_invocable_r_v<P, F3 &, const uint64_t &,
                                      const uint64_t &> &&
-               std::is_invocable_r_v<T1, F4 &, const uint64_t &> &&
-               std::is_invocable_r_v<T1, F5 &, const uint64_t &>
-    T1 instruction1_rect(T1 f, T1 f0, T1 f1, F3 &&f2, F4 &&f3, F5 &&f4, T1 f5,
-                         T1 f6, T1 f7, T1 f8, T1 f9) const {
-      if (std::holds_alternative<typename instruction1::CLB>(this->v())) {
+               std::is_invocable_r_v<P, F4 &, const uint64_t &> &&
+               std::is_invocable_r_v<P, F5 &, const uint64_t &>
+    P instruction1_rect(P f, P f0, P f1, F3 &&f2, F4 &&f3, F5 &&f4, P f5, P f6,
+                        P f7, P f8, P f9) const {
+      if (std::holds_alternative<instruction1::CLB>(this->v())) {
         return f;
-      } else if (std::holds_alternative<typename instruction1::CMC>(this->v())) {
+      } else if (std::holds_alternative<instruction1::CMC>(this->v())) {
         return f0;
-      } else if (std::holds_alternative<typename instruction1::DAA>(this->v())) {
+      } else if (std::holds_alternative<instruction1::DAA>(this->v())) {
         return f1;
-      } else if (std::holds_alternative<typename instruction1::FIM>(this->v())) {
-        const auto &[a0, a1] = std::get<typename instruction1::FIM>(this->v());
-        return f2(a0, a1);
-      } else if (std::holds_alternative<typename instruction1::JUN>(this->v())) {
-        const auto &[a0] = std::get<typename instruction1::JUN>(this->v());
-        return f3(a0);
-      } else if (std::holds_alternative<typename instruction1::LDM1>(this->v())) {
-        const auto &[a0] = std::get<typename instruction1::LDM1>(this->v());
-        return f4(a0);
-      } else if (std::holds_alternative<typename instruction1::NOP1>(this->v())) {
+      } else if (std::holds_alternative<instruction1::FIM>(this->v())) {
+        const auto &[n, n0] = std::get<instruction1::FIM>(this->v());
+        return f2(n, n0);
+      } else if (std::holds_alternative<instruction1::JUN>(this->v())) {
+        const auto &[n] = std::get<instruction1::JUN>(this->v());
+        return f3(n);
+      } else if (std::holds_alternative<instruction1::LDM1>(this->v())) {
+        const auto &[n] = std::get<instruction1::LDM1>(this->v());
+        return f4(n);
+      } else if (std::holds_alternative<instruction1::NOP1>(this->v())) {
         return f5;
-      } else if (std::holds_alternative<typename instruction1::RDM>(this->v())) {
+      } else if (std::holds_alternative<instruction1::RDM>(this->v())) {
         return f6;
-      } else if (std::holds_alternative<typename instruction1::TCS>(this->v())) {
+      } else if (std::holds_alternative<instruction1::TCS>(this->v())) {
         return f7;
-      } else if (std::holds_alternative<typename instruction1::WPM>(this->v())) {
+      } else if (std::holds_alternative<instruction1::WPM>(this->v())) {
         return f8;
       } else {
         return f9;
@@ -305,18 +262,17 @@ struct EncodeOps {
 
   static bool pair_in_range(std::pair<uint64_t, uint64_t> p);
   static inline const bool test_encode_bytes_in_range =
-      ((((((((((pair_in_range(instruction1::clb().encode1()) &&
-                pair_in_range(instruction1::cmc().encode1())) &&
-               pair_in_range(instruction1::daa().encode1())) &&
-              pair_in_range(
-                  instruction1::fim(UINT64_C(14), UINT64_C(255)).encode1())) &&
-             pair_in_range(instruction1::jun(UINT64_C(4095)).encode1())) &&
-            pair_in_range(instruction1::ldm1(UINT64_C(15)).encode1())) &&
-           pair_in_range(instruction1::nop1().encode1())) &&
-          pair_in_range(instruction1::rdm().encode1())) &&
-         pair_in_range(instruction1::tcs().encode1())) &&
-        pair_in_range(instruction1::wpm().encode1())) &&
-       pair_in_range(instruction1::wr0().encode1()));
+      pair_in_range(instruction1::clb().encode1()) &&
+      pair_in_range(instruction1::cmc().encode1()) &&
+      pair_in_range(instruction1::daa().encode1()) &&
+      pair_in_range(instruction1::fim(UINT64_C(14), UINT64_C(255)).encode1()) &&
+      pair_in_range(instruction1::jun(UINT64_C(4095)).encode1()) &&
+      pair_in_range(instruction1::ldm1(UINT64_C(15)).encode1()) &&
+      pair_in_range(instruction1::nop1().encode1()) &&
+      pair_in_range(instruction1::rdm().encode1()) &&
+      pair_in_range(instruction1::tcs().encode1()) &&
+      pair_in_range(instruction1::wpm().encode1()) &&
+      pair_in_range(instruction1::wr0().encode1());
 
   struct instruction2 {
     // TYPES
@@ -351,27 +307,26 @@ struct EncodeOps {
     const variant_t &v() const { return v_; }
 
     std::pair<uint64_t, uint64_t> encode2() const {
-      if (std::holds_alternative<typename instruction2::NOP2>(this->v())) {
+      if (std::holds_alternative<instruction2::NOP2>(this->v())) {
         return std::make_pair(UINT64_C(0), UINT64_C(0));
       } else {
-        const auto &[a0] = std::get<typename instruction2::LDM2>(this->v());
-        return std::make_pair(UINT64_C(13), a0 % 16);
+        const auto &[n] = std::get<instruction2::LDM2>(this->v());
+        return std::make_pair(UINT64_C(13), n % 16);
       }
     }
 
-    template <typename T1, typename F1>
-    T1 instruction2_rec(T1 f, F1 &&f0) const {
-      return this->template instruction2_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P instruction2_rec(P f, F1 &&f0) const {
+      return this->template instruction2_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1>
-      requires std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-    T1 instruction2_rect(T1 f, F1 &&f0) const {
-      if (std::holds_alternative<typename instruction2::NOP2>(this->v())) {
+    template <typename P, typename F1>
+      requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
+    P instruction2_rect(P f, F1 &&f0) const {
+      if (std::holds_alternative<instruction2::NOP2>(this->v())) {
         return f;
       } else {
-        const auto &[a0] = std::get<typename instruction2::LDM2>(this->v());
-        return f0(a0);
+        const auto &[n] = std::get<instruction2::LDM2>(this->v());
+        return f0(n);
       }
     }
   };
@@ -419,27 +374,26 @@ struct EncodeOps {
     const variant_t &v() const { return v_; }
 
     std::pair<uint64_t, uint64_t> encode3() const {
-      if (std::holds_alternative<typename instruction3::NOP3>(this->v())) {
+      if (std::holds_alternative<instruction3::NOP3>(this->v())) {
         return std::make_pair(UINT64_C(0), UINT64_C(0));
       } else {
-        const auto &[a0] = std::get<typename instruction3::LDM3>(this->v());
-        return std::make_pair(208 + a0 % 16, UINT64_C(0));
+        const auto &[n] = std::get<instruction3::LDM3>(this->v());
+        return std::make_pair(208 + n % 16, UINT64_C(0));
       }
     }
 
-    template <typename T1, typename F1>
-    T1 instruction3_rec(T1 f, F1 &&f0) const {
-      return this->template instruction3_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P instruction3_rec(P f, F1 &&f0) const {
+      return this->template instruction3_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1>
-      requires std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-    T1 instruction3_rect(T1 f, F1 &&f0) const {
-      if (std::holds_alternative<typename instruction3::NOP3>(this->v())) {
+    template <typename P, typename F1>
+      requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
+    P instruction3_rect(P f, F1 &&f0) const {
+      if (std::holds_alternative<instruction3::NOP3>(this->v())) {
         return f;
       } else {
-        const auto &[a0] = std::get<typename instruction3::LDM3>(this->v());
-        return f0(a0);
+        const auto &[n] = std::get<instruction3::LDM3>(this->v());
+        return f0(n);
       }
     }
   };

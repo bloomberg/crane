@@ -6,9 +6,7 @@
 /// from the wrong position of the fix's signature, so the wrapper cannot call
 /// the function it wraps:
 ///
-/// {v
-/// no matching function for call to object of type '(lambda ...)'
-/// v}
+/// {v no matching function for call to object of type '(lambda ...)' v}
 
 #include "crane_fn.h"
 #include <atomic>
@@ -16,15 +14,12 @@
 #include <utility>
 #include <variant>
 
-enum class Bool0;
-struct Nat;
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -82,6 +77,6 @@ public:
 };
 
 struct PartialLocalFix {
-  static Nat run(Bool0 x0_);
-  static inline const Nat test = run(Bool0::TRUE_);
+  static Nat run(Bool_ x);
+  static inline const Nat test = run(Bool_::TRUE_);
 };

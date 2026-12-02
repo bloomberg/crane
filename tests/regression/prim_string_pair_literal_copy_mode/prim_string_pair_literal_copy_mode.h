@@ -1,37 +1,30 @@
 #pragma once
 /// @file
-/// Found by Ephyra round 24. A `match` on a pair literal whose first
-/// component is a primitive string literal, under <tt>Mapping\.Std</tt>
-/// (primitive strings as `std::string`): the match is reduced to binding
-/// the field, `std::string p = "ab"; return p;`, and the copy-mode check
-/// under `CRANE_CHECK_IR` reported the ownership plan copying `p` where
-/// its declaration clones it.  The C++ was right.  The generator found it
-/// also through a `sum` literal (`of_sum`) and a list literal
-/// (`of_list`).  Fixed: `p`'s Core type is the literal's
-/// (<tt>Core\.Type\.String</tt>), which the ownership plan
-/// (<tt>Ownership_ir\.Region</tt>)
-/// took for bits, while C++ spells it as the primitive-string mapping's
-/// type, which a copy clones; the plan now reads it as that mapping's
-/// type, as a parameter of type <tt>PrimString\.string</tt> already was.
+/// Found by Ephyra round 24. A `match` on a pair literal whose first component
+/// is a primitive string literal, under `Mapping.Std` (primitive strings as
+/// `std::string`): the match is reduced to binding the field,
+/// `std::string p = "ab"; return p;`, and the copy-mode check under
+/// `CRANE_CHECK_IR` reported the ownership plan copying `p` where its
+/// declaration clones it. The C++ was right. The generator found it also
+/// through a `sum` literal (`of_sum`) and a list literal (`of_list`). Fixed:
+/// `p`'s Core type is the literal's (`Core.Type.String`), which the ownership
+/// plan (`Ownership_ir.Region`) took for bits, while C++ spells it as the
+/// primitive-string mapping's type, which a copy clones; the plan now reads it
+/// as that mapping's type, as a parameter of type `PrimString.string` already
+/// was.
 ///
-/// Expected: extracts under `CRANE_CHECK_IR`; `len 0 = 2`,
-/// `of_sum 0 = "cd"`, `of_list 0 = "f"`.
+/// Expected: extracts under `CRANE_CHECK_IR`; `len 0 = 2`, `of_sum 0 = "cd"`,
+/// `of_list 0 = "f"`.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-struct Positive;
-struct Z;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -56,28 +49,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -115,11 +86,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -194,12 +165,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way.
-/// An integer is either zero or a strictly positive number
-/// (coded as a positive) or a strictly negative number
-/// (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation;
-/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
+/// Z is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a positive) or a
+/// strictly negative number (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -244,16 +214,16 @@ public:
 struct Pos {
   static Positive pred_double(const Positive &x);
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &, T1> &&
-             std::is_invocable_r_v<T1, F0 &, T1 &, T1 &>
-  static T1 iter_op(F0 &&op, const Positive &p, T1 a) {
-    if (std::holds_alternative<typename Positive::XI>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XI>(p.v());
-      return op(a, iter_op<T1>(op, *a0, op(a, a)));
-    } else if (std::holds_alternative<typename Positive::XO>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XO>(p.v());
-      return iter_op<T1>(op, *a0, op(a, a));
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
+             std::is_invocable_r_v<A, F0 &, A &, A &>
+  static A iter_op(F0 &&op, const Positive &p, A a) {
+    if (std::holds_alternative<Positive::XI>(p.v())) {
+      const auto &[p0] = std::get<Positive::XI>(p.v());
+      return op(a, iter_op<A>(op, *p0, op(a, a)));
+    } else if (std::holds_alternative<Positive::XO>(p.v())) {
+      const auto &[p0] = std::get<Positive::XO>(p.v());
+      return iter_op<A>(op, *p0, op(a, a));
     } else {
       return a;
     }
@@ -278,7 +248,7 @@ struct Uint63Axioms {
   static bool is_zero(int64_t i);
   static bool is_even(int64_t i);
   static Z to_Z_rec(uint64_t n, int64_t i);
-  static Z to_Z(int64_t x0_);
+  static Z to_Z(int64_t i);
 };
 
 struct PrimStringPairLiteralCopyMode {

@@ -9,12 +9,10 @@
 #include <utility>
 #include <variant>
 
-enum class Comparison;
 struct Positive;
-struct N;
 
-/// Every definitions and early properties about positive numbers
-/// are placed in a module `Pos` for qualification purpose.
+/// Every definitions and early properties about positive numbers are placed in
+/// a module `Pos` for qualification purpose.
 struct Coq_Pos {
   static Positive succ(const Positive &x);
   static Positive add(const Positive &x, const Positive &y);
@@ -24,11 +22,11 @@ struct Coq_Pos {
 
 enum class Comparison { EQ, LT, GT };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -103,10 +101,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// N is a datatype representing natural numbers in a binary way,
-/// by extending the positive datatype with a zero.
-/// Numbers in N will also be denoted using a decimal notation;
-/// e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
+/// N is a datatype representing natural numbers in a binary way, by extending
+/// the positive datatype with a zero. Numbers in N will also be denoted using a
+/// decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
 struct N {
   // TYPES
   struct N0 {};
@@ -189,7 +186,7 @@ struct Pos {
   static mask sub_mask_carry(const Positive &x, const Positive &y);
   static Comparison compare_cont(Comparison r, const Positive &x,
                                  const Positive &y);
-  static Comparison compare(const Positive &x0_, const Positive &x1_);
+  static Comparison compare(const Positive &x, const Positive &y);
   static bool eqb(const Positive &p, const Positive &q);
 };
 
@@ -213,13 +210,13 @@ struct BinNat {
   static N div(const N &a, const N &b);
 };
 
-/// A class and a function generic over it, in one module.  Crane emits the
-/// class as a C++ concept `Size`, and `walk` as a member template
-/// `template <Size _tcI0>` of the module's struct -- but the concept is
-/// printed after that struct, so the template names a concept that is not
-/// declared yet: "unknown type name 'Size'", and every call to `walk` fails
-/// with it.  Moving `Size` into a module of its own, as Vellvm's classes are,
-/// orders the output correctly.
+/// A class and a function generic over it, in one module. Crane emits the class
+/// as a C++ concept `Size`, and `walk` as a member template
+/// `template <Size _tcI0>` of the module's struct -- but the concept is printed
+/// after that struct, so the template names a concept that is not declared yet:
+/// "unknown type name 'Size'", and every call to `walk` fails with it. Moving
+/// `Size` into a module of its own, as Vellvm's classes are, orders the output
+/// correctly.
 ///
 /// Found while reducing `borrowed_field_moved_into_method`.
 struct ConceptAfterUse {
@@ -284,37 +281,36 @@ struct ConceptAfterUse {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const Positive &>
-  static T1 ty_rect(F0 &&f, F1 &&f0, const ty &t) {
-    if (std::holds_alternative<typename ty::TB>(t.v())) {
-      const auto &[n0] = std::get<typename ty::TB>(t.v());
-      return f(n0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const Positive &>
+  static P ty_rect(F0 &&f, F1 &&f0, const ty &t) {
+    if (std::holds_alternative<ty::TB>(t.v())) {
+      const auto &[n] = std::get<ty::TB>(t.v());
+      return f(n);
     } else {
-      const auto &[sz1, t1] = std::get<typename ty::TA>(t.v());
-      return f0(sz1, *t1, ty_rect<T1>(f, f0, *t1));
+      const auto &[sz0, t0] = std::get<ty::TA>(t.v());
+      return f0(sz0, *t0, ty_rect<P>(f, f0, *t0));
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 ty_rec(F0 &&f, F1 &&f0, const ty &t) {
-    return ty_rect<T1>(f, f0, t);
+  template <typename P, typename F0, typename F1>
+  static P ty_rec(F0 &&f, F1 &&f0, const ty &t) {
+    return ty_rect<P>(f, f0, t);
   }
 
-  /// @tparam _tcI0 instance of class Size
-  template <typename _tcI0> static N walk(const ty &t) {
-    if (std::holds_alternative<typename ty::TB>(t.v())) {
+  template <typename SizeI> static N walk(const ty &t) {
+    if (std::holds_alternative<ty::TB>(t.v())) {
       return N::n0();
     } else {
-      const auto &[_, t0] = std::get<typename ty::TA>(t.v());
-      return _tcI0::size_of(*t0);
+      const auto &[_, ta] = std::get<ty::TA>(t.v());
+      return SizeI::size_of(*ta);
     }
   }
 
   static N sz(const ty &t);
 
   struct SizeI {
-    static N size_of(ty a0) { return sz(std::move(a0)); }
+    static N size_of(ty a0) { return sz(a0); }
   };
 
   static bool check();

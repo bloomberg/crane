@@ -5,24 +5,24 @@ Nat CollisionStructConceptNamesTemplate::helper(const Nat &n) {
 }
 
 Nat CollisionStructConceptNamesTemplate::size(const Shape &x) {
-  if (std::holds_alternative<typename Shape::Circle>(x.v())) {
-    const auto &[r0, _] = std::get<typename Shape::Circle>(x.v());
-    return CollisionStructConceptNamesTemplate::helper(r0);
+  if (std::holds_alternative<Shape::Circle>(x.v())) {
+    const auto &[r, _] = std::get<Shape::Circle>(x.v());
+    return helper(r);
   } else {
-    const auto &[s0, t0] = std::get<typename Shape::Square>(x.v());
-    return s0.add(CollisionStructConceptNamesTemplate::size(*t0));
+    const auto &[s, t] = std::get<Shape::Square>(x.v());
+    return s.add(size(*t));
   }
 }
 
 Nat CollisionStructConceptNamesTemplate::first(const List<Nat> &l) {
-  if (std::holds_alternative<typename List<Nat>::Nil>(l.v())) {
+  if (std::holds_alternative<List<Nat>::Nil>(l.v())) {
     return Nat::o();
   } else {
-    const auto &[a0, _] = std::get<typename List<Nat>::Cons>(l.v());
-    return a0;
+    const auto &[x, _] = std::get<List<Nat>::Cons>(l.v());
+    return x;
   }
 }
 
-Nat CollisionStructConceptNamesTemplate::head_or_zero(const List<Nat> &x0_) {
-  return CollisionStructConceptNamesTemplate::first(x0_);
+Nat CollisionStructConceptNamesTemplate::head_or_zero(const List<Nat> &l) {
+  return first(l);
 }

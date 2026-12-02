@@ -7,10 +7,10 @@ struct ShadowQualNode {
   struct Node {
     enum class Shadow { TAG };
 
-    template <typename T1> static T1 shadow_rect(T1 f) { return f; }
+    template <typename P> static P shadow_rect(P f) { return f; }
 
-    template <typename T1> static T1 shadow_rec(T1 f) {
-      return shadow_rect<T1>(std::move(f));
+    template <typename P> static P shadow_rec(P f) {
+      return shadow_rect<P>(std::move(f));
     }
   };
 

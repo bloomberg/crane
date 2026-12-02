@@ -2,15 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -53,8 +50,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -95,8 +92,7 @@ public:
 };
 
 struct ListDef {
-  template <typename T1>
-  static T1 nth(uint64_t n, const List<T1> &l, T1 default0);
+  template <typename A> static A nth(uint64_t n, const List<A> &l, A default_);
 };
 
 struct RamOps {
@@ -120,22 +116,22 @@ struct RamOps {
     uint64_t sel_char_main;
   };
 
-  template <typename T1>
-  static List<T1> update_nth_main(uint64_t n, const T1 &x, const List<T1> &l) {
-    if (n <= 0) {
-      if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-        return List<T1>::nil();
+  template <typename A>
+  static List<A> update_nth_main(uint64_t n, const A &x, const List<A> &l) {
+    if (n == 0) {
+      if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+        return List<A>::nil();
       } else {
-        const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-        return List<T1>::cons(x, crane::shared_child(a1));
+        const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
+        return List<A>::cons(x, crane::shared_child(xs));
       }
     } else {
       uint64_t n_ = n - 1;
-      if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-        return List<T1>::nil();
+      if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+        return List<A>::nil();
       } else {
-        const auto &[a00, a10] = std::get<typename List<T1>::Cons>(l.v());
-        return List<T1>::cons(a00, update_nth_main<T1>(n_, x, *a10));
+        const auto &[y, xs] = std::get<typename List<A>::Cons>(l.v());
+        return List<A>::cons(y, update_nth_main<A>(n_, x, *xs));
       }
     }
   }
@@ -168,18 +164,15 @@ struct RamOps {
     state_main s = state_main{
         List<ram_bank_main>::cons(std::move(bk0), List<ram_bank_main>::nil()),
         UINT64_C(0), UINT64_C(0), UINT64_C(0), UINT64_C(1)};
-    List<ram_bank_main> sys_ = ram_write_main_sys(std::move(s), UINT64_C(19));
-    ram_bank_main bk_ = ListDef::template nth<ram_bank_main>(
-        UINT64_C(0), std::move(sys_),
-        ram_bank_main{List<ram_chip_main>::nil()});
-    ram_chip_main ch_ = ListDef::template nth<ram_chip_main>(
-        UINT64_C(0), std::move(bk_).bank_chips_main,
-        ram_chip_main{List<ram_reg_main>::nil()});
-    ram_reg_main rg_ = ListDef::template nth<ram_reg_main>(
-        UINT64_C(0), std::move(ch_).chip_regs_main,
-        ram_reg_main{List<uint64_t>::nil()});
-    return ListDef::template nth<uint64_t>(UINT64_C(1), std::move(rg_).reg_main,
-                                           UINT64_C(0));
+    List<ram_bank_main> sys_ = ram_write_main_sys(s, 19);
+    ram_bank_main bk_ = ListDef::nth<ram_bank_main>(
+        0, sys_, ram_bank_main{List<ram_chip_main>::nil()});
+    ram_chip_main ch_ =
+        ListDef::nth<ram_chip_main>(0, std::move(bk_).bank_chips_main,
+                                    ram_chip_main{List<ram_reg_main>::nil()});
+    ram_reg_main rg_ = ListDef::nth<ram_reg_main>(
+        0, std::move(ch_).chip_regs_main, ram_reg_main{List<uint64_t>::nil()});
+    return ListDef::nth<uint64_t>(1, std::move(rg_).reg_main, UINT64_C(0));
   }();
 
   struct chip_port {
@@ -196,9 +189,9 @@ struct RamOps {
     uint64_t sel_chip_port;
   };
 
-  template <typename T1>
-  static List<T1> update_nth_port(uint64_t n, const T1 &x, const List<T1> &l) {
-    return update_nth_main<T1>(n, x, l);
+  template <typename A>
+  static List<A> update_nth_port(uint64_t n, const A &x, const List<A> &l) {
+    return update_nth_main<A>(n, x, l);
   }
 
   static bank_port get_bank_port(const state_port &s, uint64_t b);
@@ -216,11 +209,11 @@ struct RamOps {
     state_port s = state_port{
         List<bank_port>::cons(std::move(bk0), List<bank_port>::nil()),
         UINT64_C(0), UINT64_C(0)};
-    List<bank_port> sys_ = ram_write_port_sys(std::move(s), UINT64_C(17));
-    bank_port bk_ = ListDef::template nth<bank_port>(
-        UINT64_C(0), std::move(sys_), bank_port{List<chip_port>::nil()});
-    chip_port ch_ = ListDef::template nth<chip_port>(
-        UINT64_C(0), std::move(bk_).bank_chips_port, chip_port{UINT64_C(0)});
+    List<bank_port> sys_ = ram_write_port_sys(s, 17);
+    bank_port bk_ =
+        ListDef::nth<bank_port>(0, sys_, bank_port{List<chip_port>::nil()});
+    chip_port ch_ = ListDef::nth<chip_port>(0, std::move(bk_).bank_chips_port,
+                                            chip_port{UINT64_C(0)});
     return std::move(ch_).chip_port_val;
   }();
 
@@ -243,10 +236,9 @@ struct RamOps {
     uint64_t sel_reg_status;
   };
 
-  template <typename T1>
-  static List<T1> update_nth_status(uint64_t n, const T1 &x,
-                                    const List<T1> &l) {
-    return update_nth_main<T1>(n, x, l);
+  template <typename A>
+  static List<A> update_nth_status(uint64_t n, const A &x, const List<A> &l) {
+    return update_nth_main<A>(n, x, l);
   }
 
   static ram_bank_status get_bank_status(const state_status &s, uint64_t b);
@@ -280,22 +272,20 @@ struct RamOps {
                                    List<ram_reg_status>::nil())};
     ram_bank_status bk0 = ram_bank_status{List<ram_chip_status>::cons(
         std::move(ch0), List<ram_chip_status>::nil())};
-    state_status s = state_status{List<ram_bank_status>::cons(
-        std::move(bk0), List<ram_bank_status>::nil()),
-                                  UINT64_C(0), UINT64_C(0), UINT64_C(0)};
-    List<ram_bank_status> sys_ =
-        ram_write_status_sys(std::move(s), UINT64_C(2), UINT64_C(25));
-    ram_bank_status bk_ = ListDef::template nth<ram_bank_status>(
-        UINT64_C(0), std::move(sys_),
-        ram_bank_status{List<ram_chip_status>::nil()});
-    ram_chip_status ch_ = ListDef::template nth<ram_chip_status>(
-        UINT64_C(0), std::move(bk_).bank_chips_status,
+    state_status s =
+        state_status{List<ram_bank_status>::cons(std::move(bk0),
+                                                 List<ram_bank_status>::nil()),
+                     UINT64_C(0), UINT64_C(0), UINT64_C(0)};
+    List<ram_bank_status> sys_ = ram_write_status_sys(s, 2, 25);
+    ram_bank_status bk_ = ListDef::nth<ram_bank_status>(
+        0, sys_, ram_bank_status{List<ram_chip_status>::nil()});
+    ram_chip_status ch_ = ListDef::nth<ram_chip_status>(
+        0, std::move(bk_).bank_chips_status,
         ram_chip_status{List<ram_reg_status>::nil()});
-    ram_reg_status rg_ = ListDef::template nth<ram_reg_status>(
-        UINT64_C(0), std::move(ch_).chip_regs_status,
-        ram_reg_status{List<uint64_t>::nil()});
-    return ListDef::template nth<uint64_t>(
-        UINT64_C(2), std::move(rg_).reg_status, UINT64_C(0));
+    ram_reg_status rg_ =
+        ListDef::nth<ram_reg_status>(0, std::move(ch_).chip_regs_status,
+                                     ram_reg_status{List<uint64_t>::nil()});
+    return ListDef::nth<uint64_t>(2, std::move(rg_).reg_status, UINT64_C(0));
   }();
 
   struct ram_reg_sel {
@@ -432,9 +422,9 @@ struct RamOps {
   static inline const uint64_t test_read_nested =
       ram_read_main_nested(sample_state_nested);
 
-  template <typename T1>
-  static List<T1> update_nth_frame(uint64_t n, const T1 &x, const List<T1> &l) {
-    return update_nth_main<T1>(n, x, l);
+  template <typename A>
+  static List<A> update_nth_frame(uint64_t n, const A &x, const List<A> &l) {
+    return update_nth_main<A>(n, x, l);
   }
 
   using reg_frame = List<uint64_t>;
@@ -456,13 +446,14 @@ struct RamOps {
                       UINT64_C(2),
                       List<uint64_t>::cons(UINT64_C(3),
                                            List<uint64_t>::nil()))),
-              List<List<uint64_t>>::cons(List<uint64_t>::cons(
-                  UINT64_C(4),
+              List<List<uint64_t>>::cons(
                   List<uint64_t>::cons(
-                      UINT64_C(5),
-                      List<uint64_t>::cons(UINT64_C(6),
+                      UINT64_C(4),
+                      List<uint64_t>::cons(
+                          UINT64_C(5), List<uint64_t>::cons(
+                                           UINT64_C(6),
                                            List<uint64_t>::nil()))),
-                                         List<List<uint64_t>>::nil())),
+                  List<List<uint64_t>>::nil())),
           List<List<List<uint64_t>>>::cons(
               List<List<uint64_t>>::cons(
                   List<uint64_t>::cons(
@@ -471,40 +462,35 @@ struct RamOps {
                           UINT64_C(8), List<uint64_t>::cons(
                                            UINT64_C(9),
                                            List<uint64_t>::nil()))),
-                  List<List<uint64_t>>::cons(List<uint64_t>::cons(
-                      UINT64_C(10),
+                  List<List<uint64_t>>::cons(
                       List<uint64_t>::cons(
-                          UINT64_C(11),
-                          List<uint64_t>::cons(UINT64_C(12),
-                                               List<uint64_t>::nil()))),
-                                             List<List<uint64_t>>::nil())),
+                          UINT64_C(10),
+                          List<uint64_t>::cons(
+                              UINT64_C(11),
+                              List<uint64_t>::cons(UINT64_C(12),
+                                                   List<uint64_t>::nil()))),
+                      List<List<uint64_t>>::nil())),
               List<List<List<uint64_t>>>::nil()));
   static inline const bank_frame updated_bank_frame = []() {
-    chip_frame ch = ListDef::template nth<chip_frame>(
-        UINT64_C(0), sample_bank_frame, List<crane::obj>::nil());
-    reg_frame rg = ListDef::template nth<reg_frame>(UINT64_C(1), ch,
-                                                    List<crane::obj>::nil());
-    reg_frame rg_ =
-        upd_main_in_reg_frame(std::move(rg), UINT64_C(2), UINT64_C(99));
-    chip_frame ch_ =
-        upd_reg_in_chip_frame(std::move(ch), UINT64_C(1), std::move(rg_));
-    return upd_chip_in_bank_frame(sample_bank_frame, UINT64_C(0),
-                                  std::move(ch_));
+    chip_frame ch =
+        ListDef::nth<chip_frame>(0, sample_bank_frame, List<crane::obj>::nil());
+    reg_frame rg = ListDef::nth<reg_frame>(1, ch, List<crane::obj>::nil());
+    reg_frame rg_ = upd_main_in_reg_frame(rg, 2, 99);
+    chip_frame ch_ = upd_reg_in_chip_frame(ch, 1, rg_);
+    return upd_chip_in_bank_frame(sample_bank_frame, 0, ch_);
   }();
   static inline const bool test_write_frame_different_chip =
-      ListDef::template nth<uint64_t>(
-          UINT64_C(2), ListDef::template nth<reg_frame>(
-                           UINT64_C(0), ListDef::template nth<chip_frame>(
-                                            UINT64_C(1), updated_bank_frame,
-                                            List<List<uint64_t>>::nil()),
-                           List<uint64_t>::nil()),
+      ListDef::nth<uint64_t>(
+          2, ListDef::nth<reg_frame>(
+                 0, ListDef::nth<chip_frame>(1, updated_bank_frame,
+                                             List<List<uint64_t>>::nil()),
+                 List<uint64_t>::nil()),
           UINT64_C(0)) ==
       7;
 
-  template <typename T1>
-  static List<T1> update_nth_preserve(uint64_t n, const T1 &x,
-                                      const List<T1> &l) {
-    return update_nth_main<T1>(n, x, l);
+  template <typename A>
+  static List<A> update_nth_preserve(uint64_t n, const A &x, const List<A> &l) {
+    return update_nth_main<A>(n, x, l);
   }
 
   struct state_preserve {
@@ -515,31 +501,26 @@ struct RamOps {
   static List<uint64_t> ram_write_main_sys_preserve(const state_preserve &s,
                                                     uint64_t v);
   static state_preserve execute_write(const state_preserve &s, uint64_t v);
-  static inline const state_preserve sample_preserve =
-      state_preserve{List<uint64_t>::cons(
+  static inline const state_preserve sample_preserve = state_preserve{
+      List<uint64_t>::cons(
           UINT64_C(10),
           List<uint64_t>::cons(
               UINT64_C(20),
               List<uint64_t>::cons(
                   UINT64_C(30),
                   List<uint64_t>::cons(UINT64_C(40), List<uint64_t>::nil())))),
-                     UINT64_C(1)};
+      UINT64_C(1)};
   static inline const bool test_write_main_preserves_other_bank =
-      ListDef::template nth<uint64_t>(
-          UINT64_C(3),
-          execute_write(sample_preserve, UINT64_C(99)).ram_sys_preserve,
+      ListDef::nth<uint64_t>(
+          3, execute_write(sample_preserve, 99).ram_sys_preserve,
           UINT64_C(0)) ==
       40;
   static bool ram_addr_disjointb(uint64_t b1, uint64_t c1, uint64_t r1,
                                  uint64_t i1, uint64_t b2, uint64_t c2,
                                  uint64_t r2, uint64_t i2);
   static inline const uint64_t test_addr_disjoint_bool =
-      (ram_addr_disjointb(UINT64_C(0), UINT64_C(1), UINT64_C(2), UINT64_C(3),
-                          UINT64_C(0), UINT64_C(1), UINT64_C(2),
-                          UINT64_C(3)) ? UINT64_C(1) : UINT64_C(0)) +
-      (ram_addr_disjointb(UINT64_C(0), UINT64_C(1), UINT64_C(2), UINT64_C(3),
-                          UINT64_C(0), UINT64_C(1), UINT64_C(2),
-                          UINT64_C(4)) ? UINT64_C(1) : UINT64_C(0));
+      (ram_addr_disjointb(0, 1, 2, 3, 0, 1, 2, 3) ? UINT64_C(1) : UINT64_C(0)) +
+      (ram_addr_disjointb(0, 1, 2, 3, 0, 1, 2, 4) ? UINT64_C(1) : UINT64_C(0));
 
   struct reg_nested_bank {
     List<uint64_t> status_;
@@ -557,10 +538,10 @@ struct RamOps {
     List<bank_nested_bank> banks_;
   };
 
-  template <typename T1>
-  static List<T1> update_nth_nested_bank(uint64_t n, const T1 &x,
-                                         const List<T1> &l) {
-    return update_nth_main<T1>(n, x, l);
+  template <typename A>
+  static List<A> update_nth_nested_bank(uint64_t n, const A &x,
+                                        const List<A> &l) {
+    return update_nth_main<A>(n, x, l);
   }
 
   static bank_nested_bank get_bank0(const state_nested_bank &s);
@@ -581,10 +562,10 @@ struct RamOps {
               List<chip_nested_bank>::nil())},
           List<bank_nested_bank>::nil())};
   static inline const uint64_t test_nested_bank_status_write =
-      read_status0(write_status0(sample_nested_bank, UINT64_C(7)));
+      read_status0(write_status0(sample_nested_bank, 7));
   enum class Item { S_, S_0 };
 
-  template <typename T1> static T1 item_rect(T1 f, T1 f0, Item i) {
+  template <typename P> static P item_rect(P f, P f0, Item i) {
     switch (i) {
     case Item::S_: {
       return f;
@@ -597,51 +578,62 @@ struct RamOps {
     }
   }
 
-  template <typename T1> static T1 item_rec(T1 f, T1 f0, Item i) {
-    return item_rect<T1>(std::move(f), std::move(f0), i);
+  template <typename P> static P item_rec(P f, P f0, Item i) {
+    return item_rect<P>(std::move(f), std::move(f0), i);
   }
 
   static uint64_t score(Item x);
   static inline const uint64_t test_accessor_namespace =
       score(Item::S_) + score(Item::S_0);
   static inline const std::pair<
-      std::pair<std::pair<std::pair<std::pair<std::pair<std::pair<
-          std::pair<std::pair<uint64_t, uint64_t>, uint64_t>, uint64_t>,
-                                                        uint64_t>,
+      std::pair<
+          std::pair<
+              std::pair<
+                  std::pair<
+                      std::pair<
+                          std::pair<std::pair<std::pair<uint64_t, uint64_t>,
                                               uint64_t>,
-                                    bool>,
-                          bool>,
-                uint64_t>,
+                                    uint64_t>,
+                          uint64_t>,
+                      uint64_t>,
+                  bool>,
+              bool>,
+          uint64_t>,
       uint64_t> t = std::make_pair(
-      std::make_pair(std::make_pair(std::make_pair(
-          std::make_pair(std::make_pair(std::make_pair(std::make_pair(
-              std::make_pair(test_main_write_chain, test_port_write_chain),
-              test_status_write_chain),
-                                                       test_read_main_selector),
-                                        test_read_nested),
-                         test_addr_disjoint_bool),
-          test_write_frame_different_chip),
-                                    test_write_main_preserves_other_bank),
-                     test_nested_bank_status_write),
+      std::make_pair(
+          std::make_pair(
+              std::make_pair(
+                  std::make_pair(
+                      std::make_pair(
+                          std::make_pair(
+                              std::make_pair(
+                                  std::make_pair(test_main_write_chain,
+                                                 test_port_write_chain),
+                                  test_status_write_chain),
+                              test_read_main_selector),
+                          test_read_nested),
+                      test_addr_disjoint_bool),
+                  test_write_frame_different_chip),
+              test_write_main_preserves_other_bank),
+          test_nested_bank_status_write),
       test_accessor_namespace);
 };
 
-template <typename T1>
-T1 ListDef::nth(uint64_t n, const List<T1> &l, T1 default0) {
-  if (n <= 0) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return default0;
+template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
+  if (n == 0) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return default_;
     } else {
-      const auto &[a0, _] = std::get<typename List<T1>::Cons>(l.v());
-      return a0;
+      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+      return x;
     }
   } else {
     uint64_t m = n - 1;
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return default0;
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return default_;
     } else {
-      const auto &[_, a10] = std::get<typename List<T1>::Cons>(l.v());
-      return ListDef::template nth<T1>(m, *a10, std::move(default0));
+      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+      return nth<A>(m, *l_, std::move(default_));
     }
   }
 }

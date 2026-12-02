@@ -1,52 +1,46 @@
 #include "inlined_alias_resume_frame.h"
 
 uint64_t InlinedAliasResumeFrame::h(uint64_t n) {
-  // Explicit stack replaces the non-tail recursion of h: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of h.
   struct _call {
     uint64_t n;
   };
 
-  struct _after_h_in_S {
+  struct _after_first_h {
     uint64_t n;
     uint64_t m;
   };
 
-  struct _after_h_in_S_2 {
+  struct _after_second_h {
     uint64_t n;
-    uint64_t r1;
+    uint64_t h_m;
   };
 
-  using _frame = std::variant<_call, _after_h_in_S, _after_h_in_S_2>;
+  using _frame = std::variant<_call, _after_first_h, _after_second_h>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result = 1;
       } else {
         uint64_t m = n - 1;
-        _stack.emplace_back(_after_h_in_S{n, m});
+        _stack.emplace_back(_after_first_h{n, m});
         _stack.emplace_back(_call{m});
       }
-    } else if (std::holds_alternative<_after_h_in_S>(_popped)) {
-      auto _f = std::move(std::get<_after_h_in_S>(_popped));
+    } else if (std::holds_alternative<_after_first_h>(_popped)) {
+      auto [n, m] = std::move(std::get<_after_first_h>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t m = _f.m;
       uint64_t r1 = _result;
-      _stack.emplace_back(_after_h_in_S_2{n, r1});
+      _stack.emplace_back(_after_second_h{n, r1});
       _stack.emplace_back(_call{m});
     } else {
-      auto _f = std::move(std::get<_after_h_in_S_2>(_popped));
+      auto [n, r1] = std::move(std::get<_after_second_h>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      uint64_t r1 = _f.r1;
       _result = r1 + _result + n + List<uint64_t>::nil().length() +
                 List<bool>::nil().length();
     }

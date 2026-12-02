@@ -2,16 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
 #include <utility>
 #include <variant>
 
-struct Nat;
-struct natCarrier;
 using carr = crane::obj;
+struct Nat;
 template <typename I>
 concept Carrier = requires {
   typename I::carr;
@@ -23,9 +21,8 @@ concept Show = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -82,17 +79,16 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-template <Carrier _tcI0> struct showCarr {
-  using carr = typename _tcI0::carr;
+template <Carrier CarrierI> struct showCarr {
+  using carr = typename CarrierI::carr;
 
-  static Nat show(typename _tcI0::carr a0) {
-    return _tcI0::render(std::move(a0));
+  static Nat show(typename CarrierI::carr a0) {
+    return CarrierI::render(std::move(a0));
   }
 };
 
-/// @tparam _tcI0 instance of class Carrier
-template <Carrier _tcI0> Nat describe(const typename _tcI0::carr &x) {
-  return showCarr<_tcI0>::show(x);
+template <Carrier CarrierI> Nat describe(const typename CarrierI::carr &x) {
+  return showCarr<CarrierI>::show(x);
 }
 
 struct natCarrier {

@@ -1,20 +1,18 @@
 #pragma once
 /// @file
 /// Crane bug: a module type declaring an inductive or a record with a type
-/// parameter becomes a concept no module can satisfy.  Each inductive in a
-/// module type becomes the requirement `typename M::tr;`, but a
-/// parameterised inductive is a class template, which `typename M::tr`
-/// cannot name: "typename specifier refers to class template member".  So
-/// `Use<Impl>` fails its constraints, for `tr A` and for `box A` alike.
-/// Module types with unparameterised inductives work.
+/// parameter becomes a concept no module can satisfy. Each inductive in a
+/// module type becomes the requirement `typename M::tr;`, but a parameterised
+/// inductive is a class template, which `typename M::tr` cannot name: "typename
+/// specifier refers to class template member". So `Use<Impl>` fails its
+/// constraints, for `tr A` and for `box A` alike. Module types with
+/// unparameterised inductives work.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -49,31 +47,6 @@ struct ModuleTypeParameterisedInductive {
       explicit tr(L _v) : v_(_v) {}
 
       explicit tr(N _v) : v_(std::move(_v)) {}
-
-      template <typename CraneU>
-      tr(const tr<CraneU> &_other)
-          : v_([&]() -> variant_t {
-              if (std::holds_alternative<typename tr<CraneU>::L>(_other.v())) {
-                return L{};
-              } else {
-                const auto &[a0, a1, a2] =
-                    std::get<typename tr<CraneU>::N>(_other.v());
-                return N{
-                    (a0 ? std::make_shared<tr<A>>(crane_convert<tr<A>>(*a0))
-                        : nullptr),
-                    [&]() -> A {
-                      if constexpr (crane_convertible<A, const CraneU &>) {
-                        return crane_convert<A>(a1);
-                      } else {
-                        throw std::logic_error("unreachable: inactive "
-                                               "constructor field at this "
-                                               "instantiation");
-                      }
-                    }(),
-                    (a2 ? std::make_shared<tr<A>>(crane_convert<tr<A>>(*a2))
-                        : nullptr)};
-              }
-            }()) {}
 
       static tr<A> l() { return tr<A>(L{}); }
 
@@ -128,36 +101,24 @@ struct ModuleTypeParameterisedInductive {
       const variant_t &v() const { return v_; }
     };
 
-    template <typename T1, typename T2, typename F1>
-    static T2 tr_rect(T2 f, F1 &&f0, const tr<T1> &t) {
-      if (std::holds_alternative<typename tr<T1>::L>(t.v())) {
+    template <typename A, typename P, typename F1>
+    static P tr_rect(P f, F1 &&f0, const tr<A> &t) {
+      if (std::holds_alternative<typename tr<A>::L>(t.v())) {
         return f;
       } else {
-        const auto &[a0, a1, a2] = std::get<typename tr<T1>::N>(t.v());
-        return f0(*a0, tr_rect<T1, T2>(f, f0, *a0), a1, *a2,
-                  tr_rect<T1, T2>(f, f0, *a2));
+        const auto &[t0, y, t1] = std::get<typename tr<A>::N>(t.v());
+        return f0(*t0, tr_rect<A, P>(f, f0, *t0), y, *t1,
+                  tr_rect<A, P>(f, f0, *t1));
       }
     }
 
-    template <typename T1, typename T2, typename F1>
-    static T2 tr_rec(T2 f, F1 &&f0, const tr<T1> &t) {
-      return tr_rect<T1, T2>(std::move(f), f0, t);
+    template <typename A, typename P, typename F1>
+    static P tr_rec(P f, F1 &&f0, const tr<A> &t) {
+      return tr_rect<A, P>(std::move(f), f0, t);
     }
 
     template <typename A> struct box {
       A unbox;
-
-      // ACCESSORS
-      template <typename CraneU> operator box<CraneU>() const {
-        return {[&]() -> CraneU {
-          if constexpr (crane_convertible<CraneU, const A &>) {
-            return crane_convert<CraneU>(unbox);
-          } else {
-            throw std::logic_error("unreachable: inactive constructor field at "
-                                   "this instantiation");
-          }
-        }()};
-      }
     };
   };
 
@@ -167,21 +128,19 @@ struct ModuleTypeParameterisedInductive {
       if (std::holds_alternative<typename X::template tr<T1>::L>(t.v())) {
         return 0;
       } else {
-        const auto &[a0, _, a2] =
-            std::get<typename X::template tr<T1>::N>(t.v());
-        return ((size<T1>(*a0) + size<T1>(*a2)) + 1);
+        const auto &[l, _, r] = std::get<typename X::template tr<T1>::N>(t.v());
+        return size<T1>(*l) + size<T1>(*r) + 1;
       }
     }
 
     static uint64_t get(const typename X::template box<uint64_t> &b) {
-      return (b.unbox + 1);
+      return b.unbox + 1;
     }
   };
 
   using U = Use<Impl>;
   static inline const uint64_t result =
-      U::template size<uint64_t>(Impl::template tr<uint64_t>::n(
-          Impl::template tr<uint64_t>::l(), UINT64_C(1),
-          Impl::template tr<uint64_t>::l())) +
+      U::size<uint64_t>(Impl::tr<uint64_t>::n(
+          Impl::tr<uint64_t>::l(), UINT64_C(1), Impl::tr<uint64_t>::l())) +
       U::get(Impl::box<uint64_t>{UINT64_C(4)});
 };

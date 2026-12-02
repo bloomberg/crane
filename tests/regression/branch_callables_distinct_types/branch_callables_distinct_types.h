@@ -2,19 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -39,28 +34,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -100,18 +73,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f0, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f0(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f0(std::move(cur_a0), b);
       }
     }
   }
@@ -123,12 +95,12 @@ public:
 /// Two branches producing function values of different C++ types, with no
 /// common type spelled for the result (the pair-of-lambdas form in
 /// branch_pairs_of_lambdas is fixed):
-/// - `t`: in a `fold_left` step, one branch returns a composed let-lambda,
-/// the other a plain lambda: "return type '(lambda ...)' must match
-/// previous return type '(lambda ...)'".
-/// - `u`: a class method (`sz`) in one `if` branch and a lambda from a match
-/// in the other, as a constructor argument: "incompatible operand types
-/// ('uint64_t (uint64_t)' and '(lambda ...)')".
+/// - `t`: in a `fold_left` step, one branch returns a composed let-lambda, the
+/// other a plain lambda: "return type '(lambda ...)' must match previous return
+/// type '(lambda ...)'".
+/// - `u`: a class method (`sz`) in one `if` branch and a lambda from a match in
+/// the other, as a constructor argument: "incompatible operand types ('uint64_t
+/// (uint64_t)' and '(lambda ...)')".
 
 template <typename I, typename A>
 concept Sz = requires {
@@ -147,7 +119,7 @@ struct BranchCallablesDistinctTypes {
           List<bool>::cons(true, List<bool>::nil()).template fold_left<
               crane::fn<pt(uint64_t)>>(
               [](crane::fn<pt(uint64_t)>, bool e) -> crane::fn<pt(uint64_t)> {
-                if (!(e)) {
+                if (!e) {
                   crane::fn<pt(uint64_t)> cf =
                       [](uint64_t) { return pt{UINT64_C(1), true}; };
                   crane::fn<uint64_t(uint64_t)> cg =
@@ -193,32 +165,6 @@ struct BranchCallablesDistinctTypes {
     explicit ptree(PLeaf _v) : v_(_v) {}
 
     explicit ptree(PNode _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    ptree(const ptree<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename ptree<CraneU>::PLeaf>(
-                    _other.v())) {
-              return PLeaf{};
-            } else {
-              const auto &[a0, a1, a2] =
-                  std::get<typename ptree<CraneU>::PNode>(_other.v());
-              return PNode{
-                  (a0 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a0))
-                      : nullptr),
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a1);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a2 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a2))
-                      : nullptr)};
-            }
-          }()) {}
 
     static ptree<A> pleaf() { return ptree<A>(PLeaf{}); }
 
@@ -273,45 +219,43 @@ struct BranchCallablesDistinctTypes {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 ptree_rect(T2 f0, F1 &&f1, const ptree<T1> &p) {
-    if (std::holds_alternative<typename ptree<T1>::PLeaf>(p.v())) {
+  template <typename A, typename P, typename F1>
+  static P ptree_rect(P f0, F1 &&f1, const ptree<A> &p) {
+    if (std::holds_alternative<typename ptree<A>::PLeaf>(p.v())) {
       return f0;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename ptree<T1>::PNode>(p.v());
-      return f1(*a0, ptree_rect<T1, T2>(f0, f1, *a0), a1, *a2,
-                ptree_rect<T1, T2>(f0, f1, *a2));
+      const auto &[p0, y, p1] = std::get<typename ptree<A>::PNode>(p.v());
+      return f1(*p0, ptree_rect<A, P>(f0, f1, *p0), y, *p1,
+                ptree_rect<A, P>(f0, f1, *p1));
     }
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 ptree_rec(T2 f0, F1 &&f1, const ptree<T1> &p) {
-    return ptree_rect<T1, T2>(std::move(f0), f1, p);
+  template <typename A, typename P, typename F1>
+  static P ptree_rec(P f0, F1 &&f1, const ptree<A> &p) {
+    return ptree_rect<A, P>(std::move(f0), f1, p);
   }
 
   static ptree<crane::fn<uint64_t(uint64_t)>> f(bool b, List<uint64_t> l);
   static inline const uint64_t u = []() {
     auto &&_sv =
         f(false, List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()));
-    if (std::holds_alternative<
-            typename ptree<crane::fn<uint64_t(uint64_t)>>::PLeaf>(_sv.v())) {
+    if (std::holds_alternative<ptree<crane::fn<uint64_t(uint64_t)>>::PLeaf>(
+            _sv.v())) {
       return UINT64_C(0);
     } else {
-      const auto &[_, a1, _] =
-          std::get<typename ptree<crane::fn<uint64_t(uint64_t)>>::PNode>(
-              _sv.v());
-      return a1(UINT64_C(7));
+      const auto &[_, g, _] =
+          std::get<ptree<crane::fn<uint64_t(uint64_t)>>::PNode>(_sv.v());
+      return g(UINT64_C(7));
     }
   }() + []() {
     auto &&_sv0 = f(true, List<uint64_t>::nil());
-    if (std::holds_alternative<
-            typename ptree<crane::fn<uint64_t(uint64_t)>>::PLeaf>(_sv0.v())) {
+    if (std::holds_alternative<ptree<crane::fn<uint64_t(uint64_t)>>::PLeaf>(
+            _sv0.v())) {
       return UINT64_C(0);
     } else {
-      const auto &[_, a10, _] =
-          std::get<typename ptree<crane::fn<uint64_t(uint64_t)>>::PNode>(
-              _sv0.v());
-      return a10(UINT64_C(7));
+      const auto &[_, g, _] =
+          std::get<ptree<crane::fn<uint64_t(uint64_t)>>::PNode>(_sv0.v());
+      return g(UINT64_C(7));
     }
   }();
 };

@@ -1,21 +1,17 @@
 #pragma once
 /// @file
-/// An eta-expanded handler, inside a definition parameterised by a
-/// typeclass, passed to a combinator that applies it as a rank-2
-/// natural transformation.  Reduced from Vellvm's
-/// Semantics/InterpretationStack.v:60-90 (fused_local and siblings).
+/// An eta-expanded handler, inside a definition parameterised by a typeclass,
+/// passed to a combinator that applies it as a rank-2 natural transformation.
+/// Reduced from Vellvm's Semantics/InterpretationStack.v:60-90 (fused_local and
+/// siblings).
 ///
-/// `h : LocalE ~> stateT lenv (itree E)` keeps its quantifier: `h` is a
-/// deduced callable, `h T e` the call `h(std::type_identity<T2>{}, e)` (the
-/// index of LocalE is erased, so the variable is passed as a tag), and
-/// the handler passed for it is a generic lambda forwarding its type
-/// parameter, `[]<typename T>(std::type_identity<T>, LocalE x0_) { return
-/// handle_local_debug<_tcI0, LocalE, T>(x0_); }`, so `h(e)`'s result is at
-/// `T2` with no conversion.
+/// `h : LocalE ~> stateT lenv (itree E)` keeps its quantifier: `h` is a deduced
+/// callable, `h T e` the call `h(std::type_identity<T2>{}, e)` (the index of
+/// LocalE is erased, so the variable is passed as a tag), and the handler
+/// passed for it is a generic lambda forwarding its type parameter,
+/// `[]<typename T>(std::type_identity<T>, LocalE x0_) { return handle_local_debug<_tcI0, LocalE, T>(x0_); }`,
+/// so `h(e)`'s result is at `T2` with no conversion.
 
-#include "crane_fn.h"
-#include "fn.h"
-#include "shared_block.h"
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
@@ -26,16 +22,14 @@
 #include <variant>
 
 struct Nat;
-enum class LocalE;
 template <typename I>
 concept Params = requires {
   { I::width() } -> std::convertible_to<Nat>;
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -96,22 +90,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -120,8 +114,8 @@ public:
 };
 
 struct Monads {
-  template <typename s, template <typename> class m, typename a>
-  using stateT = crane::fn<m<std::pair<s, a>>(s)>;
+  template <typename S, template <typename> class M, typename A>
+  using stateT = crane::fn<M<std::pair<S, A>>(S)>;
 };
 
 enum class LocalE { LGET };
@@ -132,7 +126,7 @@ using crane_carrier_tc_609e8855cd7ad294 = std::shared_ptr<ITree<CraneTcArg>>;
 
 /// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1, typename T2>
-Monads::template stateT<lenv, crane_carrier_tc_609e8855cd7ad294, T2>
+Monads::stateT<lenv, crane_carrier_tc_609e8855cd7ad294, T2>
 handle_local_debug(LocalE) {
   return [=](const Nat &s) {
     return itree_ret(
@@ -141,19 +135,18 @@ handle_local_debug(LocalE) {
 }
 
 template <typename T1, typename T2, typename F0>
-Monads::template stateT<lenv, crane_carrier_tc_609e8855cd7ad294, T2>
+Monads::stateT<lenv, crane_carrier_tc_609e8855cd7ad294, T2>
 handle_local_stack(F0 &&h, LocalE e) {
   return h(std::type_identity<T2>{}, e);
 }
 
 template <typename T1, typename T2>
-Monads::template stateT<Big, crane_carrier_tc_609e8855cd7ad294, T2>
+Monads::stateT<Big, crane_carrier_tc_609e8855cd7ad294, T2>
 on_ls(std::type_identity_t<
-    Monads::template stateT<lenv, crane_carrier_tc_609e8855cd7ad294, T2>> c) {
+    Monads::stateT<lenv, crane_carrier_tc_609e8855cd7ad294, T2>> c) {
   return [=, c = std::move(c)](const std::pair<Nat, Nat> &b) {
     auto _once1 = c(b.first);
-    auto _once2 = [=, b = b](const std::pair<Nat,
-                                             T2> &sa) {
+    auto _once2 = [=, b = b](const std::pair<Nat, T2> &sa) {
       return itree_ret(
           std::make_pair(std::make_pair(sa.first, b.second), sa.second));
     };
@@ -163,12 +156,11 @@ on_ls(std::type_identity_t<
 
 /// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1>
-Monads::template stateT<Big, crane_carrier_tc_609e8855cd7ad294, T1>
+Monads::stateT<Big, crane_carrier_tc_609e8855cd7ad294, T1>
 fused_local(LocalE e) {
   return on_ls<LocalE, T1>(handle_local_stack<LocalE, T1>(
-      []<typename T>(std::type_identity<T>,
-                     LocalE x0_) {
-        return handle_local_debug<_tcI0, LocalE, T>(x0_);
+      []<typename T>(std::type_identity<T>, LocalE x) {
+        return handle_local_debug<_tcI0, LocalE, T>(x);
       },
       e));
 }
@@ -184,9 +176,8 @@ std::shared_ptr<ITree<std::pair<Big, Nat>>> use(const Nat &n) {
 }
 
 struct HandlerLambdaTargUndeclared {
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static std::shared_ptr<ITree<std::pair<Big, Nat>>> go(const Nat &x1_) {
-    return use<_tcI0>(x1_);
+  template <Params ParamsI>
+  static std::shared_ptr<ITree<std::pair<Big, Nat>>> go(const Nat &n) {
+    return use<ParamsI>(n);
   }
 };

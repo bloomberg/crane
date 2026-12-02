@@ -2,27 +2,25 @@
 /// @file
 /// A converting constructor rebuilds a `shared_ptr`-boxed `std::pair` field.
 ///
-/// A constructor field that mentions the inductive being defined is held
-/// behind a `shared_ptr`, and the converting constructor rebuilds it by
-/// handing the pointee straight to `make_shared` at the destination type:
+/// A constructor field that mentions the inductive being defined is held behind
+/// a `shared_ptr`, and the converting constructor rebuilds it by handing the
+/// pointee straight to `make_shared` at the destination type:
 ///
-/// this-\>v_ = ENEG{v_0 ? std::make_shared\<std::pair\<T, Exp0\<T\>\>\>(
-/// deref v_0)
-/// : nullptr};
+/// this-\>v_ = ENEG{v_0 ? std::make_shared\<std::pair\<T, Exp0\<T\>\>\>( deref
+/// v_0) : nullptr};
 ///
 /// For a boxed field whose type is another Crane inductive that works, because
-/// the pointee type has a converting constructor of its own.  For a boxed
+/// the pointee type has a converting constructor of its own. For a boxed
 /// `std::pair` it does not -- `std::pair`'s own converting constructor asks
-/// each component to be constructible from the other's, and an erased
-/// component is not.
+/// each component to be constructible from the other's, and an erased component
+/// is not.
 ///
 /// This is the same hole the direct-field case closed, on the path that does
 /// not ask the conversion helper: the boxed path allocates first and converts
-/// never.  `ESELF` is the control -- a boxed field whose pointee type converts
+/// never. `ESELF` is the control -- a boxed field whose pointee type converts
 /// on its own -- and it sits in the same converting constructor.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <memory>
@@ -30,14 +28,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-struct Dt;
-template <typename T> struct Exp0;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -175,14 +168,14 @@ public:
             const auto &[a0] =
                 std::get<typename Exp0<CraneU>::ESELF>(_other.v());
             return ESELF{
-                (a0 ? std::make_shared<Exp0<T>>(crane_convert<Exp0<T>>(*a0))
-                    : nullptr)};
+                a0 ? std::make_shared<Exp0<T>>(crane_convert<Exp0<T>>(*a0))
+                   : nullptr};
           } else {
             const auto &[a0] =
                 std::get<typename Exp0<CraneU>::ENEG>(_other.v());
-            return ENEG{(a0 ? std::make_shared<std::pair<T, Exp0<T>>>(
-                                  crane_convert<std::pair<T, Exp0<T>>>(*a0))
-                            : nullptr)};
+            return ENEG{a0 ? std::make_shared<std::pair<T, Exp0<T>>>(
+                                 crane_convert<std::pair<T, Exp0<T>>>(*a0))
+                           : nullptr};
           }
         }()) {}
 
@@ -257,3 +250,8 @@ public:
 
   Nat run() const { return this->depth(); }
 };
+
+/// An expression over a type chosen by a value: its type erases, so the unit
+/// converts between instantiations of exp and keeps the converting constructor
+/// the driver instantiates at `crane::obj`.
+Exp0<crane::obj> pick(bool b);

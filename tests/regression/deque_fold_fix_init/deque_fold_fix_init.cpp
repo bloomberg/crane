@@ -2,7 +2,7 @@
 
 uint64_t DequeFoldFixInit::compose_all(const std::deque<uint64_t> &l,
                                        const std::deque<uint64_t> &base,
-                                       uint64_t x0_) {
+                                       uint64_t a0) {
   return [](auto _f, const auto &_l, auto _a) {
     for (const auto &_x : _l) _a = _f(_a, _x);
     return _a;
@@ -13,45 +13,45 @@ uint64_t DequeFoldFixInit::compose_all(const std::deque<uint64_t> &l,
       l,
       crane::fn<uint64_t(uint64_t)>([&]() {
         auto go = [](std::deque<uint64_t> m, crane::fn<uint64_t(uint64_t)> acc,
-                     uint64_t x0_0) -> uint64_t {
-          // Loop replaces the tail recursion: each recursive call updates the
-          // loop variables.
-          crane::fn<uint64_t(uint64_t)> _loop_acc = std::move(acc);
-          std::deque<uint64_t> _loop_m = std::move(m);
+                     uint64_t x) -> uint64_t {
+          // Tail recursion as a loop.
+          crane::fn<uint64_t(uint64_t)> cur_acc = std::move(acc);
+          std::deque<uint64_t> cur_m = std::move(m);
           while (true) {
-            if (_loop_m.empty()) {
-              return _loop_acc(x0_0);
+            if (cur_m.empty()) {
+              return cur_acc(x);
             } else {
-              const uint64_t &j = _loop_m.front();
+              const uint64_t &j = cur_m.front();
               std::deque<uint64_t> r =
-                  std::deque<uint64_t>(_loop_m.begin() + 1, _loop_m.end());
-              _loop_acc = [=, _loop_acc = std::move(_loop_acc)](uint64_t x) {
-                return _loop_acc(x) + j;
+                  std::deque<uint64_t>(cur_m.begin() + 1, cur_m.end());
+              cur_acc = [=, cur_acc = std::move(cur_acc)](uint64_t x0) {
+                return cur_acc(x0) + j;
               };
-              _loop_m = std::move(r);
+              cur_m = std::move(r);
             }
           }
         };
         return [=](uint64_t _pa0) {
           return go(base, [](uint64_t x) { return x; }, _pa0);
         };
-      }()))(x0_);
+      }()))(a0);
 }
 
 std::deque<uint64_t>
-DequeFoldFixInit::with_let(bool b, const std::deque<uint64_t> &x0_) {
+DequeFoldFixInit::with_let(bool b, const std::deque<uint64_t> &a0) {
   return [](auto _f, const auto &_l, auto _a) {
     for (const auto &_x : _l) _a = _f(_a, _x);
     return _a;
   }(
-      [](crane::fn<std::deque<uint64_t>(std::deque<uint64_t>)> acc,
-         uint64_t) { return acc; },
+      [](crane::fn<std::deque<uint64_t>(std::deque<uint64_t>)> acc, uint64_t) {
+        return acc;
+      },
       [](auto _a0, auto _a1) {
         _a1.push_front(_a0);
         return _a1;
       }(UINT64_C(0), std::deque<uint64_t>{}),
       crane::fn<std::deque<uint64_t>(std::deque<uint64_t>)>([&]() {
-        bool c = !(b);
+        bool c = !b;
         return [=](std::deque<uint64_t> l) -> std::deque<uint64_t> {
           if (c) {
             return [](auto _a0, auto _a1) {
@@ -61,5 +61,5 @@ DequeFoldFixInit::with_let(bool b, const std::deque<uint64_t> &x0_) {
           }
           return l;
         };
-      }()))(x0_);
+      }()))(a0);
 }

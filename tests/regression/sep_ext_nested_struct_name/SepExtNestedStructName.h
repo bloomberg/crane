@@ -1,13 +1,13 @@
 #pragma once
 /// @file
-/// A file-scope inductive tree, spelled `Tree`, in a separate extraction
-/// whose other file `NestedLib` nests a struct `Tree` inside `Sub`.  That
-/// nested struct shadows nothing in this file, so this file's `Tree` is
-/// written as it is, not qualified for global scope.
+/// A file-scope inductive tree, spelled `Tree`, in a separate extraction whose
+/// other file `NestedLib` nests a struct `Tree` inside `Sub`. That nested
+/// struct shadows nothing in this file, so this file's `Tree` is written as it
+/// is, not qualified for global scope.
 
 #include "crane_fn.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <utility>
@@ -16,8 +16,6 @@
 #include "NestedLib.h"
 
 namespace SepExtNestedStructName {
-struct Tree;
-
 struct Tree {
   // TYPES
   struct Leaf {};
@@ -77,41 +75,24 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t depth() const {
-    const Tree *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of depth: _call frames are
-    // pending calls, _after frames resume a caller.
-    struct _call {
-      const Tree *_self;
-    };
-
-    struct _after_depth_in_Node {};
-
-    using _frame = std::variant<_call, _after_depth_in_Node>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const Tree *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename Tree::Leaf>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[a0, _] = std::get<typename Tree::Node>(_sv.v());
-          _stack.emplace_back(_after_depth_in_Node{});
-          _stack.emplace_back(_call{crane_raw(a0)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const Tree *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Tree::Leaf>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_depth_in_Node>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[t_, _] = std::get<Tree::Node>(_sv.v());
+        ++_pending;
+        cur = t_.get();
       }
     }
-    return _result;
   }
 };
 

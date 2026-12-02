@@ -26,11 +26,10 @@ struct TodoDependentFieldAlias {
 
   static_assert(Magma<nat_magma>);
 
-  /// @tparam _tcI0 instance of class Magma
-  template <Magma _tcI0>
-  static typename _tcI0::carrier pick_op(const typename _tcI0::carrier &x0_,
-                                         const typename _tcI0::carrier &x1_) {
-    return _tcI0::op(x0_, x1_);
+  template <Magma MagmaI>
+  static typename MagmaI::carrier pick_op(const typename MagmaI::carrier &x,
+                                          const typename MagmaI::carrier &x0) {
+    return MagmaI::op(x, x0);
   }
 
   static inline const uint64_t test_value =

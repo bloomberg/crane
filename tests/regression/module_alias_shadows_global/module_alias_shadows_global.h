@@ -1,10 +1,10 @@
 #pragma once
 /// @file
 /// A definition inside a module that names a definition of the same name
-/// outside it, at file scope.  In C++ the member shadows the outer
-/// definition throughout its struct, so the reference has to be spelled so
-/// that it reaches the outer one; written bare, a function alias recursed
-/// forever and a constant alias initialised itself from itself.
+/// outside it, at file scope. In C++ the member shadows the outer definition
+/// throughout its struct, so the reference has to be spelled so that it reaches
+/// the outer one; written bare, a function alias recursed forever and a
+/// constant alias initialised itself from itself.
 
 #include <concepts>
 #include <cstdint>
@@ -31,17 +31,16 @@ concept HasX = requires {
 };
 
 struct ModuleAliasShadowsGlobal {
-  /// Two levels down, naming the file-scope definitions, which the members
-  /// of this module and of the enclosing one both hide.
+  /// Two levels down, naming the file-scope definitions, which the members of
+  /// this module and of the enclosing one both hide.
   struct R {
-    static uint64_t dbl(uint64_t x0_);
+    static uint64_t dbl(uint64_t n);
     static inline const uint64_t seven = ::seven;
   };
 
-  /// A functor's struct, naming the file-scope definitions its members
-  /// hide.
+  /// A functor's struct, naming the file-scope definitions its members hide.
   template <HasX X> struct F {
-    constexpr static uint64_t dbl(uint64_t x0_) { return ::dbl(x0_); }
+    constexpr static uint64_t dbl(uint64_t n) { return ::dbl(n); }
 
     static const uint64_t &seven() {
       static const uint64_t v = ::seven;
@@ -59,10 +58,10 @@ struct ModuleAliasShadowsGlobal {
   };
 
   using F3 = F<Three>;
-  static uint64_t dbl(uint64_t x0_);
+  static uint64_t dbl(uint64_t n);
   static inline const uint64_t seven = ::seven;
   /// A definition of another file, which a collision wrapper holds.
-  static bool even(uint64_t x0_);
+  static bool even(uint64_t n);
   /// Uses the two aliases, which are now the members.
   static inline const uint64_t t = dbl(seven);
 

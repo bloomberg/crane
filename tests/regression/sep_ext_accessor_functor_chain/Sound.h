@@ -1,8 +1,6 @@
 #pragma once
 /// @file
 
-#include <cstdint>
-
 #include "Pred.h"
 
 namespace Sound {

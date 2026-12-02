@@ -1,32 +1,27 @@
 #pragma once
 /// @file
-/// Found by Ephyra (round 19). `Crane Bake` under `Set Crane BoxedFields`
-/// of a constant whose constructor has a boxed field (`inl [4; 5]` of
-/// `sum (list nat) nat`: the `list` field is a `crane::field_box`).  The
+/// Found by Ephyra (round 19). `Crane Bake` under `Set Crane BoxedFields` of a
+/// constant whose constructor has a boxed field (`inl [4; 5]` of
+/// `sum (list nat) nat`: the `list` field is a `crane::field_box`). The
 /// constant is baked and `total = 2`.
 ///
 /// Fixed: the bake driver did not compile ("crane::bake: no way to write a
-/// value of this type" for `crane::field_box<List<unsigned long long>>`).
-/// The image writer and reader saw through `std::shared_ptr`,
-/// `crane::shared_box` and `crane::rc` but not `crane::field_box`; all four
-/// are now one `handle` trait in crane_bake.h.
+/// value of this type" for `crane::field_box<List<unsigned long long>>`). The
+/// image writer and reader saw through `std::shared_ptr`, `crane::shared_box`
+/// and `crane::rc` but not `crane::field_box`; all four are now one `handle`
+/// trait in crane_bake.h.
 
 #include "crane_fn.h"
 #include "field.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
 #include "crane_bake.h"
 extern const crane::bake::image crane_baked_choice_2999d3bac477;
-
-template <typename A, typename B> struct Sum;
-template <typename A> struct List;
 
 /// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
@@ -52,35 +47,6 @@ public:
   explicit Sum(Inl _v) : v_(std::move(_v)) {}
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
-            return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
-                return crane_convert<A>(crane::unbox(a0));
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
-            return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
-                return crane_convert<B>(crane::unbox(a0));
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          }
-        }()) {}
 
   static Sum<A, B> inl(A a0) {
     return Sum<A, B>(Inl{crane::field<A>(std::move(a0))});
@@ -121,28 +87,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(crane::unbox(a));
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -179,41 +123,24 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
@@ -223,15 +150,12 @@ struct BakeBoxedField {
           crane_baked_choice_2999d3bac477);
   static inline const uint64_t total = []() {
     auto &&_sv = choice;
-    if (std::holds_alternative<typename Sum<List<uint64_t>, uint64_t>::Inl>(
-            _sv.v())) {
-      const auto &[a0] =
-          std::get<typename Sum<List<uint64_t>, uint64_t>::Inl>(_sv.v());
-      return crane::unbox(a0).length();
+    if (std::holds_alternative<Sum<List<uint64_t>, uint64_t>::Inl>(_sv.v())) {
+      const auto &[l] = std::get<Sum<List<uint64_t>, uint64_t>::Inl>(_sv.v());
+      return crane::unbox(l).length();
     } else {
-      const auto &[a0] =
-          std::get<typename Sum<List<uint64_t>, uint64_t>::Inr>(_sv.v());
-      return crane::unbox(a0);
+      const auto &[n] = std::get<Sum<List<uint64_t>, uint64_t>::Inr>(_sv.v());
+      return crane::unbox(n);
     }
   }();
 };

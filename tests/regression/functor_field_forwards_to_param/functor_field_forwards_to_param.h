@@ -21,12 +21,12 @@ struct FunctorFieldForwardsToParam {
   template <MINI M> struct Make {
     using t = typename M::t;
 
-    static bool eq_dec(t x0_, t x1_) {
-      return M::eq_dec(std::move(x0_), std::move(x1_));
+    static bool eq_dec(t x, t x0) {
+      return M::eq_dec(std::move(x), std::move(x0));
     }
 
-    static bool eq_dec2(t x0_, t x1_) {
-      return eq_dec(std::move(x0_), std::move(x1_));
+    static bool eq_dec2(t x, t x0) {
+      return eq_dec(std::move(x), std::move(x0));
     }
   };
 

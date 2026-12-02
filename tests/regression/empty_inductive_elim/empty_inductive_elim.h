@@ -8,11 +8,11 @@
 #include <stdexcept>
 
 /// Eliminating an inductive with no constructors is unreachable, and Crane
-/// emits `[]() { throw std::logic_error("absurd case"); }()` for it.  That
+/// emits `[]() { throw std::logic_error("absurd case"); }()` for it. That
 /// lambda's deduced return type is `void`, so it cannot initialise the value
 /// the elimination is supposed to produce.
 struct EmptyInductiveElim {
-  template <typename T1> static T1 void_rect() {
+  template <typename P> static P void_rect() {
     throw std::logic_error("absurd case");
   }
 

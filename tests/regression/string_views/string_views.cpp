@@ -1,7 +1,7 @@
 #include "string_views.h"
 
-int64_t StringViews::size_of(std::string_view x0_) {
-  return static_cast<int64_t>(x0_.size());
+int64_t StringViews::size_of(std::string_view x) {
+  return static_cast<int64_t>(x.size());
 }
 
 std::string StringViews::describe(const std::string &name,
@@ -24,8 +24,8 @@ int64_t StringViews::initial(std::string_view s) {
       0uz < s.size() ? static_cast<unsigned char>(s[0uz]) : 0);
 }
 
-int64_t StringViews::c_size(const std::string &x0_) {
-  return static_cast<int64_t>(std::strlen(x0_.c_str()));
+int64_t StringViews::c_size(const std::string &x) {
+  return static_cast<int64_t>(std::strlen(x.c_str()));
 }
 
 std::string StringViews::nonempty_or(std::string s, std::string fallback) {

@@ -8,11 +8,10 @@ MemSafetyProbe::build_adders(
   std::optional<MemSafetyProbe::mylist<crane::fn<uint64_t(uint64_t)>>> _root{};
   std::shared_ptr<MemSafetyProbe::mylist<crane::fn<uint64_t(uint64_t)>>> *_write =
       nullptr;
-  const MemSafetyProbe::mylist<MemSafetyProbe::tree> *_loop_trees = &trees;
+  const MemSafetyProbe::mylist<MemSafetyProbe::tree> *cur_trees = &trees;
   while (true) {
     if (std::holds_alternative<
-            typename MemSafetyProbe::mylist<MemSafetyProbe::tree>::Mynil>(
-            _loop_trees->v())) {
+            MemSafetyProbe::mylist<MemSafetyProbe::tree>::Mynil>(cur_trees->v())) {
       auto _value = mylist<crane::fn<uint64_t(uint64_t)>>::mynil();
       (_write ? *(*_write = std::make_shared<
                       MemSafetyProbe::mylist<crane::fn<uint64_t(uint64_t)>>>(
@@ -20,23 +19,27 @@ MemSafetyProbe::build_adders(
               : _root.emplace(std::move(_value)));
       break;
     } else {
-      const auto &[a0, a1] = std::get<
-          typename MemSafetyProbe::mylist<MemSafetyProbe::tree>::Mycons>(
-          _loop_trees->v());
-      const MemSafetyProbe::mylist<MemSafetyProbe::tree> &a1_value = *a1;
-      auto _cell = typename MemSafetyProbe::mylist<
-          crane::fn<uint64_t(uint64_t)>>::Mycons(
-          [=, a0 = a0](uint64_t _x0) -> uint64_t { return a0.sum_values(_x0); },
-          nullptr);
+      const auto &[t, rest] =
+          std::get<MemSafetyProbe::mylist<MemSafetyProbe::tree>::Mycons>(
+              cur_trees->v());
+      const MemSafetyProbe::mylist<MemSafetyProbe::tree> &rest_value = *rest;
+      auto _cell =
+          MemSafetyProbe::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons(
+              [=, t = t](uint64_t _x0) -> uint64_t {
+                return t.sum_values(_x0);
+              },
+              nullptr);
       MemSafetyProbe::mylist<crane::fn<uint64_t(uint64_t)>> &_node =
-          (
-              _write ? *(*_write = std::make_shared<MemSafetyProbe::mylist<
-                             crane::fn<uint64_t(uint64_t)>>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell)));
+          _write ? *(*_write = std::make_shared<
+                         MemSafetyProbe::mylist<crane::fn<uint64_t(uint64_t)>>>(
+                         std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
       _write =
-          &std::get<typename MemSafetyProbe::mylist<
-              crane::fn<uint64_t(uint64_t)>>::Mycons>(_node.v_mut()).a1;
-      _loop_trees = &a1_value;
+          &std::get<
+              MemSafetyProbe::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
+              _node.v_mut())
+              .a1;
+      cur_trees = &rest_value;
       continue;
     }
   }
@@ -46,41 +49,41 @@ MemSafetyProbe::build_adders(
 uint64_t MemSafetyProbe::apply_all(
     const MemSafetyProbe::mylist<crane::fn<uint64_t(uint64_t)>> &fns,
     uint64_t x) {
-  // Explicit stack replaces the non-tail recursion of apply_all: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of apply_all.
   struct _call {
     const MemSafetyProbe::mylist<crane::fn<uint64_t(uint64_t)>> *fns;
   };
 
-  struct _after_apply_all_in_Mycons {
-    crane::fn<uint64_t(uint64_t)> a0;
+  struct _after_apply_all {
+    crane::fn<uint64_t(uint64_t)> f;
   };
 
-  using _frame = std::variant<_call, _after_apply_all_in_Mycons>;
+  using _frame = std::variant<_call, _after_apply_all>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&fns});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [fns_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
       const MemSafetyProbe::mylist<crane::fn<uint64_t(uint64_t)>> &fns =
-          *_f.fns;
-      if (std::holds_alternative<typename MemSafetyProbe::mylist<
-              crane::fn<uint64_t(uint64_t)>>::Mynil>(fns.v())) {
+          *fns_ptr;
+      if (std::holds_alternative<
+              MemSafetyProbe::mylist<crane::fn<uint64_t(uint64_t)>>::Mynil>(
+              fns.v())) {
         _result = 0;
       } else {
-        const auto &[a0, a1] = std::get<typename MemSafetyProbe::mylist<
-            crane::fn<uint64_t(uint64_t)>>::Mycons>(fns.v());
-        _stack.emplace_back(_after_apply_all_in_Mycons{a0});
-        _stack.emplace_back(_call{crane_raw(a1)});
+        const auto &[f, rest] = std::get<
+            MemSafetyProbe::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
+            fns.v());
+        _stack.emplace_back(_after_apply_all{f});
+        _stack.emplace_back(_call{rest.get()});
       }
     } else {
-      auto _f = std::move(std::get<_after_apply_all_in_Mycons>(_popped));
+      auto [f] = std::move(std::get<_after_apply_all>(_popped));
       _stack.pop_back();
-      crane::fn<uint64_t(uint64_t)> a0 = std::move(_f.a0);
-      _result = a0(x) + _result;
+      _result = f(x) + _result;
     }
   }
   return _result;
@@ -88,24 +91,21 @@ uint64_t MemSafetyProbe::apply_all(
 
 uint64_t MemSafetyProbe::fold_compose(
     const MemSafetyProbe::mylist<MemSafetyProbe::tree> &trees,
-    const crane::fn<uint64_t(uint64_t)> &acc, uint64_t x0_) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  crane::fn<uint64_t(uint64_t)> _loop_acc = acc;
-  const MemSafetyProbe::mylist<MemSafetyProbe::tree> *_loop_trees = &trees;
+    const crane::fn<uint64_t(uint64_t)> &acc, uint64_t x) {
+  // Tail recursion as a loop.
+  crane::fn<uint64_t(uint64_t)> cur_acc = acc;
+  const MemSafetyProbe::mylist<MemSafetyProbe::tree> *cur_trees = &trees;
   while (true) {
     if (std::holds_alternative<
-            typename MemSafetyProbe::mylist<MemSafetyProbe::tree>::Mynil>(
-            _loop_trees->v())) {
-      return _loop_acc(x0_);
+            MemSafetyProbe::mylist<MemSafetyProbe::tree>::Mynil>(cur_trees->v())) {
+      return cur_acc(x);
     } else {
-      const auto &[a0, a1] = std::get<
-          typename MemSafetyProbe::mylist<MemSafetyProbe::tree>::Mycons>(
-          _loop_trees->v());
-      const MemSafetyProbe::mylist<MemSafetyProbe::tree> &a1_value = *a1;
-      _loop_acc =
-          [=, a0 = a0](uint64_t n) { return _loop_acc(a0.sum_values(n)); };
-      _loop_trees = &a1_value;
+      const auto &[t, rest] =
+          std::get<MemSafetyProbe::mylist<MemSafetyProbe::tree>::Mycons>(
+              cur_trees->v());
+      const MemSafetyProbe::mylist<MemSafetyProbe::tree> &rest_value = *rest;
+      cur_acc = [=, t = t](uint64_t n) { return cur_acc(t.sum_values(n)); };
+      cur_trees = &rest_value;
     }
   }
 }
@@ -113,11 +113,11 @@ uint64_t MemSafetyProbe::fold_compose(
 uint64_t MemSafetyProbe::match_partial(MemSafetyProbe::tree t) {
   crane::fn<uint64_t(uint64_t)> f =
       [=](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
-  if (std::holds_alternative<typename MemSafetyProbe::tree::Leaf>(t.v_mut())) {
+  if (std::holds_alternative<MemSafetyProbe::tree::Leaf>(t.v_mut())) {
     return f(UINT64_C(0));
   } else {
-    auto &[_, a1, _] = std::get<typename MemSafetyProbe::tree::Node>(t.v_mut());
-    return f(std::move(a1));
+    auto &[_, v, _] = std::get<MemSafetyProbe::tree::Node>(t.v_mut());
+    return f(std::move(v));
   }
 }
 
@@ -133,14 +133,13 @@ MemSafetyProbe::fn_box MemSafetyProbe::make_box(MemSafetyProbe::tree t) {
 
 MemSafetyProbe::fn_box
 MemSafetyProbe::box_from_match(const MemSafetyProbe::tree &t) {
-  if (std::holds_alternative<typename MemSafetyProbe::tree::Leaf>(t.v())) {
+  if (std::holds_alternative<MemSafetyProbe::tree::Leaf>(t.v())) {
     return fn_box::box([](uint64_t n) { return n; });
   } else {
-    const auto &[a0, _, _] =
-        std::get<typename MemSafetyProbe::tree::Node>(t.v());
-    const MemSafetyProbe::tree &a0_value = *a0;
-    return fn_box::box([=, a0_value = a0_value](uint64_t _x0) -> uint64_t {
-      return a0_value.sum_values(_x0);
+    const auto &[l, _, _] = std::get<MemSafetyProbe::tree::Node>(t.v());
+    const MemSafetyProbe::tree &l_value = *l;
+    return fn_box::box([=, l_value = l_value](uint64_t _x0) -> uint64_t {
+      return l_value.sum_values(_x0);
     });
   }
 }

@@ -2,18 +2,15 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <utility>
 #include <variant>
 
 #include "Datatypes.h"
 
 namespace PairIndexedInductiveAnyCast {
-struct Pair_wrap;
-
-/// Type-indexed inductive where the constructor field is a pair.
-/// The type index A is erased to `std::any`; accessing `fst`/`snd` of
-/// the pair field must emit `std::any_cast<A>` in generated C++.
+/// Type-indexed inductive where the constructor field is a pair. The type index
+/// A is erased to `std::any`; accessing `fst`/`snd` of the pair field must emit
+/// `std::any_cast<A>` in generated C++.
 struct Pair_wrap {
   // DATA
   crane::obj a;
@@ -26,19 +23,19 @@ struct Pair_wrap {
 };
 
 struct Ops {
-  template <typename T1> static T1 get_fst(const Pair_wrap &p) {
-    const auto &[a] = p;
-    return crane_any_cast<std::pair<T1, Datatypes::Nat>>(a).first;
+  template <typename A> static A get_fst(const Pair_wrap &p) {
+    const auto &[pv] = p;
+    return crane_any_cast<std::pair<A, Datatypes::Nat>>(pv).first;
   }
 
-  template <typename T1 = void>
+  template <typename A = void>
   static Datatypes::Nat get_snd(const Pair_wrap &p) {
-    const auto &[a] = p;
-    return crane_any_cast<std::pair<T1, Datatypes::Nat>>(a).second;
+    const auto &[pv] = p;
+    return crane_any_cast<std::pair<A, Datatypes::Nat>>(pv).second;
   }
 
-  template <typename T1>
-  static Pair_wrap make(const T1 &a, const Datatypes::Nat &n) {
+  template <typename A>
+  static Pair_wrap make(const A &a, const Datatypes::Nat &n) {
     return Pair_wrap::mk_pair_wrap(std::make_pair(a, n));
   }
 };

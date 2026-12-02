@@ -3,48 +3,37 @@
 /// Crane bug: a named nested sum of event families (Vellvm's `CFGEtop` /
 /// `MCFGEtop` shape, `aE P +' bE +' cE`) is emitted as a broken alias.
 ///
-/// Observed:
-/// template \<typename p = void, typename x\> using AllE = Sum1\<aE, Sum1, x\>;
-/// - the inner sum `bE +' cE` has lost its arguments (`Sum1` bare), and
-/// `aE` its parameter `P`;
-/// - `p = void` has a default while the following `x` does not, so the alias
-/// is ill-formed and every use says
-/// error: use of undeclared identifier 'AllE'
-/// Also present (same family-kind theme as itree_trigger_subevent):
-/// template \<template \<typename\> class E1, template \<typename\> class E2,
-/// typename X\> struct Sum1
-/// error: template argument for template template parameter must be a
-/// class template or type alias template
-/// `sum1`'s fields are `E1 X` / `E2 X` at the struct's own index, so it is
-/// declared higher-kinded, while every use passes families as plain types.
+/// Observed: template \<typename p = void, typename x\> using AllE = Sum1\<aE,
+/// Sum1, x\>;
+/// - the inner sum `bE +' cE` has lost its arguments (`Sum1` bare), and `aE`
+/// its parameter `P`;
+/// - `p = void` has a default while the following `x` does not, so the alias is
+/// ill-formed and every use says error: use of undeclared identifier 'AllE'
+/// Also present (same family-kind theme as itree_trigger_subevent): template
+/// \<template \<typename\> class E1, template \<typename\> class E2, typename
+/// X\> struct Sum1 error: template argument for template template parameter
+/// must be a class template or type alias template `sum1`'s fields are `E1 X` /
+/// `E2 X` at the struct's own index, so it is declared higher-kinded, while
+/// every use passes families as plain types.
 ///
 /// Reduced from Vellvm's vanilla-ITree extraction,
-/// <tt>Semantics/LLVMEvents\.v:212</tt>:
-/// Definition CFGEtop := CallE +' ExternalCallE +' IntrinsicE +' ... +'
-/// FailureE.
-/// emitted as `using CFGEtop = Sum1<CallE, Sum1, x>;` and then
+/// `Semantics/LLVMEvents.v:212`: Definition CFGEtop := CallE +' ExternalCallE
+/// +' IntrinsicE +' ... +' FailureE. emitted as
+/// `using CFGEtop = Sum1<CallE, Sum1, x>;` and then
 /// `use of undeclared identifier 'CFGEtop'` (17x) and, through
 /// `CFGtop := itree CFGEtop`, `function_denotation` (34x).
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-template <typename E1, typename E2, typename X> struct Sum1;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -101,34 +90,33 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
   }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -227,10 +215,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -380,8 +367,8 @@ struct FamilySumAlias {
 
   enum class BE { B };
   enum class CE { C };
-  template <typename p, typename x>
-  using AllE = Sum1<aE<p>, Sum1<BE, CE, crane::obj>, x>;
+  template <typename P, typename X>
+  using AllE = Sum1<aE<P>, Sum1<BE, CE, crane::obj>, X>;
   static inline const Itree<AllE<Nat, crane::obj>, Nat> t =
       Itree<AllE<Nat, crane::obj>, Nat>::go(ItreeF<
           AllE<Nat, crane::obj>, Nat, Itree<AllE<Nat, crane::obj>, Nat>>::visf(
@@ -397,26 +384,26 @@ struct FamilySumAlias {
   static inline const bool is_three = []() {
     auto &&_sv = []() {
       auto &&_sv0 = t;
-      const auto &[_observe0] = std::get<typename Itree<
-          Sum1<aE<Nat>, Sum1<BE, CE, crane::obj>, crane::obj>, Nat>::Go>(
+      const auto &[observe_] = std::get<
+          Itree<Sum1<aE<Nat>, Sum1<BE, CE, crane::obj>, crane::obj>, Nat>::Go>(
           _sv0.v());
-      return _observe0;
+      return observe_;
     }();
-    if (std::holds_alternative<typename ItreeF<
+    if (std::holds_alternative<ItreeF<
             Sum1<aE<Nat>, Sum1<BE, CE, crane::obj>, crane::obj>, Nat,
             Itree<Sum1<aE<Nat>, Sum1<BE, CE, crane::obj>, crane::obj>,
                   Nat>>::VisF>(_sv.v())) {
-      const auto &[x, _] = std::get<typename ItreeF<
+      const auto &[e, _] = std::get<ItreeF<
           Sum1<aE<Nat>, Sum1<BE, CE, crane::obj>, crane::obj>, Nat,
           Itree<Sum1<aE<Nat>, Sum1<BE, CE, crane::obj>, crane::obj>,
                 Nat>>::VisF>(_sv.v());
-      if (std::holds_alternative<typename Sum1<
-              aE<Nat>, Sum1<BE, CE, crane::obj>, crane::obj>::Inl1>(x.v())) {
-        const auto &[a01] = std::get<
-            typename Sum1<aE<Nat>, Sum1<BE, CE, crane::obj>, crane::obj>::Inl1>(
-            x.v());
-        const auto &[a02] = a01;
-        return crane::any_cast<Nat>(a02).eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
+      if (std::holds_alternative<
+              Sum1<aE<Nat>, Sum1<BE, CE, crane::obj>, crane::obj>::Inl1>(e.v())) {
+        const auto &[a] =
+            std::get<Sum1<aE<Nat>, Sum1<BE, CE, crane::obj>, crane::obj>::Inl1>(
+                e.v());
+        const auto &[n] = a;
+        return crane::any_cast<Nat>(n).eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
       } else {
         return false;
       }

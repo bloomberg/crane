@@ -11,23 +11,21 @@
 
 struct OptionNestedRecursionBadCpp {
   /// OptionNestedRecursionBadCpp::chain's recursive occurrence is nested under
-  /// `option`, which
-  /// "Mapping/Std.v" maps to `std::optional` with the custom match template
+  /// `option`, which "Mapping/Std.v" maps to `std::optional` with the custom
+  /// match template
   ///
-  /// <tt>if (\%scrut\.has_value()) { const \%t0\& \%b0a0 = *\%scrut; \.\.\.
-  /// }</tt>
+  /// <tt>if (\%scrut\.has_value()) { const \%t0\& \%b0a0 = *\%scrut; \.\.\. }</tt>
   ///
   /// Because the recursion makes the field indirect, its C++ type is
   /// `std::shared_ptr<std::optional<chain>>` and the scrutinee prints as the
   /// dereference `*a1`. `%scrut` is spliced in as text, so the template's
   /// member access used to bind to `a1` rather than to the pointee:
   ///
-  /// if ( *a1.has_value() )  // error: no member named 'has_value' in
-  /// // 'std::shared_ptr\<std::optional\<...::chain\>\>'
+  /// if ( *a1.has_value() ) // error: no member named 'has_value' in //
+  /// 'std::shared_ptr\<std::optional\<...::chain\>\>'
   ///
   /// Prefix-operator scrutinees are now parenthesized at the splice point, so
-  /// this comes out as <tt>( *a1 )\.has_value()</tt>. Nothing here is specific
-  /// to
+  /// this comes out as `( *a1 ).has_value()`. Nothing here is specific to
   /// `option` beyond its being a mapped type with a match template.
   struct chain {
     // TYPES
@@ -62,7 +60,7 @@ struct OptionNestedRecursionBadCpp {
         if (auto *_alt = std::get_if<Link>(&_v)) {
           if (_alt->a1 && _alt->a1.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
-            if ((*_alt->a1).has_value()) {
+            if (_alt->a1->has_value()) {
               _stack.push_back(std::make_shared<chain>(std::move(*(*_alt->a1))));
             }
             _alt->a1.reset();
@@ -91,15 +89,15 @@ struct OptionNestedRecursionBadCpp {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-  static T1 chain_rect(F0 &&f, const chain &c) {
-    const auto &[a0, a1] = std::get<typename chain::Link>(c.v());
-    return f(a0, *a1);
+  template <typename P, typename F0>
+  static P chain_rect(F0 &&f, const chain &c) {
+    const auto &[n, o] = std::get<chain::Link>(c.v());
+    return f(n, *o);
   }
 
-  template <typename T1, typename F0>
-  static T1 chain_rec(F0 &&f, const chain &c) {
-    return chain_rect<T1>(f, c);
+  template <typename P, typename F0>
+  static P chain_rec(F0 &&f, const chain &c) {
+    return chain_rect<P>(f, c);
   }
 
   static chain build(uint64_t n);

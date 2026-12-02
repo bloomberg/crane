@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -75,27 +74,27 @@ struct NestedTreePairLiteral {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const crane::obj &>
-  static T1 tree_rect(F0 &&f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Lf>(t.v())) {
-      const auto &[a0] = std::get<typename tree::Lf>(t.v());
-      return crane_any_cast<T1>(f(a0));
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const crane::obj &>
+  static P tree_rect(F0 &&f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Lf>(t.v())) {
+      const auto &[y] = std::get<tree::Lf>(t.v());
+      return crane_any_cast<P>(f(y));
     } else {
-      const auto &[a0] = std::get<typename tree::Nd>(t.v());
-      return crane_any_cast<T1>(f0(*a0, tree_rect<T1>(f, f0, *a0)));
+      const auto &[t0] = std::get<tree::Nd>(t.v());
+      return crane_any_cast<P>(f0(*t0, tree_rect<P>(f, f0, *t0)));
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const crane::obj &>
-  static T1 tree_rec(F0 &&f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Lf>(t.v())) {
-      const auto &[a0] = std::get<typename tree::Lf>(t.v());
-      return crane_any_cast<T1>(f(a0));
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const crane::obj &>
+  static P tree_rec(F0 &&f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Lf>(t.v())) {
+      const auto &[y] = std::get<tree::Lf>(t.v());
+      return crane_any_cast<P>(f(y));
     } else {
-      const auto &[a0] = std::get<typename tree::Nd>(t.v());
-      return crane_any_cast<T1>(f0(*a0, tree_rec<T1>(f, f0, *a0)));
+      const auto &[t0] = std::get<tree::Nd>(t.v());
+      return crane_any_cast<P>(f0(*t0, tree_rec<P>(f, f0, *t0)));
     }
   }
 

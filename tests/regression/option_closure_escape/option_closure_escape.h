@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -88,29 +87,29 @@ struct OptionClosureEscape {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
+                tree_rect<P>(f, f0, *t1));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   static uint64_t sum_values(const tree &t, uint64_t x);
-  /// BUG: pair_escape stores a `&` lambda in a pair.
-  /// The lambda captures parameter t by reference.
-  /// When pair_escape returns, t is destroyed → dangling.
+  /// BUG: pair_escape stores a `&` lambda in a pair. The lambda captures
+  /// parameter t by reference. When pair_escape returns, t is destroyed →
+  /// dangling.
   static std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> pair_escape(tree t);
-  /// Call pair_escape, then call it again to clobber the stack,
-  /// then use the first result's closure.
+  /// Call pair_escape, then call it again to clobber the stack, then use the
+  /// first result's closure.
   static inline const uint64_t bug_pair_clobber = []() {
     tree t1 = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
                          UINT64_C(20),
@@ -126,8 +125,7 @@ struct OptionClosureEscape {
     tree t1 = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
                          UINT64_C(20),
                          tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
-    std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p1 =
-        match_pair(std::move(t1));
+    std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p1 = match_pair(t1);
     return p1.first(UINT64_C(0));
   }();
 };

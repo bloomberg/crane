@@ -5,26 +5,21 @@ HofTreeLoopify::tree<uint64_t> HofTreeLoopify::depth_tree(uint64_t n) {
   // cell fills.
   std::optional<HofTreeLoopify::tree<uint64_t>> _root{};
   std::shared_ptr<HofTreeLoopify::tree<uint64_t>> *_write = nullptr;
-  while (true) {
-    if (n <= 0) {
-      auto _value = tree<uint64_t>::leaf();
-      (_write ? *(*_write = std::make_shared<HofTreeLoopify::tree<uint64_t>>(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    }
-    uint64_t m = n - 1;
-    auto _cell = typename HofTreeLoopify::tree<uint64_t>::Node(
+  while (n != 0) {
+    auto _cell = HofTreeLoopify::tree<uint64_t>::Node(
         nullptr, n, std::make_shared<HofTreeLoopify::tree<uint64_t>>(
                         tree<uint64_t>::leaf()));
     HofTreeLoopify::tree<uint64_t> &_node =
-        (_write ? *(*_write = std::make_shared<HofTreeLoopify::tree<uint64_t>>(
-                        std::move(_cell)))
-                : _root.emplace(std::move(_cell)));
-    _write =
-        &std::get<typename HofTreeLoopify::tree<uint64_t>::Node>(_node.v_mut()).l;
-    n = m;
+        _write ? *(*_write = std::make_shared<HofTreeLoopify::tree<uint64_t>>(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<HofTreeLoopify::tree<uint64_t>::Node>(_node.v_mut()).l;
+    --n;
     continue;
   }
+  auto _value = tree<uint64_t>::leaf();
+  (_write ? *(*_write = std::make_shared<HofTreeLoopify::tree<uint64_t>>(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }

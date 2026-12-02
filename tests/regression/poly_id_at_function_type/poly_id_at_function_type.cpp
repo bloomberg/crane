@@ -12,9 +12,9 @@ uint64_t PolyIdAtFunctionType::apply_id2(uint64_t n) {
   // Built on the first call and immortal: every thread reads it without
   // touching its counts.
   static const auto id2_1 = crane::immortal(
-      id2<crane::fn<uint64_t(crane::fn<uint64_t(uint64_t)>, uint64_t)>>(
-          [](const crane::fn<uint64_t(uint64_t)> &f,
-             uint64_t x) { return f(f(x)); }));
+      id2<crane::fn<uint64_t(crane::fn<uint64_t(uint64_t)>, uint64_t)>>([](
+          const crane::fn<uint64_t(uint64_t)> &f,
+          uint64_t x) { return f(f(x)); }));
   return id2_1(
       id2<crane::fn<uint64_t(uint64_t)>>([](uint64_t k) { return k * 3; }),
       n);

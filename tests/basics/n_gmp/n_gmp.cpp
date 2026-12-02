@@ -7,74 +7,74 @@ mpz_class Pos::add_carry(const mpz_class &x, const mpz_class &y) {
     }
     if (y % 2 != 0) {
       mpz_class q = (y - 1) / 2;
-      return (2 * (q + 1) + 1);
+      return 2 * (q + 1) + 1;
     } else {
       mpz_class q = y / 2;
-      return (2 * (q + 1));
+      return 2 * (q + 1);
     }
   }
   if (x % 2 != 0) {
     mpz_class p = (x - 1) / 2;
     if (y == 1) {
-      return (2 * (p + 1) + 1);
+      return 2 * (p + 1) + 1;
     }
     if (y % 2 != 0) {
       mpz_class q = (y - 1) / 2;
-      return (2 * add_carry(std::move(p), std::move(q)) + 1);
+      return 2 * add_carry(p, q) + 1;
     } else {
       mpz_class q = y / 2;
-      return (2 * add_carry(std::move(p), std::move(q)));
+      return 2 * add_carry(p, q);
     }
   } else {
     mpz_class p = x / 2;
     if (y == 1) {
-      return (2 * (p + 1));
+      return 2 * (p + 1);
     }
     if (y % 2 != 0) {
       mpz_class q = (y - 1) / 2;
-      return (2 * add_carry(std::move(p), std::move(q)));
+      return 2 * add_carry(p, q);
     } else {
       mpz_class q = y / 2;
-      return (2 * (p + q) + 1);
+      return 2 * (p + q) + 1;
     }
   }
 }
 
-mpz_class NGMPTest::add_test(const mpz_class &x0_, const mpz_class &x1_) {
-  return (x0_ + x1_);
+mpz_class NGMPTest::add_test(const mpz_class &n, const mpz_class &m) {
+  return n + m;
 }
 
-mpz_class NGMPTest::mul_test(const mpz_class &x0_, const mpz_class &x1_) {
-  return (x0_ * x1_);
+mpz_class NGMPTest::mul_test(const mpz_class &n, const mpz_class &m) {
+  return n * m;
 }
 
-mpz_class NGMPTest::sub_test(const mpz_class &x0_, const mpz_class &x1_) {
-  return (x0_ >= x1_ ? x0_ - x1_ : mpz_class(0));
+mpz_class NGMPTest::sub_test(const mpz_class &n, const mpz_class &m) {
+  return n >= m ? n - m : mpz_class(0);
 }
 
-mpz_class NGMPTest::div_test(const mpz_class &x0_, const mpz_class &x1_) {
-  return (x1_ == 0 ? mpz_class(0) : x0_ / x1_);
+mpz_class NGMPTest::div_test(const mpz_class &a, const mpz_class &b) {
+  return b == 0 ? mpz_class(0) : a / b;
 }
 
-bool NGMPTest::eqb_test(const mpz_class &x0_, const mpz_class &x1_) {
-  return x0_ == x1_;
+bool NGMPTest::eqb_test(const mpz_class &n, const mpz_class &m) {
+  return n == m;
 }
 
-bool NGMPTest::ltb_test(const mpz_class &x0_, const mpz_class &x1_) {
-  return x0_ < x1_;
+bool NGMPTest::ltb_test(const mpz_class &x, const mpz_class &y) {
+  return x < y;
 }
 
-bool NGMPTest::leb_test(const mpz_class &x0_, const mpz_class &x1_) {
-  return x0_ <= x1_;
+bool NGMPTest::leb_test(const mpz_class &x, const mpz_class &y) {
+  return x <= y;
 }
 
-mpz_class NGMPTest::succ_test(const mpz_class &x0_) { return (x0_ + 1); }
+mpz_class NGMPTest::succ_test(const mpz_class &n) { return n + 1; }
 
-mpz_class NGMPTest::pred_test(const mpz_class &x0_) {
-  return (x0_ == 0 ? mpz_class(0) : x0_ - 1);
+mpz_class NGMPTest::pred_test(const mpz_class &n) {
+  return n == 0 ? mpz_class(0) : n - 1;
 }
 
-mpz_class NGMPTest::double_test(const mpz_class &x0_) { return (x0_ * 2); }
+mpz_class NGMPTest::double_test(const mpz_class &n) { return n * 2; }
 
 bool NGMPTest::is_zero(const mpz_class &n) {
   if (n == 0) {
@@ -83,8 +83,8 @@ bool NGMPTest::is_zero(const mpz_class &n) {
   return false;
 }
 
-mpz_class NGMPTest::pos_add(const mpz_class &x0_, const mpz_class &x1_) {
-  return (x0_ + x1_);
+mpz_class NGMPTest::pos_add(const mpz_class &x, const mpz_class &y) {
+  return x + y;
 }
 
-mpz_class NGMPTest::pos_succ(const mpz_class &x0_) { return (x0_ + 1); }
+mpz_class NGMPTest::pos_succ(const mpz_class &x) { return x + 1; }

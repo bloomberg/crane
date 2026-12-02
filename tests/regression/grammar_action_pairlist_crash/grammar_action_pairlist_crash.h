@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -13,10 +12,6 @@
 #include <utility>
 #include <variant>
 
-template <typename A, typename P> struct SigT;
-struct Val;
-enum class Nonterminal;
-struct Symbol;
 using tuple = crane::obj;
 using symbols_semty = tuple;
 using predicate_semty = crane::obj;
@@ -176,14 +171,14 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-template <typename T1>
-bool nodupKeys(const std::deque<std::pair<std::string, T1>> &prs) {
+template <typename A>
+bool nodupKeys(const std::deque<std::pair<std::string, A>> &prs) {
   if (prs.empty()) {
     return true;
   } else {
-    const std::pair<std::string, T1> &_x = prs.front();
-    std::deque<std::pair<std::string, T1>> _x0 =
-        std::deque<std::pair<std::string, T1>>(prs.begin() + 1, prs.end());
+    const std::pair<std::string, A> &_x = prs.front();
+    std::deque<std::pair<std::string, A>> _x0 =
+        std::deque<std::pair<std::string, A>>(prs.begin() + 1, prs.end());
     return false;
   }
 }

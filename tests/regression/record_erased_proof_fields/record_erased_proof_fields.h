@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -97,18 +71,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -117,9 +90,8 @@ public:
 struct RecordErasedProofFieldsCase {
   enum class ItemKind { KINDA, KINDB, KINDC, KINDD, KINDE, KINDF, KINDG };
 
-  template <typename T1>
-  static T1 ItemKind_rect(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, T1 f4, T1 f5,
-                          ItemKind i) {
+  template <typename P>
+  static P ItemKind_rect(P f, P f0, P f1, P f2, P f3, P f4, P f5, ItemKind i) {
     switch (i) {
     case ItemKind::KINDA: {
       return f;
@@ -147,12 +119,11 @@ struct RecordErasedProofFieldsCase {
     }
   }
 
-  template <typename T1>
-  static T1 ItemKind_rec(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, T1 f4, T1 f5,
-                         ItemKind i) {
-    return ItemKind_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                             std::move(f2), std::move(f3), std::move(f4),
-                             std::move(f5), i);
+  template <typename P>
+  static P ItemKind_rec(P f, P f0, P f1, P f2, P f3, P f4, P f5, ItemKind i) {
+    return ItemKind_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                            std::move(f2), std::move(f3), std::move(f4),
+                            std::move(f5), i);
   }
 
   struct StoredTag {
@@ -194,28 +165,28 @@ struct RecordErasedProofFieldsCase {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const ItemKind &> &&
-             std::is_invocable_r_v<T1, F1 &, const ItemKind &>
-  static T1 StoredTag_rect(F0 &&f, F1 &&f0, const StoredTag &s) {
-    if (std::holds_alternative<typename StoredTag::TagPrimary>(s.v())) {
-      const auto &[a0] = std::get<typename StoredTag::TagPrimary>(s.v());
-      return f(a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const ItemKind &> &&
+             std::is_invocable_r_v<P, F1 &, const ItemKind &>
+  static P StoredTag_rect(F0 &&f, F1 &&f0, const StoredTag &s) {
+    if (std::holds_alternative<StoredTag::TagPrimary>(s.v())) {
+      const auto &[i] = std::get<StoredTag::TagPrimary>(s.v());
+      return f(i);
     } else {
-      const auto &[a0] = std::get<typename StoredTag::TagSecondary>(s.v());
-      return f0(a0);
+      const auto &[i] = std::get<StoredTag::TagSecondary>(s.v());
+      return f0(i);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 StoredTag_rec(F0 &&f, F1 &&f0, const StoredTag &s) {
-    return StoredTag_rect<T1>(f, f0, s);
+  template <typename P, typename F0, typename F1>
+  static P StoredTag_rec(F0 &&f, F1 &&f0, const StoredTag &s) {
+    return StoredTag_rect<P>(f, f0, s);
   }
 
   enum class TraceBucket { BUCKETA, BUCKETB, BUCKETC };
 
-  template <typename T1>
-  static T1 TraceBucket_rect(T1 f, T1 f0, T1 f1, TraceBucket t) {
+  template <typename P>
+  static P TraceBucket_rect(P f, P f0, P f1, TraceBucket t) {
     switch (t) {
     case TraceBucket::BUCKETA: {
       return f;
@@ -231,9 +202,9 @@ struct RecordErasedProofFieldsCase {
     }
   }
 
-  template <typename T1>
-  static T1 TraceBucket_rec(T1 f, T1 f0, T1 f1, TraceBucket t) {
-    return TraceBucket_rect<T1>(std::move(f), std::move(f0), std::move(f1), t);
+  template <typename P>
+  static P TraceBucket_rec(P f, P f0, P f1, TraceBucket t) {
+    return TraceBucket_rect<P>(std::move(f), std::move(f0), std::move(f1), t);
   }
 
   struct PrimaryRecord {

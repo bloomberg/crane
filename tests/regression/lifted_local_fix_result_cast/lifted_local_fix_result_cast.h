@@ -2,15 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -35,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -95,15 +69,13 @@ public:
 };
 
 /// A local fixpoint with a type binder of its own is lifted to a template
-/// returning its variable, `T1 f_crane_go(List<T1>, T1)`.  Called at a
-/// record under a projection, its result is cast to the enclosing
-/// function's return type,
-/// <tt>crane::any_cast\<bool\>(f_crane_go(\.\.))\.py</tt>,
-/// where it is the record: it does not compile.  The body calls `go` as a
-/// local whose type binder makes it higher-rank, so lowering read its
-/// result back from a box, at the only type it had, the function's; the
-/// template it is lifted to returns its result unboxed, and the call
-/// standing for it is now the call alone.
+/// returning its variable, `T1 f_crane_go(List<T1>, T1)`. Called at a record
+/// under a projection, its result is cast to the enclosing function's return
+/// type, `crane::any_cast<bool>(f_crane_go(..)).py`, where it is the record: it
+/// does not compile. The body calls `go` as a local whose type binder makes it
+/// higher-rank, so lowering read its result back from a box, at the only type
+/// it had, the function's; the template it is lifted to returns its result
+/// unboxed, and the call standing for it is now the call alone.
 struct LiftedLocalFixResultCast {
   struct pt {
     uint64_t px;
@@ -114,11 +86,11 @@ struct LiftedLocalFixResultCast {
     if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
       return d;
     } else {
-      const auto &[a0, a1] = std::get<typename List<T1>::Cons>(l.v());
-      return f_crane_go<T1>(*a1, a0);
+      const auto &[x, r] = std::get<typename List<T1>::Cons>(l.v());
+      return f_crane_go<T1>(*r, x);
     }
   }
 
   static bool f(uint64_t _x);
-  static inline const bool t = f(UINT64_C(0));
+  static inline const bool t = f(0);
 };

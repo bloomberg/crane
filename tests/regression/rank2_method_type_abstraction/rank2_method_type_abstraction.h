@@ -1,16 +1,15 @@
 #pragma once
 /// @file
-/// A definition whose body passes type abstractions (`fun X => nt5 X`),
-/// made a method of the inductive its first parameter is (`ntc8`, a method
-/// of `box`, once a second inductive is in the module).  Fixed: the method
-/// head read the body's annotations to find the type variables it names,
-/// the body type of each abstraction among them, and lowered the
-/// abstraction's own variable, `Bound 1` there, outside its generic
-/// lambda (CRANE_CHECK_IR: quantified variable 1 reached a C++ type
-/// unbound).  That variable is no variable of the head.
+/// A definition whose body passes type abstractions (`fun X => nt5 X`), made a
+/// method of the inductive its first parameter is (`ntc8`, a method of `box`,
+/// once a second inductive is in the module). Fixed: the method head read the
+/// body's annotations to find the type variables it names, the body type of
+/// each abstraction among them, and lowered the abstraction's own variable,
+/// `Bound 1` there, outside its generic lambda (CRANE_CHECK_IR: quantified
+/// variable 1 reached a C++ type unbound). That variable is no variable of the
+/// head.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -59,19 +58,19 @@ struct Rank2MethodTypeAbstraction {
       return compose_nt<box<crane::obj>, std::optional<crane::obj>,
                         std::optional<crane::obj>, A>(
           []<typename X>(std::type_identity<X>,
-                         const box<X> &x0_) -> std::optional<X> {
-            return x0_.nt5();
+                         const box<X> &x0) -> std::optional<X> {
+            return x0.nt5();
           },
           []<typename X>(std::type_identity<X>,
-                         std::optional<X> x0_) -> std::optional<X> {
-            return nt7<X>(std::move(x0_));
+                         std::optional<X> x0) -> std::optional<X> {
+            return nt7<X>(std::move(x0));
           },
           *this);
     }
 
     std::optional<A> nt5() const {
-      const auto &[a0] = *this;
-      return std::make_optional<A>(a0);
+      const auto &[x] = *this;
+      return std::make_optional<A>(x);
     }
 
     template <typename T1, typename F0> T1 box_rec(F0 &&f) const {
@@ -81,20 +80,19 @@ struct Rank2MethodTypeAbstraction {
     template <typename T1, typename F0>
       requires std::is_invocable_r_v<T1, F0 &, const A &>
     T1 box_rect(F0 &&f) const {
-      const auto &[a0] = *this;
-      return f(a0);
+      const auto &[a] = *this;
+      return f(a);
     }
   };
 
-  template <typename T1, typename T2, typename T3, typename T4, typename F0,
+  template <typename F, typename G, typename H, typename X, typename F0,
             typename F1>
-  static crane::rebind_t<T3, T4> compose_nt(F0 &&a, F1 &&b,
-                                            crane::rebind_t<T1, T4> x) {
-    return b(std::type_identity<T4>{},
-             a(std::type_identity<T4>{}, std::move(x)));
+  static crane::rebind_t<H, X> compose_nt(F0 &&a, F1 &&b,
+                                          crane::rebind_t<F, X> x) {
+    return b(std::type_identity<X>{}, a(std::type_identity<X>{}, std::move(x)));
   }
 
-  template <typename T1> static std::optional<T1> nt7(std::optional<T1> a) {
+  template <typename X> static std::optional<X> nt7(std::optional<X> a) {
     return a;
   }
 

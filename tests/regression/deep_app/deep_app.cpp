@@ -2,17 +2,14 @@
 
 DeepApp::mylist<uint64_t> DeepApp::build(uint64_t n,
                                          DeepApp::mylist<uint64_t> acc) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  DeepApp::mylist<uint64_t> _loop_acc = std::move(acc);
-  while (true) {
-    if (n <= 0) {
-      return _loop_acc;
-    }
+  // Tail recursion as a loop.
+  DeepApp::mylist<uint64_t> cur_acc = std::move(acc);
+  while (n != 0) {
     uint64_t n_ = n - 1;
-    _loop_acc = mylist<uint64_t>::mycons(n, std::move(_loop_acc));
+    cur_acc = mylist<uint64_t>::mycons(n, std::move(cur_acc));
     n = n_;
   }
+  return cur_acc;
 }
 
 DeepApp::mylist<uint64_t> DeepApp::map_id(const DeepApp::mylist<uint64_t> &l) {
@@ -20,17 +17,16 @@ DeepApp::mylist<uint64_t> DeepApp::map_id(const DeepApp::mylist<uint64_t> &l) {
 }
 
 DeepApp::mylist<uint64_t>
-DeepApp::append_lists(const DeepApp::mylist<uint64_t> &x0_,
-                      DeepApp::mylist<uint64_t> x1_) {
-  return app<uint64_t>(x0_, std::move(x1_));
+DeepApp::append_lists(const DeepApp::mylist<uint64_t> &l1,
+                      DeepApp::mylist<uint64_t> l2) {
+  return app<uint64_t>(l1, std::move(l2));
 }
 
 uint64_t DeepApp::head_or_zero(const DeepApp::mylist<uint64_t> &l) {
-  if (std::holds_alternative<typename DeepApp::mylist<uint64_t>::Mynil>(l.v())) {
+  if (std::holds_alternative<DeepApp::mylist<uint64_t>::Mynil>(l.v())) {
     return 0;
   } else {
-    const auto &[a0, _] =
-        std::get<typename DeepApp::mylist<uint64_t>::Mycons>(l.v());
-    return a0;
+    const auto &[x, _] = std::get<DeepApp::mylist<uint64_t>::Mycons>(l.v());
+    return x;
   }
 }

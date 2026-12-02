@@ -3,27 +3,20 @@
 /// Crane bug: a lambda written as an element of a list literal, building a
 /// value of a mapped inductive, gets that value's type arguments erased.
 /// `[fun x => Some x] : list (nat -> option nat)` emits the body
-/// `std::make_optional<crane::obj>(crane::obj(x))`, and the lambda then
-/// does not convert to the element type
-/// `crane::fn<std::optional<uint64_t>(uint64_t)>`; `fun x => (x, x)` does
-/// the same with `std::make_pair`.  The element's function type never
-/// reaches the lambda's body.  The same lambda on its own, as a function
-/// argument, or inside a pair or an option works, as does a user-defined
-/// option type in the list.
+/// `std::make_optional<crane::obj>(crane::obj(x))`, and the lambda then does
+/// not convert to the element type
+/// `crane::fn<std::optional<uint64_t>(uint64_t)>`; `fun x => (x, x)` does the
+/// same with `std::make_pair`. The element's function type never reaches the
+/// lambda's body. The same lambda on its own, as a function argument, or inside
+/// a pair or an option works, as does a user-defined option type in the list.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "shared_block.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -48,28 +41,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -107,12 +78,12 @@ public:
   const variant_t &v() const { return v_; }
 
   /// Head and tail
-  A hd(A default0) const {
+  A hd(A default_) const {
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
-      return default0;
+      return default_;
     } else {
-      const auto &[a0, _] = std::get<typename List<A>::Cons>(this->v());
-      return a0;
+      const auto &[x, _] = std::get<typename List<A>::Cons>(this->v());
+      return x;
     }
   }
 };

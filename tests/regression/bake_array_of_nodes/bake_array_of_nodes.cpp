@@ -1,12 +1,11 @@
 #include "bake_array_of_nodes.h"
 
 uint64_t BakeArrayOfNodes::root(const BakeArrayOfNodes::tree &t) {
-  if (std::holds_alternative<typename BakeArrayOfNodes::tree::Leaf>(t.v())) {
+  if (std::holds_alternative<BakeArrayOfNodes::tree::Leaf>(t.v())) {
     return 9;
   } else {
-    const auto &[_, a1, _] =
-        std::get<typename BakeArrayOfNodes::tree::Node>(t.v());
-    return a1;
+    const auto &[_, n, _] = std::get<BakeArrayOfNodes::tree::Node>(t.v());
+    return n;
   }
 }
 

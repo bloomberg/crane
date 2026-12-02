@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
@@ -11,8 +10,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -55,8 +52,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -98,29 +95,27 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
 };
 
-/// Two associated `Type` fields in one class.  Each method must be given
-/// the associated type it actually mentions: AssocTypeTwoSwapped::mkx returns
-/// AssocTypeTwoSwapped::X and AssocTypeTwoSwapped::xy
-/// returns AssocTypeTwoSwapped::Y, even though extraction sees the class's
-/// fields in reverse
-/// declaration order.
+/// Two associated `Type` fields in one class. Each method must be given the
+/// associated type it actually mentions: AssocTypeTwoSwapped::mkx returns
+/// AssocTypeTwoSwapped::X and AssocTypeTwoSwapped::xy returns
+/// AssocTypeTwoSwapped::Y, even though extraction sees the class's fields in
+/// reverse declaration order.
 template <typename I>
 concept Two = requires {
   typename I::X;
@@ -158,9 +153,8 @@ struct AssocTypeTwoSwapped {
 
   static_assert(Two<TT>);
 
-  /// @tparam _tcI0 instance of class Two
-  template <Two _tcI0> constexpr static uint64_t go(uint64_t n) {
-    return _tcI0::ynat(_tcI0::xy(_tcI0::mkx(n)));
+  template <Two TwoI> constexpr static uint64_t go(uint64_t n) {
+    return TwoI::ynat(TwoI::xy(TwoI::mkx(n)));
   }
 
   static uint64_t run(uint64_t k);

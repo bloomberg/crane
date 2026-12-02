@@ -11,15 +11,14 @@
 #include <utility>
 #include <variant>
 
-enum class Comparison;
 enum class Comparison { EQ, LT, GT };
 /// A type with a single carrier type `t`.
 template <typename M>
 concept BaseType = requires {
   typename M::t;
 };
-/// An ordered type with a carrier type `t` and a `compare` function
-/// returning `Lt`, `Eq`, or `Gt`.
+/// An ordered type with a carrier type `t` and a `compare` function returning
+/// `Lt`, `Eq`, or `Gt`.
 template <typename M>
 concept OrderedType = requires {
   typename M::t;
@@ -27,8 +26,8 @@ concept OrderedType = requires {
     M::compare(std::declval<typename M::t>(), std::declval<typename M::t>())
   } -> std::same_as<Comparison>;
 };
-/// Signature for finite maps from `key` to `value`. Provides
-/// `empty`, `add`, and `find` operations.
+/// Signature for finite maps from `key` to `value`. Provides `empty`, `add`,
+/// and `find` operations.
 template <typename M>
 concept Map = requires {
   typename M::key;
@@ -54,8 +53,8 @@ concept Map = requires {
   } -> std::same_as<std::optional<typename M::value>>;
 };
 
-/// Functor that creates a `Map` from an `OrderedType` for keys and
-/// a `BaseType` for values, using a binary search tree internally.
+/// Functor that creates a `Map` from an `OrderedType` for keys and a `BaseType`
+/// for values, using a binary search tree internally.
 template <OrderedType K, BaseType V> struct MakeMap {
   using key = typename K::t;
   using value = typename V::t;
@@ -150,19 +149,19 @@ template <OrderedType K, BaseType V> struct MakeMap {
       return tree::node(tree::empty(), std::move(k), std::move(v),
                         tree::empty());
     } else {
-      const auto &[a0, a1, a2, a3] = std::get<typename tree::Node>(m.v());
-      switch (K::compare(k, a1)) {
+      const auto &[l, k_, v_, r] = std::get<typename tree::Node>(m.v());
+      switch (K::compare(k, k_)) {
       case Comparison::EQ: {
-        return tree::node(crane::shared_child(a0), std::move(k), std::move(v),
-                          crane::shared_child(a3));
+        return tree::node(crane::shared_child(l), std::move(k), std::move(v),
+                          crane::shared_child(r));
       }
       case Comparison::LT: {
-        return tree::node(add(std::move(k), std::move(v), *a0), a1, a2,
-                          crane::shared_child(a3));
+        return tree::node(add(std::move(k), std::move(v), *l), k_, v_,
+                          crane::shared_child(r));
       }
       case Comparison::GT: {
-        return tree::node(crane::shared_child(a0), a1, a2,
-                          add(std::move(k), std::move(v), *a3));
+        return tree::node(crane::shared_child(l), k_, v_,
+                          add(std::move(k), std::move(v), *r));
       }
       default:
         std::unreachable();
@@ -174,16 +173,16 @@ template <OrderedType K, BaseType V> struct MakeMap {
     if (std::holds_alternative<typename tree::Empty>(m.v())) {
       return std::optional<typename V::t>();
     } else {
-      const auto &[a0, a1, a2, a3] = std::get<typename tree::Node>(m.v());
-      switch (K::compare(k, a1)) {
+      const auto &[l, k_, v_, r] = std::get<typename tree::Node>(m.v());
+      switch (K::compare(k, k_)) {
       case Comparison::EQ: {
-        return std::make_optional<typename V::t>(a2);
+        return std::make_optional<typename V::t>(v_);
       }
       case Comparison::LT: {
-        return find(std::move(k), *a0);
+        return find(std::move(k), *l);
       }
       case Comparison::GT: {
-        return find(std::move(k), *a3);
+        return find(std::move(k), *r);
       }
       default:
         std::unreachable();
@@ -200,7 +199,7 @@ static_assert(BaseType<NatBase>);
 
 struct NatOrdered {
   using t = uint64_t;
-  static Comparison compare(uint64_t x0_, uint64_t x1_);
+  static Comparison compare(uint64_t n, uint64_t m);
 };
 
 static_assert(OrderedType<NatOrdered>);

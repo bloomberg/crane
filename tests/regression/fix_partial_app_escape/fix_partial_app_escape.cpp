@@ -1,21 +1,21 @@
 #include "fix_partial_app_escape.h"
 
-uint64_t FixPartialAppEscape::count_bits(uint64_t x0_) {
+uint64_t FixPartialAppEscape::count_bits(uint64_t x) {
   return []() {
     auto go_impl = [](auto &_self_go, uint64_t depth, uint64_t n) -> uint64_t {
-      if (depth <= 0) {
+      if (depth == 0) {
         return 0;
       }
       uint64_t d = depth - 1;
-      if (n <= 0) {
+      if (n == 0) {
         return 0;
       }
-      return (_self_go(_self_go, d, n / 2) + 1);
+      return _self_go(_self_go, d, n / 2) + 1;
     };
     auto go = [=, go_impl = std::move(go_impl)](uint64_t depth,
                                                 uint64_t n) -> uint64_t {
       return go_impl(go_impl, depth, n);
     };
     return [=](uint64_t _pa0) { return go(UINT64_C(32), _pa0); };
-  }()(x0_);
+  }()(x);
 }

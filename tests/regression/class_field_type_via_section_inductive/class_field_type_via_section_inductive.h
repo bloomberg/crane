@@ -3,40 +3,37 @@
 /// A class whose dependence on another class is carried by a {e third} type.
 ///
 /// ToDvalueBase in Vellvm takes one parameter, `I`, and declares one field
-/// whose type is dvalue_base.  dvalue_base is a `Variant` declared in the
-/// same `Section` as a `Context {Pa : Params}`, so discharge turns it into
-/// `Dvalue_base<ptr, iptr>` --- and those two names are fields of Params,
-/// which ToDvalueBase never mentions.  The dependence is real, it is present
-/// in the discharged C++ type, and it appears nowhere in the class's own
-/// signature.
+/// whose type is dvalue_base. dvalue_base is a `Variant` declared in the same
+/// `Section` as a `Context {Pa : Params}`, so discharge turns it into
+/// `Dvalue_base<ptr, iptr>` --- and those two names are fields of Params, which
+/// ToDvalueBase never mentions. The dependence is real, it is present in the
+/// discharged C++ type, and it appears nowhere in the class's own signature.
 ///
-/// {b Why <tt>Gen_decls\.promoted_resolutions</tt> loses it, stated before the
-/// fix.}
-/// That function has two sources.  `class_promoted_vars class_ref` gives the
+/// {b Why `Gen_decls.promoted_resolutions` loses it, stated before the fix.}
+/// That function has two sources. `class_promoted_vars class_ref` gives the
 /// class's own promoted variables, and ToDvalueBase has none --- `I` is an
-/// ordinary parameter.  The nested branch fires only on a field whose type is
-/// `Tglob (r, _, _)` with <tt>Table\.is_typeclass r</tt>, and dvalue_base is an
-/// inductive.  So both sources come up empty, every name in the field's type
-/// is unresolved, and ptr and iptr fall through to the file-scope
+/// ordinary parameter. The nested branch fires only on a field whose type is
+/// `Tglob (r, _, _)` with `Table.is_typeclass r`, and dvalue_base is an
+/// inductive. So both sources come up empty, every name in the field's type is
+/// unresolved, and ptr and iptr fall through to the file-scope
 /// `using ptr = std::any;`.
 ///
 /// That is a {e third} way to lose a resolution, and neither docstring at the
-/// site records it.  The two that are recorded are "promotion was required
-/// here and the class contributed none" (`promoted_resolutions`) and "the
-/// owner was given concretely, so the path is gone while the name survives"
-/// (`class_arg_type`).  This one is "the dependence is carried by a non-class
+/// site records it. The two that are recorded are "promotion was required here
+/// and the class contributed none" (`promoted_resolutions`) and "the owner was
+/// given concretely, so the path is gone while the name survives"
+/// (`class_arg_type`). This one is "the dependence is carried by a non-class
 /// type in the field, where nothing looks".
 ///
 /// Contrast `tests/wip/hk_class_field_result_cast_to_concept`, which put the
 /// dependence in an explicit `Context` on a definition and did {e not}
-/// reproduce this: there every position resolved correctly.  Paraphrasing a
+/// reproduce this: there every position resolved correctly. Paraphrasing a
 /// dependence is not reproducing it; the `Variant` in the section is the
 /// load-bearing part.
 ///
 /// Reduced from the Vellvm-side session's ToDvalueBase source (h:12843).
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -44,12 +41,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename ptr, typename iptr> struct Dvalue_base;
-struct natParams;
-struct natToBase;
 using ptr = crane::obj;
 using iptr = crane::obj;
+template <typename ptr, typename iptr> struct Dvalue_base;
 template <typename I>
 concept Params = requires {
   typename I::ptr;
@@ -76,8 +70,8 @@ concept Params = requires {
     }
     -> std::convertible_to<typename I::iptr>;
   });
-/// Takes only `I`.  Its field's type is the section inductive, so its
-/// dependence on Params is never written down.
+/// Takes only `I`. Its field's type is the section inductive, so its dependence
+/// on Params is never written down.
 template <typename CraneInst, typename I, typename ptr, typename iptr>
 concept ToDvalueBase = requires {
   {
@@ -86,9 +80,8 @@ concept ToDvalueBase = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -145,8 +138,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Declared in the section, so discharge parameterises it by ptr and
-/// iptr.  This is what carries Params into the class below.
+/// Declared in the section, so discharge parameterises it by ptr and iptr. This
+/// is what carries Params into the class below.
 template <typename ptr, typename iptr> struct Dvalue_base {
   // TYPES
   struct DVALUE_Pointer {
@@ -218,13 +211,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// @tparam _tcI0 instance of class ToDvalueBase
-/// @tparam _tcI1 instance of class Params
-/// @tparam _tcI2 instance of class Params
-template <typename _tcI0, Params _tcI1, Params _tcI2, typename T1>
-  requires ToDvalueBase<_tcI0, T1, typename _tcI1::ptr, typename _tcI1::iptr>
-Dvalue_base<typename _tcI1::ptr, typename _tcI1::iptr> to_base(const T1 &x) {
-  return _tcI0::tdb(x);
+template <typename ToDvalueBaseI, Params ParamsI, Params ParamsI0, typename I>
+  requires ToDvalueBase<ToDvalueBaseI, I, typename ParamsI::ptr,
+                        typename ParamsI::iptr>
+Dvalue_base<typename ParamsI::ptr, typename ParamsI::iptr> to_base(const I &x) {
+  return ToDvalueBaseI::tdb(x);
 }
 
 struct natParams {
@@ -239,19 +230,16 @@ struct natParams {
 static_assert(Params<natParams>);
 
 struct natToBase {
-  static Dvalue_base<typename natParams::ptr, typename natParams::iptr>
-  tdb(Nat n) {
-    return Dvalue_base<typename natParams::ptr,
-                       typename natParams::iptr>::dvalue_iptr(std::move(n));
+  static Dvalue_base<natParams::ptr, natParams::iptr> tdb(Nat n) {
+    return Dvalue_base<natParams::ptr, natParams::iptr>::dvalue_iptr(
+        std::move(n));
   }
 };
 
-static_assert(ToDvalueBase<natToBase, Nat, typename natParams::ptr,
-                           typename natParams::iptr>);
+static_assert(ToDvalueBase<natToBase, Nat, natParams::ptr, natParams::iptr>);
 
 struct ClassFieldTypeViaSectionInductive {
-  static inline const Dvalue_base<typename natParams::ptr,
-                                  typename natParams::iptr> run =
+  static inline const Dvalue_base<natParams::ptr, natParams::iptr> run =
       to_base<natToBase, natParams, natParams, Nat>(
           Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))));
 };

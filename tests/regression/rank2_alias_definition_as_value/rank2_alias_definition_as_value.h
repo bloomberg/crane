@@ -1,16 +1,15 @@
 #pragma once
 /// @file
-/// Crane bug: a definition whose type is an alias for a rank-2 function type
-/// -- a Church encoding such as `clist A := forall R, (A -> R -> R) -> R -> R`
-/// -- cannot be used as a value. Its function-typed parameter is
-/// generalised to `template <typename F0> F0&&`, which makes the definition
-/// a function template, and the places that use it as a value name that
-/// template bare: `crane_erase_global<fnil, crane::obj>()`,
-/// `crane_erase_fn<crane::obj>(cnil<uint64_t>)` and
-/// <tt>crane_convert\<\.\.\.\>(bnat)</tt>
-/// all fail to deduce.  A definition of type `forall A, (A -> A) -> A -> A`
-/// (`regression/rank1_polymorphic_definition`) and an ordinary
-/// higher-order definition used as a value work.
+/// Crane bug: a definition whose type is an alias for a rank-2 function type --
+/// a Church encoding such as `clist A := forall R, (A -> R -> R) -> R -> R` --
+/// cannot be used as a value. Its function-typed parameter is generalised to
+/// `template <typename F0> F0&&`, which makes the definition a function
+/// template, and the places that use it as a value name that template bare:
+/// `crane_erase_global<fnil, crane::obj>()`,
+/// `crane_erase_fn<crane::obj>(cnil<uint64_t>)` and `crane_convert<...>(bnat)`
+/// all fail to deduce. A definition of type `forall A, (A -> A) -> A -> A`
+/// (`regression/rank1_polymorphic_definition`) and an ordinary higher-order
+/// definition used as a value work.
 
 #include "fn.h"
 #include "obj.h"
@@ -18,15 +17,12 @@
 #include <type_traits>
 #include <utility>
 
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
-
 struct Rank2AliasDefinitionAsValue {
-  template <typename a>
+  template <typename A>
   using clist =
-      crane::fn<crane::obj(crane::fn<crane::obj(a, crane::obj)>, crane::obj)>;
+      crane::fn<crane::obj(crane::fn<crane::obj(A, crane::obj)>, crane::obj)>;
 
-  template <typename T1, typename T2, typename F0> static T2 cnil(F0 &&, T2 n) {
+  template <typename A, typename R, typename F0> static R cnil(F0 &&, R n) {
     return n;
   }
 
@@ -40,14 +36,14 @@ struct Rank2AliasDefinitionAsValue {
   using nfold = crane::fn<
       crane::obj(crane::fn<crane::obj(uint64_t, crane::obj)>, crane::obj)>;
 
-  template <typename T1, typename F0> static T1 fnil(F0 &&, T1 n) { return n; }
+  template <typename R, typename F0> static R fnil(F0 &&, R n) { return n; }
 
   template <typename F0> static uint64_t fsum(F0 &&l) { return csum(l); }
 
-  template <typename a>
-  using box = crane::fn<crane::obj(crane::fn<crane::obj(a)>)>;
+  template <typename A>
+  using box = crane::fn<crane::obj(crane::fn<crane::obj(A)>)>;
 
-  template <typename T1, typename F0> static T1 bnat(F0 &&k) {
+  template <typename R, typename F0> static R bnat(F0 &&k) {
     return k(UINT64_C(3));
   }
 
@@ -58,15 +54,14 @@ struct Rank2AliasDefinitionAsValue {
   static inline const uint64_t result =
       csum([]<typename R>(
           std::type_identity<R>,
-          const std::type_identity_t<crane::fn<R(uint64_t, R)>> &x0_,
-          R x1_) -> R { return cnil<uint64_t, R>(x0_, std::move(x1_)); }) +
+          const std::type_identity_t<crane::fn<R(uint64_t, R)>> &x,
+          R x0) -> R { return cnil<uint64_t, R>(x, std::move(x0)); }) +
       fsum([]<typename R>(
           std::type_identity<R>,
-          const std::type_identity_t<crane::fn<R(uint64_t, R)>> &x0_,
-          R x1_) -> R { return fnil<R>(x0_, std::move(x1_)); }) +
-      unbox([]<typename R>(
-          std::type_identity<R>,
-          const std::type_identity_t<crane::fn<R(uint64_t)>> &x0_) -> R {
-        return bnat<R>(x0_);
-      });
+          const std::type_identity_t<crane::fn<R(uint64_t, R)>> &x,
+          R x0) -> R { return fnil<R>(x, std::move(x0)); }) +
+      unbox(
+          []<typename R>(std::type_identity<R>,
+                         const std::type_identity_t<crane::fn<R(uint64_t)>> &x)
+              -> R { return bnat<R>(x); });
 };

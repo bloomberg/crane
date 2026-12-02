@@ -1,18 +1,15 @@
 #pragma once
 /// @file
-/// A polymorphic constant with an implicit type argument stored in a
-/// record field of quantified type, `mkNt (@nt6)`, read back and applied
-/// at `nat` and `list nat`.  Expected: 6.  The projection `run_nt` inside
-/// the generic lambda took its carrier `G` from the expected result,
-/// `std::optional<X>`, instead of at the erased element,
-/// `std::optional<crane::obj>`: converting the stored
+/// A polymorphic constant with an implicit type argument stored in a record
+/// field of quantified type, `mkNt (@nt6)`, read back and applied at `nat` and
+/// `list nat`. Expected: 6. The projection `run_nt` inside the generic lambda
+/// took its carrier `G` from the expected result, `std::optional<X>`, instead
+/// of at the erased element, `std::optional<crane::obj>`: converting the stored
 /// `crane::fn<crane::obj(crane::obj)>` to that record then cast the boxed
 /// `std::optional<crane::obj>` to `std::optional<X>` and threw
-/// std::bad_any_cast.  Found by Ephyra round 32 (FZ_RANK2).
+/// std::bad_any_cast. Found by Ephyra round 32 (FZ_RANK2).
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -20,8 +17,6 @@
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -64,8 +59,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -116,19 +111,19 @@ struct RecordRank2FieldAnyCast {
     }
   };
 
-  template <typename T1, typename T2, typename T3>
-  static crane::rebind_t<T2, T3> run_nt(const ntbox<T1, T2> &n,
-                                        crane::rebind_t<T1, T3> x) {
-    return crane_container_cast<crane::rebind_t<T2, T3>>(
-        n.run_nt(crane_container_cast<T1>(std::move(x))));
+  template <typename F, typename G, typename X>
+  static crane::rebind_t<G, X> run_nt(const ntbox<F, G> &n,
+                                      crane::rebind_t<F, X> x) {
+    return crane_container_cast<crane::rebind_t<G, X>>(
+        n.run_nt(crane_container_cast<F>(std::move(x))));
   }
 
-  template <typename T1> static std::optional<T1> nt6(const List<T1> &a) {
-    if (std::holds_alternative<typename List<T1>::Nil>(a.v())) {
-      return std::optional<T1>();
+  template <typename X> static std::optional<X> nt6(const List<X> &a) {
+    if (std::holds_alternative<typename List<X>::Nil>(a.v())) {
+      return std::optional<X>();
     } else {
-      const auto &[a0, _] = std::get<typename List<T1>::Cons>(a.v());
-      return std::make_optional<T1>(a0);
+      const auto &[x, _] = std::get<typename List<X>::Cons>(a.v());
+      return std::make_optional<X>(x);
     }
   }
 
@@ -140,17 +135,14 @@ struct RecordRank2FieldAnyCast {
       if (_cs.has_value()) {
         const uint64_t &n = *_cs;
         return n;
-      } else {
-        return 0;
       }
+      return 0;
     }() + [&]() -> uint64_t {
       auto _cs1 = h(List<List<uint64_t>>::nil());
       if (_cs1.has_value()) {
-        const List<uint64_t> &_x = *_cs1;
         return 100;
-      } else {
-        return 0;
       }
+      return 0;
     }();
   }
 
@@ -160,9 +152,9 @@ struct RecordRank2FieldAnyCast {
                                                  -> std::optional<crane::obj> {
         return nt6<crane::obj>(crane_convert<List<crane::obj>>(a0));
       }};
-      return use([=, r = std::move(r)]<typename X>(const List<X> &x0_)
+      return use([=, r = std::move(r)]<typename X>(const List<X> &x)
                      -> std::optional<X> {
-        return run_nt<List<crane::obj>, std::optional<crane::obj>, X>(r, x0_);
+        return run_nt<List<crane::obj>, std::optional<crane::obj>, X>(r, x);
       });
     }();
   }();

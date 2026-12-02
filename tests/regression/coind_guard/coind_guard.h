@@ -2,17 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -37,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -118,26 +91,6 @@ struct CoindGuard {
     explicit Stream(Cons _v)
         : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
 
-    template <typename CraneU>
-    Stream(const Stream<CraneU> &_other)
-        : lazy_v_(
-        crane::lazy<variant_t>::converted_from(
-            _other.lazy_cell(), [=]() -> variant_t {
-              const auto &[a0, a1] =
-                  std::get<typename Stream<CraneU>::Cons>(_other.v());
-              return Cons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  crane_convert<Stream<A>>(a1)};
-            })) {}
-
     explicit Stream(crane::fn<variant_t()> _thunk)
         : lazy_v_(crane::lazy<variant_t>(std::move(_thunk))) {}
 
@@ -158,65 +111,64 @@ struct CoindGuard {
     const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
   };
 
-  template <typename T1> static T1 hd(const Stream<T1> &s) {
-    const auto &[a0, _] = std::get<typename Stream<T1>::Cons>(s.v());
-    return a0;
+  template <typename A> static A hd(const Stream<A> &s) {
+    const auto &[x, _] = std::get<typename Stream<A>::Cons>(s.v());
+    return x;
   }
 
-  template <typename T1> static Stream<T1> tl(const Stream<T1> &s) {
-    const auto &[_, a1] = std::get<typename Stream<T1>::Cons>(s.v());
-    return a1;
+  template <typename A> static Stream<A> tl(const Stream<A> &s) {
+    const auto &[_, t] = std::get<typename Stream<A>::Cons>(s.v());
+    return t;
   }
 
-  template <typename T1>
-  static Stream<T1> iterate(const std::type_identity_t<crane::fn<T1(T1)>> &f,
-                            const T1 &x) {
-    return Stream<T1>::lazy_(
-        [=, f = f, x = x]() mutable -> typename Stream<T1>::Cons {
-          return {x, iterate<T1>(f, f(x))};
+  template <typename A>
+  static Stream<A> iterate(const std::type_identity_t<crane::fn<A(A)>> &f,
+                           const A &x) {
+    return Stream<A>::lazy_(
+        [=, f = f, x = x]() mutable -> typename Stream<A>::Cons {
+          return {x, iterate<A>(f, f(x))};
         });
   }
 
-  template <typename T1, typename T2, typename T3>
-  static Stream<T3>
-  zipWith(const std::type_identity_t<crane::fn<T3(T1, T2)>> &f,
-          const Stream<T1> &s1, const Stream<T2> &s2) {
-    return Stream<T3>::lazy_([=, f = f]() mutable -> typename Stream<T3>::Cons {
-      return {f(hd<T1>(s1), hd<T2>(s2)),
-              zipWith<T1, T2, T3>(f, tl<T1>(s1), tl<T2>(s2))};
+  template <typename A, typename B, typename C>
+  static Stream<C> zipWith(const std::type_identity_t<crane::fn<C(A, B)>> &f,
+                           const Stream<A> &s1, const Stream<B> &s2) {
+    return Stream<C>::lazy_([=, f = f]() mutable -> typename Stream<C>::Cons {
+      return {f(hd<A>(s1), hd<B>(s2)),
+              zipWith<A, B, C>(f, tl<A>(s1), tl<B>(s2))};
     });
   }
 
-  template <typename T1, typename T2>
-  static Stream<T2> smap(const std::type_identity_t<crane::fn<T2(T1)>> &f,
-                         const Stream<T1> &s) {
-    return Stream<T2>::lazy_([=, f = f]() mutable -> typename Stream<T2>::Cons {
-      return {f(hd<T1>(s)), smap<T1, T2>(f, tl<T1>(s))};
+  template <typename A, typename B>
+  static Stream<B> smap(const std::type_identity_t<crane::fn<B(A)>> &f,
+                        const Stream<A> &s) {
+    return Stream<B>::lazy_([=, f = f]() mutable -> typename Stream<B>::Cons {
+      return {f(hd<A>(s)), smap<A, B>(f, tl<A>(s))};
     });
   }
 
-  template <typename T1, typename T2>
-  static Stream<T1>
-  unfold(const std::type_identity_t<crane::fn<std::pair<T1, T2>(T2)>> &f,
-         const T2 &seed) {
+  template <typename A, typename S>
+  static Stream<A>
+  unfold(const std::type_identity_t<crane::fn<std::pair<A, S>(S)>> &f,
+         const S &seed) {
     auto [a, s_] = f(seed);
-    return Stream<T1>::lazy_(
+    return Stream<A>::lazy_(
         [=, f = f, a = std::move(a),
-         s_ = std::move(s_)]() mutable -> typename Stream<T1>::Cons {
-          return {std::move(a), unfold<T1, T2>(f, std::move(s_))};
+         s_ = std::move(s_)]() mutable -> typename Stream<A>::Cons {
+          return {std::move(a), unfold<A, S>(f, s_)};
         });
   }
 
-  template <typename T1> static List<T1> take(uint64_t n, const Stream<T1> &s) {
-    if (n <= 0) {
-      return List<T1>::nil();
+  template <typename A> static List<A> take(uint64_t n, const Stream<A> &s) {
+    if (n == 0) {
+      return List<A>::nil();
     }
     uint64_t n_ = n - 1;
-    return List<T1>::cons(hd<T1>(s), take<T1>(n_, tl<T1>(s)));
+    return List<A>::cons(hd<A>(s), take<A>(n_, tl<A>(s)));
   }
 
   static inline const Stream<uint64_t> nats =
-      iterate<uint64_t>([](uint64_t x) { return (x + 1); }, UINT64_C(0));
+      iterate<uint64_t>([](uint64_t x) { return x + 1; }, UINT64_C(0));
   static inline const Stream<uint64_t> evens =
       smap<uint64_t, uint64_t>([](uint64_t n) { return n * 2; }, nats);
   static inline const Stream<uint64_t> fibs =
@@ -231,13 +183,9 @@ struct CoindGuard {
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
           nats,
           evens);
-  static inline const List<uint64_t> test_nats_5 =
-      take<uint64_t>(UINT64_C(5), nats);
-  static inline const List<uint64_t> test_evens_5 =
-      take<uint64_t>(UINT64_C(5), evens);
-  static inline const List<uint64_t> test_fibs_8 =
-      take<uint64_t>(UINT64_C(8), fibs);
-  static inline const List<uint64_t> test_sum_5 =
-      take<uint64_t>(UINT64_C(5), sum_stream);
+  static inline const List<uint64_t> test_nats_5 = take<uint64_t>(5, nats);
+  static inline const List<uint64_t> test_evens_5 = take<uint64_t>(5, evens);
+  static inline const List<uint64_t> test_fibs_8 = take<uint64_t>(8, fibs);
+  static inline const List<uint64_t> test_sum_5 = take<uint64_t>(5, sum_stream);
   static inline const uint64_t test_iterate_hd = hd<uint64_t>(nats);
 };

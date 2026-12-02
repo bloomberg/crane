@@ -2,6 +2,6 @@
 
 Helper::Dval Helper::mk(const Nat &n) { return Dval::dv_nat(n); }
 
-Helper::Dval FoldedInductiveNotCapitalized::go(const Nat &x0_) {
-  return Helper::mk(x0_);
+Helper::Dval FoldedInductiveNotCapitalized::go(const Nat &n) {
+  return Helper::mk(n);
 }

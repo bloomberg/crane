@@ -4,14 +4,12 @@ ReuseMixedFields::payload
 ReuseMixedFields::swap_tag_or_id(const ReuseMixedFields::payload &p,
                                  bool do_swap) {
   if (do_swap) {
-    if (std::holds_alternative<typename ReuseMixedFields::payload::AsNat>(p.v())) {
-      const auto &[a0, a1] =
-          std::get<typename ReuseMixedFields::payload::AsNat>(p.v());
-      return payload::aspair(a1, a0);
+    if (std::holds_alternative<ReuseMixedFields::payload::AsNat>(p.v())) {
+      const auto &[a, b] = std::get<ReuseMixedFields::payload::AsNat>(p.v());
+      return payload::aspair(b, a);
     } else {
-      const auto &[a0, a1] =
-          std::get<typename ReuseMixedFields::payload::AsPair>(p.v());
-      return payload::asnat(a1, a0);
+      const auto &[a, b] = std::get<ReuseMixedFields::payload::AsPair>(p.v());
+      return payload::asnat(b, a);
     }
   } else {
     return p;

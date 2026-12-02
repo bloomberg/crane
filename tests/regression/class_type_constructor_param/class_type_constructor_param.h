@@ -7,11 +7,10 @@
 #include <cstdint>
 #include <utility>
 
-/// A typeclass parameterised by a type constructor (\`Container (F : Type -\>
-/// Type)\`).
-/// The higher-kinded parameter is demoted to a promoted associated type holding
-/// the element-erased carrier, so the concept, the instance and the method
-/// wrappers all agree.
+/// A typeclass parameterised by a type constructor
+/// (\`Container (F : Type -\> Type)\`). The higher-kinded parameter is demoted
+/// to a promoted associated type holding the element-erased carrier, so the
+/// concept, the instance and the method wrappers all agree.
 
 template <typename I>
 concept Container = requires {
@@ -31,23 +30,20 @@ concept Container = requires {
 };
 
 struct ClassTypeConstructorParam {
-  /// @tparam _tcI0 instance of class Container
-  template <Container _tcI0, typename T2, typename T3, typename F0>
-  static typename _tcI0::template F<T3>
-  cmap(F0 &&x, typename _tcI0::template F<T2> x0) {
-    return _tcI0::template cmap<T2, T3>(x, std::move(x0));
+  template <Container ContainerI, typename A, typename B, typename F0>
+  static typename ContainerI::template F<B>
+  cmap(F0 &&x, typename ContainerI::template F<A> x0) {
+    return ContainerI::template cmap<A, B>(x, std::move(x0));
   }
 
-  /// @tparam _tcI0 instance of class Container
-  template <Container _tcI0, typename T2>
-  static typename _tcI0::template F<T2> cwrap(const T2 &x) {
-    return _tcI0::template cwrap<T2>(x);
+  template <Container ContainerI, typename A>
+  static typename ContainerI::template F<A> cwrap(const A &x) {
+    return ContainerI::template cwrap<A>(x);
   }
 
-  /// @tparam _tcI0 instance of class Container
-  template <Container _tcI0, typename T2>
-  static T2 cout(typename _tcI0::template F<T2> x) {
-    return _tcI0::template cout<T2>(std::move(x));
+  template <Container ContainerI, typename A>
+  static A cout(typename ContainerI::template F<A> x) {
+    return ContainerI::template cout<A>(std::move(x));
   }
 
   struct IdC {

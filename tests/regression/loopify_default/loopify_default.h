@@ -1,24 +1,19 @@
 #pragma once
 /// @file
-/// `Set Crane Loopify`: an enum `switch` with a `default` branch (<tt>| _ =\>
-/// \.\.\.</tt>)
+/// `Set Crane Loopify`: an enum `switch` with a `default` branch (`| _ => ...`)
 /// inside a tail-modulo-cons loop rewrites that branch as well, rather than
 /// leaving a raw `return` that exits the loop and drops the prefix built so
 /// far.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-enum class Comparison;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -43,28 +38,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -102,12 +75,12 @@ public:
   const variant_t &v() const { return v_; }
 
   /// Head and tail
-  A hd(A default0) const {
+  A hd(A default_) const {
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
-      return default0;
+      return default_;
     } else {
-      const auto &[a0, _] = std::get<typename List<A>::Cons>(this->v());
-      return a0;
+      const auto &[x, _] = std::get<typename List<A>::Cons>(this->v());
+      return x;
     }
   }
 };
@@ -120,12 +93,11 @@ struct LoopifyDefault {
   static uint64_t sum(const List<uint64_t> &l);
   static uint64_t len(const List<uint64_t> &l);
   static inline const List<uint64_t> merged = merge_steps(
-      UINT64_C(6),
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(3),
-              List<uint64_t>::cons(UINT64_C(5), List<uint64_t>::nil()))),
+      6, List<uint64_t>::cons(
+             UINT64_C(1),
+             List<uint64_t>::cons(
+                 UINT64_C(3),
+                 List<uint64_t>::cons(UINT64_C(5), List<uint64_t>::nil()))),
       List<uint64_t>::cons(
           UINT64_C(2),
           List<uint64_t>::cons(

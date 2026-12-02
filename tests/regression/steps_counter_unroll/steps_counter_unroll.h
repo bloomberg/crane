@@ -2,7 +2,6 @@
 /// @file
 
 #include <cstdint>
-#include <utility>
 
 struct StepsCounterUnroll {
   struct state {
@@ -11,5 +10,5 @@ struct StepsCounterUnroll {
 
   static state step(const state &s);
   static state steps(uint64_t n, state s);
-  static inline const uint64_t t = steps(UINT64_C(5), state{UINT64_C(4094)}).pc;
+  static inline const uint64_t t = steps(5, state{UINT64_C(4094)}).pc;
 };

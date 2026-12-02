@@ -1,12 +1,12 @@
 #include "monadic.h"
 
 std::optional<uint64_t> Monadic::safe_div(uint64_t n, uint64_t m) {
-  if (m <= 0) {
+  if (m == 0) {
     return std::optional<uint64_t>();
   }
   uint64_t m_ = m - 1;
-  auto _once1 = (m_ + 1);
-  return std::make_optional<uint64_t>((_once1 ? n / _once1 : 0));
+  auto _once1 = m_ + 1;
+  return std::make_optional<uint64_t>(_once1 != 0 ? n / _once1 : 0);
 }
 
 std::optional<uint64_t> Monadic::safe_sub(uint64_t n, uint64_t m) {
@@ -26,7 +26,7 @@ std::optional<uint64_t> Monadic::div_then_sub(uint64_t a, uint64_t b,
 
 Monadic::State<std::pair<uint64_t, uint64_t>, std::monostate>
 Monadic::fib_state(uint64_t n) {
-  return ListDef::seq(UINT64_C(0), n).template fold_left<
+  return ListDef::seq(0, n).template fold_left<
       Monadic::State<std::pair<uint64_t, uint64_t>, std::monostate>>(
       [](crane::fn<std::pair<std::monostate, std::pair<uint64_t, uint64_t>>(
           std::pair<uint64_t, uint64_t>)> acc,
@@ -57,9 +57,9 @@ uint64_t Monadic::fib(uint64_t n) {
 }
 
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
-  if (len <= 0) {
+  if (len == 0) {
     return List<uint64_t>::nil();
   }
   uint64_t len0 = len - 1;
-  return List<uint64_t>::cons(start, ListDef::seq((start + 1), len0));
+  return List<uint64_t>::cons(start, seq(start + 1, len0));
 }

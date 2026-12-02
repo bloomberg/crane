@@ -1,31 +1,26 @@
 #pragma once
 /// @file
-/// A local fixpoint Core generates in place -- a `&` lambda, since it is
-/// only ever called -- was live across a recursive call Loopify turns into a
-/// frame push, so Loopify saved the lambda in the continuation frame and
-/// called it when the frame resumed, after the block declaring what it
-/// captured by reference had ended.  `k` is such a block local:
-/// auto map_k = `&`(const List\<List\<uint64_t\>\> \&lsts) { ... k ... };
-/// _stack.emplace_back(CraneCont_Cons{l, k, std::move(map_k)});
-/// and the resumed frame called `map_k`, reading `k` out of a dead stack
-/// slot (ASan: stack-use-after-scope; plainly, a later turn's `k`).
-/// A group a frame keeps across a resume ({!Ownership_ir.kept_by_frame})
-/// now holds copies, `=`.  Found by the closure-captures validator
-/// (Move_check): a lambda whose plan captures by reference never escapes.
+/// A local fixpoint Core generates in place -- a `&` lambda, since it is only
+/// ever called -- was live across a recursive call Loopify turns into a frame
+/// push, so Loopify saved the lambda in the continuation frame and called it
+/// when the frame resumed, after the block declaring what it captured by
+/// reference had ended. `k` is such a block local: auto map_k = `&`(const
+/// List\<List\<uint64_t\>\> \&lsts) { ... k ... };
+/// _stack.emplace_back(CraneCont_Cons{l, k, std::move(map_k)}); and the resumed
+/// frame called `map_k`, reading `k` out of a dead stack slot (ASan:
+/// stack-use-after-scope; plainly, a later turn's `k`). A group a frame keeps
+/// across a resume ({!Ownership_ir.kept_by_frame}) now holds copies, `=`. Found
+/// by the closure-captures validator (Move_check): a lambda whose plan captures
+/// by reference never escapes.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -50,28 +45,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -111,18 +84,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -131,12 +103,10 @@ public:
 struct InplaceFixSavedInFrame {
   static List<List<uint64_t>> insert_shift(uint64_t x, const List<uint64_t> &l);
   static uint64_t sum_heads(const List<List<uint64_t>> &ls);
-  static inline const uint64_t test =
-      sum_heads(insert_shift(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(10),
-              List<uint64_t>::cons(
-                  UINT64_C(20),
-                  List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil())))));
+  static inline const uint64_t test = sum_heads(insert_shift(
+      1, List<uint64_t>::cons(
+             UINT64_C(10),
+             List<uint64_t>::cons(
+                 UINT64_C(20),
+                 List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil())))));
 };

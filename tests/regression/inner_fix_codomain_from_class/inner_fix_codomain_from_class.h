@@ -1,21 +1,18 @@
 #pragma once
 /// @file
 /// An unannotated `let`-bound inner `fix` whose every branch returns through a
-/// {e monad class method} rather than a concrete constructor.  Nothing in the
+/// {e monad class method} rather than a concrete constructor. Nothing in the
 /// body pins the codomain: mret has type `forall A, A -> M A` for the class
 /// variable `M`, so the branch types say only "the carrier, at `list dv`", and
 /// the codomain of the `fix` is left as a type variable of its own.
 ///
 /// Here that variable reaches the lifted helper's template head, where it is
-/// undeducible --- it occurs in none of the helper's parameters, only as the
-/// {e return type} of the lambda the helper returns:
+/// undeducible --- it occurs in none of the helper's parameters, only as the {e
+/// return type} of the lambda the helper returns:
 ///
-/// {v
-/// template \<Params _tcI0, typename T2\>
-/// auto _collect_go_all(const std::optional\<Nat\> pad) {
-/// auto go_impl = `=`(auto \&_self_go, auto m, List\<dv\<...\>\> ys) mutable
-/// -\> T2 {
-/// ...
+/// {v template \<Params _tcI0, typename T2\> auto _collect_go_all(const
+/// std::optional\<Nat\> pad) { auto go_impl = `=`(auto \&_self_go, auto m,
+/// List\<dv\<...\>\> ys) mutable -\> T2 { ...
 /// _collect_go_all\<_tcI0\>(std::optional\<Nat\>())(n, xs); // cannot infer T2
 /// v}
 ///
@@ -26,45 +23,40 @@
 /// unwritten.
 ///
 /// The same undetermined codomain is behind Vellvm h:40291,
-/// <tt>MemoryBytes\.memory_bytes_to_dvalue</tt>, where the inner `fix` calls
-/// the
-/// enclosing `Fixpoint` and so stays inline instead of being lifted.  There the
+/// `MemoryBytes.memory_bytes_to_dvalue`, where the inner `fix` calls the
+/// enclosing `Fixpoint` and so stays inline instead of being lifted. There the
 /// hole is not left open but {e filled}, with the enclosing class instance:
 ///
-/// {v
-/// std::function\<typename _tcI0::IPTR(std::optional\<N\>, ...)\>
-/// list_memory_bytes_to_dvalue = `=`(...) mutable {
-/// auto go_impl = `&`(...) -\> typename _tcI0::IPTR {
-/// return ::EOU_monad::template ret\<List::list\<Dvalue\<...\>\>\>(...);
-/// v}
+/// {v std::function\<typename _tcI0::IPTR(std::optional\<N\>, ...)\>
+/// list_memory_bytes_to_dvalue = `=`(...) mutable { auto go_impl = `&`(...) -\>
+/// typename _tcI0::IPTR { return ::EOU_monad::template
+/// ret\<List::list\<Dvalue\<...\>\>\>(...); v}
 ///
-/// One cause, two fillings, decided by whether the `fix` was lifted.  The
+/// One cause, two fillings, decided by whether the `fix` was lifted. The
 /// neighbouring case that returns via a concrete constructor is correct and is
 /// pinned by `tests/regression/inline_inner_fix_writes_instance`: going through
 /// the class is what loses the codomain.
 ///
 /// {b What is known so far, so it is not re-derived.}
 ///
-/// - The hole is at the ML level, not the C++ one.  The let-binding's ML type
-/// is a chain of instantiated `Tmeta` cells ending at a genuinely {e free}
-/// type variable.  The carrier is a type {e field} of the monad class, which
-/// MiniML cannot express, so it erases to a free variable and there is
-/// nothing left in the ML type to recover it from.  Any repair has to come
-/// from the dictionary, not from `t`.
+/// - The hole is at the ML level, not the C++ one. The let-binding's ML type is
+/// a chain of instantiated `Tmeta` cells ending at a genuinely {e free} type
+/// variable. The carrier is a type {e field} of the monad class, which MiniML
+/// cannot express, so it erases to a free variable and there is nothing left in
+/// the ML type to recover it from. Any repair has to come from the dictionary,
+/// not from `t`.
 ///
-/// - Extending `generalize_lambda_only_tparams` to release a lambda's return
-/// {e annotation} --- deleting it rather than replacing it, so C++ deduces
-/// from the body, which does spell the type --- is the right shape and is
-/// {e not} sufficient on its own.  `T2` is additionally pinned by an
-/// occurrence in the type-argument list of the mret call, which the printer
-/// then truncates away.  So the analysis declines on an occurrence that never
-/// reaches the text.  Deciding that correctly means asking the same question
-/// the printer asks about which prefix it writes, and that is printer-side
-/// knowledge the lift does not currently have.
+/// - Extending `generalize_lambda_only_tparams` to release a lambda's return {e
+/// annotation} --- deleting it rather than replacing it, so C++ deduces from
+/// the body, which does spell the type --- is the right shape and is {e not}
+/// sufficient on its own. `T2` is additionally pinned by an occurrence in the
+/// type-argument list of the mret call, which the printer then truncates away.
+/// So the analysis declines on an occurrence that never reaches the text.
+/// Deciding that correctly means asking the same question the printer asks
+/// about which prefix it writes, and that is printer-side knowledge the lift
+/// does not currently have.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -73,10 +65,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-template <typename X> struct EOU;
-struct EOU_monad;
 using iptr = crane::obj;
 using ptr = crane::obj;
 template <typename I>
@@ -109,16 +97,16 @@ concept Ptr = requires {
 });
 /// Both fields are themselves instances, as Params is in Vellvm.
 ///
-/// {b An earlier version of this comment said IPTR "is the one Crane writes;
-/// it is the last field, and that is worth keeping in view".}  That was
-/// speculation about the Vellvm artifact, not a measurement of this test, and
-/// read as a measurement it contradicts the filler rule.  It is wrong twice
-/// over.  This test emits {e no} bare `typename _tcI0::IPTR` at all --- all 29
-/// occurrences of each field here are legitimate `::iptr` and `::ptr`
-/// projections --- because its inner `fix` is {e lifted}, so the hole escapes
-/// as an undeducible template parameter instead of being filled.  There is
-/// nothing to fill and so nothing to be positional about.  And in Vellvm's own
-/// Params, IPTR is the {e first} field, not the last.
+/// {b An earlier version of this comment said IPTR "is the one Crane writes; it
+/// is the last field, and that is worth keeping in view".} That was speculation
+/// about the Vellvm artifact, not a measurement of this test, and read as a
+/// measurement it contradicts the filler rule. It is wrong twice over. This
+/// test emits {e no} bare `typename _tcI0::IPTR` at all --- all 29 occurrences
+/// of each field here are legitimate `::iptr` and `::ptr` projections ---
+/// because its inner `fix` is {e lifted}, so the hole escapes as an undeducible
+/// template parameter instead of being filled. There is nothing to fill and so
+/// nothing to be positional about. And in Vellvm's own Params, IPTR is the {e
+/// first} field, not the last.
 ///
 /// The filler, where one exists, is the first Type-valued or instance field of
 /// the enclosing class in declaration order; see
@@ -136,18 +124,15 @@ concept MyMonad = requires {
     I::template mret<crane::obj>(std::declval<crane::obj>())
   } -> std::convertible_to<typename I::template M<crane::obj>>;
   {
-    I::template mbind<crane::obj, crane::obj>(std::declval<
-        typename I::template M<crane::obj>>(),
-                                              std::declval<crane::fn<
-                                                  typename I::template M<
-                                                      crane::obj>(crane::obj)>>())
+    I::template mbind<crane::obj, crane::obj>(
+        std::declval<typename I::template M<crane::obj>>(),
+        std::declval<crane::fn<typename I::template M<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template M<crane::obj>>;
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -245,8 +230,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -286,17 +271,15 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// @tparam _tcI0 instance of class MyMonad
-template <MyMonad _tcI0, typename T2>
-typename _tcI0::template M<T2> mret(const T2 &x) {
-  return _tcI0::template mret<T2>(x);
+template <MyMonad MyMonadI, typename A>
+typename MyMonadI::template M<A> mret(const A &x) {
+  return MyMonadI::template mret<A>(x);
 }
 
-/// @tparam _tcI0 instance of class MyMonad
-template <MyMonad _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template M<T3> mbind(typename _tcI0::template M<T2> x,
-                                     F1 &&x0) {
-  return _tcI0::template mbind<T2, T3>(std::move(x), x0);
+template <MyMonad MyMonadI, typename A, typename B, typename F1>
+typename MyMonadI::template M<B> mbind(typename MyMonadI::template M<A> x,
+                                       F1 &&x0) {
+  return MyMonadI::template mbind<A, B>(std::move(x), x0);
 }
 
 template <typename X> struct EOU {
@@ -364,8 +347,8 @@ struct EOU_monad {
     if (std::holds_alternative<typename EOU<CraneA0>::Eou_err>(c.v_mut())) {
       return EOU<CraneA1>::eou_err();
     } else {
-      auto &[a0] = std::get<typename EOU<CraneA0>::Eou_ret>(c.v_mut());
-      return k(std::move(a0));
+      auto &[x] = std::get<typename EOU<CraneA0>::Eou_ret>(c.v_mut());
+      return k(std::move(x));
     }
   }
 };
@@ -373,113 +356,111 @@ struct EOU_monad {
 static_assert(MyMonad<EOU_monad>);
 template <typename ptr, typename iptr> using dv = std::pair<ptr, iptr>;
 
-/// @tparam _tcI0 instance of class Params
-template <Params _tcI0>
-EOU<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>
-collect(const Nat &n, const List<std::pair<typename _tcI0::PTR::ptr,
-                                           typename _tcI0::IPTR::iptr>> &xs) {
-  crane::fn<EOU<List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
-      std::optional<Nat>, Nat,
-      List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>)> go_all =
-      [](std::optional<Nat> pad, const Nat &x,
-         const List<dv<typename _tcI0::PTR::ptr,
-                       typename _tcI0::IPTR::iptr>> &x0) {
-        auto go_impl = [&](auto &_self_go, const Nat &m,
-                           const List<dv<typename _tcI0::PTR::ptr,
-                                         typename _tcI0::IPTR::iptr>> &ys)
-            -> EOU<List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>> {
-          if (std::holds_alternative<typename List<
-                  dv<typename _tcI0::PTR::ptr,
-                     typename _tcI0::IPTR::iptr>>::Nil>(ys.v())) {
-            return EOU_monad::template mret<
-                List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
-                List<dv<typename _tcI0::PTR::ptr,
-                        typename _tcI0::IPTR::iptr>>::nil());
-          } else {
-            const auto &[a0, a1] = std::get<typename List<
-                dv<typename _tcI0::PTR::ptr,
-                   typename _tcI0::IPTR::iptr>>::Cons>(ys.v());
-            const List<dv<typename _tcI0::PTR::ptr,
-                          typename _tcI0::IPTR::iptr>> &a1_value = *a1;
-            return EOU_monad::template mbind<
-                List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>,
-                List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
-                _self_go(_self_go, m, a1_value),
-                [=, a0 = a0](
-                    const List<std::pair<typename _tcI0::PTR::ptr,
-                                         typename _tcI0::IPTR::iptr>> &rest)
-                    -> EOU<List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>> {
-                  if (pad.has_value()) {
-                    const Nat &_x = *pad;
-                    return EOU_monad::template mret<List<dv<
-                        typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
-                        List<dv<typename _tcI0::PTR::ptr,
-                                typename _tcI0::IPTR::iptr>>::cons(a0, rest));
-                  } else {
-                    return EOU_monad::template mret<List<dv<
-                        typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>>(
-                        rest);
-                  }
-                });
-          }
-        };
-        auto go = [&](const Nat &m,
-                      const List<dv<typename _tcI0::PTR::ptr,
-                                    typename _tcI0::IPTR::iptr>> &ys)
-            -> EOU<List<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>> {
-          return go_impl(go_impl, m, ys);
-        };
-        return go(x, x0);
-      };
-  if (std::holds_alternative<typename List<
-          std::pair<typename _tcI0::PTR::ptr,
-                    typename _tcI0::IPTR::iptr>>::Nil>(xs.v())) {
-    return EOU<dv<typename _tcI0::PTR::ptr,
-                  typename _tcI0::IPTR::iptr>>::eou_err();
-  } else {
-    const auto &[a0, a1] = std::get<typename List<
-        std::pair<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>::Cons>(
-        xs.v());
-    if (std::holds_alternative<typename Nat::O>(n.v())) {
-      auto &&_sv1 = go_all(std::optional<Nat>(), n, xs);
-      if (std::holds_alternative<typename EOU<
-              List<dv<typename _tcI0::PTR::ptr,
-                      typename _tcI0::IPTR::iptr>>>::Eou_err>(_sv1.v())) {
+template <Params ParamsI>
+EOU<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>
+collect(const Nat &n, const List<std::pair<typename ParamsI::PTR::ptr,
+                                           typename ParamsI::IPTR::iptr>> &xs) {
+  crane::fn<
+      EOU<List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>>(
+          std::optional<Nat>, Nat,
+          List<dv<typename ParamsI::PTR::ptr,
+                  typename ParamsI::IPTR::iptr>>)> go_all = [](
+      std::optional<Nat> pad, const Nat &x,
+      const List<dv<typename ParamsI::PTR::ptr,
+                    typename ParamsI::IPTR::iptr>> &x0) {
+    auto go_impl = [&](auto &_self_go, const Nat &m,
+                       const List<dv<typename ParamsI::PTR::ptr,
+                                     typename ParamsI::IPTR::iptr>> &ys)
+        -> EOU<List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>> {
+      if (std::holds_alternative<typename List<
+              dv<typename ParamsI::PTR::ptr,
+                 typename ParamsI::IPTR::iptr>>::Nil>(ys.v())) {
         return EOU_monad::template mret<
-            dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>(a0);
+            List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>>(
+            List<dv<typename ParamsI::PTR::ptr,
+                    typename ParamsI::IPTR::iptr>>::nil());
       } else {
-        const auto &[a01] = std::get<typename EOU<
-            List<dv<typename _tcI0::PTR::ptr,
-                    typename _tcI0::IPTR::iptr>>>::Eou_ret>(_sv1.v());
-        if (std::holds_alternative<typename List<
-                dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>::Nil>(
-                a01.v())) {
+        const auto &[y, ys_] = std::get<typename List<
+            dv<typename ParamsI::PTR::ptr,
+               typename ParamsI::IPTR::iptr>>::Cons>(ys.v());
+        const List<dv<typename ParamsI::PTR::ptr,
+                      typename ParamsI::IPTR::iptr>> &ys_value_ = *ys_;
+        return EOU_monad::template mbind<
+            List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>,
+            List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>>(
+            _self_go(_self_go, m, ys_value_),
+            [=, y = y](
+                const List<std::pair<typename ParamsI::PTR::ptr,
+                                     typename ParamsI::IPTR::iptr>> &rest)
+                -> EOU<List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>> {
+              return pad.has_value()
+                  ? EOU_monad::template mret<
+                        List<dv<typename ParamsI::PTR::ptr,
+                                typename ParamsI::IPTR::iptr>>>(
+                        List<dv<typename ParamsI::PTR::ptr,
+                                typename ParamsI::IPTR::iptr>>::cons(y, rest))
+                  : EOU_monad::template mret<
+                        List<dv<typename ParamsI::PTR::ptr,
+                                typename ParamsI::IPTR::iptr>>>(rest);
+            });
+      }
+    };
+    auto go = [&](const Nat &m,
+                  const List<dv<typename ParamsI::PTR::ptr,
+                                typename ParamsI::IPTR::iptr>> &ys)
+        -> EOU<List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>> {
+      return go_impl(go_impl, m, ys);
+    };
+    return go(x, x0);
+  };
+  if (std::holds_alternative<
+          typename List<std::pair<typename ParamsI::PTR::ptr,
+                                  typename ParamsI::IPTR::iptr>>::Nil>(xs.v())) {
+    return EOU<dv<typename ParamsI::PTR::ptr,
+                  typename ParamsI::IPTR::iptr>>::eou_err();
+  } else {
+    const auto &[x, xs_] = std::get<typename List<
+        std::pair<typename ParamsI::PTR::ptr,
+                  typename ParamsI::IPTR::iptr>>::Cons>(xs.v());
+    if (std::holds_alternative<Nat::O>(n.v())) {
+      auto &&_sv1 = go_all(std::optional<Nat>(), n, xs);
+      if (std::holds_alternative<typename EOU<List<
+              dv<typename ParamsI::PTR::ptr,
+                 typename ParamsI::IPTR::iptr>>>::Eou_err>(_sv1.v())) {
+        return EOU_monad::template mret<
+            dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>(x);
+      } else {
+        const auto &[y] = std::get<typename EOU<
+            List<dv<typename ParamsI::PTR::ptr,
+                    typename ParamsI::IPTR::iptr>>>::Eou_ret>(_sv1.v());
+        if (std::holds_alternative<
+                typename List<dv<typename ParamsI::PTR::ptr,
+                                 typename ParamsI::IPTR::iptr>>::Nil>(y.v())) {
           return EOU_monad::template mret<
-              dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>(a0);
+              dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>(x);
         } else {
-          const auto &[a02, _] = std::get<typename List<
-              dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>::Cons>(
-              a01.v());
+          const auto &[z, _] = std::get<typename List<
+              dv<typename ParamsI::PTR::ptr,
+                 typename ParamsI::IPTR::iptr>>::Cons>(y.v());
           return EOU_monad::template mret<
-              dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>(a02);
+              dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>(z);
         }
       }
     } else {
-      const auto &[a00] = std::get<typename Nat::S>(n.v());
-      return collect<_tcI0>(*a00, *a1);
+      const auto &[n_] = std::get<Nat::S>(n.v());
+      return collect<ParamsI>(*n_, *xs_);
     }
   }
 }
 
 struct InnerFixCodomainFromClass {
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static EOU<dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>>
-  use(const dv<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr> &x) {
-    return collect<_tcI0>(
-        Nat::o(), List<std::pair<typename _tcI0::PTR::ptr,
-                                 typename _tcI0::IPTR::iptr>>::cons(
-                      x, List<std::pair<typename _tcI0::PTR::ptr,
-                                        typename _tcI0::IPTR::iptr>>::nil()));
+  template <Params ParamsI>
+  static EOU<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>
+  use(const dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr> &x) {
+    return collect<ParamsI>(
+        Nat::o(), List<std::pair<typename ParamsI::PTR::ptr,
+                                 typename ParamsI::IPTR::iptr>>::cons(
+                      x, List<std::pair<typename ParamsI::PTR::ptr,
+                                        typename ParamsI::IPTR::iptr>>::nil()));
   }
 };

@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -11,8 +10,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -55,8 +52,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -98,28 +95,27 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
 };
 
-/// `sum_e` calls its partner `sum_md` as an operand, and `sum_md` calls
-/// `sum_e` back, so `sum_e`'s machine would enter a copy of `sum_md` -- but
-/// `sum_md` also calls itself inside the closure it folds a list with, and
-/// the copy a machine enters is no value a closure could call.  Its body
-/// runs in place of the call instead.
+/// `sum_e` calls its partner `sum_md` as an operand, and `sum_md` calls `sum_e`
+/// back, so `sum_e`'s machine would enter a copy of `sum_md` -- but `sum_md`
+/// also calls itself inside the closure it folds a list with, and the copy a
+/// machine enters is no value a closure could call. Its body runs in place of
+/// the call instead.
 struct LoopifyPartnerSelfInClosure {
   struct e;
   struct md;
@@ -169,15 +165,15 @@ struct LoopifyPartnerSelfInClosure {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<e>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<md>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
-              if (auto *_alt = std::get_if<typename md::MConst>(&_pv)) {
+              if (auto *_alt = std::get_if<md::MConst>(&_pv)) {
                 if (_alt->x && _alt->x.use_count() == 1) {
                   _stack.push_back(std::move(_alt->x));
                 }
@@ -247,8 +243,8 @@ struct LoopifyPartnerSelfInClosure {
           if (_alt->l && _alt->l.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             auto _lp = _alt->l.get();
-            while (std::holds_alternative<typename List<md>::Cons>(_lp->v())) {
-              auto &_lc = std::get<typename List<md>::Cons>(_lp->v_mut());
+            while (std::holds_alternative<List<md>::Cons>(_lp->v())) {
+              auto &_lc = std::get<List<md>::Cons>(_lp->v_mut());
               _stack.push_back(std::make_shared<md>(std::move(_lc.a)));
               if (_lc.l && _lc.l.use_count() == 1) {
                 std::atomic_thread_fence(std::memory_order_acquire);
@@ -271,15 +267,15 @@ struct LoopifyPartnerSelfInClosure {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<md>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<e>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
-              if (auto *_alt = std::get_if<typename e::Meta>(&_pv)) {
+              if (auto *_alt = std::get_if<e::Meta>(&_pv)) {
                 if (_alt->m && _alt->m.use_count() == 1) {
                   _stack.push_back(std::move(_alt->m));
                 }
@@ -301,39 +297,39 @@ struct LoopifyPartnerSelfInClosure {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 e_rect(F0 &&f, F1 &&f0, const e &e0) {
-    if (std::holds_alternative<typename e::Leaf>(e0.v())) {
-      const auto &[n0] = std::get<typename e::Leaf>(e0.v());
-      return f(n0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P e_rect(F0 &&f, F1 &&f0, const e &e0) {
+    if (std::holds_alternative<e::Leaf>(e0.v())) {
+      const auto &[n] = std::get<e::Leaf>(e0.v());
+      return f(n);
     } else {
-      const auto &[m0] = std::get<typename e::Meta>(e0.v());
-      return f0(*m0);
+      const auto &[m] = std::get<e::Meta>(e0.v());
+      return f0(*m);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 e_rec(F0 &&f, F1 &&f0, const e &e0) {
-    return e_rect<T1>(f, f0, e0);
+  template <typename P, typename F0, typename F1>
+  static P e_rec(F0 &&f, F1 &&f0, const e &e0) {
+    return e_rect<P>(f, f0, e0);
   }
 
-  template <typename T1, typename F1, typename F2>
-  static T1 md_rect(T1 f, F1 &&f0, F2 &&f1, const md &m) {
-    if (std::holds_alternative<typename md::MNil>(m.v())) {
+  template <typename P, typename F1, typename F2>
+  static P md_rect(P f, F1 &&f0, F2 &&f1, const md &m) {
+    if (std::holds_alternative<md::MNil>(m.v())) {
       return f;
-    } else if (std::holds_alternative<typename md::MNode>(m.v())) {
-      const auto &[l0] = std::get<typename md::MNode>(m.v());
-      return f0(*l0);
+    } else if (std::holds_alternative<md::MNode>(m.v())) {
+      const auto &[l] = std::get<md::MNode>(m.v());
+      return f0(*l);
     } else {
-      const auto &[x0] = std::get<typename md::MConst>(m.v());
-      return f1(*x0);
+      const auto &[x] = std::get<md::MConst>(m.v());
+      return f1(*x);
     }
   }
 
-  template <typename T1, typename F1, typename F2>
-  static T1 md_rec(T1 f, F1 &&f0, F2 &&f1, const md &m) {
-    return md_rect<T1>(std::move(f), f0, f1, m);
+  template <typename P, typename F1, typename F2>
+  static P md_rec(P f, F1 &&f0, F2 &&f1, const md &m) {
+    return md_rect<P>(std::move(f), f0, f1, m);
   }
 
   static uint64_t sum_e(const e &x);

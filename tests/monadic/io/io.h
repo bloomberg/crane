@@ -6,7 +6,6 @@
 #include <iterator>
 #include <string>
 #include <string_view>
-#include <variant>
 
 struct iotest {
   static void test1(std::string_view _x);

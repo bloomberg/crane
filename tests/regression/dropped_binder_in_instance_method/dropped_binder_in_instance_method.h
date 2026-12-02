@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -12,10 +10,7 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
 template <typename A> struct List;
-struct Functorish_option;
-struct Prov_nat;
 template <typename I, typename N>
 concept Prov = requires {
   {
@@ -24,9 +19,8 @@ concept Prov = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -124,8 +118,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -175,11 +169,10 @@ concept Functorish = requires {
   } -> std::convertible_to<typename I::template F<crane::obj>>;
 };
 
-/// @tparam _tcI0 instance of class Functorish
-template <Functorish _tcI0, typename T2, typename T3, typename F0>
-typename _tcI0::template F<T3> fmapish(F0 &&x,
-                                       typename _tcI0::template F<T2> x0) {
-  return _tcI0::template fmapish<T2, T3>(x, std::move(x0));
+template <Functorish FunctorishI, typename A, typename B, typename F0>
+typename FunctorishI::template F<B>
+fmapish(F0 &&x, typename FunctorishI::template F<A> x0) {
+  return FunctorishI::template fmapish<A, B>(x, std::move(x0));
 }
 
 struct Functorish_option {
@@ -191,9 +184,8 @@ struct Functorish_option {
     if (o.has_value()) {
       const CraneA0 &a = *o;
       return std::make_optional<CraneA1>(f(a));
-    } else {
-      return std::optional<CraneA1>();
     }
+    return std::optional<CraneA1>();
   }
 };
 

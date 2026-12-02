@@ -16,7 +16,6 @@
 #include <skipnode.h>
 #include <stm_adapter.h>
 #include <utility>
-#include <variant>
 static_assert(crane::rc_is_atomic,
               "this unit runs on several threads, but a header included before "
               "it chose CRANE_NON_ATOMIC_RC");
@@ -28,9 +27,6 @@ concept convertible_to = bsl::is_convertible<From, To>::value;
 template <class T, class U>
 concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
-
 template <typename K, typename V> struct SkipList {
   bsl::shared_ptr<SkipNode<K, V>> sl_head;
   unsigned int sl_max_level;
@@ -41,8 +37,8 @@ template <typename K, typename V> struct SkipList {
   SkipPath<K, V> find_path(F0 &&lt_k, const K &target) const {
     unsigned int lvl = stm::readTVar(this->sl_level);
     SkipPath<K, V> path = SkipPath<K, V>{};
-    return SkipList<int, int>::template find_path_aux<K, V>(
-        lt_k, this->sl_head, target, lvl, bsl::move(path));
+    return SkipList<int, int>::template find_path_aux<K, V>(lt_k, this->sl_head,
+                                                            target, lvl, path);
   }
 
   template <typename F0, typename F1>
@@ -57,9 +53,8 @@ template <typename K, typename V> struct SkipList {
         return bsl::make_optional<V>(stm::readTVar<V>(node->value));
       }
       return bsl::optional<V>();
-    } else {
-      return bsl::optional<V>();
     }
+    return bsl::optional<V>();
   }
 
   template <typename F0, typename F1>
@@ -68,7 +63,7 @@ template <typename K, typename V> struct SkipList {
     SkipPath<K, V> path = this->find_path(lt_k, k);
     unsigned int curLvl = stm::readTVar(this->sl_level);
     SkipList<int, int>::template extend_path<K, V>(path, this->sl_head,
-                                                   (newLevel + 1), curLvl);
+                                                   newLevel + 1, curLvl);
     bsl::shared_ptr<SkipNode<K, V>> pred0 = path.get(0u);
     bsl::optional<bsl::shared_ptr<SkipNode<K, V>>> nextOpt = ptr_to_opt(
         stm::readTVar<bsl::shared_ptr<SkipNode<K, V>>>(pred0->forward[0u]));
@@ -76,25 +71,19 @@ template <typename K, typename V> struct SkipList {
       const bsl::shared_ptr<SkipNode<K, V>> &existing = *nextOpt;
       if (eq_k(existing->key, k)) {
         stm::writeTVar<V>(existing->value, v);
-        return;
+      } else {
+        SkipList<int, int>::template link_node<K, V>(
+            path, this->sl_head, SkipNode<K, V>::create(k, v, newLevel));
+        if (curLvl < newLevel) {
+          stm::writeTVar(this->sl_level, newLevel);
+        }
       }
-      SkipList<int, int>::template link_node<K, V>(
-          bsl::move(path), this->sl_head,
-          SkipNode<K, V>::create(k, v, newLevel));
-      if (curLvl < newLevel) {
-        stm::writeTVar(this->sl_level, newLevel);
-        return;
-      }
-      return;
     } else {
       SkipList<int, int>::template link_node<K, V>(
-          bsl::move(path), this->sl_head,
-          SkipNode<K, V>::create(k, v, newLevel));
+          path, this->sl_head, SkipNode<K, V>::create(k, v, newLevel));
       if (curLvl < newLevel) {
         stm::writeTVar(this->sl_level, newLevel);
-        return;
       }
-      return;
     }
   }
 
@@ -108,14 +97,10 @@ template <typename K, typename V> struct SkipList {
       const bsl::shared_ptr<SkipNode<K, V>> &node = *nextOpt;
       if (eq_k(node->key, k)) {
         unsigned int curLvl = stm::readTVar(this->sl_level);
-        SkipList<int, int>::template extend_path<K, V>(
-            path, this->sl_head, (node->level + 1), curLvl);
-        SkipList<int, int>::template unlink_node<K, V>(bsl::move(path), node);
-        return;
+        SkipList<int, int>::template extend_path<K, V>(path, this->sl_head,
+                                                       node->level + 1, curLvl);
+        SkipList<int, int>::template unlink_node<K, V>(path, node);
       }
-      return;
-    } else {
-      return;
     }
   }
 
@@ -127,9 +112,8 @@ template <typename K, typename V> struct SkipList {
       const bsl::shared_ptr<SkipNode<K, V>> &node = *firstOpt;
       return bsl::make_optional<bsl::pair<K, V>>(
           bsl::pair<K, V>(node->key, stm::readTVar<V>(node->value)));
-    } else {
-      return bsl::optional<bsl::pair<K, V>>();
     }
+    return bsl::optional<bsl::pair<K, V>>();
   }
 
   template <typename F0, typename F1>
@@ -150,11 +134,9 @@ template <typename K, typename V> struct SkipList {
             this->sl_head->forward[0u]));
     return [&]() -> bool {
       if (firstOpt.has_value()) {
-        const bsl::shared_ptr<SkipNode<K, V>> &_x = *firstOpt;
         return false;
-      } else {
-        return true;
       }
+      return true;
     }();
   }
 
@@ -182,9 +164,8 @@ template <typename K, typename V> struct SkipList {
     if (firstOpt.has_value()) {
       const bsl::shared_ptr<SkipNode<K, V>> &first = *firstOpt;
       return SkipList<int, int>::template find_last_aux<K, V>(10000u, first);
-    } else {
-      return bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>();
     }
+    return bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>();
   }
 
   bsl::optional<bsl::pair<K, V>> pop_front() const {
@@ -197,9 +178,8 @@ template <typename K, typename V> struct SkipList {
           this->sl_head, node, node->level);
       return bsl::make_optional<bsl::pair<K, V>>(
           bsl::pair<K, V>(node->key, stm::readTVar<V>(node->value)));
-    } else {
-      return bsl::optional<bsl::pair<K, V>>();
     }
+    return bsl::optional<bsl::pair<K, V>>();
   }
 
   unsigned int remove_all() const {
@@ -221,7 +201,7 @@ template <typename K, typename V> struct SkipList {
     SkipPath<K, V> path = this->find_path(lt_k, k);
     unsigned int curLvl = stm::readTVar(this->sl_level);
     SkipList<int, int>::template extend_path<K, V>(path, this->sl_head,
-                                                   (newLevel + 1), curLvl);
+                                                   newLevel + 1, curLvl);
     bsl::shared_ptr<SkipNode<K, V>> pred0 = path.get(0u);
     bsl::optional<bsl::shared_ptr<SkipNode<K, V>>> nextOpt = ptr_to_opt(
         stm::readTVar<bsl::shared_ptr<SkipNode<K, V>>>(pred0->forward[0u]));
@@ -231,29 +211,22 @@ template <typename K, typename V> struct SkipList {
         return false;
       }
       SkipList<int, int>::template link_node<K, V>(
-          bsl::move(path), this->sl_head,
-          SkipNode<K, V>::create(k, v, newLevel));
-      [&]() -> void {
+          path, this->sl_head, SkipNode<K, V>::create(k, v, newLevel));
+      {
         if (curLvl < newLevel) {
           stm::writeTVar(this->sl_level, newLevel);
-          return;
         }
-        return;
-      }();
-      return true;
-    } else {
-      SkipList<int, int>::template link_node<K, V>(
-          bsl::move(path), this->sl_head,
-          SkipNode<K, V>::create(k, v, newLevel));
-      [&]() -> void {
-        if (curLvl < newLevel) {
-          stm::writeTVar(this->sl_level, newLevel);
-          return;
-        }
-        return;
-      }();
+      }
       return true;
     }
+    SkipList<int, int>::template link_node<K, V>(
+        path, this->sl_head, SkipNode<K, V>::create(k, v, newLevel));
+    {
+      if (curLvl < newLevel) {
+        stm::writeTVar(this->sl_level, newLevel);
+      }
+    }
+    return true;
   }
 
   template <typename F0, typename F1>
@@ -269,9 +242,8 @@ template <typename K, typename V> struct SkipList {
         return bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(node);
       }
       return bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>();
-    } else {
-      return bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>();
     }
+    return bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>();
   }
 
   template <typename F0>
@@ -287,9 +259,8 @@ template <typename K, typename V> struct SkipList {
       }
       return SkipList<int, int>::template find_prev_aux<K, V>(
           eq_k, 10000u, first, this->sl_head, pair->key);
-    } else {
-      return bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>();
     }
+    return bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>();
   }
 
   template <typename F0>
@@ -302,9 +273,8 @@ template <typename K, typename V> struct SkipList {
     if (nextOpt.has_value()) {
       const bsl::shared_ptr<SkipNode<K, V>> &node = *nextOpt;
       return bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(node);
-    } else {
-      return bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>();
     }
+    return bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>();
   }
 
   template <typename F0, typename F1>
@@ -316,14 +286,12 @@ template <typename K, typename V> struct SkipList {
         stm::readTVar<bsl::shared_ptr<SkipNode<K, V>>>(pred0->forward[0u]));
     if (nextOpt.has_value()) {
       const bsl::shared_ptr<SkipNode<K, V>> &node = *nextOpt;
-      if (eq_k(node->key, k)) {
-        return ptr_to_opt(
-            stm::readTVar<bsl::shared_ptr<SkipNode<K, V>>>(node->forward[0u]));
-      }
-      return bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(node);
-    } else {
-      return bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>();
+      return eq_k(node->key, k)
+          ? ptr_to_opt(stm::readTVar<bsl::shared_ptr<SkipNode<K, V>>>(
+                node->forward[0u]))
+          : bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(node);
     }
+    return bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>();
   }
 
   template <typename F0, typename F1>
@@ -338,15 +306,14 @@ template <typename K, typename V> struct SkipList {
     if (nextOpt.has_value()) {
       const bsl::shared_ptr<SkipNode<K, V>> &node = *nextOpt;
       if (eq_k(node->key, bsl::move(k))) {
-        SkipList<int, int>::template extend_path<K, V>(
-            path, this->sl_head, (node->level + 1), curLvl);
-        SkipList<int, int>::template unlink_node<K, V>(bsl::move(path), node);
+        SkipList<int, int>::template extend_path<K, V>(path, this->sl_head,
+                                                       node->level + 1, curLvl);
+        SkipList<int, int>::template unlink_node<K, V>(path, node);
         return true;
       }
       return false;
-    } else {
-      return false;
     }
+    return false;
   }
 
   template <typename F0, typename F1>
@@ -356,7 +323,7 @@ template <typename K, typename V> struct SkipList {
     SkipPath<K, V> path = this->find_path(lt_k, key0);
     unsigned int curLvl = stm::readTVar(this->sl_level);
     SkipList<int, int>::template extend_path<K, V>(path, this->sl_head,
-                                                   (level + 1), curLvl);
+                                                   level + 1, curLvl);
     bsl::optional<bsl::shared_ptr<SkipNode<K, V>>> curFront =
         ptr_to_opt(stm::readTVar<bsl::shared_ptr<SkipNode<K, V>>>(
             this->sl_head->forward[0u]));
@@ -379,30 +346,24 @@ template <typename K, typename V> struct SkipList {
       } else {
         bsl::shared_ptr<SkipNode<K, V>> newN =
             SkipNode<K, V>::create(key0, data0, level);
-        SkipList<int, int>::template link_node<K, V>(bsl::move(path),
-                                                     this->sl_head, newN);
-        [&]() -> void {
+        SkipList<int, int>::template link_node<K, V>(path, this->sl_head, newN);
+        {
           if (curLvl < level) {
             stm::writeTVar(this->sl_level, level);
-            return;
           }
-          return;
-        }();
+        }
         return bsl::pair<bsl::shared_ptr<SkipNode<K, V>>, bool>(bsl::move(newN),
                                                                 isNewFront);
       }
     } else {
       bsl::shared_ptr<SkipNode<K, V>> newN =
           SkipNode<K, V>::create(key0, data0, level);
-      SkipList<int, int>::template link_node<K, V>(bsl::move(path),
-                                                   this->sl_head, newN);
-      [&]() -> void {
+      SkipList<int, int>::template link_node<K, V>(path, this->sl_head, newN);
+      {
         if (curLvl < level) {
           stm::writeTVar(this->sl_level, level);
-          return;
         }
-        return;
-      }();
+      }
       return bsl::pair<bsl::shared_ptr<SkipNode<K, V>>, bool>(bsl::move(newN),
                                                               isNewFront);
     }
@@ -416,7 +377,7 @@ template <typename K, typename V> struct SkipList {
     SkipPath<K, V> path = this->find_path(lt_k, key0);
     unsigned int curLvl = stm::readTVar(this->sl_level);
     SkipList<int, int>::template extend_path<K, V>(path, this->sl_head,
-                                                   (level + 1), curLvl);
+                                                   level + 1, curLvl);
     bsl::optional<bsl::shared_ptr<SkipNode<K, V>>> curFront =
         ptr_to_opt(stm::readTVar<bsl::shared_ptr<SkipNode<K, V>>>(
             this->sl_head->forward[0u]));
@@ -433,28 +394,28 @@ template <typename K, typename V> struct SkipList {
     if (nextOpt.has_value()) {
       const bsl::shared_ptr<SkipNode<K, V>> &existing = *nextOpt;
       if (eq_k(existing->key, key0)) {
-        return bsl::pair<bsl::pair<
-            unsigned int, bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>,
-                         bool>(bsl::pair<
-            unsigned int, bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-            SkipList<int, int>::e_duplicate,
-            bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>()),
-                               false);
+        return bsl::pair<
+            bsl::pair<unsigned int,
+                      bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>,
+            bool>(
+            bsl::pair<unsigned int,
+                      bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+                SkipList<int, int>::e_duplicate,
+                bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>()),
+            false);
       } else {
         bsl::shared_ptr<SkipNode<K, V>> newN =
             SkipNode<K, V>::create(key0, data0, level);
-        SkipList<int, int>::template link_node<K, V>(bsl::move(path),
-                                                     this->sl_head, newN);
-        [&]() -> void {
+        SkipList<int, int>::template link_node<K, V>(path, this->sl_head, newN);
+        {
           if (curLvl < level) {
             stm::writeTVar(this->sl_level, level);
-            return;
           }
-          return;
-        }();
-        return bsl::pair<bsl::pair<
-            unsigned int, bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>,
-                         bool>(
+        }
+        return bsl::pair<
+            bsl::pair<unsigned int,
+                      bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>,
+            bool>(
             bsl::pair<unsigned int,
                       bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
                 SkipList<int, int>::e_success,
@@ -465,23 +426,22 @@ template <typename K, typename V> struct SkipList {
     } else {
       bsl::shared_ptr<SkipNode<K, V>> newN =
           SkipNode<K, V>::create(key0, data0, level);
-      SkipList<int, int>::template link_node<K, V>(bsl::move(path),
-                                                   this->sl_head, newN);
-      [&]() -> void {
+      SkipList<int, int>::template link_node<K, V>(path, this->sl_head, newN);
+      {
         if (curLvl < level) {
           stm::writeTVar(this->sl_level, level);
-          return;
         }
-        return;
-      }();
+      }
       return bsl::pair<
           bsl::pair<unsigned int,
                     bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>,
-          bool>(bsl::pair<unsigned int,
-                          bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-          SkipList<int, int>::e_success,
-          bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(bsl::move(newN))),
-                isNewFront);
+          bool>(
+          bsl::pair<unsigned int,
+                    bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+              SkipList<int, int>::e_success,
+              bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(
+                  bsl::move(newN))),
+          isNewFront);
     }
   }
 
@@ -494,22 +454,20 @@ template <typename K, typename V> struct SkipList {
         stm::readTVar<bsl::shared_ptr<SkipNode<K, V>>>(pred0->forward[0u]));
     if (nextOpt.has_value()) {
       const bsl::shared_ptr<SkipNode<K, V>> &node = *nextOpt;
-      if (eq_k(node->key, key0)) {
-        return bsl::pair<unsigned int,
-                         bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-            SkipList<int, int>::e_success,
-            bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(node));
-      }
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-          SkipList<int, int>::e_not_found,
-          bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
-    } else {
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-          SkipList<int, int>::e_not_found,
-          bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
+      return eq_k(node->key, key0)
+          ? bsl::pair<unsigned int,
+                      bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+                SkipList<int, int>::e_success,
+                bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(node))
+          : bsl::pair<unsigned int,
+                      bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+                SkipList<int, int>::e_not_found,
+                bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
     }
+    return bsl::pair<unsigned int,
+                     bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+        SkipList<int, int>::e_not_found,
+        bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
   }
 
   bsl::pair<unsigned int, bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>
@@ -517,35 +475,29 @@ template <typename K, typename V> struct SkipList {
     bsl::optional<bsl::shared_ptr<SkipNode<K, V>>> frontOpt =
         ptr_to_opt(stm::readTVar<bsl::shared_ptr<SkipNode<K, V>>>(
             this->sl_head->forward[0u]));
-    if (frontOpt.has_value()) {
-      const bsl::shared_ptr<SkipNode<K, V>> &node = *frontOpt;
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-          SkipList<int, int>::e_success,
-          bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(node));
-    } else {
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-          SkipList<int, int>::e_not_found,
-          bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
-    }
+    return frontOpt.has_value()
+        ? bsl::pair<unsigned int,
+                    bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+              SkipList<int, int>::e_success,
+              bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(*frontOpt))
+        : bsl::pair<unsigned int,
+                    bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+              SkipList<int, int>::e_not_found,
+              bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
   }
 
   bsl::pair<unsigned int, bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>
   bde_back() const {
     bsl::optional<bsl::shared_ptr<SkipNode<K, V>>> backOpt = this->back();
-    if (backOpt.has_value()) {
-      const bsl::shared_ptr<SkipNode<K, V>> &node = *backOpt;
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-          SkipList<int, int>::e_success,
-          bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(node));
-    } else {
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-          SkipList<int, int>::e_not_found,
-          bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
-    }
+    return backOpt.has_value()
+        ? bsl::pair<unsigned int,
+                    bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+              SkipList<int, int>::e_success,
+              bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(*backOpt))
+        : bsl::pair<unsigned int,
+                    bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+              SkipList<int, int>::e_not_found,
+              bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
   }
 
   bsl::pair<unsigned int, bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>
@@ -561,12 +513,11 @@ template <typename K, typename V> struct SkipList {
                        bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
           SkipList<int, int>::e_success,
           bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(node));
-    } else {
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-          SkipList<int, int>::e_not_found,
-          bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
     }
+    return bsl::pair<unsigned int,
+                     bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+        SkipList<int, int>::e_not_found,
+        bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
   }
 
   template <typename F0, typename F1>
@@ -595,18 +546,15 @@ template <typename K, typename V> struct SkipList {
   bde_previous(F0 &&eq_k, const bsl::shared_ptr<SkipNode<K, V>> &pair) const {
     bsl::optional<bsl::shared_ptr<SkipNode<K, V>>> prevOpt =
         this->previous(eq_k, pair);
-    if (prevOpt.has_value()) {
-      const bsl::shared_ptr<SkipNode<K, V>> &node = *prevOpt;
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-          SkipList<int, int>::e_success,
-          bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(node));
-    } else {
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-          SkipList<int, int>::e_not_found,
-          bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
-    }
+    return prevOpt.has_value()
+        ? bsl::pair<unsigned int,
+                    bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+              SkipList<int, int>::e_success,
+              bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(*prevOpt))
+        : bsl::pair<unsigned int,
+                    bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+              SkipList<int, int>::e_not_found,
+              bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
   }
 
   template <typename F0>
@@ -614,18 +562,15 @@ template <typename K, typename V> struct SkipList {
   bde_find_lower_bound(F0 &&lt_k, const K &key0) const {
     bsl::optional<bsl::shared_ptr<SkipNode<K, V>>> result =
         this->find_lower_bound(lt_k, key0);
-    if (result.has_value()) {
-      const bsl::shared_ptr<SkipNode<K, V>> &node = *result;
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-          SkipList<int, int>::e_success,
-          bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(node));
-    } else {
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-          SkipList<int, int>::e_not_found,
-          bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
-    }
+    return result.has_value()
+        ? bsl::pair<unsigned int,
+                    bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+              SkipList<int, int>::e_success,
+              bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(*result))
+        : bsl::pair<unsigned int,
+                    bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+              SkipList<int, int>::e_not_found,
+              bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
   }
 
   template <typename F0, typename F1>
@@ -633,18 +578,15 @@ template <typename K, typename V> struct SkipList {
   bde_find_upper_bound(F0 &&lt_k, F1 &&eq_k, const K &key0) const {
     bsl::optional<bsl::shared_ptr<SkipNode<K, V>>> result =
         this->find_upper_bound(lt_k, eq_k, key0);
-    if (result.has_value()) {
-      const bsl::shared_ptr<SkipNode<K, V>> &node = *result;
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-          SkipList<int, int>::e_success,
-          bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(node));
-    } else {
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
-          SkipList<int, int>::e_not_found,
-          bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
-    }
+    return result.has_value()
+        ? bsl::pair<unsigned int,
+                    bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+              SkipList<int, int>::e_success,
+              bsl::make_optional<bsl::shared_ptr<SkipNode<K, V>>>(*result))
+        : bsl::pair<unsigned int,
+                    bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>>(
+              SkipList<int, int>::e_not_found,
+              bsl::optional<bsl::shared_ptr<SkipNode<K, V>>>());
   }
 
   template <typename T1, typename T2, typename F0>
@@ -652,29 +594,26 @@ template <typename K, typename V> struct SkipList {
   find_pred_go(F0 &&lt_k, unsigned int fuel,
                const bsl::shared_ptr<SkipNode<T1, T2>> &curr, const T1 &target,
                unsigned int level) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    bsl::shared_ptr<SkipNode<T1, T2>> _loop_curr = curr;
-    while (true) {
-      if (fuel <= 0) {
-        return _loop_curr;
-      }
+    // Tail recursion as a loop.
+    bsl::shared_ptr<SkipNode<T1, T2>> cur_curr = curr;
+    while (fuel != 0) {
       unsigned int fuel_ = fuel - 1;
       bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>> nextOpt =
           ptr_to_opt(stm::readTVar<bsl::shared_ptr<SkipNode<T1, T2>>>(
-              _loop_curr->forward[level]));
+              cur_curr->forward[level]));
       if (nextOpt.has_value()) {
         const bsl::shared_ptr<SkipNode<T1, T2>> &next0 = *nextOpt;
         if (lt_k(next0->key, target)) {
-          _loop_curr = next0;
+          cur_curr = next0;
           fuel = fuel_;
         } else {
-          return _loop_curr;
+          return cur_curr;
         }
       } else {
-        return _loop_curr;
+        return cur_curr;
       }
     }
+    return cur_curr;
   }
 
   template <typename T1, typename T2, typename F0>
@@ -690,20 +629,19 @@ template <typename K, typename V> struct SkipList {
   find_path_aux(F0 &&lt_k, const bsl::shared_ptr<SkipNode<T1, T2>> &curr,
                 const T1 &target, unsigned int level,
                 const SkipPath<T1, T2> &path) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    bsl::shared_ptr<SkipNode<T1, T2>> _loop_curr = curr;
+    // Tail recursion as a loop.
+    bsl::shared_ptr<SkipNode<T1, T2>> cur_curr = curr;
     while (true) {
       bsl::shared_ptr<SkipNode<T1, T2>> pred =
-          SkipList<int, int>::template find_pred<T1, T2>(lt_k, _loop_curr,
-                                                         target, level);
+          SkipList<int, int>::template find_pred<T1, T2>(lt_k, cur_curr, target,
+                                                         level);
       path.set(level, pred);
-      if (level <= 0) {
+      if (level == 0) {
         return path;
       }
       unsigned int level_ = level - 1;
       level = level_;
-      _loop_curr = bsl::move(pred);
+      cur_curr = bsl::move(pred);
     }
   }
 
@@ -725,13 +663,11 @@ template <typename K, typename V> struct SkipList {
   static void link_node_aux(
       const SkipPath<T1, T2> &path, const bsl::shared_ptr<SkipNode<T1, T2>> &,
       const bsl::shared_ptr<SkipNode<T1, T2>> &new_node, unsigned int level) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
+    // Tail recursion as a loop.
     while (true) {
       bsl::shared_ptr<SkipNode<T1, T2>> pred = path.get(level);
-      SkipList<int, int>::template link_at_level<T1, T2>(bsl::move(pred),
-                                                         new_node, level);
-      if (level <= 0) {
+      SkipList<int, int>::template link_at_level<T1, T2>(pred, new_node, level);
+      if (level == 0) {
         return;
       }
       unsigned int level_ = level - 1;
@@ -743,13 +679,8 @@ template <typename K, typename V> struct SkipList {
   static void extend_path_aux(const SkipPath<T1, T2> &path,
                               const bsl::shared_ptr<SkipNode<T1, T2>> &head,
                               unsigned int level, unsigned int maxLevel) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    while (true) {
-      if (level <= 0) {
-        path.set(0u, head);
-        return;
-      }
+    // Tail recursion as a loop.
+    while (level != 0) {
       unsigned int level_ = level - 1;
       path.set(level, head);
       if (maxLevel <= level_) {
@@ -758,6 +689,7 @@ template <typename K, typename V> struct SkipList {
         return;
       }
     }
+    path.set(0u, head);
   }
 
   template <typename T1, typename T2>
@@ -768,7 +700,7 @@ template <typename K, typename V> struct SkipList {
       return;
     }
     SkipList<int, int>::template extend_path_aux<T1, T2>(
-        path, head, (needed - 1u > needed ? 0 : needed - 1u), currentMax + 1u);
+        path, head, needed - 1u > needed ? 0 : needed - 1u, currentMax + 1u);
   }
 
   template <typename T1, typename T2>
@@ -795,13 +727,11 @@ template <typename K, typename V> struct SkipList {
   static void unlink_node_aux(const SkipPath<T1, T2> &path,
                               const bsl::shared_ptr<SkipNode<T1, T2>> &target,
                               unsigned int level) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
+    // Tail recursion as a loop.
     while (true) {
       bsl::shared_ptr<SkipNode<T1, T2>> pred = path.get(level);
-      SkipList<int, int>::template unlink_at_level<T1, T2>(bsl::move(pred),
-                                                           target, level);
-      if (level <= 0) {
+      SkipList<int, int>::template unlink_at_level<T1, T2>(pred, target, level);
+      if (level == 0) {
         return;
       }
       unsigned int level_ = level - 1;
@@ -820,28 +750,25 @@ template <typename K, typename V> struct SkipList {
   static bool find_key_aux(F0 &&lt_k, F1 &&eq_k,
                            const bsl::shared_ptr<SkipNode<T1, T2>> &curr,
                            const T1 &target, unsigned int level) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    bsl::shared_ptr<SkipNode<T1, T2>> _loop_curr = curr;
+    // Tail recursion as a loop.
+    bsl::shared_ptr<SkipNode<T1, T2>> cur_curr = curr;
     while (true) {
       bsl::shared_ptr<SkipNode<T1, T2>> pred =
-          SkipList<int, int>::template find_pred<T1, T2>(lt_k, _loop_curr,
-                                                         target, level);
-      if (level <= 0) {
+          SkipList<int, int>::template find_pred<T1, T2>(lt_k, cur_curr, target,
+                                                         level);
+      if (level == 0) {
         bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>> nextOpt =
             ptr_to_opt(stm::readTVar<bsl::shared_ptr<SkipNode<T1, T2>>>(
                 pred->forward[0u]));
         if (nextOpt.has_value()) {
           const bsl::shared_ptr<SkipNode<T1, T2>> &node = *nextOpt;
           return eq_k(node->key, target);
-        } else {
-          return false;
         }
-      } else {
-        unsigned int level_ = level - 1;
-        level = level_;
-        _loop_curr = bsl::move(pred);
+        return false;
       }
+      unsigned int level_ = level - 1;
+      level = level_;
+      cur_curr = bsl::move(pred);
     }
   }
 
@@ -850,50 +777,44 @@ template <typename K, typename V> struct SkipList {
   length_aux(unsigned int fuel,
              const bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>> &node,
              unsigned int acc) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>> _loop_node = node;
-    while (true) {
-      if (fuel <= 0) {
-        return acc;
-      }
+    // Tail recursion as a loop.
+    bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>> cur_node = node;
+    while (fuel != 0) {
       unsigned int fuel_ = fuel - 1;
-      if (_loop_node.has_value()) {
-        const bsl::shared_ptr<SkipNode<T1, T2>> &n = *_loop_node;
+      if (cur_node.has_value()) {
+        const bsl::shared_ptr<SkipNode<T1, T2>> &n = *cur_node;
         bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>> nextOpt = ptr_to_opt(
             stm::readTVar<bsl::shared_ptr<SkipNode<T1, T2>>>(n->forward[0u]));
-        acc = (acc + 1);
-        _loop_node = bsl::move(nextOpt);
+        acc = acc + 1;
+        cur_node = bsl::move(nextOpt);
         fuel = fuel_;
       } else {
         return acc;
       }
     }
+    return acc;
   }
 
   template <typename T1, typename T2>
   static bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>>
   find_last_aux(unsigned int fuel,
                 const bsl::shared_ptr<SkipNode<T1, T2>> &curr) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    bsl::shared_ptr<SkipNode<T1, T2>> _loop_curr = curr;
-    while (true) {
-      if (fuel <= 0) {
-        return bsl::make_optional<bsl::shared_ptr<SkipNode<T1, T2>>>(_loop_curr);
-      }
+    // Tail recursion as a loop.
+    bsl::shared_ptr<SkipNode<T1, T2>> cur_curr = curr;
+    while (fuel != 0) {
       unsigned int fuel_ = fuel - 1;
       bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>> nextOpt =
           ptr_to_opt(stm::readTVar<bsl::shared_ptr<SkipNode<T1, T2>>>(
-              _loop_curr->forward[0u]));
+              cur_curr->forward[0u]));
       if (nextOpt.has_value()) {
         const bsl::shared_ptr<SkipNode<T1, T2>> &next0 = *nextOpt;
-        _loop_curr = next0;
+        cur_curr = next0;
         fuel = fuel_;
       } else {
-        return bsl::make_optional<bsl::shared_ptr<SkipNode<T1, T2>>>(_loop_curr);
+        return bsl::make_optional<bsl::shared_ptr<SkipNode<T1, T2>>>(cur_curr);
       }
     }
+    return bsl::make_optional<bsl::shared_ptr<SkipNode<T1, T2>>>(cur_curr);
   }
 
   template <typename T1, typename T2>
@@ -901,14 +822,13 @@ template <typename K, typename V> struct SkipList {
   unlink_first_from_head(const bsl::shared_ptr<SkipNode<T1, T2>> &head,
                          const bsl::shared_ptr<SkipNode<T1, T2>> &node,
                          unsigned int lvl) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
+    // Tail recursion as a loop.
     while (true) {
       bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>> nodeNext = ptr_to_opt(
           stm::readTVar<bsl::shared_ptr<SkipNode<T1, T2>>>(node->forward[lvl]));
       stm::writeTVar<bsl::shared_ptr<SkipNode<T1, T2>>>(head->forward[lvl],
                                                         opt_to_ptr(nodeNext));
-      if (lvl <= 0) {
+      if (lvl == 0) {
         return;
       }
       unsigned int lvl_ = lvl - 1;
@@ -930,12 +850,8 @@ template <typename K, typename V> struct SkipList {
   remove_all_aux(unsigned int fuel,
                  const bsl::shared_ptr<SkipNode<T1, T2>> &head,
                  unsigned int acc) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    while (true) {
-      if (fuel <= 0) {
-        return acc;
-      }
+    // Tail recursion as a loop.
+    while (fuel != 0) {
       unsigned int fuel_ = fuel - 1;
       bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>> firstOpt = ptr_to_opt(
           stm::readTVar<bsl::shared_ptr<SkipNode<T1, T2>>>(head->forward[0u]));
@@ -943,12 +859,13 @@ template <typename K, typename V> struct SkipList {
         const bsl::shared_ptr<SkipNode<T1, T2>> &node = *firstOpt;
         SkipList<int, int>::template unlink_node_at_all_levels<T1, T2>(
             head, node, node->level);
-        acc = (acc + 1);
+        acc = acc + 1;
         fuel = fuel_;
       } else {
         return acc;
       }
     }
+    return acc;
   }
 
   template <typename T1, typename T2>
@@ -963,30 +880,26 @@ template <typename K, typename V> struct SkipList {
   find_prev_aux(F0 &&eq_k, unsigned int fuel,
                 const bsl::shared_ptr<SkipNode<T1, T2>> &curr,
                 const bsl::shared_ptr<SkipNode<T1, T2>> &, const T1 &target) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    bsl::shared_ptr<SkipNode<T1, T2>> _loop_curr = curr;
-    while (true) {
-      if (fuel <= 0) {
-        return bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>>();
-      }
+    // Tail recursion as a loop.
+    bsl::shared_ptr<SkipNode<T1, T2>> cur_curr = curr;
+    while (fuel != 0) {
       unsigned int fuel_ = fuel - 1;
       bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>> nextOpt =
           ptr_to_opt(stm::readTVar<bsl::shared_ptr<SkipNode<T1, T2>>>(
-              _loop_curr->forward[0u]));
+              cur_curr->forward[0u]));
       if (nextOpt.has_value()) {
         const bsl::shared_ptr<SkipNode<T1, T2>> &next0 = *nextOpt;
         if (eq_k(next0->key, target)) {
-          return bsl::make_optional<bsl::shared_ptr<SkipNode<T1, T2>>>(
-              _loop_curr);
+          return bsl::make_optional<bsl::shared_ptr<SkipNode<T1, T2>>>(cur_curr);
         }
         bsl::shared_ptr<SkipNode<T1, T2>> _next_curr = next0;
         fuel = fuel_;
-        _loop_curr = bsl::move(_next_curr);
+        cur_curr = bsl::move(_next_curr);
       } else {
         return bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>>();
       }
     }
+    return bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>>();
   }
 
   template <typename T1, typename T2>
@@ -1010,25 +923,22 @@ template <typename K, typename V> struct SkipList {
   bde_next(const bsl::shared_ptr<SkipNode<T1, T2>> &pair) {
     bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>> nextOpt =
         SkipList<int, int>::template next<T1, T2>(pair);
-    if (nextOpt.has_value()) {
-      const bsl::shared_ptr<SkipNode<T1, T2>> &node = *nextOpt;
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>>>(
-          SkipList<int, int>::e_success,
-          bsl::make_optional<bsl::shared_ptr<SkipNode<T1, T2>>>(node));
-    } else {
-      return bsl::pair<unsigned int,
-                       bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>>>(
-          SkipList<int, int>::e_not_found,
-          bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>>());
-    }
+    return nextOpt.has_value()
+        ? bsl::pair<unsigned int,
+                    bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>>>(
+              SkipList<int, int>::e_success,
+              bsl::make_optional<bsl::shared_ptr<SkipNode<T1, T2>>>(*nextOpt))
+        : bsl::pair<unsigned int,
+                    bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>>>(
+              SkipList<int, int>::e_not_found,
+              bsl::optional<bsl::shared_ptr<SkipNode<T1, T2>>>());
   }
 
   template <typename T1, typename T2>
   static SkipList<T1, T2> create(const T1 &dummyKey, const T2 &dummyVal) {
     auto _once1 = 16u;
     bsl::shared_ptr<SkipNode<T1, T2>> headNode = SkipNode<T1, T2>::create(
-        dummyKey, dummyVal, (_once1 - 1u > _once1 ? 0 : _once1 - 1u));
+        dummyKey, dummyVal, _once1 - 1u > _once1 ? 0 : _once1 - 1u);
     stm::TVar<unsigned int> lvlTV = stm::newTVar<unsigned int>(0u);
     stm::TVar<unsigned int> lenTV = stm::newTVar<unsigned int>(0u);
     return SkipList<T1, T2>{bsl::move(headNode), 16u, bsl::move(lvlTV),

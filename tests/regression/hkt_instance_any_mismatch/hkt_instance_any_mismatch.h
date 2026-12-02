@@ -1,18 +1,14 @@
 #pragma once
 /// @file
-/// A typeclass over a type constructor (`M : Type -> Type`).  The instance
-/// method's body erases the carrier's argument to `std::any` while the value
-/// it is applied to keeps its concrete type, so the two disagree:
+/// A typeclass over a type constructor (`M : Type -> Type`). The instance
+/// method's body erases the carrier's argument to `std::any` while the value it
+/// is applied to keeps its concrete type, so the two disagree:
 ///
-/// {v
-/// std::holds_alternative\<Option\<std::any\>::Some, Option\<Nat\>::Some,
-/// Option\<Nat\>::None\>
-/// static assertion failed ... type not found in type list
-/// v}
+/// {v std::holds_alternative\<Option\<std::any\>::Some, Option\<Nat\>::Some,
+/// Option\<Nat\>::None\> static assertion failed ... type not found in type
+/// list v}
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -20,13 +16,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct Option;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -150,17 +142,15 @@ concept Mon = requires {
 };
 
 struct HktInstanceAnyMismatch {
-  /// @tparam _tcI0 instance of class Mon
-  template <Mon _tcI0, typename T2>
-  static typename _tcI0::template M<T2> ret(const T2 &x) {
-    return _tcI0::template ret<T2>(x);
+  template <Mon MonI, typename A>
+  static typename MonI::template M<A> ret(const A &x) {
+    return MonI::template ret<A>(x);
   }
 
-  /// @tparam _tcI0 instance of class Mon
-  template <Mon _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template M<T3> bind(typename _tcI0::template M<T2> x,
-                                             F1 &&x0) {
-    return _tcI0::template bind<T2, T3>(std::move(x), x0);
+  template <Mon MonI, typename A, typename B, typename F1>
+  static typename MonI::template M<B> bind(typename MonI::template M<A> x,
+                                           F1 &&x0) {
+    return MonI::template bind<A, B>(std::move(x), x0);
   }
 
   struct optMon {
@@ -174,8 +164,8 @@ struct HktInstanceAnyMismatch {
     static Option<CraneA1> bind(Option<CraneA0> m,
                                 crane::fn<Option<CraneA1>(CraneA0)> f) {
       if (std::holds_alternative<typename Option<CraneA0>::Some>(m.v_mut())) {
-        auto &[a0] = std::get<typename Option<CraneA0>::Some>(m.v_mut());
-        return f(std::move(a0));
+        auto &[a] = std::get<typename Option<CraneA0>::Some>(m.v_mut());
+        return f(std::move(a));
       } else {
         return Option<CraneA1>::none();
       }

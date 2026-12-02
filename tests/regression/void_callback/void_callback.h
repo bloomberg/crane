@@ -3,20 +3,16 @@
 /// Edge cases for void-returning callbacks in monadic and pure contexts.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -41,28 +37,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -104,11 +78,11 @@ struct VoidCallback {
   /// 1. Pure HOF with void callback — the callback returns unit
   template <typename F0>
   static void for_each(F0 &&f, const List<uint64_t> &xs) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
       return;
     } else {
-      const auto &[_, a1] = std::get<typename List<uint64_t>::Cons>(xs.v());
-      for_each(f, *a1);
+      const auto &[_, rest] = std::get<List<uint64_t>::Cons>(xs.v());
+      for_each(f, *rest);
     }
   }
 
@@ -127,12 +101,12 @@ struct VoidCallback {
   template <typename F0>
     requires std::is_invocable_r_v<void, F0 &, const uint64_t &>
   static void for_each_m(F0 &&f, const List<uint64_t> &xs) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
       return;
     } else {
-      const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(xs.v());
-      f(a0);
-      for_each_m(f, *a1);
+      const auto &[x, rest] = std::get<List<uint64_t>::Cons>(xs.v());
+      f(x);
+      for_each_m(f, *rest);
     }
   }
 
@@ -144,11 +118,11 @@ struct VoidCallback {
   /// 4. Callback that ignores argument and returns nat
   template <typename F0>
   static uint64_t ignore_and_count(F0 &&f, const List<uint64_t> &xs) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
       return 0;
     } else {
-      const auto &[_, a1] = std::get<typename List<uint64_t>::Cons>(xs.v());
-      return (ignore_and_count(f, *a1) + 1);
+      const auto &[_, rest] = std::get<List<uint64_t>::Cons>(xs.v());
+      return ignore_and_count(f, *rest) + 1;
     }
   }
 
@@ -165,22 +139,22 @@ struct VoidCallback {
   /// @tparam F0 callable for parameter @p f
   template <typename F0>
     requires std::is_invocable_r_v<void, F0 &, uint64_t &>
-  static void apply_twice(F0 &&f, uint64_t x0_) {
-    f(x0_);
+  static void apply_twice(F0 &&f, uint64_t x) {
+    f(x);
   }
 
   static inline const std::monostate test_apply_twice = []() {
-    apply_twice(print_nat, UINT64_C(42));
+    apply_twice(print_nat, 42);
     return std::monostate{};
   }();
 
   /// 6. Void function as argument to polymorphic function
   ///
   /// @tparam F0 callable for parameter @p f
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, const T1 &>
-  static T2 apply_to(F0 &&f, const T1 &x0_) {
-    return f(x0_);
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, const A &>
+  static B apply_to(F0 &&f, const A &x) {
+    return f(x);
   }
 
   static inline const std::monostate test_apply_to_void = []() {

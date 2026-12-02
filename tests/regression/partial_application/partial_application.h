@@ -5,33 +5,30 @@
 ///
 /// A one-method class is a synonym, so TFunctor is emitted as
 ///
-/// template \<template \<typename\> class t\>
-/// using TFunctor = std::function\<...\>
+/// template \<template \<typename\> class t\> using TFunctor =
+/// std::function\<...\>
 ///
 /// and its projection tfmap as a template over that `t`, deduced at the call
-/// site from `t<T2> x0`.  TFunctor_pair's carrier is the anonymous
+/// site from `t<T2> x0`. TFunctor_pair's carrier is the anonymous
 /// `fun T => (T * box T)%type`, and matching `t<T2>` against
 /// `std::pair<Nat, Box<Nat>>` deduces `t = std::pair`, a binary template where
-/// a unary one was declared.  Deduction cannot succeed here, so the call
-/// spells the carrier: the front end recovers it by abstracting the expected
-/// result type over the instantiated element, and the printer mints the alias
-/// template `_crane_carrier_tc` for it.  Everything after the carrier still
-/// deduces, because an alias template is transparent.
+/// a unary one was declared. Deduction cannot succeed here, so the call spells
+/// the carrier: the front end recovers it by abstracting the expected result
+/// type over the instantiated element, and the printer mints the alias template
+/// `_crane_carrier_tc` for it. Everything after the carrier still deduces,
+/// because an alias template is transparent.
 ///
 /// box is then read at another element type -- `Box<Nat>` reaching a slot
-/// spelled `Box<std::any>`.  It is a flat single-constructor inductive, so it
-/// is emitted as an aggregate and cannot take the converting constructor the
-/// variant path uses; it carries a conversion function instead.  The
-/// composite carrier around it is read component-wise through the `std::pair`
-/// overload of `crane_cast_to`, because `std::pair`'s own converting
-/// constructor asks each component to be constructible where an erased one
-/// needs a cast.
+/// spelled `Box<std::any>`. It is a flat single-constructor inductive, so it is
+/// emitted as an aggregate and cannot take the converting constructor the
+/// variant path uses; it carries a conversion function instead. The composite
+/// carrier around it is read component-wise through the `std::pair` overload of
+/// `crane_cast_to`, because `std::pair`'s own converting constructor asks each
+/// component to be constructible where an erased one needs a cast.
 ///
-/// Reduced from Vellvm's <tt>Syntax/Traversal\.v</tt>.
+/// Reduced from Vellvm's `Syntax/Traversal.v`.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -41,7 +38,6 @@
 #include <variant>
 
 struct Nat;
-template <typename T1> struct Endo_id;
 template <typename T> struct Box;
 
 struct PartialApplication {
@@ -49,9 +45,8 @@ struct PartialApplication {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -108,26 +103,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -139,11 +133,10 @@ concept Endo = requires {
   { I::endo(std::declval<T>()) } -> std::convertible_to<T>;
 };
 
-/// @tparam _tcI0 instance of class Endo
-template <typename _tcI0, typename T1>
-  requires Endo<_tcI0, T1>
-T1 endo(const T1 &x0_) {
-  return _tcI0::endo(x0_);
+template <typename EndoI, typename T>
+  requires Endo<EndoI, T>
+T endo(const T &x) {
+  return EndoI::endo(x);
 }
 
 template <typename I>
@@ -156,11 +149,10 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
-/// @tparam _tcI0 instance of class TFunctor
-template <TFunctor _tcI0, typename T2, typename T3, typename F0>
-typename _tcI0::template T<T3> tfmap(F0 &&x,
-                                     typename _tcI0::template T<T2> x0) {
-  return _tcI0::template tfmap<T2, T3>(x, std::move(x0));
+template <TFunctor TFunctorI, typename U, typename V, typename F0>
+typename TFunctorI::template T<V> tfmap(F0 &&x,
+                                        typename TFunctorI::template T<U> x0) {
+  return TFunctorI::template tfmap<U, V>(x, std::move(x0));
 }
 
 template <typename T1> struct Endo_id {
@@ -190,37 +182,36 @@ template <typename T> struct Box {
   static Box<T> mk(Nat tag, T t) { return {std::move(tag), std::move(t)}; }
 };
 
-template <typename T1, typename T2, typename F0>
-  requires std::is_invocable_r_v<T2, F0 &, const T1 &>
-Box<T2> ft_box(F0 &&f, const Box<T1> &b) {
-  const auto &[tag, t0] = b;
-  return Box<T2>::mk(Endo_id<Nat>::endo(tag), f(t0));
+template <typename U, typename V, typename F0>
+  requires std::is_invocable_r_v<V, F0 &, const U &>
+Box<V> ft_box(F0 &&f, const Box<U> &b) {
+  const auto &[n, t] = b;
+  return Box<V>::mk(Endo_id<Nat>::endo(n), f(t));
 }
 
-template <typename _tcI0>
-  requires Endo<_tcI0, Nat>
+template <typename EndoI>
+  requires Endo<EndoI, Nat>
 struct TFunctor_box {
   template <typename CraneA0> using T = Box<CraneA0>;
 
   template <typename CraneA0, typename CraneA1>
   static Box<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> a0, Box<CraneA0> a1) {
-    return ft_box<CraneA0, CraneA1>(std::move(a0), std::move(a1));
+    return ft_box<CraneA0, CraneA1>(std::move(a0), a1);
   }
 };
 
-/// @tparam _tcI0 instance of class TFunctor
-template <TFunctor _tcI0, typename T1, typename T2, typename F0>
-std::pair<T2, Box<T2>> ft_pair(F0 &&f, const std::pair<T1, Box<T1>> &p) {
+template <TFunctor TFunctorI, typename U, typename V, typename F0>
+std::pair<V, Box<V>> ft_pair(F0 &&f, const std::pair<U, Box<U>> &p) {
   const auto &[u, b] = p;
-  return std::make_pair(f(u), _tcI0::template tfmap<T1, T2>(f, b));
+  return std::make_pair(f(u), TFunctorI::template tfmap<U, V>(f, b));
 }
 
-template <TFunctor _tcI0> struct TFunctor_pair {
+template <TFunctor TFunctorI> struct TFunctor_pair {
   template <typename CraneA0> using T = std::pair<CraneA0, Box<CraneA0>>;
 
   template <typename CraneA0, typename CraneA1>
   static std::pair<CraneA1, Box<CraneA1>>
   tfmap(crane::fn<CraneA1(CraneA0)> a0, std::pair<CraneA0, Box<CraneA0>> a1) {
-    return ft_pair<_tcI0, CraneA0, CraneA1>(std::move(a0), std::move(a1));
+    return ft_pair<TFunctorI, CraneA0, CraneA1>(std::move(a0), a1);
   }
 };

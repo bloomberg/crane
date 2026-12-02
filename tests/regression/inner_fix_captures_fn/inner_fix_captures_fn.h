@@ -71,106 +71,98 @@ struct InnerFixCapturesFn {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 lst_rect(T1 f, F1 &&f0, const lst &l) {
-    // Explicit stack replaces the non-tail recursion of lst_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename P, typename F1>
+  static P lst_rect(P f, F1 &&f0, const lst &l) {
+    // Explicit stack for the non-tail recursion of lst_rect.
     struct _call {
       const lst *l;
     };
 
-    struct _after_lst_rect_in_Cons {
-      uint64_t a0;
-      std::shared_ptr<lst> a1;
+    struct _after_lst_rect {
+      uint64_t n;
+      std::shared_ptr<lst> l0;
     };
 
-    using _frame = std::variant<_call, _after_lst_rect_in_Cons>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_lst_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [l_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const lst &l = *_f.l;
-        if (std::holds_alternative<typename lst::Nil>(l.v())) {
+        const lst &l = *l_ptr;
+        if (std::holds_alternative<lst::Nil>(l.v())) {
           _result = f;
         } else {
-          const auto &[a0, a1] = std::get<typename lst::Cons>(l.v());
-          _stack.emplace_back(_after_lst_rect_in_Cons{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[n, l0] = std::get<lst::Cons>(l.v());
+          _stack.emplace_back(_after_lst_rect{n, l0});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_lst_rect_in_Cons>(_popped));
+        auto [n, l0] = std::move(std::get<_after_lst_rect>(_popped));
         _stack.pop_back();
-        uint64_t a0 = _f.a0;
-        std::shared_ptr<lst> a1 = std::move(_f.a1);
-        _result = f0(a0, *a1, std::move(_result));
+        _result = f0(n, *l0, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F1>
-  static T1 lst_rec(T1 f, F1 &&f0, const lst &l) {
-    return lst_rect<T1>(std::move(f), f0, l);
+  template <typename P, typename F1>
+  static P lst_rec(P f, F1 &&f0, const lst &l) {
+    return lst_rect<P>(std::move(f), f0, l);
   }
 
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &> &&
              std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
   static uint64_t walk(F0 &&f, const lst &l) {
-    // Explicit stack replaces the non-tail recursion of walk: _call frames are
-    // pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of walk.
     struct _call {
       const lst *l;
     };
 
-    struct _after_walk_in_Cons {
-      uint64_t a0;
-      std::shared_ptr<lst> a1;
+    struct _after_walk {
+      uint64_t x;
+      std::shared_ptr<lst> r;
     };
 
-    using _frame = std::variant<_call, _after_walk_in_Cons>;
+    using _frame = std::variant<_call, _after_walk>;
     uint64_t _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [l_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const lst &l = *_f.l;
-        if (std::holds_alternative<typename lst::Nil>(l.v())) {
+        const lst &l = *l_ptr;
+        if (std::holds_alternative<lst::Nil>(l.v())) {
           _result = 0;
         } else {
-          const auto &[a0, a1] = std::get<typename lst::Cons>(l.v());
-          _stack.emplace_back(_after_walk_in_Cons{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[x, r] = std::get<lst::Cons>(l.v());
+          _stack.emplace_back(_after_walk{x, r});
+          _stack.emplace_back(_call{r.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_walk_in_Cons>(_popped));
+        auto [x, r] = std::move(std::get<_after_walk>(_popped));
         _stack.pop_back();
-        uint64_t a0 = _f.a0;
-        std::shared_ptr<lst> a1 = std::move(_f.a1);
         _result = [&]() {
           auto inner = [&](const lst &m, uint64_t a) -> uint64_t {
-            // Loop replaces the tail recursion: each recursive call updates the
-            // loop variables.
-            const lst *_loop_m = &m;
+            // Tail recursion as a loop.
+            const lst *cur_m = &m;
             while (true) {
-              if (std::holds_alternative<typename lst::Nil>(_loop_m->v())) {
+              if (std::holds_alternative<lst::Nil>(cur_m->v())) {
                 return a;
               } else {
-                const auto &[a2, a3] =
-                    std::get<typename lst::Cons>(_loop_m->v());
-                a = a + f(a2);
-                _loop_m = crane_raw(a3);
+                const auto &[y, s] = std::get<lst::Cons>(cur_m->v());
+                a = a + f(y);
+                cur_m = s.get();
               }
             }
           };
-          return inner(*a1, f(a0));
+          return inner(*r, f(x));
         }() + _result;
       }
     }

@@ -1,34 +1,26 @@
 #pragma once
 /// @file
-/// Crane bug: the self-call of a `cofix` whose result index occurs only in
-/// its return type is emitted without template arguments, so C++ cannot
-/// deduce them.
+/// Crane bug: the self-call of a `cofix` whose result index occurs only in its
+/// return type is emitted without template arguments, so C++ cannot deduce
+/// them.
 ///
-/// This is <tt>ITree\.subst</tt>'s shape (`cofix _subst (u : itree E T) : itree
-/// E U`),
-/// which every <tt>ITree\.bind</tt> and <tt>ITree\.iter</tt> goes through. Here
-/// the Vis
-/// case is routed through a parameter so that the only defect exercised is
-/// the self-call (see vis_cont_type for the Vis continuation).
+/// This is `ITree.subst`'s shape (`cofix _subst (u : itree E T) : itree E U`),
+/// which every `ITree.bind` and `ITree.iter` goes through. Here the Vis case is
+/// routed through a parameter so that the only defect exercised is the
+/// self-call (see vis_cont_type for the Vis continuation).
 ///
-/// Observed:
-/// template \<typename T1, typename T2, typename T3, ...\>
-/// static tree\<T1, T3\> subst(F0 \&\&k, F1 \&\&kv, tree\<T1, T2\> u) {
-/// ... treeF\<T1, T3, tree\<T1, T3\>\>::tauf(subst(k, kv, t2)) ...
-/// Diagnostic:
-/// error: no matching function for call to 'subst'
-/// Hand-writing <tt>subst\<T1, T2, T3\>(\.\.\.)</tt> at the self-call fixes it
-/// (checked
-/// on the extracted ITree library itself, where a countdown via ITree.iter
-/// then runs correctly).
+/// Observed: template \<typename T1, typename T2, typename T3, ...\> static
+/// tree\<T1, T3\> subst(F0 \&\&k, F1 \&\&kv, tree\<T1, T2\> u) { ... treeF\<T1,
+/// T3, tree\<T1, T3\>\>::tauf(subst(k, kv, t2)) ... Diagnostic: error: no
+/// matching function for call to 'subst' Hand-writing `subst<T1, T2, T3>(...)`
+/// at the self-call fixes it (checked on the extracted ITree library itself,
+/// where a countdown via ITree.iter then runs correctly).
 ///
 /// Reduced from Vellvm's vanilla-ITree extraction (src/crane/Extract.v with
-/// Mapping.Std only), via the ITree library's <tt>ITree\.subst</tt>.
+/// Mapping.Std only), via the ITree library's `ITree.subst`.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -36,12 +28,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -98,26 +87,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -275,10 +263,10 @@ struct CofixSelfCallTargs {
     const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
   };
 
-  template <typename T1, typename T2>
-  static treeF<T1, T2, tree<T1, T2>> observe(const tree<T1, T2> &t) {
-    const auto &[observe1] = std::get<typename tree<T1, T2>::Go>(t.v());
-    return observe1;
+  template <typename E, typename R>
+  static treeF<E, R, tree<E, R>> observe(const tree<E, R> &t) {
+    const auto &[observe0] = std::get<typename tree<E, R>::Go>(t.v());
+    return observe0;
   }
 
   struct noE {
@@ -287,28 +275,23 @@ struct CofixSelfCallTargs {
 
   static std::optional<Nat> run(const Nat &fuel, const tree<noE, Nat> &t);
 
-  template <typename T1, typename T2, typename T3>
-  static tree<T1, T3>
-  subst(const std::type_identity_t<crane::fn<tree<T1, T3>(T2)>> &k,
-        const std::type_identity_t<crane::fn<tree<T1, T3>(tree<T1, T2>)>> &kv,
-        const tree<T1, T2> &u) {
-    auto &&_sv = observe<T1, T2>(u);
-    if (std::holds_alternative<typename treeF<T1, T2, tree<T1, T2>>::RetF>(
-            _sv.v())) {
-      const auto &[r0] =
-          std::get<typename treeF<T1, T2, tree<T1, T2>>::RetF>(_sv.v());
-      return k(r0);
+  template <typename E, typename T, typename U>
+  static tree<E, U>
+  subst(const std::type_identity_t<crane::fn<tree<E, U>(T)>> &k,
+        const std::type_identity_t<crane::fn<tree<E, U>(tree<E, T>)>> &kv,
+        const tree<E, T> &u) {
+    auto &&_sv = observe<E, T>(u);
+    if (std::holds_alternative<typename treeF<E, T, tree<E, T>>::RetF>(_sv.v())) {
+      const auto &[r] =
+          std::get<typename treeF<E, T, tree<E, T>>::RetF>(_sv.v());
+      return k(r);
     } else if (
-        std::holds_alternative<typename treeF<T1, T2, tree<T1, T2>>::TauF>(
-            _sv.v())) {
-      const auto &[t2] =
-          std::get<typename treeF<T1, T2, tree<T1, T2>>::TauF>(_sv.v());
-      return tree<T1, T3>::lazy_(
-          [=, k = k, kv = kv]() mutable -> typename tree<T1,
-                                                         T3>::Go {
-            return {
-                treeF<T1, T3, tree<T1, T3>>::tauf(subst<T1, T2, T3>(k, kv,
-                                                                    t2))};
+        std::holds_alternative<typename treeF<E, T, tree<E, T>>::TauF>(_sv.v())) {
+      const auto &[t] =
+          std::get<typename treeF<E, T, tree<E, T>>::TauF>(_sv.v());
+      return tree<E, U>::lazy_(
+          [=, k = k, kv = kv]() mutable -> typename tree<E, U>::Go {
+            return {treeF<E, U, tree<E, U>>::tauf(subst<E, T, U>(k, kv, t))};
           });
     } else {
       return kv(u);
@@ -329,9 +312,10 @@ struct CofixSelfCallTargs {
       [](tree<noE, Nat> u) { return u; },
       t0);
   static inline const bool is_three = []() -> bool {
-    auto _cs = run(Nat::s(Nat::s(Nat::s(
-        Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))),
-                   t1);
+    auto _cs =
+        run(Nat::s(Nat::s(Nat::s(
+            Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))),
+            t1);
     if (_cs.has_value()) {
       const Nat &n = *_cs;
       return n.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));

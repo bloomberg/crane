@@ -1,9 +1,6 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
@@ -14,16 +11,14 @@
 #include <variant>
 
 struct Nat;
-template <typename T> struct MemM;
 template <typename I>
 concept Params = requires {
   { I::width() } -> std::convertible_to<Nat>;
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -84,22 +79,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -108,8 +103,8 @@ public:
 };
 
 struct Monads {
-  template <typename s, template <typename> class m, typename a>
-  using stateT = crane::fn<m<std::pair<s, a>>(s)>;
+  template <typename S, template <typename> class M, typename A>
+  using stateT = crane::fn<M<std::pair<S, A>>(S)>;
 };
 
 using st = Nat;
@@ -141,27 +136,26 @@ using crane_carrier_tc_609e8855cd7ad294 = std::shared_ptr<ITree<CraneTcArg>>;
 
 /// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1, typename T2>
-Monads::template stateT<st, crane_carrier_tc_609e8855cd7ad294, T2>
-base(MemM<T2> m) {
+Monads::stateT<st, crane_carrier_tc_609e8855cd7ad294, T2> base(MemM<T2> m) {
   return [=, m = std::move(m)](const Nat &s) {
-    const auto &[a0] = m;
-    return itree_ret(std::make_pair(s.add(_tcI0::width()), a0));
+    const auto &[x] = m;
+    return itree_ret(std::make_pair(s.add(_tcI0::width()), x));
   };
 }
 
 template <typename T1, typename T2, typename F0>
-Monads::template stateT<st, crane_carrier_tc_609e8855cd7ad294, T2>
+Monads::stateT<st, crane_carrier_tc_609e8855cd7ad294, T2>
 run(F0 &&h, const MemM<T2> &m) {
   return h(m);
 }
 
 /// @tparam _tcI0 instance of class Params
 template <Params _tcI0, typename T1>
-Monads::template stateT<st, crane_carrier_tc_609e8855cd7ad294, T1>
+Monads::stateT<st, crane_carrier_tc_609e8855cd7ad294, T1>
 fused(const MemM<T1> &m) {
   return run<MemM<crane::obj>, T1>(
-      []<typename T>(MemM<T> x0_) {
-        return base<_tcI0, MemM<crane::obj>, T>(std::move(x0_));
+      []<typename T>(MemM<T> x) {
+        return base<_tcI0, MemM<crane::obj>, T>(std::move(x));
       },
       m);
 }

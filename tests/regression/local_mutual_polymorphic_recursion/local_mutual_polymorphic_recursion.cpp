@@ -13,7 +13,7 @@ uint64_t LocalMutualPolymorphicRecursion::run(uint64_t n) {
   auto f_impl = [&](auto &_self_f, auto &_self_g,
                     const crane::fn<uint64_t(crane::obj)> &h, crane::obj y,
                     uint64_t n0) -> uint64_t {
-    if (n0 <= 0) {
+    if (n0 == 0) {
       return h(y);
     } else {
       uint64_t m = n0 - 1;
@@ -23,7 +23,7 @@ uint64_t LocalMutualPolymorphicRecursion::run(uint64_t n) {
   auto g_impl =
       [](auto &_self_f, auto &_self_g, const crane::fn<uint64_t(crane::obj)> &h,
          crane::obj x, uint64_t n0) -> uint64_t {
-        if (n0 <= 0) {
+        if (n0 == 0) {
           return h(x) + 1;
         } else {
           uint64_t m = n0 - 1;
@@ -31,8 +31,9 @@ uint64_t LocalMutualPolymorphicRecursion::run(uint64_t n) {
         }
       };
   auto f =
-      [&](const crane::fn<uint64_t(crane::obj)> &h,
-          crane::obj y) -> uint64_t { return f_impl(f_impl, g_impl, h, y, n); };
+      [&](const crane::fn<uint64_t(crane::obj)> &h, crane::obj y) -> uint64_t {
+        return f_impl(f_impl, g_impl, h, y, n);
+      };
   auto g = [&](const crane::fn<uint64_t(crane::obj)> &h, crane::obj x,
                uint64_t n0) -> uint64_t {
     return g_impl(f_impl, g_impl, h, x, n0);

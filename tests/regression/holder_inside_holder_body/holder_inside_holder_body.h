@@ -2,38 +2,28 @@
 /// @file
 /// A holder whose body names another holder.
 ///
-/// `stateT nat (stateT bool (itree E))` with `E` a parameter is written
-/// through two holders, the carrier of `itree E` and the carrier of
-/// `stateT bool (itree E)`, whose body names the first applied to `E`.  The
-/// outer holder is declared over `E` under its own parameter's name, and
-/// its body applies the inner holder to that parameter:
-/// template \<typename CraneP0\> struct crane_carrier_tch1 {
-/// template \<typename CraneTcArg\>
-/// using c = stateT\<bool, crane_carrier_tch\<CraneP0\>::template c,
-/// CraneTcArg\>;
-/// };
-/// The renaming used to stop at the inner carrier, a type constructor, so
-/// the body still wrote the use site's `T1` and the holder was declared
-/// over no parameter at all (<tt>template \<\> struct \.\.\.</tt>).
+/// `stateT nat (stateT bool (itree E))` with `E` a parameter is written through
+/// two holders, the carrier of `itree E` and the carrier of
+/// `stateT bool (itree E)`, whose body names the first applied to `E`. The
+/// outer holder is declared over `E` under its own parameter's name, and its
+/// body applies the inner holder to that parameter: template \<typename
+/// CraneP0\> struct crane_carrier_tch1 { template \<typename CraneTcArg\> using
+/// c = stateT\<bool, crane_carrier_tch\<CraneP0\>::template c, CraneTcArg\>; };
+/// The renaming used to stop at the inner carrier, a type constructor, so the
+/// body still wrote the use site's `T1` and the holder was declared over no
+/// parameter at all (`template <> struct ...`).
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -90,8 +80,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -190,10 +180,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -249,8 +238,8 @@ template <typename CraneP0> struct crane_carrier_tch_f0580980f5c54262 {
 };
 
 struct HolderInsideHolderBody {
-  template <typename s, template <typename> class m, typename a>
-  using stateT = crane::fn<m<std::pair<s, a>>(s)>;
+  template <typename S, template <typename> class M, typename A>
+  using stateT = crane::fn<M<std::pair<S, A>>(S)>;
 
   struct noE {
     noE() = delete;

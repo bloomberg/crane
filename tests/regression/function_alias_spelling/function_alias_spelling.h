@@ -2,20 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-struct Ascii;
-struct String;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -40,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -182,14 +153,13 @@ public:
 };
 
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: generated programs, shrunk by ephyra and reduced by
-/// hand.
+/// testing of Crane: generated programs, shrunk by ephyra and reduced by hand.
 ///
-/// A function type behind a definition (`st A := nat -> A * nat`) was
-/// spelled two ways: unfolded, a function of the arrows it hides, at some
-/// sites, and kept, `st<A>`, at others.  Where the two met the C++ did not
-/// compile: a parameter typed `nat * nat -> st Z` passed on from a match
-/// ("no viable conversion from 'const fn\<st\<int64_t\> (pair)\>' to
+/// A function type behind a definition (`st A := nat -> A * nat`) was spelled
+/// two ways: unfolded, a function of the arrows it hides, at some sites, and
+/// kept, `st<A>`, at others. Where the two met the C++ did not compile: a
+/// parameter typed `nat * nat -> st Z` passed on from a match ("no viable
+/// conversion from 'const fn\<st\<int64_t\> (pair)\>' to
 /// 'fn\<pair\<int64_t,uint64_t\> (pair, uint64_t)\>'"), a composed let-lambda
 /// returning `st bool`, and a local fixpoint over `list (st bool)`.
 struct FunctionAliasSpelling {
@@ -270,25 +240,24 @@ struct FunctionAliasSpelling {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[l0, v_1, r0] = std::get<typename tree::Node>(t.v());
-      return f0(*l0, tree_rect<T1>(f, f0, *l0), v_1, *r0,
-                tree_rect<T1>(f, f0, *r0));
+      const auto &[l, v, r] = std::get<tree::Node>(t.v());
+      return f0(*l, tree_rect<P>(f, f0, *l), v, *r, tree_rect<P>(f, f0, *r));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
-  template <typename a> using st = crane::fn<std::pair<a, uint64_t>(uint64_t)>;
+  template <typename A> using st = crane::fn<std::pair<A, uint64_t>(uint64_t)>;
 
-  template <typename T1> static st<T1> sret(T1 a) {
+  template <typename A> static st<A> sret(A a) {
     return [=, a = std::move(a)](uint64_t s) { return std::make_pair(a, s); };
   }
 
@@ -304,7 +273,7 @@ struct FunctionAliasSpelling {
                  UINT64_C(0), tree::leaf()),
       [](std::pair<uint64_t, uint64_t>) { return sret<int64_t>(INT64_C(5)); });
   static inline const bool t1_leaf =
-      (std::holds_alternative<typename tree::Leaf>(t1.v()) ? true : false);
+      (std::holds_alternative<tree::Leaf>(t1.v()) ? true : false);
   static inline const int64_t z1 = g2z(
       tree::node(tree::leaf(), UINT64_C(0), tree::leaf()),
       [](std::pair<uint64_t, uint64_t>) { return sret<int64_t>(INT64_C(5)); });
@@ -312,7 +281,7 @@ struct FunctionAliasSpelling {
       tree::node(tree::node(tree::leaf(), UINT64_C(0), tree::leaf()),
                  UINT64_C(1), tree::leaf()),
       [](std::pair<uint64_t, uint64_t>) { return sret<int64_t>(INT64_C(5)); });
-  static st<bool> sf2(st<bool> a6, const List<uint64_t> &x0_);
+  static st<bool> sf2(st<bool> a6, const List<uint64_t> &x);
   static inline const bool b2 =
       sf2(sret<bool>(true),
           List<uint64_t>::cons(
@@ -325,24 +294,23 @@ struct FunctionAliasSpelling {
   static inline const std::optional<bool> f3 = []() {
     auto go = [](const List<st<bool>> &l,
                  std::optional<bool> acc) -> std::optional<bool> {
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      std::optional<bool> _loop_acc = acc;
-      const List<st<bool>> *_loop_l = &l;
+      // Tail recursion as a loop.
+      std::optional<bool> cur_acc = acc;
+      const List<st<bool>> *cur_l = &l;
       while (true) {
-        if (std::holds_alternative<typename List<st<bool>>::Nil>(_loop_l->v())) {
-          return _loop_acc;
+        if (std::holds_alternative<List<st<bool>>::Nil>(cur_l->v())) {
+          return cur_acc;
         } else {
-          const auto &[a0, a1] =
-              std::get<typename List<st<bool>>::Cons>(_loop_l->v());
-          _loop_acc = std::make_optional<bool>(a0(UINT64_C(0)).first);
-          _loop_l = crane_raw(a1);
+          const auto &[x, r] = std::get<List<st<bool>>::Cons>(cur_l->v());
+          cur_acc = std::make_optional<bool>(x(UINT64_C(0)).first);
+          cur_l = r.get();
         }
       }
     };
-    return go(List<st<bool>>::cons(
-        sret<bool>(true),
-        List<st<bool>>::cons(sret<bool>(true), List<st<bool>>::nil())),
-              std::optional<bool>());
+    return go(
+        List<st<bool>>::cons(
+            sret<bool>(true),
+            List<st<bool>>::cons(sret<bool>(true), List<st<bool>>::nil())),
+        std::optional<bool>());
   }();
 };

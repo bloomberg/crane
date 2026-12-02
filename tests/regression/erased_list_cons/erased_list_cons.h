@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
@@ -14,10 +12,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
-struct Val;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -60,8 +54,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -135,11 +129,12 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 
   A projT1() const {
-    const auto &[x0, _] = *this;
-    return x0;
+    const auto &[a, _] = *this;
+    return a;
   }
 };
 
+struct Val;
 template <typename M>
 concept SYM = requires {
   typename M::terminal;
@@ -201,11 +196,11 @@ template <SYM Ty> struct DefsFn {
              std::is_invocable_r_v<T1, F1 &, const typename Ty::nonterminal &>
   static T1 symbol_rect(F0 &&f, F1 &&f0, const symbol &s) {
     if (std::holds_alternative<typename symbol::T>(s.v())) {
-      const auto &[a0] = std::get<typename symbol::T>(s.v());
-      return f(a0);
+      const auto &[t] = std::get<typename symbol::T>(s.v());
+      return f(t);
     } else {
-      const auto &[a0] = std::get<typename symbol::NT>(s.v());
-      return f0(a0);
+      const auto &[n] = std::get<typename symbol::NT>(s.v());
+      return f0(n);
     }
   }
 
@@ -216,10 +211,10 @@ template <SYM Ty> struct DefsFn {
 
   static bool symbol_eq_dec(const symbol &s1, const symbol &s2) {
     if (std::holds_alternative<typename symbol::T>(s1.v())) {
-      const auto &[a0] = std::get<typename symbol::T>(s1.v());
+      const auto &[t] = std::get<typename symbol::T>(s1.v());
       if (std::holds_alternative<typename symbol::T>(s2.v())) {
-        const auto &[a00] = std::get<typename symbol::T>(s2.v());
-        if (Ty::t_eq_dec(a0, a00)) {
+        const auto &[t0] = std::get<typename symbol::T>(s2.v());
+        if (Ty::t_eq_dec(t, t0)) {
           return true;
         }
         return false;
@@ -227,12 +222,12 @@ template <SYM Ty> struct DefsFn {
         return false;
       }
     } else {
-      const auto &[a0] = std::get<typename symbol::NT>(s1.v());
+      const auto &[n] = std::get<typename symbol::NT>(s1.v());
       if (std::holds_alternative<typename symbol::T>(s2.v())) {
         return false;
       } else {
-        const auto &[a00] = std::get<typename symbol::NT>(s2.v());
-        if (Ty::nt_eq_dec(a0, a00)) {
+        const auto &[n0] = std::get<typename symbol::NT>(s2.v());
+        if (Ty::nt_eq_dec(n, n0)) {
           return true;
         }
         return false;
@@ -256,26 +251,24 @@ template <SYM Ty> struct DefsFn {
     if (std::holds_alternative<typename List<symbol>::Nil>(ys.v())) {
       return std::make_optional<symbols_semty>(std::monostate{});
     } else {
-      const auto &[a0, a1] = std::get<typename List<symbol>::Cons>(ys.v());
+      const auto &[y, ys_] = std::get<typename List<symbol>::Cons>(ys.v());
       if (std::holds_alternative<typename List<SigT<symbol, crane::obj>>::Nil>(
               stk.v())) {
         return std::optional<symbols_semty>();
       } else {
-        const auto &[a00, a10] =
+        const auto &[s0, stk_] =
             std::get<typename List<SigT<symbol, crane::obj>>::Cons>(stk.v());
-        const auto &[x1, a11] = a00;
-        if (symbol_eq_dec(crane::any_cast<symbol>(x1), a0)) {
-          auto _cs = assemble(*a1, *a10);
+        const auto &[s, v] = s0;
+        if (symbol_eq_dec(crane::any_cast<symbol>(s), y)) {
+          auto _cs = assemble(*ys_, *stk_);
           if (_cs.has_value()) {
             const auto &rest = *_cs;
             return std::make_optional<symbols_semty>(
-                std::make_pair(crane::obj(a11), crane::obj(rest)));
-          } else {
-            return std::optional<symbols_semty>();
+                std::make_pair(crane::obj(v), crane::obj(rest)));
           }
-        } else {
           return std::optional<symbols_semty>();
         }
+        return std::optional<symbols_semty>();
       }
     }
   }
@@ -283,12 +276,12 @@ template <SYM Ty> struct DefsFn {
   static crane::obj
   action_of(const SigT<std::pair<typename Ty::nonterminal, List<symbol>>,
                        std::pair<crane::obj, crane::obj>> &e,
-            symbols_semty x0_) {
-    const auto &[x0, a1] = e;
+            symbols_semty x) {
+    const auto &[x0, p] = e;
     auto [_, _] = x0;
-    const auto &[_, a] = a1;
+    const auto &[_, a] = p;
     auto act = crane_any_cast<crane::fn<crane::obj(symbols_semty)>>(a);
-    return crane_call_erased(act, std::move(x0_));
+    return crane_call_erased(act, std::move(x));
   }
 
   static std::optional<crane::obj>
@@ -299,9 +292,8 @@ template <SYM Ty> struct DefsFn {
     if (_cs.has_value()) {
       const auto &vs = *_cs;
       return std::make_optional<crane::obj>(crane::obj(action_of(e, vs)));
-    } else {
-      return std::optional<crane::obj>();
     }
+    return std::optional<crane::obj>();
   }
 };
 
@@ -348,7 +340,7 @@ public:
 struct MySym {
   enum class Term { LBRACE, RBRACE };
 
-  template <typename T1> static T1 term_rect(T1 f, T1 f0, Term t) {
+  template <typename P> static P term_rect(P f, P f0, Term t) {
     switch (t) {
     case Term::LBRACE: {
       return f;
@@ -361,13 +353,13 @@ struct MySym {
     }
   }
 
-  template <typename T1> static T1 term_rec(T1 f, T1 f0, Term t) {
-    return term_rect<T1>(std::move(f), std::move(f0), t);
+  template <typename P> static P term_rec(P f, P f0, Term t) {
+    return term_rect<P>(std::move(f), std::move(f0), t);
   }
 
   enum class Nt { ELEM, LST };
 
-  template <typename T1> static T1 nt_rect(T1 f, T1 f0, Nt n) {
+  template <typename P> static P nt_rect(P f, P f0, Nt n) {
     switch (n) {
     case Nt::ELEM: {
       return f;
@@ -380,8 +372,8 @@ struct MySym {
     }
   }
 
-  template <typename T1> static T1 nt_rec(T1 f, T1 f0, Nt n) {
-    return nt_rect<T1>(std::move(f), std::move(f0), n);
+  template <typename P> static P nt_rec(P f, P f0, Nt n) {
+    return nt_rect<P>(std::move(f), std::move(f0), n);
   }
 
   using terminal = Term;
@@ -399,16 +391,16 @@ const MyDefs::grammar entries =
         SigT<std::pair<MySym::Nt, List<MyDefs::symbol>>,
              std::pair<crane::obj, crane::obj>>::existt(
             std::make_pair(
-                MySym::Nt::LST, List<MyDefs::symbol>::cons(
-                                    MyDefs::symbol::t(MySym::Term::LBRACE),
-                                    List<MyDefs::symbol>::cons(
-                                        MyDefs::symbol::nt(MySym::Nt::ELEM),
-                                        List<MyDefs::symbol>::cons(
-                                            MyDefs::symbol::nt(MySym::Nt::LST),
-                                            List<MyDefs::symbol>::cons(
-                                                MyDefs::symbol::t(
-                                                    MySym::Term::RBRACE),
-                                                List<MyDefs::symbol>::nil()))))),
+                MySym::Nt::LST,
+                List<MyDefs::symbol>::cons(
+                    MyDefs::symbol::t(MySym::Term::LBRACE),
+                    List<MyDefs::symbol>::cons(
+                        MyDefs::symbol::nt(MySym::Nt::ELEM),
+                        List<MyDefs::symbol>::cons(
+                            MyDefs::symbol::nt(MySym::Nt::LST),
+                            List<MyDefs::symbol>::cons(
+                                MyDefs::symbol::t(MySym::Term::RBRACE),
+                                List<MyDefs::symbol>::nil()))))),
             std::make_pair(
                 crane::obj(crane_erase_fn([](const auto &) { return true; })),
                 crane::obj(crane_erase_fn([](const auto &tup) {
@@ -443,8 +435,8 @@ inline Val::~Val() {
       if (_alt->a0 && _alt->a0.use_count() == 1) {
         std::atomic_thread_fence(std::memory_order_acquire);
         auto _lp = _alt->a0.get();
-        while (std::holds_alternative<typename List<Val>::Cons>(_lp->v())) {
-          auto &_lc = std::get<typename List<Val>::Cons>(_lp->v_mut());
+        while (std::holds_alternative<List<Val>::Cons>(_lp->v())) {
+          auto &_lc = std::get<List<Val>::Cons>(_lp->v_mut());
           _stack.push_back(std::make_shared<Val>(std::move(_lc.a)));
           if (_lc.l && _lc.l.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);

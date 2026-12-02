@@ -7,17 +7,17 @@ FunctorComp::Stack::t FunctorComp::Stack::push(uint64_t x,
 
 std::optional<std::pair<uint64_t, FunctorComp::Stack::t>>
 FunctorComp::Stack::pop(const List<uint64_t> &s) {
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(s.v())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(s.v())) {
     return std::optional<std::pair<uint64_t, List<uint64_t>>>();
   } else {
-    const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(s.v());
+    const auto &[x, rest] = std::get<List<uint64_t>::Cons>(s.v());
     return std::make_optional<std::pair<uint64_t, List<uint64_t>>>(
-        std::make_pair(a0, *a1));
+        std::make_pair(x, *rest));
   }
 }
 
-uint64_t FunctorComp::Stack::size(const FunctorComp::Stack::t &x0_) {
-  return x0_.length();
+uint64_t FunctorComp::Stack::size(const FunctorComp::Stack::t &x) {
+  return x.length();
 }
 
 FunctorComp::Queue::t
@@ -31,23 +31,22 @@ FunctorComp::Queue::push(uint64_t x,
 std::optional<std::pair<uint64_t, FunctorComp::Queue::t>>
 FunctorComp::Queue::pop(std::pair<List<uint64_t>, List<uint64_t>> q) {
   auto [front, back] = std::move(q);
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(front.v_mut())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(front.v_mut())) {
     auto &&_sv0 = back.rev();
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv0.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
       return std::optional<
           std::pair<uint64_t, std::pair<List<uint64_t>, List<uint64_t>>>>();
     } else {
-      const auto &[a00, a10] =
-          std::get<typename List<uint64_t>::Cons>(_sv0.v());
+      const auto &[x, rest] = std::get<List<uint64_t>::Cons>(_sv0.v());
       return std::make_optional<
           std::pair<uint64_t, std::pair<List<uint64_t>, List<uint64_t>>>>(
-          std::make_pair(a00, std::make_pair(*a10, List<uint64_t>::nil())));
+          std::make_pair(x, std::make_pair(*rest, List<uint64_t>::nil())));
     }
   } else {
-    auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(front.v_mut());
+    auto &[x, rest] = std::get<List<uint64_t>::Cons>(front.v_mut());
     return std::make_optional<
         std::pair<uint64_t, std::pair<List<uint64_t>, List<uint64_t>>>>(
-        std::make_pair(std::move(a0), std::make_pair(*a1, std::move(back))));
+        std::make_pair(std::move(x), std::make_pair(*rest, std::move(back))));
   }
 }
 

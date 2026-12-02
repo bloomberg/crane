@@ -6,7 +6,7 @@ uint64_t ErrorFailwith::safe_div(uint64_t a, uint64_t b) {
       throw std::runtime_error(std::string("div by zero"));
     }();
   }
-  return (b ? a / b : 0);
+  return b != 0 ? a / b : 0;
 }
 
-uint64_t ErrorFailwith::result() { return safe_div(UINT64_C(10), UINT64_C(2)); }
+uint64_t ErrorFailwith::result() { return safe_div(10, 2); }

@@ -8,14 +8,14 @@
 #include "Datatypes.h"
 
 namespace List {
-template <typename T1, typename T2, typename F0>
-  requires std::is_invocable_r_v<T1, F0 &, T1 &&, const T2 &>
-T1 fold_left(F0 &&f, const Datatypes::List<T2> &l, T1 a0) {
-  if (std::holds_alternative<typename Datatypes::List<T2>::Nil>(l.v())) {
+template <typename A, typename B, typename F0>
+  requires std::is_invocable_r_v<A, F0 &, A &&, const B &>
+A fold_left(F0 &&f, const Datatypes::List<B> &l, A a0) {
+  if (std::holds_alternative<typename Datatypes::List<B>::Nil>(l.v())) {
     return a0;
   } else {
-    const auto &[a1, a2] = std::get<typename Datatypes::List<T2>::Cons>(l.v());
-    return fold_left<T1, T2>(f, *a2, f(std::move(a0), a1));
+    const auto &[b, l0] = std::get<typename Datatypes::List<B>::Cons>(l.v());
+    return fold_left<A, B>(f, *l0, f(std::move(a0), b));
   }
 }
 } // namespace List

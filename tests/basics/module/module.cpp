@@ -1,6 +1,5 @@
 #include "module.h"
 
-Comparison NatOrdered::compare(uint64_t x0_, uint64_t x1_) {
-  return (x0_ < x1_ ? Comparison::LT
-                    : (x1_ < x0_ ? Comparison::GT : Comparison::EQ));
+Comparison NatOrdered::compare(uint64_t n, uint64_t m) {
+  return n < m ? Comparison::LT : (m < n ? Comparison::GT : Comparison::EQ);
 }

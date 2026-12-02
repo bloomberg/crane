@@ -12,7 +12,6 @@
 
 namespace BloombergLP {}
 
-unsigned int BdeConceptDeclvalInclude::N::op(unsigned int x0_,
-                                             unsigned int x1_) {
-  return x0_ + x1_;
+unsigned int BdeConceptDeclvalInclude::N::op(unsigned int n, unsigned int m) {
+  return n + m;
 }

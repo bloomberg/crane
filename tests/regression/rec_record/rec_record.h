@@ -2,13 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -35,29 +34,6 @@ struct RecRecord {
     explicit rlist(Rnil _v) : v_(_v) {}
 
     explicit rlist(Rcons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    rlist(const rlist<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename rlist<CraneU>::Rnil>(_other.v())) {
-              return Rnil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename rlist<CraneU>::Rcons>(_other.v());
-              return Rcons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<rlist<A>>(crane_convert<rlist<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static rlist<A> rnil() { return rlist<A>(Rnil{}); }
 
@@ -95,41 +71,24 @@ struct RecRecord {
     const variant_t &v() const { return v_; }
 
     uint64_t rlist_length() const {
-      const rlist<A> *_self = this;
-
-      // Explicit stack replaces the non-tail recursion of rlist_length: _call
-      // frames are pending calls, _after frames resume a caller.
-      struct _call {
-        const rlist<A> *_self;
-      };
-
-      struct _after_rlist_length_in_Rcons {};
-
-      using _frame = std::variant<_call, _after_rlist_length_in_Rcons>;
-      uint64_t _result{};
-      crane::small_vector<_frame> _stack;
-      _stack.emplace_back(_call{_self});
-      while (!_stack.empty()) {
-        _frame &_popped = _stack.back();
-        if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
-          _stack.pop_back();
-          const rlist<A> *_self = _f._self;
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename rlist<A>::Rnil>(_sv.v())) {
-            _result = 0;
-          } else {
-            const auto &[_, a1] = std::get<typename rlist<A>::Rcons>(_sv.v());
-            _stack.emplace_back(_after_rlist_length_in_Rcons{});
-            _stack.emplace_back(_call{crane_raw(a1)});
+      // Loop replaces the recursion; _pending counts the calls still to finish.
+      std::size_t _pending = 0;
+      const rlist<A> *cur = this;
+      while (true) {
+        auto &&_sv = *cur;
+        if (std::holds_alternative<typename rlist<A>::Rnil>(_sv.v())) {
+          uint64_t _result = 0;
+          while (_pending != 0) {
+            ++_result;
+            --_pending;
           }
+          return _result;
         } else {
-          auto _f = std::move(std::get<_after_rlist_length_in_Rcons>(_popped));
-          _stack.pop_back();
-          _result = (_result + 1);
+          const auto &[_, rest] = std::get<typename rlist<A>::Rcons>(_sv.v());
+          ++_pending;
+          cur = rest.get();
         }
       }
-      return _result;
     }
 
     template <typename T1, typename F1> T1 rlist_rec(T1 f, F1 &&f0) const {
@@ -139,41 +98,37 @@ struct RecRecord {
     template <typename T1, typename F1> T1 rlist_rect(T1 f, F1 &&f0) const {
       const rlist<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of rlist_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of rlist_rect.
       struct _call {
         const rlist<A> *_self;
       };
 
-      struct _after_rlist_rect_in_Rcons {
-        A a0;
-        std::shared_ptr<rlist<A>> a1;
+      struct _after_rlist_rect {
+        A y;
+        std::shared_ptr<rlist<A>> r0;
       };
 
-      using _frame = std::variant<_call, _after_rlist_rect_in_Rcons>;
+      using _frame = std::variant<_call, _after_rlist_rect>;
       T1 _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const rlist<A> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename rlist<A>::Rnil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] = std::get<typename rlist<A>::Rcons>(_sv.v());
-            _stack.emplace_back(_after_rlist_rect_in_Rcons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            const auto &[y, r0] = std::get<typename rlist<A>::Rcons>(_sv.v());
+            _stack.emplace_back(_after_rlist_rect{y, r0});
+            _stack.emplace_back(_call{r0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_rlist_rect_in_Rcons>(_popped));
+          auto [y, r0] = std::move(std::get<_after_rlist_rect>(_popped));
           _stack.pop_back();
-          auto a0 = std::move(_f.a0);
-          std::shared_ptr<rlist<A>> a1 = std::move(_f.a1);
-          _result = f0(a0, *a1, std::move(_result));
+          _result = f0(y, *r0, std::move(_result));
         }
       }
       return _result;
@@ -214,7 +169,7 @@ struct RecRecord {
         if (auto *_alt = std::get_if<MkRNode>(&_v)) {
           if (_alt->rn_next && _alt->rn_next.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
-            if ((*_alt->rn_next).has_value()) {
+            if (_alt->rn_next->has_value()) {
               _stack.push_back(
                   std::make_shared<RNode>(std::move(*(*_alt->rn_next))));
             }
@@ -247,30 +202,28 @@ struct RecRecord {
       auto _cs = this->rn_next();
       if (_cs.has_value()) {
         const RNode &next = *_cs;
-        return (next.rnode_depth() + 1);
-      } else {
-        return 1;
+        return next.rnode_depth() + 1;
       }
+      return 1;
     }
 
     std::optional<RNode> rn_next() const {
-      const auto &[_, rn_next1] = std::get<typename RNode::MkRNode>(this->v());
-      return *rn_next1;
+      const auto &[_, rn_next0] = std::get<RNode::MkRNode>(this->v());
+      return *rn_next0;
     }
 
     uint64_t rn_value() const {
-      const auto &[rn_value1, _] = std::get<typename RNode::MkRNode>(this->v());
-      return rn_value1;
+      const auto &[rn_value0, _] = std::get<RNode::MkRNode>(this->v());
+      return rn_value0;
     }
 
-    template <typename T1, typename F0> T1 RNode_rec(F0 &&f) const {
-      return this->template RNode_rect<T1>(f);
+    template <typename P, typename F0> P RNode_rec(F0 &&f) const {
+      return this->template RNode_rect<P>(f);
     }
 
-    template <typename T1, typename F0> T1 RNode_rect(F0 &&f) const {
-      const auto &[rn_value1, rn_next1] =
-          std::get<typename RNode::MkRNode>(this->v());
-      return f(rn_value1, *rn_next1);
+    template <typename P, typename F0> P RNode_rect(F0 &&f) const {
+      const auto &[rn_value0, rn_next0] = std::get<RNode::MkRNode>(this->v());
+      return f(rn_value0, *rn_next0);
     }
   };
 

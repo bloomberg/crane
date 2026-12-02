@@ -10,50 +10,47 @@ uint64_t LiftedHelperFramePointer::zigzag(
 
 LiftedHelperFramePointer::tree<bool>
 LiftedHelperFramePointer::full_bool(uint64_t n) {
-  // Explicit stack replaces the non-tail recursion of full_bool: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of full_bool.
   struct _call {
     uint64_t n;
   };
 
-  struct _after_full_bool_in_S {
+  struct _after_first_full_bool {
     uint64_t k;
   };
 
-  struct _after_full_bool_in_S_2 {
+  struct _after_second_full_bool {
     uint64_t k;
-    LiftedHelperFramePointer::tree<bool> _tmp2;
+    LiftedHelperFramePointer::tree<bool> full_bool_k;
   };
 
   using _frame =
-      std::variant<_call, _after_full_bool_in_S, _after_full_bool_in_S_2>;
+      std::variant<_call, _after_first_full_bool, _after_second_full_bool>;
   LiftedHelperFramePointer::tree<bool> _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result = tree<bool>::leaf();
       } else {
         uint64_t k = n - 1;
-        _stack.emplace_back(_after_full_bool_in_S{k});
+        _stack.emplace_back(_after_first_full_bool{k});
         _stack.emplace_back(_call{k});
       }
-    } else if (std::holds_alternative<_after_full_bool_in_S>(_popped)) {
-      auto _f = std::move(std::get<_after_full_bool_in_S>(_popped));
+    } else if (std::holds_alternative<_after_first_full_bool>(_popped)) {
+      auto [k] = std::move(std::get<_after_first_full_bool>(_popped));
       _stack.pop_back();
-      uint64_t k = _f.k;
-      _stack.emplace_back(_after_full_bool_in_S_2{k, std::move(_result)});
+      _stack.emplace_back(_after_second_full_bool{k, std::move(_result)});
       _stack.emplace_back(_call{k});
     } else {
-      auto _f = std::move(std::get<_after_full_bool_in_S_2>(_popped));
+      auto [k, full_bool_k] =
+          std::move(std::get<_after_second_full_bool>(_popped));
       _stack.pop_back();
-      uint64_t k = _f.k;
-      _result = tree<bool>::node(std::move(_f._tmp2), Nat::even(k),
+      _result = tree<bool>::node(std::move(full_bool_k), Nat::even(k),
                                  std::move(_result));
     }
   }
@@ -66,98 +63,85 @@ LiftedHelperFramePointer::spine(uint64_t n) {
   // cell fills.
   std::optional<LiftedHelperFramePointer::tree<uint64_t>> _root{};
   std::shared_ptr<LiftedHelperFramePointer::tree<uint64_t>> *_write = nullptr;
-  while (true) {
-    if (n <= 0) {
-      auto _value = tree<uint64_t>::leaf();
-      (_write ? *(*_write = std::make_shared<
-                      LiftedHelperFramePointer::tree<uint64_t>>(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    }
+  while (n != 0) {
     uint64_t k = n - 1;
-    auto _cell = typename LiftedHelperFramePointer::tree<uint64_t>::Node(
+    auto _cell = LiftedHelperFramePointer::tree<uint64_t>::Node(
         std::make_shared<LiftedHelperFramePointer::tree<uint64_t>>(
             tree<uint64_t>::leaf()),
         k, nullptr);
-    LiftedHelperFramePointer::tree<uint64_t> &_node =
-        (_write ? *(*_write = std::make_shared<
-                        LiftedHelperFramePointer::tree<uint64_t>>(
-                        std::move(_cell)))
-                : _root.emplace(std::move(_cell)));
+    LiftedHelperFramePointer::tree<uint64_t> &_node = _write
+        ? *(*_write =
+                std::make_shared<LiftedHelperFramePointer::tree<uint64_t>>(
+                    std::move(_cell)))
+        : _root.emplace(std::move(_cell));
     _write =
-        &std::get<typename LiftedHelperFramePointer::tree<uint64_t>::Node>(
-            _node.v_mut())
-            .a2;
+        &std::get<LiftedHelperFramePointer::tree<uint64_t>::Node>(_node.v_mut()).a2;
     n = k;
     continue;
   }
+  auto _value = tree<uint64_t>::leaf();
+  (_write ? *(*_write =
+                  std::make_shared<LiftedHelperFramePointer::tree<uint64_t>>(
+                      std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 LiftedHelperFramePointer::tree<uint64_t>
 LiftedHelperFramePointer::full(uint64_t n) {
-  // Explicit stack replaces the non-tail recursion of full: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of full.
   struct _call {
     uint64_t n;
   };
 
-  struct _after_full_in_S {
+  struct _after_first_full {
     uint64_t k;
   };
 
-  struct _after_full_in_S_2 {
+  struct _after_second_full {
     uint64_t k;
-    LiftedHelperFramePointer::tree<uint64_t> _tmp2;
+    LiftedHelperFramePointer::tree<uint64_t> full_k;
   };
 
-  using _frame = std::variant<_call, _after_full_in_S, _after_full_in_S_2>;
+  using _frame = std::variant<_call, _after_first_full, _after_second_full>;
   LiftedHelperFramePointer::tree<uint64_t> _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result = tree<uint64_t>::leaf();
       } else {
         uint64_t k = n - 1;
-        _stack.emplace_back(_after_full_in_S{k});
+        _stack.emplace_back(_after_first_full{k});
         _stack.emplace_back(_call{k});
       }
-    } else if (std::holds_alternative<_after_full_in_S>(_popped)) {
-      auto _f = std::move(std::get<_after_full_in_S>(_popped));
+    } else if (std::holds_alternative<_after_first_full>(_popped)) {
+      auto [k] = std::move(std::get<_after_first_full>(_popped));
       _stack.pop_back();
-      uint64_t k = _f.k;
-      _stack.emplace_back(_after_full_in_S_2{k, std::move(_result)});
+      _stack.emplace_back(_after_second_full{k, std::move(_result)});
       _stack.emplace_back(_call{k});
     } else {
-      auto _f = std::move(std::get<_after_full_in_S_2>(_popped));
+      auto [k, full_k] = std::move(std::get<_after_second_full>(_popped));
       _stack.pop_back();
-      uint64_t k = _f.k;
-      _result =
-          tree<uint64_t>::node(std::move(_f._tmp2), k, std::move(_result));
+      _result = tree<uint64_t>::node(std::move(full_k), k, std::move(_result));
     }
   }
   return _result;
 }
 
 bool Nat::even(uint64_t n) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  while (true) {
-    if (n <= 0) {
-      return true;
-    }
+  // Tail recursion as a loop.
+  while (n != 0) {
     uint64_t n0 = n - 1;
-    if (n0 <= 0) {
+    if (n0 == 0) {
       return false;
     }
     uint64_t n_ = n0 - 1;
     n = n_;
   }
+  return true;
 }

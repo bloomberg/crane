@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <numeric>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -96,8 +70,7 @@ public:
 };
 
 struct ListDef {
-  template <typename T1>
-  static T1 nth(uint64_t n, const List<T1> &l, T1 default0);
+  template <typename A> static A nth(uint64_t n, const List<A> &l, A default_);
 };
 
 struct JinUsesPairForJump {
@@ -110,39 +83,38 @@ struct JinUsesPairForJump {
   static uint64_t get_reg_pair(const state &s, uint64_t r);
   static uint64_t page_of(uint64_t addr);
   static state execute_jin(const state &s, uint64_t r);
-  static inline const state sample = state{List<uint64_t>::cons(
-      UINT64_C(0),
+  static inline const state sample = state{
       List<uint64_t>::cons(
           UINT64_C(0),
           List<uint64_t>::cons(
-              UINT64_C(2),
+              UINT64_C(0),
               List<uint64_t>::cons(
-                  UINT64_C(11),
+                  UINT64_C(2),
                   List<uint64_t>::cons(
-                      UINT64_C(0),
-                      List<uint64_t>::cons(UINT64_C(0),
+                      UINT64_C(11),
+                      List<uint64_t>::cons(
+                          UINT64_C(0), List<uint64_t>::cons(
+                                           UINT64_C(0),
                                            List<uint64_t>::nil())))))),
-                                           UINT64_C(300)};
-  static inline const bool t =
-      execute_jin(sample, UINT64_C(3)).pc == UINT64_C(555);
+      UINT64_C(300)};
+  static inline const bool t = execute_jin(sample, 3).pc == UINT64_C(555);
 };
 
-template <typename T1>
-T1 ListDef::nth(uint64_t n, const List<T1> &l, T1 default0) {
-  if (n <= 0) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return default0;
+template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
+  if (n == 0) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return default_;
     } else {
-      const auto &[a0, _] = std::get<typename List<T1>::Cons>(l.v());
-      return a0;
+      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+      return x;
     }
   } else {
     uint64_t m = n - 1;
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return default0;
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return default_;
     } else {
-      const auto &[_, a10] = std::get<typename List<T1>::Cons>(l.v());
-      return ListDef::template nth<T1>(m, *a10, std::move(default0));
+      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+      return nth<A>(m, *l_, std::move(default_));
     }
   }
 }

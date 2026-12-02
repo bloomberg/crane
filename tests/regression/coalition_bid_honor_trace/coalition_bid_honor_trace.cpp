@@ -1,47 +1,47 @@
 #include "coalition_bid_honor_trace.h"
 
 Positive Pos::succ(const Positive &x) {
-  if (std::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(x.v());
-    return Positive::xo(succ(*a0));
-  } else if (std::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(x.v());
-    return Positive::xi(crane::shared_child(a0));
+  if (std::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = std::get<Positive::XI>(x.v());
+    return Positive::xo(succ(*p));
+  } else if (std::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = std::get<Positive::XO>(x.v());
+    return Positive::xi(crane::shared_child(p));
   } else {
     return Positive::xo(Positive::xh());
   }
 }
 
 Positive Pos::add(const Positive &x, const Positive &y) {
-  if (std::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return Positive::xo(add_carry(*a0, *a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return Positive::xi(add(*a0, *a00));
+  if (std::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = std::get<Positive::XI>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return Positive::xo(add_carry(*p, *q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return Positive::xi(add(*p, *q));
     } else {
-      return Positive::xo(succ(*a0));
+      return Positive::xo(succ(*p));
     }
-  } else if (std::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return Positive::xi(add(*a0, *a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return Positive::xo(add(*a0, *a00));
+  } else if (std::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = std::get<Positive::XO>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return Positive::xi(add(*p, *q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return Positive::xo(add(*p, *q));
     } else {
-      return Positive::xi(crane::shared_child(a0));
+      return Positive::xi(crane::shared_child(p));
     }
   } else {
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return Positive::xo(succ(*a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return Positive::xi(crane::shared_child(a00));
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return Positive::xo(succ(*q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return Positive::xi(crane::shared_child(q));
     } else {
       return Positive::xo(Positive::xh());
     }
@@ -49,35 +49,35 @@ Positive Pos::add(const Positive &x, const Positive &y) {
 }
 
 Positive Pos::add_carry(const Positive &x, const Positive &y) {
-  if (std::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return Positive::xi(add_carry(*a0, *a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return Positive::xo(add_carry(*a0, *a00));
+  if (std::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = std::get<Positive::XI>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return Positive::xi(add_carry(*p, *q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return Positive::xo(add_carry(*p, *q));
     } else {
-      return Positive::xi(succ(*a0));
+      return Positive::xi(succ(*p));
     }
-  } else if (std::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return Positive::xo(add_carry(*a0, *a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return Positive::xi(add(*a0, *a00));
+  } else if (std::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = std::get<Positive::XO>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return Positive::xo(add_carry(*p, *q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return Positive::xi(add(*p, *q));
     } else {
-      return Positive::xo(succ(*a0));
+      return Positive::xo(succ(*p));
     }
   } else {
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return Positive::xi(succ(*a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return Positive::xo(succ(*a00));
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return Positive::xi(succ(*q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return Positive::xo(succ(*q));
     } else {
       return Positive::xi(Positive::xh());
     }
@@ -85,36 +85,36 @@ Positive Pos::add_carry(const Positive &x, const Positive &y) {
 }
 
 Positive Pos::pred_double(const Positive &x) {
-  if (std::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(x.v());
-    return Positive::xi(Positive::xo(crane::shared_child(a0)));
-  } else if (std::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(x.v());
-    return Positive::xi(pred_double(*a0));
+  if (std::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = std::get<Positive::XI>(x.v());
+    return Positive::xi(Positive::xo(crane::shared_child(p)));
+  } else if (std::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = std::get<Positive::XO>(x.v());
+    return Positive::xi(pred_double(*p));
   } else {
     return Positive::xh();
   }
 }
 
 bool Pos::eqb(const Positive &p, const Positive &q) {
-  if (std::holds_alternative<typename Positive::XI>(p.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(p.v());
-    if (std::holds_alternative<typename Positive::XI>(q.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(q.v());
-      return eqb(*a0, *a00);
+  if (std::holds_alternative<Positive::XI>(p.v())) {
+    const auto &[p0] = std::get<Positive::XI>(p.v());
+    if (std::holds_alternative<Positive::XI>(q.v())) {
+      const auto &[q0] = std::get<Positive::XI>(q.v());
+      return eqb(*p0, *q0);
     } else {
       return false;
     }
-  } else if (std::holds_alternative<typename Positive::XO>(p.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(p.v());
-    if (std::holds_alternative<typename Positive::XO>(q.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(q.v());
-      return eqb(*a0, *a00);
+  } else if (std::holds_alternative<Positive::XO>(p.v())) {
+    const auto &[p0] = std::get<Positive::XO>(p.v());
+    if (std::holds_alternative<Positive::XO>(q.v())) {
+      const auto &[q0] = std::get<Positive::XO>(q.v());
+      return eqb(*p0, *q0);
     } else {
       return false;
     }
   } else {
-    if (std::holds_alternative<typename Positive::XH>(q.v())) {
+    if (std::holds_alternative<Positive::XH>(q.v())) {
       return true;
     } else {
       return false;
@@ -123,71 +123,71 @@ bool Pos::eqb(const Positive &p, const Positive &q) {
 }
 
 Z BinInt::double_(const Z &x) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
     return Z::z0();
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    return Z::zpos(Positive::xo(a0));
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[p] = std::get<Z::Zpos>(x.v());
+    return Z::zpos(Positive::xo(p));
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    return Z::zneg(Positive::xo(a0));
+    const auto &[p] = std::get<Z::Zneg>(x.v());
+    return Z::zneg(Positive::xo(p));
   }
 }
 
 Z BinInt::succ_double(const Z &x) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
     return Z::zpos(Positive::xh());
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    return Z::zpos(Positive::xi(a0));
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[p] = std::get<Z::Zpos>(x.v());
+    return Z::zpos(Positive::xi(p));
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    return Z::zneg(Pos::pred_double(a0));
+    const auto &[p] = std::get<Z::Zneg>(x.v());
+    return Z::zneg(Pos::pred_double(p));
   }
 }
 
 Z BinInt::pred_double(const Z &x) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
     return Z::zneg(Positive::xh());
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    return Z::zpos(Pos::pred_double(a0));
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[p] = std::get<Z::Zpos>(x.v());
+    return Z::zpos(Pos::pred_double(p));
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    return Z::zneg(Positive::xi(a0));
+    const auto &[p] = std::get<Z::Zneg>(x.v());
+    return Z::zneg(Positive::xi(p));
   }
 }
 
 Z BinInt::pos_sub(const Positive &x, const Positive &y) {
-  if (std::holds_alternative<typename Positive::XI>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XI>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return BinInt::double_(BinInt::pos_sub(*a0, *a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return BinInt::succ_double(BinInt::pos_sub(*a0, *a00));
+  if (std::holds_alternative<Positive::XI>(x.v())) {
+    const auto &[p] = std::get<Positive::XI>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return double_(pos_sub(*p, *q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return succ_double(pos_sub(*p, *q));
     } else {
-      return Z::zpos(Positive::xo(crane::shared_child(a0)));
+      return Z::zpos(Positive::xo(crane::shared_child(p)));
     }
-  } else if (std::holds_alternative<typename Positive::XO>(x.v())) {
-    const auto &[a0] = std::get<typename Positive::XO>(x.v());
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return BinInt::pred_double(BinInt::pos_sub(*a0, *a00));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return BinInt::double_(BinInt::pos_sub(*a0, *a00));
+  } else if (std::holds_alternative<Positive::XO>(x.v())) {
+    const auto &[p] = std::get<Positive::XO>(x.v());
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return pred_double(pos_sub(*p, *q));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return double_(pos_sub(*p, *q));
     } else {
-      return Z::zpos(Pos::pred_double(*a0));
+      return Z::zpos(Pos::pred_double(*p));
     }
   } else {
-    if (std::holds_alternative<typename Positive::XI>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XI>(y.v());
-      return Z::zneg(Positive::xo(crane::shared_child(a00)));
-    } else if (std::holds_alternative<typename Positive::XO>(y.v())) {
-      const auto &[a00] = std::get<typename Positive::XO>(y.v());
-      return Z::zneg(Pos::pred_double(*a00));
+    if (std::holds_alternative<Positive::XI>(y.v())) {
+      const auto &[q] = std::get<Positive::XI>(y.v());
+      return Z::zneg(Positive::xo(crane::shared_child(q)));
+    } else if (std::holds_alternative<Positive::XO>(y.v())) {
+      const auto &[q] = std::get<Positive::XO>(y.v());
+      return Z::zneg(Pos::pred_double(*q));
     } else {
       return Z::z0();
     }
@@ -195,53 +195,53 @@ Z BinInt::pos_sub(const Positive &x, const Positive &y) {
 }
 
 Z BinInt::add(const Z &x, const Z &y) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
     return y;
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    if (std::holds_alternative<typename Z::Z0>(y.v())) {
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[x_] = std::get<Z::Zpos>(x.v());
+    if (std::holds_alternative<Z::Z0>(y.v())) {
       return x;
-    } else if (std::holds_alternative<typename Z::Zpos>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zpos>(y.v());
-      return Z::zpos(Pos::add(a0, a00));
+    } else if (std::holds_alternative<Z::Zpos>(y.v())) {
+      const auto &[y_] = std::get<Z::Zpos>(y.v());
+      return Z::zpos(Pos::add(x_, y_));
     } else {
-      const auto &[a00] = std::get<typename Z::Zneg>(y.v());
-      return BinInt::pos_sub(a0, a00);
+      const auto &[y_] = std::get<Z::Zneg>(y.v());
+      return pos_sub(x_, y_);
     }
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    if (std::holds_alternative<typename Z::Z0>(y.v())) {
+    const auto &[x_] = std::get<Z::Zneg>(x.v());
+    if (std::holds_alternative<Z::Z0>(y.v())) {
       return x;
-    } else if (std::holds_alternative<typename Z::Zpos>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zpos>(y.v());
-      return BinInt::pos_sub(a00, a0);
+    } else if (std::holds_alternative<Z::Zpos>(y.v())) {
+      const auto &[y_] = std::get<Z::Zpos>(y.v());
+      return pos_sub(y_, x_);
     } else {
-      const auto &[a00] = std::get<typename Z::Zneg>(y.v());
-      return Z::zneg(Pos::add(a0, a00));
+      const auto &[y_] = std::get<Z::Zneg>(y.v());
+      return Z::zneg(Pos::add(x_, y_));
     }
   }
 }
 
 bool BinInt::eqb(const Z &x, const Z &y) {
-  if (std::holds_alternative<typename Z::Z0>(x.v())) {
-    if (std::holds_alternative<typename Z::Z0>(y.v())) {
+  if (std::holds_alternative<Z::Z0>(x.v())) {
+    if (std::holds_alternative<Z::Z0>(y.v())) {
       return true;
     } else {
       return false;
     }
-  } else if (std::holds_alternative<typename Z::Zpos>(x.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(x.v());
-    if (std::holds_alternative<typename Z::Zpos>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zpos>(y.v());
-      return Pos::eqb(a0, a00);
+  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
+    const auto &[p] = std::get<Z::Zpos>(x.v());
+    if (std::holds_alternative<Z::Zpos>(y.v())) {
+      const auto &[q] = std::get<Z::Zpos>(y.v());
+      return Pos::eqb(p, q);
     } else {
       return false;
     }
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(x.v());
-    if (std::holds_alternative<typename Z::Zneg>(y.v())) {
-      const auto &[a00] = std::get<typename Z::Zneg>(y.v());
-      return Pos::eqb(a0, a00);
+    const auto &[p] = std::get<Z::Zneg>(x.v());
+    if (std::holds_alternative<Z::Zneg>(y.v())) {
+      const auto &[q] = std::get<Z::Zneg>(y.v());
+      return Pos::eqb(p, q);
     } else {
       return false;
     }
@@ -406,8 +406,8 @@ CoalitionBidHonorTraceCase::ForceMetrics
 CoalitionBidHonorTraceCase::unit_to_metrics(
     const CoalitionBidHonorTraceCase::Unit &u) {
   return ForceMetrics{UINT64_C(1), u.unit_tonnage,
-                      (u.unit_is_elite ? UINT64_C(1) : UINT64_C(0)),
-                      (u.unit_is_clan ? UINT64_C(1) : UINT64_C(0)),
+                      u.unit_is_elite ? UINT64_C(1) : UINT64_C(0),
+                      u.unit_is_clan ? UINT64_C(1) : UINT64_C(0),
                       unit_battle_value(u), unit_effective_combat_rating(u)};
 }
 
@@ -471,22 +471,19 @@ CoalitionBidHonorTraceCase::update_coalition_force(
     const List<CoalitionBidHonorTraceCase::CoalitionMember> &c, uint64_t idx,
     const List<CoalitionBidHonorTraceCase::Unit> &new_force) {
   if (std::holds_alternative<
-          typename List<CoalitionBidHonorTraceCase::CoalitionMember>::Nil>(
-          c.v())) {
+          List<CoalitionBidHonorTraceCase::CoalitionMember>::Nil>(c.v())) {
     return List<CoalitionBidHonorTraceCase::CoalitionMember>::nil();
   } else {
-    const auto &[a0, a1] =
-        std::get<
-            typename List<CoalitionBidHonorTraceCase::CoalitionMember>::Cons>(
-            c.v());
-    if (idx <= 0) {
+    const auto &[m, rest] = std::get<
+        List<CoalitionBidHonorTraceCase::CoalitionMember>::Cons>(c.v());
+    if (idx == 0) {
       return List<CoalitionBidHonorTraceCase::CoalitionMember>::cons(
-          CoalitionMember{a0.cm_clan, a0.cm_commander, new_force},
-          crane::shared_child(a1));
+          CoalitionMember{m.cm_clan, m.cm_commander, new_force},
+          crane::shared_child(rest));
     }
     uint64_t n = idx - 1;
     return List<CoalitionBidHonorTraceCase::CoalitionMember>::cons(
-        a0, update_coalition_force(*a1, n, new_force));
+        m, update_coalition_force(*rest, n, new_force));
   }
 }
 
@@ -500,16 +497,13 @@ std::optional<CoalitionBidHonorTraceCase::Commander>
 CoalitionBidHonorTraceCase::coalition_lead_commander(
     const List<CoalitionBidHonorTraceCase::CoalitionMember> &c) {
   if (std::holds_alternative<
-          typename List<CoalitionBidHonorTraceCase::CoalitionMember>::Nil>(
-          c.v())) {
+          List<CoalitionBidHonorTraceCase::CoalitionMember>::Nil>(c.v())) {
     return std::optional<CoalitionBidHonorTraceCase::Commander>();
   } else {
-    const auto &[a0, _] =
-        std::get<
-            typename List<CoalitionBidHonorTraceCase::CoalitionMember>::Cons>(
-            c.v());
+    const auto &[m, _] = std::get<
+        List<CoalitionBidHonorTraceCase::CoalitionMember>::Cons>(c.v());
     return std::make_optional<CoalitionBidHonorTraceCase::Commander>(
-        a0.cm_commander);
+        m.cm_commander);
   }
 }
 
@@ -522,9 +516,8 @@ CoalitionBidHonorTraceCase::coalition_to_bid(
     const CoalitionBidHonorTraceCase::Commander &cmd = *_cs;
     return std::make_optional<CoalitionBidHonorTraceCase::ForceBid>(
         ForceBid{coalition_force(c), side, cmd});
-  } else {
-    return std::optional<CoalitionBidHonorTraceCase::ForceBid>();
   }
+  return std::optional<CoalitionBidHonorTraceCase::ForceBid>();
 }
 
 CoalitionBidHonorTraceCase::Coalition
@@ -537,18 +530,16 @@ CoalitionBidHonorTraceCase::apply_coalition_member_bid(
 bool CoalitionBidHonorTraceCase::valid_coalition_member_bid_b(
     const List<CoalitionBidHonorTraceCase::CoalitionMember> &c,
     const CoalitionBidHonorTraceCase::CoalitionMemberBid &cbid) {
-  return (
-      (cbid.cmb_member_index < c.length()) &&
-      metrics_total_lt(
-          force_metrics(cbid.cmb_new_force),
-          force_metrics(
-              ListDef::template nth<CoalitionBidHonorTraceCase::Force>(
-                  cbid.cmb_member_index,
-                  c.template map<CoalitionBidHonorTraceCase::Force>([](
-                      const CoalitionBidHonorTraceCase::CoalitionMember &c0) {
-                    return c0.cm_force;
-                  }),
-                  List<CoalitionBidHonorTraceCase::Unit>::nil()))));
+  return cbid.cmb_member_index < c.length() &&
+         metrics_total_lt(
+             force_metrics(cbid.cmb_new_force),
+             force_metrics(ListDef::nth<CoalitionBidHonorTraceCase::Force>(
+                 cbid.cmb_member_index,
+                 c.template map<CoalitionBidHonorTraceCase::Force>(
+                     [](const CoalitionBidHonorTraceCase::CoalitionMember &c0) {
+                       return c0.cm_force;
+                     }),
+                 List<CoalitionBidHonorTraceCase::Unit>::nil())));
 }
 
 bool
@@ -701,24 +692,22 @@ CoalitionBidHonorTraceCase::coalition_state_force(
   if (cs.has_value()) {
     const List<CoalitionBidHonorTraceCase::CoalitionMember> &c = *cs;
     return coalition_force(c);
-  } else {
-    return fallback;
   }
+  return fallback;
 }
 
 CoalitionBidHonorTraceCase::Honor CoalitionBidHonorTraceCase::ledger_lookup(
     const List<std::pair<uint64_t, Z>> &ledger, uint64_t warrior_id) {
-  if (std::holds_alternative<typename List<std::pair<uint64_t, Z>>::Nil>(
-          ledger.v())) {
+  if (std::holds_alternative<List<std::pair<uint64_t, Z>>::Nil>(ledger.v())) {
     return Z::z0();
   } else {
-    const auto &[a0, a1] =
-        std::get<typename List<std::pair<uint64_t, Z>>::Cons>(ledger.v());
-    const auto &[id, honor] = a0;
+    const auto &[h, rest] =
+        std::get<List<std::pair<uint64_t, Z>>::Cons>(ledger.v());
+    const auto &[id, honor] = h;
     if (id == warrior_id) {
       return honor;
     }
-    return ledger_lookup(*a1, warrior_id);
+    return ledger_lookup(*rest, warrior_id);
   }
 }
 
@@ -726,22 +715,20 @@ CoalitionBidHonorTraceCase::HonorLedger
 CoalitionBidHonorTraceCase::ledger_update_by_id(
     const List<std::pair<uint64_t, Z>> &ledger, uint64_t warrior_id,
     const Z &new_honor) {
-  if (std::holds_alternative<typename List<std::pair<uint64_t, Z>>::Nil>(
-          ledger.v())) {
+  if (std::holds_alternative<List<std::pair<uint64_t, Z>>::Nil>(ledger.v())) {
     return List<std::pair<uint64_t, Z>>::cons(
         std::make_pair(warrior_id, new_honor),
         List<std::pair<uint64_t, Z>>::nil());
   } else {
-    const auto &[a0, a1] =
-        std::get<typename List<std::pair<uint64_t, Z>>::Cons>(ledger.v());
-    const auto &[id, honor] = a0;
-    if (id == warrior_id) {
-      return List<std::pair<uint64_t, Z>>::cons(std::make_pair(id, new_honor),
-                                                crane::shared_child(a1));
-    }
-    return List<std::pair<uint64_t, Z>>::cons(
-        std::make_pair(id, honor),
-        ledger_update_by_id(*a1, warrior_id, new_honor));
+    const auto &[h, rest] =
+        std::get<List<std::pair<uint64_t, Z>>::Cons>(ledger.v());
+    const auto &[id, honor] = h;
+    return id == warrior_id
+        ? List<std::pair<uint64_t, Z>>::cons(std::make_pair(id, new_honor),
+                                             crane::shared_child(rest))
+        : List<std::pair<uint64_t, Z>>::cons(
+              std::make_pair(id, honor),
+              ledger_update_by_id(*rest, warrior_id, new_honor));
   }
 }
 
@@ -758,7 +745,7 @@ CoalitionBidHonorTraceCase::Honor
 CoalitionBidHonorTraceCase::refusal_honor_delta(
     const CoalitionBidHonorTraceCase::RefusalReason &r) {
   if (std::holds_alternative<
-          typename CoalitionBidHonorTraceCase::RefusalReason::RefusalInsufficientRank>(
+          CoalitionBidHonorTraceCase::RefusalReason::RefusalInsufficientRank>(
           r.v())) {
     return Z::z0();
   } else {
@@ -770,35 +757,30 @@ CoalitionBidHonorTraceCase::Honor
 CoalitionBidHonorTraceCase::protocol_honor_delta(
     const CoalitionBidHonorTraceCase::ProtocolAction &action) {
   if (std::holds_alternative<
-          typename CoalitionBidHonorTraceCase::ProtocolAction::ActChallenge>(
-          action.v())) {
+          CoalitionBidHonorTraceCase::ProtocolAction::ActChallenge>(action.v())) {
     return Z::zpos(Positive::xh());
   } else if (
       std::holds_alternative<
-          typename CoalitionBidHonorTraceCase::ProtocolAction::ActRespond>(
-          action.v())) {
+          CoalitionBidHonorTraceCase::ProtocolAction::ActRespond>(action.v())) {
     return Z::zpos(Positive::xh());
   } else if (
       std::holds_alternative<
-          typename CoalitionBidHonorTraceCase::ProtocolAction::ActRefuse>(
-          action.v())) {
-    const auto &[reason0] = std::get<
-        typename CoalitionBidHonorTraceCase::ProtocolAction::ActRefuse>(
-        action.v());
-    return refusal_honor_delta(reason0);
-  } else if (std::holds_alternative<
-                 typename CoalitionBidHonorTraceCase::ProtocolAction::ActClose>(
-                 action.v())) {
+          CoalitionBidHonorTraceCase::ProtocolAction::ActRefuse>(action.v())) {
+    const auto &[reason] =
+        std::get<CoalitionBidHonorTraceCase::ProtocolAction::ActRefuse>(
+            action.v());
+    return refusal_honor_delta(reason);
+  } else if (
+      std::holds_alternative<
+          CoalitionBidHonorTraceCase::ProtocolAction::ActClose>(action.v())) {
     return Z::zpos(Positive::xh());
   } else if (
       std::holds_alternative<
-          typename CoalitionBidHonorTraceCase::ProtocolAction::ActWithdraw>(
-          action.v())) {
+          CoalitionBidHonorTraceCase::ProtocolAction::ActWithdraw>(action.v())) {
     return Z::zneg(Positive::xo(Positive::xh()));
   } else if (
       std::holds_alternative<
-          typename CoalitionBidHonorTraceCase::ProtocolAction::ActBreakBid>(
-          action.v())) {
+          CoalitionBidHonorTraceCase::ProtocolAction::ActBreakBid>(action.v())) {
     return Z::zneg(Positive::xo(Positive::xi(Positive::xo(Positive::xh()))));
   } else {
     return Z::z0();
@@ -813,7 +795,6 @@ CoalitionBidHonorTraceCase::apply_action_honor(
   if (_cs.has_value()) {
     const CoalitionBidHonorTraceCase::Commander &actor = *_cs;
     return update_honor(state.bs_honor, actor, protocol_honor_delta(action));
-  } else {
-    return state.bs_honor;
   }
+  return state.bs_honor;
 }

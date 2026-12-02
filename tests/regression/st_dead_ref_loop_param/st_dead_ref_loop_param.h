@@ -1,24 +1,21 @@
 #pragma once
 /// @file
 /// Found by Ephyra round 28 (ST programs on main: `FZ_ST_MAIN`). A
-/// tail-recursive local helper in the ST monad whose accumulator `acc` is
-/// read only by a <tt>ST\.new_ref</tt> whose reference is never used. Seen with
-/// pair-valued references (with a `nat` reference the read survived as an
-/// unused `_x` and compiled). Kin of the st-code-rank2 round 26
-/// `st_dead_stores` and round 5's `unused_let_local_fix_werror`.
+/// tail-recursive local helper in the ST monad whose accumulator `acc` is read
+/// only by a `ST.new_ref` whose reference is never used. Seen with pair-valued
+/// references (with a `nat` reference the read survived as an unused `_x` and
+/// compiled). Kin of the st-code-rank2 round 26 `st_dead_stores` and round 5's
+/// `unused_let_local_fix_werror`.
 ///
 /// Expected: compiles with the suite's flags; `result = 53`.
 ///
-/// Fixed: the dead allocation was dropped, but the loop that replaces the
-/// tail recursion still copied the parameter into `_loop_acc` and
-/// reassigned it each iteration, which clang rejects under `-Werror` as set
-/// but not used.  A finishing pass (`dead_stores`, ported from
-/// st-code-rank2) drops a by-value variable only ever assigned.
+/// Fixed: the dead allocation was dropped, but the loop that replaces the tail
+/// recursion still copied the parameter into `_loop_acc` and reassigned it each
+/// iteration, which clang rejects under `-Werror` as set but not used. A
+/// finishing pass (`dead_stores`, ported from st-code-rank2) drops a by-value
+/// variable only ever assigned.
 
-#include <crane_itree.h>
 #include <cstdint>
-#include <string>
-#include <string_view>
 #include <utility>
 
 /// The loop `h` allocates a reference from `acc` that nothing reads.

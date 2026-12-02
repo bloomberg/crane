@@ -4,33 +4,27 @@
 /// with an empty first template argument -- the Monad instance is resolved to
 /// nothing.
 ///
-/// g is `itree_poly_event_arg`'s program with a second `bind`.  The outer
-/// one is mapped correctly to `itree_bind`; the inner one falls back to the
-/// generic `Monad0::bind`, whose first template parameter is the instance,
-/// and that instance prints as nothing:
+/// g is `itree_poly_event_arg`'s program with a second `bind`. The outer one is
+/// mapped correctly to `itree_bind`; the inner one falls back to the generic
+/// `Monad0::bind`, whose first template parameter is the instance, and that
+/// instance prints as nothing:
 ///
-/// template \<Monad _tcI0, typename T2, typename T3, typename F1\>
-/// static typename _tcI0::template m\<T3\> bind(...);
-/// ...
-/// return itree_bind(x, `=`(const Nat \&a) mutable {
-/// return Monad0::template bind\<, Nat, Nat\>(x, `=`(const Nat \&b) mutable {
-/// ^^ the instance is missing
-/// return Monad0::template ret\<, Nat\>(a.add(b));
-/// });
-/// });
+/// template \<Monad _tcI0, typename T2, typename T3, typename F1\> static
+/// typename _tcI0::template m\<T3\> bind(...); ... return itree_bind(x,
+/// `=`(const Nat \&a) mutable { return Monad0::template bind\<, Nat, Nat\>(x,
+/// `=`(const Nat \&b) mutable { ^^ the instance is missing return
+/// Monad0::template ret\<, Nat\>(a.add(b)); }); });
 ///
 /// A `Monad` instance that is a class *parameter* comes out right --
 /// `Monad0::template bind<_tcI0, Nat, Nat>` -- so this is specific to the
-/// instance supplied by <tt>Monads\.ITreeReified</tt>.
+/// instance supplied by `Monads.ITreeReified`.
 ///
-/// Expected: the outer and the inner `bind` to be spelled the same way.
-/// Actual:   error: expected expression
+/// Expected: the outer and the inner `bind` to be spelled the same way. Actual:
+/// error: expected expression
 ///
-/// Seen in Vellvm 273 times: 160 `bind<,`, 87 `ret<,`, 16 `map_monad<,`, and
-/// a tail of `fmap<,`, `loop_monad<,`, `interp<,`, `interp_state<,`.
+/// Seen in Vellvm 273 times: 160 `bind<,`, 87 `ret<,`, 16 `map_monad<,`, and a
+/// tail of `fmap<,`, `loop_monad<,`, `interp<,`, `interp_state<,`.
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <crane_itree.h>
 #include <memory>
@@ -45,9 +39,8 @@ struct ItreeNestedBindInstance {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -108,22 +101,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }

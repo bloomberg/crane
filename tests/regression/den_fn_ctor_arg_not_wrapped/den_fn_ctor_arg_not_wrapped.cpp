@@ -3,6 +3,6 @@
 DenFnCtorArgNotWrapped::den
 DenFnCtorArgNotWrapped::unbox(const DenFnCtorArgNotWrapped::ty &,
                               const DenFnCtorArgNotWrapped::box &b) {
-  const auto &[a0] = b;
-  return a0;
+  const auto &[x] = b;
+  return x;
 }

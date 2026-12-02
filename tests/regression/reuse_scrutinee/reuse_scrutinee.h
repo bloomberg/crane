@@ -87,57 +87,56 @@ struct ReuseScrutinee {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
+                tree_rect<P>(f, f0, *t1));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
-  /// Extract the value from the left subtree.
-  /// This accesses the Node's d_a0 field (left subtree).
+  /// Extract the value from the left subtree. This accesses the Node's d_a0
+  /// field (left subtree).
   static uint64_t left_val(const tree &t);
   /// Extract the value from the right subtree.
   static uint64_t right_val(const tree &t);
   /// Sum of left and right subtree values.
   static uint64_t subtree_sum(const tree &t);
-  /// REUSE BUG TRIGGER:
-  /// The match on t returns Node Leaf (subtree_sum t) Leaf.
+  /// REUSE BUG TRIGGER: The match on t returns Node Leaf (subtree_sum t) Leaf.
   /// If the reuse optimization fires (t.use_count() == 1):
-  /// 1. Fields are moved out: l = move(d_a0), r = move(d_a2)
-  /// → d_a0 and d_a2 are now null
-  /// 2. New values are computed: subtree_sum(t) accesses t's subtrees
-  /// → t's d_a0 is null → left_val dereferences null → CRASH
+  /// 1. Fields are moved out: l = move(d_a0), r = move(d_a2) → d_a0 and d_a2
+  /// are now null
+  /// 2. New values are computed: subtree_sum(t) accesses t's subtrees → t's
+  /// d_a0 is null → left_val dereferences null → CRASH
   static inline const uint64_t reuse_bug = []() {
     tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
                         UINT64_C(20),
                         tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return UINT64_C(0);
     } else {
       return subtree_sum(t);
     }
   }();
-  /// Direct version: the result directly uses the scrutinee in a
-  /// tail constructor that could trigger reuse.
+  /// Direct version: the result directly uses the scrutinee in a tail
+  /// constructor that could trigger reuse.
   static inline const tree reuse_direct = []() {
     tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
                         UINT64_C(20),
                         tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return tree::leaf();
     } else {
-      const auto &[_, _, a2] = std::get<typename tree::Node>(t.v());
-      return tree::node(tree::leaf(), subtree_sum(t), crane::shared_child(a2));
+      const auto &[_, _, r] = std::get<tree::Node>(t.v());
+      return tree::node(tree::leaf(), subtree_sum(t), crane::shared_child(r));
     }
   }();
   /// Expected: subtree_sum on Node(Node(Leaf,10,Leaf), 20, Node(Leaf,30,Leaf))

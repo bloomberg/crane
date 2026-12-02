@@ -2,18 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +34,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -106,44 +80,42 @@ struct LoopifyExtrema {
     requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &> &&
              std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
   static uint64_t max_by(F0 &&f, const List<uint64_t> &l) {
-    // Explicit stack replaces the non-tail recursion of max_by: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of max_by.
     struct _call {
       const List<uint64_t> *l;
     };
 
-    struct _after_max_by_in_Cons {
-      uint64_t a0;
+    struct _after_max_by {
+      uint64_t x;
     };
 
-    using _frame = std::variant<_call, _after_max_by_in_Cons>;
+    using _frame = std::variant<_call, _after_max_by>;
     uint64_t _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [l_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<uint64_t> &l = *_f.l;
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+        const List<uint64_t> &l = *l_ptr;
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = 0;
         } else {
-          const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-          auto &&_sv = *a1;
-          if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv.v())) {
-            _result = f(a0);
+          const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
+          auto &&_sv = *xs;
+          if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+            _result = f(x);
           } else {
-            _stack.emplace_back(_after_max_by_in_Cons{a0});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            _stack.emplace_back(_after_max_by{x});
+            _stack.emplace_back(_call{xs.get()});
           }
         }
       } else {
-        auto _f = std::move(std::get<_after_max_by_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_max_by>(_popped));
         _stack.pop_back();
-        uint64_t a0 = _f.a0;
         uint64_t rest_max = _result;
-        uint64_t fx = f(a0);
+        uint64_t fx = f(x);
         if (rest_max < fx) {
           _result = fx;
         } else {
@@ -158,44 +130,42 @@ struct LoopifyExtrema {
     requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &> &&
              std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
   static uint64_t min_by(F0 &&f, const List<uint64_t> &l) {
-    // Explicit stack replaces the non-tail recursion of min_by: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of min_by.
     struct _call {
       const List<uint64_t> *l;
     };
 
-    struct _after_min_by_in_Cons {
-      uint64_t a0;
+    struct _after_min_by {
+      uint64_t x;
     };
 
-    using _frame = std::variant<_call, _after_min_by_in_Cons>;
+    using _frame = std::variant<_call, _after_min_by>;
     uint64_t _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [l_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<uint64_t> &l = *_f.l;
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+        const List<uint64_t> &l = *l_ptr;
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = 0;
         } else {
-          const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-          auto &&_sv = *a1;
-          if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv.v())) {
-            _result = f(a0);
+          const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
+          auto &&_sv = *xs;
+          if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+            _result = f(x);
           } else {
-            _stack.emplace_back(_after_min_by_in_Cons{a0});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            _stack.emplace_back(_after_min_by{x});
+            _stack.emplace_back(_call{xs.get()});
           }
         }
       } else {
-        auto _f = std::move(std::get<_after_min_by_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_min_by>(_popped));
         _stack.pop_back();
-        uint64_t a0 = _f.a0;
         uint64_t rest_min = _result;
-        uint64_t fx = f(a0);
+        uint64_t fx = f(x);
         if (fx < rest_min) {
           _result = fx;
         } else {
@@ -209,47 +179,45 @@ struct LoopifyExtrema {
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
   static uint64_t argmax(F0 &&f, const List<uint64_t> &l) {
-    // Explicit stack replaces the non-tail recursion of argmax: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of argmax.
     struct _call {
       const List<uint64_t> *l;
     };
 
-    struct _after_argmax_in_Cons {
-      uint64_t a0;
+    struct _after_argmax {
+      uint64_t x;
     };
 
-    using _frame = std::variant<_call, _after_argmax_in_Cons>;
+    using _frame = std::variant<_call, _after_argmax>;
     uint64_t _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [l_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<uint64_t> &l = *_f.l;
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+        const List<uint64_t> &l = *l_ptr;
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = 0;
         } else {
-          const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-          auto &&_sv = *a1;
-          if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv.v())) {
-            _result = std::move(a0);
+          const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
+          auto &&_sv = *xs;
+          if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+            _result = std::move(x);
           } else {
-            _stack.emplace_back(_after_argmax_in_Cons{a0});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            _stack.emplace_back(_after_argmax{x});
+            _stack.emplace_back(_call{xs.get()});
           }
         }
       } else {
-        auto _f = std::move(std::get<_after_argmax_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_argmax>(_popped));
         _stack.pop_back();
-        uint64_t a0 = _f.a0;
         uint64_t rest_best = _result;
-        uint64_t fx = f(a0);
+        uint64_t fx = f(x);
         uint64_t f_rest = f(rest_best);
         if (f_rest < fx) {
-          _result = a0;
+          _result = x;
         } else {
           _result = rest_best;
         }
@@ -261,47 +229,45 @@ struct LoopifyExtrema {
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
   static uint64_t argmin(F0 &&f, const List<uint64_t> &l) {
-    // Explicit stack replaces the non-tail recursion of argmin: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of argmin.
     struct _call {
       const List<uint64_t> *l;
     };
 
-    struct _after_argmin_in_Cons {
-      uint64_t a0;
+    struct _after_argmin {
+      uint64_t x;
     };
 
-    using _frame = std::variant<_call, _after_argmin_in_Cons>;
+    using _frame = std::variant<_call, _after_argmin>;
     uint64_t _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [l_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<uint64_t> &l = *_f.l;
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+        const List<uint64_t> &l = *l_ptr;
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = 0;
         } else {
-          const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-          auto &&_sv = *a1;
-          if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv.v())) {
-            _result = std::move(a0);
+          const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
+          auto &&_sv = *xs;
+          if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+            _result = std::move(x);
           } else {
-            _stack.emplace_back(_after_argmin_in_Cons{a0});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            _stack.emplace_back(_after_argmin{x});
+            _stack.emplace_back(_call{xs.get()});
           }
         }
       } else {
-        auto _f = std::move(std::get<_after_argmin_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_argmin>(_popped));
         _stack.pop_back();
-        uint64_t a0 = _f.a0;
         uint64_t rest_best = _result;
-        uint64_t fx = f(a0);
+        uint64_t fx = f(x);
         uint64_t f_rest = f(rest_best);
         if (fx < f_rest) {
-          _result = a0;
+          _result = x;
         } else {
           _result = rest_best;
         }
@@ -317,23 +283,20 @@ struct LoopifyExtrema {
 
   template <typename F0>
   static bool adjacent_all(F0 &&p, const List<uint64_t> &l) {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<uint64_t> *_loop_l = &l;
+    // Tail recursion as a loop.
+    const List<uint64_t> *cur_l = &l;
     while (true) {
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l->v())) {
+      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
         return true;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_l->v());
-        auto &&_sv0 = *a1;
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv0.v())) {
+        const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+        auto &&_sv0 = *xs;
+        if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
           return true;
         } else {
-          const auto &[a00, _] =
-              std::get<typename List<uint64_t>::Cons>(_sv0.v());
-          if (p(a0, a00)) {
-            _loop_l = crane_raw(a1);
+          const auto &[y, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
+          if (p(x, y)) {
+            cur_l = xs.get();
           } else {
             return false;
           }

@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -11,9 +9,6 @@
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -56,8 +51,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -135,9 +130,8 @@ template <typename A, typename P> struct SigT {
 /// product-payload case (now fixed).
 ///
 /// The earlier repro (sigt_fn_any) stored a function *directly* into a field of
-/// type `std::any`; Crane's fix wraps such a store in
-/// <tt>crane_erase_fn(\.\.\.)</tt>
-/// so the `std::any` holds a `std::function`.
+/// type `std::any`; Crane's fix wraps such a store in `crane_erase_fn(...)` so
+/// the `std::any` holds a `std::function`.
 ///
 /// But parse-a-lot's grammar does not store the predicate/action functions
 /// directly. It stores them as the two *components of a product*:
@@ -154,7 +148,7 @@ template <typename A, typename P> struct SigT {
 /// `any_cast<std::function<std::any(std::any)>>`.
 ///
 /// The fix extends the `crane_erase_fn` wrapping to function values boxed into
-/// erased fields through a custom constructor.  This file distills exactly that
+/// erased fields through a custom constructor. This file distills exactly that
 /// product-payload shape.
 template <typename M>
 concept SEM = requires {
@@ -184,20 +178,18 @@ template <SEM S> struct Make {
                        crane::obj(crane_erase_fn(g))));
   }
 
-  /// Look up + apply the predicate, exactly like Parser.v:113 <tt>if p vs'
-  /// \.\.\.</tt>.
+  /// Look up + apply the predicate, exactly like Parser.v:113 `if p vs' ...`.
   /// Applying just the predicate is enough to hit the crash: it is the first
-  /// <tt>any_cast\<std::function\<\.\.\.\>\></tt> the parser performs. The
-  /// action `g` stays in
-  /// the stored pair so the payload keeps its product-of-erased-functions
+  /// `any_cast<std::function<...>>` the parser performs. The action `g` stays
+  /// in the stored pair so the payload keeps its product-of-erased-functions
   /// shape.
   template <typename F1>
   static bool run(const SigT<std::pair<typename S::idx, List<typename S::idx>>,
                              std::pair<crane::obj, crane::obj>> &e,
                   F1 &&arg) {
-    const auto &[x0, a1] = e;
-    const auto &[a, _] = x0;
-    const auto &[f, _] = a1;
+    const auto &[x, fg] = e;
+    const auto &[a, _] = x;
+    const auto &[f, _] = fg;
     if (crane::any_cast<bool>(
             crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(arg(a)))) {
       return true;
@@ -215,9 +207,9 @@ using M = Make<Inst>;
 [[gnu::used]] inline const M::entry my_entry = M::mk(
     std::monostate{},
     crane_erase_fn<bool>([](uint64_t n) { return n == 0; }),
-    crane_erase_fn<uint64_t>([](uint64_t n) { return (n + 1); }));
+    crane_erase_fn<uint64_t>([](uint64_t n) { return n + 1; }));
 Inst::sem my_arg(std::monostate _x);
 /// In Rocq this is `true` (predicate <tt>0 =\? 0</tt> holds), and the extracted
-/// C++ now
-/// returns `true` as well (before the fix it threw `std::bad_any_cast`).
+/// C++ now returns `true` as well (before the fix it threw
+/// `std::bad_any_cast`).
 bool check();

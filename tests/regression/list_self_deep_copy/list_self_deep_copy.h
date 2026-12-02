@@ -2,15 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -35,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -95,8 +69,8 @@ public:
 };
 
 struct ListSelfDeepCopy {
-  /// Recursive occurrence hidden under stdlib `list`.  The list spine has its
-  /// own iterative clone, so the generated C++ compiles.  However, each list
+  /// Recursive occurrence hidden under stdlib `list`. The list spine has its
+  /// own iterative clone, so the generated C++ compiles. However, each list
   /// element copy re-enters `chain::clone` recursively; copying a deep
   /// single-child chain with ListSelfDeepCopy::dup_chain therefore overflows
   /// the C++ stack.
@@ -141,8 +115,8 @@ struct ListSelfDeepCopy {
           if (_alt->a0 && _alt->a0.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             auto _lp = _alt->a0.get();
-            while (std::holds_alternative<typename List<chain>::Cons>(_lp->v())) {
-              auto &_lc = std::get<typename List<chain>::Cons>(_lp->v_mut());
+            while (std::holds_alternative<List<chain>::Cons>(_lp->v())) {
+              auto &_lc = std::get<List<chain>::Cons>(_lp->v_mut());
               _stack.push_back(std::make_shared<chain>(std::move(_lc.a)));
               if (_lc.l && _lc.l.use_count() == 1) {
                 std::atomic_thread_fence(std::memory_order_acquire);
@@ -177,19 +151,19 @@ struct ListSelfDeepCopy {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 chain_rect(T1 f, F1 &&f0, const chain &c) {
-    if (std::holds_alternative<typename chain::Stop>(c.v())) {
+  template <typename P, typename F1>
+  static P chain_rect(P f, F1 &&f0, const chain &c) {
+    if (std::holds_alternative<chain::Stop>(c.v())) {
       return f;
     } else {
-      const auto &[a0] = std::get<typename chain::Link>(c.v());
-      return f0(*a0);
+      const auto &[l] = std::get<chain::Link>(c.v());
+      return f0(*l);
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 chain_rec(T1 f, F1 &&f0, const chain &c) {
-    return chain_rect<T1>(std::move(f), f0, c);
+  template <typename P, typename F1>
+  static P chain_rec(P f, F1 &&f0, const chain &c) {
+    return chain_rect<P>(std::move(f), f0, c);
   }
 
   static std::pair<chain, chain> dup_chain(const chain &c);

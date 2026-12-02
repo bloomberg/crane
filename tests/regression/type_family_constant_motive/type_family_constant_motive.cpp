@@ -14,9 +14,7 @@ bool Nat::Private_Dec::max_dec(uint64_t n, uint64_t m) {
       false);
 }
 
-bool Nat::max_dec(uint64_t x0_, uint64_t x1_) {
-  return Private_Dec::max_dec(x0_, x1_);
-}
+bool Nat::max_dec(uint64_t n, uint64_t m) { return Private_Dec::max_dec(n, m); }
 
 bool TypeFamilyConstantMotive::larger_is_first(uint64_t n, uint64_t m) {
   return pick<bool>(

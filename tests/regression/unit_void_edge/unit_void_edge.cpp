@@ -3,7 +3,7 @@
 void UnitVoidEdge::return_unit(uint64_t) {}
 
 void UnitVoidEdge::count_down(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return;
   }
   uint64_t n_ = n - 1;
@@ -11,18 +11,14 @@ void UnitVoidEdge::count_down(uint64_t n) {
 }
 
 void UnitVoidEdge::id_unit_fn(uint64_t) {
-  {
-    id<std::monostate>(std::monostate{});
-  }
+  id<std::monostate>(std::monostate{});
 }
 
 uint64_t UnitVoidEdge::match_option_unit(std::optional<std::monostate> o) {
   if (o.has_value()) {
-    const std::monostate &_x = *o;
     return 1;
-  } else {
-    return 0;
   }
+  return 0;
 }
 
 std::optional<std::monostate> UnitVoidEdge::return_some_tt(uint64_t n) {
@@ -40,7 +36,7 @@ uint64_t UnitVoidEdge::use_helper(uint64_t n) { return n; }
 
 uint64_t UnitVoidEdge::match_unit_nontail() { return 7; }
 
-void UnitVoidEdge::unit_to_unit_with_work() { return; }
+void UnitVoidEdge::unit_to_unit_with_work() {}
 
 void UnitVoidEdge::seq_voids(uint64_t _x) { return_unit(_x); }
 

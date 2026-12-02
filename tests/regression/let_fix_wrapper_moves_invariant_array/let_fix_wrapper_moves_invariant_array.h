@@ -1,44 +1,36 @@
 #pragma once
 /// @file
-/// A `let fix` over an array it passes unchanged, called twice, the array
-/// used again after (Ephyra round 35, FZ_ST + FZ_ARRAYS, seeds 3503 and
-/// 3504; pre-existing, also at a27060583; not minimised).  `h1` is not
-/// loopified (its closure reads `q4`); its wrapper, which supplies the
-/// invariant array, is `h1_impl(h1_impl, k2, acc3, std::move(a0))`, so the
-/// second call passes a moved-from `std::shared_ptr` and dereferences
-/// null: UBSan "reference binding to null pointer of type
-/// 'std::vector\<unsigned long long\>'", a crash without it.  Fixed with
-/// `st_ref_param_moved_while_lent`: `Local_closures` no longer replaces a
-/// parameter the wrapper moves from by the variable its calls pass.
+/// A `let fix` over an array it passes unchanged, called twice, the array used
+/// again after (Ephyra round 35, FZ_ST + FZ_ARRAYS, seeds 3503 and 3504;
+/// pre-existing, also at a27060583; not minimised). `h1` is not loopified (its
+/// closure reads `q4`); its wrapper, which supplies the invariant array, is
+/// `h1_impl(h1_impl, k2, acc3, std::move(a0))`, so the second call passes a
+/// moved-from `std::shared_ptr` and dereferences null: UBSan "reference binding
+/// to null pointer of type 'std::vector\<unsigned long long\>'", a crash
+/// without it. Fixed with `st_ref_param_moved_while_lent`: `Local_closures` no
+/// longer replaces a parameter the wrapper moves from by the variable its calls
+/// pass.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <algorithm>
 #include <atomic>
-#include <crane_itree.h>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
 #include <span>
-#include <stdexcept>
-#include <string>
-#include <string_view>
 #include <type_traits>
 #include <utility>
-#include <valarray>
 #include <variant>
 #include <vector>
 
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers
-  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
+  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -63,28 +55,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -123,17 +93,16 @@ public:
 
   /// @p n plus the length of `xs`.
   uint64_t length_onto(uint64_t n) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         return n;
       } else {
-        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a1);
-        n = (n + 1);
+        const auto &[_, xs_] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = xs_.get();
+        ++n;
       }
     }
   }
@@ -141,18 +110,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -160,13 +128,17 @@ public:
 
 struct ST {
   /// Write @p xs into @p arr from position @p i on.
-  template <typename T3>
-  static void write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs);
+  template <typename A>
+  static void write_from(std::span<A> arr, uint64_t i, const List<A> &xs);
+  /// A fresh array holding @p elems, in order: filled with the first element,
+  /// the others then written over it.
+  template <typename A>
+  static std::shared_ptr<std::vector<A>> array_of_list(const List<A> &elems);
   /// Left fold of a monadic step over a list, threading an accumulator: the
   /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
   /// equivalent `foldM` does not extract well.
-  template <typename T2, typename T3, typename F2>
-  static T3 for_each_with(const List<T2> &xs, const T3 &v, F2 &&f);
+  template <typename A, typename B, typename F2>
+  static B for_each_with(const List<A> &xs, const B &v, F2 &&f);
 };
 
 struct LetFixWrapperMovesInvariantArray {
@@ -184,29 +156,41 @@ struct LetFixWrapperMovesInvariantArray {
   static inline const uint64_t t_1 = st_1();
 };
 
-template <typename T3>
-void ST::write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  const List<T3> *_loop_xs = &xs;
+template <typename A>
+void ST::write_from(std::span<A> arr, uint64_t i, const List<A> &xs) {
+  // Tail recursion as a loop.
+  const List<A> *cur_xs = &xs;
   while (true) {
-    if (std::holds_alternative<typename List<T3>::Nil>(_loop_xs->v())) {
+    if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
       return;
     } else {
-      const auto &[a0, a1] = std::get<typename List<T3>::Cons>(_loop_xs->v());
-      arr[i] = a0;
-      _loop_xs = crane_raw(a1);
-      i = (i + 1);
+      const auto &[x, xs_] = std::get<typename List<A>::Cons>(cur_xs->v());
+      arr[i] = x;
+      cur_xs = xs_.get();
+      ++i;
     }
   }
 }
 
-template <typename T2, typename T3, typename F2>
-T3 ST::for_each_with(const List<T2> &xs, const T3 &v, F2 &&f) {
-  if (std::holds_alternative<typename List<T2>::Nil>(xs.v())) {
+template <typename A>
+std::shared_ptr<std::vector<A>> ST::array_of_list(const List<A> &elems) {
+  if (std::holds_alternative<typename List<A>::Nil>(elems.v())) {
+    return std::make_shared<std::vector<A>>();
+  } else {
+    const auto &[x, xs] = std::get<typename List<A>::Cons>(elems.v());
+    std::shared_ptr<std::vector<A>> arr = std::make_shared<std::vector<A>>(
+        static_cast<std::size_t>(xs->length_onto(UINT64_C(1))), x);
+    write_from<A>(*arr, 1, *xs);
+    return arr;
+  }
+}
+
+template <typename A, typename B, typename F2>
+B ST::for_each_with(const List<A> &xs, const B &v, F2 &&f) {
+  if (std::holds_alternative<typename List<A>::Nil>(xs.v())) {
     return v;
   } else {
-    const auto &[a0, a1] = std::get<typename List<T2>::Cons>(xs.v());
-    return ST::template for_each_with<T2, T3>(*a1, f(v, a0), f);
+    const auto &[h, t] = std::get<typename List<A>::Cons>(xs.v());
+    return for_each_with<A, B>(*t, f(v, h), f);
   }
 }

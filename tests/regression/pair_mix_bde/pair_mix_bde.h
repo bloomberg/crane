@@ -1,22 +1,19 @@
 #pragma once
 /// @file
-/// Found by Ephyra (round 21, BDE flavour). A local fixpoint returning
-/// a pair, inlined into a constant, under <tt>Mapping\.BDE</tt>.
+/// Found by Ephyra (round 21, BDE flavour). A local fixpoint returning a pair,
+/// inlined into a constant, under `Mapping.BDE`.
 ///
 /// Expected: compiles; `result = 4`.
 ///
 /// Fixed: "return type 'bsl::pair\<unsigned int, List\<unsigned int\>\>' must
-/// match previous return type 'pair\<...\>'".  Pairs were spelled
-/// `bsl::pair` in declarations but built with `bsl::make_pair`, which under
-/// this BDE build (C++17 ABI) is `std::make_pair` and returns a
-/// `std::pair`: an immediately invoked lambda returning both a built pair
-/// and a declared one had two return types (and under `BoxedFields` a
-/// <tt>crane::field\<bsl::pair\<\.\.\.\>\></tt> could not take the built one).
-/// <tt>Mapping\.BDE</tt> now builds a pair at its declared type,
+/// match previous return type 'pair\<...\>'". Pairs were spelled `bsl::pair` in
+/// declarations but built with `bsl::make_pair`, which under this BDE build
+/// (C++17 ABI) is `std::make_pair` and returns a `std::pair`: an immediately
+/// invoked lambda returning both a built pair and a declared one had two return
+/// types (and under `BoxedFields` a `crane::field<bsl::pair<...>>` could not
+/// take the built one). `Mapping.BDE` now builds a pair at its declared type,
 /// `bsl::pair<A, B>(a, b)`.
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <bsl_concepts.h>
 #include <bsl_functional.h>
@@ -36,8 +33,6 @@ concept convertible_to = bsl::is_convertible<From, To>::value;
 
 template <class T, class U>
 concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
-
-template <typename t_A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename t_A> struct List {
@@ -62,29 +57,6 @@ public:
   explicit List(Nil _v) : d_v_(_v) {}
 
   explicit List(Cons _v) : d_v_(bsl::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : d_v_([&]() -> variant_t {
-          if (bsl::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[d_a, d_l] =
-                bsl::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> t_A {
-                  if constexpr (crane_convertible<t_A, const CraneU &>) {
-                    return crane_convert<t_A>(d_a);
-                  } else {
-                    throw bsl::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (d_l ? bsl::make_shared<List<t_A>>(
-                           crane_convert<List<t_A>>(*d_l))
-                     : nullptr)};
-          }
-        }()) {}
 
   static List<t_A> nil() { return List<t_A>(Nil{}); }
 
@@ -129,7 +101,7 @@ struct PairMixBde {
     bsl::pair<unsigned int, List<unsigned int>> acc =
         bsl::pair<unsigned int, List<unsigned int>>(1u,
                                                     List<unsigned int>::nil());
-    if (bsl::holds_alternative<typename List<bool>::Nil>(l.v_mut())) {
+    if (bsl::holds_alternative<List<bool>::Nil>(l.v_mut())) {
       return bsl::pair<unsigned int, List<unsigned int>>(
           4u, List<unsigned int>::nil());
     } else {

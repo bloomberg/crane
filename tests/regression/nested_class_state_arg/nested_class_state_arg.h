@@ -2,39 +2,32 @@
 /// @file
 /// Crane bug: a type field reached through a class *substructure*
 /// (`mm_state :: MemState`, `state` a field of `MemState`) under
-/// `Existing Instance` is left unresolved, and the call site boxes the
-/// whole argument pair.
+/// `Existing Instance` is left unresolved, and the call site boxes the whole
+/// argument pair.
 ///
-/// Observed (86aac86af):
-/// static Nat interp_it(const std::pair\<state, std::pair\<List\<Nat\>, Nat\>\>
-/// \&s) // `state`: file-scope std::any
-/// ...
+/// Observed (86aac86af): static Nat interp_it(const std::pair\<state,
+/// std::pair\<List\<Nat\>, Nat\>\> \&s) // `state`: file-scope std::any ...
 /// return interp_it\<_tcI0\>(std::make_pair(
 /// std::any(MemStateV\<_tcI0\>::initial_state()),
-/// std::any(std::make_pair(List\<Nat\>::cons(...), ...))));
-/// The second component is boxed although the parameter's second
-/// component is the concrete `std::pair<List<Nat>, Nat>`.  Diagnostic:
-/// error: no matching function for call to 'interp_it'
-/// With the type field on a flat class (<tt>Class MM := { mstate : Type ;
-/// \.\.\. }</tt>,
-/// no substructure, no Existing Instance) the same shape compiles.
+/// std::any(std::make_pair(List\<Nat\>::cons(...), ...)))); The second
+/// component is boxed although the parameter's second component is the concrete
+/// `std::pair<List<Nat>, Nat>`. Diagnostic: error: no matching function for
+/// call to 'interp_it' With the type field on a flat class
+/// (<tt>Class MM := { mstate : Type ; \.\.\. }</tt>, no substructure, no
+/// Existing Instance) the same shape compiles.
 ///
-/// Reduced from Vellvm: <tt>Interfaces/Memory\.v</tt>
-/// (<tt>MemoryModelState\.state</tt>,
-/// <tt>MemoryModelPrimitives\.mm_state :: MemoryModelState</tt>),
-/// <tt>Semantics/InterpretationStack\.v</tt> (`Existing Instance
-/// MemoryModelPrimitivesV`, <tt>FusedS := state * \.\.\.</tt>,
-/// <tt>interp_mcfg {R} (t : MCFGtop R) s := \.\.\.</tt>) and
-/// <tt>TopLevel\.v:304</tt>
-/// (<tt>interp_mcfg t (initial_state, ((Build_stack_frame \.\.\.,[]),
-/// Maps\.empty))</tt>):
-/// Vellvm's remaining `no matching function for call to 'interp_mcfg'`,
-/// whose argument is
+/// Reduced from Vellvm: `Interfaces/Memory.v` (`MemoryModelState.state`,
+/// `MemoryModelPrimitives.mm_state :: MemoryModelState`),
+/// `Semantics/InterpretationStack.v`
+/// (`Existing Instance MemoryModelPrimitivesV`, `FusedS := state * ...`,
+/// `interp_mcfg {R} (t : MCFGtop R) s := ...`) and `TopLevel.v:304`
+/// (`interp_mcfg t (initial_state, ((Build_stack_frame ...,[]), Maps.empty))`):
+/// Vellvm's remaining `no matching function for call to 'interp_mcfg'`, whose
+/// argument is
 /// std::make_pair(std::any(MemoryModelPrimitivesV\<_tcI0\>::mm_state::initial_state()),
 /// std::any(std::make_pair(...stack...)))
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -43,13 +36,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -106,26 +95,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -173,8 +161,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -256,51 +244,50 @@ struct NestedClassStateArg {
     List<ptr> mem;
   };
 
-  template <Params _tcI0> struct MemStateV {
-    using ptr = typename _tcI0::ptr;
-    using state = St<typename _tcI0::ptr>;
+  template <Params ParamsI> struct MemStateV {
+    using ptr = typename ParamsI::ptr;
+    using state = St<typename ParamsI::ptr>;
 
-    static St<typename _tcI0::ptr> initial_state() {
-      return St<typename _tcI0::ptr>{List<typename _tcI0::ptr>::nil()};
+    static St<typename ParamsI::ptr> initial_state() {
+      return St<typename ParamsI::ptr>{List<typename ParamsI::ptr>::nil()};
     }
   };
 
-  template <Params _tcI0> struct MemPrimsV {
-    using mm_state = MemStateV<_tcI0>;
-    using ptr = typename _tcI0::ptr;
+  template <Params ParamsI> struct MemPrimsV {
+    using mm_state = MemStateV<ParamsI>;
+    using ptr = typename ParamsI::ptr;
     using state = typename mm_state::state;
 
     static Nat bump(Nat x) { return Nat::s(std::move(x)); }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<Nat, F0 &, const T1 &>
-  static Nat run_st(F0 &&f, const T1 &x0_) {
-    return f(x0_);
+  template <typename S, typename F0>
+    requires std::is_invocable_r_v<Nat, F0 &, const S &>
+  static Nat run_st(F0 &&f, const S &x) {
+    return f(x);
   }
 
   template <typename ptr>
   using FusedS = std::pair<St<ptr>, std::pair<List<Nat>, Nat>>;
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static Nat interp_it(const FusedS<typename _tcI0::ptr> &s) {
-    return run_st<FusedS<typename _tcI0::ptr>>(
-        [](const std::pair<St<typename _tcI0::ptr>,
-                           std::pair<List<Nat>,
-                                     Nat>> &st) { return st.second.second; },
+  template <Params ParamsI>
+  static Nat interp_it(const FusedS<typename ParamsI::ptr> &s) {
+    return run_st<FusedS<typename ParamsI::ptr>>(
+        [](const std::pair<St<typename ParamsI::ptr>,
+                           std::pair<List<Nat>, Nat>> &st) {
+          return st.second.second;
+        },
         s);
   }
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0> static Nat start() {
-    return interp_it<_tcI0>(
+  template <Params ParamsI> static Nat start() {
+    return interp_it<ParamsI>(std::make_pair(
+        MemStateV<ParamsI>::initial_state(),
         std::make_pair(
-            MemStateV<_tcI0>::initial_state(),
-            std::make_pair(List<Nat>::cons(
+            List<Nat>::cons(
                 Nat::s(Nat::o()),
                 List<Nat>::cons(Nat::s(Nat::s(Nat::o())), List<Nat>::nil())),
-                           Nat::s(Nat::s(Nat::s(Nat::o()))))));
+            Nat::s(Nat::s(Nat::s(Nat::o()))))));
   }
 
   struct natParams {

@@ -2,19 +2,15 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -71,10 +67,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// A class field whose instance is at a function type.  `d := S` is emitted as
+/// A class field whose instance is at a function type. `d := S` is emitted as
 /// `static Nat d(Nat x)`, absorbing the argument, so the value no longer has
-/// the
-/// field's type and the instance fails its own concept check.
+/// the field's type and the instance fails its own concept check.
 
 template <typename I, typename A>
 concept D = requires {
@@ -95,6 +90,6 @@ struct InstanceFieldAtFunType {
   };
 
   static_assert(D<df, crane::fn<Nat(Nat)>>);
-  static Nat ex(const Nat &x0_);
+  static Nat ex(const Nat &x);
   static inline const Nat run = ex(Nat::s(Nat::o()));
 };

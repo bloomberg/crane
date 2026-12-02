@@ -2,9 +2,9 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
@@ -13,8 +13,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -57,8 +55,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -103,22 +101,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -139,25 +137,20 @@ struct LoopifyGenerators {
     // cell fills.
     std::optional<List<uint64_t>> _root{};
     std::shared_ptr<List<uint64_t>> *_write = nullptr;
-    while (true) {
-      if (n <= 0) {
-        auto _value = List<uint64_t>::nil();
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      }
-      uint64_t m = n - 1;
-      auto _cell = typename List<uint64_t>::Cons(x, nullptr);
+    while (n != 0) {
+      auto _cell = List<uint64_t>::Cons(x, nullptr);
       List<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
       x = f(x);
-      n = m;
+      --n;
       continue;
     }
+    auto _value = List<uint64_t>::nil();
+    (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
@@ -173,35 +166,33 @@ struct LoopifyGenerators {
     // cell fills.
     std::optional<List<uint64_t>> _root{};
     std::shared_ptr<List<uint64_t>> *_write = nullptr;
-    const List<uint64_t> *_loop_l2 = &l2;
-    const List<uint64_t> *_loop_l1 = &l1;
+    const List<uint64_t> *cur_l2 = &l2;
+    const List<uint64_t> *cur_l1 = &l1;
     while (true) {
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l1->v())) {
+      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l1->v())) {
         auto _value = List<uint64_t>::nil();
         (_write ? *(*_write =
                         std::make_shared<List<uint64_t>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename List<uint64_t>::Cons>(_loop_l1->v());
-        if (std::holds_alternative<typename List<uint64_t>::Nil>(_loop_l2->v())) {
+        const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l1->v());
+        if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
           auto _value = List<uint64_t>::nil();
           (_write ? *(*_write =
                           std::make_shared<List<uint64_t>>(std::move(_value)))
                   : _root.emplace(std::move(_value)));
           break;
         } else {
-          const auto &[a00, a10] =
-              std::get<typename List<uint64_t>::Cons>(_loop_l2->v());
-          auto _cell = typename List<uint64_t>::Cons(f(a0, a00), nullptr);
+          const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2->v());
+          auto _cell = List<uint64_t>::Cons(f(x, y), nullptr);
           List<uint64_t> &_node =
-              (_write ? *(*_write = std::make_shared<List<uint64_t>>(
-                              std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
-          _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-          _loop_l2 = crane_raw(a10);
-          _loop_l1 = crane_raw(a1);
+              _write ? *(*_write =
+                             std::make_shared<List<uint64_t>>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
+          _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+          cur_l2 = ys.get();
+          cur_l1 = xs.get();
           continue;
         }
       }
@@ -212,11 +203,11 @@ struct LoopifyGenerators {
   /// `zip_longest l1 l2 default` zips, using default for missing elements.
   static List<std::pair<uint64_t, uint64_t>>
   zip_longest_aux(const List<uint64_t> &l1, const List<uint64_t> &l2,
-                  uint64_t default0, uint64_t fuel);
+                  uint64_t default_, uint64_t fuel);
   static uint64_t len_impl(const List<uint64_t> &l);
   static List<std::pair<uint64_t, uint64_t>>
   zip_longest(const List<uint64_t> &l1, const List<uint64_t> &l2,
-              uint64_t default0);
+              uint64_t default_);
   /// `build_list n` builds tree-like list structure: build_list(4) -\> `2,4,2`.
   static List<uint64_t> build_list_fuel(uint64_t fuel, uint64_t n);
   static List<uint64_t> build_list(uint64_t n);
@@ -234,7 +225,7 @@ struct LoopifyGenerators {
     std::optional<List<uint64_t>> _root{};
     std::shared_ptr<List<uint64_t>> *_write = nullptr;
     while (true) {
-      if (fuel <= 0) {
+      if (fuel == 0) {
         auto _value = List<uint64_t>::nil();
         (_write ? *(*_write =
                         std::make_shared<List<uint64_t>>(std::move(_value)))
@@ -250,12 +241,12 @@ struct LoopifyGenerators {
         break;
       }
       auto [val, next_seed] = f(seed);
-      auto _cell = typename List<uint64_t>::Cons(val, nullptr);
+      auto _cell = List<uint64_t>::Cons(val, nullptr);
       List<uint64_t> &_node =
-          (_write ? *(*_write =
-                          std::make_shared<List<uint64_t>>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
       seed = next_seed;
       n = std::sub_sat(n, UINT64_C(1));
       fuel = g;
@@ -266,54 +257,51 @@ struct LoopifyGenerators {
 
   template <typename F0>
   static List<uint64_t> unfold(F0 &&f, uint64_t n, uint64_t seed) {
-    return unfold_fuel(UINT64_C(100), f, n, seed);
+    return unfold_fuel(100, f, n, seed);
   }
 
-  /// `tabulate n f` generates <tt>f 0, f 1, \.\.\., f (n-1)</tt> (same as
-  /// init_list but different naming).
+  /// `tabulate n f` generates `f 0, f 1, ..., f (n-1)` (same as init_list but
+  /// different naming).
   ///
   /// @tparam F1 callable for parameter @p f
   template <typename F1>
     requires std::is_invocable_r_v<uint64_t, F1 &, uint64_t>
   static List<uint64_t> tabulate(uint64_t n, F1 &&f) {
-    uint64_t _lc1_i = n;
+    uint64_t i = n;
 
-    // Explicit stack replaces the non-tail recursion of go: _call frames are
-    // pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of go.
     struct _call {
       uint64_t i;
     };
 
-    struct _after_go_in_S {
+    struct _after_go {
       uint64_t i;
     };
 
-    using _frame = std::variant<_call, _after_go_in_S>;
-    List<uint64_t> _lc1_result{};
-    crane::small_vector<_frame> _lc1_stack;
-    _lc1_stack.emplace_back(_call{_lc1_i});
-    while (!_lc1_stack.empty()) {
-      _frame &_popped = _lc1_stack.back();
+    using _frame = std::variant<_call, _after_go>;
+    List<uint64_t> _result{};
+    crane::small_vector<_frame> _stack;
+    _stack.emplace_back(_call{i});
+    while (!_stack.empty()) {
+      _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _lc1_stack.pop_back();
-        uint64_t _lc1_i = _f.i;
-        if (_lc1_i <= 0) {
-          _lc1_result = List<uint64_t>::nil();
+        auto [i] = std::move(std::get<_call>(_popped));
+        _stack.pop_back();
+        if (i == 0) {
+          _result = List<uint64_t>::nil();
         } else {
-          uint64_t j = _lc1_i - 1;
-          _lc1_stack.emplace_back(_after_go_in_S{_lc1_i});
-          _lc1_stack.emplace_back(_call{j});
+          uint64_t j = i - 1;
+          _stack.emplace_back(_after_go{i});
+          _stack.emplace_back(_call{j});
         }
       } else {
-        auto _f = std::move(std::get<_after_go_in_S>(_popped));
-        _lc1_stack.pop_back();
-        uint64_t _lc1_i = _f.i;
-        _lc1_result = List<uint64_t>::cons(f(std::sub_sat(n, _lc1_i)),
-                                           std::move(_lc1_result));
+        auto [i] = std::move(std::get<_after_go>(_popped));
+        _stack.pop_back();
+        _result = List<uint64_t>::cons(f(std::sub_sat<uint64_t>(n, i)),
+                                       std::move(_result));
       }
     }
-    return _lc1_result;
+    return _result;
   }
 
   /// Helper: replicate single element n times.

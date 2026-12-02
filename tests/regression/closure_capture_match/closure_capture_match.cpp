@@ -2,11 +2,10 @@
 
 ClosureCaptureMatch::fn_box
 ClosureCaptureMatch::box_from_match(const ClosureCaptureMatch::tree &t) {
-  if (std::holds_alternative<typename ClosureCaptureMatch::tree::Leaf>(t.v())) {
+  if (std::holds_alternative<ClosureCaptureMatch::tree::Leaf>(t.v())) {
     return fn_box::box([](uint64_t x) { return x; });
   } else {
-    const auto &[_, a1, _] =
-        std::get<typename ClosureCaptureMatch::tree::Node>(t.v());
-    return fn_box::box([=](uint64_t x) { return a1 + x; });
+    const auto &[_, v, _] = std::get<ClosureCaptureMatch::tree::Node>(t.v());
+    return fn_box::box([=](uint64_t x) { return v + x; });
   }
 }

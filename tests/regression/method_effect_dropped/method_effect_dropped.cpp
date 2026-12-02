@@ -2,9 +2,9 @@
 
 uint64_t MethodEffectDropped::announce_plain(
     const std::string &label, const MethodEffectDropped::Counter::counter &c) {
-  const auto &[a0] = c;
+  const auto &[n] = c;
   std::cout << label << '\n';
-  return a0;
+  return n;
 }
 
 void MethodEffectDropped::unused_method(

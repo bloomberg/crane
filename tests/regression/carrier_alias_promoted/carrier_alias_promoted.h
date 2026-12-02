@@ -1,30 +1,26 @@
 #pragma once
 /// @file
-/// The carrier for `itree E` with `E` mentioning a promoted class
-/// instance's type field, in a function's result type (`stateT nat (itree memE)
-/// nat`). Reduced from Vellvm on 0b9b536f0 (the handlers of
-/// <tt>InterpretationStack\.on_mem</tt> etc.).
+/// The carrier for `itree E` with `E` mentioning a promoted class instance's
+/// type field, in a function's result type (`stateT nat (itree memE) nat`).
+/// Reduced from Vellvm on 0b9b536f0 (the handlers of
+/// `InterpretationStack.on_mem` etc.).
 ///
-/// The defect it was filed for (a file-scope alias with `_tcI0` free) is
-/// gone: `get_st` is now written against the holder
+/// The defect it was filed for (a file-scope alias with `_tcI0` free) is gone:
+/// `get_st` is now written against the holder
 /// `crane_carrier_tch<_tcI0>::template c`.
 ///
 /// Fixed (2026-11-26): `is_three`'s match over `observe r` spelled the
 /// scrutinee's constructors at the struct's `using ptr = crane::obj`
-/// (<tt>ItreeF\<memE\<crane::obj\>, \.\.\.\></tt>) while `r` is an
-/// <tt>Itree\<memE\<Nat\>, \.\.\.\></tt>, resolved through `natParams` in `r`'s
-/// own body;
-/// `std::get` failed its `static_assert`.  A reader resolves a referenced
-/// global's promoted variables off the class shape recorded from its Rocq
-/// type, and `r : itree (@memE natParams) _` recorded `itree`'s, whose
-/// arguments name no class; the search through the type now keeps such a
-/// shape only where no applied type names a class, so `r` records
-/// `@memE natParams`.
+/// (`ItreeF<memE<crane::obj>, ...>`) while `r` is an `Itree<memE<Nat>, ...>`,
+/// resolved through `natParams` in `r`'s own body; `std::get` failed its
+/// `static_assert`. A reader resolves a referenced global's promoted variables
+/// off the class shape recorded from its Rocq type, and
+/// `r : itree (@memE natParams) _` recorded `itree`'s, whose arguments name no
+/// class; the search through the type now keeps such a shape only where no
+/// applied type names a class, so `r` records `@memE natParams`.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -33,14 +29,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -97,26 +88,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -127,22 +117,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -150,8 +140,8 @@ public:
   }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -250,10 +240,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -303,18 +292,16 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
@@ -334,8 +321,8 @@ concept Params = requires {
 });
 
 struct CarrierAliasPromoted {
-  template <typename s, template <typename> class m, typename a>
-  using stateT = crane::fn<m<std::pair<s, a>>(s)>;
+  template <typename S, template <typename> class M, typename A>
+  using stateT = crane::fn<M<std::pair<S, A>>(S)>;
   using ptr = crane::obj;
 
   template <typename ptr> struct memE {
@@ -375,21 +362,20 @@ struct CarrierAliasPromoted {
   };
 
   static_assert(Params<natParams>);
-  static inline const Itree<memE<typename natParams::ptr>,
-                            std::pair<Nat, Nat>> r = crane::any_cast<
-      Itree<memE<typename natParams::ptr>, std::pair<Nat, Nat>>>(
-      get_st<natParams>(Nat::s(Nat::o()))(Nat::s(Nat::s(Nat::o()))));
+  static inline const Itree<memE<natParams::ptr>, std::pair<Nat, Nat>> r =
+      crane::any_cast<Itree<memE<natParams::ptr>, std::pair<Nat, Nat>>>(
+          get_st<natParams>(Nat::s(Nat::o()))(Nat::s(Nat::s(Nat::o()))));
   static inline const bool is_three = []() {
     auto &&_sv = r.observe();
-    if (std::holds_alternative<typename ItreeF<
-            memE<typename natParams::ptr>, std::pair<Nat, Nat>,
-            Itree<memE<typename natParams::ptr>, std::pair<Nat, Nat>>>::RetF>(
+    if (std::holds_alternative<
+            ItreeF<memE<natParams::ptr>, std::pair<Nat, Nat>,
+                   Itree<memE<natParams::ptr>, std::pair<Nat, Nat>>>::RetF>(
             _sv.v())) {
-      const auto &[r1] = std::get<typename ItreeF<
-          memE<typename natParams::ptr>, std::pair<Nat, Nat>,
-          Itree<memE<typename natParams::ptr>, std::pair<Nat, Nat>>>::RetF>(
+      const auto &[r0] = std::get<
+          ItreeF<memE<natParams::ptr>, std::pair<Nat, Nat>,
+                 Itree<memE<natParams::ptr>, std::pair<Nat, Nat>>>::RetF>(
           _sv.v());
-      const auto &[a, _] = r1;
+      const auto &[a, _] = r0;
       return a.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
     } else {
       return false;

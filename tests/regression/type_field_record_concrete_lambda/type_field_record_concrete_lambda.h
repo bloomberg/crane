@@ -1,18 +1,16 @@
 #pragma once
 /// @file
 /// Crane bug: in a record with a `Type` field that is used as data, a field
-/// holding a lambda that uses its argument concretely -- `toN := fun b => if b
-/// then 1 else 0` -- is emitted as a generic lambda, and the
-/// `crane_erase_fn` adapter instantiates it at `crane::obj`: "value of type
-/// 'const crane::obj' is not contextually convertible to 'bool'".  A
-/// lambda binder is spelled at its concrete type only where the body
-/// decomposes it (a structured binding or a member access); a condition,
-/// arithmetic or a call is a concrete use just the same.  It shows once the
-/// record is demoted to a struct, here by `algs : list alg`.
+/// holding a lambda that uses its argument concretely --
+/// `toN := fun b => if b then 1 else 0` -- is emitted as a generic lambda, and
+/// the `crane_erase_fn` adapter instantiates it at `crane::obj`: "value of type
+/// 'const crane::obj' is not contextually convertible to 'bool'". A lambda
+/// binder is spelled at its concrete type only where the body decomposes it (a
+/// structured binding or a member access); a condition, arithmetic or a call is
+/// a concrete use just the same. It shows once the record is demoted to a
+/// struct, here by `algs : list alg`.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -20,8 +18,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -64,8 +60,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -107,18 +103,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }

@@ -1,8 +1,8 @@
 #include "sig_fun_param_result_cast.h"
 
 uint64_t
-SigFunParamResultCast::apply_sig(const crane::fn<uint64_t(uint64_t)> &x0_,
-                                 uint64_t x1_) {
+SigFunParamResultCast::apply_sig(const crane::fn<uint64_t(uint64_t)> &p,
+                                 uint64_t e) {
   // Precondition: (g 0) == 0
-  return x0_(x1_);
+  return p(e);
 }

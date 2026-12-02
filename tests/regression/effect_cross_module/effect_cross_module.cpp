@@ -18,19 +18,18 @@ void EffectCrossModule::test_greet() { Inner::greet("world"); }
 std::string EffectCrossModule::test_ask_name() { return Inner::ask_name(); }
 
 int64_t EffectCrossModule::test_with_greeting() {
-  return Inner::template with_greeting<int64_t>([](const std::string &name) {
+  return Inner::with_greeting<int64_t>([](const std::string &name) {
     return static_cast<int64_t>(std::string_view{name}.size());
   });
 }
 
 void EffectCrossModule::greet_all(const List<std::string> &names) {
-  if (std::holds_alternative<typename List<std::string>::Nil>(names.v())) {
+  if (std::holds_alternative<List<std::string>::Nil>(names.v())) {
     return;
   } else {
-    const auto &[a0, a1] =
-        std::get<typename List<std::string>::Cons>(names.v());
-    Inner::greet(a0);
-    greet_all(*a1);
+    const auto &[name, rest] = std::get<List<std::string>::Cons>(names.v());
+    Inner::greet(name);
+    greet_all(*rest);
   }
 }
 

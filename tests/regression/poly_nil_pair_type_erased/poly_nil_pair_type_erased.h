@@ -2,20 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-struct Ascii;
-struct String;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -40,28 +34,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -101,18 +73,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f0, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f0(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f0(std::move(cur_a0), b);
       }
     }
   }
@@ -201,51 +172,34 @@ public:
 
   /// Length
   uint64_t length() const {
-    const String *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const String *_self;
-    };
-
-    struct _after_length_in_String0 {};
-
-    using _frame = std::variant<_call, _after_length_in_String0>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const String *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename String::EmptyString>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename String::String0>(_sv.v());
-          _stack.emplace_back(_after_length_in_String0{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const String *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_String0>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, s_] = std::get<String::String0>(_sv.v());
+        ++_pending;
+        cur = s_.get();
       }
     }
-    return _result;
   }
 };
 
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// `@nil (nat * A)` in a polymorphic definition still loses the type
-/// parameter (the `@nil A` case in poly_nil_type_erased is fixed): the
-/// `fold_left` receiver is a list of `crane::obj` pairs and its `requires`
-/// clause rejects the step function.
+/// `@nil (nat * A)` in a polymorphic definition still loses the type parameter
+/// (the `@nil A` case in poly_nil_type_erased is fixed): the `fold_left`
+/// receiver is a list of `crane::obj` pairs and its `requires` clause rejects
+/// the step function.
 
 /// `@nil (list A)` in a definition constrained by a class: no `fold_left`
 /// matched a list of erased elements.
@@ -255,9 +209,9 @@ concept Sz = requires {
 };
 
 struct PolyNilPairTypeErased {
-  template <typename T1> static uint64_t f(const T1 &) {
-    return List<std::pair<uint64_t, T1>>::nil().template fold_left<uint64_t>(
-        [](uint64_t acc, std::pair<uint64_t, T1>) { return (acc + 1); },
+  template <typename A> static uint64_t f(const A &) {
+    return List<std::pair<uint64_t, A>>::nil().template fold_left<uint64_t>(
+        [](uint64_t acc, std::pair<uint64_t, A>) { return acc + 1; },
         UINT64_C(3));
   }
 
@@ -269,15 +223,15 @@ struct PolyNilPairTypeErased {
 
   static_assert(Sz<sz_nat, uint64_t>);
 
-  /// @tparam _tcI0 instance of class Sz
-  template <typename _tcI0, typename T1>
-    requires Sz<_tcI0, T1>
-  static String f1(const T1 &) {
-    List<bool> l = List<List<T1>>::nil().template fold_left<List<bool>>(
-        [](List<bool>,
-           List<T1>) { return List<bool>::cons(true, List<bool>::nil()); },
+  template <typename SzI, typename A>
+    requires Sz<SzI, A>
+  static String f1(const A &) {
+    List<bool> l = List<List<A>>::nil().template fold_left<List<bool>>(
+        [](List<bool>, List<A>) {
+          return List<bool>::cons(true, List<bool>::nil());
+        },
         List<bool>::nil());
-    if (std::holds_alternative<typename List<bool>::Nil>(l.v_mut())) {
+    if (std::holds_alternative<List<bool>::Nil>(l.v_mut())) {
       return String::emptystring();
     } else {
       return String::string0(
@@ -289,5 +243,5 @@ struct PolyNilPairTypeErased {
   }
 
   static String f4(uint64_t n);
-  static inline const uint64_t t4 = f4(UINT64_C(5)).length();
+  static inline const uint64_t t4 = f4(5).length();
 };

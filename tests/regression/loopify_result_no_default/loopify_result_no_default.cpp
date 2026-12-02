@@ -2,8 +2,7 @@
 
 Itree<LoopifyResultNoDefault::Ev, uint64_t> LoopifyResultNoDefault::sum_tree() {
   return mfr<Monad_itree<LoopifyResultNoDefault::Ev>, uint64_t, uint64_t>(
-      [](uint64_t r,
-         uint64_t x) {
+      [](uint64_t r, uint64_t x) {
         return Monad_itree<LoopifyResultNoDefault::Ev>::template ret<uint64_t>(
             r + x);
       },

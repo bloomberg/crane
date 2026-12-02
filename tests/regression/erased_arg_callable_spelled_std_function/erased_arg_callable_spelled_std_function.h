@@ -2,25 +2,18 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-struct Nat;
-template <typename A> struct List;
 
 struct Bool {
   static bool bool_dec(bool b1, bool b2);
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -101,28 +94,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -164,18 +135,17 @@ struct PeanoNat {
   static bool ltb(const Nat &n, const Nat &m);
 };
 
-template <typename T1>
-bool forall_dec(const List<T1> &l,
-                std::type_identity_t<crane::fn<bool(T1)>> hD) {
-  if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
+template <typename A>
+bool forall_dec(const List<A> &l, std::type_identity_t<crane::fn<bool(A)>> hD) {
+  if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
     return true;
   } else {
-    const auto &[a0, a1] = std::get<typename List<T1>::Cons>(l.v());
-    const List<T1> &a1_value = *a1;
-    bool s = hD(a0);
+    const auto &[y, l0] = std::get<typename List<A>::Cons>(l.v());
+    const List<A> &l0_value = *l0;
+    bool s = hD(y);
     if (s) {
-      bool s0 = forall_dec<T1>(
-          a1_value, [=, hD = std::move(hD)](const T1 &x) { return hD(x); });
+      bool s0 = forall_dec<A>(
+          l0_value, [=, hD = std::move(hD)](const A &x) { return hD(x); });
       if (s0) {
         return true;
       }

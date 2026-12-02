@@ -3,21 +3,17 @@
 /// A value under two state transformers, built and called.
 ///
 /// `stacked : stateT nat (stateT bool (itree noE)) nat` is
-/// `nat -> bool -> itree noE (bool * (nat * nat))`, written as a `stateT`
-/// whose carrier is another `stateT`.  Its tree is built at
-/// `std::pair<bool, std::pair<Nat, Nat>>`, the pair of the inner
-/// transformer, and `stacked 4 true` is called one arrow at a time,
-/// <tt>stacked(\.\.\.)(true)</tt>, as the `stateT` the value is declared at
-/// takes
-/// its arguments.  Applying the inner `stateT` used to fill the `itree`'s
-/// own placeholder as well, building the tree at the outer pair, and the
-/// call counted only the arrows written out, none, and passed both
-/// arguments at once.
+/// `nat -> bool -> itree noE (bool * (nat * nat))`, written as a `stateT` whose
+/// carrier is another `stateT`. Its tree is built at
+/// `std::pair<bool, std::pair<Nat, Nat>>`, the pair of the inner transformer,
+/// and `stacked 4 true` is called one arrow at a time, `stacked(...)(true)`, as
+/// the `stateT` the value is declared at takes its arguments. Applying the
+/// inner `stateT` used to fill the `itree`'s own placeholder as well, building
+/// the tree at the outer pair, and the call counted only the arrows written
+/// out, none, and passed both arguments at once.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -25,14 +21,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -93,22 +84,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -116,8 +107,8 @@ public:
   }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -216,10 +207,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -269,24 +259,22 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
 struct NestedStatetRetType {
-  template <typename s, template <typename> class m, typename a>
-  using stateT = crane::fn<m<std::pair<s, a>>(s)>;
+  template <typename S, template <typename> class M, typename A>
+  using stateT = crane::fn<M<std::pair<S, A>>(S)>;
 
   struct noE {
     noE() = delete;
@@ -304,7 +292,7 @@ struct NestedStatetRetType {
         return Itree<noE, std::pair<bool, std::pair<Nat, Nat>>>::go(
             ItreeF<noE, std::pair<bool, std::pair<Nat, Nat>>,
                    Itree<noE, std::pair<bool, std::pair<Nat, Nat>>>>::retf(
-                std::make_pair(!(b),
+                std::make_pair(!b,
                                std::make_pair(n.add(Nat::s(Nat::o())), n))));
       };
     };
@@ -312,13 +300,15 @@ struct NestedStatetRetType {
   static inline const Nat unstacked = []() {
     auto &&_sv =
         stacked(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))(true).observe();
-    if (std::holds_alternative<typename ItreeF<
-            noE, std::pair<bool, std::pair<Nat, Nat>>,
-            Itree<noE, std::pair<bool, std::pair<Nat, Nat>>>>::RetF>(_sv.v())) {
-      const auto &[r0] = std::get<typename ItreeF<
-          noE, std::pair<bool, std::pair<Nat, Nat>>,
-          Itree<noE, std::pair<bool, std::pair<Nat, Nat>>>>::RetF>(_sv.v());
-      const auto &[_, p] = r0;
+    if (std::holds_alternative<
+            ItreeF<noE, std::pair<bool, std::pair<Nat, Nat>>,
+                   Itree<noE, std::pair<bool, std::pair<Nat, Nat>>>>::RetF>(
+            _sv.v())) {
+      const auto &[r] = std::get<
+          ItreeF<noE, std::pair<bool, std::pair<Nat, Nat>>,
+                 Itree<noE, std::pair<bool, std::pair<Nat, Nat>>>>::RetF>(
+          _sv.v());
+      const auto &[_, p] = r;
       const auto &[a, _] = p;
       return a;
     } else {

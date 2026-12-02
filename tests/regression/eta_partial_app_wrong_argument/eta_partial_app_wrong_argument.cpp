@@ -1,34 +1,33 @@
 #include "eta_partial_app_wrong_argument.h"
 
 bool EtaPartialAppWrongArgument::z(const List<uint64_t> &l,
-                                   const List<uint64_t> &m, uint64_t x0_) {
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+                                   const List<uint64_t> &m, uint64_t x) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return true;
   } else {
-    const auto &[_, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-    const List<uint64_t> &a1_value = *a1;
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(m.v())) {
+    const auto &[_, r] = std::get<List<uint64_t>::Cons>(l.v());
+    const List<uint64_t> &r_value = *r;
+    if (std::holds_alternative<List<uint64_t>::Nil>(m.v())) {
       return true;
     } else {
-      const auto &[a00, a10] = std::get<typename List<uint64_t>::Cons>(m.v());
-      const List<uint64_t> &a10_value = *a10;
-      const List<bool> &_lc1_k = List<bool>::nil();
-      const crane::fn<bool(uint64_t)> &_lc1_x0 =
-          [=, a10_value = a10_value, a1_value = a1_value](uint64_t _x0)
-              -> bool { return z(a1_value, a10_value, _x0); };
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      const List<bool> *_lc1_loop_k = &_lc1_k;
+      const auto &[y, s] = std::get<List<uint64_t>::Cons>(m.v());
+      const List<uint64_t> &s_value = *s;
+      const List<bool> &k = List<bool>::nil();
+      const crane::fn<bool(uint64_t)> &_x1 =
+          [=, r_value = r_value, s_value = s_value](uint64_t _x0) -> bool {
+            return z(r_value, s_value, _x0);
+          };
+      // Tail recursion as a loop.
+      const List<bool> *cur_k = &k;
       while (true) {
-        if (std::holds_alternative<typename List<bool>::Nil>(_lc1_loop_k->v())) {
+        if (std::holds_alternative<List<bool>::Nil>(cur_k->v())) {
           crane::fn<bool(uint64_t)> cf = [](uint64_t) { return false; };
-          crane::fn<uint64_t(uint64_t)> cg = [=](uint64_t) { return a00; };
-          return cf(cg(x0_));
+          crane::fn<uint64_t(uint64_t)> cg = [=](uint64_t) { return y; };
+          return cf(cg(x));
         } else {
-          const auto &[_, a11] =
-              std::get<typename List<bool>::Cons>(_lc1_loop_k->v());
-          const List<bool> &a11_value = *a11;
-          _lc1_loop_k = &a11_value;
+          const auto &[_, rest] = std::get<List<bool>::Cons>(cur_k->v());
+          const List<bool> &rest_value = *rest;
+          cur_k = &rest_value;
         }
       }
     }

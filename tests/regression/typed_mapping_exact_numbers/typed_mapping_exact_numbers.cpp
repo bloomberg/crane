@@ -6,12 +6,12 @@ TypedMappingExactNumbers::factorial(const boost::multiprecision::cpp_int &n) {
     return boost::multiprecision::cpp_int("1");
   }
   boost::multiprecision::cpp_int k = boost::multiprecision::cpp_int(n - 1);
-  return boost::multiprecision::cpp_int(n * factorial(std::move(k)));
+  return boost::multiprecision::cpp_int(n * factorial(k));
 }
 
 bool
 TypedMappingExactNumbers::exceeds_big(const boost::multiprecision::cpp_int &n) {
-  return (big < n);
+  return big < n;
 }
 
 boost::multiprecision::cpp_int

@@ -6,9 +6,9 @@ ExistentialClosureProbe::wrap ExistentialClosureProbe::pack_fn(uint64_t base) {
 }
 
 uint64_t
-ExistentialClosureProbe::apply_packed(const ExistentialClosureProbe::wrap &x0_,
-                                      uint64_t x1_) {
-  return unwrap<crane::fn<uint64_t(uint64_t)>>(x0_)(x1_);
+ExistentialClosureProbe::apply_packed(const ExistentialClosureProbe::wrap &a,
+                                      uint64_t w) {
+  return unwrap<crane::fn<uint64_t(uint64_t)>>(a)(w);
 }
 
 ExistentialClosureProbe::wrap

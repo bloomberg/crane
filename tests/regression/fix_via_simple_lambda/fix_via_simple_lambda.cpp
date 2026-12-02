@@ -4,7 +4,7 @@ std::optional<crane::fn<uint64_t(uint64_t)>>
 FixViaSimpleLambda::make_combined(uint64_t n) {
   uint64_t base = n * 2;
   auto double_add_impl = [=](auto &_self_double_add, uint64_t x) -> uint64_t {
-    if (x <= 0) {
+    if (x == 0) {
       return base;
     } else {
       uint64_t x_ = x - 1;
@@ -14,7 +14,7 @@ FixViaSimpleLambda::make_combined(uint64_t n) {
   auto double_add = [=, double_add_impl = std::move(double_add_impl)](
       uint64_t x) -> uint64_t { return double_add_impl(double_add_impl, x); };
   auto triple_add_impl = [=](auto &_self_triple_add, uint64_t x) -> uint64_t {
-    if (x <= 0) {
+    if (x == 0) {
       return base;
     } else {
       uint64_t x_ = x - 1;

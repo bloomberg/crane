@@ -10,9 +10,9 @@
 #include <utility>
 
 /// A monad typeclass over a type constructor (\`Mon (M : Type -\> Type)\`),
-/// with a
-/// carrier (\`Opt\`) that is itself a definition.  Exercises the higher-kinded
-/// class parameter together with an erased callback passed to \`mbind\`.
+/// with a carrier (\`Opt\`) that is itself a definition. Exercises the
+/// higher-kinded class parameter together with an erased callback passed to
+/// \`mbind\`.
 
 template <typename I>
 concept Mon = requires {
@@ -21,29 +21,25 @@ concept Mon = requires {
     I::template mret<crane::obj>(std::declval<crane::obj>())
   } -> std::convertible_to<typename I::template M<crane::obj>>;
   {
-    I::template mbind<crane::obj, crane::obj>(std::declval<
-        typename I::template M<crane::obj>>(),
-                                              std::declval<crane::fn<
-                                                  typename I::template M<
-                                                      crane::obj>(crane::obj)>>())
+    I::template mbind<crane::obj, crane::obj>(
+        std::declval<typename I::template M<crane::obj>>(),
+        std::declval<crane::fn<typename I::template M<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template M<crane::obj>>;
 };
 
 struct MonadClassTypeConstructor {
-  /// @tparam _tcI0 instance of class Mon
-  template <Mon _tcI0, typename T2>
-  static typename _tcI0::template M<T2> mret(const T2 &x) {
-    return _tcI0::template mret<T2>(x);
+  template <Mon MonI, typename A>
+  static typename MonI::template M<A> mret(const A &x) {
+    return MonI::template mret<A>(x);
   }
 
-  /// @tparam _tcI0 instance of class Mon
-  template <Mon _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template M<T3> mbind(typename _tcI0::template M<T2> x,
-                                              F1 &&x0) {
-    return _tcI0::template mbind<T2, T3>(std::move(x), x0);
+  template <Mon MonI, typename A, typename B, typename F1>
+  static typename MonI::template M<B> mbind(typename MonI::template M<A> x,
+                                            F1 &&x0) {
+    return MonI::template mbind<A, B>(std::move(x), x0);
   }
 
-  template <typename a> using Opt = std::optional<a>;
+  template <typename A> using Opt = std::optional<A>;
 
   struct MOpt {
     template <typename CraneA0> using M = std::optional<CraneA0>;
@@ -59,9 +55,8 @@ struct MonadClassTypeConstructor {
       if (m.has_value()) {
         const CraneA0 &a = *m;
         return f(a);
-      } else {
-        return std::optional<CraneA1>();
       }
+      return std::optional<CraneA1>();
     }
   };
 

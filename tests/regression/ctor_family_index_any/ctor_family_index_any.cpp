@@ -3,30 +3,30 @@
 std::optional<Nat> CtorFamilyIndexAny::run(
     const Nat &fuel,
     const CtorFamilyIndexAny::tree<CtorFamilyIndexAny::noE, Nat> &t) {
-  if (std::holds_alternative<typename Nat::O>(fuel.v())) {
+  if (std::holds_alternative<Nat::O>(fuel.v())) {
     return std::optional<Nat>();
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(fuel.v());
+    const auto &[f] = std::get<Nat::S>(fuel.v());
     auto &&_sv0 = observe<CtorFamilyIndexAny::noE, Nat>(t);
-    if (std::holds_alternative<typename CtorFamilyIndexAny::treeF<
+    if (std::holds_alternative<CtorFamilyIndexAny::treeF<
             CtorFamilyIndexAny::noE, Nat,
             CtorFamilyIndexAny::tree<CtorFamilyIndexAny::noE, Nat>>::RetF>(
             _sv0.v())) {
-      const auto &[r0] = std::get<typename CtorFamilyIndexAny::treeF<
+      const auto &[r] = std::get<CtorFamilyIndexAny::treeF<
           CtorFamilyIndexAny::noE, Nat,
           CtorFamilyIndexAny::tree<CtorFamilyIndexAny::noE, Nat>>::RetF>(
           _sv0.v());
-      return std::make_optional<Nat>(r0);
+      return std::make_optional<Nat>(r);
     } else if (
-        std::holds_alternative<typename CtorFamilyIndexAny::treeF<
+        std::holds_alternative<CtorFamilyIndexAny::treeF<
             CtorFamilyIndexAny::noE, Nat,
             CtorFamilyIndexAny::tree<CtorFamilyIndexAny::noE, Nat>>::TauF>(
             _sv0.v())) {
-      const auto &[t2] = std::get<typename CtorFamilyIndexAny::treeF<
+      const auto &[t_] = std::get<CtorFamilyIndexAny::treeF<
           CtorFamilyIndexAny::noE, Nat,
           CtorFamilyIndexAny::tree<CtorFamilyIndexAny::noE, Nat>>::TauF>(
           _sv0.v());
-      return run(*a0, t2);
+      return run(*f, t_);
     } else {
       throw std::logic_error("absurd case");
     }

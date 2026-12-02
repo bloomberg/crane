@@ -9,7 +9,7 @@ uint64_t UnitVoidEdge2::let_use_as_arg(uint64_t n) {
   return take_unit();
 }
 
-void UnitVoidEdge2::let_return_unit(uint64_t x0_) { opaque_unit(x0_); }
+void UnitVoidEdge2::let_return_unit(uint64_t n) { opaque_unit(n); }
 
 uint64_t UnitVoidEdge2::let_match_unit(uint64_t n) {
   opaque_unit(n);
@@ -46,7 +46,7 @@ uint64_t UnitVoidEdge2::mono_bind_opaque() {
 }
 
 void UnitVoidEdge2::count_down_unit(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return;
   }
   uint64_t n_ = n - 1;
@@ -62,11 +62,9 @@ std::optional<std::monostate> UnitVoidEdge2::make_some_unit(bool b) {
 
 uint64_t UnitVoidEdge2::use_option_unit(std::optional<std::monostate> o) {
   if (o.has_value()) {
-    const std::monostate &u = *o;
     return take_unit();
-  } else {
-    return 0;
   }
+  return 0;
 }
 
 uint64_t UnitVoidEdge2::compose_option_unit(bool b1, bool b2) {

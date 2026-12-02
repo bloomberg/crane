@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <functional>
 #include <memory>
@@ -11,9 +9,6 @@
 #include <string>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -56,8 +51,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -153,14 +148,12 @@ concept SEM = requires {
 /// the callee's parameter type can be resolved to something concrete at
 /// translation time (`MLmagic` + `expected_ty` threading); here it can't be
 /// (the domain type resolves to \`std::any\`/\`Tany\` generically), so \`v\`
-/// was
-/// passed to \`eq\` raw, and \`eq\`'s concrete (non-generic) instantiation
+/// was passed to \`eq\` raw, and \`eq\`'s concrete (non-generic) instantiation
 /// rejected \`std::any\`. Fixed by routing such calls through the
 /// \`crane_call_erased\` runtime helper (\`crane_fn.h\`), which uses
 /// \`std::function\` CTAD — same trick as \`crane_erase_fn\` — to recover
-/// \`eq\`'s
-/// concrete parameter types at C++ instantiation time and \`any_cast\` each
-/// boxed argument accordingly.
+/// \`eq\`'s concrete parameter types at C++ instantiation time and \`any_cast\`
+/// each boxed argument accordingly.
 template <SEM S> struct Make {
   using dom = std::pair<crane::obj, std::monostate>;
   using prod2 = std::pair<typename S::idx, List<typename S::idx>>;
@@ -190,9 +183,9 @@ template <SEM S> struct Make {
   static bool run(const SigT<std::pair<typename S::idx, List<typename S::idx>>,
                              std::pair<crane::obj, crane::obj>> &e,
                   F1 &&arg) {
-    const auto &[x0, a1] = e;
-    const auto &[a, _] = x0;
-    const auto &[f, _] = a1;
+    const auto &[x, fg] = e;
+    const auto &[a, _] = x;
+    const auto &[f, _] = fg;
     if (crane::any_cast<bool>(
             crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(
                 std::make_pair(crane::obj(arg(a)),

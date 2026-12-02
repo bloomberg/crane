@@ -2,7 +2,7 @@
 
 OptionNestedRecursionBadCpp::chain
 OptionNestedRecursionBadCpp::build(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return chain::link(UINT64_C(0),
                        std::optional<OptionNestedRecursionBadCpp::chain>());
   }
@@ -13,14 +13,13 @@ OptionNestedRecursionBadCpp::build(uint64_t n) {
 
 uint64_t OptionNestedRecursionBadCpp::depth(
     const OptionNestedRecursionBadCpp::chain &c) {
-  const auto &[_, a1] =
-      std::get<typename OptionNestedRecursionBadCpp::chain::Link>(c.v());
-  if ((*a1).has_value()) {
-    const OptionNestedRecursionBadCpp::chain &c_ = *(*a1);
-    return (depth(c_) + 1);
-  } else {
-    return 1;
+  const auto &[_, o] =
+      std::get<OptionNestedRecursionBadCpp::chain::Link>(c.v());
+  if ((*o).has_value()) {
+    const OptionNestedRecursionBadCpp::chain &c_ = **o;
+    return depth(c_) + 1;
   }
+  return 1;
 }
 
 uint64_t OptionNestedRecursionBadCpp::run(uint64_t n) {

@@ -4,42 +4,31 @@
 /// (`E : Type -> Type`) is emitted with no template parameters at all.
 ///
 /// This is the shape of the ITree library's own `itree`:
-/// `CoInductive itree (E : Type -> Type) (R : Type) := go { _observe : itreeF E
-/// R (itree E R) }`.
-/// Vellvm is now extracted with vanilla Crane (no <tt>Monads\.ITree*</tt>
-/// mapping), so
+/// `CoInductive itree (E : Type -> Type) (R : Type) := go { _observe : itreeF E R (itree E R) }`.
+/// Vellvm is now extracted with vanilla Crane (no `Monads.ITree*` mapping), so
 /// the ITree library is extracted from source, and every ITree program hits
-/// this first. Even a one-definition <tt>ITree\.iter</tt> countdown over
-/// `void1`
-/// fails to compile.
+/// this first. Even a one-definition `ITree.iter` countdown over `void1` fails
+/// to compile.
 ///
-/// Observed (`tree` below):
-/// struct tree {
-/// struct go { std::shared_ptr\<treeF\<T1, std::any, tree\>\> observe; };
-/// ...
-/// template \<typename T1, typename T2\> treeF\<T1, T2, tree\> observe() const
+/// Observed (`tree` below): struct tree { struct go {
+/// std::shared_ptr\<treeF\<T1, std::any, tree\>\> observe; }; ... template
+/// \<typename T1, typename T2\> treeF\<T1, T2, tree\> observe() const
 /// - `struct tree` has no `template <template <typename> class E, typename R>`,
 /// so `T1` is unbound inside it;
-/// - diagnostics:
-/// error: use of undeclared identifier 'T1'
-/// error: indirection requires pointer operand ('int' invalid)
-/// error: template argument for template template parameter must be a
-/// class template or type alias template
+/// - diagnostics: error: use of undeclared identifier 'T1' error: indirection
+/// requires pointer operand ('int' invalid) error: template argument for
+/// template template parameter must be a class template or type alias template
 ///
 /// Control, not in this file: the same test with `E : Type` instead of
 /// `E : Type -> Type` (and `VisF (e : E) (k : nat -> T)`) extracts to
-/// `template <typename E, typename R> struct tree` and compiles and runs.
-/// So the parameters are dropped only when one of them is higher-kinded.
+/// `template <typename E, typename R> struct tree` and compiles and runs. So
+/// the parameters are dropped only when one of them is higher-kinded.
 ///
-/// Reduced from Vellvm, src/crane/Extract.v with Mapping.Std only; the
-/// first ITree use in the artifact is <tt>ITree\.iter</tt> via
-/// <tt>Semantics/Run\.v</tt>
-/// `run`.
+/// Reduced from Vellvm, src/crane/Extract.v with Mapping.Std only; the first
+/// ITree use in the artifact is `ITree.iter` via `Semantics/Run.v` `run`.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -47,12 +36,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -109,26 +95,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -286,10 +271,10 @@ struct CoindFamilyParam {
     const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
   };
 
-  template <typename T1, typename T2>
-  static treeF<T1, T2, tree<T1, T2>> observe(const tree<T1, T2> &t) {
-    const auto &[observe1] = std::get<typename tree<T1, T2>::Go>(t.v());
-    return observe1;
+  template <typename E, typename R>
+  static treeF<E, R, tree<E, R>> observe(const tree<E, R> &t) {
+    const auto &[observe0] = std::get<typename tree<E, R>::Go>(t.v());
+    return observe0;
   }
 
   struct voidE {
@@ -305,11 +290,13 @@ struct CoindFamilyParam {
         Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit0)))))))))))))))))))))))))))))));
     auto _lit2 =
         Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit1)))))))))))))))))))))))))))))));
-    return run(Nat::s(Nat::s(Nat::s(Nat::s(
-        Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit2))))))))))),
-               count(Nat::s(Nat::s(Nat::s(Nat::s(
-                   Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))),
-                     Nat::o()));
+    return run(
+        Nat::s(Nat::s(Nat::s(Nat::s(
+            Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit2))))))))))),
+        count(
+            Nat::s(Nat::s(Nat::s(Nat::s(
+                Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))),
+            Nat::o()));
   }();
   static inline const bool is_ten = []() -> bool {
     if (result.has_value()) {

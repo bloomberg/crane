@@ -1,22 +1,18 @@
 #pragma once
 /// @file
-/// An instance declared in a wrapper module (`Sizes`) lifts a helper out of
-/// its method.  The helper used to travel through a queue the next element
-/// emptied, so it was called and never declared; it now comes back from the
-/// instance's generation and is emitted ahead of the instance struct.
+/// An instance declared in a wrapper module (`Sizes`) lifts a helper out of its
+/// method. The helper used to travel through a queue the next element emptied,
+/// so it was called and never declared; it now comes back from the instance's
+/// generation and is emitted ahead of the instance struct.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct sized_pair;
-template <typename A> struct List;
 template <typename I, typename A>
 concept Sized = requires {
   { I::size(std::declval<A>()) } -> std::convertible_to<uint64_t>;
@@ -26,6 +22,7 @@ struct Sizes {
   static uint64_t twice(uint64_t n);
 };
 
+template <typename A> struct List;
 template <typename T1> uint64_t sized_pair_crane_len(const List<T1> xs);
 
 /// Polymorphic lists and some operations
@@ -51,28 +48,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -114,8 +89,8 @@ template <typename T1> uint64_t sized_pair_crane_len(const List<T1> xs) {
   if (std::holds_alternative<typename List<T1>::Nil>(xs.v())) {
     return 0;
   } else {
-    const auto &[_, a1] = std::get<typename List<T1>::Cons>(xs.v());
-    return (sized_pair_crane_len<T1>(*a1) + 1);
+    const auto &[_, r] = std::get<typename List<T1>::Cons>(xs.v());
+    return sized_pair_crane_len<T1>(*r) + 1;
   }
 }
 
@@ -129,10 +104,10 @@ struct sized_pair {
 static_assert(Sized<sized_pair, std::pair<List<uint64_t>, List<bool>>>);
 
 struct WrapperInstanceLiftedHelper {
-  static inline const uint64_t use = sized_pair::size(
-      std::make_pair(List<uint64_t>::cons(
+  static inline const uint64_t use = sized_pair::size(std::make_pair(
+      List<uint64_t>::cons(
           UINT64_C(1),
           List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-                     List<bool>::cons(true, List<bool>::nil()))) +
-                                     Sizes::twice(UINT64_C(1));
+      List<bool>::cons(true, List<bool>::nil()))) +
+                                     Sizes::twice(1);
 };

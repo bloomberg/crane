@@ -3,11 +3,11 @@
 uint64_t NumeralEdge::take_nat(uint64_t n) { return n + 1; }
 
 uint64_t NumeralEdge::classify(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t n0 = n - 1;
-  if (n0 <= 0) {
+  if (n0 == 0) {
     return 1;
   }
   return 2;

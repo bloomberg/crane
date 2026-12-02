@@ -1,50 +1,39 @@
 #pragma once
 /// @file
-/// Crane bug: a monad transformer applied to a partially-applied
-/// two-parameter type (`stateT nat (box E)`, Vellvm's `stateT S (itree E)`)
-/// does not compile.
+/// Crane bug: a monad transformer applied to a partially-applied two-parameter
+/// type (`stateT nat (box E)`, Vellvm's `stateT S (itree E)`) does not compile.
 ///
-/// Observed:
-/// template \<typename _CraneTcArg\>
-/// using _crane_carrier_tc_35ed2f4e6492a577 = box\<_CraneTcArg, std::any\>;
-/// struct PartialAppCarrier {
-/// template \<typename s, template \<typename\> class m, typename a\>
-/// using stateT = std::function\<m\<std::pair\<s, a\>\>(s)\>;
-/// template \<typename E, typename A\> struct box { ... };
-/// ...
-/// static inline const stateT\<Nat, _crane_carrier_tc_35ed2f4e6492a577, Nat\>
-/// get_st = [](Nat s) {
-/// return box\<std::any\<std::pair\<Nat, Nat\>\>, std::any\>::box0(...); };
-/// - the carrier alias is emitted before, and outside, the struct that
-/// declares `box`:  error: no template named 'box'
+/// Observed: template \<typename _CraneTcArg\> using
+/// _crane_carrier_tc_35ed2f4e6492a577 = box\<_CraneTcArg, std::any\>; struct
+/// PartialAppCarrier { template \<typename s, template \<typename\> class m,
+/// typename a\> using stateT = std::function\<m\<std::pair\<s, a\>\>(s)\>;
+/// template \<typename E, typename A\> struct box { ... }; ... static inline
+/// const stateT\<Nat, _crane_carrier_tc_35ed2f4e6492a577, Nat\> get_st = [](Nat
+/// s) { return box\<std::any\<std::pair\<Nat, Nat\>\>, std::any\>::box0(...);
+/// };
+/// - the carrier alias is emitted before, and outside, the struct that declares
+/// `box`: error: no template named 'box'
 /// - it fills the wrong slot: `box E` partially applied should be
 /// `box<E, _CraneTcArg>`, not `box<_CraneTcArg, std::any>`;
 /// - `get_st` (polymorphic in `E`) becomes a non-template constant, and its
-/// body writes `box<std::any<std::pair<Nat, Nat>>, std::any>`:
-/// error: expected '\>' / expected expression
+/// body writes `box<std::any<std::pair<Nat, Nat>>, std::any>`: error: expected
+/// '\>' / expected expression
 ///
-/// Reduced from Vellvm's vanilla-ITree extraction: `Semantics/` handlers
-/// over `stateT global_env (itree E)` come out as
-/// Monads::template stateT\<global_env\<...\>, Itree, T2\>
-/// and fail with `too few template arguments for class template 'Itree'`
-/// (66x).
+/// Reduced from Vellvm's vanilla-ITree extraction: `Semantics/` handlers over
+/// `stateT global_env (itree E)` come out as Monads::template
+/// stateT\<global_env\<...\>, Itree, T2\> and fail with
+/// `too few template arguments for class template 'Itree'` (66x).
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -101,26 +90,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -128,8 +116,8 @@ public:
 };
 
 struct PartialAppCarrier {
-  template <typename s, template <typename> class m, typename a>
-  using stateT = crane::fn<m<std::pair<s, a>>(s)>;
+  template <typename S, template <typename> class M, typename A>
+  using stateT = crane::fn<M<std::pair<S, A>>(S)>;
 
   template <typename E, typename A> struct box {
     // DATA
@@ -138,32 +126,20 @@ struct PartialAppCarrier {
     // ACCESSORS
     box<E, A> clone() const { return {a}; }
 
-    template <typename CraneU0, typename CraneU1>
-    operator box<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU1 {
-        if constexpr (crane_convertible<CraneU1, const A &>) {
-          return crane_convert<CraneU1>(a);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
-
     // CREATORS
     static box<E, A> box0(A a) { return {std::move(a)}; }
   };
 
-  template <typename T1, typename T2, typename T3, typename F0>
-    requires std::is_invocable_r_v<T3, F0 &, const T2 &>
-  static T3 box_rect(F0 &&f, const box<T1, T2> &b) {
-    const auto &[a0] = b;
-    return f(a0);
+  template <typename E, typename A, typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const A &>
+  static P box_rect(F0 &&f, const box<E, A> &b) {
+    const auto &[a] = b;
+    return f(a);
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-  static T3 box_rec(F0 &&f, const box<T1, T2> &b) {
-    return box_rect<T1, T2, T3>(f, b);
+  template <typename E, typename A, typename P, typename F0>
+  static P box_rec(F0 &&f, const box<E, A> &b) {
+    return box_rect<E, A, P>(f, b);
   }
 
   struct noE {
@@ -188,8 +164,8 @@ struct PartialAppCarrier {
       get_st<noE>()(Nat::s(Nat::s(Nat::s(Nat::o()))));
   static inline const bool is_three = []() {
     const auto &_sv = r;
-    const auto &[a] = _sv;
-    const auto &[a1, _] = a;
-    return a1.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
+    const auto &[a0] = _sv;
+    const auto &[a, _] = a0;
+    return a.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
   }();
 };

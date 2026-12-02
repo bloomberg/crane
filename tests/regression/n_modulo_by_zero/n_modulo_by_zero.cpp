@@ -1,5 +1,5 @@
 #include "n_modulo_by_zero.h"
 
-unsigned int NModuloByZero::a(unsigned int x0_, unsigned int x1_) {
-  return (x1_ == 0u ? x0_ : x0_ % x1_);
+unsigned int NModuloByZero::a(unsigned int a0, unsigned int b) {
+  return b == 0u ? a0 : a0 % b;
 }

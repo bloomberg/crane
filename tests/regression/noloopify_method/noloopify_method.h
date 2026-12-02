@@ -1,14 +1,12 @@
 #pragma once
 /// @file
-/// Crane bug: `Crane NoLoopify` does not reach a function made a method of
-/// its inductive.  `size` below becomes `tree::size()` -- read through a
-/// closure, which is what makes it a method -- and is loopified although
-/// the command names it: a method's setting is looked up for its
-/// inductive, never for the function.  The dune rule checks the header for
-/// the loop.
+/// Crane bug: `Crane NoLoopify` does not reach a function made a method of its
+/// inductive. `size` below becomes `tree::size()` -- read through a closure,
+/// which is what makes it a method -- and is loopified although the command
+/// names it: a method's setting is looked up for its inductive, never for the
+/// function. The dune rule checks the header for the loop.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -94,71 +92,70 @@ struct NoloopifyMethod {
     const variant_t &v() const { return v_; }
 
     uint64_t size() const {
-      if (std::holds_alternative<typename tree::Leaf>(this->v())) {
+      if (std::holds_alternative<tree::Leaf>(this->v())) {
         return 1;
       } else {
-        const auto &[a0, a1] = std::get<typename tree::Node>(this->v());
-        return a0->size() + a1->size();
+        const auto &[l, r] = std::get<tree::Node>(this->v());
+        return l->size() + r->size();
       }
     }
 
-    template <typename T1, typename F1> T1 tree_rec(T1 f, F1 &&f0) const {
-      return this->template tree_rect<T1>(std::move(f), f0);
+    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+      return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 tree_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of tree_rect.
       struct _call {
         const tree *_self;
       };
 
-      struct _after_tree_rect_in_Node {
-        std::shared_ptr<tree> a0;
-        const tree *a1;
+      struct _after_first_tree_rect {
+        std::shared_ptr<tree> t0;
+        const tree *t1;
       };
 
-      struct _after_tree_rect_in_Node_2 {
-        std::shared_ptr<tree> a0;
-        const tree *a1;
-        T1 _tmp2;
+      struct _after_second_tree_rect {
+        std::shared_ptr<tree> t0;
+        const tree *t1;
+        P tree_rect_result;
       };
 
-      using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                  _after_tree_rect_in_Node_2>;
-      T1 _result{};
+      using _frame =
+          std::variant<_call, _after_first_tree_rect, _after_second_tree_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] = std::get<typename tree::Node>(_sv.v());
-            _stack.emplace_back(_after_tree_rect_in_Node{a0, crane_raw(a1)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[t0, t1] = std::get<tree::Node>(_sv.v());
+            _stack.emplace_back(_after_first_tree_rect{t0, t1.get()});
+            _stack.emplace_back(_call{t0.get()});
           }
-        } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+          auto [t0, t1_ptr] =
+              std::move(std::get<_after_first_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree> a0 = std::move(_f.a0);
-          const tree &a1 = *_f.a1;
-          _stack.emplace_back(_after_tree_rect_in_Node_2{std::move(a0), &a1,
-                                                         std::move(_result)});
-          _stack.emplace_back(_call{_f.a1});
+          const tree &t1 = *t1_ptr;
+          _stack.emplace_back(
+              _after_second_tree_rect{std::move(t0), &t1, std::move(_result)});
+          _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+          auto [t0, t1_ptr, tree_rect_result] =
+              std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree> a0 = std::move(_f.a0);
-          const tree &a1 = *_f.a1;
-          _result = f0(*a0, std::move(_f._tmp2), a1, std::move(_result));
+          const tree &t1 = *t1_ptr;
+          _result =
+              f0(*t0, std::move(tree_rect_result), t1, std::move(_result));
         }
       }
       return _result;
@@ -178,20 +175,20 @@ struct NoloopifyMethod {
     }
 
     uint64_t read(uint64_t x) const {
-      const auto &[a0] = *this;
-      return a0(x);
+      const auto &[f] = *this;
+      return f(x);
     }
 
-    template <typename T1, typename F0> T1 reader_rec(F0 &&f) const {
-      return this->template reader_rect<T1>(f);
+    template <typename P, typename F0> P reader_rec(F0 &&f) const {
+      return this->template reader_rect<P>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &,
+    template <typename P, typename F0>
+      requires std::is_invocable_r_v<P, F0 &,
                                      const crane::fn<uint64_t(uint64_t)> &>
-    T1 reader_rect(F0 &&f) const {
-      const auto &[a0] = *this;
-      return f(a0);
+    P reader_rect(F0 &&f) const {
+      const auto &[n] = *this;
+      return f(n);
     }
   };
 

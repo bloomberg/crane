@@ -14,26 +14,24 @@
 ///
 /// `drain` is tail recursive. One branch passes a freshly built list, so the
 /// loop variable for `l` has to be an owning value rather than a pointer; the
-/// other branch passes the scrutinee's own tail, which loopification emits as
-/// a direct self-assignment:
+/// other branch passes the scrutinee's own tail, which loopification emits as a
+/// direct self-assignment:
 ///
-/// const auto \&`a0, a1` = std::get\<Cons\>(_loop_l.v());
-/// _loop_s  = _loop_s + a0;
-/// _loop_l  = *a1;        // source is owned by _loop_l itself
+/// const auto \&`a0, a1` = std::get\<Cons\>(_loop_l.v()); _loop_s = _loop_s +
+/// a0; _loop_l = *a1; // source is owned by _loop_l itself
 ///
 /// `_loop_l` is the sole owner of the cell `a1` points at, so the assignment
-/// destroys its own source. When the source cell uses a *different*
-/// constructor than the destination (`One` vs `Cons`), std::variant's
-/// assignment path is destroy-then-construct: it runs `~Cons`, which drops
-/// the last shared_ptr to the `One` cell, and then copy-constructs `One` out
-/// of the freed cell.
+/// destroys its own source. When the source cell uses a *different* constructor
+/// than the destination (`One` vs `Cons`), std::variant's assignment path is
+/// destroy-then-construct: it runs `~Cons`, which drops the last shared_ptr to
+/// the `One` cell, and then copy-constructs `One` out of the freed cell.
 ///
 /// A three-constructor inductive is what makes this visible: with only two
 /// constructors the surviving alternative is the empty `Nil`, so nothing is
 /// read back out of the freed storage.
 ///
 /// Expected: `go 8 = 20`, `go 12 = 42` (checked with `Compute` in Rocq).
-/// Actual:   both return 2, plus an ASan heap-use-after-free.
+/// Actual: both return 2, plus an ASan heap-use-after-free.
 ///
 /// Without `Set Crane Loopify` the same file extracts to correct code.
 struct LoopifyVariantSelfAssign {
@@ -104,54 +102,51 @@ struct LoopifyVariantSelfAssign {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1, typename F2>
-    requires std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-  static T1 lst_rect(T1 f, F1 &&f0, F2 &&f1, const lst &l) {
-    // Explicit stack replaces the non-tail recursion of lst_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename P, typename F1, typename F2>
+    requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
+  static P lst_rect(P f, F1 &&f0, F2 &&f1, const lst &l) {
+    // Explicit stack for the non-tail recursion of lst_rect.
     struct _call {
       const lst *l;
     };
 
-    struct _after_lst_rect_in_Cons {
-      uint64_t a0;
-      std::shared_ptr<lst> a1;
+    struct _after_lst_rect {
+      uint64_t n;
+      std::shared_ptr<lst> l0;
     };
 
-    using _frame = std::variant<_call, _after_lst_rect_in_Cons>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_lst_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [l_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const lst &l = *_f.l;
-        if (std::holds_alternative<typename lst::Nil>(l.v())) {
+        const lst &l = *l_ptr;
+        if (std::holds_alternative<lst::Nil>(l.v())) {
           _result = f;
-        } else if (std::holds_alternative<typename lst::One>(l.v())) {
-          const auto &[a0] = std::get<typename lst::One>(l.v());
-          _result = f0(a0);
+        } else if (std::holds_alternative<lst::One>(l.v())) {
+          const auto &[n] = std::get<lst::One>(l.v());
+          _result = f0(n);
         } else {
-          const auto &[a0, a1] = std::get<typename lst::Cons>(l.v());
-          _stack.emplace_back(_after_lst_rect_in_Cons{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[n, l0] = std::get<lst::Cons>(l.v());
+          _stack.emplace_back(_after_lst_rect{n, l0});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_lst_rect_in_Cons>(_popped));
+        auto [n, l0] = std::move(std::get<_after_lst_rect>(_popped));
         _stack.pop_back();
-        uint64_t a0 = _f.a0;
-        std::shared_ptr<lst> a1 = std::move(_f.a1);
-        _result = f1(a0, *a1, std::move(_result));
+        _result = f1(n, *l0, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F1, typename F2>
-  static T1 lst_rec(T1 f, F1 &&f0, F2 &&f1, const lst &l) {
-    return lst_rect<T1>(std::move(f), f0, f1, l);
+  template <typename P, typename F1, typename F2>
+  static P lst_rec(P f, F1 &&f0, F2 &&f1, const lst &l) {
+    return lst_rect<P>(std::move(f), f0, f1, l);
   }
 
   static uint64_t drain(uint64_t n, const lst &l, uint64_t s);

@@ -1,17 +1,14 @@
 #include "list_length_stack_overflow.h"
 
 List<uint64_t> ListLengthStackOverflow::bld(uint64_t n, List<uint64_t> acc) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  List<uint64_t> _loop_acc = std::move(acc);
-  while (true) {
-    if (n <= 0) {
-      return _loop_acc;
-    }
+  // Tail recursion as a loop.
+  List<uint64_t> cur_acc = std::move(acc);
+  while (n != 0) {
     uint64_t j = n - 1;
-    _loop_acc = List<uint64_t>::cons(j, std::move(_loop_acc));
+    cur_acc = List<uint64_t>::cons(j, std::move(cur_acc));
     n = j;
   }
+  return cur_acc;
 }
 
 uint64_t ListLengthStackOverflow::run(uint64_t k) {

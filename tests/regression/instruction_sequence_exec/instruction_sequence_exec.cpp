@@ -3,29 +3,28 @@
 InstructionSequenceExec::state InstructionSequenceExec::execute(
     InstructionSequenceExec::state s,
     const InstructionSequenceExec::instruction &i) {
-  if (std::holds_alternative<
-          typename InstructionSequenceExec::instruction::NOP_>(i.v())) {
+  if (std::holds_alternative<InstructionSequenceExec::instruction::NOP_>(i.v())) {
     return s;
-  } else if (std::holds_alternative<
-                 typename InstructionSequenceExec::instruction::INC_PC>(i.v())) {
-    return state{(s.pc_ + 1), s.acc_};
+  } else if (
+      std::holds_alternative<InstructionSequenceExec::instruction::INC_PC>(
+          i.v())) {
+    return state{s.pc_ + 1, s.acc_};
   } else {
-    const auto &[a0] =
-        std::get<typename InstructionSequenceExec::instruction::ADD_ACC>(i.v());
-    return state{s.pc_, s.acc_ + a0};
+    const auto &[n] =
+        std::get<InstructionSequenceExec::instruction::ADD_ACC>(i.v());
+    return state{s.pc_, s.acc_ + n};
   }
 }
 
 InstructionSequenceExec::state InstructionSequenceExec::exec_program(
     const List<InstructionSequenceExec::instruction> &prog,
     InstructionSequenceExec::state s) {
-  if (std::holds_alternative<
-          typename List<InstructionSequenceExec::instruction>::Nil>(prog.v())) {
+  if (std::holds_alternative<List<InstructionSequenceExec::instruction>::Nil>(
+          prog.v())) {
     return s;
   } else {
-    const auto &[a0, a1] =
-        std::get<typename List<InstructionSequenceExec::instruction>::Cons>(
-            prog.v());
-    return exec_program(*a1, execute(std::move(s), a0));
+    const auto &[i, rest] =
+        std::get<List<InstructionSequenceExec::instruction>::Cons>(prog.v());
+    return exec_program(*rest, execute(std::move(s), i));
   }
 }

@@ -7,8 +7,8 @@
 struct Coercions {
   static uint64_t bool_to_nat(bool b);
   static uint64_t add_bool(uint64_t n, bool b);
-  static inline const uint64_t test_add_true = add_bool(UINT64_C(5), true);
-  static inline const uint64_t test_add_false = add_bool(UINT64_C(5), false);
+  static inline const uint64_t test_add_true = add_bool(5, true);
+  static inline const uint64_t test_add_false = add_bool(5, false);
 
   struct Wrapper {
     uint64_t unwrap;
@@ -24,7 +24,7 @@ struct Coercions {
 
   static uint64_t add_boolbox(uint64_t n, const BoolBox &bb);
   static inline const uint64_t test_add_boolbox =
-      add_boolbox(UINT64_C(10), BoolBox{true});
+      add_boolbox(10, BoolBox{true});
 
   struct Transform {
     crane::fn<uint64_t(uint64_t)> apply_transform;

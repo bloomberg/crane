@@ -23,11 +23,10 @@ SuperfluousMoves::bad_branch(const SuperfluousMoves::loop_state &ls) {
   }
   switch (forced_mode) {
   case Mode::CHASE: {
-    SuperfluousMoves::game_state gs3 = lose_one_life(std::move(gs2));
-    if (gs3.lives == UINT64_C(0)) {
-      return std::make_pair(false, loop_state{gs3, gs3.pacpos, gs3.ghosts});
-    }
-    return std::make_pair(false, loop_state{gs3, gs3.pacpos, gs3.ghosts});
+    SuperfluousMoves::game_state gs3 = lose_one_life(gs2);
+    return gs3.lives == UINT64_C(0)
+        ? std::make_pair(false, loop_state{gs3, gs3.pacpos, gs3.ghosts})
+        : std::make_pair(false, loop_state{gs3, gs3.pacpos, gs3.ghosts});
   }
   case Mode::FRIGHTENED: {
     return std::make_pair(false, ls);

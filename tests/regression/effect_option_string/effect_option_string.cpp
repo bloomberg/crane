@@ -24,9 +24,8 @@ std::string EffectOptionString::bind_option_match(const std::string &name) {
     if (r.has_value()) {
       const std::string &v = *r;
       return v;
-    } else {
-      return "fallback";
     }
+    return "fallback";
   }();
 }
 
@@ -37,15 +36,13 @@ EffectOptionString::option_effect_or_literal(const std::string &name) {
     return v ? std::optional<std::string>(v) : std::optional<std::string>();
   }();
   if (r.has_value()) {
-    const std::string &_x = *r;
     return []() -> std::string {
       std::string _r;
       std::getline(std::cin, _r);
       return _r;
     }();
-  } else {
-    return "no_input";
   }
+  return "no_input";
 }
 
 std::string EffectOptionString::nested_option(const std::string &n1,
@@ -64,12 +61,10 @@ std::string EffectOptionString::nested_option(const std::string &n1,
       const std::string &v2 = *r2;
       return (v1 + (std::string("/") + v2).substr(0, 16777211)).substr(0,
                                                                        16777211);
-    } else {
-      return v1;
     }
-  } else {
-    return "none";
+    return v1;
   }
+  return "none";
 }
 
 void EffectOptionString::option_then_effect(const std::string &name) {

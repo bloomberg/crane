@@ -1,23 +1,20 @@
 #pragma once
 /// @file
 /// Crane bug: a global whose only binder is a type, passed for a rank-2
-/// argument `forall A, P A []`, is called as a function. `base (A : Type) : nat
-/// := 0` erases its binder and becomes the constant `static constexpr uint64_t
-/// base`, but the adapter written for the argument is
-/// `[]() -> uint64_t { return base(); }`: "called object type 'uint64_t'
-/// is not a function or function pointer".  `step`, which keeps value
-/// parameters, is adapted correctly.
+/// argument `forall A, P A []`, is called as a function.
+/// `base (A : Type) : nat := 0` erases its binder and becomes the constant
+/// `static constexpr uint64_t base`, but the adapter written for the argument
+/// is `[]() -> uint64_t { return base(); }`: "called object type 'uint64_t' is
+/// not a function or function pointer". `step`, which keeps value parameters,
+/// is adapted correctly.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -60,8 +57,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -102,28 +99,27 @@ public:
 };
 
 struct TypeOnlyGlobalAsRank2Argument {
-  template <typename T1, typename T2, typename F1>
-  static T1 grect(const T1 &f, F1 &&f0, const List<T2> &l) {
-    if (std::holds_alternative<typename List<T2>::Nil>(l.v())) {
+  template <typename P, typename A, typename F1>
+  static P grect(const P &f, F1 &&f0, const List<A> &l) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename List<T2>::Cons>(l.v());
-      return crane_any_cast<T1>(f0(a0, *a1, grect<T1, T2>(f, f0, *a1)));
+      const auto &[x, t] = std::get<typename List<A>::Cons>(l.v());
+      return crane_any_cast<P>(f0(x, *t, grect<P, A>(f, f0, *t)));
     }
   }
 
-  template <typename T1>
-  static uint64_t step(const T1 &, const List<T1> &, uint64_t k) {
-    return (k + 1);
+  template <typename A>
+  static uint64_t step(const A &, const List<A> &, uint64_t k) {
+    return k + 1;
   }
 
   static constexpr uint64_t base = 0;
 
-  template <typename T1> static uint64_t len(const List<T1> &l) {
-    return grect<uint64_t, T1>(
+  template <typename A> static uint64_t len(const List<A> &l) {
+    return grect<uint64_t, A>(
         base,
-        [](const auto &a0, const auto &a1,
-           const uint64_t &a2) -> uint64_t {
+        [](const auto &a0, const auto &a1, const uint64_t &a2) -> uint64_t {
           return step<crane::obj>(crane_convert<crane::obj>(a0),
                                   crane_convert<List<crane::obj>>(a1),
                                   std::forward<decltype(a2)>(a2));

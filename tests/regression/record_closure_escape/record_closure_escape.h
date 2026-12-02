@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -88,20 +87,20 @@ struct RecordClosureEscape {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
+                tree_rect<P>(f, f0, *t1));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   static uint64_t sum_values(const tree &t, uint64_t x);
@@ -113,10 +112,9 @@ struct RecordClosureEscape {
     uint64_t val_field;
   };
 
-  /// BUG: Partial application stored in a record field.
-  /// The record constructor mk_fn_record stores the `&` lambda.
-  /// return_captures_by_value doesn't handle lambdas inside
-  /// record constructor arguments.
+  /// BUG: Partial application stored in a record field. The record constructor
+  /// mk_fn_record stores the `&` lambda. return_captures_by_value doesn't
+  /// handle lambdas inside record constructor arguments.
   static fn_record record_escape(tree t);
   static uint64_t use_record(const fn_record &r);
   /// Clobber stack after record_escape returns.
@@ -125,6 +123,6 @@ struct RecordClosureEscape {
                          UINT64_C(20),
                          tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
     fn_record r1 = record_escape(std::move(t1));
-    return use_record(std::move(r1));
+    return use_record(r1);
   }();
 };

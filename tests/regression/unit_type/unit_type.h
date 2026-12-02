@@ -2,10 +2,7 @@
 /// @file
 /// Test unit type extraction
 
-#include "crane_fn.h"
-#include "obj.h"
 #include <cstdint>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -24,42 +21,22 @@ struct UnitType {
     // ACCESSORS
     pair<A, B> clone() const { return {a0, a1}; }
 
-    template <typename CraneU0, typename CraneU1>
-    operator pair<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU0 {
-                if constexpr (crane_convertible<CraneU0, const A &>) {
-                  return crane_convert<CraneU0>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              [&]() -> CraneU1 {
-                if constexpr (crane_convertible<CraneU1, const B &>) {
-                  return crane_convert<CraneU1>(a1);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-    }
-
     // CREATORS
     static pair<A, B> pair0(A a0, B a1) {
       return {std::move(a0), std::move(a1)};
     }
   };
 
-  template <typename T1, typename T2, typename T3, typename F0>
-    requires std::is_invocable_r_v<T3, F0 &, const T1 &, const T2 &>
-  static T3 pair_rect(F0 &&f, const pair<T1, T2> &p) {
-    const auto &[a0, a1] = p;
-    return f(a0, a1);
+  template <typename A, typename B, typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const A &, const B &>
+  static P pair_rect(F0 &&f, const pair<A, B> &p) {
+    const auto &[a, b] = p;
+    return f(a, b);
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-  static T3 pair_rec(F0 &&f, const pair<T1, T2> &p) {
-    return pair_rect<T1, T2, T3>(f, p);
+  template <typename A, typename B, typename P, typename F0>
+  static P pair_rec(F0 &&f, const pair<A, B> &p) {
+    return pair_rect<A, B, P>(f, p);
   }
 
   static inline const pair<uint64_t, std::monostate> pair_with_unit =
@@ -69,9 +46,7 @@ struct UnitType {
                                                   std::monostate{});
   static void unit_to_unit();
 
-  template <typename T1, typename T2> static T2 seq(const T1 &, T2 b) {
-    return b;
-  }
+  template <typename A, typename B> static B seq(const A &, B b) { return b; }
 
   static inline const uint64_t sequenced = seq<std::monostate, uint64_t>(
       std::monostate{},

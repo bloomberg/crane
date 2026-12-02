@@ -3,11 +3,9 @@
 /// A user inductive named `Nat` shadows Crane's runtime `Nat`, so every
 /// reference to the built-in one resolves to the user's type:
 ///
-/// {v
-/// return type of out-of-line definition ... differs from that in the
-/// declaration
-/// no member named 'o' in 'ShadowRuntimeNat::Nat'; did you mean '::Nat::o'?
-/// v}
+/// {v return type of out-of-line definition ... differs from that in the
+/// declaration no member named 'o' in 'ShadowRuntimeNat::Nat'; did you mean
+/// '::Nat::o'? v}
 
 #include "crane_fn.h"
 #include <atomic>
@@ -15,12 +13,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -138,19 +133,19 @@ struct ShadowRuntimeNat {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 Nat_rect(T1 f, F1 &&f0, const Nat &n) {
-    if (std::holds_alternative<typename Nat::O2>(n.v())) {
+  template <typename P, typename F1>
+  static P Nat_rect(P f, F1 &&f0, const Nat &n) {
+    if (std::holds_alternative<Nat::O2>(n.v())) {
       return f;
     } else {
-      const auto &[a0] = std::get<typename Nat::S2>(n.v());
-      return f0(*a0, Nat_rect<T1>(std::move(f), f0, *a0));
+      const auto &[n0] = std::get<Nat::S2>(n.v());
+      return f0(*n0, Nat_rect<P>(std::move(f), f0, *n0));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 Nat_rec(T1 f, F1 &&f0, const Nat &n) {
-    return Nat_rect<T1>(std::move(f), f0, n);
+  template <typename P, typename F1>
+  static P Nat_rec(P f, F1 &&f0, const Nat &n) {
+    return Nat_rect<P>(std::move(f), f0, n);
   }
 
   static inline const Nat two = Nat::s2(Nat::s2(Nat::o2()));

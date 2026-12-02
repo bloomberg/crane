@@ -8,7 +8,7 @@
 struct Comparison {
   enum class Cmp { CMPLT, CMPEQ, CMPGT };
 
-  template <typename T1> static T1 cmp_rect(T1 f, T1 f0, T1 f1, Cmp c) {
+  template <typename P> static P cmp_rect(P f, P f0, P f1, Cmp c) {
     switch (c) {
     case Cmp::CMPLT: {
       return f;
@@ -24,8 +24,8 @@ struct Comparison {
     }
   }
 
-  template <typename T1> static T1 cmp_rec(T1 f, T1 f0, T1 f1, Cmp c) {
-    return cmp_rect<T1>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P cmp_rec(P f, P f0, P f1, Cmp c) {
+    return cmp_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
   }
 
   static uint64_t cmp_to_nat(Cmp c);
@@ -37,19 +37,13 @@ struct Comparison {
   static inline const uint64_t test_lt_nat = cmp_to_nat(Cmp::CMPLT);
   static inline const uint64_t test_eq_nat = cmp_to_nat(Cmp::CMPEQ);
   static inline const uint64_t test_gt_nat = cmp_to_nat(Cmp::CMPGT);
-  static inline const Cmp test_compare_lt =
-      compare_nats(UINT64_C(3), UINT64_C(5));
-  static inline const Cmp test_compare_eq =
-      compare_nats(UINT64_C(5), UINT64_C(5));
-  static inline const Cmp test_compare_gt =
-      compare_nats(UINT64_C(7), UINT64_C(5));
-  static inline const uint64_t test_max = max_nat(UINT64_C(3), UINT64_C(7));
-  static inline const uint64_t test_min = min_nat(UINT64_C(3), UINT64_C(7));
-  static inline const uint64_t test_clamp_lo =
-      clamp(UINT64_C(1), UINT64_C(3), UINT64_C(7));
-  static inline const uint64_t test_clamp_mid =
-      clamp(UINT64_C(5), UINT64_C(3), UINT64_C(7));
-  static inline const uint64_t test_clamp_hi =
-      clamp(UINT64_C(9), UINT64_C(3), UINT64_C(7));
+  static inline const Cmp test_compare_lt = compare_nats(3, 5);
+  static inline const Cmp test_compare_eq = compare_nats(5, 5);
+  static inline const Cmp test_compare_gt = compare_nats(7, 5);
+  static inline const uint64_t test_max = max_nat(3, 7);
+  static inline const uint64_t test_min = min_nat(3, 7);
+  static inline const uint64_t test_clamp_lo = clamp(1, 3, 7);
+  static inline const uint64_t test_clamp_mid = clamp(5, 3, 7);
+  static inline const uint64_t test_clamp_hi = clamp(9, 3, 7);
   static inline const Cmp test_flip = flip_cmp(Cmp::CMPLT);
 };

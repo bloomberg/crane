@@ -1,13 +1,12 @@
 #include "let_pair_shadow.h"
 
 uint64_t LetPairShadow::mylist_sum(const LetPairShadow::mylist<uint64_t> &l) {
-  if (std::holds_alternative<typename LetPairShadow::mylist<uint64_t>::Mynil>(
-          l.v())) {
+  if (std::holds_alternative<LetPairShadow::mylist<uint64_t>::Mynil>(l.v())) {
     return 0;
   } else {
-    const auto &[a0, a1] =
-        std::get<typename LetPairShadow::mylist<uint64_t>::Mycons>(l.v());
-    return a0 + mylist_sum(*a1);
+    const auto &[h, t] =
+        std::get<LetPairShadow::mylist<uint64_t>::Mycons>(l.v());
+    return h + mylist_sum(*t);
   }
 }
 

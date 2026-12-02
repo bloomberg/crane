@@ -20,20 +20,20 @@ struct NameClashCtorField {
     static clash1 c1(uint64_t d_a0, uint64_t d_a1) { return {d_a0, d_a1}; }
 
     uint64_t sum_clash1() const {
-      const auto &[d_a0, d_a1] = *this;
-      return d_a0 + d_a1;
+      const auto &[a, b] = *this;
+      return a + b;
     }
 
-    template <typename T1, typename F0> T1 clash1_rec(F0 &&f) const {
-      return this->template clash1_rect<T1>(f);
+    template <typename P, typename F0> P clash1_rec(F0 &&f) const {
+      return this->template clash1_rect<P>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &,
+    template <typename P, typename F0>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
                                      const uint64_t &>
-    T1 clash1_rect(F0 &&f) const {
-      const auto &[d_a2, d_a3] = *this;
-      return f(d_a2, d_a3);
+    P clash1_rect(F0 &&f) const {
+      const auto &[d_a0, d_a1] = *this;
+      return f(d_a0, d_a1);
     }
   };
 
@@ -73,30 +73,30 @@ struct NameClashCtorField {
     const variant_t &v() const { return v_; }
 
     uint64_t get_clash2() const {
-      if (std::holds_alternative<typename clash2::C2a>(this->v())) {
-        const auto &[v_0] = std::get<typename clash2::C2a>(this->v());
-        return v_0;
+      if (std::holds_alternative<clash2::C2a>(this->v())) {
+        const auto &[v] = std::get<clash2::C2a>(this->v());
+        return v;
       } else {
-        const auto &[result] = std::get<typename clash2::C2b>(this->v());
-        return result;
+        const auto &[r] = std::get<clash2::C2b>(this->v());
+        return r;
       }
     }
 
-    template <typename T1, typename F0, typename F1>
-    T1 clash2_rec(F0 &&f, F1 &&f0) const {
-      return this->template clash2_rect<T1>(f, f0);
+    template <typename P, typename F0, typename F1>
+    P clash2_rec(F0 &&f, F1 &&f0) const {
+      return this->template clash2_rect<P>(f, f0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-    T1 clash2_rect(F0 &&f, F1 &&f0) const {
-      if (std::holds_alternative<typename clash2::C2a>(this->v())) {
-        const auto &[v_0] = std::get<typename clash2::C2a>(this->v());
-        return f(v_0);
+    template <typename P, typename F0, typename F1>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+               std::is_invocable_r_v<P, F1 &, const uint64_t &>
+    P clash2_rect(F0 &&f, F1 &&f0) const {
+      if (std::holds_alternative<clash2::C2a>(this->v())) {
+        const auto &[v] = std::get<clash2::C2a>(this->v());
+        return f(v);
       } else {
-        const auto &[result0] = std::get<typename clash2::C2b>(this->v());
-        return f0(result0);
+        const auto &[result] = std::get<clash2::C2b>(this->v());
+        return f0(result);
       }
     }
   };
@@ -114,20 +114,20 @@ struct NameClashCtorField {
     static pair_ind mkpair(uint64_t a0, uint64_t a1) { return {a0, a1}; }
 
     pair_ind swap_pair() const {
-      const auto &[a0, a1] = *this;
-      return pair_ind::mkpair(a1, a0);
+      const auto &[a, b] = *this;
+      return pair_ind::mkpair(b, a);
     }
 
-    template <typename T1, typename F0> T1 pair_ind_rec(F0 &&f) const {
-      return this->template pair_ind_rect<T1>(f);
+    template <typename P, typename F0> P pair_ind_rec(F0 &&f) const {
+      return this->template pair_ind_rect<P>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &,
+    template <typename P, typename F0>
+      requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
                                      const uint64_t &>
-    T1 pair_ind_rect(F0 &&f) const {
-      const auto &[a0, a1] = *this;
-      return f(a0, a1);
+    P pair_ind_rect(F0 &&f) const {
+      const auto &[n, n0] = *this;
+      return f(n, n0);
     }
   };
 
@@ -165,29 +165,29 @@ struct NameClashCtorField {
     const variant_t &v() const { return v_; }
 
     uint64_t unbox_sum() const {
-      if (std::holds_alternative<typename box::Box0>(this->v())) {
-        const auto &[a0] = std::get<typename box::Box0>(this->v());
-        const auto &[a00, a10] = a0;
-        return a00 + a10;
+      if (std::holds_alternative<box::Box0>(this->v())) {
+        const auto &[p] = std::get<box::Box0>(this->v());
+        const auto &[a, b0] = p;
+        return a + b0;
       } else {
         return 0;
       }
     }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const pair_ind &>
-  static T1 box_rect(F0 &&f, T1 f0, const box &b) {
-    if (std::holds_alternative<typename box::Box0>(b.v())) {
-      const auto &[a0] = std::get<typename box::Box0>(b.v());
-      return f(a0);
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const pair_ind &>
+  static P box_rect(F0 &&f, P f0, const box &b) {
+    if (std::holds_alternative<box::Box0>(b.v())) {
+      const auto &[p] = std::get<box::Box0>(b.v());
+      return f(p);
     } else {
       return f0;
     }
   }
 
-  template <typename T1, typename F0>
-  static T1 box_rec(F0 &&f, T1 f0, const box &b) {
-    return box_rect<T1>(f, std::move(f0), b);
+  template <typename P, typename F0>
+  static P box_rec(F0 &&f, P f0, const box &b) {
+    return box_rect<P>(f, std::move(f0), b);
   }
 };

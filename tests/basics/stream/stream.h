@@ -2,22 +2,15 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -98,28 +91,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -177,25 +148,6 @@ public:
   explicit Stream(Scons _v)
       : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
 
-  template <typename CraneU>
-  Stream(const Stream<CraneU> &_other)
-      : lazy_v_(
-      crane::lazy<variant_t>::converted_from(
-          _other.lazy_cell(), [=]() -> variant_t {
-            const auto &[x, xs] =
-                std::get<typename Stream<CraneU>::Scons>(_other.v());
-            return Scons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(x);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                crane_convert<Stream<A>>(xs)};
-          })) {}
-
   explicit Stream(crane::fn<variant_t()> _thunk)
       : lazy_v_(crane::lazy<variant_t>(std::move(_thunk))) {}
 
@@ -216,11 +168,10 @@ public:
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
   Stream<A> interleave(const Stream<A> &sb) const {
-    const auto &[a0, a1] = std::get<typename Stream<A>::Scons>(this->v());
-    return Stream<A>::lazy_(
-        [=, a0 = a0]() mutable -> typename Stream<A>::Scons {
-          return {a0, sb.interleave(a1)};
-        });
+    const auto &[a, as_] = std::get<typename Stream<A>::Scons>(this->v());
+    return Stream<A>::lazy_([=, a = a]() mutable -> typename Stream<A>::Scons {
+      return {a, sb.interleave(as_)};
+    });
   }
 
   template <typename T1>
@@ -228,9 +179,9 @@ public:
     if (std::holds_alternative<typename Nat::O>(n.v())) {
       return List<T1>::nil();
     } else {
-      const auto &[a0] = std::get<typename Nat::S>(n.v());
-      const auto &[a00, a10] = std::get<typename Stream<T1>::Scons>(s.v());
-      return List<T1>::cons(a00, take<T1>(*a0, a10));
+      const auto &[n_] = std::get<typename Nat::S>(n.v());
+      const auto &[x, xs] = std::get<typename Stream<T1>::Scons>(s.v());
+      return List<T1>::cons(x, take<T1>(*n_, xs));
     }
   }
 

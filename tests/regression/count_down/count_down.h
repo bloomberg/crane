@@ -6,9 +6,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <variant>
 
-enum class Comparison;
 enum class Comparison { EQ, LT, GT };
 
 struct CountDown {

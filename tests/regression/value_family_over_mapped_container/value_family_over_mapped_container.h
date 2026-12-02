@@ -1,18 +1,16 @@
 #pragma once
 /// @file
-/// Crane bug: a value of a type computed from an index, built at a
-/// container that a type mapping provides, boxes its
-/// payload but keeps the mapping's concrete type argument.  Deep erasure
-/// stores `den (TOpt a)` as an `option` of boxes, and Crane's own `List`
-/// is built that way (`regression/den_value_not_deep_erased`); a mapped
-/// constructor template's `%t0` is still filled with the concrete type:
-/// <tt>std::make_optional\<std::optional\<uint64_t\>\>(crane::obj(\.\.\.))</tt>
-/// for the
-/// literal `Some (Some 5)` and for the call `mk n`: "no matching function
-/// for call to 'make_optional'".
+/// Crane bug: a value of a type computed from an index, built at a container
+/// that a type mapping provides, boxes its payload but keeps the mapping's
+/// concrete type argument. Deep erasure stores `den (TOpt a)` as an `option` of
+/// boxes, and Crane's own `List` is built that way
+/// (`regression/den_value_not_deep_erased`); a mapped constructor template's
+/// `%t0` is still filled with the concrete type:
+/// `std::make_optional<std::optional<uint64_t>>(crane::obj(...))` for the
+/// literal `Some (Some 5)` and for the call `mk n`: "no matching function for
+/// call to 'make_optional'".
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -79,19 +77,19 @@ struct ValueFamilyOverMappedContainer {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 ty_rect(T1 f, F1 &&f0, const ty &t) {
-    if (std::holds_alternative<typename ty::TNat>(t.v())) {
+  template <typename P, typename F1>
+  static P ty_rect(P f, F1 &&f0, const ty &t) {
+    if (std::holds_alternative<ty::TNat>(t.v())) {
       return f;
     } else {
-      const auto &[a0] = std::get<typename ty::TOpt>(t.v());
-      return f0(*a0, ty_rect<T1>(std::move(f), f0, *a0));
+      const auto &[t0] = std::get<ty::TOpt>(t.v());
+      return f0(*t0, ty_rect<P>(std::move(f), f0, *t0));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 ty_rec(T1 f, F1 &&f0, const ty &t) {
-    return ty_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P ty_rec(P f, F1 &&f0, const ty &t) {
+    return ty_rect<P>(std::move(f), f0, t);
   }
 
   using den = crane::obj;
@@ -101,6 +99,5 @@ struct ValueFamilyOverMappedContainer {
   static inline const uint64_t from_literal =
       sz(ty::topt(ty::topt(ty::tnat())), v);
   static den mk(uint64_t n);
-  static inline const uint64_t from_call =
-      sz(ty::topt(ty::tnat()), mk(UINT64_C(4)));
+  static inline const uint64_t from_call = sz(ty::topt(ty::tnat()), mk(4));
 };

@@ -5,12 +5,12 @@ FoldSequenceStateTraceCase::line_through(std::pair<Real, Real> p1,
                                          std::pair<Real, Real> p2) {
   const auto &[x1, y1] = p1;
   const auto &[x2, y2] = p2;
-  if ((x1 == x2)) {
-    return Line{Real::from_z(INT64_C(1)), Real::from_z(INT64_C(0)), (-x1)};
+  if (x1 == x2) {
+    return Line{Real::from_z(INT64_C(1)), Real::from_z(INT64_C(0)), -x1};
   }
-  Real a = (y1 - y2);
-  Real b = (x2 - x1);
-  Real c = ((x1 * y2) - (x2 * y1));
+  Real a = y1 - y2;
+  Real b = x2 - x1;
+  Real c = (x1 * y2) - (x2 * y1);
   return Line{a, b, c};
 }
 
@@ -19,19 +19,19 @@ FoldSequenceStateTraceCase::perp_bisector(std::pair<Real, Real> p1,
                                           std::pair<Real, Real> p2) {
   const auto &[x1, y1] = p1;
   const auto &[x2, y2] = p2;
-  if ((x1 == x2)) {
-    if ((y1 == y2)) {
-      return Line{Real::from_z(INT64_C(1)), Real::from_z(INT64_C(0)), (-x1)};
+  if (x1 == x2) {
+    if (y1 == y2) {
+      return Line{Real::from_z(INT64_C(1)), Real::from_z(INT64_C(0)), -x1};
     } else {
       Real a = Real::from_z(INT64_C(0));
-      Real b = (Real::from_z(INT64_C(2)) * (y2 - y1));
-      Real c = ((((x1 * x1) + (y1 * y1)) - (x2 * x2)) - (y2 * y2));
+      Real b = Real::from_z(INT64_C(2)) * (y2 - y1);
+      Real c = (((x1 * x1) + (y1 * y1)) - (x2 * x2)) - (y2 * y2);
       return Line{a, b, c};
     }
   } else {
-    Real a = (Real::from_z(INT64_C(2)) * (x2 - x1));
-    Real b = (Real::from_z(INT64_C(2)) * (y2 - y1));
-    Real c = ((((x1 * x1) + (y1 * y1)) - (x2 * x2)) - (y2 * y2));
+    Real a = Real::from_z(INT64_C(2)) * (x2 - x1);
+    Real b = Real::from_z(INT64_C(2)) * (y2 - y1);
+    Real c = (((x1 * x1) + (y1 * y1)) - (x2 * x2)) - (y2 * y2);
     return Line{a, b, c};
   }
 }
@@ -39,8 +39,8 @@ FoldSequenceStateTraceCase::perp_bisector(std::pair<Real, Real> p1,
 FoldSequenceStateTraceCase::Line FoldSequenceStateTraceCase::perp_through(
     std::pair<Real, Real> p, const FoldSequenceStateTraceCase::Line &l) {
   const auto &[x, y] = p;
-  Real c = ((l.A * y) - (l.B * x));
-  return Line{l.B, (-l.A), c};
+  Real c = (l.A * y) - (l.B * x);
+  return Line{l.B, -l.A, c};
 }
 
 FoldSequenceStateTraceCase::Fold
@@ -75,14 +75,13 @@ FoldSequenceStateTraceCase::ConstructionState
 FoldSequenceStateTraceCase::execute_sequence(
     FoldSequenceStateTraceCase::ConstructionState st,
     const List<FoldSequenceStateTraceCase::FoldStep> &seq) {
-  if (std::holds_alternative<
-          typename List<FoldSequenceStateTraceCase::FoldStep>::Nil>(seq.v())) {
+  if (std::holds_alternative<List<FoldSequenceStateTraceCase::FoldStep>::Nil>(
+          seq.v())) {
     return st;
   } else {
-    const auto &[a0, a1] =
-        std::get<typename List<FoldSequenceStateTraceCase::FoldStep>::Cons>(
-            seq.v());
-    return execute_sequence(add_fold_to_state(std::move(st), a0), *a1);
+    const auto &[step, rest] =
+        std::get<List<FoldSequenceStateTraceCase::FoldStep>::Cons>(seq.v());
+    return execute_sequence(add_fold_to_state(st, step), *rest);
   }
 }
 

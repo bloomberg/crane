@@ -45,8 +45,8 @@ struct CraneMoveHunt {
   static box record_function(box b0);
   static inline const state state_constant = []() {
     state s1 = render_state(initial_state);
-    state s2 = resolve_state(std::move(s1));
-    return render_state(std::move(s2));
+    state s2 = resolve_state(s1);
+    return render_state(s2);
   }();
   static state state_function(const state &s0);
   static state match_reuse(const state &s0);

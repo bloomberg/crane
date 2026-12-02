@@ -1,7 +1,7 @@
 #include "baked_constants_default.h"
 
 BakedConstantsDefault::tree BakedConstantsDefault::build(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return tree::leaf();
   }
   uint64_t m = n - 1;
@@ -10,29 +10,26 @@ BakedConstantsDefault::tree BakedConstantsDefault::build(uint64_t n) {
 }
 
 uint64_t BakedConstantsDefault::size(const BakedConstantsDefault::tree &t) {
-  if (std::holds_alternative<typename BakedConstantsDefault::tree::Leaf>(t.v())) {
+  if (std::holds_alternative<BakedConstantsDefault::tree::Leaf>(t.v())) {
     return 0;
   } else {
-    const auto &[l0, _, r0] =
-        std::get<typename BakedConstantsDefault::tree::Node>(t.v());
-    return 1 + size(*l0) + size(*r0);
+    const auto &[l, _, r] = std::get<BakedConstantsDefault::tree::Node>(t.v());
+    return 1 + size(*l) + size(*r);
   }
 }
 
 uint64_t BakedConstantsDefault::sum_tree(const BakedConstantsDefault::tree &t) {
-  if (std::holds_alternative<typename BakedConstantsDefault::tree::Leaf>(t.v())) {
+  if (std::holds_alternative<BakedConstantsDefault::tree::Leaf>(t.v())) {
     return 0;
   } else {
-    const auto &[l0, x0, r0] =
-        std::get<typename BakedConstantsDefault::tree::Node>(t.v());
-    return sum_tree(*l0) + x0 + sum_tree(*r0);
+    const auto &[l, x, r] = std::get<BakedConstantsDefault::tree::Node>(t.v());
+    return sum_tree(*l) + x + sum_tree(*r);
   }
 }
 
 crane::shared_array<uint64_t> BakedConstantsDefault::row(uint64_t k) {
-  return vec_of_list<uint64_t>(
-      ListDef::seq(UINT64_C(0), UINT64_C(10)).template map<uint64_t>(
-          [=](uint64_t i) { return i * k; }));
+  return vec_of_list<uint64_t>(ListDef::seq(0, 10).template map<uint64_t>(
+      [=](uint64_t i) { return i * k; }));
 }
 
 uint64_t BakedConstantsDefault::big_size() { return size(big); }
@@ -41,25 +38,27 @@ uint64_t BakedConstantsDefault::big_sum() { return sum_tree(big); }
 
 uint64_t BakedConstantsDefault::cell(uint64_t i, uint64_t j) {
   auto _once1 = table.first;
-  auto _once2 = (static_cast<std::size_t>(i) < (_once1).size()
-                     ? (_once1)[static_cast<std::size_t>(i)]
-                     : crane::shared_array<uint64_t>{});
-  return (static_cast<std::size_t>(j) < (_once2).size() ? (_once2)[static_cast<
-                                                               std::size_t>(j)]
-                                                        : UINT64_C(0));
+  auto _once2 =
+      static_cast<std::size_t>(i) < (_once1).size()
+          ? (_once1)[static_cast<std::size_t>(i)]
+          : crane::shared_array<uint64_t>{};
+  return static_cast<std::size_t>(j) < (_once2).size() ? (_once2)[static_cast<
+                                                              std::size_t>(j)]
+                                                       : UINT64_C(0);
 }
 
 bool BakedConstantsDefault::accept(uint64_t i) {
   auto _once1 = table.second;
-  return (static_cast<std::size_t>(i) < (_once1).size() ? (_once1)[static_cast<
-                                                               std::size_t>(i)]
-                                                        : false);
+  return static_cast<std::size_t>(i) < (_once1).size() ? (_once1)[static_cast<
+                                                              std::size_t>(i)]
+                                                       : false;
 }
 
 std::string BakedConstantsDefault::names() {
   return entries.template fold_right<std::string>(
-      [](const BakedConstantsDefault::entry &e,
-         std::string acc) { return String0::append(e.name, std::move(acc)); },
+      [](const BakedConstantsDefault::entry &e, std::string acc) {
+        return String0::append(e.name, std::move(acc));
+      },
       std::string());
 }
 
@@ -69,19 +68,18 @@ uint64_t BakedConstantsDefault::weights() {
         if (e.weight.has_value()) {
           const uint64_t &w = *e.weight;
           return w + acc;
-        } else {
-          return acc;
         }
+        return acc;
       },
       UINT64_C(0));
 }
 
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
-  if (len <= 0) {
+  if (len == 0) {
     return List<uint64_t>::nil();
   }
   uint64_t len0 = len - 1;
-  return List<uint64_t>::cons(start, ListDef::seq((start + 1), len0));
+  return List<uint64_t>::cons(start, seq(start + 1, len0));
 }
 
 std::string String0::append(const std::string &s1, std::string s2) {
@@ -90,7 +88,7 @@ std::string String0::append(const std::string &s1, std::string s2) {
   }
   char c = s1[0];
   std::string s1_ = s1.substr(1);
-  return std::string(1, c) + String0::append(std::move(s1_), std::move(s2));
+  return std::string(1, c) + append(s1_, std::move(s2));
 }
 
 // Baked by crane::bake: the value of crane_baked_table_6bda686fed62.

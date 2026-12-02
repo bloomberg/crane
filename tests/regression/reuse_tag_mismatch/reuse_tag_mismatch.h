@@ -8,10 +8,10 @@
 
 struct ReuseTagMismatch {
   /// BUG HYPOTHESIS: The reuse optimization mutates variant fields in-place
-  /// when use_count() == 1 and the tail constructor has the same arity
-  /// as the matched constructor, even when they are DIFFERENT constructors.
-  /// This leaves the variant with the WRONG tag — the original matched
-  /// constructor tag persists instead of changing to the tail constructor.
+  /// when use_count() == 1 and the tail constructor has the same arity as the
+  /// matched constructor, even when they are DIFFERENT constructors. This
+  /// leaves the variant with the WRONG tag — the original matched constructor
+  /// tag persists instead of changing to the tail constructor.
   ///
   /// The reuse optimization fires when:
   /// 1. The scrutinee is "owned" (escapes in some code path)
@@ -55,59 +55,57 @@ struct ReuseTagMismatch {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-  static T1 direction_rect(F0 &&f, F1 &&f0, const direction &d) {
-    if (std::holds_alternative<typename direction::GoUp>(d.v())) {
-      const auto &[a0] = std::get<typename direction::GoUp>(d.v());
-      return f(a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F1 &, const uint64_t &>
+  static P direction_rect(F0 &&f, F1 &&f0, const direction &d) {
+    if (std::holds_alternative<direction::GoUp>(d.v())) {
+      const auto &[n] = std::get<direction::GoUp>(d.v());
+      return f(n);
     } else {
-      const auto &[a0] = std::get<typename direction::GoDown>(d.v());
-      return f0(a0);
+      const auto &[n] = std::get<direction::GoDown>(d.v());
+      return f0(n);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 direction_rec(F0 &&f, F1 &&f0, const direction &d) {
-    return direction_rect<T1>(f, f0, d);
+  template <typename P, typename F0, typename F1>
+  static P direction_rec(F0 &&f, F1 &&f0, const direction &d) {
+    return direction_rect<P>(f, f0, d);
   }
 
-  /// The 'else d' branch causes d to escape (returned in tail position).
-  /// This makes d "owned" (infer_owned_params marks it).
-  /// The 'then' branch's match has reuse candidates because:
+  /// The 'else d' branch causes d to escape (returned in tail position). This
+  /// makes d "owned" (infer_owned_params marks it). The 'then' branch's match
+  /// has reuse candidates because:
   /// - GoUp/GoDown are the same inductive (direction)
-  /// - Both have arity 1
-  /// But GoUp and GoDown are DIFFERENT constructors.
+  /// - Both have arity 1 But GoUp and GoDown are DIFFERENT constructors.
   static direction id_or_flip(const direction &d, bool flip_flag);
-  /// test1: flip GoUp 42 -\> should be GoDown 42.
-  /// Match on the result:
+  /// test1: flip GoUp 42 -\> should be GoDown 42. Match on the result:
   /// - GoUp _ =\> 1 (wrong, reuse bug would make this match)
   /// - GoDown _ =\> 2 (correct)
   static inline const uint64_t test1 =
-      (std::holds_alternative<typename direction::GoUp>(
+      (std::holds_alternative<direction::GoUp>(
            id_or_flip(direction::goup(UINT64_C(42)), true).v()) ? UINT64_C(1)
                                                                 : UINT64_C(2));
   /// test2: no flip -\> should be GoUp 42 unchanged.
   static inline const uint64_t test2 =
-      (std::holds_alternative<typename direction::GoUp>(
+      (std::holds_alternative<direction::GoUp>(
            id_or_flip(direction::goup(UINT64_C(42)), false).v()) ? UINT64_C(1)
                                                                  : UINT64_C(2));
   /// test3: flip GoDown 100 -\> should be GoUp 100.
   static inline const uint64_t test3 =
-      (std::holds_alternative<typename direction::GoUp>(
+      (std::holds_alternative<direction::GoUp>(
            id_or_flip(direction::godown(UINT64_C(100)), true).v())
            ? UINT64_C(3)
            : UINT64_C(4));
   /// test4: use the flipped value's payload.
   static inline const uint64_t test4 = []() {
     auto &&_sv = id_or_flip(direction::goup(UINT64_C(10)), true);
-    if (std::holds_alternative<typename direction::GoUp>(_sv.v())) {
-      const auto &[a0] = std::get<typename direction::GoUp>(_sv.v());
-      return a0 + 1000;
+    if (std::holds_alternative<direction::GoUp>(_sv.v())) {
+      const auto &[n] = std::get<direction::GoUp>(_sv.v());
+      return n + 1000;
     } else {
-      const auto &[a0] = std::get<typename direction::GoDown>(_sv.v());
-      return a0;
+      const auto &[n] = std::get<direction::GoDown>(_sv.v());
+      return n;
     }
   }();
 };

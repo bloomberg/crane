@@ -1,20 +1,16 @@
 #pragma once
 /// @file
-/// A `let` whose type erasure removes entirely -- a semantic value typed by
-/// a type its functor parameter computes from a value -- binds a box, which
-/// is not to be cast to the enclosing function's result.  ParseALot's
-/// `multistep` threw `bad_any_cast` here.
+/// A `let` whose type erasure removes entirely -- a semantic value typed by a
+/// type its functor parameter computes from a value -- binds a box, which is
+/// not to be cast to the enclosing function's result. ParseALot's `multistep`
+/// threw `bad_any_cast` here.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <concepts>
 #include <cstdint>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 template <typename M>
 concept SYMS = requires {
@@ -82,14 +78,14 @@ struct ErasedLetNotResultType {
       requires std::is_invocable_r_v<T1, F3 &, const uint64_t &>
     static T1 result_rect(uint64_t, F1 &&f, F2 &&f0, F3 &&f1, const result &r) {
       if (std::holds_alternative<typename result::Unique>(r.v())) {
-        const auto &[a0] = std::get<typename result::Unique>(r.v());
-        return crane_call_erased(f, a0);
+        const auto &[s] = std::get<typename result::Unique>(r.v());
+        return crane_call_erased(f, s);
       } else if (std::holds_alternative<typename result::Ambig>(r.v())) {
-        const auto &[a0] = std::get<typename result::Ambig>(r.v());
-        return crane_call_erased(f0, a0);
+        const auto &[s] = std::get<typename result::Ambig>(r.v());
+        return crane_call_erased(f0, s);
       } else {
-        const auto &[a0] = std::get<typename result::Reject>(r.v());
-        return f1(a0);
+        const auto &[n] = std::get<typename result::Reject>(r.v());
+        return f1(n);
       }
     }
 
@@ -102,24 +98,21 @@ struct ErasedLetNotResultType {
     static result finish(uint64_t x, uint64_t x_, bool un, crane::obj v_) {
       if (x_ == x) {
         auto v = S::cast(x_, x, std::move(v_));
-        if (un) {
-          return result::unique(std::move(v));
-        }
-        return result::ambig(std::move(v));
+        return un ? result::unique(std::move(v)) : result::ambig(std::move(v));
       }
       return result::reject(UINT64_C(1));
     }
 
     static uint64_t measure(uint64_t x, const result &r) {
       if (std::holds_alternative<typename result::Unique>(r.v())) {
-        const auto &[a0] = std::get<typename result::Unique>(r.v());
-        return S::size(x, a0);
+        const auto &[v] = std::get<typename result::Unique>(r.v());
+        return S::size(x, v);
       } else if (std::holds_alternative<typename result::Ambig>(r.v())) {
-        const auto &[a0] = std::get<typename result::Ambig>(r.v());
-        return 100 + S::size(x, a0);
+        const auto &[v] = std::get<typename result::Ambig>(r.v());
+        return 100 + S::size(x, v);
       } else {
-        const auto &[a0] = std::get<typename result::Reject>(r.v());
-        return 1000 + a0;
+        const auto &[n] = std::get<typename result::Reject>(r.v());
+        return 1000 + n;
       }
     }
   };

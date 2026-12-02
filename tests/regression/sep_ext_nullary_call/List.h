@@ -1,19 +1,18 @@
 #pragma once
 /// @file
 
-#include <cstdint>
 #include <variant>
 
 #include "Datatypes.h"
 
 namespace List {
 /// Head and tail
-template <typename T1> T1 hd(T1 default0, const Datatypes::List<T1> &l) {
-  if (std::holds_alternative<typename Datatypes::List<T1>::Nil>(l.v())) {
-    return default0;
+template <typename A> A hd(A default_, const Datatypes::List<A> &l) {
+  if (std::holds_alternative<typename Datatypes::List<A>::Nil>(l.v())) {
+    return default_;
   } else {
-    const auto &[a0, _] = std::get<typename Datatypes::List<T1>::Cons>(l.v());
-    return a0;
+    const auto &[x, _] = std::get<typename Datatypes::List<A>::Cons>(l.v());
+    return x;
   }
 }
 } // namespace List

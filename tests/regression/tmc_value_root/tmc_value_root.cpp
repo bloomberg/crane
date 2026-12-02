@@ -5,25 +5,20 @@ TmcValueRoot::lst TmcValueRoot::range(uint64_t start, uint64_t count) {
   // cell fills.
   std::optional<TmcValueRoot::lst> _root{};
   std::shared_ptr<TmcValueRoot::lst> *_write = nullptr;
-  while (true) {
-    if (count <= 0) {
-      auto _value = lst::nil();
-      (_write ? *(*_write =
-                      std::make_shared<TmcValueRoot::lst>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    }
-    uint64_t c = count - 1;
-    auto _cell = typename TmcValueRoot::lst::Cons(start, nullptr);
+  while (count != 0) {
+    auto _cell = TmcValueRoot::lst::Cons(start, nullptr);
     TmcValueRoot::lst &_node =
-        (_write ? *(*_write =
-                        std::make_shared<TmcValueRoot::lst>(std::move(_cell)))
-                : _root.emplace(std::move(_cell)));
-    _write = &std::get<typename TmcValueRoot::lst::Cons>(_node.v_mut()).l;
-    count = c;
-    start = (start + 1);
+        _write ? *(*_write =
+                       std::make_shared<TmcValueRoot::lst>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<TmcValueRoot::lst::Cons>(_node.v_mut()).l;
+    --count;
+    ++start;
     continue;
   }
+  auto _value = lst::nil();
+  (_write ? *(*_write = std::make_shared<TmcValueRoot::lst>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
@@ -33,24 +28,23 @@ TmcValueRoot::lst TmcValueRoot::app(const TmcValueRoot::lst &xs,
   // cell fills.
   std::optional<TmcValueRoot::lst> _root{};
   std::shared_ptr<TmcValueRoot::lst> *_write = nullptr;
-  const TmcValueRoot::lst *_loop_xs = &xs;
+  const TmcValueRoot::lst *cur_xs = &xs;
   while (true) {
-    if (std::holds_alternative<typename TmcValueRoot::lst::Nil>(_loop_xs->v())) {
+    if (std::holds_alternative<TmcValueRoot::lst::Nil>(cur_xs->v())) {
       auto _value = std::move(ys);
       (_write ? *(*_write =
                       std::make_shared<TmcValueRoot::lst>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
     } else {
-      const auto &[x0, l] =
-          std::get<typename TmcValueRoot::lst::Cons>(_loop_xs->v());
-      auto _cell = typename TmcValueRoot::lst::Cons(x0, nullptr);
+      const auto &[x, r] = std::get<TmcValueRoot::lst::Cons>(cur_xs->v());
+      auto _cell = TmcValueRoot::lst::Cons(x, nullptr);
       TmcValueRoot::lst &_node =
-          (_write ? *(*_write =
-                          std::make_shared<TmcValueRoot::lst>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename TmcValueRoot::lst::Cons>(_node.v_mut()).l;
-      _loop_xs = crane_raw(l);
+          _write ? *(*_write =
+                         std::make_shared<TmcValueRoot::lst>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<TmcValueRoot::lst::Cons>(_node.v_mut()).l;
+      cur_xs = r.get();
       continue;
     }
   }
@@ -62,29 +56,28 @@ TmcValueRoot::lst TmcValueRoot::stutter(const TmcValueRoot::lst &xs) {
   // cell fills.
   std::optional<TmcValueRoot::lst> _root{};
   std::shared_ptr<TmcValueRoot::lst> *_write = nullptr;
-  const TmcValueRoot::lst *_loop_xs = &xs;
+  const TmcValueRoot::lst *cur_xs = &xs;
   while (true) {
-    if (std::holds_alternative<typename TmcValueRoot::lst::Nil>(_loop_xs->v())) {
+    if (std::holds_alternative<TmcValueRoot::lst::Nil>(cur_xs->v())) {
       auto _value = lst::nil();
       (_write ? *(*_write =
                       std::make_shared<TmcValueRoot::lst>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
     } else {
-      const auto &[x0, l] =
-          std::get<typename TmcValueRoot::lst::Cons>(_loop_xs->v());
-      auto _cell = typename TmcValueRoot::lst::Cons(
-          x0, std::make_shared<TmcValueRoot::lst>(
-                  typename TmcValueRoot::lst::Cons(x0, nullptr)));
+      const auto &[x, r] = std::get<TmcValueRoot::lst::Cons>(cur_xs->v());
+      auto _cell =
+          TmcValueRoot::lst::Cons(x, std::make_shared<TmcValueRoot::lst>(
+                                         TmcValueRoot::lst::Cons(x, nullptr)));
       TmcValueRoot::lst &_node =
-          (_write ? *(*_write =
-                          std::make_shared<TmcValueRoot::lst>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
+          _write ? *(*_write =
+                         std::make_shared<TmcValueRoot::lst>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
       _write =
-          &std::get<typename TmcValueRoot::lst::Cons>(std::get<
-              typename TmcValueRoot::lst::Cons>(_node.v_mut()).l->v_mut())
+          &std::get<TmcValueRoot::lst::Cons>(
+              std::get<TmcValueRoot::lst::Cons>(_node.v_mut()).l->v_mut())
               .l;
-      _loop_xs = crane_raw(l);
+      cur_xs = r.get();
       continue;
     }
   }

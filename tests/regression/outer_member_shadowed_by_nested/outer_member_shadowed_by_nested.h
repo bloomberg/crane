@@ -1,21 +1,19 @@
 #pragma once
 /// @file
 /// Crane bug: a reference from a nested module to an outer definition is
-/// printed with the shortest path that names it from the outer scope,
-/// without checking what that path names where it is printed.
-/// - <tt>Sub\.f n := 2 * OuterMemberShadowedByNested\.f n</tt> is emitted
-/// inside
-/// `Sub` as `2 * f(n)`: `Sub::f` calling itself.  Clang notices only
-/// because of `-Winfinite-recursion` under `-Werror`.
-/// - <tt>Sub\.k := OuterMemberShadowedByNested\.k + 1</tt> is emitted as
-/// `static inline const uint64_t k = (k + 1);`, which initialises `k`
-/// from itself, silently.
+/// printed with the shortest path that names it from the outer scope, without
+/// checking what that path names where it is printed.
+/// - `Sub.f n := 2 * OuterMemberShadowedByNested.f n` is emitted inside `Sub`
+/// as `2 * f(n)`: `Sub::f` calling itself. Clang notices only because of
+/// `-Winfinite-recursion` under `-Werror`.
+/// - `Sub.k := OuterMemberShadowedByNested.k + 1` is emitted as
+/// `static inline const uint64_t k = (k + 1);`, which initialises `k` from
+/// itself, silently.
 /// - A module `Node` next to a constructor `Node`: inside the methodified
-/// `sum`, <tt>Node\.bonus</tt> is printed as `Node::bonus`, which names the
+/// `sum`, `Node.bonus` is printed as `Node::bonus`, which names the
 /// constructor's struct `tree::Node`.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -34,7 +32,7 @@ struct OuterMemberShadowedByNested {
         OuterMemberShadowedByNested::k + UINT64_C(1);
   };
 
-  static inline const uint64_t shadowed = Sub::f(UINT64_C(3)) + Sub::k;
+  static inline const uint64_t shadowed = Sub::f(3) + Sub::k;
 
   struct Node {
     static constexpr uint64_t bonus = 7;
@@ -119,120 +117,112 @@ struct OuterMemberShadowedByNested {
     uint64_t sum() const {
       const tree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of sum: _call frames are
-      // pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of sum.
       struct _call {
         const tree *_self;
       };
 
-      struct _after_sum_in_Node {
-        uint64_t a1;
-        const tree *a2;
+      struct _after_first_sum {
+        uint64_t x;
+        const tree *r;
       };
 
-      struct _after_sum_in_Node_2 {
-        uint64_t a1;
-        uint64_t _tmp2;
+      struct _after_second_sum {
+        uint64_t x;
+        uint64_t sum_result;
       };
 
-      using _frame =
-          std::variant<_call, _after_sum_in_Node, _after_sum_in_Node_2>;
+      using _frame = std::variant<_call, _after_first_sum, _after_second_sum>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
             _result = OuterMemberShadowedByNested::Node::bonus;
           } else {
-            const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
-            _stack.emplace_back(_after_sum_in_Node{a1, crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, x, r] = std::get<tree::Node>(_sv.v());
+            _stack.emplace_back(_after_first_sum{x, r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_sum_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_sum_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_sum>(_popped)) {
+          auto [x, r_ptr] = std::move(std::get<_after_first_sum>(_popped));
           _stack.pop_back();
-          uint64_t a1 = _f.a1;
-          const tree &a2 = *_f.a2;
-          _stack.emplace_back(_after_sum_in_Node_2{a1, _result});
-          _stack.emplace_back(_call{_f.a2});
+          const tree &r = *r_ptr;
+          _stack.emplace_back(_after_second_sum{x, _result});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_sum_in_Node_2>(_popped));
+          auto [x, sum_result] =
+              std::move(std::get<_after_second_sum>(_popped));
           _stack.pop_back();
-          uint64_t a1 = _f.a1;
-          _result = _f._tmp2 + a1 + _result;
+          _result = sum_result + x + _result;
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F1> T1 tree_rec(T1 f0, F1 &&f1) const {
-      return this->template tree_rect<T1>(std::move(f0), f1);
+    template <typename P, typename F1> P tree_rec(P f0, F1 &&f1) const {
+      return this->template tree_rect<P>(std::move(f0), f1);
     }
 
-    template <typename T1, typename F1> T1 tree_rect(T1 f0, F1 &&f1) const {
+    template <typename P, typename F1> P tree_rect(P f0, F1 &&f1) const {
       const tree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of tree_rect.
       struct _call {
         const tree *_self;
       };
 
-      struct _after_tree_rect_in_Node {
-        std::shared_ptr<tree> a0;
-        uint64_t a1;
-        const tree *a2;
+      struct _after_first_tree_rect {
+        std::shared_ptr<tree> t0;
+        uint64_t n;
+        const tree *t1;
       };
 
-      struct _after_tree_rect_in_Node_2 {
-        std::shared_ptr<tree> a0;
-        uint64_t a1;
-        const tree *a2;
-        T1 _tmp2;
+      struct _after_second_tree_rect {
+        std::shared_ptr<tree> t0;
+        uint64_t n;
+        const tree *t1;
+        P tree_rect_result;
       };
 
-      using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                  _after_tree_rect_in_Node_2>;
-      T1 _result{};
+      using _frame =
+          std::variant<_call, _after_first_tree_rect, _after_second_tree_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree *_self = _f._self;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
             _result = f0;
           } else {
-            const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
-            _stack.emplace_back(_after_tree_rect_in_Node{a0, a1,
-                                                         crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
+            _stack.emplace_back(_call{t0.get()});
           }
-        } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+          auto [t0, n, t1_ptr] =
+              std::move(std::get<_after_first_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree> a0 = std::move(_f.a0);
-          uint64_t a1 = _f.a1;
-          const tree &a2 = *_f.a2;
-          _stack.emplace_back(_after_tree_rect_in_Node_2{std::move(a0), a1, &a2,
-                                                         std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+          const tree &t1 = *t1_ptr;
+          _stack.emplace_back(_after_second_tree_rect{std::move(t0), n, &t1,
+                                                      std::move(_result)});
+          _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+          auto [t0, n, t1_ptr, tree_rect_result] =
+              std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree> a0 = std::move(_f.a0);
-          uint64_t a1 = _f.a1;
-          const tree &a2 = *_f.a2;
-          _result = f1(*a0, std::move(_f._tmp2), a1, a2, std::move(_result));
+          const tree &t1 = *t1_ptr;
+          _result =
+              f1(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
@@ -251,16 +241,16 @@ struct OuterMemberShadowedByNested {
       return {std::move(a0)};
     }
 
-    template <typename T1, typename F0> T1 reader_rec(F0 &&f0) const {
-      return this->template reader_rect<T1>(f0);
+    template <typename P, typename F0> P reader_rec(F0 &&f0) const {
+      return this->template reader_rect<P>(f0);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &,
+    template <typename P, typename F0>
+      requires std::is_invocable_r_v<P, F0 &,
                                      const crane::fn<uint64_t(uint64_t)> &>
-    T1 reader_rect(F0 &&f0) const {
-      const auto &[a0] = *this;
-      return f0(a0);
+    P reader_rect(F0 &&f0) const {
+      const auto &[n] = *this;
+      return f0(n);
     }
   };
 
@@ -268,7 +258,7 @@ struct OuterMemberShadowedByNested {
   static inline const uint64_t with_bonus =
       tree::node(tree::leaf(), UINT64_C(1), tree::leaf()).sum() + []() {
         const auto &_sv = read_with(tree::leaf());
-        const auto &[a0] = _sv;
-        return a0(UINT64_C(0));
+        const auto &[g] = _sv;
+        return g(UINT64_C(0));
       }();
 };

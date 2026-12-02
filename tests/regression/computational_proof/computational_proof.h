@@ -2,15 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -35,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -103,15 +77,12 @@ struct ComputationalProof {
   static uint64_t max_dec(uint64_t n, uint64_t m);
   static List<uint64_t> insert_dec(uint64_t x, const List<uint64_t> &l);
   static List<uint64_t> isort_dec(const List<uint64_t> &l);
-  static inline const bool test_eq_true = nat_eqb_dec(UINT64_C(5), UINT64_C(5));
-  static inline const bool test_eq_false =
-      nat_eqb_dec(UINT64_C(3), UINT64_C(7));
-  static inline const bool test_leb_true =
-      nat_leb_dec(UINT64_C(3), UINT64_C(5));
-  static inline const bool test_leb_false =
-      nat_leb_dec(UINT64_C(8), UINT64_C(2));
-  static inline const uint64_t test_min = min_dec(UINT64_C(4), UINT64_C(9));
-  static inline const uint64_t test_max = max_dec(UINT64_C(4), UINT64_C(9));
+  static inline const bool test_eq_true = nat_eqb_dec(5, 5);
+  static inline const bool test_eq_false = nat_eqb_dec(3, 7);
+  static inline const bool test_leb_true = nat_leb_dec(3, 5);
+  static inline const bool test_leb_false = nat_leb_dec(8, 2);
+  static inline const uint64_t test_min = min_dec(4, 9);
+  static inline const uint64_t test_max = max_dec(4, 9);
   static inline const List<uint64_t> test_sort = isort_dec(List<uint64_t>::cons(
       UINT64_C(5),
       List<uint64_t>::cons(

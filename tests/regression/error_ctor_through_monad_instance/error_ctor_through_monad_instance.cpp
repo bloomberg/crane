@@ -1,37 +1,37 @@
 #include "error_ctor_through_monad_instance.h"
 
-Bool0 PeanoNat::eqb(const Nat &n, const Nat &m) {
-  if (std::holds_alternative<typename Nat::O>(n.v())) {
-    if (std::holds_alternative<typename Nat::O>(m.v())) {
-      return Bool0::TRUE_;
+Bool_ PeanoNat::eqb(const Nat &n, const Nat &m) {
+  if (std::holds_alternative<Nat::O>(n.v())) {
+    if (std::holds_alternative<Nat::O>(m.v())) {
+      return Bool_::TRUE_;
     } else {
-      return Bool0::FALSE_;
+      return Bool_::FALSE_;
     }
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(n.v());
-    if (std::holds_alternative<typename Nat::O>(m.v())) {
-      return Bool0::FALSE_;
+    const auto &[n_] = std::get<Nat::S>(n.v());
+    if (std::holds_alternative<Nat::O>(m.v())) {
+      return Bool_::FALSE_;
     } else {
-      const auto &[a00] = std::get<typename Nat::S>(m.v());
-      return PeanoNat::eqb(*a0, *a00);
+      const auto &[m_] = std::get<Nat::S>(m.v());
+      return eqb(*n_, *m_);
     }
   }
 }
 
 EOU<Dv> ErrorCtorThroughMonadInstance::eval_icmp(const Nat &x, const Nat &y) {
-  return EOU_monad::template bind<Bool0, Dv>(
+  return EOU_monad::template bind<Bool_, Dv>(
       [&]() {
         switch (PeanoNat::eqb(x, y)) {
-        case Bool0::TRUE_: {
-          return EOU_monad::template ret<Bool0>(Bool0::TRUE_);
+        case Bool_::TRUE_: {
+          return EOU_monad::template ret<Bool_>(Bool_::TRUE_);
         }
-        case Bool0::FALSE_: {
-          return EOU<Bool0>::err(
+        case Bool_::FALSE_: {
+          return EOU<Bool_>::err(
               Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))));
         }
         default:
           std::unreachable();
         }
       }(),
-      [](Bool0 b) { return EOU_monad::template ret<Dv>(Dv::dvbool(b)); });
+      [](Bool_ b) { return EOU_monad::template ret<Dv>(Dv::dvbool(b)); });
 }

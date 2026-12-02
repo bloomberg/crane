@@ -7,10 +7,10 @@ bool JcnOps::jcn_condition(const JcnOps::state &s, uint64_t cond) {
   auto _once2 = cond / 2;
   uint64_t c3 = _once2 % UINT64_C(2);
   uint64_t c4 = cond % 2;
-  bool base = (((s.acc == UINT64_C(0)) && (c2 == 1)) ||
-               ((s.carry && (c3 == 1)) || (!(s.test_pin) && (c4 == 1))));
+  bool base = (s.acc == UINT64_C(0) && c2 == 1) || (s.carry && c3 == 1) ||
+              (!s.test_pin && c4 == 1);
   if (c1 == 1) {
-    return !(base);
+    return !base;
   }
   return base;
 }
@@ -31,8 +31,6 @@ uint64_t JcnOps::base_for_next2(const JcnOps::state &s) {
 
 uint64_t JcnOps::branch_target(const JcnOps::state &s, uint64_t cond,
                                uint64_t off) {
-  if (jcn_condition(s, cond)) {
-    return addr12_of_nat(base_for_next2(s) + off);
-  }
-  return addr12_of_nat(s.pc + UINT64_C(2));
+  return jcn_condition(s, cond) ? addr12_of_nat(base_for_next2(s) + off)
+                                : addr12_of_nat(s.pc + UINT64_C(2));
 }

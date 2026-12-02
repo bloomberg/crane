@@ -16,6 +16,6 @@ struct WrapperCollisionPos {
     };
   };
 
-  static inline const uint64_t t1 = Left::Pos::id_left(UINT64_C(1));
-  static inline const uint64_t t2 = Right::Pos::inc_right(UINT64_C(1));
+  static inline const uint64_t t1 = Left::Pos::id_left(1);
+  static inline const uint64_t t2 = Right::Pos::inc_right(1);
 };

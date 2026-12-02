@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -12,11 +10,6 @@
 #include <utility>
 #include <variant>
 
-struct Monad_option;
-struct Nat;
-template <typename A> struct List;
-struct Positive;
-struct N;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -29,20 +22,24 @@ concept Monad = requires {
         std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
+struct Positive;
 
 struct Pos {
   static Positive succ(const Positive &x);
 };
 
+struct Nat;
+template <typename A> struct List;
+struct N;
+
 struct FileStructEmptyQualifier {
-  static N a(const List<Nat> &x0_);
+  static N a(const List<Nat> &l);
   static std::optional<List<Nat>> b(const List<Nat> &l);
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -140,8 +137,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -181,11 +178,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -260,10 +257,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// N is a datatype representing natural numbers in a binary way,
-/// by extending the positive datatype with a zero.
-/// Numbers in N will also be denoted using a decimal notation;
-/// e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
+/// N is a datatype representing natural numbers in a binary way, by extending
+/// the positive datatype with a zero. Numbers in N will also be denoted using a
+/// decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
 struct N {
   // TYPES
   struct N0 {};
@@ -298,12 +294,10 @@ public:
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
+  template <Monad MonadI, typename T, typename U, typename F1>
+  static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
                                              F1 &&x0);
 };
 
@@ -321,9 +315,8 @@ struct Monad_option {
     if (c1.has_value()) {
       const CraneA0 &v = *c1;
       return c2(v);
-    } else {
-      return std::optional<CraneA1>();
     }
+    return std::optional<CraneA1>();
   }
 };
 
@@ -334,53 +327,43 @@ struct BinNat {
 };
 
 struct Helpers {
-  template <typename T1> static N length(const List<T1> &l) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
+  template <typename A> static N length(const List<A> &l) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return N::n0();
     } else {
-      const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-      return BinNat::succ(Helpers::template length<T1>(*a1));
+      const auto &[_, t] = std::get<typename List<A>::Cons>(l.v());
+      return BinNat::succ(length<A>(*t));
     }
   }
 
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3>
-  static typename _tcI0::template m<List<T3>>
-  map_monad(const std::type_identity_t<
-      crane::fn<typename _tcI0::template m<T3>(T2)>> &f,
-            const List<T2> &l) {
-    if (std::holds_alternative<typename List<T2>::Nil>(l.v())) {
-      return _tcI0::template ret<List<T3>>(List<T3>::nil());
+  template <Monad MonadI, typename A, typename B>
+  static typename MonadI::template m<List<B>> map_monad(
+      const std::type_identity_t<crane::fn<typename MonadI::template m<B>(A)>> &f,
+      const List<A> &l) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return MonadI::template ret<List<B>>(List<B>::nil());
     } else {
-      const auto &[a1, a2] = std::get<typename List<T2>::Cons>(l.v());
-      const List<T2> &a2_value = *a2;
-      return _tcI0::template bind<T3, List<T3>>(f(a1),
-                                                [=, a2_value = a2_value, f = f](
-                                                    const T3 &b0) {
-                                                  return _tcI0::template bind<
-                                                      List<T3>, List<T3>>(
-                                                      Helpers::template map_monad<
-                                                          _tcI0, T2, T3>(
-                                                          f, a2_value),
-                                                      [=, b0 = b0](
-                                                          const List<T3> &bs) {
-                                                        return _tcI0::template ret<
-                                                            List<T3>>(
-                                                            List<T3>::cons(b0,
-                                                                           bs));
-                                                      });
-                                                });
+      const auto &[a0, l_] = std::get<typename List<A>::Cons>(l.v());
+      const List<A> &l_value_ = *l_;
+      return MonadI::template bind<B, List<B>>(
+          f(a0), [=, f = f, l_value_ = l_value_](const B &b0) {
+            return MonadI::template bind<List<B>, List<B>>(
+                map_monad<MonadI, A, B>(f, l_value_),
+                [=, b0 = b0](const List<B> &bs) {
+                  return MonadI::template ret<List<B>>(List<B>::cons(b0, bs));
+                });
+          });
     }
   }
 };
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }
 
-template <Monad _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> Monad0::bind(typename _tcI0::template m<T2> x,
+template <Monad MonadI, typename T, typename U, typename F1>
+typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
                                             F1 &&x0) {
-  return _tcI0::template bind<T2, T3>(std::move(x), x0);
+  return MonadI::template bind<T, U>(std::move(x), x0);
 }

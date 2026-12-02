@@ -4,19 +4,19 @@ std::optional<crane::fn<
     ClosureEscapeMatch::mylist<uint64_t>(ClosureEscapeMatch::mylist<uint64_t>)>>
 ClosureEscapeMatch::make_prepender_opt(
     const ClosureEscapeMatch::mylist<ClosureEscapeMatch::mylist<uint64_t>> &l) {
-  if (std::holds_alternative<typename ClosureEscapeMatch::mylist<
+  if (std::holds_alternative<ClosureEscapeMatch::mylist<
           ClosureEscapeMatch::mylist<uint64_t>>::Mynil>(l.v())) {
     return std::optional<crane::fn<ClosureEscapeMatch::mylist<uint64_t>(
         ClosureEscapeMatch::mylist<uint64_t>)>>();
   } else {
-    const auto &[a0, _] = std::get<typename ClosureEscapeMatch::mylist<
+    const auto &[hd, _] = std::get<ClosureEscapeMatch::mylist<
         ClosureEscapeMatch::mylist<uint64_t>>::Mycons>(l.v());
     return std::make_optional<crane::fn<ClosureEscapeMatch::mylist<uint64_t>(
         ClosureEscapeMatch::mylist<uint64_t>)>>(
         crane::fn<ClosureEscapeMatch::mylist<uint64_t>(
             ClosureEscapeMatch::mylist<uint64_t>)>(
-            [=, a0 = a0](ClosureEscapeMatch::mylist<uint64_t> x) {
-              return app<uint64_t>(a0, std::move(x));
+            [=, hd = hd](ClosureEscapeMatch::mylist<uint64_t> x) {
+              return app<uint64_t>(hd, std::move(x));
             }));
   }
 }
@@ -24,19 +24,18 @@ ClosureEscapeMatch::make_prepender_opt(
 std::optional<crane::fn<std::pair<uint64_t, uint64_t>(std::monostate)>>
 ClosureEscapeMatch::make_pair_fn_opt(
     const ClosureEscapeMatch::mylist<uint64_t> &l) {
-  if (std::holds_alternative<
-          typename ClosureEscapeMatch::mylist<uint64_t>::Mynil>(l.v())) {
+  if (std::holds_alternative<ClosureEscapeMatch::mylist<uint64_t>::Mynil>(l.v())) {
     return std::optional<
         crane::fn<std::pair<uint64_t, uint64_t>(std::monostate)>>();
   } else {
-    const auto &[a0, a1] =
-        std::get<typename ClosureEscapeMatch::mylist<uint64_t>::Mycons>(l.v());
-    const ClosureEscapeMatch::mylist<uint64_t> &a1_value = *a1;
+    const auto &[x, xs] =
+        std::get<ClosureEscapeMatch::mylist<uint64_t>::Mycons>(l.v());
+    const ClosureEscapeMatch::mylist<uint64_t> &xs_value = *xs;
     return std::make_optional<
         crane::fn<std::pair<uint64_t, uint64_t>(std::monostate)>>(
         crane::fn<std::pair<uint64_t, uint64_t>(std::monostate)>(
-            [=, a1_value = a1_value](std::monostate) {
-              return std::make_pair(a0, length<uint64_t>(a1_value));
+            [=, xs_value = xs_value](std::monostate) {
+              return std::make_pair(x, length<uint64_t>(xs_value));
             }));
   }
 }
@@ -45,30 +44,28 @@ std::optional<crane::fn<uint64_t(uint64_t)>>
 ClosureEscapeMatch::nested_closure_opt(
     const ClosureEscapeMatch::mylist<uint64_t> &a,
     const ClosureEscapeMatch::mylist<uint64_t> &b) {
-  if (std::holds_alternative<
-          typename ClosureEscapeMatch::mylist<uint64_t>::Mynil>(a.v())) {
-    if (std::holds_alternative<
-            typename ClosureEscapeMatch::mylist<uint64_t>::Mynil>(b.v())) {
+  if (std::holds_alternative<ClosureEscapeMatch::mylist<uint64_t>::Mynil>(a.v())) {
+    if (std::holds_alternative<ClosureEscapeMatch::mylist<uint64_t>::Mynil>(
+            b.v())) {
       return std::optional<crane::fn<uint64_t(uint64_t)>>();
     } else {
-      const auto &[a00, _] = std::get<
-          typename ClosureEscapeMatch::mylist<uint64_t>::Mycons>(b.v());
+      const auto &[y, _] =
+          std::get<ClosureEscapeMatch::mylist<uint64_t>::Mycons>(b.v());
       return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
-          crane::fn<uint64_t(uint64_t)>([=](uint64_t n) { return a00 + n; }));
+          crane::fn<uint64_t(uint64_t)>([=](uint64_t n) { return y + n; }));
     }
   } else {
-    const auto &[a0, _] =
-        std::get<typename ClosureEscapeMatch::mylist<uint64_t>::Mycons>(a.v());
-    if (std::holds_alternative<
-            typename ClosureEscapeMatch::mylist<uint64_t>::Mynil>(b.v())) {
+    const auto &[x, _] =
+        std::get<ClosureEscapeMatch::mylist<uint64_t>::Mycons>(a.v());
+    if (std::holds_alternative<ClosureEscapeMatch::mylist<uint64_t>::Mynil>(
+            b.v())) {
       return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
-          crane::fn<uint64_t(uint64_t)>([=](uint64_t n) { return a0 + n; }));
+          crane::fn<uint64_t(uint64_t)>([=](uint64_t n) { return x + n; }));
     } else {
-      const auto &[a00, _] = std::get<
-          typename ClosureEscapeMatch::mylist<uint64_t>::Mycons>(b.v());
+      const auto &[y, _] =
+          std::get<ClosureEscapeMatch::mylist<uint64_t>::Mycons>(b.v());
       return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
-          crane::fn<uint64_t(uint64_t)>(
-              [=](uint64_t n) { return a0 + a00 + n; }));
+          crane::fn<uint64_t(uint64_t)>([=](uint64_t n) { return x + y + n; }));
     }
   }
 }
@@ -77,7 +74,7 @@ std::pair<uint64_t, crane::fn<ClosureEscapeMatch::mylist<uint64_t>(
                         ClosureEscapeMatch::mylist<uint64_t>)>>
 ClosureEscapeMatch::closure_in_pair(
     const ClosureEscapeMatch::mylist<ClosureEscapeMatch::mylist<uint64_t>> &l) {
-  if (std::holds_alternative<typename ClosureEscapeMatch::mylist<
+  if (std::holds_alternative<ClosureEscapeMatch::mylist<
           ClosureEscapeMatch::mylist<uint64_t>>::Mynil>(l.v())) {
     return std::make_pair(
         UINT64_C(0), crane::fn<ClosureEscapeMatch::mylist<uint64_t>(
@@ -86,14 +83,14 @@ ClosureEscapeMatch::closure_in_pair(
                        return x;
                      }));
   } else {
-    const auto &[a0, _] = std::get<typename ClosureEscapeMatch::mylist<
+    const auto &[hd, _] = std::get<ClosureEscapeMatch::mylist<
         ClosureEscapeMatch::mylist<uint64_t>>::Mycons>(l.v());
     return std::make_pair(
-        length<uint64_t>(a0),
+        length<uint64_t>(hd),
         crane::fn<ClosureEscapeMatch::mylist<uint64_t>(
             ClosureEscapeMatch::mylist<uint64_t>)>(
-            [=, a0 = a0](ClosureEscapeMatch::mylist<uint64_t> x) {
-              return app<uint64_t>(a0, std::move(x));
+            [=, hd = hd](ClosureEscapeMatch::mylist<uint64_t> x) {
+              return app<uint64_t>(hd, std::move(x));
             }));
   }
 }

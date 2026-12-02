@@ -17,8 +17,8 @@ uint64_t NativeNumberCompare::code(Comparison c) {
 }
 
 uint64_t NativeNumberCompare::nat_cmp(uint64_t a, uint64_t b) {
-  return code(
-      (a < b ? Comparison::LT : (b < a ? Comparison::GT : Comparison::EQ)));
+  return code(a < b ? Comparison::LT
+                    : (b < a ? Comparison::GT : Comparison::EQ));
 }
 
 uint64_t NativeNumberCompare::nat_cmp_(uint64_t a, uint64_t b) {
@@ -33,8 +33,8 @@ bool NativeNumberCompare::nat_dec(uint64_t a, uint64_t b) {
 }
 
 uint64_t NativeNumberCompare::n_cmp(unsigned int a, unsigned int b) {
-  return code(
-      (a < b ? Comparison::LT : (b < a ? Comparison::GT : Comparison::EQ)));
+  return code(a < b ? Comparison::LT
+                    : (b < a ? Comparison::GT : Comparison::EQ));
 }
 
 bool NativeNumberCompare::n_dec(unsigned int a, unsigned int b) {
@@ -45,8 +45,8 @@ bool NativeNumberCompare::n_dec(unsigned int a, unsigned int b) {
 }
 
 uint64_t NativeNumberCompare::pos_cmp(unsigned int a, unsigned int b) {
-  return code(
-      (a < b ? Comparison::LT : (b < a ? Comparison::GT : Comparison::EQ)));
+  return code(a < b ? Comparison::LT
+                    : (b < a ? Comparison::GT : Comparison::EQ));
 }
 
 bool NativeNumberCompare::pos_dec(unsigned int a, unsigned int b) {
@@ -57,8 +57,8 @@ bool NativeNumberCompare::pos_dec(unsigned int a, unsigned int b) {
 }
 
 uint64_t NativeNumberCompare::z_cmp(int64_t a, int64_t b) {
-  return code(
-      (a < b ? Comparison::LT : (b < a ? Comparison::GT : Comparison::EQ)));
+  return code(a < b ? Comparison::LT
+                    : (b < a ? Comparison::GT : Comparison::EQ));
 }
 
 bool NativeNumberCompare::z_dec(int64_t a, int64_t b) {
@@ -70,10 +70,9 @@ bool NativeNumberCompare::z_dec(int64_t a, int64_t b) {
 
 uint64_t NativeNumberCompare::nat_cmp_value(uint64_t a, uint64_t b) {
   return apply_cmp(
-      [](uint64_t _x0,
-         uint64_t _x1) -> Comparison {
-        return (_x0 < _x1 ? Comparison::LT
-                          : (_x1 < _x0 ? Comparison::GT : Comparison::EQ));
+      [](uint64_t _x0, uint64_t _x1) -> Comparison {
+        return _x0 < _x1 ? Comparison::LT
+                         : (_x1 < _x0 ? Comparison::GT : Comparison::EQ);
       },
       a,
       b);

@@ -2,9 +2,6 @@
 /// @file
 /// ## Decimal or Hexadecimal numbers
 
-#include <cstdint>
-#include <memory>
-#include <optional>
 #include <utility>
 #include <variant>
 
@@ -12,10 +9,6 @@
 #include "Hexadecimal.h"
 
 namespace Number {
-struct Uint;
-struct Signed_int;
-struct Number;
-
 struct Uint {
   // TYPES
   struct UIntDecimal {
@@ -55,21 +48,21 @@ public:
   const variant_t &v() const { return v_; }
 
   bool uint_beq(const Uint &y) const {
-    if (std::holds_alternative<typename Uint::UIntDecimal>(this->v())) {
-      const auto &[u0] = std::get<typename Uint::UIntDecimal>(this->v());
-      if (std::holds_alternative<typename Uint::UIntDecimal>(y.v())) {
-        const auto &[u2] = std::get<typename Uint::UIntDecimal>(y.v());
-        return u0.uint_beq(u2);
+    if (std::holds_alternative<Uint::UIntDecimal>(this->v())) {
+      const auto &[u] = std::get<Uint::UIntDecimal>(this->v());
+      if (std::holds_alternative<Uint::UIntDecimal>(y.v())) {
+        const auto &[u0] = std::get<Uint::UIntDecimal>(y.v());
+        return u.uint_beq(u0);
       } else {
         return false;
       }
     } else {
-      const auto &[u0] = std::get<typename Uint::UIntHexadecimal>(this->v());
-      if (std::holds_alternative<typename Uint::UIntDecimal>(y.v())) {
+      const auto &[u] = std::get<Uint::UIntHexadecimal>(this->v());
+      if (std::holds_alternative<Uint::UIntDecimal>(y.v())) {
         return false;
       } else {
-        const auto &[u2] = std::get<typename Uint::UIntHexadecimal>(y.v());
-        return u0.uint_beq(u2);
+        const auto &[u0] = std::get<Uint::UIntHexadecimal>(y.v());
+        return u.uint_beq(u0);
       }
     }
   }
@@ -88,8 +81,8 @@ public:
     return false;
   }
 
-  /// Pseudo-conversion functions used when declaring
-  /// Number Notations on uint and `int`.
+  /// Pseudo-conversion functions used when declaring Number Notations on uint
+  /// and `int`.
   Uint uint_of_uint() const { return *this; }
 };
 
@@ -132,22 +125,21 @@ public:
   const variant_t &v() const { return v_; }
 
   bool signed_int_beq(const Signed_int &y) const {
-    if (std::holds_alternative<typename Signed_int::IntDecimal>(this->v())) {
-      const auto &[i0] = std::get<typename Signed_int::IntDecimal>(this->v());
-      if (std::holds_alternative<typename Signed_int::IntDecimal>(y.v())) {
-        const auto &[i2] = std::get<typename Signed_int::IntDecimal>(y.v());
-        return i0.signed_int_beq(i2);
+    if (std::holds_alternative<Signed_int::IntDecimal>(this->v())) {
+      const auto &[i] = std::get<Signed_int::IntDecimal>(this->v());
+      if (std::holds_alternative<Signed_int::IntDecimal>(y.v())) {
+        const auto &[i0] = std::get<Signed_int::IntDecimal>(y.v());
+        return i.signed_int_beq(i0);
       } else {
         return false;
       }
     } else {
-      const auto &[i0] =
-          std::get<typename Signed_int::IntHexadecimal>(this->v());
-      if (std::holds_alternative<typename Signed_int::IntDecimal>(y.v())) {
+      const auto &[i] = std::get<Signed_int::IntHexadecimal>(this->v());
+      if (std::holds_alternative<Signed_int::IntDecimal>(y.v())) {
         return false;
       } else {
-        const auto &[i2] = std::get<typename Signed_int::IntHexadecimal>(y.v());
-        return i0.signed_int_beq(i2);
+        const auto &[i0] = std::get<Signed_int::IntHexadecimal>(y.v());
+        return i.signed_int_beq(i0);
       }
     }
   }
@@ -208,21 +200,21 @@ public:
   const variant_t &v() const { return v_; }
 
   bool number_beq(const Number &y) const {
-    if (std::holds_alternative<typename Number::Decimal>(this->v())) {
-      const auto &[d0] = std::get<typename Number::Decimal>(this->v());
-      if (std::holds_alternative<typename Number::Decimal>(y.v())) {
-        const auto &[d2] = std::get<typename Number::Decimal>(y.v());
-        return d0.decimal_beq(d2);
+    if (std::holds_alternative<Number::Decimal>(this->v())) {
+      const auto &[d] = std::get<Number::Decimal>(this->v());
+      if (std::holds_alternative<Number::Decimal>(y.v())) {
+        const auto &[d0] = std::get<Number::Decimal>(y.v());
+        return d.decimal_beq(d0);
       } else {
         return false;
       }
     } else {
-      const auto &[h0] = std::get<typename Number::Hexadecimal>(this->v());
-      if (std::holds_alternative<typename Number::Decimal>(y.v())) {
+      const auto &[h] = std::get<Number::Hexadecimal>(this->v());
+      if (std::holds_alternative<Number::Decimal>(y.v())) {
         return false;
       } else {
-        const auto &[h2] = std::get<typename Number::Hexadecimal>(y.v());
-        return h0.hexadecimal_beq(h2);
+        const auto &[h0] = std::get<Number::Hexadecimal>(y.v());
+        return h.hexadecimal_beq(h0);
       }
     }
   }

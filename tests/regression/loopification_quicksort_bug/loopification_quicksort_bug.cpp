@@ -1,99 +1,91 @@
 #include "loopification_quicksort_bug.h"
 
 List<uint64_t> QuicksortFun::quicksort_fun(const List<uint64_t> &x) {
-  // Explicit stack replaces the non-tail recursion of quicksort_fun: _call
-  // frames are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of quicksort_fun.
   struct _call {
     List<uint64_t> x;
   };
 
-  struct _after_quicksort_fun_in_Cons {
-    uint64_t a0;
-    std::shared_ptr<List<uint64_t>> a1;
+  struct _after_first_quicksort_fun {
+    uint64_t n;
+    std::shared_ptr<List<uint64_t>> l;
   };
 
-  struct _after_quicksort_fun_in_Cons_2 {
-    uint64_t a0;
-    List<uint64_t> _tmp2;
+  struct _after_second_quicksort_fun {
+    uint64_t n;
+    List<uint64_t> quicksort_fun_result;
   };
 
-  using _frame = std::variant<_call, _after_quicksort_fun_in_Cons,
-                              _after_quicksort_fun_in_Cons_2>;
+  using _frame = std::variant<_call, _after_first_quicksort_fun,
+                              _after_second_quicksort_fun>;
   List<uint64_t> _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{x});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [x] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<uint64_t> &x = _f.x;
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(x.v())) {
+      if (std::holds_alternative<List<uint64_t>::Nil>(x.v_mut())) {
         _result = List<uint64_t>::nil();
       } else {
-        const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(x.v());
-        const List<uint64_t> &a1_value = *a1;
-        _stack.emplace_back(_after_quicksort_fun_in_Cons{a0, a1});
+        auto &[n, l] = std::get<List<uint64_t>::Cons>(x.v_mut());
+        const List<uint64_t> &l_value = *l;
+        _stack.emplace_back(_after_first_quicksort_fun{n, l});
         _stack.emplace_back(
-            _call{a1_value.filter([=](uint64_t x0) { return x0 < a0; })});
+            _call{l_value.filter([=](uint64_t x0) { return x0 < n; })});
       }
-    } else if (std::holds_alternative<_after_quicksort_fun_in_Cons>(_popped)) {
-      auto _f = std::move(std::get<_after_quicksort_fun_in_Cons>(_popped));
+    } else if (std::holds_alternative<_after_first_quicksort_fun>(_popped)) {
+      auto [n, l] = std::move(std::get<_after_first_quicksort_fun>(_popped));
       _stack.pop_back();
-      uint64_t a0 = _f.a0;
-      std::shared_ptr<List<uint64_t>> a1 = std::move(_f.a1);
-      const List<uint64_t> &a1_value = *a1;
+      const List<uint64_t> &l_value = *l;
+      _stack.emplace_back(_after_second_quicksort_fun{n, std::move(_result)});
       _stack.emplace_back(
-          _after_quicksort_fun_in_Cons_2{a0, std::move(_result)});
-      _stack.emplace_back(
-          _call{a1_value.filter([=](uint64_t x0) { return a0 <= x0; })});
+          _call{l_value.filter([=](uint64_t x0) { return n <= x0; })});
     } else {
-      auto _f = std::move(std::get<_after_quicksort_fun_in_Cons_2>(_popped));
+      auto [n, quicksort_fun_result] =
+          std::move(std::get<_after_second_quicksort_fun>(_popped));
       _stack.pop_back();
-      uint64_t a0 = _f.a0;
-      _result =
-          _f._tmp2.app(List<uint64_t>::cons(a0, List<uint64_t>::nil()).app(
-              std::move(_result)));
+      _result = quicksort_fun_result.app(List<uint64_t>::cons(
+          n, List<uint64_t>::nil())
+                                             .app(std::move(_result)));
     }
   }
   return _result;
 }
 
 std::string QuicksortFun::list_to_string_helper(const List<uint64_t> &l) {
-  // Explicit stack replaces the non-tail recursion of list_to_string_helper:
-  // _call frames are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of list_to_string_helper.
   struct _call {
     const List<uint64_t> *l;
   };
 
-  struct _after_list_to_string_helper_in_Cons {
-    uint64_t a0;
+  struct _after_list_to_string_helper {
+    uint64_t x;
   };
 
-  using _frame = std::variant<_call, _after_list_to_string_helper_in_Cons>;
+  using _frame = std::variant<_call, _after_list_to_string_helper>;
   std::string _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&l});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [l_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<uint64_t> &l = *_f.l;
-      if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+      const List<uint64_t> &l = *l_ptr;
+      if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = "";
       } else {
-        const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-        _stack.emplace_back(_after_list_to_string_helper_in_Cons{a0});
-        _stack.emplace_back(_call{crane_raw(a1)});
+        const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
+        _stack.emplace_back(_after_list_to_string_helper{x});
+        _stack.emplace_back(_call{xs.get()});
       }
     } else {
-      auto _f =
-          std::move(std::get<_after_list_to_string_helper_in_Cons>(_popped));
+      auto [x] = std::move(std::get<_after_list_to_string_helper>(_popped));
       _stack.pop_back();
-      uint64_t a0 = _f.a0;
       _result =
-          (std::to_string(a0) +
+          (std::to_string(x) +
            (std::string(", ") + std::move(_result)).substr(0, 16777211))
               .substr(0, 16777211);
     }

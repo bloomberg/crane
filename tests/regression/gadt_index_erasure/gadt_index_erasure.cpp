@@ -1,24 +1,18 @@
 #include "gadt_index_erasure.h"
 
 crane::obj GadtIndexErasure::eval(const GadtIndexErasure::expr &e) {
-  if (std::holds_alternative<typename GadtIndexErasure::expr::Lit>(e.v())) {
-    const auto &[a0] = std::get<typename GadtIndexErasure::expr::Lit>(e.v());
-    return a0;
-  } else if (std::holds_alternative<typename GadtIndexErasure::expr::Bl>(e.v())) {
-    const auto &[a0] = std::get<typename GadtIndexErasure::expr::Bl>(e.v());
-    return a0;
-  } else if (
-          std::holds_alternative<typename GadtIndexErasure::expr::Ite>(e.v())) {
-    const auto &[a, a1, a2] =
-        std::get<typename GadtIndexErasure::expr::Ite>(e.v());
-    if (crane::any_cast<bool>(eval(*a))) {
-      return eval(*a1);
-    }
-    return eval(*a2);
+  if (std::holds_alternative<GadtIndexErasure::expr::Lit>(e.v())) {
+    const auto &[n] = std::get<GadtIndexErasure::expr::Lit>(e.v());
+    return n;
+  } else if (std::holds_alternative<GadtIndexErasure::expr::Bl>(e.v())) {
+    const auto &[b] = std::get<GadtIndexErasure::expr::Bl>(e.v());
+    return b;
+  } else if (std::holds_alternative<GadtIndexErasure::expr::Ite>(e.v())) {
+    const auto &[c, t, f] = std::get<GadtIndexErasure::expr::Ite>(e.v());
+    return crane::any_cast<bool>(eval(*c)) ? eval(*t) : eval(*f);
   } else {
-    const auto &[a0, b0] =
-        std::get<typename GadtIndexErasure::expr::Pair>(e.v());
-    return std::make_pair(crane::obj(eval(*a0)), crane::obj(eval(*b0)));
+    const auto &[a, b] = std::get<GadtIndexErasure::expr::Pair>(e.v());
+    return std::make_pair(crane::obj(eval(*a)), crane::obj(eval(*b)));
   }
 }
 

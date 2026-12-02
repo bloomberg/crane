@@ -1,46 +1,34 @@
 #pragma once
 /// @file
-/// An interpreter for a small imperative language whose variables live in
-/// an ST array.  exec runs a statement and returns the number of steps
-/// it took.
+/// An interpreter for a small imperative language whose variables live in an ST
+/// array. exec runs a statement and returns the number of steps it took.
 ///
-/// It needs general recursion, written with ITree's `rec` and `call`
-/// (`callE`): a `While` may run forever, so exec has no termination
-/// argument (it is neither structural nor on a measure), and it is not
-/// tail recursive -- `Seq` runs its first statement and then its second,
-/// `While` its body and then the loop again, adding up their steps -- so a
-/// `CoFixpoint` would not do either: the guard condition rejects a
-/// recursive call on the left of a bind.
+/// It needs general recursion, written with ITree's `rec` and `call` (`callE`):
+/// a `While` may run forever, so exec has no termination argument (it is
+/// neither structural nor on a measure), and it is not tail recursive -- `Seq`
+/// runs its first statement and then its second, `While` its body and then the
+/// loop again, adding up their steps -- so a `CoFixpoint` would not do either:
+/// the guard condition rejects a recursive call on the left of a bind.
 
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <crane_fn.h>
-#include <crane_itree.h>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
 #include <span>
-#include <stdexcept>
-#include <string>
-#include <string_view>
 #include <utility>
-#include <valarray>
 #include <variant>
 #include <vector>
 
 template <typename A> struct List;
-struct Expr;
-struct Stmt;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 struct ImpWhile {
   static std::pair<uint64_t, List<uint64_t>> run_factorial(uint64_t k);
   static std::pair<uint64_t, List<uint64_t>> run_fibonacci(uint64_t k);
   static std::pair<uint64_t, List<uint64_t>> run_square(uint64_t k);
-  static uint64_t nth(uint64_t n, const List<uint64_t> &l, uint64_t default0);
+  static uint64_t nth(uint64_t n, const List<uint64_t> &l, uint64_t default_);
 };
 
 /// Polymorphic lists and some operations
@@ -66,28 +54,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -126,14 +92,14 @@ public:
 };
 
 struct ST {
-  /// The elements of @p arr below position @p i, in order, in front of
-  /// @p acc: read from position `i - 1` down, each consed on, so the loop
-  /// builds the list in place.
-  template <typename T3>
-  static List<T3> read_below(std::span<const T3> arr, uint64_t i,
-                             const List<T3> &acc);
+  /// The elements of @p arr below position @p i, in order, in front of @p acc:
+  /// read from position `i - 1` down, each consed on, so the loop builds the
+  /// list in place.
+  template <typename A>
+  static List<A> read_below(std::span<const A> arr, uint64_t i,
+                            const List<A> &acc);
   /// A snapshot of the elements, in order; later writes do not change it.
-  template <typename T3> static List<T3> array_to_list(std::span<const T3> arr);
+  template <typename A> static List<A> array_to_list(std::span<const A> arr);
 };
 
 struct Expr {
@@ -450,31 +416,27 @@ uint64_t exec(const std::shared_ptr<std::vector<uint64_t>> &vars,
 /// Runs @p s on @p n variables, all `0`: the steps it took and the final
 /// variables.
 std::pair<uint64_t, List<uint64_t>> run(uint64_t n, const Stmt &s);
-/// <tt>x1 := k\!</tt>, counting `x0` down from @p k.
+/// `x1 := k!`, counting `x0` down from @p k.
 Stmt factorial(uint64_t k);
-/// `x1 := fib k`, counting `x0` down from @p k with `(x1, x2) := (x2, x1 +
-/// x2)`.
+/// `x1 := fib k`, counting `x0` down from @p k with
+/// `(x1, x2) := (x2, x1 + x2)`.
 Stmt fibonacci(uint64_t k);
 /// A nested loop: `x2 := k * k`, one increment at a time.
 Stmt square(uint64_t k);
 
-template <typename T3>
-List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
-                        const List<T3> &acc) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  List<T3> _loop_acc = acc;
-  while (true) {
-    if (i <= 0) {
-      return _loop_acc;
-    }
+template <typename A>
+List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
+  // Tail recursion as a loop.
+  List<A> cur_acc = acc;
+  while (i != 0) {
     uint64_t i_ = i - 1;
-    _loop_acc = List<T3>::cons(arr[i_], std::move(_loop_acc));
+    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
     i = i_;
   }
+  return cur_acc;
 }
 
-template <typename T3> List<T3> ST::array_to_list(std::span<const T3> arr) {
+template <typename A> List<A> ST::array_to_list(std::span<const A> arr) {
   uint64_t n = static_cast<uint64_t>(arr.size());
-  return ST::template read_below<T3>(arr, n, List<T3>::nil());
+  return read_below<A>(arr, n, List<A>::nil());
 }

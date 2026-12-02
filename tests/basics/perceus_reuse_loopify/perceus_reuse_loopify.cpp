@@ -1,17 +1,16 @@
 #include "perceus_reuse_loopify.h"
 
 R::lst R::rev_append1(const R::lst &l, R::lst acc) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  R::lst _loop_acc = std::move(acc);
-  const R::lst *_loop_l = &l;
+  // Tail recursion as a loop.
+  R::lst cur_acc = std::move(acc);
+  const R::lst *cur_l = &l;
   while (true) {
-    if (std::holds_alternative<typename R::lst::Nil>(_loop_l->v())) {
-      return _loop_acc;
+    if (std::holds_alternative<R::lst::Nil>(cur_l->v())) {
+      return cur_acc;
     } else {
-      const auto &[a0, a1] = std::get<typename R::lst::Cons>(_loop_l->v());
-      _loop_acc = lst::cons(a0, std::move(_loop_acc));
-      _loop_l = crane_raw(a1);
+      const auto &[x, xs] = std::get<R::lst::Cons>(cur_l->v());
+      cur_acc = lst::cons(x, std::move(cur_acc));
+      cur_l = xs.get();
     }
   }
 }
@@ -19,38 +18,36 @@ R::lst R::rev_append1(const R::lst &l, R::lst acc) {
 R::lst R::rev1(const R::lst &l) { return rev_append1(l, lst::nil()); }
 
 uint64_t R::sum1(const R::lst &l) {
-  // Explicit stack replaces the non-tail recursion of sum1: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of sum1.
   struct _call {
     const R::lst *l;
   };
 
-  struct _after_sum1_in_Cons {
-    uint64_t a0;
+  struct _after_sum1 {
+    uint64_t x;
   };
 
-  using _frame = std::variant<_call, _after_sum1_in_Cons>;
+  using _frame = std::variant<_call, _after_sum1>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&l});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [l_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const R::lst &l = *_f.l;
-      if (std::holds_alternative<typename R::lst::Nil>(l.v())) {
+      const R::lst &l = *l_ptr;
+      if (std::holds_alternative<R::lst::Nil>(l.v())) {
         _result = 0;
       } else {
-        const auto &[a0, a1] = std::get<typename R::lst::Cons>(l.v());
-        _stack.emplace_back(_after_sum1_in_Cons{a0});
-        _stack.emplace_back(_call{crane_raw(a1)});
+        const auto &[x, xs] = std::get<R::lst::Cons>(l.v());
+        _stack.emplace_back(_after_sum1{x});
+        _stack.emplace_back(_call{xs.get()});
       }
     } else {
-      auto _f = std::move(std::get<_after_sum1_in_Cons>(_popped));
+      auto [x] = std::move(std::get<_after_sum1>(_popped));
       _stack.pop_back();
-      uint64_t a0 = _f.a0;
-      _result = a0 + _result;
+      _result = x + _result;
     }
   }
   return _result;

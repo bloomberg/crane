@@ -1,20 +1,20 @@
 #pragma once
 /// @file
-/// WIP test: demonstrate stack overflow in destructor for rose trees
-/// when list is mapped to std::deque via DequeList.
+/// WIP test: demonstrate stack overflow in destructor for rose trees when list
+/// is mapped to std::deque via DequeList.
 ///
-/// The issue: with DequeList, the iterative destructor does NOT drain
-/// the deque field (since it's an inline-custom list type). When a rose
-/// tree is deeply nested (each node has exactly one child in its deque),
-/// destruction follows:
+/// The issue: with DequeList, the iterative destructor does NOT drain the deque
+/// field (since it's an inline-custom list type). When a rose tree is deeply
+/// nested (each node has exactly one child in its deque), destruction follows:
 /// ~RoseTree() -\> member destruction -\> ~shared_ptr\<deque\<RoseTree\>\>()
 /// -\> ~deque\<RoseTree\>() -\> ~RoseTree() for each element -\> ...
 ///
-/// The recursion depth equals the tree depth. For a tree of depth 100K+,
-/// this overflows the C++ call stack.
+/// The recursion depth equals the tree depth. For a tree of depth 100K+, this
+/// overflows the C++ call stack.
 
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <memory>
@@ -94,21 +94,21 @@ struct DequeDeepTreeStackoverflow {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 rose_rect(F0 &&f, F1 &&f0, const rose &r) {
-    if (std::holds_alternative<typename rose::RLeaf>(r.v())) {
-      const auto &[a0] = std::get<typename rose::RLeaf>(r.v());
-      return f(a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P rose_rect(F0 &&f, F1 &&f0, const rose &r) {
+    if (std::holds_alternative<rose::RLeaf>(r.v())) {
+      const auto &[n] = std::get<rose::RLeaf>(r.v());
+      return f(n);
     } else {
-      const auto &[a0] = std::get<typename rose::RNode>(r.v());
-      return f0(*a0);
+      const auto &[l] = std::get<rose::RNode>(r.v());
+      return f0(*l);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 rose_rec(F0 &&f, F1 &&f0, const rose &r) {
-    return rose_rect<T1>(f, f0, r);
+  template <typename P, typename F0, typename F1>
+  static P rose_rec(F0 &&f, F1 &&f0, const rose &r) {
+    return rose_rect<P>(f, f0, r);
   }
 
   static rose deep_tree(uint64_t depth);

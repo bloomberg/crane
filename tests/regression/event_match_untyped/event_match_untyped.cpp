@@ -13,11 +13,11 @@ Nat EventMatchUntyped::weight(const std::shared_ptr<ITree<Nat>> &t) {
     auto e = crane_event_as<EventMatchUntyped::IOE>(
         std::get_if<typename ITree<Nat>::Vis>(&_cs)->effect);
     auto _x = std::get_if<typename ITree<Nat>::Vis>(&_cs)->cont;
-    if (std::holds_alternative<typename EventMatchUntyped::IOE::Rd>(e.v_mut())) {
+    if (std::holds_alternative<EventMatchUntyped::IOE::Rd>(e.v_mut())) {
       return Nat::s(Nat::o());
     } else {
-      auto &[a0] = std::get<typename EventMatchUntyped::IOE::Wr>(e.v_mut());
-      return std::move(a0);
+      auto &[n] = std::get<EventMatchUntyped::IOE::Wr>(e.v_mut());
+      return std::move(n);
     }
   }
 }

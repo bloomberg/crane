@@ -2,18 +2,15 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +35,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -104,80 +79,60 @@ public:
   List<T1> flat_map(F0 &&f0) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of flat_map: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of flat_map.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_flat_map_in_Cons {
-      A a0;
+    struct _after_flat_map {
+      A x;
     };
 
-    using _frame = std::variant<_call, _after_flat_map_in_Cons>;
+    using _frame = std::variant<_call, _after_flat_map>;
     List<T1> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = List<T1>::nil();
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_flat_map_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_flat_map{x});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_flat_map_in_Cons>(_popped));
+        auto [x] = std::move(std::get<_after_flat_map>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = f0(a0).app(std::move(_result));
+        _result = f0(x).app(std::move(_result));
       }
     }
     return _result;
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 
   /// Concatenation of two lists
@@ -186,22 +141,22 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<A>::Cons(a, nullptr);
         List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l1.get();
         continue;
       }
     }
@@ -214,10 +169,10 @@ public:
 ///
 /// A local fixpoint called once with a literal list of pairs, inside a
 /// polymorphic definition, is inlined; its list parameter is declared
-/// `List<T1>` although the literal is `List<std::pair<uint64_t, T1>>`.  The
+/// `List<T1>` although the literal is `List<std::pair<uint64_t, T1>>`. The
 /// converting constructor compiles, and at run time throws
-/// `std::logic_error: unreachable: inactive constructor field at this
-/// instantiation` (wrong type, caught only by that guard).
+/// `std::logic_error: unreachable: inactive constructor field at this instantiation`
+/// (wrong type, caught only by that guard).
 struct InlinedLocalFixParamType {
   struct tree {
     // TYPES
@@ -296,28 +251,28 @@ struct InlinedLocalFixParamType {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f0, F1 &&f1, const tree &t0) {
-    if (std::holds_alternative<typename tree::Leaf>(t0.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f0, F1 &&f1, const tree &t0) {
+    if (std::holds_alternative<tree::Leaf>(t0.v())) {
       return f0;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t0.v());
-      return f1(*a0, tree_rect<T1>(f0, f1, *a0), a1, *a2,
-                tree_rect<T1>(f0, f1, *a2));
+      const auto &[t1, n, t2] = std::get<tree::Node>(t0.v());
+      return f1(*t1, tree_rect<P>(f0, f1, *t1), n, *t2,
+                tree_rect<P>(f0, f1, *t2));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f0, F1 &&f1, const tree &t0) {
-    return tree_rect<T1>(std::move(f0), f1, t0);
+  template <typename P, typename F1>
+  static P tree_rec(P f0, F1 &&f1, const tree &t0) {
+    return tree_rect<P>(std::move(f0), f1, t0);
   }
 
-  template <typename T1> static List<std::optional<tree>> f(const T1 &a) {
-    const List<tree> &_lc1_l = [&]() {
-      List<std::pair<uint64_t, T1>> l = List<std::pair<uint64_t, T1>>::cons(
-          std::make_pair(UINT64_C(0), a), List<std::pair<uint64_t, T1>>::nil());
+  template <typename A> static List<std::optional<tree>> f(const A &a) {
+    const List<tree> &l0 = [&]() {
+      List<std::pair<uint64_t, A>> l = List<std::pair<uint64_t, A>>::cons(
+          std::make_pair(UINT64_C(0), a), List<std::pair<uint64_t, A>>::nil());
       List<tree> acc = List<tree>::nil();
-      if (std::holds_alternative<typename List<std::pair<uint64_t, T1>>::Nil>(
+      if (std::holds_alternative<typename List<std::pair<uint64_t, A>>::Nil>(
               l.v_mut())) {
         return acc;
       } else {
@@ -325,17 +280,15 @@ struct InlinedLocalFixParamType {
             [](bool) { return List<tree>::nil(); });
       }
     }();
-    const List<std::optional<tree>> &_lc1_x = List<std::optional<tree>>::nil();
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<tree> *_lc1_loop_l = &_lc1_l;
+    const List<std::optional<tree>> &_x = List<std::optional<tree>>::nil();
+    // Tail recursion as a loop.
+    const List<tree> *cur_l = &l0;
     while (true) {
-      if (std::holds_alternative<typename List<tree>::Nil>(_lc1_loop_l->v())) {
+      if (std::holds_alternative<List<tree>::Nil>(cur_l->v())) {
         return List<std::optional<tree>>::nil();
       } else {
-        const auto &[_, a1] =
-            std::get<typename List<tree>::Cons>(_lc1_loop_l->v());
-        _lc1_loop_l = crane_raw(a1);
+        const auto &[_, r] = std::get<List<tree>::Cons>(cur_l->v());
+        cur_l = r.get();
       }
     }
   }
@@ -344,53 +297,52 @@ struct InlinedLocalFixParamType {
 
   /// The same defect with the list literal's elements themselves lists: `go`'s
   /// parameter was declared `List<T1>` for a `List<List<T1>>`.
-  template <typename T1> static uint64_t g(const T1 &) {
-    auto go_impl = [](auto &_self_go, const List<List<T1>> &l) -> uint64_t {
-      if (std::holds_alternative<typename List<List<T1>>::Nil>(l.v())) {
+  template <typename A> static uint64_t g(const A &) {
+    auto go_impl = [](auto &_self_go, const List<List<A>> &l) -> uint64_t {
+      if (std::holds_alternative<typename List<List<A>>::Nil>(l.v())) {
         return 0;
       } else {
-        const auto &[_, a1] = std::get<typename List<List<T1>>::Cons>(l.v());
-        return (_self_go(_self_go, *a1) + 1);
+        const auto &[_, r] = std::get<typename List<List<A>>::Cons>(l.v());
+        return _self_go(_self_go, *r) + 1;
       }
     };
-    const List<List<T1>> &_lc1_l = List<List<T1>>::cons(
-        List<T1>::nil(),
-        List<List<T1>>::cons(List<T1>::nil(), List<List<T1>>::nil()));
-    return go_impl(go_impl, _lc1_l);
+    const List<List<A>> &l0 = List<List<A>>::cons(
+        List<A>::nil(),
+        List<List<A>>::cons(List<A>::nil(), List<List<A>>::nil()));
+    return go_impl(go_impl, l0);
   }
 
   static inline const uint64_t u = g<bool>(true);
 
-  /// The same defect with a record accumulator, the list's elements pairs
-  /// with the record, under a projection.
+  /// The same defect with a record accumulator, the list's elements pairs with
+  /// the record, under a projection.
   struct pt {
     uint64_t px;
     bool py;
   };
 
-  template <typename T1> static bool h(const T1 &a) {
+  template <typename A> static bool h(const A &a) {
     return [&]() {
-      auto go = [](const List<std::pair<T1, pt>> &l, pt acc) -> pt {
-        // Loop replaces the tail recursion: each recursive call updates the
-        // loop variables.
-        pt _loop_acc = std::move(acc);
-        const List<std::pair<T1, pt>> *_loop_l = &l;
+      auto go = [](const List<std::pair<A, pt>> &l, pt acc) -> pt {
+        // Tail recursion as a loop.
+        pt cur_acc = std::move(acc);
+        const List<std::pair<A, pt>> *cur_l = &l;
         while (true) {
-          if (std::holds_alternative<typename List<std::pair<T1, pt>>::Nil>(
-                  _loop_l->v())) {
-            return _loop_acc;
+          if (std::holds_alternative<typename List<std::pair<A, pt>>::Nil>(
+                  cur_l->v())) {
+            return cur_acc;
           } else {
-            const auto &[_, a1] =
-                std::get<typename List<std::pair<T1, pt>>::Cons>(_loop_l->v());
-            _loop_acc = pt{UINT64_C(0), true};
-            _loop_l = crane_raw(a1);
+            const auto &[_, r] =
+                std::get<typename List<std::pair<A, pt>>::Cons>(cur_l->v());
+            cur_acc = pt{UINT64_C(0), true};
+            cur_l = r.get();
           }
         }
       };
-      return go(List<std::pair<T1, pt>>::cons(
-          std::make_pair(a, pt{UINT64_C(0), true}),
-          List<std::pair<T1, pt>>::nil()),
-                pt{UINT64_C(0), false});
+      return go(
+          List<std::pair<A, pt>>::cons(std::make_pair(a, pt{UINT64_C(0), true}),
+                                       List<std::pair<A, pt>>::nil()),
+          pt{UINT64_C(0), false});
     }().py;
   }
 

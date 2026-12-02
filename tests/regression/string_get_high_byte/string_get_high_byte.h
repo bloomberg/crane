@@ -1,7 +1,6 @@
 #pragma once
 /// @file
-/// Found by Ephyra (round 19). <tt>PrimString\.get</tt> of a byte at or above
-/// 128.
+/// Found by Ephyra (round 19). `PrimString.get` of a byte at or above 128.
 ///
 /// Rocq's `char63` is an unsigned 63-bit integer below 256, so `get "é" 0`
 /// (UTF-8 bytes 0xC3 0xA9) is 195 and compares above `get "a" 0` = 97.
@@ -9,14 +8,13 @@
 /// Expected: `first_code = 195`, `high_above_low = true`, and
 /// `wide_code = 295`.
 ///
-/// Fixed: `first_code` was 9223372036854775747 (2^63 - 61) and
-/// `high_above_low` false.  `char63` was mapped to C++ `char`, which is
-/// signed: the byte read as -61 and sign-extended when used as an `int63`.
-/// `char63` is `int` by definition, so it is now mapped to `int64_t`, and
-/// `get` reads the byte unsigned.  Also on main (legacy <tt>Mapping\.Std</tt>).
+/// Fixed: `first_code` was 9223372036854775747 (2^63 - 61) and `high_above_low`
+/// false. `char63` was mapped to C++ `char`, which is signed: the byte read as
+/// -61 and sign-extended when used as an `int63`. `char63` is `int` by
+/// definition, so it is now mapped to `int64_t`, and `get` reads the byte
+/// unsigned. Also on main (legacy `Mapping.Std`).
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -27,14 +25,11 @@
 #include <utility>
 #include <variant>
 
-struct Positive;
-struct Z;
-
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -109,12 +104,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way.
-/// An integer is either zero or a strictly positive number
-/// (coded as a positive) or a strictly negative number
-/// (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation;
-/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
+/// Z is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a positive) or a
+/// strictly negative number (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -159,16 +153,16 @@ public:
 struct Pos {
   static Positive pred_double(const Positive &x);
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &, T1> &&
-             std::is_invocable_r_v<T1, F0 &, T1 &, T1 &>
-  static T1 iter_op(F0 &&op, const Positive &p, T1 a) {
-    if (std::holds_alternative<typename Positive::XI>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XI>(p.v());
-      return op(a, iter_op<T1>(op, *a0, op(a, a)));
-    } else if (std::holds_alternative<typename Positive::XO>(p.v())) {
-      const auto &[a0] = std::get<typename Positive::XO>(p.v());
-      return iter_op<T1>(op, *a0, op(a, a));
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
+             std::is_invocable_r_v<A, F0 &, A &, A &>
+  static A iter_op(F0 &&op, const Positive &p, A a) {
+    if (std::holds_alternative<Positive::XI>(p.v())) {
+      const auto &[p0] = std::get<Positive::XI>(p.v());
+      return op(a, iter_op<A>(op, *p0, op(a, a)));
+    } else if (std::holds_alternative<Positive::XO>(p.v())) {
+      const auto &[p0] = std::get<Positive::XO>(p.v());
+      return iter_op<A>(op, *p0, op(a, a));
     } else {
       return a;
     }
@@ -193,7 +187,7 @@ struct Uint63Axioms {
   static bool is_zero(int64_t i);
   static bool is_even(int64_t i);
   static Z to_Z_rec(uint64_t n, int64_t i);
-  static Z to_Z(int64_t x0_);
+  static Z to_Z(int64_t i);
 };
 
 struct StringGetHighByte {

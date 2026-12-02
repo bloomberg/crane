@@ -1,10 +1,10 @@
 #pragma once
 /// @file
-/// A function emitted as a method of its inductive's struct keeps clear of
-/// the members that struct generates: clone, and the factory leaf of
-/// constructor `Leaf`.  Under separate extraction the method registry is
-/// built once for the whole program, before the units, and each unit must
-/// still be told which constants are methods.
+/// A function emitted as a method of its inductive's struct keeps clear of the
+/// members that struct generates: clone, and the factory leaf of constructor
+/// `Leaf`. Under separate extraction the method registry is built once for the
+/// whole program, before the units, and each unit must still be told which
+/// constants are methods.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -15,8 +15,6 @@
 #include <variant>
 
 namespace SepExtMethodNameClash {
-struct Tree;
-
 struct Tree {
   // TYPES
   struct Leaf {};
@@ -96,60 +94,57 @@ public:
   uint64_t clone0() const {
     const Tree *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of clone0: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of clone0.
     struct _call {
       const Tree *_self;
     };
 
-    struct _after_clone0_in_Node {
-      uint64_t a1;
-      const Tree *a2;
+    struct _after_first_clone0 {
+      uint64_t n;
+      const Tree *r;
     };
 
-    struct _after_clone0_in_Node_2 {
-      uint64_t a1;
-      uint64_t _tmp2;
+    struct _after_second_clone0 {
+      uint64_t n;
+      uint64_t clone0_result;
     };
 
     using _frame =
-        std::variant<_call, _after_clone0_in_Node, _after_clone0_in_Node_2>;
+        std::variant<_call, _after_first_clone0, _after_second_clone0>;
     uint64_t _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const Tree *_self = _f._self;
         auto &&_sv = *_self;
-        if (std::holds_alternative<typename Tree::Leaf>(_sv.v())) {
+        if (std::holds_alternative<Tree::Leaf>(_sv.v())) {
           _result = 0;
         } else {
-          const auto &[a0, a1, a2] = std::get<typename Tree::Node>(_sv.v());
-          _stack.emplace_back(_after_clone0_in_Node{a1, crane_raw(a2)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[l, n, r] = std::get<Tree::Node>(_sv.v());
+          _stack.emplace_back(_after_first_clone0{n, r.get()});
+          _stack.emplace_back(_call{l.get()});
         }
-      } else if (std::holds_alternative<_after_clone0_in_Node>(_popped)) {
-        auto _f = std::move(std::get<_after_clone0_in_Node>(_popped));
+      } else if (std::holds_alternative<_after_first_clone0>(_popped)) {
+        auto [n, r_ptr] = std::move(std::get<_after_first_clone0>(_popped));
         _stack.pop_back();
-        uint64_t a1 = _f.a1;
-        const Tree &a2 = *_f.a2;
-        _stack.emplace_back(_after_clone0_in_Node_2{a1, _result});
-        _stack.emplace_back(_call{_f.a2});
+        const Tree &r = *r_ptr;
+        _stack.emplace_back(_after_second_clone0{n, _result});
+        _stack.emplace_back(_call{r_ptr});
       } else {
-        auto _f = std::move(std::get<_after_clone0_in_Node_2>(_popped));
+        auto [n, clone0_result] =
+            std::move(std::get<_after_second_clone0>(_popped));
         _stack.pop_back();
-        uint64_t a1 = _f.a1;
-        _result = _f._tmp2 + a1 + _result;
+        _result = clone0_result + n + _result;
       }
     }
     return _result;
   }
 
   uint64_t leaf0() const {
-    if (std::holds_alternative<typename Tree::Leaf>(this->v())) {
+    if (std::holds_alternative<Tree::Leaf>(this->v())) {
       return 1;
     } else {
       return 0;

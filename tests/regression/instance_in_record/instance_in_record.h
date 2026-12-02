@@ -1,31 +1,15 @@
 #pragma once
 /// @file
-/// A typeclass dictionary stored in a record field.  The class was emitted
-/// as a C++ concept, and a concept cannot be the type of a struct member.
+/// A typeclass dictionary stored in a record field. The class was emitted as a
+/// C++ concept, and a concept cannot be the type of a struct member.
 
-#include "crane_fn.h"
 #include "fn.h"
-#include "obj.h"
 #include <cstdint>
-#include <stdexcept>
 
 struct InstanceInRecord {
   template <typename A> struct Monoid {
     A unit_;
     crane::fn<A(A, A)> op;
-
-    // ACCESSORS
-    template <typename CraneU> operator Monoid<CraneU>() const {
-      return {[&]() -> CraneU {
-                if constexpr (crane_convertible<CraneU, const A &>) {
-                  return crane_convert<CraneU>(unit_);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              crane_convert<crane::fn<CraneU(CraneU, CraneU)>>(op)};
-    }
   };
 
   static inline const Monoid<uint64_t> MNat = Monoid<uint64_t>{

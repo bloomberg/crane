@@ -1,7 +1,7 @@
 #include "partial_apply.h"
 
 List<uint64_t> PartialApply::inc_all(const List<uint64_t> &l) {
-  return l.template map<uint64_t>([](uint64_t x) { return (x + 1); });
+  return l.template map<uint64_t>([](uint64_t x) { return x + 1; });
 }
 
 List<std::pair<uint64_t, uint64_t>>

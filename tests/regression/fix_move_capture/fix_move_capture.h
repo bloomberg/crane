@@ -11,18 +11,17 @@
 struct FixMoveCapture {
   /// BUG HYPOTHESIS: dead-after analysis vs fixpoint `&` capture.
   ///
-  /// Crane's move tracking computes `dead_in_a` for let-bindings:
-  /// a variable is "dead" after a let's RHS if it does not appear
-  /// free in the continuation. It then generates `std::move(var)`.
+  /// Crane's move tracking computes `dead_in_a` for let-bindings: a variable is
+  /// "dead" after a let's RHS if it does not appear free in the continuation.
+  /// It then generates `std::move(var)`.
   ///
-  /// But `free_rels` only tracks DIRECT de Bruijn references.
-  /// If a fixpoint captures a variable by `&` and the variable is
-  /// later consumed by a let-binding (via a function that takes it
-  /// by value), `free_rels` sees no direct reference in the
-  /// continuation — so the variable is moved.
+  /// But `free_rels` only tracks DIRECT de Bruijn references. If a fixpoint
+  /// captures a variable by `&` and the variable is later consumed by a
+  /// let-binding (via a function that takes it by value), `free_rels` sees no
+  /// direct reference in the continuation — so the variable is moved.
   ///
-  /// The fixpoint's `&` reference then points to a moved-from
-  /// shared_ptr (null). Calling the fixpoint dereferences null.
+  /// The fixpoint's `&` reference then points to a moved-from shared_ptr
+  /// (null). Calling the fixpoint dereferences null.
   struct mylist {
     // TYPES
     struct Mynil {};
@@ -82,33 +81,32 @@ struct FixMoveCapture {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 mylist_rect(T1 f0, F1 &&f1, const mylist &m) {
-    if (std::holds_alternative<typename mylist::Mynil>(m.v())) {
+  template <typename P, typename F1>
+  static P mylist_rect(P f0, F1 &&f1, const mylist &m) {
+    if (std::holds_alternative<mylist::Mynil>(m.v())) {
       return f0;
     } else {
-      const auto &[a0, a1] = std::get<typename mylist::Mycons>(m.v());
-      return f1(a0, *a1, mylist_rect<T1>(std::move(f0), f1, *a1));
+      const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
+      return f1(n, *m0, mylist_rect<P>(std::move(f0), f1, *m0));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 mylist_rec(T1 f0, F1 &&f1, const mylist &m) {
-    return mylist_rect<T1>(std::move(f0), f1, m);
+  template <typename P, typename F1>
+  static P mylist_rec(P f0, F1 &&f1, const mylist &m) {
+    return mylist_rect<P>(std::move(f0), f1, m);
   }
 
   static uint64_t length(const mylist &l);
   static uint64_t sum(const mylist &l);
   /// FixMoveCapture::dup_head stores @p l in the constructor → @p l escapes →
-  /// owned.
-  /// This means the caller passes @p l by value (move semantics).
+  /// owned. This means the caller passes @p l by value (move semantics).
   static mylist dup_head(const mylist &l);
-  /// `f l`: defines a local fixpoint `go` that captures @p l by `&`.
-  /// Then <tt>let t := dup_head l in \.\.\.</tt>:
+  /// `f l`: defines a local fixpoint `go` that captures @p l by `&`. Then
+  /// `let t := dup_head l in ...`:
   /// - FixMoveCapture::dup_head takes @p l by value (owned, because @p l
   /// escapes in its body)
-  /// - Crane sees that @p l (dead_in_a) is not free in continuation `g 3 +
-  /// length t`
+  /// - Crane sees that @p l (dead_in_a) is not free in continuation
+  /// `g 3 + length t`
   /// - Generates `dup_head(std::move(l))`
   /// - @p l is now null in caller scope
   /// - `g(3)` calls fixpoint, which accesses @p l via `&` → null → CRASH
@@ -117,9 +115,9 @@ struct FixMoveCapture {
       UINT64_C(10),
       mylist::mycons(UINT64_C(20),
                      mylist::mycons(UINT64_C(30), mylist::mynil()))));
-  /// Even simpler: use the fixpoint, then pass @p l to a consuming
-  /// function. The addition's evaluation order is unspecified in C++,
-  /// so we use a let-binding to force the order.
+  /// Even simpler: use the fixpoint, then pass @p l to a consuming function.
+  /// The addition's evaluation order is unspecified in C++, so we use a
+  /// let-binding to force the order.
   static uint64_t f2(mylist l);
   static inline const uint64_t test2 = f2(mylist::mycons(
       UINT64_C(5), mylist::mycons(UINT64_C(15), mylist::mynil())));

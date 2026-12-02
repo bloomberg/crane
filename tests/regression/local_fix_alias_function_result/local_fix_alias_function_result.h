@@ -2,16 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -98,28 +71,26 @@ public:
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// A local fixpoint whose result type is a function type behind a
-/// definition (`st A := nat -> A * nat`, a state monad), applied by an
-/// observer.  The fixpoint does not recur, so it is bound as a lambda, and
-/// the lambda took the signature of the position the let stands in, `st nat`
-/// unfolded: declared to return <tt>std::pair\<\.\.\></tt>, its branches
-/// returned
-/// <tt>st\<\.\.\></tt> (`crane::fn`) values: "no viable conversion from
-/// returned value
-/// of type 'st\<unsigned long long\>' to 'std::pair\<..\>'".
+/// A local fixpoint whose result type is a function type behind a definition
+/// (`st A := nat -> A * nat`, a state monad), applied by an observer. The
+/// fixpoint does not recur, so it is bound as a lambda, and the lambda took the
+/// signature of the position the let stands in, `st nat` unfolded: declared to
+/// return `std::pair<..>`, its branches returned `st<..>` (`crane::fn`) values:
+/// "no viable conversion from returned value of type 'st\<unsigned long long\>'
+/// to 'std::pair\<..\>'".
 struct LocalFixAliasFunctionResult {
-  template <typename a> using st = crane::fn<std::pair<a, uint64_t>(uint64_t)>;
+  template <typename A> using st = crane::fn<std::pair<A, uint64_t>(uint64_t)>;
 
-  template <typename T1> static st<T1> sret(T1 a) {
+  template <typename A> static st<A> sret(A a) {
     return [=, a = std::move(a)](uint64_t s) { return std::make_pair(a, s); };
   }
 
   static inline const uint64_t t = []() {
     st<uint64_t> w;
     List<bool> l = List<bool>::nil();
-    w = (std::holds_alternative<typename List<bool>::Nil>(l.v())
-             ? sret<uint64_t>(UINT64_C(7))
-             : sret<uint64_t>(UINT64_C(9)));
+    w = std::holds_alternative<List<bool>::Nil>(l.v())
+        ? sret<uint64_t>(UINT64_C(7))
+        : sret<uint64_t>(UINT64_C(9));
     return w(UINT64_C(3)).first;
   }();
 };

@@ -2,64 +2,59 @@
 
 uint64_t
 LoopifyOperandMatchCall::depthish(const LoopifyOperandMatchCall::tree &t) {
-  // Explicit stack replaces the non-tail recursion of depthish: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of depthish.
   struct _call {
     const LoopifyOperandMatchCall::tree *t;
   };
 
-  struct _after_depthish_in_Leaf {};
+  struct _after_depthish {};
 
-  struct _after_depthish_in_Node {
-    const LoopifyOperandMatchCall::tree *r0;
+  struct _after_first_depthish {
+    const LoopifyOperandMatchCall::tree *r;
   };
 
-  struct _after_depthish_in_Node_2 {
-    uint64_t _tmp2;
+  struct _after_second_depthish {
+    uint64_t depthish_l;
   };
 
-  using _frame =
-      std::variant<_call, _after_depthish_in_Leaf, _after_depthish_in_Node,
-                   _after_depthish_in_Node_2>;
+  using _frame = std::variant<_call, _after_depthish, _after_first_depthish,
+                              _after_second_depthish>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&t});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [t_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const LoopifyOperandMatchCall::tree &t = *_f.t;
-      if (std::holds_alternative<typename LoopifyOperandMatchCall::tree::Leaf>(
-              t.v())) {
+      const LoopifyOperandMatchCall::tree &t = *t_ptr;
+      if (std::holds_alternative<LoopifyOperandMatchCall::tree::Leaf>(t.v())) {
         _result = 0;
       } else {
-        const auto &[l0, r0] =
-            std::get<typename LoopifyOperandMatchCall::tree::Node>(t.v());
-        auto &&_sv = *l0;
-        if (std::holds_alternative<typename LoopifyOperandMatchCall::tree::Leaf>(
-                _sv.v())) {
-          _stack.emplace_back(_after_depthish_in_Leaf{});
-          _stack.emplace_back(_call{crane_raw(r0)});
+        const auto &[l, r] =
+            std::get<LoopifyOperandMatchCall::tree::Node>(t.v());
+        auto &&_sv = *l;
+        if (std::holds_alternative<LoopifyOperandMatchCall::tree::Leaf>(_sv.v())) {
+          _stack.emplace_back(_after_depthish{});
+          _stack.emplace_back(_call{r.get()});
         } else {
-          _stack.emplace_back(_after_depthish_in_Node{crane_raw(r0)});
-          _stack.emplace_back(_call{crane_raw(l0)});
+          _stack.emplace_back(_after_first_depthish{r.get()});
+          _stack.emplace_back(_call{l.get()});
         }
       }
-    } else if (std::holds_alternative<_after_depthish_in_Leaf>(_popped)) {
-      auto _f = std::move(std::get<_after_depthish_in_Leaf>(_popped));
+    } else if (std::holds_alternative<_after_depthish>(_popped)) {
       _stack.pop_back();
-      _result = (_result + 1);
-    } else if (std::holds_alternative<_after_depthish_in_Node>(_popped)) {
-      auto _f = std::move(std::get<_after_depthish_in_Node>(_popped));
+      ++_result;
+    } else if (std::holds_alternative<_after_first_depthish>(_popped)) {
+      auto [r_ptr] = std::move(std::get<_after_first_depthish>(_popped));
       _stack.pop_back();
-      const LoopifyOperandMatchCall::tree &r0 = *_f.r0;
-      _stack.emplace_back(_after_depthish_in_Node_2{_result});
-      _stack.emplace_back(_call{&r0});
+      const LoopifyOperandMatchCall::tree &r = *r_ptr;
+      _stack.emplace_back(_after_second_depthish{_result});
+      _stack.emplace_back(_call{&r});
     } else {
-      auto _f = std::move(std::get<_after_depthish_in_Node_2>(_popped));
+      auto [depthish_l] = std::move(std::get<_after_second_depthish>(_popped));
       _stack.pop_back();
-      _result = ((_f._tmp2 + _result) + 1);
+      _result = depthish_l + _result + 1;
     }
   }
   return _result;
@@ -67,178 +62,170 @@ LoopifyOperandMatchCall::depthish(const LoopifyOperandMatchCall::tree &t) {
 
 LoopifyOperandMatchCall::tree
 LoopifyOperandMatchCall::mirror(const LoopifyOperandMatchCall::tree &t) {
-  // Explicit stack replaces the non-tail recursion of mirror: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of mirror.
   struct _call {
     const LoopifyOperandMatchCall::tree *t;
   };
 
-  struct _after_mirror_in_Leaf {
-    const LoopifyOperandMatchCall::tree *l0;
+  struct _after_first_mirror {
+    const LoopifyOperandMatchCall::tree *l;
   };
 
-  struct _after_mirror_in_Leaf_2 {
-    LoopifyOperandMatchCall::tree _tmp2;
+  struct _after_second_mirror {
+    LoopifyOperandMatchCall::tree mirror_l;
   };
 
-  struct _after_mirror_in_Node {
-    const LoopifyOperandMatchCall::tree *l0;
+  struct _after_first_mirror_in_Node {
+    const LoopifyOperandMatchCall::tree *l;
   };
 
-  struct _after_mirror_in_Node_2 {
-    LoopifyOperandMatchCall::tree _tmp4;
+  struct _after_second_mirror_in_Node {
+    LoopifyOperandMatchCall::tree mirror_r;
   };
 
   using _frame =
-      std::variant<_call, _after_mirror_in_Leaf, _after_mirror_in_Leaf_2,
-                   _after_mirror_in_Node, _after_mirror_in_Node_2>;
+      std::variant<_call, _after_first_mirror, _after_second_mirror,
+                   _after_first_mirror_in_Node, _after_second_mirror_in_Node>;
   LoopifyOperandMatchCall::tree _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&t});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [t_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const LoopifyOperandMatchCall::tree &t = *_f.t;
-      if (std::holds_alternative<typename LoopifyOperandMatchCall::tree::Leaf>(
-              t.v())) {
+      const LoopifyOperandMatchCall::tree &t = *t_ptr;
+      if (std::holds_alternative<LoopifyOperandMatchCall::tree::Leaf>(t.v())) {
         _result = tree::leaf();
       } else {
-        const auto &[l0, r0] =
-            std::get<typename LoopifyOperandMatchCall::tree::Node>(t.v());
-        auto &&_sv = *r0;
-        if (std::holds_alternative<typename LoopifyOperandMatchCall::tree::Leaf>(
-                _sv.v())) {
-          _stack.emplace_back(_after_mirror_in_Leaf{crane_raw(l0)});
-          _stack.emplace_back(_call{crane_raw(l0)});
+        const auto &[l, r] =
+            std::get<LoopifyOperandMatchCall::tree::Node>(t.v());
+        auto &&_sv = *r;
+        if (std::holds_alternative<LoopifyOperandMatchCall::tree::Leaf>(_sv.v())) {
+          _stack.emplace_back(_after_first_mirror{l.get()});
+          _stack.emplace_back(_call{l.get()});
         } else {
-          _stack.emplace_back(_after_mirror_in_Node{crane_raw(l0)});
-          _stack.emplace_back(_call{crane_raw(r0)});
+          _stack.emplace_back(_after_first_mirror_in_Node{l.get()});
+          _stack.emplace_back(_call{r.get()});
         }
       }
-    } else if (std::holds_alternative<_after_mirror_in_Leaf>(_popped)) {
-      auto _f = std::move(std::get<_after_mirror_in_Leaf>(_popped));
+    } else if (std::holds_alternative<_after_first_mirror>(_popped)) {
+      auto [l_ptr] = std::move(std::get<_after_first_mirror>(_popped));
       _stack.pop_back();
-      const LoopifyOperandMatchCall::tree &l0 = *_f.l0;
-      _stack.emplace_back(_after_mirror_in_Leaf_2{std::move(_result)});
-      _stack.emplace_back(_call{&l0});
-    } else if (std::holds_alternative<_after_mirror_in_Leaf_2>(_popped)) {
-      auto _f = std::move(std::get<_after_mirror_in_Leaf_2>(_popped));
+      const LoopifyOperandMatchCall::tree &l = *l_ptr;
+      _stack.emplace_back(_after_second_mirror{std::move(_result)});
+      _stack.emplace_back(_call{&l});
+    } else if (std::holds_alternative<_after_second_mirror>(_popped)) {
+      auto [mirror_l] = std::move(std::get<_after_second_mirror>(_popped));
       _stack.pop_back();
-      _result = tree::node(std::move(_f._tmp2), std::move(_result));
-    } else if (std::holds_alternative<_after_mirror_in_Node>(_popped)) {
-      auto _f = std::move(std::get<_after_mirror_in_Node>(_popped));
+      _result = tree::node(std::move(mirror_l), std::move(_result));
+    } else if (std::holds_alternative<_after_first_mirror_in_Node>(_popped)) {
+      auto [l_ptr] = std::move(std::get<_after_first_mirror_in_Node>(_popped));
       _stack.pop_back();
-      const LoopifyOperandMatchCall::tree &l0 = *_f.l0;
-      _stack.emplace_back(_after_mirror_in_Node_2{std::move(_result)});
-      _stack.emplace_back(_call{&l0});
+      const LoopifyOperandMatchCall::tree &l = *l_ptr;
+      _stack.emplace_back(_after_second_mirror_in_Node{std::move(_result)});
+      _stack.emplace_back(_call{&l});
     } else {
-      auto _f = std::move(std::get<_after_mirror_in_Node_2>(_popped));
+      auto [mirror_r] =
+          std::move(std::get<_after_second_mirror_in_Node>(_popped));
       _stack.pop_back();
-      _result = tree::node(std::move(_f._tmp4), std::move(_result));
+      _result = tree::node(std::move(mirror_r), std::move(_result));
     }
   }
   return _result;
 }
 
 uint64_t LoopifyOperandMatchCall::size(const LoopifyOperandMatchCall::tree &t) {
-  // Explicit stack replaces the non-tail recursion of size: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of size.
   struct _call {
     const LoopifyOperandMatchCall::tree *t;
   };
 
-  struct _after_size_in_Node {
-    const LoopifyOperandMatchCall::tree *r0;
+  struct _after_first_size {
+    const LoopifyOperandMatchCall::tree *r;
   };
 
-  struct _after_size_in_Node_2 {
-    uint64_t _tmp2;
+  struct _after_second_size {
+    uint64_t size_l;
   };
 
-  using _frame =
-      std::variant<_call, _after_size_in_Node, _after_size_in_Node_2>;
+  using _frame = std::variant<_call, _after_first_size, _after_second_size>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&t});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [t_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const LoopifyOperandMatchCall::tree &t = *_f.t;
-      if (std::holds_alternative<typename LoopifyOperandMatchCall::tree::Leaf>(
-              t.v())) {
+      const LoopifyOperandMatchCall::tree &t = *t_ptr;
+      if (std::holds_alternative<LoopifyOperandMatchCall::tree::Leaf>(t.v())) {
         _result = 1;
       } else {
-        const auto &[l0, r0] =
-            std::get<typename LoopifyOperandMatchCall::tree::Node>(t.v());
-        _stack.emplace_back(_after_size_in_Node{crane_raw(r0)});
-        _stack.emplace_back(_call{crane_raw(l0)});
+        const auto &[l, r] =
+            std::get<LoopifyOperandMatchCall::tree::Node>(t.v());
+        _stack.emplace_back(_after_first_size{r.get()});
+        _stack.emplace_back(_call{l.get()});
       }
-    } else if (std::holds_alternative<_after_size_in_Node>(_popped)) {
-      auto _f = std::move(std::get<_after_size_in_Node>(_popped));
+    } else if (std::holds_alternative<_after_first_size>(_popped)) {
+      auto [r_ptr] = std::move(std::get<_after_first_size>(_popped));
       _stack.pop_back();
-      const LoopifyOperandMatchCall::tree &r0 = *_f.r0;
-      _stack.emplace_back(_after_size_in_Node_2{_result});
-      _stack.emplace_back(_call{&r0});
+      const LoopifyOperandMatchCall::tree &r = *r_ptr;
+      _stack.emplace_back(_after_second_size{_result});
+      _stack.emplace_back(_call{&r});
     } else {
-      auto _f = std::move(std::get<_after_size_in_Node_2>(_popped));
+      auto [size_l] = std::move(std::get<_after_second_size>(_popped));
       _stack.pop_back();
-      _result = _f._tmp2 + _result;
+      _result = size_l + _result;
     }
   }
   return _result;
 }
 
 LoopifyOperandMatchCall::tree LoopifyOperandMatchCall::comb(uint64_t n) {
-  // Explicit stack replaces the non-tail recursion of comb: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of comb.
   struct _call {
     uint64_t n;
   };
 
-  struct _after_comb_in_S {
+  struct _after_first_comb {
     uint64_t m;
   };
 
-  struct _after_comb_in_S_2 {
-    LoopifyOperandMatchCall::tree _tmp2;
+  struct _after_second_comb {
+    LoopifyOperandMatchCall::tree comb_k;
   };
 
-  using _frame = std::variant<_call, _after_comb_in_S, _after_comb_in_S_2>;
+  using _frame = std::variant<_call, _after_first_comb, _after_second_comb>;
   LoopifyOperandMatchCall::tree _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result = tree::leaf();
       } else {
         uint64_t k = n - 1;
-        if (k <= 0) {
+        if (k == 0) {
           _result = tree::node(tree::leaf(), tree::leaf());
         } else {
           uint64_t m = k - 1;
-          _stack.emplace_back(_after_comb_in_S{m});
+          _stack.emplace_back(_after_first_comb{m});
           _stack.emplace_back(_call{k});
         }
       }
-    } else if (std::holds_alternative<_after_comb_in_S>(_popped)) {
-      auto _f = std::move(std::get<_after_comb_in_S>(_popped));
+    } else if (std::holds_alternative<_after_first_comb>(_popped)) {
+      auto [m] = std::move(std::get<_after_first_comb>(_popped));
       _stack.pop_back();
-      uint64_t m = _f.m;
-      _stack.emplace_back(_after_comb_in_S_2{std::move(_result)});
+      _stack.emplace_back(_after_second_comb{std::move(_result)});
       _stack.emplace_back(_call{m});
     } else {
-      auto _f = std::move(std::get<_after_comb_in_S_2>(_popped));
+      auto [comb_k] = std::move(std::get<_after_second_comb>(_popped));
       _stack.pop_back();
-      _result = tree::node(std::move(_f._tmp2),
+      _result = tree::node(std::move(comb_k),
                            tree::node(tree::leaf(), std::move(_result)));
     }
   }

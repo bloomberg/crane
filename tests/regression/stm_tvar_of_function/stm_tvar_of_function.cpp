@@ -15,7 +15,7 @@ uint64_t STMTvarOfFunction::created() {
 uint64_t STMTvarOfFunction::fnw() {
   stm::TVar<crane::fn<uint64_t(uint64_t)>> a =
       stm::newTVar<crane::fn<uint64_t(uint64_t)>>(
-          crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return (x + 1); }));
+          crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x + 1; }));
   stm::writeTVar(
       a, crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x + 2; }));
   crane::fn<uint64_t(uint64_t)> f = stm::readTVar(a);

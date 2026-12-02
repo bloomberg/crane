@@ -1,18 +1,16 @@
 #pragma once
 /// @file
-/// `Crane Bake` of values whose types are typed-mapped C++ types, and of a
-/// deep value whose recursive field comes first.
+/// `Crane Bake` of values whose types are typed-mapped C++ types, and of a deep
+/// value whose recursive field comes first.
 ///
-/// <tt>Mapping\.Std</tt> maps <tt>PrimArray\.array</tt> to `persistent_array`,
-/// `option` to
-/// `std::optional`, `prod` to `std::pair`, <tt>PrimString\.string</tt> to
-/// `std::string`, <tt>PrimInt63\.int</tt> to `int64_t` and
-/// <tt>PrimFloat\.float</tt> to
-/// `double`; <tt>Mapping\.DequeList</tt> maps `list` to `std::deque`.  Each is
-/// written and read back by the image's generic hooks (a sequence container,
-/// an optional, a pair, a string).  `deep` is a left spine of 30000 nodes:
-/// writing and reading it walks the spine with an explicit stack, whichever
-/// field holds it.
+/// `Mapping.Std` maps `PrimArray.array` to `persistent_array`, `option` to
+/// `std::optional`, `prod` to `std::pair`, `PrimString.string` to
+/// `std::string`, `PrimInt63.int` to `int64_t` and `PrimFloat.float` to
+/// `double`; `Mapping.DequeList` maps `list` to `std::deque`. Each is written
+/// and read back by the image's generic hooks (a sequence container, an
+/// optional, a pair, a string). `deep` is a left spine of 30000 nodes: writing
+/// and reading it walks the spine with an explicit stack, whichever field holds
+/// it.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -108,50 +106,47 @@ struct BakeMappedValues {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 spine_rect(T1 f, F1 &&f0, const spine &s) {
-    // Explicit stack replaces the non-tail recursion of spine_rect: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename P, typename F1>
+  static P spine_rect(P f, F1 &&f0, const spine &s) {
+    // Explicit stack for the non-tail recursion of spine_rect.
     struct _call {
       const spine *s;
     };
 
-    struct _after_spine_rect_in_Grow {
-      std::shared_ptr<spine> rest0;
-      uint64_t x0;
+    struct _after_spine_rect {
+      std::shared_ptr<spine> rest;
+      uint64_t x;
     };
 
-    using _frame = std::variant<_call, _after_spine_rect_in_Grow>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_spine_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&s});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [s_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const spine &s = *_f.s;
-        if (std::holds_alternative<typename spine::Root>(s.v())) {
+        const spine &s = *s_ptr;
+        if (std::holds_alternative<spine::Root>(s.v())) {
           _result = f;
         } else {
-          const auto &[rest0, x0] = std::get<typename spine::Grow>(s.v());
-          _stack.emplace_back(_after_spine_rect_in_Grow{rest0, x0});
-          _stack.emplace_back(_call{crane_raw(rest0)});
+          const auto &[rest, x] = std::get<spine::Grow>(s.v());
+          _stack.emplace_back(_after_spine_rect{rest, x});
+          _stack.emplace_back(_call{rest.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_spine_rect_in_Grow>(_popped));
+        auto [rest, x] = std::move(std::get<_after_spine_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<spine> rest0 = std::move(_f.rest0);
-        uint64_t x0 = _f.x0;
-        _result = f0(*rest0, std::move(_result), x0);
+        _result = f0(*rest, std::move(_result), x);
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F1>
-  static T1 spine_rec(T1 f, F1 &&f0, const spine &s) {
-    return spine_rect<T1>(std::move(f), f0, s);
+  template <typename P, typename F1>
+  static P spine_rec(P f, F1 &&f0, const spine &s) {
+    return spine_rect<P>(std::move(f), f0, s);
   }
 
   static inline const spine deep =

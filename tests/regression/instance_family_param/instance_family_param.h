@@ -1,32 +1,26 @@
 #pragma once
 /// @file
 /// Crane bug: a type-class instance parametric over an event family
-/// (`Instance Functor_box {E : Type -> Type} : Functor (box E)`) is emitted
-/// as a non-template struct, and the family leaks as a bare placeholder `_`.
+/// (`Instance Functor_box {E : Type -> Type} : Functor (box E)`) is emitted as
+/// a non-template struct, and the family leaks as a bare placeholder `_`.
 ///
-/// Observed:
-/// struct Functor_box {
-/// template \<typename *A0\> using F = box\<*\<std::any\>, _A0\>;
-/// template \<typename _A0, typename _A1\>
-/// static box\<_\<_A1\>, _A1\> fmap(std::function\<_A1(_A0)\> f, ...
-/// static_assert(Functor\<Functor_box\>);
-/// Diagnostics:
-/// error: use of undeclared identifier '_'
-/// error: static assertion failed
-/// Expected: something like `template <typename E> struct Functor_box` with
-/// `F = box<E, _A0>`, instantiated at the use (`box noE nat`).
+/// Observed: struct Functor_box { template \<typename *A0\> using F =
+/// box\<*\<std::any\>, _A0\>; template \<typename _A0, typename _A1\> static
+/// box\<_\<_A1\>, _A1\> fmap(std::function\<_A1(_A0)\> f, ...
+/// static_assert(Functor\<Functor_box\>); Diagnostics: error: use of undeclared
+/// identifier '_' error: static assertion failed Expected: something like
+/// `template <typename E> struct Functor_box` with `F = box<E, _A0>`,
+/// instantiated at the use (`box noE nat`).
 ///
 /// This is ITree's `Functor (itree E)` / `Monad (itree E)` /
 /// `MonadIter (itree E)` instances (ExtLib classes), which `interp`,
-/// <tt>ITree\.map</tt> and every `x <- t ;; k` under the Monad notation go
-/// through.
+/// `ITree.map` and every `x <- t ;; k` under the Monad notation go through.
 /// Reduced from Vellvm's vanilla-ITree extraction (the `Functor_itree` /
-/// `Monad_itree` structs, e.g. `template <typename _A0> using F =
-/// Itree<_<std::any>, _A0>;`) and from a small ITree `interp` probe.
+/// `Monad_itree` structs, e.g.
+/// `template <typename _A0> using F = Itree<_<std::any>, _A0>;`) and from a
+/// small ITree `interp` probe.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -35,12 +29,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -97,26 +88,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -134,11 +124,10 @@ concept Functor = requires {
 };
 
 struct InstanceFamilyParam {
-  /// @tparam _tcI0 instance of class Functor
-  template <Functor _tcI0, typename T2, typename T3, typename F0>
-  static typename _tcI0::template F<T3>
-  fmap(F0 &&x, typename _tcI0::template F<T2> x0) {
-    return _tcI0::template fmap<T2, T3>(x, std::move(x0));
+  template <Functor FunctorI, typename A, typename B, typename F0>
+  static typename FunctorI::template F<B>
+  fmap(F0 &&x, typename FunctorI::template F<A> x0) {
+    return FunctorI::template fmap<A, B>(x, std::move(x0));
   }
 
   template <typename E, typename A> struct box {
@@ -164,16 +153,16 @@ struct InstanceFamilyParam {
     static box<E, A> box0(A a) { return {std::move(a)}; }
   };
 
-  template <typename T1, typename T2, typename T3, typename F0>
-    requires std::is_invocable_r_v<T3, F0 &, const T2 &>
-  static T3 box_rect(F0 &&f, const box<T1, T2> &b0) {
-    const auto &[a0] = b0;
-    return f(a0);
+  template <typename E, typename A, typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const A &>
+  static P box_rect(F0 &&f, const box<E, A> &b0) {
+    const auto &[a] = b0;
+    return f(a);
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-  static T3 box_rec(F0 &&f, const box<T1, T2> &b0) {
-    return box_rect<T1, T2, T3>(f, b0);
+  template <typename E, typename A, typename P, typename F0>
+  static P box_rec(F0 &&f, const box<E, A> &b0) {
+    return box_rect<E, A, P>(f, b0);
   }
 
   template <typename T1> struct Functor_box {
@@ -182,8 +171,8 @@ struct InstanceFamilyParam {
     template <typename CraneA0, typename CraneA1>
     static box<T1, CraneA1> fmap(crane::fn<CraneA1(CraneA0)> f,
                                  box<T1, CraneA0> b0) {
-      auto &[a0] = b0;
-      return box<T1, CraneA1>::box0(f(std::move(a0)));
+      auto &[a] = b0;
+      return box<T1, CraneA1>::box0(f(std::move(a)));
     }
   };
 
@@ -197,7 +186,7 @@ struct InstanceFamilyParam {
           box<noE, Nat>::box0(Nat::s(Nat::s(Nat::o()))));
   static inline const bool is_three = []() {
     const auto &_sv = b;
-    const auto &[a] = _sv;
-    return a.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
+    const auto &[n] = _sv;
+    return n.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
   }();
 };

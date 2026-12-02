@@ -1,53 +1,35 @@
 #include "prod_drain.h"
 
 ProdDrain::t ProdDrain::build(uint64_t n, ProdDrain::t acc) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  ProdDrain::t _loop_acc = std::move(acc);
-  while (true) {
-    if (n <= 0) {
-      return _loop_acc;
-    }
+  // Tail recursion as a loop.
+  ProdDrain::t cur_acc = std::move(acc);
+  while (n != 0) {
     uint64_t m = n - 1;
-    _loop_acc = t::n(std::make_pair(std::move(_loop_acc), n));
+    cur_acc = t::n(std::make_pair(std::move(cur_acc), n));
     n = m;
   }
+  return cur_acc;
 }
 
 uint64_t ProdDrain::depth(const ProdDrain::t &x) {
-  // Explicit stack replaces the non-tail recursion of depth: _call frames are
-  // pending calls, _after frames resume a caller.
-  struct _call {
-    ProdDrain::t x;
-  };
-
-  struct _after_depth_in_pair {};
-
-  using _frame = std::variant<_call, _after_depth_in_pair>;
-  uint64_t _result{};
-  crane::small_vector<_frame> _stack;
-  _stack.emplace_back(_call{x});
-  while (!_stack.empty()) {
-    _frame &_popped = _stack.back();
-    if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
-      _stack.pop_back();
-      const ProdDrain::t &x = _f.x;
-      if (std::holds_alternative<typename ProdDrain::t::L>(x.v())) {
-        _result = 0;
-      } else {
-        const auto &[a0] = std::get<typename ProdDrain::t::N>(x.v());
-        const auto &[u, _] = (*a0);
-        _stack.emplace_back(_after_depth_in_pair{});
-        _stack.emplace_back(_call{u});
+  // Loop replaces the recursion; _pending counts the calls still to finish.
+  std::size_t _pending = 0;
+  ProdDrain::t cur_x = x;
+  while (true) {
+    if (std::holds_alternative<ProdDrain::t::L>(cur_x.v_mut())) {
+      uint64_t _result = 0;
+      while (_pending != 0) {
+        ++_result;
+        --_pending;
       }
+      return _result;
     } else {
-      auto _f = std::move(std::get<_after_depth_in_pair>(_popped));
-      _stack.pop_back();
-      _result = (_result + 1);
+      auto &[p] = std::get<ProdDrain::t::N>(cur_x.v_mut());
+      const auto &[u, _] = *p;
+      ++_pending;
+      cur_x = u;
     }
   }
-  return _result;
 }
 
 uint64_t ProdDrain::go(uint64_t n) { return depth(build(n, t::l())); }

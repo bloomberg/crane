@@ -1,19 +1,10 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <cstdint>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A, typename B> struct Sum;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
 
 /// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
 template <typename A, typename B> struct Sum {
@@ -40,35 +31,6 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
-            return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
-                return crane_convert<A>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
-            return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
-                return crane_convert<B>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          }
-        }()) {}
-
   static Sum<A, B> inl(A a0) { return Sum<A, B>(Inl{std::move(a0)}); }
 
   static Sum<A, B> inr(B a0) { return Sum<A, B>(Inr{std::move(a0)}); }
@@ -84,11 +46,11 @@ public:
 /// testing of Crane: generated program, shrunk by ephyra and delta-reduced
 /// (unrelated-looking declarations kept are needed for the trigger).
 ///
-/// Matching a sum value taken out of a pair literal (<tt>match fst (inl true,
-/// 0) with inl u =\> \.\. | inr v =\> \.\. end</tt>, inside an applied
-/// observer) calls `v_mut()` on a `const Sum<bool, bool>`: "function is not
-/// marked const". `t_2` and `t_3` are the same shape at `Sum<bool, uint64_t>`
-/// and `Sum<uint64_t, uint64_t>`.
+/// Matching a sum value taken out of a pair literal
+/// (<tt>match fst (inl true, 0) with inl u =\> \.\. | inr v =\> \.\. end</tt>,
+/// inside an applied observer) calls `v_mut()` on a `const Sum<bool, bool>`:
+/// "function is not marked const". `t_2` and `t_3` are the same shape at
+/// `Sum<bool, uint64_t>` and `Sum<uint64_t, uint64_t>`.
 struct SumMatchConstVMut {
   struct stream {
     // TYPES
@@ -137,14 +99,14 @@ struct SumMatchConstVMut {
           std::make_pair(Sum<bool, bool>::inl(true), UINT64_C(0));
       auto _once3 = [&]() {
         const Sum<bool, bool> &w8 = w7.first;
-        if (std::holds_alternative<typename Sum<bool, bool>::Inl>(w8.v())) {
-          const auto &[a0] = std::get<typename Sum<bool, bool>::Inl>(w8.v());
-          auto _once1 = (a0 ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2);
+        if (std::holds_alternative<Sum<bool, bool>::Inl>(w8.v())) {
+          const auto &[u] = std::get<Sum<bool, bool>::Inl>(w8.v());
+          auto _once1 = (u ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2);
           return _once1 % UINT64_C(10007);
         } else {
-          const auto &[a0] = std::get<typename Sum<bool, bool>::Inr>(w8.v());
+          const auto &[v] = std::get<Sum<bool, bool>::Inr>(w8.v());
           auto _once2 =
-              (a0 ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2) + UINT64_C(1);
+              (v ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2) + UINT64_C(1);
           return _once2 % UINT64_C(10007);
         }
       }() * UINT64_C(5) + w7.second;
@@ -157,15 +119,13 @@ struct SumMatchConstVMut {
           std::make_pair(Sum<bool, uint64_t>::inr(UINT64_C(6)), UINT64_C(3));
       auto _once3 = [&]() {
         const Sum<bool, uint64_t> &w8 = w7.first;
-        if (std::holds_alternative<typename Sum<bool, uint64_t>::Inl>(w8.v())) {
-          const auto &[a0] =
-              std::get<typename Sum<bool, uint64_t>::Inl>(w8.v());
-          auto _once1 = (a0 ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2);
+        if (std::holds_alternative<Sum<bool, uint64_t>::Inl>(w8.v())) {
+          const auto &[u] = std::get<Sum<bool, uint64_t>::Inl>(w8.v());
+          auto _once1 = (u ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2);
           return _once1 % UINT64_C(10007);
         } else {
-          const auto &[a0] =
-              std::get<typename Sum<bool, uint64_t>::Inr>(w8.v());
-          auto _once2 = a0 * 2 + 1;
+          const auto &[v] = std::get<Sum<bool, uint64_t>::Inr>(w8.v());
+          auto _once2 = v * 2 + 1;
           return _once2 % UINT64_C(10007);
         }
       }() * UINT64_C(5) + w7.second;
@@ -178,16 +138,13 @@ struct SumMatchConstVMut {
           Sum<uint64_t, uint64_t>::inl(UINT64_C(4)), UINT64_C(1));
       auto _once3 = [&]() {
         const Sum<uint64_t, uint64_t> &w8 = w7.first;
-        if (std::holds_alternative<typename Sum<uint64_t, uint64_t>::Inl>(
-                w8.v())) {
-          const auto &[a0] =
-              std::get<typename Sum<uint64_t, uint64_t>::Inl>(w8.v());
-          auto _once1 = a0 * 2;
+        if (std::holds_alternative<Sum<uint64_t, uint64_t>::Inl>(w8.v())) {
+          const auto &[u] = std::get<Sum<uint64_t, uint64_t>::Inl>(w8.v());
+          auto _once1 = u * 2;
           return _once1 % UINT64_C(10007);
         } else {
-          const auto &[a0] =
-              std::get<typename Sum<uint64_t, uint64_t>::Inr>(w8.v());
-          auto _once2 = a0 * 2 + 1;
+          const auto &[v] = std::get<Sum<uint64_t, uint64_t>::Inr>(w8.v());
+          auto _once2 = v * 2 + 1;
           return _once2 % UINT64_C(10007);
         }
       }() * UINT64_C(5) + w7.second;

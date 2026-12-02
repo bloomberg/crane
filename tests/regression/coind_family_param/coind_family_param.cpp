@@ -2,22 +2,21 @@
 
 CoindFamilyParam::tree<CoindFamilyParam::voidE, Nat>
 CoindFamilyParam::count(const Nat &n, const Nat &acc) {
-  if (std::holds_alternative<typename Nat::O>(n.v())) {
+  if (std::holds_alternative<Nat::O>(n.v())) {
     return tree<CoindFamilyParam::voidE, Nat>::go(
         treeF<CoindFamilyParam::voidE, Nat,
               CoindFamilyParam::tree<CoindFamilyParam::voidE, Nat>>::retf(acc));
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(n.v());
-    const Nat &a0_value = *a0;
+    const auto &[n_] = std::get<Nat::S>(n.v());
+    const Nat &n_value_ = *n_;
     return tree<CoindFamilyParam::voidE, Nat>::lazy_(
-        [=, a0_value = a0_value,
-         acc = acc]() mutable -> typename CoindFamilyParam::tree<
+        [=, acc = acc, n_value_ = n_value_]() mutable -> CoindFamilyParam::tree<
             CoindFamilyParam::voidE,
             Nat>::Go {
           return {
               treeF<CoindFamilyParam::voidE, Nat,
                     CoindFamilyParam::tree<CoindFamilyParam::voidE, Nat>>::tauf(
-                  count(a0_value, Nat::s(acc)))};
+                  count(n_value_, Nat::s(acc)))};
         });
   }
 }
@@ -25,31 +24,31 @@ CoindFamilyParam::count(const Nat &n, const Nat &acc) {
 std::optional<Nat> CoindFamilyParam::run(
     const Nat &fuel,
     const CoindFamilyParam::tree<CoindFamilyParam::voidE, Nat> &t) {
-  if (std::holds_alternative<typename Nat::O>(fuel.v())) {
+  if (std::holds_alternative<Nat::O>(fuel.v())) {
     return std::optional<Nat>();
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(fuel.v());
+    const auto &[f] = std::get<Nat::S>(fuel.v());
     auto &&_sv0 = observe<CoindFamilyParam::voidE, Nat>(t);
-    if (std::holds_alternative<typename CoindFamilyParam::treeF<
+    if (std::holds_alternative<CoindFamilyParam::treeF<
             CoindFamilyParam::voidE, Nat,
             CoindFamilyParam::tree<CoindFamilyParam::voidE, Nat>>::RetF>(
             _sv0.v())) {
-      const auto &[r0] =
-          std::get<typename CoindFamilyParam::treeF<
+      const auto &[r] =
+          std::get<CoindFamilyParam::treeF<
               CoindFamilyParam::voidE, Nat,
               CoindFamilyParam::tree<CoindFamilyParam::voidE, Nat>>::RetF>(
               _sv0.v());
-      return std::make_optional<Nat>(r0);
-    } else if (std::holds_alternative<typename CoindFamilyParam::treeF<
+      return std::make_optional<Nat>(r);
+    } else if (std::holds_alternative<CoindFamilyParam::treeF<
                    CoindFamilyParam::voidE, Nat,
                    CoindFamilyParam::tree<CoindFamilyParam::voidE, Nat>>::TauF>(
                    _sv0.v())) {
-      const auto &[t0] =
-          std::get<typename CoindFamilyParam::treeF<
+      const auto &[t_] =
+          std::get<CoindFamilyParam::treeF<
               CoindFamilyParam::voidE, Nat,
               CoindFamilyParam::tree<CoindFamilyParam::voidE, Nat>>::TauF>(
               _sv0.v());
-      return run(*a0, t0);
+      return run(*f, t_);
     } else {
       throw std::logic_error("absurd case");
     }

@@ -6,11 +6,11 @@ RamStateOps::state RamStateOps::reset_state(const RamStateOps::state &s) {
 }
 
 uint64_t RamStateOps::get_main(const RamStateOps::ram_reg &rg, uint64_t i) {
-  return ListDef::template nth<uint64_t>(i, rg.reg_main, UINT64_C(0));
+  return ListDef::nth<uint64_t>(i, rg.reg_main, UINT64_C(0));
 }
 
 uint64_t RamStateOps::get_stat(const RamStateOps::ram_reg &rg, uint64_t i) {
-  return ListDef::template nth<uint64_t>(i, rg.reg_status, UINT64_C(0));
+  return ListDef::nth<uint64_t>(i, rg.reg_status, UINT64_C(0));
 }
 
 RamStateOps::ram_reg
@@ -27,8 +27,7 @@ RamStateOps::upd_stat_in_reg(const RamStateOps::ram_reg &rg, uint64_t i,
 
 RamStateOps::ram_reg RamStateOps::get_regRAM(const RamStateOps::ram_chip &ch,
                                              uint64_t r) {
-  return ListDef::template nth<RamStateOps::ram_reg>(r, ch.chip_regs,
-                                                     empty_reg);
+  return ListDef::nth<RamStateOps::ram_reg>(r, ch.chip_regs, empty_reg);
 }
 
 RamStateOps::ram_chip
@@ -45,8 +44,7 @@ RamStateOps::upd_port_in_chip(const RamStateOps::ram_chip &ch, uint64_t v) {
 
 RamStateOps::ram_chip RamStateOps::get_chip(const RamStateOps::ram_bank &bk,
                                             uint64_t c) {
-  return ListDef::template nth<RamStateOps::ram_chip>(c, bk.bank_chips,
-                                                      empty_chip);
+  return ListDef::nth<RamStateOps::ram_chip>(c, bk.bank_chips, empty_chip);
 }
 
 RamStateOps::ram_bank
@@ -58,7 +56,7 @@ RamStateOps::upd_chip_in_bank(const RamStateOps::ram_bank &bk, uint64_t c,
 RamStateOps::ram_bank
 RamStateOps::get_bank_from_sys(const List<RamStateOps::ram_bank> &sys,
                                uint64_t b) {
-  return ListDef::template nth<RamStateOps::ram_bank>(b, sys, empty_bank);
+  return ListDef::nth<RamStateOps::ram_bank>(b, sys, empty_bank);
 }
 
 List<RamStateOps::ram_bank>
@@ -88,13 +86,12 @@ RamStateOps::ram_write_main_sys(const RamStateOps::state &s, uint64_t v) {
   RamStateOps::ram_reg rg = current_reg(s);
   RamStateOps::ram_chip ch = current_chip(s);
   RamStateOps::ram_bank bk = current_bank(s);
-  return upd_bank_in_sys(s, s.state_sel.sel_bank,
-                         upd_chip_in_bank(
-                             std::move(bk), s.state_sel.sel_chip,
-                             upd_reg_in_chip(
-                                 std::move(ch), s.state_sel.sel_reg,
-                                 upd_main_in_reg(std::move(rg),
-                                                 s.state_sel.sel_char, v))));
+  return upd_bank_in_sys(
+      s, s.state_sel.sel_bank,
+      upd_chip_in_bank(
+          bk, s.state_sel.sel_chip,
+          upd_reg_in_chip(ch, s.state_sel.sel_reg,
+                          upd_main_in_reg(rg, s.state_sel.sel_char, v))));
 }
 
 List<RamStateOps::ram_bank>
@@ -105,22 +102,21 @@ RamStateOps::ram_write_status_sys(const RamStateOps::state &s, uint64_t idx,
   RamStateOps::ram_bank bk = current_bank(s);
   return upd_bank_in_sys(s, s.state_sel.sel_bank,
                          upd_chip_in_bank(
-                             std::move(bk), s.state_sel.sel_chip,
-                             upd_reg_in_chip(
-                                 std::move(ch), s.state_sel.sel_reg,
-                                 upd_stat_in_reg(std::move(rg), idx, v))));
+                             bk, s.state_sel.sel_chip,
+                             upd_reg_in_chip(ch, s.state_sel.sel_reg,
+                                             upd_stat_in_reg(rg, idx, v))));
 }
 
 std::pair<std::optional<uint64_t>, RamStateOps::state>
 RamStateOps::pop_stack(const RamStateOps::state &s) {
   auto &&_sv = s.state_stack;
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv.v())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
     return std::make_pair(std::optional<uint64_t>(), s);
   } else {
-    const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(_sv.v());
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(_sv.v());
     return std::make_pair(
-        std::make_optional<uint64_t>(a0),
-        state{s.state_regs, s.state_acc, s.state_carry, s.state_pc, *a1,
+        std::make_optional<uint64_t>(x),
+        state{s.state_regs, s.state_acc, s.state_carry, s.state_pc, *xs,
               s.state_ram, s.state_sel, s.state_rom});
   }
 }

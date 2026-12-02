@@ -2,7 +2,7 @@
 
 TypeLevelFixpointArity::nfun TypeLevelFixpointArity::constN(uint64_t n,
                                                             uint64_t v) {
-  if (n <= 0) {
+  if (n == 0) {
     return v;
   }
   uint64_t k = n - 1;

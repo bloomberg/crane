@@ -66,8 +66,8 @@ template <Elem E> struct Container {
     if (std::holds_alternative<typename maybe::Nothing>(m.v())) {
       return f;
     } else {
-      const auto &[a0] = std::get<typename maybe::Just>(m.v());
-      return f0(a0);
+      const auto &[n] = std::get<typename maybe::Just>(m.v());
+      return f0(n);
     }
   }
 
@@ -140,8 +140,8 @@ template <Elem E> struct Container {
     if (std::holds_alternative<typename mlist::MNil>(m.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename mlist::MCons>(m.v());
-      return f0(a0, *a1, mlist_rect<T1>(std::move(f), f0, *a1));
+      const auto &[m0, m1] = std::get<typename mlist::MCons>(m.v());
+      return f0(m0, *m1, mlist_rect<T1>(std::move(f), f0, *m1));
     }
   }
 
@@ -190,11 +190,11 @@ template <Elem E> struct Container {
              std::is_invocable_r_v<T1, F1 &, const mlist &>
   static T1 mtree_rect(F0 &&f, F1 &&f0, const mtree &m) {
     if (std::holds_alternative<typename mtree::Leaf>(m.v())) {
-      const auto &[a0] = std::get<typename mtree::Leaf>(m.v());
-      return f(a0);
+      const auto &[m0] = std::get<typename mtree::Leaf>(m.v());
+      return f(m0);
     } else {
-      const auto &[a0] = std::get<typename mtree::Node>(m.v());
-      return f0(a0);
+      const auto &[m0] = std::get<typename mtree::Node>(m.v());
+      return f0(m0);
     }
   }
 
@@ -215,21 +215,21 @@ template <Elem E> struct Container {
     if (std::holds_alternative<typename mlist::MNil>(l.v())) {
       return 0;
     } else {
-      const auto &[_, a1] = std::get<typename mlist::MCons>(l.v());
-      return (mlist_length(*a1) + 1);
+      const auto &[_, rest] = std::get<typename mlist::MCons>(l.v());
+      return mlist_length(*rest) + 1;
     }
   }
 
   static uint64_t tree_size(const mtree &t0) {
     if (std::holds_alternative<typename mtree::Leaf>(t0.v())) {
-      const auto &[a0] = std::get<typename mtree::Leaf>(t0.v());
-      if (is_nothing(a0)) {
+      const auto &[m] = std::get<typename mtree::Leaf>(t0.v());
+      if (is_nothing(m)) {
         return 0;
       }
       return 1;
     } else {
-      const auto &[a0] = std::get<typename mtree::Node>(t0.v());
-      return mlist_length(a0);
+      const auto &[children] = std::get<typename mtree::Node>(t0.v());
+      return mlist_length(children);
     }
   }
 

@@ -1,14 +1,13 @@
 #pragma once
 /// @file
-/// `Crane Bake`'s image as a reader of the generated file sees it: one row
-/// per node with a comment naming its constructor and fields, strings as
-/// C++ string literals, scoped enumerators by name.  The values cover what
-/// the comments and the text must spell: a rose tree whose children are a
-/// `crane::list` of boxed elements (the list's cells are nodes, and one
-/// list is the suffix of another: shared), strings with a quote, a
-/// backslash, control bytes and a hex digit after an escape, a negative
-/// `Z` and a negative float.  The program checks the values and that the
-/// shared suffix is one list again.
+/// `Crane Bake`'s image as a reader of the generated file sees it: one row per
+/// node with a comment naming its constructor and fields, strings as C++ string
+/// literals, scoped enumerators by name. The values cover what the comments and
+/// the text must spell: a rose tree whose children are a `crane::list` of boxed
+/// elements (the list's cells are nodes, and one list is the suffix of another:
+/// shared), strings with a quote, a backslash, control bytes and a hex digit
+/// after an escape, a negative `Z` and a negative float. The program checks the
+/// values and that the shared suffix is one list again.
 
 #include <conslist.h>
 #include <cstdint>
@@ -24,19 +23,19 @@ extern const crane::bake::image crane_baked_numbers_f28e8ab85c63;
 extern const crane::bake::image crane_baked_odd_strings_48cd7c9a95e8;
 
 struct ListDef {
-  template <typename T1, typename T2, typename F0>
-  static crane::list<T2> map(F0 &&f, const crane::list<T1> &l);
+  template <typename A, typename B, typename F0>
+  static crane::list<B> map(F0 &&f, const crane::list<A> &l);
 };
 
 struct List {
-  template <typename T1, typename T2, typename F0>
-  static T1 fold_left(F0 &&f, const crane::list<T2> &l, T1 a0);
+  template <typename A, typename B, typename F0>
+  static A fold_left(F0 &&f, const crane::list<B> &l, A a0);
 };
 
 struct BakeReadableImage {
   enum class Color { RED, GREEN, BLUE };
 
-  template <typename T1> static T1 color_rect(T1 f, T1 f0, T1 f1, Color c) {
+  template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
     switch (c) {
     case Color::RED: {
       return f;
@@ -52,8 +51,8 @@ struct BakeReadableImage {
     }
   }
 
-  template <typename T1> static T1 color_rec(T1 f, T1 f0, T1 f1, Color c) {
-    return color_rect<T1>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
+    return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
   }
 
   struct rose {
@@ -88,17 +87,16 @@ struct BakeReadableImage {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const std::string &, const Color &,
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const std::string &, const Color &,
                                    const crane::list<crane::box<rose>> &>
-  static T1 rose_rect(F0 &&f, const rose &r) {
-    const auto &[label0, shade0, kids0] = std::get<typename rose::Rose0>(r.v());
-    return f(label0, shade0, kids0);
+  static P rose_rect(F0 &&f, const rose &r) {
+    const auto &[label, shade, kids] = std::get<rose::Rose0>(r.v());
+    return f(label, shade, kids);
   }
 
-  template <typename T1, typename F0>
-  static T1 rose_rec(F0 &&f, const rose &r) {
-    return rose_rect<T1>(f, r);
+  template <typename P, typename F0> static P rose_rec(F0 &&f, const rose &r) {
+    return rose_rect<P>(f, r);
   }
 
   static rose leaf(const std::string &s, Color c);
@@ -118,17 +116,18 @@ struct BakeReadableImage {
           crane_baked_numbers_f28e8ab85c63);
   static std::string labels(const rose &r);
   static inline const std::string all_labels =
-      List::template fold_left<std::string, rose>(
-          [](const std::string &acc,
-             const rose &r) { return (acc + labels(r)).substr(0, 16777211); },
+      List::fold_left<std::string, rose>(
+          [](const std::string &acc, const rose &r) {
+            return (acc + labels(r)).substr(0, 16777211);
+          },
           forest,
           "");
   static inline const uint64_t blue_count = []() {
     return []() {
       auto count_impl = [](auto &_self_count, rose r) -> uint64_t {
-        auto &[_, shade, kids] = std::get<typename rose::Rose0>(r.v_mut());
+        auto &[_, c, ks] = std::get<rose::Rose0>(r.v_mut());
         return [&]() {
-          switch (std::move(shade)) {
+          switch (std::move(c)) {
           case Color::BLUE: {
             return UINT64_C(1);
           }
@@ -136,50 +135,48 @@ struct BakeReadableImage {
             return UINT64_C(0);
           }
           }
-        }() +
-         List::template fold_left<uint64_t, rose>(
-             [=](uint64_t n,
-                 const rose &k) { return n + _self_count(_self_count, k); },
-             std::move(kids),
-             UINT64_C(0));
+        }() + List::fold_left<uint64_t, rose>(
+                  [=](uint64_t n, const rose &k) {
+                    return n + _self_count(_self_count, k);
+                  },
+                  ks,
+                  UINT64_C(0));
       };
       auto count = [=, count_impl = std::move(count_impl)](rose r) -> uint64_t {
         return count_impl(count_impl, std::move(r));
       };
-      return List::template fold_left<uint64_t, rose>(
-          [=, count = std::move(count)](uint64_t n,
-                                        const rose &r) { return n + count(r); },
+      return List::fold_left<uint64_t, rose>(
+          [=, count = std::move(count)](uint64_t n, const rose &r) {
+            return n + count(r);
+          },
           forest,
           UINT64_C(0));
     }();
   }();
   static inline const crane::list<int64_t> string_lengths =
-      ListDef::template map<std::string, int64_t>(
+      ListDef::map<std::string, int64_t>(
           [](std::string _x0) -> int64_t {
             return static_cast<int64_t>(std::string_view{_x0}.size());
           },
           odd_strings);
 };
 
-template <typename T1, typename T2, typename F0>
-crane::list<T2> ListDef::map(F0 &&f, const crane::list<T1> &l) {
+template <typename A, typename B, typename F0>
+crane::list<B> ListDef::map(F0 &&f, const crane::list<A> &l) {
   if (l.empty()) {
-    return crane::list<T2>{};
-  } else {
-    const T1 &a = l.front();
-    crane::list<T1> l0 = l.tail();
-    return crane::cons(f(a), ListDef::template map<T1, T2>(f, std::move(l0)));
+    return crane::list<B>{};
   }
+  const A &a = l.front();
+  crane::list<A> l0 = l.tail();
+  return crane::cons(f(a), map<A, B>(f, l0));
 }
 
-template <typename T1, typename T2, typename F0>
-T1 List::fold_left(F0 &&f, const crane::list<T2> &l, T1 a0) {
+template <typename A, typename B, typename F0>
+A List::fold_left(F0 &&f, const crane::list<B> &l, A a0) {
   if (l.empty()) {
     return a0;
-  } else {
-    const T2 &b = l.front();
-    crane::list<T2> l0 = l.tail();
-    return List::template fold_left<T1, T2>(f, std::move(l0),
-                                            f(std::move(a0), b));
   }
+  const B &b = l.front();
+  crane::list<B> l0 = l.tail();
+  return fold_left<A, B>(f, l0, f(std::move(a0), b));
 }

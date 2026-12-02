@@ -2,6 +2,6 @@
 
 
 
-Nat SectionDefinitionInstantiatedOutside::eqb0(const Dval<typename ParamsV<natIPtr>::PTR::ptr, typename ParamsV<natIPtr>::IPTR::iptr>& x0_){
-return x0_.template inner_eqb<ParamsV<natIPtr>>();}
+Nat SectionDefinitionInstantiatedOutside::eqb0(const Dval<ParamsV<natIPtr>::PTR::ptr, ParamsV<natIPtr>::IPTR::iptr>& d){
+return d.template inner_eqb<ParamsV<natIPtr>>();}
 

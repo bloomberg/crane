@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -13,13 +11,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -117,8 +111,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -164,22 +158,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -187,7 +181,7 @@ public:
   }
 };
 
-/// Two instance arguments in one signature.  The declaration binds them in the
+/// Two instance arguments in one signature. The declaration binds them in the
 /// order the binders appear, but the call site passes them in the order the
 /// constraints were discovered, so the outer and inner functors are swapped.
 
@@ -202,11 +196,10 @@ concept Fn = requires {
 };
 
 struct HktInstanceArgOrder {
-  /// @tparam _tcI0 instance of class Fn
-  template <Fn _tcI0, typename T2, typename T3, typename F0>
-  static typename _tcI0::template F<T3> fm(F0 &&x,
-                                           typename _tcI0::template F<T2> x0) {
-    return _tcI0::template fm<T2, T3>(x, std::move(x0));
+  template <Fn FnI, typename A, typename B, typename F0>
+  static typename FnI::template F<B> fm(F0 &&x,
+                                        typename FnI::template F<A> x0) {
+    return FnI::template fm<A, B>(x, std::move(x0));
   }
 
   struct optf {
@@ -218,9 +211,8 @@ struct HktInstanceArgOrder {
       if (o.has_value()) {
         const CraneA0 &x = *o;
         return std::make_optional<CraneA1>(f(x));
-      } else {
-        return std::optional<CraneA1>();
       }
+      return std::optional<CraneA1>();
     }
   };
 
@@ -237,17 +229,14 @@ struct HktInstanceArgOrder {
 
   static_assert(Fn<lstf>);
 
-  /// @tparam _tcI0 instance of class Fn
-  /// @tparam _tcI1 instance of class Fn
-  template <Fn _tcI0, Fn _tcI1, typename T3, typename T4, typename F0>
-  static typename _tcI1::template F<typename _tcI0::template F<T4>>
+  template <Fn FnI, Fn FnI0, typename A, typename B, typename F0>
+  static typename FnI0::template F<typename FnI::template F<B>>
   compose_map(F0 &&f,
-              typename _tcI1::template F<typename _tcI0::template F<T3>> x) {
-    return _tcI1::template fm<typename _tcI0::template F<T3>,
-                              typename _tcI0::template F<T4>>(
-        [=](typename _tcI0::template F<T3> _x0)
-            -> typename _tcI0::template F<T4> {
-          return _tcI0::template fm<T3, T4>(f, _x0);
+              typename FnI0::template F<typename FnI::template F<A>> x) {
+    return FnI0::template fm<typename FnI::template F<A>,
+                             typename FnI::template F<B>>(
+        [=](typename FnI::template F<A> _x0) -> typename FnI::template F<B> {
+          return FnI::template fm<A, B>(f, _x0);
         },
         std::move(x));
   }

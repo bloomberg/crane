@@ -3,29 +3,22 @@
 /// Crane bug: a constructor of a family-indexed type whose family index is
 /// fixed only by context is written with the index as `std::any`.
 ///
-/// Observed, in `ret {E R} (r : R) : tree E R := go (RetF r)`:
-/// return tree\<T1, T2\>::go(treeF\<std::any, T2, tree\<std::any,
-/// T2\>\>::retf(r));
-/// The inner `treeF` should be `treeF<T1, T2, tree<T1, T2>>`.  Converting
-/// <tt>treeF\<std::any, \.\.\.\></tt> to <tt>treeF\<noE, \.\.\.\></tt>
-/// instantiates the converting
-/// constructor's Vis branch, <tt>VisF{E(x), \.\.\.}</tt> with `x : std::any`.
-/// Diagnostic:
-/// error: no matching conversion for functional-style cast from
-/// 'const std::any' to 'CtorFamilyIndexAny::noE'
-/// With a family that happens to be spelled `std::any` (e.g. `void1`) it
-/// compiles, which is why the tiny ITree probes did not show it; Vellvm's
-/// event families are real structs.
+/// Observed, in `ret {E R} (r : R) : tree E R := go (RetF r)`: return tree\<T1,
+/// T2\>::go(treeF\<std::any, T2, tree\<std::any, T2\>\>::retf(r)); The inner
+/// `treeF` should be `treeF<T1, T2, tree<T1, T2>>`. Converting
+/// `treeF<std::any, ...>` to `treeF<noE, ...>` instantiates the converting
+/// constructor's Vis branch, `VisF{E(x), ...}` with `x : std::any`. Diagnostic:
+/// error: no matching conversion for functional-style cast from 'const
+/// std::any' to 'CtorFamilyIndexAny::noE' With a family that happens to be
+/// spelled `std::any` (e.g. `void1`) it compiles, which is why the tiny ITree
+/// probes did not show it; Vellvm's event families are real structs.
 ///
-/// Reduced from Vellvm's vanilla-ITree extraction: ITree's `Ret` /
-/// <tt>ITree\.iter</tt> body (`Ret (inr acc)`) come out as
-/// <tt>ItreeF\<std::any, \.\.\.\>::retf(\.\.\.)</tt> inside <tt>Itree\<E,
-/// \.\.\.\>::go</tt>.
+/// Reduced from Vellvm's vanilla-ITree extraction: ITree's `Ret` / `ITree.iter`
+/// body (`Ret (inr acc)`) come out as `ItreeF<std::any, ...>::retf(...)` inside
+/// `Itree<E, ...>::go`.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -33,12 +26,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -95,26 +85,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -272,10 +261,10 @@ struct CtorFamilyIndexAny {
     const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
   };
 
-  template <typename T1, typename T2>
-  static treeF<T1, T2, tree<T1, T2>> observe(const tree<T1, T2> &t) {
-    const auto &[observe1] = std::get<typename tree<T1, T2>::Go>(t.v());
-    return observe1;
+  template <typename E, typename R>
+  static treeF<E, R, tree<E, R>> observe(const tree<E, R> &t) {
+    const auto &[observe0] = std::get<typename tree<E, R>::Go>(t.v());
+    return observe0;
   }
 
   struct noE {
@@ -284,8 +273,8 @@ struct CtorFamilyIndexAny {
 
   static std::optional<Nat> run(const Nat &fuel, const tree<noE, Nat> &t);
 
-  template <typename T1, typename T2> static tree<T1, T2> ret(const T2 &r) {
-    return tree<T1, T2>::go(treeF<T1, T2, tree<T1, T2>>::retf(r));
+  template <typename E, typename R> static tree<E, R> ret(const R &r) {
+    return tree<E, R>::go(treeF<E, R, tree<E, R>>::retf(r));
   }
 
   static inline const tree<noE, Nat> t0 =
@@ -297,9 +286,10 @@ struct CtorFamilyIndexAny {
   static inline const tree<noE, Nat> t1 =
       ret<noE, Nat>(Nat::s(Nat::s(Nat::s(Nat::o()))));
   static inline const bool is_three = []() -> bool {
-    auto _cs = run(Nat::s(Nat::s(Nat::s(
-        Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))),
-                   t1);
+    auto _cs =
+        run(Nat::s(Nat::s(Nat::s(
+            Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))),
+            t1);
     if (_cs.has_value()) {
       const Nat &n = *_cs;
       return n.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));

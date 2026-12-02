@@ -2,13 +2,11 @@
 
 ReuseAlias::mylist<uint64_t>
 ReuseAlias::inc_head(const ReuseAlias::mylist<uint64_t> &l) {
-  if (std::holds_alternative<typename ReuseAlias::mylist<uint64_t>::Mynil>(
-          l.v())) {
+  if (std::holds_alternative<ReuseAlias::mylist<uint64_t>::Mynil>(l.v())) {
     return mylist<uint64_t>::mynil();
   } else {
-    const auto &[a0, a1] =
-        std::get<typename ReuseAlias::mylist<uint64_t>::Mycons>(l.v());
-    return mylist<uint64_t>::mycons(a0 + 1, crane::shared_child(a1));
+    const auto &[x, xs] = std::get<ReuseAlias::mylist<uint64_t>::Mycons>(l.v());
+    return mylist<uint64_t>::mycons(x + 1, crane::shared_child(xs));
   }
 }
 
@@ -24,25 +22,21 @@ ReuseAlias::double_call(const ReuseAlias::mylist<uint64_t> &l) {
 
 std::pair<ReuseAlias::mylist<uint64_t>, uint64_t>
 ReuseAlias::alias_and_match(const ReuseAlias::mylist<uint64_t> &l) {
-  if (std::holds_alternative<typename ReuseAlias::mylist<uint64_t>::Mynil>(
-          l.v())) {
+  if (std::holds_alternative<ReuseAlias::mylist<uint64_t>::Mynil>(l.v())) {
     return std::make_pair(l, UINT64_C(0));
   } else {
-    const auto &[a0, _] =
-        std::get<typename ReuseAlias::mylist<uint64_t>::Mycons>(l.v());
-    return std::make_pair(l, a0);
+    const auto &[x, _] = std::get<ReuseAlias::mylist<uint64_t>::Mycons>(l.v());
+    return std::make_pair(l, x);
   }
 }
 
 std::pair<ReuseAlias::mylist<uint64_t>, ReuseAlias::mylist<uint64_t>>
 ReuseAlias::scrutinee_in_branch(const ReuseAlias::mylist<uint64_t> &l) {
-  if (std::holds_alternative<typename ReuseAlias::mylist<uint64_t>::Mynil>(
-          l.v())) {
+  if (std::holds_alternative<ReuseAlias::mylist<uint64_t>::Mynil>(l.v())) {
     return std::make_pair(mylist<uint64_t>::mynil(), mylist<uint64_t>::mynil());
   } else {
-    const auto &[_, a1] =
-        std::get<typename ReuseAlias::mylist<uint64_t>::Mycons>(l.v());
-    return std::make_pair(l, *a1);
+    const auto &[_, xs] = std::get<ReuseAlias::mylist<uint64_t>::Mycons>(l.v());
+    return std::make_pair(l, *xs);
   }
 }
 

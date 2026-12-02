@@ -5,28 +5,25 @@ uint64_t BoxedFieldsMatchArgObj::count(uint64_t n) {
     auto go =
         [](const List<std::string> &l,
            List<std::optional<uint64_t>> acc) -> List<std::optional<uint64_t>> {
-          // Loop replaces the tail recursion: each recursive call updates the
-          // loop variables.
-          const List<std::string> *_loop_l = &l;
+          // Tail recursion as a loop.
+          const List<std::string> *cur_l = &l;
           while (true) {
-            if (std::holds_alternative<typename List<std::string>::Nil>(
-                    _loop_l->v())) {
+            if (std::holds_alternative<List<std::string>::Nil>(cur_l->v())) {
               return acc;
             } else {
-              const auto &[_, a1] =
-                  std::get<typename List<std::string>::Cons>(_loop_l->v());
-              _loop_l = crane_raw(a1);
+              const auto &[_, r] =
+                  std::get<List<std::string>::Cons>(cur_l->v());
+              cur_l = r.get();
             }
           }
         };
-    return go(
-        List<std::string>::cons("a", List<std::string>::nil()),
-        [&]() -> List<std::optional<uint64_t>> {
-          if (n <= 0) {
-            return List<std::optional<uint64_t>>::nil();
-          }
-          return List<std::optional<uint64_t>>::cons(
-              std::optional<uint64_t>(), List<std::optional<uint64_t>>::nil());
-        }());
+    return go(List<std::string>::cons("a", List<std::string>::nil()), [&]()
+                  -> List<std::optional<uint64_t>> {
+                    return n == 0
+                        ? List<std::optional<uint64_t>>::nil()
+                        : List<std::optional<uint64_t>>::cons(
+                              std::optional<uint64_t>(),
+                              List<std::optional<uint64_t>>::nil());
+                  }());
   }().length();
 }

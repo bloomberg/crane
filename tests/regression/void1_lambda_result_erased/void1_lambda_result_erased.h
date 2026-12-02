@@ -1,39 +1,32 @@
 #pragma once
 /// @file
-/// Crane bug: at `E := void1` (a logical family, erased since 0db93f5fe),
-/// a constructor inside an anonymous function passed to a polymorphic
-/// function has its *result* type's components erased too.
+/// Crane bug: at `E := void1` (a logical family, erased since 0db93f5fe), a
+/// constructor inside an anonymous function passed to a polymorphic function
+/// has its *result* type's components erased too.
 ///
-/// Observed (`step` below):
-/// return apply_step\<std::any, std::pair\<Nat, Nat\>, Nat\>(
-/// [](std::pair\<Nat, Nat\> pat) { ...
-/// return tree\<std::any, Sum\<std::pair\<std::any, std::any\>, std::any\>\>::
-/// go(treeF\<std::any, Sum\<std::pair\<Nat, Nat\>, Nat\>, ...\>::retf(...));
-/// The outer <tt>tree\<\.\.\.\></tt> should be `tree<std::any,
-/// Sum<std::pair<Nat, Nat>, Nat>>`;
-/// only the family is logical, `(nat * nat) + nat` is not.  Diagnostics:
-/// error: no matching conversion for functional-style cast from
-/// 'const std::function\<tree\<std::any, Sum\<std::pair\<Nat, Nat\>, Nat\>\>
-/// (std::any)\>'
-/// to 'std::function\<tree\<std::any, Sum\<std::pair\<std::any, std::any\>,
-/// std::any\>\> (std::any)\>'
-/// error: no viable conversion from returned value of type
-/// 'tree\<<tt>\.\.\.</tt>, Sum\<pair\<std::any, std::any\>, std::any\>\>' to
-/// function
-/// return type 'tree\<<tt>\.\.\.</tt>, Sum\<pair\<Nat, Nat\>, Nat\>\>'
+/// Observed (`step` below): return apply_step\<std::any, std::pair\<Nat, Nat\>,
+/// Nat\>( [](std::pair\<Nat, Nat\> pat) { ... return tree\<std::any,
+/// Sum\<std::pair\<std::any, std::any\>, std::any\>\>:: go(treeF\<std::any,
+/// Sum\<std::pair\<Nat, Nat\>, Nat\>, ...\>::retf(...)); The outer `tree<...>`
+/// should be `tree<std::any, Sum<std::pair<Nat, Nat>, Nat>>`; only the family
+/// is logical, `(nat * nat) + nat` is not. Diagnostics: error: no matching
+/// conversion for functional-style cast from 'const
+/// std::function\<tree\<std::any, Sum\<std::pair\<Nat, Nat\>, Nat\>\>
+/// (std::any)\>' to 'std::function\<tree\<std::any, Sum\<std::pair\<std::any,
+/// std::any\>, std::any\>\> (std::any)\>' error: no viable conversion from
+/// returned value of type 'tree\<`...`, Sum\<pair\<std::any, std::any\>,
+/// std::any\>\>' to function return type 'tree\<`...`, Sum\<pair\<Nat, Nat\>,
+/// Nat\>\>'
 ///
 /// Control: the identical file at a local empty family
-/// (<tt>Variant noE : Type -\> Type := \.</tt>) instead of `void1` compiles.
+/// (`Variant noE : Type -> Type := .`) instead of `void1` compiles.
 ///
-/// Reduced from the extracted ITree library: an <tt>ITree\.iter</tt> countdown
-/// over
+/// Reduced from the extracted ITree library: an `ITree.iter` countdown over
 /// `void1` (Vellvm's top level is `itree void1 bool`) gives exactly this for
 /// the step lambda <tt>fun '(k, acc) =\> \.\.\. Ret (inr acc) \.\.\.</tt>.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -41,13 +34,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A, typename B> struct Sum;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -104,26 +93,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -346,10 +334,10 @@ struct Void1LambdaResultErased {
     const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
   };
 
-  template <typename T1, typename T2>
-  static treeF<T1, T2, tree<T1, T2>> observe(const tree<T1, T2> &t) {
-    const auto &[observe1] = std::get<typename tree<T1, T2>::Go>(t.v());
-    return observe1;
+  template <typename E, typename R>
+  static treeF<E, R, tree<E, R>> observe(const tree<E, R> &t) {
+    const auto &[observe0] = std::get<typename tree<E, R>::Go>(t.v());
+    return observe0;
   }
 
   struct noE {
@@ -358,11 +346,11 @@ struct Void1LambdaResultErased {
 
   static std::optional<Nat> run(const Nat &fuel, const tree<noE, Nat> &t);
 
-  template <typename T1, typename T2, typename T3>
-  static tree<T1, Sum<T2, T3>> apply_step(
-      const std::type_identity_t<crane::fn<tree<T1, Sum<T2, T3>>(T2)>> &f,
-      const T2 &x0_) {
-    return f(x0_);
+  template <typename E, typename A, typename B>
+  static tree<E, Sum<A, B>>
+  apply_step(const std::type_identity_t<crane::fn<tree<E, Sum<A, B>>(A)>> &f,
+             const A &x) {
+    return f(x);
   }
 
   static tree<crane::obj, Sum<std::pair<Nat, Nat>, Nat>>

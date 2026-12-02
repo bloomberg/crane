@@ -12,12 +12,11 @@ uint64_t PolyInstanceCurriedFn::use_result(
   if (_cs.has_value()) {
     const crane::fn<uint64_t(bool, uint64_t)> &f = *_cs;
     return f(true, UINT64_C(1));
-  } else {
-    return 0;
   }
+  return 0;
 }
 
 std::optional<crane::fn<uint64_t(bool, uint64_t)>> PolyInstanceCurriedFn::pass(
-    std::optional<crane::fn<uint64_t(bool, uint64_t)>> x0_) {
-  return id2<crane::fn<uint64_t(bool, uint64_t)>>(std::move(x0_));
+    std::optional<crane::fn<uint64_t(bool, uint64_t)>> o) {
+  return id2<crane::fn<uint64_t(bool, uint64_t)>>(std::move(o));
 }

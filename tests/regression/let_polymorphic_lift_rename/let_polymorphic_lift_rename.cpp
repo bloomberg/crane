@@ -2,11 +2,11 @@
 
 Nat LetPolymorphicLiftRename::body(const Nat &n) {
   return body_crane_id2(n).add([]() {
-    switch (body_crane_id2(Bool0::TRUE_)) {
-    case Bool0::TRUE_: {
+    switch (body_crane_id2(Bool_::TRUE_)) {
+    case Bool_::TRUE_: {
       return Nat::s(Nat::o());
     }
-    case Bool0::FALSE_: {
+    case Bool_::FALSE_: {
       return Nat::o();
     }
     default:

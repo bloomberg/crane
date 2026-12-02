@@ -10,24 +10,24 @@
 
 struct Datatypes {
   /// Concatenation of two lists
-  template <typename T1>
-  static crane::list<T1> app(const crane::list<T1> &l, crane::list<T1> m);
+  template <typename A>
+  static crane::list<A> app(const crane::list<A> &l, crane::list<A> m);
 };
 
 struct List {
   /// flat_map
-  template <typename T1, typename T2, typename F0>
-  static crane::list<T2> flat_map(F0 &&f, const crane::list<T1> &l);
-  template <typename T1, typename T2, typename F0>
-  static T1 fold_left(F0 &&f, const crane::list<T2> &l, T1 a0);
+  template <typename A, typename B, typename F0>
+  static crane::list<B> flat_map(F0 &&f, const crane::list<A> &l);
+  template <typename A, typename B, typename F0>
+  static A fold_left(F0 &&f, const crane::list<B> &l, A a0);
 };
 
-/// A module type naming a mapped container of an element that recurses
-/// through it, under a `BoxedComponent` box: the module's struct holds
-/// `crane::list<crane::box<rose>>`, so the concept the module type becomes
-/// has to ask for that type too, the element hole decided as everywhere
-/// else, or the module satisfying the module type does not satisfy the
-/// concept: `children`'s result is asked for by `std::same_as`.
+/// A module type naming a mapped container of an element that recurses through
+/// it, under a `BoxedComponent` box: the module's struct holds
+/// `crane::list<crane::box<rose>>`, so the concept the module type becomes has
+/// to ask for that type too, the element hole decided as everywhere else, or
+/// the module satisfying the module type does not satisfy the concept:
+/// `children`'s result is asked for by `std::same_as`.
 struct BoxedElementConcept {
   struct rose {
     // TYPES
@@ -59,17 +59,16 @@ struct BoxedElementConcept {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &,
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
                                    const crane::list<crane::box<rose>> &>
-  static T1 rose_rect(F0 &&f, const rose &r) {
-    const auto &[n0, kids0] = std::get<typename rose::Node>(r.v());
-    return f(n0, kids0);
+  static P rose_rect(F0 &&f, const rose &r) {
+    const auto &[n, kids] = std::get<rose::Node>(r.v());
+    return f(n, kids);
   }
 
-  template <typename T1, typename F0>
-  static T1 rose_rec(F0 &&f, const rose &r) {
-    return rose_rect<T1>(f, r);
+  template <typename P, typename F0> static P rose_rec(F0 &&f, const rose &r) {
+    return rose_rect<P>(f, r);
   }
 
   static uint64_t size(const rose &r);
@@ -77,12 +76,12 @@ struct BoxedElementConcept {
   struct Forest {
     static inline const crane::list<crane::box<rose>> forest = crane::cons(
         rose::node(UINT64_C(1), crane::list<crane::box<rose>>{}),
-        crane::cons(rose::node(
-            UINT64_C(2),
-            crane::cons(
-                rose::node(UINT64_C(3), crane::list<crane::box<rose>>{}),
-                crane::list<crane::box<rose>>{})),
-                    crane::list<crane::box<rose>>{}));
+        crane::cons(
+            rose::node(UINT64_C(2),
+                       crane::cons(rose::node(UINT64_C(3),
+                                              crane::list<crane::box<rose>>{}),
+                                   crane::list<crane::box<rose>>{})),
+            crane::list<crane::box<rose>>{}));
     static uint64_t count(const crane::list<crane::box<rose>> &l);
     static crane::list<crane::box<rose>> children(const rose &r);
   };
@@ -121,39 +120,32 @@ concept FOREST = requires {
   } -> std::same_as<crane::list<crane::box<BoxedElementConcept::rose>>>;
 };
 
-template <typename T1>
-crane::list<T1> Datatypes::app(const crane::list<T1> &l, crane::list<T1> m) {
+template <typename A>
+crane::list<A> Datatypes::app(const crane::list<A> &l, crane::list<A> m) {
   if (l.empty()) {
     return m;
-  } else {
-    const T1 &a = l.front();
-    crane::list<T1> l1 = l.tail();
-    return crane::cons(a,
-                       Datatypes::template app<T1>(std::move(l1),
-                                                   std::move(m)));
   }
+  const A &a = l.front();
+  crane::list<A> l1 = l.tail();
+  return crane::cons(a, app<A>(l1, std::move(m)));
 }
 
-template <typename T1, typename T2, typename F0>
-crane::list<T2> List::flat_map(F0 &&f, const crane::list<T1> &l) {
+template <typename A, typename B, typename F0>
+crane::list<B> List::flat_map(F0 &&f, const crane::list<A> &l) {
   if (l.empty()) {
-    return crane::list<T2>{};
-  } else {
-    const T1 &x = l.front();
-    crane::list<T1> l0 = l.tail();
-    return Datatypes::template app<T2>(
-        f(x), List::template flat_map<T1, T2>(f, std::move(l0)));
+    return crane::list<B>{};
   }
+  const A &x = l.front();
+  crane::list<A> l0 = l.tail();
+  return Datatypes::app<B>(f(x), flat_map<A, B>(f, l0));
 }
 
-template <typename T1, typename T2, typename F0>
-T1 List::fold_left(F0 &&f, const crane::list<T2> &l, T1 a0) {
+template <typename A, typename B, typename F0>
+A List::fold_left(F0 &&f, const crane::list<B> &l, A a0) {
   if (l.empty()) {
     return a0;
-  } else {
-    const T2 &b = l.front();
-    crane::list<T2> l0 = l.tail();
-    return List::template fold_left<T1, T2>(f, std::move(l0),
-                                            f(std::move(a0), b));
   }
+  const B &b = l.front();
+  crane::list<B> l0 = l.tail();
+  return fold_left<A, B>(f, l0, f(std::move(a0), b));
 }

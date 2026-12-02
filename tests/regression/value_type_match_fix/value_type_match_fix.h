@@ -26,30 +26,29 @@ struct ValueTypeMatchFix {
     }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &, const uint64_t &,
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &, const uint64_t &,
                                    const uint64_t &>
-  static T1 triple_rect(F0 &&f, const triple &t) {
-    const auto &[a0, a1, a2] = t;
-    return f(a0, a1, a2);
+  static P triple_rect(F0 &&f, const triple &t) {
+    const auto &[n, n0, n1] = t;
+    return f(n, n0, n1);
   }
 
-  template <typename T1, typename F0>
-  static T1 triple_rec(F0 &&f, const triple &t) {
-    return triple_rect<T1>(f, t);
+  template <typename P, typename F0>
+  static P triple_rec(F0 &&f, const triple &t) {
+    return triple_rect<P>(f, t);
   }
 
   /// A fixpoint that captures a field from a value-type match.
   ///
   /// BUG HYPOTHESIS: ValueTypeMatchFix::triple is a value type
-  /// (stack-allocated, non-recursive).
-  /// When pattern matching on a value type, the fields are bound as
-  /// references into the stack-allocated object. If a fixpoint captures
-  /// these references by `&` and then escapes, the references dangle
-  /// when the function returns and the value type is destroyed.
+  /// (stack-allocated, non-recursive). When pattern matching on a value type,
+  /// the fields are bound as references into the stack-allocated object. If a
+  /// fixpoint captures these references by `&` and then escapes, the references
+  /// dangle when the function returns and the value type is destroyed.
   ///
-  /// This is different from pointer-based (shared_ptr) types where the
-  /// field data lives on the heap and persists as long as the shared_ptr.
+  /// This is different from pointer-based (shared_ptr) types where the field
+  /// data lives on the heap and persists as long as the shared_ptr.
   static std::optional<crane::fn<uint64_t(uint64_t)>>
   make_adder_from_triple(const triple &t);
   /// test1: MkTriple 10 20 30 -\> base=60, go(5) = 60+5 = 65.

@@ -6,36 +6,28 @@ BakeAlternatingTypesQuadratic::alt(uint64_t n) {
   // cell fills.
   std::optional<BakeAlternatingTypesQuadratic::mterm> _root{};
   std::shared_ptr<BakeAlternatingTypesQuadratic::mterm> *_write = nullptr;
-  while (true) {
-    if (n <= 0) {
-      auto _value = mterm::mlit(UINT64_C(0));
-      (_write ? *(*_write =
-                      std::make_shared<BakeAlternatingTypesQuadratic::mterm>(
-                          std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    }
-    uint64_t k = n - 1;
-    auto _cell = typename BakeAlternatingTypesQuadratic::mterm::MAdd(
+  while (n != 0) {
+    auto _cell = BakeAlternatingTypesQuadratic::mterm::MAdd(
         std::make_shared<BakeAlternatingTypesQuadratic::mterm>(mterm::mlit(n)),
         std::make_shared<BakeAlternatingTypesQuadratic::mlist>(
-            typename BakeAlternatingTypesQuadratic::mlist::MCons(
+            BakeAlternatingTypesQuadratic::mlist::MCons(
                 nullptr, std::make_shared<BakeAlternatingTypesQuadratic::mlist>(
                              mlist::mnil()))));
-    BakeAlternatingTypesQuadratic::mterm &_node =
-        (_write ? *(*_write =
-                        std::make_shared<BakeAlternatingTypesQuadratic::mterm>(
-                            std::move(_cell)))
-                : _root.emplace(std::move(_cell)));
+    BakeAlternatingTypesQuadratic::mterm &_node = _write
+        ? *(*_write = std::make_shared<BakeAlternatingTypesQuadratic::mterm>(
+                std::move(_cell)))
+        : _root.emplace(std::move(_cell));
     _write =
-        &std::get<typename BakeAlternatingTypesQuadratic::mlist::MCons>(
-            std::get<typename BakeAlternatingTypesQuadratic::mterm::MAdd>(
-                _node.v_mut())
-                .a1->v_mut())
+        &std::get<BakeAlternatingTypesQuadratic::mlist::MCons>(std::get<
+            BakeAlternatingTypesQuadratic::mterm::MAdd>(_node.v_mut()).a1->v_mut())
             .a0;
-    n = k;
+    --n;
     continue;
   }
+  auto _value = mterm::mlit(UINT64_C(0));
+  (_write ? *(*_write = std::make_shared<BakeAlternatingTypesQuadratic::mterm>(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 

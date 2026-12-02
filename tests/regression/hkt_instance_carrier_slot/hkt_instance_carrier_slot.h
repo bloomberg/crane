@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -10,13 +9,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -114,8 +109,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -158,12 +153,11 @@ public:
 /// An instance method that delegates to a standalone polymorphic function
 /// passes the *carrier* `F A` where the callee's *element* type belongs:
 ///
-/// template \<typename _A0\> static Nat sz(List\<_A0\> a0) {
-/// return llen\<List\<std::any\>\>(a0);      // should be llen\<_A0\>
-/// }
+/// template \<typename _A0\> static Nat sz(List\<_A0\> a0) { return
+/// llen\<List\<std::any\>\>(a0); // should be llen\<_A0\> }
 ///
-/// error: no matching conversion for functional-style cast from 'const Nat'
-/// to 'List\<std::any\>'
+/// error: no matching conversion for functional-style cast from 'const Nat' to
+/// 'List\<std::any\>'
 template <typename I>
 concept Sizeable = requires {
   typename I::template F<crane::obj>;
@@ -174,18 +168,17 @@ concept Sizeable = requires {
 };
 
 struct HktInstanceCarrierSlot {
-  /// @tparam _tcI0 instance of class Sizeable
-  template <Sizeable _tcI0, typename T2>
-  static Nat sz(typename _tcI0::template F<T2> x) {
-    return _tcI0::template sz<T2>(std::move(x));
+  template <Sizeable SizeableI, typename A>
+  static Nat sz(typename SizeableI::template F<A> x) {
+    return SizeableI::template sz<A>(std::move(x));
   }
 
-  template <typename T1> static Nat llen(const List<T1> &l) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
+  template <typename A> static Nat llen(const List<A> &l) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return Nat::o();
     } else {
-      const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-      return Nat::s(llen<T1>(*a1));
+      const auto &[_, r] = std::get<typename List<A>::Cons>(l.v());
+      return Nat::s(llen<A>(*r));
     }
   }
 
@@ -193,7 +186,7 @@ struct HktInstanceCarrierSlot {
     template <typename CraneA0> using F = List<CraneA0>;
 
     template <typename CraneA0> static Nat sz(List<CraneA0> a0) {
-      return llen<CraneA0>(std::move(a0));
+      return llen<CraneA0>(a0);
     }
   };
 

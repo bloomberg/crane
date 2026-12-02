@@ -1,47 +1,42 @@
 #pragma once
 /// @file
 /// Crane bug: a function taking a type family `P : nat -> Type` does not
-/// compile when it is called at a constant family such as `fun _ => bool`.
-/// The arguments of type `P n` are boxed as `crane::obj` at the call, so the
+/// compile when it is called at a constant family such as `fun _ => bool`. The
+/// arguments of type `P n` are boxed as `crane::obj` at the call, so the
 /// callee's template parameter deduces to `crane::obj`, and its result is
 /// returned unconverted from a function declared to return `bool`; the
-/// callback, a lambda over `bool`, is not invocable on `crane::obj` either.
-/// The standard library's <tt>Nat\.max_dec</tt> and <tt>Nat\.min_dec</tt> are
-/// written
-/// through <tt>Nat\.max_case</tt> this way, so a plain <tt>if Nat\.max_dec a
-/// b</tt> fails.
+/// callback, a lambda over `bool`, is not invocable on `crane::obj` either. The
+/// standard library's `Nat.max_dec` and `Nat.min_dec` are written through
+/// `Nat.max_case` this way, so a plain `if Nat.max_dec a b` fails.
 
 #include <algorithm>
 #include <cstdint>
 #include <type_traits>
 #include <utility>
 
-enum class Comparison;
-enum class CompareSpecT;
 enum class Comparison { EQ, LT, GT };
-/// For having clean interfaces after extraction, CompareSpec is declared
-/// in Prop. For some situations, it is nonetheless useful to have a
-/// version in Type. Interestingly, these two versions are equivalent.
+/// For having clean interfaces after extraction, CompareSpec is declared in
+/// Prop. For some situations, it is nonetheless useful to have a version in
+/// Type. Interestingly, these two versions are equivalent.
 enum class CompareSpecT { COMPEQT, COMPLTT, COMPGTT };
-template <typename a = void> using CompSpecT = CompareSpecT;
+template <typename A = void> using CompSpecT = CompareSpecT;
 
 struct Datatypes {
   static CompareSpecT CompareSpec2Type(Comparison c);
-  template <typename T1>
-  static CompSpecT<T1> CompSpec2Type(const T1 &_x, const T1 &_x0,
-                                     Comparison x0_);
+  template <typename A>
+  static CompSpecT<A> CompSpec2Type(const A &_x, const A &_x0, Comparison x);
 };
 
 /// Implementation of `NAxiomsSig` by `nat`
 struct Nat {
   struct Private_Dec {
-    template <typename T1, typename F2>
-      requires std::is_invocable_r_v<T1, F2 &, uint64_t &, uint64_t, const T1 &>
-    static T1 max_case_strong(uint64_t n, uint64_t m, F2 &&compat, const T1 &hl,
-                              const T1 &hr) {
-      CompareSpecT c = Datatypes::template CompSpec2Type<uint64_t>(
+    template <typename P, typename F2>
+      requires std::is_invocable_r_v<P, F2 &, uint64_t &, uint64_t, const P &>
+    static P max_case_strong(uint64_t n, uint64_t m, F2 &&compat, const P &hl,
+                             const P &hr) {
+      CompareSpecT c = Datatypes::CompSpec2Type<uint64_t>(
           n, m,
-          (n < m ? Comparison::LT : (m < n ? Comparison::GT : Comparison::EQ)));
+          n < m ? Comparison::LT : (m < n ? Comparison::GT : Comparison::EQ));
       switch (c) {
       case CompareSpecT::COMPGTT: {
         return compat(n, std::max(n, m), hl);
@@ -52,10 +47,10 @@ struct Nat {
       }
     }
 
-    template <typename T1, typename F2>
-    static T1 max_case(uint64_t n, uint64_t m, F2 &&x, const T1 &x0,
-                       const T1 &x1) {
-      return max_case_strong<T1>(
+    template <typename P, typename F2>
+    static P max_case(uint64_t n, uint64_t m, F2 &&x, const P &x0,
+                      const P &x1) {
+      return max_case_strong<P>(
           n,
           m,
           x,
@@ -66,27 +61,23 @@ struct Nat {
     static bool max_dec(uint64_t n, uint64_t m);
   };
 
-  static bool max_dec(uint64_t x0_, uint64_t x1_);
+  static bool max_dec(uint64_t n, uint64_t m);
 };
 
 struct TypeFamilyConstantMotive {
-  template <typename T1, typename F2>
-  static T1 pick(uint64_t n, uint64_t m, F2 &&compat, const T1 &hl,
-                 const T1 &hr) {
-    if (m <= n) {
-      return compat(n, std::max(n, m), hl);
-    }
-    return compat(m, std::max(n, m), hr);
+  template <typename P, typename F2>
+  static P pick(uint64_t n, uint64_t m, F2 &&compat, const P &hl, const P &hr) {
+    return m <= n ? compat(n, std::max(n, m), hl)
+                  : compat(m, std::max(n, m), hr);
   }
 
   static bool larger_is_first(uint64_t n, uint64_t m);
-  static inline const bool first = larger_is_first(UINT64_C(5), UINT64_C(3));
+  static inline const bool first = larger_is_first(5, 3);
   /// The same shape in the standard library.
-  static inline const bool max_is_left =
-      (Nat::max_dec(UINT64_C(5), UINT64_C(3)) ? true : false);
+  static inline const bool max_is_left = (Nat::max_dec(5, 3) ? true : false);
 };
 
-template <typename T1>
-CompSpecT<T1> Datatypes::CompSpec2Type(const T1 &, const T1 &, Comparison x0_) {
-  return Datatypes::CompareSpec2Type(x0_);
+template <typename A>
+CompSpecT<A> Datatypes::CompSpec2Type(const A &, const A &, Comparison x) {
+  return CompareSpec2Type(x);
 }

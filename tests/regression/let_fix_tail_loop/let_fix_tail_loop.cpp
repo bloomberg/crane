@@ -1,37 +1,33 @@
 #include "let_fix_tail_loop.h"
 
 uint64_t LetFixTailLoop::sum_list(const List<uint64_t> &l) {
-  uint64_t _lc1_acc = 0;
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  uint64_t _lc1_loop_acc = _lc1_acc;
-  const List<uint64_t> *_lc1_loop_xs = &l;
+  uint64_t acc = 0;
+  // Tail recursion as a loop.
+  uint64_t cur_acc = acc;
+  const List<uint64_t> *cur_xs = &l;
   while (true) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(_lc1_loop_xs->v())) {
-      return _lc1_loop_acc;
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_xs->v())) {
+      return cur_acc;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<uint64_t>::Cons>(_lc1_loop_xs->v());
-      _lc1_loop_acc = _lc1_loop_acc + a0;
-      _lc1_loop_xs = crane_raw(a1);
+      const auto &[x, rest] = std::get<List<uint64_t>::Cons>(cur_xs->v());
+      cur_acc = cur_acc + x;
+      cur_xs = rest.get();
     }
   }
 }
 
 uint64_t LetFixTailLoop::length_list(const List<uint64_t> &l) {
-  uint64_t _lc1_n = 0;
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  uint64_t _lc1_loop_n = _lc1_n;
-  const List<uint64_t> *_lc1_loop_xs = &l;
+  uint64_t n = 0;
+  // Tail recursion as a loop.
+  uint64_t cur_n = n;
+  const List<uint64_t> *cur_xs = &l;
   while (true) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(_lc1_loop_xs->v())) {
-      return _lc1_loop_n;
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_xs->v())) {
+      return cur_n;
     } else {
-      const auto &[_, a1] =
-          std::get<typename List<uint64_t>::Cons>(_lc1_loop_xs->v());
-      _lc1_loop_n = 1 + _lc1_loop_n;
-      _lc1_loop_xs = crane_raw(a1);
+      const auto &[_, rest] = std::get<List<uint64_t>::Cons>(cur_xs->v());
+      ++cur_n;
+      cur_xs = rest.get();
     }
   }
 }

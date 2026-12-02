@@ -1,33 +1,25 @@
 #pragma once
 /// @file
-/// Arrays of `bool` beside arrays of `nat`, in one unit: two typed
-/// mappings of <tt>ST\.array</tt>. <tt>ST\.bool_array_mapping</tt>, more
-/// specific than
-/// <tt>ST\.array_mapping</tt>, makes an array of `bool`s a
-/// `std::shared_ptr<std::valarray<bool>>` (a local `std::valarray<bool>`),
-/// whose elements a `std::span<bool>` views, where a `std::vector<bool>`'s
-/// packed bits could not be; an array of `nat`s stays a `std::vector`.
-/// Every function takes spans: a loop over two arrays it swaps (of each
-/// element type), a closure writing through one, an alias, an array that
-/// escapes, and `first`, generic in the element type.
+/// Arrays of `bool` beside arrays of `nat`, in one unit: two typed mappings of
+/// `ST.array`. `ST.bool_array_mapping`, more specific than `ST.array_mapping`,
+/// makes an array of `bool`s a `std::shared_ptr<std::valarray<bool>>` (a local
+/// `std::valarray<bool>`), whose elements a `std::span<bool>` views, where a
+/// `std::vector<bool>`'s packed bits could not be; an array of `nat`s stays a
+/// `std::vector`. Every function takes spans: a loop over two arrays it swaps
+/// (of each element type), a closure writing through one, an alias, an array
+/// that escapes, and `first`, generic in the element type.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
-#include <crane_itree.h>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
-#include <stdexcept>
-#include <string>
-#include <string_view>
 #include <utility>
 #include <valarray>
 #include <variant>
 #include <vector>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -52,28 +44,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -112,19 +82,19 @@ public:
 };
 
 struct ST {
-  /// The elements of @p arr below position @p i, in order, in front of
-  /// @p acc: read from position `i - 1` down, each consed on, so the loop
-  /// builds the list in place.
-  template <typename T3>
-  static List<T3> read_below(std::span<const T3> arr, uint64_t i,
-                             const List<T3> &acc);
+  /// The elements of @p arr below position @p i, in order, in front of @p acc:
+  /// read from position `i - 1` down, each consed on, so the loop builds the
+  /// list in place.
+  template <typename A>
+  static List<A> read_below(std::span<const A> arr, uint64_t i,
+                            const List<A> &acc);
   /// A snapshot of the elements, in order; later writes do not change it.
-  template <typename T3> static List<T3> array_to_list(std::span<const T3> arr);
+  template <typename A> static List<A> array_to_list(std::span<const A> arr);
   /// Left fold of a monadic step over a list, threading an accumulator: the
   /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
   /// equivalent `foldM` does not extract well.
-  template <typename T2, typename T3, typename F2>
-  static T3 for_each_with(const List<T2> &xs, const T3 &v, F2 &&f);
+  template <typename A, typename B, typename F2>
+  static B for_each_with(const List<A> &xs, const B &v, F2 &&f);
 };
 
 struct STBoolArrays {
@@ -134,9 +104,9 @@ struct STBoolArrays {
   /// Sets @p n cells from @p i: a tail-recursive write loop through
   /// `std::span<bool>`.
   static void set_from(std::span<bool> arr, uint64_t i, uint64_t n);
-  /// Marks cell @p n of @p a, then cell `n - 1` of @p b, then of @p a ...
-  /// down to `0`: a loop swapping its two arrays at every turn, so a loop
-  /// variable holding a view would be rebound.
+  /// Marks cell @p n of @p a, then cell `n - 1` of @p b, then of @p a ... down
+  /// to `0`: a loop swapping its two arrays at every turn, so a loop variable
+  /// holding a view would be rebound.
   static void ping_pong(std::span<bool> a, std::span<bool> b, uint64_t n);
   /// STBoolArrays::ping_pong over arrays of `nat`s, viewed by `std::span`.
   static void ping_pong_nat(std::span<uint64_t> a, std::span<uint64_t> b,
@@ -148,12 +118,11 @@ struct STBoolArrays {
   static void through_alias(std::span<bool> arr);
 
   /// The first cell, generic in the element type.
-  template <typename T1> static T1 first(std::span<const T1> arr) {
+  template <typename A> static A first(std::span<const A> arr) {
     return arr[0];
   }
 
-  /// Flips cell @p i and returns the array, which escapes: it stays
-  /// shared.
+  /// Flips cell @p i and returns the array, which escapes: it stays shared.
   static std::shared_ptr<std::valarray<bool>>
   flip_keep(const std::shared_ptr<std::valarray<bool>> &arr, uint64_t i);
   /// Drives every shape over two arrays of @p n cells.
@@ -164,40 +133,35 @@ struct STBoolArrays {
   nats(uint64_t n);
 };
 
-template <typename T3>
-List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
-                        const List<T3> &acc) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  List<T3> _loop_acc = acc;
-  while (true) {
-    if (i <= 0) {
-      return _loop_acc;
-    }
+template <typename A>
+List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
+  // Tail recursion as a loop.
+  List<A> cur_acc = acc;
+  while (i != 0) {
     uint64_t i_ = i - 1;
-    _loop_acc = List<T3>::cons(arr[i_], std::move(_loop_acc));
+    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
     i = i_;
   }
+  return cur_acc;
 }
 
-template <typename T3> List<T3> ST::array_to_list(std::span<const T3> arr) {
+template <typename A> List<A> ST::array_to_list(std::span<const A> arr) {
   uint64_t n = static_cast<uint64_t>(arr.size());
-  return ST::template read_below<T3>(arr, n, List<T3>::nil());
+  return read_below<A>(arr, n, List<A>::nil());
 }
 
-template <typename T2, typename T3, typename F2>
-T3 ST::for_each_with(const List<T2> &xs, const T3 &v, F2 &&f) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  T3 _loop_v = v;
-  const List<T2> *_loop_xs = &xs;
+template <typename A, typename B, typename F2>
+B ST::for_each_with(const List<A> &xs, const B &v, F2 &&f) {
+  // Tail recursion as a loop.
+  B cur_v = v;
+  const List<A> *cur_xs = &xs;
   while (true) {
-    if (std::holds_alternative<typename List<T2>::Nil>(_loop_xs->v())) {
-      return _loop_v;
+    if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
+      return cur_v;
     } else {
-      const auto &[a0, a1] = std::get<typename List<T2>::Cons>(_loop_xs->v());
-      _loop_v = f(_loop_v, a0);
-      _loop_xs = crane_raw(a1);
+      const auto &[h, t] = std::get<typename List<A>::Cons>(cur_xs->v());
+      cur_v = f(cur_v, h);
+      cur_xs = t.get();
     }
   }
 }

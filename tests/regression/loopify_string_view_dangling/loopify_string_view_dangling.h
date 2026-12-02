@@ -1,41 +1,34 @@
 #pragma once
 /// @file
 /// Found by Ephyra (round 19). A tail-recursive function over a list that
-/// passes a primitive string (<tt>Mapping\.Std</tt>) to itself rebuilt with
-/// <tt>PrimString\.sub</tt>, under `Set Crane Loopify`.
+/// passes a primitive string (`Mapping.Std`) to itself rebuilt with
+/// `PrimString.sub`, under `Set Crane Loopify`.
 ///
-/// Expected: `result = 34099` (the string loses its first byte twice: 34
-/// bytes, the first is 'c' = 99).
+/// Expected: `result = 34099` (the string loses its first byte twice: 34 bytes,
+/// the first is 'c' = 99).
 ///
-/// Fixed: the string parameter is only read, so it is a `std::string_view`
-/// (the read view), and Loopify kept it as a `std::string_view` loop
-/// variable assigned <tt>crane::string_sub(\.\.\.)</tt>, a fresh `std::string`
-/// temporary: the view dangled once the assignment ended (clang:
-/// -Wdangling-assignment-gsl; a frame machine's `_call` field had the same
-/// use after free without the warning).  A loop variable or frame field of
-/// a read view now stays a view only when every recursive call passes it
-/// a parameter that outlives the loop; otherwise it holds the canonical
-/// `std::string`, copied once out of the caller's view.
+/// Fixed: the string parameter is only read, so it is a `std::string_view` (the
+/// read view), and Loopify kept it as a `std::string_view` loop variable
+/// assigned `crane::string_sub(...)`, a fresh `std::string` temporary: the view
+/// dangled once the assignment ended (clang: -Wdangling-assignment-gsl; a frame
+/// machine's `_call` field had the same use after free without the warning). A
+/// loop variable or frame field of a read view now stays a view only when every
+/// recursive call passes it a parameter that outlives the loop; otherwise it
+/// holds the canonical `std::string`, copied once out of the caller's view.
 /// Typed-mappings regression: main has no read views.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-struct Positive;
-struct Z;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -60,28 +53,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -119,11 +90,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -198,12 +169,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way.
-/// An integer is either zero or a strictly positive number
-/// (coded as a positive) or a strictly negative number
-/// (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation;
-/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
+/// Z is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a positive) or a
+/// strictly negative number (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -249,46 +219,44 @@ struct Pos {
   static Positive succ(const Positive &x);
   static Positive pred_double(const Positive &x);
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &, T1 &> &&
-             std::is_invocable_r_v<T1, F0 &, T1 &&, T1 &&>
-  static T1 iter_op(F0 &&op, const Positive &p, T1 a) {
-    // Explicit stack replaces the non-tail recursion of iter_op: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, A &, A &> &&
+             std::is_invocable_r_v<A, F0 &, A &&, A &&>
+  static A iter_op(F0 &&op, const Positive &p, A a) {
+    // Explicit stack for the non-tail recursion of iter_op.
     struct _call {
-      T1 a;
+      A a;
       const Positive *p;
     };
 
-    struct _after_iter_op_in_XI {
-      T1 a;
+    struct _after_iter_op {
+      A a;
     };
 
-    using _frame = std::variant<_call, _after_iter_op_in_XI>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_iter_op>;
+    A _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{std::move(a), &p});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [a, p_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto a = std::move(_f.a);
-        const Positive &p = *_f.p;
-        if (std::holds_alternative<typename Positive::XI>(p.v())) {
-          const auto &[a0] = std::get<typename Positive::XI>(p.v());
-          _stack.emplace_back(_after_iter_op_in_XI{a});
-          _stack.emplace_back(_call{op(a, a), crane_raw(a0)});
-        } else if (std::holds_alternative<typename Positive::XO>(p.v())) {
-          const auto &[a0] = std::get<typename Positive::XO>(p.v());
-          _stack.emplace_back(_call{op(a, a), crane_raw(a0)});
+        const Positive &p = *p_ptr;
+        if (std::holds_alternative<Positive::XI>(p.v())) {
+          const auto &[p0] = std::get<Positive::XI>(p.v());
+          _stack.emplace_back(_after_iter_op{a});
+          _stack.emplace_back(_call{op(a, a), p0.get()});
+        } else if (std::holds_alternative<Positive::XO>(p.v())) {
+          const auto &[p0] = std::get<Positive::XO>(p.v());
+          _stack.emplace_back(_call{op(a, a), p0.get()});
         } else {
           _result = std::move(a);
         }
       } else {
-        auto _f = std::move(std::get<_after_iter_op_in_XI>(_popped));
+        auto [a] = std::move(std::get<_after_iter_op>(_popped));
         _stack.pop_back();
-        _result = op(std::move(_f.a), std::move(_result));
+        _result = op(std::move(a), std::move(_result));
       }
     }
     return _result;
@@ -316,9 +284,9 @@ struct Uint63Axioms {
   static bool is_zero(int64_t i);
   static bool is_even(int64_t i);
   static Z to_Z_rec(uint64_t n, int64_t i);
-  static Z to_Z(int64_t x0_);
+  static Z to_Z(int64_t i);
   static int64_t of_pos_rec(uint64_t n, const Positive &p);
-  static int64_t of_pos(const Positive &x0_);
+  static int64_t of_pos(const Positive &p);
   static int64_t of_Z(const Z &z);
 };
 

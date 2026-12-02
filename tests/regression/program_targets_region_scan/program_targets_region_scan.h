@@ -2,18 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -38,28 +34,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -96,8 +70,8 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// find whether a boolean function is satisfied by
-  /// all the elements of a list.
+  /// find whether a boolean function is satisfied by all the elements of a
+  /// list.
   ///
   /// @tparam F0 callable for parameter @p f
   template <typename F0>
@@ -105,39 +79,36 @@ public:
   bool forallb(F0 &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of forallb: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of forallb.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_forallb_in_Cons {
-      A a0;
+    struct _after_forallb {
+      A a;
     };
 
-    using _frame = std::variant<_call, _after_forallb_in_Cons>;
+    using _frame = std::variant<_call, _after_forallb>;
     bool _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = true;
         } else {
-          const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_forallb_in_Cons{a0});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_forallb{a});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_forallb_in_Cons>(_popped));
+        auto [a] = std::move(std::get<_after_forallb>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        _result = (f(a0) && _result);
+        _result = f(a) && _result;
       }
     }
     return _result;
@@ -186,24 +157,24 @@ struct ProgramTargetsRegionScan {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-  static T1 instruction_rect(F0 &&f, F1 &&f0, T1 f1, const instruction &i) {
-    if (std::holds_alternative<typename instruction::JUN>(i.v())) {
-      const auto &[a0] = std::get<typename instruction::JUN>(i.v());
-      return f(a0);
-    } else if (std::holds_alternative<typename instruction::JMS>(i.v())) {
-      const auto &[a0] = std::get<typename instruction::JMS>(i.v());
-      return f0(a0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F1 &, const uint64_t &>
+  static P instruction_rect(F0 &&f, F1 &&f0, P f1, const instruction &i) {
+    if (std::holds_alternative<instruction::JUN>(i.v())) {
+      const auto &[n] = std::get<instruction::JUN>(i.v());
+      return f(n);
+    } else if (std::holds_alternative<instruction::JMS>(i.v())) {
+      const auto &[n] = std::get<instruction::JMS>(i.v());
+      return f0(n);
     } else {
       return f1;
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 instruction_rec(F0 &&f, F1 &&f0, T1 f1, const instruction &i) {
-    return instruction_rect<T1>(f, f0, std::move(f1), i);
+  template <typename P, typename F0, typename F1>
+  static P instruction_rec(F0 &&f, F1 &&f0, P f1, const instruction &i) {
+    return instruction_rect<P>(f, f0, std::move(f1), i);
   }
 
   struct layout {
@@ -224,7 +195,7 @@ struct ProgramTargetsRegionScan {
             instruction::jun(UINT64_C(205)),
             List<instruction>::cons(instruction::jms(UINT64_C(218)),
                                     List<instruction>::nil())));
-    if (program_targets_okb(std::move(p), std::move(l))) {
+    if (program_targets_okb(p, l)) {
       return UINT64_C(1);
     } else {
       return UINT64_C(0);

@@ -1,30 +1,25 @@
 #pragma once
 /// @file
-/// Found by Ephyra round 23. A tail-recursive local fixpoint whose
-/// accumulator is a two-argument function `nat -> bool -> bool`, applied
-/// to two more arguments, with the recursive call passing
-/// `fun _ : nat => acc 0` (a one-argument closure returning a partial
-/// application of `acc`). Akin to `fold_curried_fix_step` (round 22).
-/// Expected: compiles; `result = 1` (`r [1; 2] = true`, `r [] = false`).
-/// Fixed: "no viable overloaded '='": the loop variable is the flat
-/// `crane::fn<bool(uint64_t, bool)>`, and the update assigned it the curried
-/// closure <tt>[=](uint64_t) { return [=](bool _pa0) {\.\.\.}; }</tt>. A lambda
-/// argument of a local function's call was written against the parameter's
-/// C++ type but not given its Core type as the slot, so the lambda did not
-/// take the binders the flat parameter takes; it now does, and is written
+/// Found by Ephyra round 23. A tail-recursive local fixpoint whose accumulator
+/// is a two-argument function `nat -> bool -> bool`, applied to two more
+/// arguments, with the recursive call passing `fun _ : nat => acc 0` (a
+/// one-argument closure returning a partial application of `acc`). Akin to
+/// `fold_curried_fix_step` (round 22). Expected: compiles; `result = 1`
+/// (`r [1; 2] = true`, `r [] = false`). Fixed: "no viable overloaded '='": the
+/// loop variable is the flat `crane::fn<bool(uint64_t, bool)>`, and the update
+/// assigned it the curried closure
+/// `[=](uint64_t) { return [=](bool _pa0) {...}; }`. A lambda argument of a
+/// local function's call was written against the parameter's C++ type but not
+/// given its Core type as the slot, so the lambda did not take the binders the
+/// flat parameter takes; it now does, and is written
 /// `[=](uint64_t, bool eta0_) { return acc(0, eta0_); }`.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -49,28 +44,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 

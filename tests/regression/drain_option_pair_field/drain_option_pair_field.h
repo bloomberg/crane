@@ -12,7 +12,7 @@
 /// The iterative destructor walks a recursive field to avoid deep recursion.
 /// For a field of type `option (t * nat)` the walk reads the pair component as
 /// `a0->first`, applying `operator->` to the `std::optional` rather than
-/// opening it first.  A bare `option t` and a bare `t * t` both work, so it is
+/// opening it first. A bare `option t` and a bare `t * t` both work, so it is
 /// the nesting the drain path does not handle.
 struct DrainOptionPairField {
   struct t {
@@ -47,7 +47,7 @@ struct DrainOptionPairField {
         if (auto *_alt = std::get_if<C>(&_v)) {
           if (_alt->a0 && _alt->a0.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
-            if ((*_alt->a0).has_value()) {
+            if (_alt->a0->has_value()) {
               _stack.push_back(
                   std::make_shared<t>(std::move((*_alt->a0)->first)));
             }
@@ -77,13 +77,13 @@ struct DrainOptionPairField {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0> static T1 t_rect(F0 &&f, const t &t0) {
-    const auto &[a0] = std::get<typename t::C>(t0.v());
-    return f(*a0);
+  template <typename P, typename F0> static P t_rect(F0 &&f, const t &t0) {
+    const auto &[o] = std::get<t::C>(t0.v());
+    return f(*o);
   }
 
-  template <typename T1, typename F0> static T1 t_rec(F0 &&f, const t &t0) {
-    return t_rect<T1>(f, t0);
+  template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+    return t_rect<P>(f, t0);
   }
 
   static uint64_t depth(const t &x);

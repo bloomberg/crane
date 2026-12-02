@@ -2,12 +2,10 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -32,20 +30,20 @@ concept Monoid = requires {
 };
 
 struct TypeApp {
-  template <typename T1> static T1 id(T1 x) { return x; }
+  template <typename A> static A id(A x) { return x; }
 
   static inline const uint64_t id_int = id<uint64_t>(UINT64_C(42));
   static inline const bool id_bool = id<bool>(true);
 
-  template <typename T1, typename T2, typename T3, typename F0, typename F1>
-    requires std::is_invocable_r_v<T3, F0 &, T2> &&
-             std::is_invocable_r_v<T2, F1 &, const T1 &>
-  static T3 compose(F0 &&g, F1 &&f, const T1 &x) {
+  template <typename A, typename B, typename C, typename F0, typename F1>
+    requires std::is_invocable_r_v<C, F0 &, B> &&
+             std::is_invocable_r_v<B, F1 &, const A &>
+  static C compose(F0 &&g, F1 &&f, const A &x) {
     return g(f(x));
   }
 
-  template <typename T1> static T1 nested_poly(T1 x) {
-    return id<T1>(id<T1>(id<T1>(std::move(x))));
+  template <typename A> static A nested_poly(A x) {
+    return id<A>(id<A>(id<A>(std::move(x))));
   }
 
   template <typename A> struct list {
@@ -70,29 +68,6 @@ struct TypeApp {
     explicit list(Nil _v) : v_(_v) {}
 
     explicit list(Cons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    list(const list<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename list<CraneU>::Nil>(_other.v())) {
-              return Nil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename list<CraneU>::Cons>(_other.v());
-              return Cons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<list<A>>(crane_convert<list<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static list<A> nil() { return list<A>(Nil{}); }
 
@@ -130,29 +105,29 @@ struct TypeApp {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 list_rect(T2 f, F1 &&f0, const list<T1> &l) {
-    if (std::holds_alternative<typename list<T1>::Nil>(l.v())) {
+  template <typename A, typename P, typename F1>
+  static P list_rect(P f, F1 &&f0, const list<A> &l) {
+    if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename list<T1>::Cons>(l.v());
-      return f0(a0, *a1, list_rect<T1, T2>(std::move(f), f0, *a1));
+      const auto &[y, l0] = std::get<typename list<A>::Cons>(l.v());
+      return f0(y, *l0, list_rect<A, P>(std::move(f), f0, *l0));
     }
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 list_rec(T2 f, F1 &&f0, const list<T1> &l) {
-    return list_rect<T1, T2>(std::move(f), f0, l);
+  template <typename A, typename P, typename F1>
+  static P list_rec(P f, F1 &&f0, const list<A> &l) {
+    return list_rect<A, P>(std::move(f), f0, l);
   }
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, const T1 &>
-  static list<T2> map(F0 &&f, const list<T1> &l) {
-    if (std::holds_alternative<typename list<T1>::Nil>(l.v())) {
-      return list<T2>::nil();
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, const A &>
+  static list<B> map(F0 &&f, const list<A> &l) {
+    if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
+      return list<B>::nil();
     } else {
-      const auto &[a0, a1] = std::get<typename list<T1>::Cons>(l.v());
-      return list<T2>::cons(f(a0), map<T1, T2>(f, *a1));
+      const auto &[x, xs] = std::get<typename list<A>::Cons>(l.v());
+      return list<B>::cons(f(x), map<A, B>(f, *xs));
     }
   }
 
@@ -163,16 +138,16 @@ struct TypeApp {
           list<uint64_t>::cons(
               UINT64_C(2),
               list<uint64_t>::cons(UINT64_C(3), list<uint64_t>::nil()))));
-  static list<uint64_t> map_succ(const list<uint64_t> &x0_);
+  static list<uint64_t> map_succ(const list<uint64_t> &l);
   static inline const list<uint64_t> test_map_succ =
       map_succ(list<uint64_t>::cons(
           UINT64_C(5),
           list<uint64_t>::cons(UINT64_C(6), list<uint64_t>::nil())));
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1> &&
-             std::is_invocable_r_v<T1, F0 &, const T1 &>
-  static T1 twice(F0 &&f, const T1 &x) {
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, A> &&
+             std::is_invocable_r_v<A, F0 &, const A &>
+  static A twice(F0 &&f, const A &x) {
     return f(f(x));
   }
 
@@ -182,7 +157,7 @@ struct TypeApp {
   struct NatMonoid {
     using T = uint64_t;
     static constexpr uint64_t empty = 0;
-    static uint64_t append(uint64_t x0_, uint64_t x1_);
+    static uint64_t append(uint64_t n, uint64_t m);
   };
 
   template <Monoid M> struct UseMonoid {

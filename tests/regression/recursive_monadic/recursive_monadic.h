@@ -1,22 +1,18 @@
 #pragma once
 /// @file
-/// Recursive monadic functions returning non-void.
-/// Tests recursion in sequential ITree mode with value-returning functions.
+/// Recursive monadic functions returning non-void. Tests recursion in
+/// sequential ITree mode with value-returning functions.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -41,28 +37,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -113,14 +87,14 @@ struct RecursiveMonadic {
   /// 5. Recursive with match in the middle
   template <typename F0>
   static List<uint64_t> filter_print(F0 &&pred, const List<uint64_t> &xs) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
       return List<uint64_t>::nil();
     } else {
-      const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(xs.v());
-      List<uint64_t> rest_ = filter_print(pred, *a1);
-      if (pred(a0)) {
+      const auto &[x, rest] = std::get<List<uint64_t>::Cons>(xs.v());
+      List<uint64_t> rest_ = filter_print(pred, *rest);
+      if (pred(x)) {
         std::cout << std::string("keep") << '\n';
-        return List<uint64_t>::cons(a0, std::move(rest_));
+        return List<uint64_t>::cons(x, std::move(rest_));
       }
       return rest_;
     }
@@ -136,15 +110,13 @@ struct RecursiveMonadic {
   template <typename F0>
   static std::optional<uint64_t> find_first(F0 &&pred,
                                             const List<uint64_t> &xs) {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
       return std::optional<uint64_t>();
     } else {
-      const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(xs.v());
+      const auto &[x, rest] = std::get<List<uint64_t>::Cons>(xs.v());
       std::cout << std::string("checking") << '\n';
-      if (pred(a0)) {
-        return std::make_optional<uint64_t>(a0);
-      }
-      return find_first(pred, *a1);
+      return pred(x) ? std::make_optional<uint64_t>(x)
+                     : find_first(pred, *rest);
     }
   }
 };

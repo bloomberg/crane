@@ -2,6 +2,6 @@
 
 std::optional<Nat> TypeAliasAppliedCtorParam::get(
     const TypeAliasAppliedCtorParam::holder<std::optional<crane::obj>> &h) {
-  const auto &[a0] = h;
-  return a0;
+  const auto &[x] = h;
+  return x;
 }

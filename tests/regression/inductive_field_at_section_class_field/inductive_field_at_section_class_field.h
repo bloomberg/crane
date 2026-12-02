@@ -7,52 +7,43 @@
 #include <stdexcept>
 #include <utility>
 #include <variant>
-#include "fn.h"
-#include "obj.h"
 #include "crane_fn.h"
 
 
 
 
 
-struct Nat;
-template <typename A>struct EOU;
-struct EOU_monad;
-struct ProvenanceV;
-template <typename iptr>struct Dval;
-struct natIPtr;using iptr = crane::obj;
+using iptr = crane::obj;
 using prov = crane::obj;
-using ptr = crane::obj;template <typename I>concept Monad = requires {
-                                              typename I::template m<crane::obj>;
-                                              { I::template ret<crane::obj>(std::declval<crane::obj>()) } -> std::convertible_to<typename I::template m<crane::obj>>;
-                                              { I::template bind<crane::obj, crane::obj>(std::declval<typename I::template m<crane::obj>>(), std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>()) } -> std::convertible_to<typename I::template m<crane::obj>>;
-                                            };template <typename I>concept IPtr = requires {
-                                                                     typename I::iptr;
-                                                                     { I::from_Z(std::declval<Nat>()) } -> std::convertible_to<EOU<typename I::iptr>>;
-                                                                     { I::to_Z(std::declval<typename I::iptr>()) } -> std::convertible_to<Nat>;
-                                                                   } && (requires {
-                                                                     { I::zero_iptr() } -> std::convertible_to<typename I::iptr>;
-                                                                   } || requires {
-                                                                     { I::zero_iptr } -> std::convertible_to<typename I::iptr>;
-                                                                   });template <typename I>concept Provenance = requires {
-                                                                                             typename I::prov;
-                                                                                           } && (requires {
-                                                                                             { I::nil_prov() } -> std::convertible_to<typename I::prov>;
-                                                                                           } || requires {
-                                                                                             { I::nil_prov } -> std::convertible_to<typename I::prov>;
-                                                                                           });template <typename I>concept Pointer = requires {
-                                                                                                                     typename I::ptr;
-                                                                                                                   } && (requires {
-                                                                                                                     { I::null() } -> std::convertible_to<typename I::ptr>;
-                                                                                                                   } || requires {
-                                                                                                                     { I::null } -> std::convertible_to<typename I::ptr>;
-                                                                                                                   });template <typename I, typename ptr, typename prov>concept PI = requires {
-                                                                                                                                                                          { I::ptr_to_int(std::declval<ptr>()) } -> std::convertible_to<Nat>;
-                                                                                                                                                                          { I::int_to_ptr(std::declval<Nat>(), std::declval<prov>()) } -> std::convertible_to<EOU<ptr>>;
-                                                                                                                                                                        };/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+using ptr = crane::obj;struct Nat;
+template <typename A>struct EOU;template <typename I>concept Monad = requires {
+                                                       typename I::template m<crane::obj>;
+                                                       { I::template ret<crane::obj>(std::declval<crane::obj>()) } -> std::convertible_to<typename I::template m<crane::obj>>;
+                                                       { I::template bind<crane::obj, crane::obj>(std::declval<typename I::template m<crane::obj>>(), std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>()) } -> std::convertible_to<typename I::template m<crane::obj>>;
+                                                     };template <typename I>concept IPtr = requires {
+                                                                              typename I::iptr;
+                                                                              { I::from_Z(std::declval<Nat>()) } -> std::convertible_to<EOU<typename I::iptr>>;
+                                                                              { I::to_Z(std::declval<typename I::iptr>()) } -> std::convertible_to<Nat>;
+                                                                            } && (requires {
+                                                                              { I::zero_iptr() } -> std::convertible_to<typename I::iptr>;
+                                                                            } || requires {
+                                                                              { I::zero_iptr } -> std::convertible_to<typename I::iptr>;
+                                                                            });template <typename I>concept Provenance = requires {
+                                                                                                      typename I::prov;
+                                                                                                    } && (requires {
+                                                                                                      { I::nil_prov() } -> std::convertible_to<typename I::prov>;
+                                                                                                    } || requires {
+                                                                                                      { I::nil_prov } -> std::convertible_to<typename I::prov>;
+                                                                                                    });template <typename I>concept Pointer = requires {
+                                                                                                                              typename I::ptr;
+                                                                                                                            } && (requires {
+                                                                                                                              { I::null() } -> std::convertible_to<typename I::ptr>;
+                                                                                                                            } || requires {
+                                                                                                                              { I::null } -> std::convertible_to<typename I::ptr>;
+                                                                                                                            });template <typename I, typename ptr, typename prov>concept PI = requires {
+                                                                                                                                                                                   { I::ptr_to_int(std::declval<ptr>()) } -> std::convertible_to<Nat>;
+                                                                                                                                                                                   { I::int_to_ptr(std::declval<Nat>(), std::declval<prov>()) } -> std::convertible_to<EOU<ptr>>;
+                                                                                                                                                                                 };/// nat is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in nat can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
 struct O {
@@ -151,11 +142,11 @@ return EOU<CraneA0>::ok(std::move(a));}
 template <typename CraneA0, typename CraneA1>
 static EOU<CraneA1> bind(EOU<CraneA0> m, crane::fn<EOU<CraneA1>(CraneA0)> k) {
 if (std::holds_alternative<typename EOU<CraneA0>::Ok>(m.v_mut())) {
-auto& [a0] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
-return k(std::move(a0));
+auto& [a] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
+return k(std::move(a));
 } else {
-auto& [a0] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
-return EOU<CraneA1>::err(std::move(a0));
+auto& [c] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
+return EOU<CraneA1>::err(std::move(c));
 }}
 };
 static_assert(Monad<EOU_monad>);struct ProvenanceV {
@@ -163,18 +154,18 @@ using prov = bool;
 constexpr static bool nil_prov() {
 return false;}
 };
-static_assert(Provenance<ProvenanceV>);template <IPtr _tcI0>struct PointerV {
-using iptr = typename _tcI0::iptr;
-using ptr = std::pair<typename _tcI0::iptr, bool>;
-static std::pair<typename _tcI0::iptr, bool> null() {
-return std::make_pair(_tcI0::zero_iptr(), ProvenanceV::nil_prov());}
-};template <IPtr _tcI0>struct PIV {
-using iptr = typename _tcI0::iptr;
-static Nat ptr_to_int(typename PointerV<_tcI0>::ptr p) {
-return _tcI0::to_Z(std::move(p.first));}
-static EOU<typename PointerV<_tcI0>::ptr> int_to_ptr(Nat i, typename ProvenanceV::prov pr) {
-return EOU_monad::template bind<typename _tcI0::iptr, std::pair<typename _tcI0::iptr, bool>>(_tcI0::from_Z(std::move(i)), [=, pr = std::move(pr)](const typename _tcI0::iptr& a) {
-return EOU_monad::template ret<std::pair<typename _tcI0::iptr, bool>>(std::make_pair(a, pr));
+static_assert(Provenance<ProvenanceV>);template <IPtr IPtrI>struct PointerV {
+using iptr = typename IPtrI::iptr;
+using ptr = std::pair<typename IPtrI::iptr, bool>;
+static std::pair<typename IPtrI::iptr, bool> null() {
+return std::make_pair(IPtrI::zero_iptr(), ProvenanceV::nil_prov());}
+};template <IPtr IPtrI>struct PIV {
+using iptr = typename IPtrI::iptr;
+static Nat ptr_to_int(typename PointerV<IPtrI>::ptr p) {
+return IPtrI::to_Z(std::move(p.first));}
+static EOU<typename PointerV<IPtrI>::ptr> int_to_ptr(Nat i, typename ProvenanceV::prov pr) {
+return EOU_monad::template bind<typename IPtrI::iptr, std::pair<typename IPtrI::iptr, bool>>(IPtrI::from_Z(std::move(i)), [=, pr = std::move(pr)](const typename IPtrI::iptr& a) {
+return EOU_monad::template ret<std::pair<typename IPtrI::iptr, bool>>(std::make_pair(a, pr));
 });}
 };template <typename iptr>struct Dval {
   // TYPES
@@ -223,15 +214,15 @@ static Nat to_Z(Nat n) {
 return n;}
 };
 static_assert(IPtr<natIPtr>);struct InductiveFieldAtSectionClassField {
-static inline const std::pair<Nat, bool> the_null = crane_any_cast<std::pair<Nat, bool>>(PointerV<natIPtr>::null());static inline const Dval<typename natIPtr::iptr> boxed = Dval<typename natIPtr::iptr>::dptr(the_null);
+static inline const std::pair<Nat, bool> the_null = crane_any_cast<std::pair<Nat, bool>>(PointerV<natIPtr>::null());static inline const Dval<natIPtr::iptr> boxed = Dval<natIPtr::iptr>::dptr(the_null);
 static inline const Nat run = []() {
 auto&& _sv = boxed;
-if (std::holds_alternative<typename Dval<typename natIPtr::iptr>::DPtr>(_sv.v())) {
-const auto& [p0] = std::get<typename Dval<typename natIPtr::iptr>::DPtr>(_sv.v());
-return PIV<natIPtr>::ptr_to_int(p0);
+if (std::holds_alternative<Dval<natIPtr::iptr>::DPtr>(_sv.v())) {
+const auto& [p] = std::get<Dval<natIPtr::iptr>::DPtr>(_sv.v());
+return PIV<natIPtr>::ptr_to_int(p);
 } else {
-const auto& [n0] = std::get<typename Dval<typename natIPtr::iptr>::DNat>(_sv.v());
-return n0;
+const auto& [n] = std::get<Dval<natIPtr::iptr>::DNat>(_sv.v());
+return n;
 }
 }();
 };

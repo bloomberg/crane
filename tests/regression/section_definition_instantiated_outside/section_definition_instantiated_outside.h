@@ -7,50 +7,42 @@
 #include <stdexcept>
 #include <utility>
 #include <variant>
-#include "obj.h"
 #include "crane_fn.h"
 
 
 
 
 
-struct Nat;
-template <typename ptr, typename iptr>struct Dval;
-struct natIPtr;
-struct ProvenanceV;
-struct PointerV;using iptr = crane::obj;
-using ptr = crane::obj;template <typename I>concept IPtr = requires {
-                                              typename I::iptr;
-                                              { I::to_Z(std::declval<typename I::iptr>()) } -> std::convertible_to<Nat>;
-                                            } && (requires {
-                                              { I::zero_iptr() } -> std::convertible_to<typename I::iptr>;
-                                            } || requires {
-                                              { I::zero_iptr } -> std::convertible_to<typename I::iptr>;
-                                            });template <typename I>concept Provenance = requires {
-                                                                      typename I::prov;
-                                                                    } && (requires {
-                                                                      { I::nil_prov() } -> std::convertible_to<typename I::prov>;
-                                                                    } || requires {
-                                                                      { I::nil_prov } -> std::convertible_to<typename I::prov>;
-                                                                    });template <typename I>concept Pointer = requires {
-                                                                                              typename I::ptr;
-                                                                                            } && (requires {
-                                                                                              { I::null() } -> std::convertible_to<typename I::ptr>;
-                                                                                            } || requires {
-                                                                                              { I::null } -> std::convertible_to<typename I::ptr>;
-                                                                                            });template <typename I>concept Params = requires {
-                                                                                                                      typename I::ADDR;
-                                                                                                                      typename I::PROV;
-                                                                                                                      typename I::PTR;
-                                                                                                                      typename I::IPTR;
-                                                                                                                    } && (requires {
-                                                                                                                      { I::zero_addr() } -> std::convertible_to<typename I::ADDR>;
-                                                                                                                    } || requires {
-                                                                                                                      { I::zero_addr } -> std::convertible_to<typename I::ADDR>;
-                                                                                                                    });/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+using iptr = crane::obj;
+using ptr = crane::obj;struct Nat;template <typename I>concept IPtr = requires {
+                                                         typename I::iptr;
+                                                         { I::to_Z(std::declval<typename I::iptr>()) } -> std::convertible_to<Nat>;
+                                                       } && (requires {
+                                                         { I::zero_iptr() } -> std::convertible_to<typename I::iptr>;
+                                                       } || requires {
+                                                         { I::zero_iptr } -> std::convertible_to<typename I::iptr>;
+                                                       });template <typename I>concept Provenance = requires {
+                                                                                 typename I::prov;
+                                                                               } && (requires {
+                                                                                 { I::nil_prov() } -> std::convertible_to<typename I::prov>;
+                                                                               } || requires {
+                                                                                 { I::nil_prov } -> std::convertible_to<typename I::prov>;
+                                                                               });template <typename I>concept Pointer = requires {
+                                                                                                         typename I::ptr;
+                                                                                                       } && (requires {
+                                                                                                         { I::null() } -> std::convertible_to<typename I::ptr>;
+                                                                                                       } || requires {
+                                                                                                         { I::null } -> std::convertible_to<typename I::ptr>;
+                                                                                                       });template <typename I>concept Params = requires {
+                                                                                                                                 typename I::ADDR;
+                                                                                                                                 typename I::PROV;
+                                                                                                                                 typename I::PTR;
+                                                                                                                                 typename I::IPTR;
+                                                                                                                               } && (requires {
+                                                                                                                                 { I::zero_addr() } -> std::convertible_to<typename I::ADDR>;
+                                                                                                                               } || requires {
+                                                                                                                                 { I::zero_addr } -> std::convertible_to<typename I::ADDR>;
+                                                                                                                               });/// nat is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in nat can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
 struct O {
@@ -147,19 +139,16 @@ return v_;}
   // ACCESSORS
 const variant_t& v() const {
 return v_;}
-/// @tparam _tcI0 instance of class Params
-template <Params _tcI0>
+template <Params ParamsI>
 Nat inner_eqb() const {
 if (std::holds_alternative<typename Dval<ptr, iptr>::DPtr>(this->v())) {
 return Nat::o();
 } else {
-const auto& [i0] = std::get<typename Dval<ptr, iptr>::DIptr>(this->v());
-return _tcI0::IPTR::to_Z(i0);
+const auto& [i] = std::get<typename Dval<ptr, iptr>::DIptr>(this->v());
+return ParamsI::IPTR::to_Z(i);
 }}
-};
-/// @tparam _tcI0 instance of class Params
-template <Params _tcI0>Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr> inner_zero(){
-return Dval<typename _tcI0::PTR::ptr, typename _tcI0::IPTR::iptr>::diptr(_tcI0::IPTR::zero_iptr());}struct natIPtr {
+};template <Params ParamsI>Dval<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr> inner_zero(){
+return Dval<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>::diptr(ParamsI::IPTR::zero_iptr());}struct natIPtr {
 using iptr = Nat;
 static Nat zero_iptr() {
 return Nat::o();}
@@ -176,17 +165,17 @@ using ptr = std::pair<Nat, bool>;
 static std::pair<Nat, bool> null() {
 return std::make_pair(Nat::o(), false);}
 };
-static_assert(Pointer<PointerV>);template <IPtr _tcI0>struct ParamsV {
+static_assert(Pointer<PointerV>);template <IPtr IPtrI>struct ParamsV {
 using PROV = ProvenanceV;
 using PTR = PointerV;
-using IPTR = _tcI0;
-using iptr = typename _tcI0::iptr;
+using IPTR = IPtrI;
+using iptr = typename IPtrI::iptr;
 using ADDR = Nat;
 using prov = typename PROV::prov;
 using ptr = typename PTR::ptr;
 static Nat zero_addr() {
 return Nat::o();}
 };struct SectionDefinitionInstantiatedOutside {
-static Nat eqb0(const Dval<typename ParamsV<natIPtr>::PTR::ptr, typename ParamsV<natIPtr>::IPTR::iptr>& x0_);static inline const Dval<typename ParamsV<natIPtr>::PTR::ptr, typename ParamsV<natIPtr>::IPTR::iptr> zero0 = inner_zero<ParamsV<natIPtr>>();
+static Nat eqb0(const Dval<ParamsV<natIPtr>::PTR::ptr, ParamsV<natIPtr>::IPTR::iptr>& d);static inline const Dval<ParamsV<natIPtr>::PTR::ptr, ParamsV<natIPtr>::IPTR::iptr> zero0 = inner_zero<ParamsV<natIPtr>>();
 static inline const Nat run = eqb0(zero0);
 };

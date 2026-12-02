@@ -2,5 +2,5 @@
 
 TodoNestedModuleType::NatOuter::Inner::t
 TodoNestedModuleType::NatOuter::step(uint64_t n) {
-  return (n + 1);
+  return n + 1;
 }

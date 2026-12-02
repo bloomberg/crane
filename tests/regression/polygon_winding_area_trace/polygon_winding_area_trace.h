@@ -2,27 +2,19 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
 #include <crane_real.h>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-template <typename A> struct List;
-struct Q;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
-
-/// Every definitions and early properties about binary integers
-/// are placed in a module `Z` for qualification purpose.
+/// Every definitions and early properties about binary integers are placed in a
+/// module `Z` for qualification purpose.
 struct Z {
-  static int64_t pow_pos(int64_t z, unsigned int x0_);
+  static int64_t pow_pos(int64_t z, unsigned int x);
 };
 
 /// Polymorphic lists and some operations
@@ -48,28 +40,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -107,61 +77,43 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
 struct ListDef {
-  template <typename T1>
-  static T1 nth(uint64_t n, const List<T1> &l, T1 default0);
+  template <typename A> static A nth(uint64_t n, const List<A> &l, A default_);
 };
 
 struct Pos {
-  template <typename T1, typename F0>
-  static T1 iter(F0 &&f, const T1 &x, unsigned int n) {
+  template <typename A, typename F0>
+  static A iter(F0 &&f, const A &x, unsigned int n) {
     if (n == 1u) {
       return f(x);
     }
     if (n % 2u != 0u) {
       unsigned int n_ = (n - 1u) / 2u;
-      return f(iter<T1>(f, iter<T1>(f, x, n_), n_));
+      return f(iter<A>(f, iter<A>(f, x, n_), n_));
     } else {
       unsigned int n_ = n / 2u;
-      return iter<T1>(f, iter<T1>(f, x, n_), n_);
+      return iter<A>(f, iter<A>(f, x, n_), n_);
     }
   }
 };
@@ -190,11 +142,11 @@ struct PolygonWindingAreaTraceCase {
   static Real distance(const Point &p1, const Point &p2);
   using Polygon = List<Point>;
 
-  template <typename T1>
-  static T1 nth_cyclic(T1 default0, const List<T1> &l, uint64_t i) {
+  template <typename A>
+  static A nth_cyclic(A default_, const List<A> &l, uint64_t i) {
     auto _once1 = l.length();
-    return ListDef::template nth<T1>((_once1 ? i % _once1 : i), l,
-                                     std::move(default0));
+    return ListDef::nth<A>(_once1 != 0 ? i % _once1 : i, l,
+                           std::move(default_));
   }
 
   static Real lon_diff(Real lon1, Real lon2);
@@ -220,7 +172,7 @@ struct PolygonWindingAreaTraceCase {
   static inline const Point test_triangle_v2 =
       Point{Real::from_z(INT64_C(1)), Real::from_z(INT64_C(0))};
   static inline const Point test_triangle_v3 =
-      Point{(Real::from_z(INT64_C(1)) / Real::from_z(INT64_C(2))),
+      Point{Real::from_z(INT64_C(1)) / Real::from_z(INT64_C(2)),
             Real::from_z(INT64_C(1))};
   static inline const Polygon test_triangle = List<Point>::cons(
       test_triangle_v1,
@@ -228,10 +180,10 @@ struct PolygonWindingAreaTraceCase {
                         List<Point>::cons(test_triangle_v3,
                                           List<Point>::nil())));
   static inline const Point test_centroid =
-      Point{(Real::from_z(INT64_C(1)) / Real::from_z(INT64_C(2))),
-            (Real::from_z(INT64_C(1)) / Real::from_z(INT64_C(3)))};
+      Point{Real::from_z(INT64_C(1)) / Real::from_z(INT64_C(2)),
+            Real::from_z(INT64_C(1)) / Real::from_z(INT64_C(3))};
   static inline const Point test_exterior =
-      Point{(Real::from_z(INT64_C(1)) / Real::from_z(INT64_C(2))),
+      Point{Real::from_z(INT64_C(1)) / Real::from_z(INT64_C(2)),
             Real::from_z(INT64_C(-1))};
   static Polygon test_equatorial_square(Real delta);
   static inline const Real sample_square_delta =
@@ -251,22 +203,21 @@ struct PolygonWindingAreaTraceCase {
       winding_number_gt_half(test_centroid, test_triangle);
 };
 
-template <typename T1>
-T1 ListDef::nth(uint64_t n, const List<T1> &l, T1 default0) {
-  if (n <= 0) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return default0;
+template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
+  if (n == 0) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return default_;
     } else {
-      const auto &[a0, _] = std::get<typename List<T1>::Cons>(l.v());
-      return a0;
+      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+      return x;
     }
   } else {
     uint64_t m = n - 1;
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return default0;
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return default_;
     } else {
-      const auto &[_, a10] = std::get<typename List<T1>::Cons>(l.v());
-      return ListDef::template nth<T1>(m, *a10, std::move(default0));
+      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+      return nth<A>(m, *l_, std::move(default_));
     }
   }
 }

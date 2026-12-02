@@ -1,25 +1,18 @@
 #pragma once
 /// @file
-/// `Crane Bake`: closed constants computed when the command runs and
-/// extracted as data, under `Set Crane SharedVariant`: a DAG whose shared
-/// subterms stay shared, a mapped random-access sequence of sequences (static
-/// blocks), a mapped string and option, and the constants that cannot be
-/// baked.
+/// `Crane Bake`: closed constants computed when the command runs and extracted
+/// as data, under `Set Crane SharedVariant`: a DAG whose shared subterms stay
+/// shared, a mapped random-access sequence of sequences (static blocks), a
+/// mapped string and option, and the constants that cannot be baked.
 
-#include "crane_fn.h"
 #include "crane_variant.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
-#include "shared_block.h"
 #include "shared_variant.h"
 #include "small_vector.h"
-#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <shared_array.h>
-#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -32,8 +25,8 @@ extern const crane::bake::image crane_baked_entries_a4d00e69f151;
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers
-  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
+  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
@@ -65,29 +58,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (crane::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                crane::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? crane::shared_box<List<A>>::make(
-                         crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, List<A> l) {
@@ -106,39 +76,36 @@ public:
   T1 fold_right(F0 &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of fold_right: _call
-    // frames are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of fold_right.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_fold_right_in_Cons {
-      A a1;
+    struct _after_fold_right {
+      A b;
     };
 
-    using _frame = std::variant<_call, _after_fold_right_in_Cons>;
+    using _frame = std::variant<_call, _after_fold_right>;
     T1 _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (crane::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(crane::get<_call>(_popped));
+        auto [_self] = std::move(crane::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
         auto &&_sv = *_self;
         if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
           _result = a0;
         } else {
-          const auto &[a1, a2] = crane::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_fold_right_in_Cons{a1});
-          _stack.emplace_back(_call{crane_raw(a2)});
+          const auto &[b, l0] = crane::get<typename List<A>::Cons>(_sv.v());
+          _stack.emplace_back(_after_fold_right{b});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(crane::get<_after_fold_right_in_Cons>(_popped));
+        auto [b] = std::move(crane::get<_after_fold_right>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        _result = f(a1, std::move(_result));
+        _result = f(b, std::move(_result));
       }
     }
     return _result;
@@ -151,9 +118,9 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     crane::shared_box<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write =
@@ -161,14 +128,14 @@ public:
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = crane::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = crane::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write =
-                            crane::shared_box<List<T1>>::make(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write =
+                           crane::shared_box<List<T1>>::make(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &crane::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -177,29 +144,28 @@ public:
 };
 
 struct BakedConstants {
-  template <typename T1, typename T2, typename F1>
-  static T2 vec_rect(T2 f, F1 &&f0, const crane::shared_array<T1> &v) {
+  template <typename A, typename P, typename F1>
+  static P vec_rect(P f, F1 &&f0, const crane::shared_array<A> &v) {
     if (v.empty()) {
       return f;
-    } else {
-      const T1 &a = v.front();
-      crane::shared_array<T1> v0 = v.drop(1);
-      return f0(a, v0, vec_rect<T1, T2>(std::move(f), f0, v0));
     }
+    const A &a = v.front();
+    crane::shared_array<A> v0 = v.drop(1);
+    return f0(a, v0, vec_rect<A, P>(std::move(f), f0, v0));
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 vec_rec(T2 f, F1 &&f0, const crane::shared_array<T1> &v) {
-    return vec_rect<T1, T2>(std::move(f), f0, v);
+  template <typename A, typename P, typename F1>
+  static P vec_rec(P f, F1 &&f0, const crane::shared_array<A> &v) {
+    return vec_rect<A, P>(std::move(f), f0, v);
   }
 
-  template <typename T1>
-  static crane::shared_array<T1> vec_of_list(const List<T1> &l) {
-    if (crane::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return crane::shared_array<T1>{};
+  template <typename A>
+  static crane::shared_array<A> vec_of_list(const List<A> &l) {
+    if (crane::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return crane::shared_array<A>{};
     } else {
-      const auto &[a0, a1] = crane::get<typename List<T1>::Cons>(l.v());
-      return vec_of_list<T1>(*a1).push_front(a0);
+      const auto &[x, xs] = crane::get<typename List<A>::Cons>(l.v());
+      return vec_of_list<A>(*xs).push_front(x);
     }
   }
 
@@ -241,20 +207,19 @@ struct BakedConstants {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (crane::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (crane::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[l0, x0, r0] = crane::get<typename tree::Node>(t.v());
-      return f0(*l0, tree_rect<T1>(f, f0, *l0), x0, *r0,
-                tree_rect<T1>(f, f0, *r0));
+      const auto &[l, x, r] = crane::get<tree::Node>(t.v());
+      return f0(*l, tree_rect<P>(f, f0, *l), x, *r, tree_rect<P>(f, f0, *r));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   /// `build n` has `2^n - 1` nodes, but only @p n distinct ones: each node's

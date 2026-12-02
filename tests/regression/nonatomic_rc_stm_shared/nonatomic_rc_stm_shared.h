@@ -1,16 +1,16 @@
 #pragma once
 /// @file
-/// `Set Crane NonAtomicRc` is a promise that the program's values are used
-/// from one thread at a time.  A unit using <tt>Monads\.STM</tt> breaks it even
-/// though it starts no thread itself: transactional memory exists to be
-/// shared by the threads its caller starts.  The driver pushes onto one
-/// TVar-held list from several `std::thread`s, so every `read_tvar` copies a
-/// count another thread is updating -- with a non-atomic count, cells are
-/// freed while still reachable.
+/// `Set Crane NonAtomicRc` is a promise that the program's values are used from
+/// one thread at a time. A unit using `Monads.STM` breaks it even though it
+/// starts no thread itself: transactional memory exists to be shared by the
+/// threads its caller starts. The driver pushes onto one TVar-held list from
+/// several `std::thread`s, so every `read_tvar` copies a count another thread
+/// is updating -- with a non-atomic count, cells are freed while still
+/// reachable.
 ///
-/// Crane withholds the request from such a unit (it keeps
-/// `std::shared_ptr` and warns `crane-non-atomic-rc-concurrent`), and the
-/// header checks `crane::rc_is_atomic` after its includes.
+/// Crane withholds the request from such a unit (it keeps `std::shared_ptr` and
+/// warns `crane-non-atomic-rc-concurrent`), and the header checks
+/// `crane::rc_is_atomic` after its includes.
 
 #include "crane_fn.h"
 #include "shared_block.h"
@@ -84,19 +84,19 @@ struct NonatomicRcSTMShared {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 lst_rect(T1 f, F1 &&f0, const lst &l) {
-    if (std::holds_alternative<typename lst::Nil>(l.v())) {
+  template <typename P, typename F1>
+  static P lst_rect(P f, F1 &&f0, const lst &l) {
+    if (std::holds_alternative<lst::Nil>(l.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename lst::Cons>(l.v());
-      return f0(a0, *a1, lst_rect<T1>(std::move(f), f0, *a1));
+      const auto &[n, l0] = std::get<lst::Cons>(l.v());
+      return f0(n, *l0, lst_rect<P>(std::move(f), f0, *l0));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 lst_rec(T1 f, F1 &&f0, const lst &l) {
-    return lst_rect<T1>(std::move(f), f0, l);
+  template <typename P, typename F1>
+  static P lst_rec(P f, F1 &&f0, const lst &l) {
+    return lst_rect<P>(std::move(f), f0, l);
   }
 
   static uint64_t len(const lst &l);

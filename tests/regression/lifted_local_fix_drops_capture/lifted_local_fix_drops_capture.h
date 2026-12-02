@@ -2,15 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -35,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -102,24 +76,22 @@ public:
 /// parameter `n`, which it neither captures nor takes: "use of undeclared
 /// identifier 'n'".
 struct LiftedLocalFixDropsCapture {
-  template <typename T1> static uint64_t f(const T1 &x, uint64_t n) {
-    const List<std::pair<bool, T1>> &_lc1_l = List<std::pair<bool, T1>>::cons(
-        std::make_pair(false, x), List<std::pair<bool, T1>>::nil());
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<std::pair<bool, T1>> *_lc1_loop_l = &_lc1_l;
+  template <typename A> static uint64_t f(const A &x, uint64_t n) {
+    const List<std::pair<bool, A>> &l = List<std::pair<bool, A>>::cons(
+        std::make_pair(false, x), List<std::pair<bool, A>>::nil());
+    // Tail recursion as a loop.
+    const List<std::pair<bool, A>> *cur_l = &l;
     while (true) {
-      if (std::holds_alternative<typename List<std::pair<bool, T1>>::Nil>(
-              _lc1_loop_l->v())) {
+      if (std::holds_alternative<typename List<std::pair<bool, A>>::Nil>(
+              cur_l->v())) {
         return n;
       } else {
-        const auto &[_, a1] = std::get<typename List<std::pair<bool,
-                                                               T1>>::Cons>(
-            _lc1_loop_l->v());
-        _lc1_loop_l = crane_raw(a1);
+        const auto &[_, r] =
+            std::get<typename List<std::pair<bool, A>>::Cons>(cur_l->v());
+        cur_l = r.get();
       }
     }
   }
 
-  static inline const uint64_t t = f<bool>(true, UINT64_C(7));
+  static inline const uint64_t t = f<bool>(true, 7);
 };

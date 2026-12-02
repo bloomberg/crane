@@ -2,12 +2,10 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -34,31 +32,6 @@ struct DeepDestruct {
     explicit mylist(Mynil _v) : v_(_v) {}
 
     explicit mylist(Mycons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    mylist(const mylist<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename mylist<CraneU>::Mynil>(
-                    _other.v())) {
-              return Mynil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename mylist<CraneU>::Mycons>(_other.v());
-              return Mycons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<mylist<A>>(
-                            crane_convert<mylist<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static mylist<A> mynil() { return mylist<A>(Mynil{}); }
 
@@ -96,50 +69,47 @@ struct DeepDestruct {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rect(T2 f, F1 &&f0, const mylist<T1> &m) {
-    // Explicit stack replaces the non-tail recursion of mylist_rect: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename A, typename P, typename F1>
+  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
+    // Explicit stack for the non-tail recursion of mylist_rect.
     struct _call {
-      const mylist<T1> *m;
+      const mylist<A> *m;
     };
 
-    struct _after_mylist_rect_in_Mycons {
-      T1 a0;
-      std::shared_ptr<mylist<T1>> a1;
+    struct _after_mylist_rect {
+      A y;
+      std::shared_ptr<mylist<A>> m0;
     };
 
-    using _frame = std::variant<_call, _after_mylist_rect_in_Mycons>;
-    T2 _result{};
+    using _frame = std::variant<_call, _after_mylist_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&m});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [m_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const mylist<T1> &m = *_f.m;
-        if (std::holds_alternative<typename mylist<T1>::Mynil>(m.v())) {
+        const mylist<A> &m = *m_ptr;
+        if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
           _result = f;
         } else {
-          const auto &[a0, a1] = std::get<typename mylist<T1>::Mycons>(m.v());
-          _stack.emplace_back(_after_mylist_rect_in_Mycons{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+          _stack.emplace_back(_after_mylist_rect{y, m0});
+          _stack.emplace_back(_call{m0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_mylist_rect_in_Mycons>(_popped));
+        auto [y, m0] = std::move(std::get<_after_mylist_rect>(_popped));
         _stack.pop_back();
-        auto a0 = std::move(_f.a0);
-        std::shared_ptr<mylist<T1>> a1 = std::move(_f.a1);
-        _result = f0(a0, *a1, std::move(_result));
+        _result = f0(y, *m0, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rec(T2 f, F1 &&f0, const mylist<T1> &m) {
-    return mylist_rect<T1, T2>(std::move(f), f0, m);
+  template <typename A, typename P, typename F1>
+  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+    return mylist_rect<A, P>(std::move(f), f0, m);
   }
 
   /// Tail-recursive list builder — should compile to a loop.

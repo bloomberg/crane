@@ -7,42 +7,37 @@ uint64_t LazyThrowTwice::boom(const List<uint64_t> &) {
 }
 
 LazyThrowTwice::stream LazyThrowTwice::after(const List<uint64_t> &l) {
-  return stream::lazy_(
-      [=,
-       l = l]() mutable -> typename LazyThrowTwice::stream::SCons {
-        return {boom(l), after(List<uint64_t>::cons(l.length(), l))};
-      });
+  return stream::lazy_([=, l = l]() mutable -> LazyThrowTwice::stream::SCons {
+    return {boom(l), after(List<uint64_t>::cons(l.length(), l))};
+  });
 }
 
 LazyThrowTwice::stream LazyThrowTwice::upto(uint64_t n,
                                             const List<uint64_t> &l) {
-  if (n <= 0) {
+  if (n == 0) {
     return after(l);
   }
   uint64_t m = n - 1;
-  return stream::lazy_(
-      [=,
-       l = l]() mutable -> typename LazyThrowTwice::stream::SCons {
-        return {l.length(), upto(m, List<uint64_t>::cons(n, l))};
-      });
+  return stream::lazy_([=, l = l]() mutable -> LazyThrowTwice::stream::SCons {
+    return {l.length(), upto(m, List<uint64_t>::cons(n, l))};
+  });
 }
 
 uint64_t LazyThrowTwice::hd(const LazyThrowTwice::stream &s) {
-  const auto &[a0, _] = std::get<typename LazyThrowTwice::stream::SCons>(s.v());
-  return a0;
+  const auto &[x, _] = std::get<LazyThrowTwice::stream::SCons>(s.v());
+  return x;
 }
 
 LazyThrowTwice::stream LazyThrowTwice::tl(const LazyThrowTwice::stream &s) {
-  const auto &[_, a1] = std::get<typename LazyThrowTwice::stream::SCons>(s.v());
-  return a1;
+  const auto &[_, xs] = std::get<LazyThrowTwice::stream::SCons>(s.v());
+  return xs;
 }
 
 LazyThrowTwice::stream LazyThrowTwice::sample() {
-  return upto(
-      UINT64_C(1),
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))));
+  return upto(1, List<uint64_t>::cons(
+                     UINT64_C(1),
+                     List<uint64_t>::cons(
+                         UINT64_C(2), List<uint64_t>::cons(
+                                          UINT64_C(3),
+                                          List<uint64_t>::nil()))));
 }

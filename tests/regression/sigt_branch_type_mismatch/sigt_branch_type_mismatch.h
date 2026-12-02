@@ -2,15 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <cstdint>
 #include <functional>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A, typename P> struct SigT;
 
 /// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
 /// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
@@ -48,8 +44,8 @@ template <typename A, typename P> struct SigT {
 
 /// A `sigT` over a boolean-indexed type family whose branches are `nat` and
 /// `nat -> nat`: the payload is erased to `std::any`, so the function branch
-/// must be called through the canonical erased-callable adapter and its
-/// result unboxed.
+/// must be called through the canonical erased-callable adapter and its result
+/// unboxed.
 struct SigtBranchTypeMismatch {
   static inline const SigT<bool, crane::obj> pack =
       SigT<bool, crane::obj>::existt(
@@ -59,12 +55,12 @@ struct SigtBranchTypeMismatch {
           }));
   static inline const uint64_t go = []() {
     const auto &_sv = pack;
-    const auto &[x0, a1] = _sv;
-    if (crane::any_cast<bool>(x0)) {
-      return crane::any_cast<uint64_t>(a1);
+    const auto &[x, f] = _sv;
+    if (crane::any_cast<bool>(x)) {
+      return crane::any_cast<uint64_t>(f);
     } else {
       return crane::any_cast<uint64_t>(
-          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(a1)(UINT64_C(1)));
+          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(UINT64_C(1)));
     }
   }();
 };

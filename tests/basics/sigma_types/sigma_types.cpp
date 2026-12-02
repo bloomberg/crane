@@ -4,7 +4,7 @@ SigT<uint64_t, crane::obj> SigmaTypes::nat_with_double(uint64_t n) {
   return SigT<uint64_t, crane::obj>::existt(n + n, crane::obj());
 }
 
-uint64_t SigmaTypes::positive_succ(uint64_t n) { return (n + 1); }
+uint64_t SigmaTypes::positive_succ(uint64_t n) { return n + 1; }
 
 uint64_t SigmaTypes::get_positive(uint64_t n) { return positive_succ(n); }
 
@@ -18,7 +18,7 @@ uint64_t SigmaTypes::use_nat_double(uint64_t n) {
 }
 
 List<uint64_t> SigmaTypes::positives_up_to(uint64_t k) {
-  if (k <= 0) {
+  if (k == 0) {
     return List<uint64_t>::nil();
   }
   uint64_t k_ = k - 1;

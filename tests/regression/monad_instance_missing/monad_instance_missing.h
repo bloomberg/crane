@@ -5,26 +5,23 @@
 ///
 /// EOU_monad is defined at top level and emitted there, correctly:
 ///
-/// struct EOU_monad { ... };
-/// static_assert(Monad\<EOU_monad\>);
+/// struct EOU_monad { ... }; static_assert(Monad\<EOU_monad\>);
 ///
 /// but every use inside the extracted module names it as a member of that
 /// module:
 ///
 /// Monad::template bind\<MonadInstanceMissing::EOU_monad, Nat, Nat\>(...)
 ///
-/// Expected: <tt>Monad::template bind\<EOU_monad, Nat, Nat\>(\.\.\.)</tt>.
-/// Actual:   error: no member named 'EOU_monad' in 'MonadInstanceMissing' (x2)
+/// Expected: `Monad::template bind<EOU_monad, Nat, Nat>(...)`. Actual: error:
+/// no member named 'EOU_monad' in 'MonadInstanceMissing' (x2)
 ///
 /// Seen in Vellvm as "use of undeclared identifier 'EOU_monad'", 26 times.
 ///
-/// The `Crane Extraction Blacklist Monad` line is needed to keep this test
-/// down to one bug; without it the module/concept name collision in
+/// The `Crane Extraction Blacklist Monad` line is needed to keep this test down
+/// to one bug; without it the module/concept name collision in
 /// `monad_name_collision` fires first.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -33,9 +30,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename X> struct EOU;
-struct EOU_monad;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -48,15 +42,16 @@ concept Monad = requires {
         std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
+struct Nat;
+template <typename X> struct EOU;
 
 struct MonadInstanceMissing {
   static EOU<Nat> use(Nat n);
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -117,22 +112,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -141,12 +136,10 @@ public:
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
+  template <Monad MonadI, typename T, typename U, typename F1>
+  static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
                                              F1 &&x0);
 };
 
@@ -217,25 +210,25 @@ struct EOU_monad {
   template <typename CraneA0, typename CraneA1>
   static EOU<CraneA1> bind(EOU<CraneA0> c, crane::fn<EOU<CraneA1>(CraneA0)> k) {
     if (std::holds_alternative<typename EOU<CraneA0>::Raise_error>(c.v_mut())) {
-      auto &[s0] = std::get<typename EOU<CraneA0>::Raise_error>(c.v_mut());
-      return EOU<CraneA1>::raise_error(std::move(s0));
+      auto &[s] = std::get<typename EOU<CraneA0>::Raise_error>(c.v_mut());
+      return EOU<CraneA1>::raise_error(std::move(s));
     } else {
-      auto &[x0] = std::get<typename EOU<CraneA0>::Raise_ret>(c.v_mut());
-      return k(std::move(x0));
+      auto &[x] = std::get<typename EOU<CraneA0>::Raise_ret>(c.v_mut());
+      return k(std::move(x));
     }
   }
 };
 
 static_assert(Monad<EOU_monad>);
-EOU<Nat> double0(Nat n);
+EOU<Nat> double_(Nat n);
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }
 
-template <Monad _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> Monad0::bind(typename _tcI0::template m<T2> x,
+template <Monad MonadI, typename T, typename U, typename F1>
+typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
                                             F1 &&x0) {
-  return _tcI0::template bind<T2, T3>(std::move(x), x0);
+  return MonadI::template bind<T, U>(std::move(x), x0);
 }

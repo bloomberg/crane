@@ -2,7 +2,7 @@
 
 uint64_t WrmThenRdmReadsBack::get_reg(const WrmThenRdmReadsBack::state &s,
                                       uint64_t r) {
-  return ListDef::template nth<uint64_t>(r, s.regs, UINT64_C(0));
+  return ListDef::nth<uint64_t>(r, s.regs, UINT64_C(0));
 }
 
 uint64_t WrmThenRdmReadsBack::get_reg_pair(const WrmThenRdmReadsBack::state &s,
@@ -26,7 +26,6 @@ WrmThenRdmReadsBack::execute_wrm(const WrmThenRdmReadsBack::state &s) {
 
 WrmThenRdmReadsBack::state
 WrmThenRdmReadsBack::execute_rdm(const WrmThenRdmReadsBack::state &s) {
-  return state{s.regs,
-               ListDef::template nth<uint64_t>(s.sel_char, s.ram, UINT64_C(0)),
+  return state{s.regs, ListDef::nth<uint64_t>(s.sel_char, s.ram, UINT64_C(0)),
                s.ram, s.sel_char};
 }

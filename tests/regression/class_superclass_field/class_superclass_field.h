@@ -30,14 +30,13 @@ struct ClassSuperclassField {
 
   static_assert(Ord<ordnat, uint64_t>);
 
-  /// @tparam _tcI0 instance of class Ord
-  template <typename _tcI0, typename T1>
-    requires Ord<_tcI0, T1>
-  static uint64_t cmp(const T1 &x, const T1 &y) {
-    if (_tcI0::ord_eq::eqb(x, y)) {
+  template <typename OrdI, typename A>
+    requires Ord<OrdI, A>
+  static uint64_t cmp(const A &x, const A &y) {
+    if (OrdI::ord_eq::eqb(x, y)) {
       return 0;
     }
-    if (_tcI0::le(x, y)) {
+    if (OrdI::le(x, y)) {
       return 1;
     }
     return 2;

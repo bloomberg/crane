@@ -1,7 +1,7 @@
 #include "loopify_member_own_calls.h"
 
 uint64_t LoopifyMemberOwnCalls::ja(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t m = n - 1;
@@ -16,7 +16,7 @@ uint64_t LoopifyMemberOwnCalls::ja(uint64_t n) {
 }
 
 uint64_t LoopifyMemberOwnCalls::jb(uint64_t n, uint64_t x) {
-  if (n <= 0) {
+  if (n == 0) {
     return x;
   }
   uint64_t m = n - 1;
@@ -24,7 +24,7 @@ uint64_t LoopifyMemberOwnCalls::jb(uint64_t n, uint64_t x) {
 }
 
 uint64_t LoopifyMemberOwnCalls::f1(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t n_ = n - 1;
@@ -32,7 +32,7 @@ uint64_t LoopifyMemberOwnCalls::f1(uint64_t n) {
 }
 
 uint64_t LoopifyMemberOwnCalls::f2(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t n_ = n - 1;
@@ -40,7 +40,7 @@ uint64_t LoopifyMemberOwnCalls::f2(uint64_t n) {
 }
 
 uint64_t LoopifyMemberOwnCalls::f3(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return 0;
   }
   uint64_t n_ = n - 1;

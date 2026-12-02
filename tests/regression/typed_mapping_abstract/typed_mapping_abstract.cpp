@@ -1,7 +1,7 @@
 #include "typed_mapping_abstract.h"
 
 std::int64_t TypedMappingAbstract::ticks(uint64_t n, std::int64_t c) {
-  if (n <= 0) {
+  if (n == 0) {
     return c;
   }
   uint64_t m = n - 1;

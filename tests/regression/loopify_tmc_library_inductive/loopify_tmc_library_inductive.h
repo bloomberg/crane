@@ -1,14 +1,12 @@
 #pragma once
 /// @file
-/// A tail-modulo-cons loop building cells of an inductive declared in
-/// another module, whose struct is not where that module's functions are.
+/// A tail-modulo-cons loop building cells of an inductive declared in another
+/// module, whose struct is not where that module's functions are.
 ///
-/// <tt>Fin\.of_nat_lt</tt> builds <tt>Fin\.FS</tt> around its recursive call.
-/// <tt>Fin\.t</tt>'s
-/// struct is put at file scope, as `T`, beside the struct `Fin` holding
-/// `of_nat_lt`; the loop spelled a cell's constructor struct from the
-/// factory's qualifier, a value's spelling, as `typename Fin::T::FS`, which
-/// names nothing.
+/// `Fin.of_nat_lt` builds `Fin.FS` around its recursive call. `Fin.t`'s struct
+/// is put at file scope, as `T`, beside the struct `Fin` holding `of_nat_lt`;
+/// the loop spelled a cell's constructor struct from the factory's qualifier, a
+/// value's spelling, as `typename Fin::T::FS`, which names nothing.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -23,19 +21,18 @@
 struct T;
 
 struct Fin {
-  /// `of_nat_lt p n H` answers the p{^ th} element of `fin n`
-  /// it behaves much better than `of_nat p n` on open term
+  /// `of_nat_lt p n H` answers the p{^ th} element of `fin n` it behaves much
+  /// better than `of_nat p n` on open term
   static T of_nat_lt(uint64_t p, uint64_t n);
 };
 
 /// `fin n` is a way to represent \\<tt>1 \.\. n\\</tt>
 ///
-/// `fin n` can be seen as a n-uplet of unit. `F1` is the first element of
-/// the n-uplet. If `f` is the k-th element of the (n-1)-uplet, `FS f` is the
-/// (k+1)-th element of  the n-uplet.
+/// `fin n` can be seen as a n-uplet of unit. `F1` is the first element of the
+/// n-uplet. If `f` is the k-th element of the (n-1)-uplet, `FS f` is the
+/// (k+1)-th element of the n-uplet.
 ///
-/// Author: Pierre Boutillier
-/// Institution: PPS, INRIA 12/2010-01/2012-07/2012
+/// Author: Pierre Boutillier Institution: PPS, INRIA 12/2010-01/2012-07/2012
 struct T {
   // TYPES
   struct F1 {
@@ -104,46 +101,41 @@ struct LoopifyTmcLibraryInductive {
   using digit = T;
   static digit digit_of_nat(uint64_t n);
   static uint64_t digit_to_nat(const T &d);
-  static inline const uint64_t seven = digit_to_nat(digit_of_nat(UINT64_C(7)));
+  static inline const uint64_t seven = digit_to_nat(digit_of_nat(7));
 };
 
 inline uint64_t T::to_nat(uint64_t _x) const {
   const T *_self = this;
 
-  // Explicit stack replaces the non-tail recursion of to_nat: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of to_nat.
   struct _call {
     const T *_self;
     uint64_t _x;
   };
 
-  struct _after_to_nat_in_FS {};
+  struct _after_to_nat {};
 
-  using _frame = std::variant<_call, _after_to_nat_in_FS>;
+  using _frame = std::variant<_call, _after_to_nat>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{_self, _x});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [_self, _x] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const T *_self = _f._self;
-      uint64_t _x = _f._x;
       auto &&_sv = *_self;
-      if (std::holds_alternative<typename T::F1>(_sv.v())) {
+      if (std::holds_alternative<T::F1>(_sv.v())) {
         _result = 0;
       } else {
-        const auto &[n1, a1] = std::get<typename T::FS>(_sv.v());
-        _stack.emplace_back(_after_to_nat_in_FS{});
-        _stack.emplace_back(_call{crane_raw(a1), n1});
+        const auto &[n0, p] = std::get<T::FS>(_sv.v());
+        _stack.emplace_back(_after_to_nat{});
+        _stack.emplace_back(_call{p.get(), n0});
       }
     } else {
-      auto _f = std::move(std::get<_after_to_nat_in_FS>(_popped));
       _stack.pop_back();
-      uint64_t _tmp1 = _result;
-      const uint64_t &i = _tmp1;
-      _result = (i + 1);
+      const uint64_t &i = _result;
+      _result = i + 1;
     }
   }
   return _result;

@@ -3,13 +3,12 @@
 uint64_t MemSafetyProbe19::option_fn(const MemSafetyProbe19::tree &t,
                                      const MemSafetyProbe19::myopt<uint64_t> &o,
                                      uint64_t n) {
-  if (std::holds_alternative<typename MemSafetyProbe19::myopt<uint64_t>::Mynone>(
-          o.v())) {
+  if (std::holds_alternative<MemSafetyProbe19::myopt<uint64_t>::Mynone>(o.v())) {
     return n;
   } else {
-    const auto &[a0] =
-        std::get<typename MemSafetyProbe19::myopt<uint64_t>::Mysome>(o.v());
-    return t.tree_sum() + a0 + n;
+    const auto &[k] =
+        std::get<MemSafetyProbe19::myopt<uint64_t>::Mysome>(o.v());
+    return t.tree_sum() + k + n;
   }
 }
 
@@ -30,10 +29,10 @@ uint64_t MemSafetyProbe19::choice_fn(const MemSafetyProbe19::tree &t,
   }
 }
 
-uint64_t MemSafetyProbe19::make_adder(uint64_t n, bool b, uint64_t x0_) {
+uint64_t MemSafetyProbe19::make_adder(uint64_t n, bool b, uint64_t x) {
   MemSafetyProbe19::tree t = tree::node(tree::leaf(), n, tree::leaf());
   if (b) {
-    return t.tree_sum() + x0_;
+    return t.tree_sum() + x;
   }
-  return x0_;
+  return x;
 }

@@ -1,23 +1,20 @@
 #pragma once
 /// @file
 /// Found by Ephyra (round 19). `Crane Bake` of closed constants whose type
-/// holds Rocq's primitive `string`, which <tt>Mapping\.Std</tt> maps to
-/// `std::string` with a typed mapping.  Both constants are baked and the
-/// program prints `abcd` and `ab`.
+/// holds Rocq's primitive `string`, which `Mapping.Std` maps to `std::string`
+/// with a typed mapping. Both constants are baked and the program prints `abcd`
+/// and `ab`.
 ///
 /// Fixed: the bake check refused them ("is a value of the opaque type
 /// Corelib.Strings.PrimString.string, which has no definition to bake").
-/// <tt>Bake\.check</tt> ran before any extraction had discovered the typed
-/// mappings, so <tt>Table\.is_custom</tt> saw no `TypeMapping` instance; it now
-/// discovers them first, and accepts a primitive type.  Inside a
-/// constructor field the refusal also repeated ", in a constructor field,"
-/// once per level.
+/// `Bake.check` ran before any extraction had discovered the typed mappings, so
+/// `Table.is_custom` saw no `TypeMapping` instance; it now discovers them
+/// first, and accepts a primitive type. Inside a constructor field the refusal
+/// also repeated ", in a constructor field," once per level.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -26,8 +23,6 @@
 #include "crane_bake.h"
 extern const crane::bake::image crane_baked_words_56303450632f;
 extern const crane::bake::image crane_baked_greeting_5eb3a447a71f;
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -52,28 +47,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -111,12 +84,12 @@ public:
   const variant_t &v() const { return v_; }
 
   /// Head and tail
-  A hd(A default0) const {
+  A hd(A default_) const {
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
-      return default0;
+      return default_;
     } else {
-      const auto &[a0, _] = std::get<typename List<A>::Cons>(this->v());
-      return a0;
+      const auto &[x, _] = std::get<typename List<A>::Cons>(this->v());
+      return x;
     }
   }
 };

@@ -7,33 +7,26 @@
 #include <stdexcept>
 #include <utility>
 #include <variant>
-#include "fn.h"
-#include "obj.h"
 #include "crane_fn.h"
 
 
 
 
 
-struct Nat;
-template <typename A>struct EOU;
-struct EOU_monad;
-struct natIPtr;using iptr = crane::obj;
-using prov = crane::obj;template <typename I>concept Monad = requires {
-                                               typename I::template m<crane::obj>;
-                                               { I::template ret<crane::obj>(std::declval<crane::obj>()) } -> std::convertible_to<typename I::template m<crane::obj>>;
-                                               { I::template bind<crane::obj, crane::obj>(std::declval<typename I::template m<crane::obj>>(), std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>()) } -> std::convertible_to<typename I::template m<crane::obj>>;
-                                             };template <typename I>concept IPtr = requires {
-                                                                      typename I::iptr;
-                                                                      typename I::prov;
-                                                                      { I::from_Z(std::declval<Nat>()) } -> std::convertible_to<EOU<typename I::iptr>>;
-                                                                    };template <typename I, typename prov>concept ITOP = requires {
-                                                                                                            typename I::ptr;
-                                                                                                            { I::int_to_ptr(std::declval<Nat>(), std::declval<prov>()) } -> std::convertible_to<EOU<typename I::ptr>>;
-                                                                                                          };/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+using iptr = crane::obj;
+using prov = crane::obj;struct Nat;
+template <typename A>struct EOU;template <typename I>concept Monad = requires {
+                                                       typename I::template m<crane::obj>;
+                                                       { I::template ret<crane::obj>(std::declval<crane::obj>()) } -> std::convertible_to<typename I::template m<crane::obj>>;
+                                                       { I::template bind<crane::obj, crane::obj>(std::declval<typename I::template m<crane::obj>>(), std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>()) } -> std::convertible_to<typename I::template m<crane::obj>>;
+                                                     };template <typename I>concept IPtr = requires {
+                                                                              typename I::iptr;
+                                                                              typename I::prov;
+                                                                              { I::from_Z(std::declval<Nat>()) } -> std::convertible_to<EOU<typename I::iptr>>;
+                                                                            };template <typename I, typename prov>concept ITOP = requires {
+                                                                                                                    typename I::ptr;
+                                                                                                                    { I::int_to_ptr(std::declval<Nat>(), std::declval<prov>()) } -> std::convertible_to<EOU<typename I::ptr>>;
+                                                                                                                  };/// nat is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in nat can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
 struct O {
@@ -132,20 +125,20 @@ return EOU<CraneA0>::ok(std::move(a));}
 template <typename CraneA0, typename CraneA1>
 static EOU<CraneA1> bind(EOU<CraneA0> m, crane::fn<EOU<CraneA1>(CraneA0)> k) {
 if (std::holds_alternative<typename EOU<CraneA0>::Ok>(m.v_mut())) {
-auto& [a0] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
-return k(std::move(a0));
+auto& [a] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
+return k(std::move(a));
 } else {
-auto& [a0] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
-return EOU<CraneA1>::err(std::move(a0));
+auto& [c] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
+return EOU<CraneA1>::err(std::move(c));
 }}
 };
-static_assert(Monad<EOU_monad>);template <IPtr _tcI0>struct PIV {
-using iptr = typename _tcI0::iptr;
-using prov = typename _tcI0::prov;
-using ptr = std::pair<typename _tcI0::iptr, typename _tcI0::prov>;
-static EOU<std::pair<typename _tcI0::iptr, typename _tcI0::prov>> int_to_ptr(Nat i, typename _tcI0::prov pr) {
-return EOU_monad::template bind<typename _tcI0::iptr, std::pair<typename _tcI0::iptr, typename _tcI0::prov>>(_tcI0::from_Z(std::move(i)), [=, pr = std::move(pr)](const typename _tcI0::iptr& a) {
-return EOU_monad::template ret<std::pair<typename _tcI0::iptr, typename _tcI0::prov>>(std::make_pair(a, pr));
+static_assert(Monad<EOU_monad>);template <IPtr IPtrI>struct PIV {
+using iptr = typename IPtrI::iptr;
+using prov = typename IPtrI::prov;
+using ptr = std::pair<typename IPtrI::iptr, typename IPtrI::prov>;
+static EOU<std::pair<typename IPtrI::iptr, typename IPtrI::prov>> int_to_ptr(Nat i, typename IPtrI::prov pr) {
+return EOU_monad::template bind<typename IPtrI::iptr, std::pair<typename IPtrI::iptr, typename IPtrI::prov>>(IPtrI::from_Z(std::move(i)), [=, pr = std::move(pr)](const typename IPtrI::iptr& a) {
+return EOU_monad::template ret<std::pair<typename IPtrI::iptr, typename IPtrI::prov>>(std::make_pair(a, pr));
 });}
 };struct natIPtr {
 using iptr = Nat;

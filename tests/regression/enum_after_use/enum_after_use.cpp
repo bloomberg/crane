@@ -1,7 +1,7 @@
 #include "enum_after_use.h"
 
-Comparison EnumAfterUse::c(const Nat::nat &x0_, const Nat::nat &x1_) {
-  return Nat::compare(x0_, x1_);
+Comparison EnumAfterUse::c(const Nat::nat &n, const Nat::nat &m) {
+  return Nat::compare(n, m);
 }
 
 Nat::nat EnumAfterUse::tonat(Comparison x) {
@@ -21,19 +21,19 @@ Nat::nat EnumAfterUse::tonat(Comparison x) {
 }
 
 Comparison Nat::compare(const Nat::nat &n, const Nat::nat &m) {
-  if (std::holds_alternative<typename Nat::nat::O>(n.v())) {
-    if (std::holds_alternative<typename Nat::nat::O>(m.v())) {
+  if (std::holds_alternative<Nat::nat::O>(n.v())) {
+    if (std::holds_alternative<Nat::nat::O>(m.v())) {
       return Comparison::EQ;
     } else {
       return Comparison::LT;
     }
   } else {
-    const auto &[a0] = std::get<typename Nat::nat::S>(n.v());
-    if (std::holds_alternative<typename Nat::nat::O>(m.v())) {
+    const auto &[n_] = std::get<Nat::nat::S>(n.v());
+    if (std::holds_alternative<Nat::nat::O>(m.v())) {
       return Comparison::GT;
     } else {
-      const auto &[a00] = std::get<typename Nat::nat::S>(m.v());
-      return Nat::compare(*a0, *a00);
+      const auto &[m_] = std::get<Nat::nat::S>(m.v());
+      return compare(*n_, *m_);
     }
   }
 }

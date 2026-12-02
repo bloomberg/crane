@@ -1,33 +1,26 @@
 #pragma once
 /// @file
 /// The child module `List` collides with the `List` struct the standard
-/// library's `list` is written as, so everything this file declares is
-/// written inside the struct `CollisionStructConceptNamesStruct`, and
-/// Shaped's concept at the top of the file.  The concept names shape,
-/// an inductive written as a struct, which has to be declared where the
-/// concept is: it moves out of the struct ahead of the concept, with the
-/// `nat` it holds, leaves a member alias behind, and is planned at
-/// namespace scope, so every reference spells it `Shape`, its own body's
-/// and the concept's included.
+/// library's `list` is written as, so everything this file declares is written
+/// inside the struct `CollisionStructConceptNamesStruct`, and Shaped's concept
+/// at the top of the file. The concept names shape, an inductive written as a
+/// struct, which has to be declared where the concept is: it moves out of the
+/// struct ahead of the concept, with the `nat` it holds, leaves a member alias
+/// behind, and is planned at namespace scope, so every reference spells it
+/// `Shape`, its own body's and the concept's included.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -88,22 +81,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -174,40 +167,37 @@ public:
   Nat size() const {
     const Shape *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of size: _call frames are
-    // pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of size.
     struct _call {
       const Shape *_self;
     };
 
-    struct _after_size_in_Square {
-      Nat s0;
+    struct _after_size {
+      Nat s;
     };
 
-    using _frame = std::variant<_call, _after_size_in_Square>;
+    using _frame = std::variant<_call, _after_size>;
     Nat _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const Shape *_self = _f._self;
         auto &&_sv = *_self;
-        if (std::holds_alternative<typename Shape::Circle>(_sv.v())) {
-          const auto &[r0] = std::get<typename Shape::Circle>(_sv.v());
-          _result = std::move(r0);
+        if (std::holds_alternative<Shape::Circle>(_sv.v())) {
+          const auto &[r] = std::get<Shape::Circle>(_sv.v());
+          _result = std::move(r);
         } else {
-          const auto &[s0, t0] = std::get<typename Shape::Square>(_sv.v());
-          _stack.emplace_back(_after_size_in_Square{s0});
-          _stack.emplace_back(_call{crane_raw(t0)});
+          const auto &[s, t] = std::get<Shape::Square>(_sv.v());
+          _stack.emplace_back(_after_size{s});
+          _stack.emplace_back(_call{t.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_size_in_Square>(_popped));
+        auto [s] = std::move(std::get<_after_size>(_popped));
         _stack.pop_back();
-        Nat s0 = std::move(_f.s0);
-        _result = s0.add(std::move(_result));
+        _result = s.add(std::move(_result));
       }
     }
     return _result;
@@ -242,28 +232,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -314,5 +282,5 @@ struct CollisionStructConceptNamesStruct {
       CollisionStructConceptNamesStruct::shaped_nat::shape_of(
           Nat::s(Nat::s(Nat::s(Nat::o()))))
           .size();
-  static Nat head_or_zero(const List<Nat> &x0_);
+  static Nat head_or_zero(const List<Nat> &l);
 };

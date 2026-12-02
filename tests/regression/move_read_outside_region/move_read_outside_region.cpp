@@ -25,7 +25,7 @@ uint64_t MoveReadOutsideRegion::if_in_let(List<uint64_t> l, bool b) {
 uint64_t MoveReadOutsideRegion::match_in_let(List<uint64_t> l) {
   List<uint64_t> s = l.app(l);
   uint64_t x = [&]() {
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v_mut())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
       return UINT64_C(0);
     } else {
       List<uint64_t> z = grow(s);
@@ -43,9 +43,8 @@ uint64_t MoveReadOutsideRegion::if_beside(List<uint64_t> l, bool b) {
 uint64_t MoveReadOutsideRegion::match_beside(List<uint64_t> l) {
   List<uint64_t> s = l.app(l);
   return (
-      std::holds_alternative<typename List<uint64_t>::Nil>(l.v()) ? List<
-                                                                        uint64_t>::nil()
-                                                                  : grow(s))
+      std::holds_alternative<List<uint64_t>::Nil>(l.v()) ? List<uint64_t>::nil()
+                                                         : grow(s))
              .app(s).length();
 }
 

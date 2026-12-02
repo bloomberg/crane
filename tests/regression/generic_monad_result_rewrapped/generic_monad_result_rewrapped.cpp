@@ -11,6 +11,6 @@ GenericMonadResultRewrapped::run(const List<Nat> &l) {
 }
 
 std::shared_ptr<ITree<List<Nat>>>
-GenericMonadResultRewrapped::go(const List<Nat> &x0_) {
-  return run(x0_);
+GenericMonadResultRewrapped::go(const List<Nat> &l) {
+  return run(l);
 }

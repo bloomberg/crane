@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -10,13 +9,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -114,8 +109,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -156,14 +151,13 @@ public:
 };
 
 /// HktNullaryMethodTyarg::emptyc takes no value argument, so its element type
-/// is not deducible and
-/// must be passed explicitly.  The generic body omits it:
+/// is not deducible and must be passed explicitly. The generic body omits it:
 ///
 /// return sizec\<_tcI0\>(addc\<_tcI0\>(x, addc\<_tcI0\>(y,
 /// emptyc\<_tcI0\>())));
 ///
-/// error: no matching function for call to 'emptyc'
-/// (the wrapper is declared template \<Coll _tcI0, typename T2\>)
+/// error: no matching function for call to 'emptyc' (the wrapper is declared
+/// template \<Coll _tcI0, typename T2\>)
 template <typename I>
 concept Coll = requires {
   typename I::template C<crane::obj>;
@@ -182,31 +176,28 @@ concept Coll = requires {
 };
 
 struct HktNullaryMethodTyarg {
-  /// @tparam _tcI0 instance of class Coll
-  template <Coll _tcI0, typename T2>
-  static typename _tcI0::template C<T2> emptyc() {
-    return _tcI0::template emptyc<T2>();
+  template <Coll CollI, typename A>
+  static typename CollI::template C<A> emptyc() {
+    return CollI::template emptyc<A>();
   }
 
-  /// @tparam _tcI0 instance of class Coll
-  template <Coll _tcI0, typename T2>
-  static typename _tcI0::template C<T2>
-  addc(const T2 &x, typename _tcI0::template C<T2> x0) {
-    return _tcI0::template addc<T2>(x, std::move(x0));
+  template <Coll CollI, typename A>
+  static typename CollI::template C<A> addc(const A &x,
+                                            typename CollI::template C<A> x0) {
+    return CollI::template addc<A>(x, std::move(x0));
   }
 
-  /// @tparam _tcI0 instance of class Coll
-  template <Coll _tcI0, typename T2>
-  static Nat sizec(typename _tcI0::template C<T2> x) {
-    return _tcI0::template sizec<T2>(std::move(x));
+  template <Coll CollI, typename A>
+  static Nat sizec(typename CollI::template C<A> x) {
+    return CollI::template sizec<A>(std::move(x));
   }
 
-  template <typename T1> static Nat llen(const List<T1> &l) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
+  template <typename A> static Nat llen(const List<A> &l) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return Nat::o();
     } else {
-      const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-      return Nat::s(llen<T1>(*a1));
+      const auto &[_, r] = std::get<typename List<A>::Cons>(l.v());
+      return Nat::s(llen<A>(*r));
     }
   }
 
@@ -223,16 +214,15 @@ struct HktNullaryMethodTyarg {
     }
 
     template <typename CraneA0> static Nat sizec(List<CraneA0> a0) {
-      return llen<CraneA0>(std::move(a0));
+      return llen<CraneA0>(a0);
     }
   };
 
   static_assert(Coll<LC>);
 
-  /// @tparam _tcI0 instance of class Coll
-  template <Coll _tcI0, typename T2> static Nat two(const T2 &x, const T2 &y) {
-    return _tcI0::template sizec<T2>(_tcI0::template addc<T2>(
-        x, _tcI0::template addc<T2>(y, _tcI0::template emptyc<T2>())));
+  template <Coll CollI, typename A> static Nat two(const A &x, const A &y) {
+    return CollI::template sizec<A>(CollI::template addc<A>(
+        x, CollI::template addc<A>(y, CollI::template emptyc<A>())));
   }
 
   static inline const Nat run =

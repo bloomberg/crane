@@ -1,29 +1,26 @@
 #include "ternary_of_two_lambdas.h"
 
 bool PeanoNat::even(const Nat &n) {
-  if (std::holds_alternative<typename Nat::O>(n.v())) {
+  if (std::holds_alternative<Nat::O>(n.v())) {
     return true;
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(n.v());
-    auto &&_sv0 = *a0;
-    if (std::holds_alternative<typename Nat::O>(_sv0.v())) {
+    const auto &[n0] = std::get<Nat::S>(n.v());
+    auto &&_sv0 = *n0;
+    if (std::holds_alternative<Nat::O>(_sv0.v())) {
       return false;
     } else {
-      const auto &[a00] = std::get<typename Nat::S>(_sv0.v());
-      return PeanoNat::even(*a00);
+      const auto &[n_] = std::get<Nat::S>(_sv0.v());
+      return even(*n_);
     }
   }
 }
 
-Nat f_even(const Nat &x0_, Nat x1_) { return x0_.add(std::move(x1_)); }
+Nat f_even(const Nat &n, Nat m) { return n.add(std::move(m)); }
 
-Nat f_odd(const Nat &x0_, const Nat &x1_) { return x0_.mul(x1_); }
+Nat f_odd(const Nat &n, const Nat &m) { return n.mul(m); }
 
-Nat pick(const Nat &n, Nat x0_) {
-  if (PeanoNat::even(n)) {
-    return f_even(n, std::move(x0_));
-  }
-  return f_odd(n, std::move(x0_));
+Nat pick(const Nat &n, Nat x) {
+  return PeanoNat::even(n) ? f_even(n, std::move(x)) : f_odd(n, x);
 }
 
-Nat go(const Nat &x0_, Nat x1_) { return pick(x0_, std::move(x1_)); }
+Nat go(const Nat &n, Nat x) { return pick(n, std::move(x)); }

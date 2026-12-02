@@ -3,7 +3,6 @@
 
 #include "fn.h"
 #include "obj.h"
-#include "shared_block.h"
 #include <concepts>
 #include <cstdint>
 #include <utility>
@@ -22,18 +21,17 @@ concept Monad = requires {
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
 };
 
 /// A closure whose only use of a captured/passed value is to read it into a
-/// freshly built pair or record is exactly as borrowable as one that only
-/// reads it to call another function with it.  `ret`'s `fun s => ret (s, a)`
-/// has the same shape as `bind`'s `fun s => k (t s)` -- both read `s` once
-/// -- but only `bind`'s style used to be recognised as read-only.  The state
-/// monad below models that: `ret`'s continuation builds a pair from the
-/// ambient state, and should borrow it exactly as `bind`'s does.
+/// freshly built pair or record is exactly as borrowable as one that only reads
+/// it to call another function with it. `ret`'s `fun s => ret (s, a)` has the
+/// same shape as `bind`'s `fun s => k (t s)` -- both read `s` once -- but only
+/// `bind`'s style used to be recognised as read-only. The state monad below
+/// models that: `ret`'s continuation builds a pair from the ambient state, and
+/// should borrow it exactly as `bind`'s does.
 struct BorrowConstructionArgument {
   struct big {
     uint64_t b1;
@@ -42,7 +40,7 @@ struct BorrowConstructionArgument {
     uint64_t b4;
   };
 
-  template <typename a> using stateT = crane::fn<std::pair<big, a>(big)>;
+  template <typename A> using stateT = crane::fn<std::pair<big, A>(big)>;
 
   struct Monad_stateT {
     template <typename CraneA0>
@@ -70,7 +68,7 @@ struct BorrowConstructionArgument {
   static std::pair<uint64_t, big> run(const big &b);
 };
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }

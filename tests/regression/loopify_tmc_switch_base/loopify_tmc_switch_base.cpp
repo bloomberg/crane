@@ -7,49 +7,45 @@ LoopifyTmcSwitchBase::f(LoopifyTmcSwitchBase::Color c,
   // cell fills.
   std::optional<LoopifyTmcSwitchBase::num> _root{};
   std::shared_ptr<LoopifyTmcSwitchBase::num> *_write = nullptr;
-  const LoopifyTmcSwitchBase::num *_loop_n = &n;
+  const LoopifyTmcSwitchBase::num *cur_n = &n;
   while (true) {
-    if (std::holds_alternative<typename LoopifyTmcSwitchBase::num::Z>(
-            _loop_n->v())) {
+    if (std::holds_alternative<LoopifyTmcSwitchBase::num::Z>(cur_n->v())) {
       auto _value = num::z();
       (_write ? *(*_write = std::make_shared<LoopifyTmcSwitchBase::num>(
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
     } else {
-      const auto &[n0] =
-          std::get<typename LoopifyTmcSwitchBase::num::Su>(_loop_n->v());
+      const auto &[m] = std::get<LoopifyTmcSwitchBase::num::Su>(cur_n->v());
       switch (c) {
       case Color::RED: {
-        _loop_n = crane_raw(n0);
+        cur_n = m.get();
         c = Color::GREEN;
         continue;
         break;
       }
       case Color::GREEN: {
-        auto _cell = typename LoopifyTmcSwitchBase::num::Su(nullptr);
+        auto _cell = LoopifyTmcSwitchBase::num::Su(nullptr);
         LoopifyTmcSwitchBase::num &_node =
-            (_write ? *(*_write = std::make_shared<LoopifyTmcSwitchBase::num>(
-                            std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write =
-            &std::get<typename LoopifyTmcSwitchBase::num::Su>(_node.v_mut()).n;
-        _loop_n = crane_raw(n0);
+            _write ? *(*_write = std::make_shared<LoopifyTmcSwitchBase::num>(
+                           std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<LoopifyTmcSwitchBase::num::Su>(_node.v_mut()).n;
+        cur_n = m.get();
         c = Color::BLUE;
         continue;
         break;
       }
       case Color::BLUE: {
-        auto &&_sv = *n0;
-        if (std::holds_alternative<typename LoopifyTmcSwitchBase::num::Z>(
-                _sv.v())) {
+        auto &&_sv = *m;
+        if (std::holds_alternative<LoopifyTmcSwitchBase::num::Z>(_sv.v())) {
           auto _value = num::su(num::su(num::z()));
           (_write ? *(*_write = std::make_shared<LoopifyTmcSwitchBase::num>(
                           std::move(_value)))
                   : _root.emplace(std::move(_value)));
           return std::move(*_root);
         } else {
-          _loop_n = crane_raw(n0);
+          cur_n = m.get();
           c = Color::RED;
           continue;
         }
@@ -68,61 +64,41 @@ LoopifyTmcSwitchBase::num LoopifyTmcSwitchBase::of_nat(uint64_t n) {
   // cell fills.
   std::optional<LoopifyTmcSwitchBase::num> _root{};
   std::shared_ptr<LoopifyTmcSwitchBase::num> *_write = nullptr;
-  while (true) {
-    if (n <= 0) {
-      auto _value = num::z();
-      (_write ? *(*_write = std::make_shared<LoopifyTmcSwitchBase::num>(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    }
-    uint64_t m = n - 1;
-    auto _cell = typename LoopifyTmcSwitchBase::num::Su(nullptr);
+  while (n != 0) {
+    auto _cell = LoopifyTmcSwitchBase::num::Su(nullptr);
     LoopifyTmcSwitchBase::num &_node =
-        (_write ? *(*_write = std::make_shared<LoopifyTmcSwitchBase::num>(
-                        std::move(_cell)))
-                : _root.emplace(std::move(_cell)));
-    _write = &std::get<typename LoopifyTmcSwitchBase::num::Su>(_node.v_mut()).n;
-    n = m;
+        _write ? *(*_write = std::make_shared<LoopifyTmcSwitchBase::num>(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<LoopifyTmcSwitchBase::num::Su>(_node.v_mut()).n;
+    --n;
     continue;
   }
+  auto _value = num::z();
+  (_write ? *(*_write = std::make_shared<LoopifyTmcSwitchBase::num>(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 uint64_t LoopifyTmcSwitchBase::to_nat(const LoopifyTmcSwitchBase::num &n) {
-  // Explicit stack replaces the non-tail recursion of to_nat: _call frames are
-  // pending calls, _after frames resume a caller.
-  struct _call {
-    const LoopifyTmcSwitchBase::num *n;
-  };
-
-  struct _after_to_nat_in_Su {};
-
-  using _frame = std::variant<_call, _after_to_nat_in_Su>;
-  uint64_t _result{};
-  crane::small_vector<_frame> _stack;
-  _stack.emplace_back(_call{&n});
-  while (!_stack.empty()) {
-    _frame &_popped = _stack.back();
-    if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
-      _stack.pop_back();
-      const LoopifyTmcSwitchBase::num &n = *_f.n;
-      if (std::holds_alternative<typename LoopifyTmcSwitchBase::num::Z>(n.v())) {
-        _result = 0;
-      } else {
-        const auto &[n0] =
-            std::get<typename LoopifyTmcSwitchBase::num::Su>(n.v());
-        _stack.emplace_back(_after_to_nat_in_Su{});
-        _stack.emplace_back(_call{crane_raw(n0)});
+  // Loop replaces the recursion; _pending counts the calls still to finish.
+  std::size_t _pending = 0;
+  const LoopifyTmcSwitchBase::num *cur_n = &n;
+  while (true) {
+    if (std::holds_alternative<LoopifyTmcSwitchBase::num::Z>(cur_n->v())) {
+      uint64_t _result = 0;
+      while (_pending != 0) {
+        ++_result;
+        --_pending;
       }
+      return _result;
     } else {
-      auto _f = std::move(std::get<_after_to_nat_in_Su>(_popped));
-      _stack.pop_back();
-      _result = (_result + 1);
+      const auto &[m] = std::get<LoopifyTmcSwitchBase::num::Su>(cur_n->v());
+      ++_pending;
+      cur_n = m.get();
     }
   }
-  return _result;
 }
 
 uint64_t LoopifyTmcSwitchBase::run_f(LoopifyTmcSwitchBase::Color c,

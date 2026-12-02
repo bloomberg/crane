@@ -1,8 +1,8 @@
 #include "skiplist.h"
 
-bool SkipListTest::nat_lt(uint64_t x0_, uint64_t x1_) { return x0_ < x1_; }
+bool SkipListTest::nat_lt(uint64_t n, uint64_t m) { return n < m; }
 
-bool SkipListTest::nat_eq(uint64_t x0_, uint64_t x1_) { return x0_ == x1_; }
+bool SkipListTest::nat_eq(uint64_t n, uint64_t m) { return n == m; }
 
 bool SkipListTest::stm_test_insert_lookup() {
   SkipList<uint64_t, uint64_t> sl =
@@ -20,39 +20,38 @@ bool SkipListTest::stm_test_insert_lookup() {
   bool c1;
   if (v5.has_value()) {
     const uint64_t &n = *v5;
-    c1 = n == 50;
+    c1 = n == UINT64_C(50);
   } else {
     c1 = false;
   }
   bool c2;
   if (v3.has_value()) {
     const uint64_t &n = *v3;
-    c2 = n == 30;
+    c2 = n == UINT64_C(30);
   } else {
     c2 = false;
   }
   bool c3;
   if (v7.has_value()) {
     const uint64_t &n = *v7;
-    c3 = n == 70;
+    c3 = n == UINT64_C(70);
   } else {
     c3 = false;
   }
   bool c4;
   if (v1.has_value()) {
     const uint64_t &n = *v1;
-    c4 = n == 10;
+    c4 = n == UINT64_C(10);
   } else {
     c4 = false;
   }
   bool c5;
   if (v9.has_value()) {
-    const uint64_t &_x3 = *v9;
     c5 = false;
   } else {
     c5 = true;
   }
-  return (c1 && (c2 && (c3 && (c4 && c5))));
+  return c1 && c2 && c3 && c4 && c5;
 }
 
 bool SkipListTest::stm_test_delete() {
@@ -68,7 +67,6 @@ bool SkipListTest::stm_test_delete() {
   std::optional<uint64_t> v7 = sl.lookup(nat_lt, nat_eq, UINT64_C(7));
   bool c1;
   if (v5.has_value()) {
-    const uint64_t &_x3 = *v5;
     c1 = false;
   } else {
     c1 = true;
@@ -76,18 +74,18 @@ bool SkipListTest::stm_test_delete() {
   bool c2;
   if (v3.has_value()) {
     const uint64_t &n = *v3;
-    c2 = n == 30;
+    c2 = n == UINT64_C(30);
   } else {
     c2 = false;
   }
   bool c3;
   if (v7.has_value()) {
     const uint64_t &n = *v7;
-    c3 = n == 70;
+    c3 = n == UINT64_C(70);
   } else {
     c3 = false;
   }
-  return (c1 && (c2 && c3));
+  return c1 && c2 && c3;
 }
 
 bool SkipListTest::stm_test_update() {
@@ -101,9 +99,8 @@ bool SkipListTest::stm_test_update() {
     if (v.has_value()) {
       const uint64_t &n = *v;
       return n == 500u;
-    } else {
-      return false;
     }
+    return false;
   }();
 }
 
@@ -119,7 +116,7 @@ bool SkipListTest::stm_test_minimum() {
     if (minOpt.has_value()) {
       const std::pair<uint64_t, uint64_t> &p = *minOpt;
       const auto &[k, v] = p;
-      return ((k == 3) && (v == 30));
+      return k == 3 && v == 30;
     } else {
       return false;
     }
@@ -137,9 +134,9 @@ bool SkipListTest::stm_test_length_is_empty() {
   bool empty2 = sl.is_empty();
   uint64_t len2 = sl.length();
   bool c2 = len1 == 0;
-  bool c3 = !(empty2);
+  bool c3 = !empty2;
   bool c4 = len2 == 2;
-  return (empty1 && (c2 && (c3 && c4)));
+  return empty1 && c2 && c3 && c4;
 }
 
 bool SkipListTest::stm_test_front_back() {
@@ -167,7 +164,7 @@ bool SkipListTest::stm_test_front_back() {
   } else {
     c2 = false;
   }
-  return (c1 && c2);
+  return c1 && c2;
 }
 
 bool SkipListTest::stm_test_pop_front() {
@@ -184,7 +181,7 @@ bool SkipListTest::stm_test_pop_front() {
   if (pop1.has_value()) {
     const std::pair<uint64_t, uint64_t> &p = *pop1;
     const auto &[k, v] = p;
-    c1 = ((k == 3) && (v == 30));
+    c1 = k == 3 && v == 30;
   } else {
     c1 = false;
   }
@@ -192,12 +189,12 @@ bool SkipListTest::stm_test_pop_front() {
   if (pop2.has_value()) {
     const std::pair<uint64_t, uint64_t> &p = *pop2;
     const auto &[k, v] = p;
-    c2 = ((k == 5) && (v == 50));
+    c2 = k == 5 && v == 50;
   } else {
     c2 = false;
   }
   bool c3 = len == 1;
-  return (c1 && (c2 && c3));
+  return c1 && c2 && c3;
 }
 
 bool SkipListTest::stm_test_add_unique() {
@@ -211,16 +208,16 @@ bool SkipListTest::stm_test_add_unique() {
       sl.add_unique(nat_lt, nat_eq, UINT64_C(3), UINT64_C(30), UINT64_C(0));
   std::optional<uint64_t> v5 = sl.lookup(nat_lt, nat_eq, UINT64_C(5));
   uint64_t len = sl.length();
-  bool c2 = !(r2);
+  bool c2 = !r2;
   bool c4;
   if (v5.has_value()) {
     const uint64_t &n = *v5;
-    c4 = n == 50;
+    c4 = n == UINT64_C(50);
   } else {
     c4 = false;
   }
   bool c5 = len == 2;
-  return (r1 && (c2 && (r3 && (c4 && c5))));
+  return r1 && c2 && r3 && c4 && c5;
 }
 
 bool SkipListTest::stm_test_find() {
@@ -243,12 +240,11 @@ bool SkipListTest::stm_test_find() {
   }
   bool c2;
   if (noneOpt.has_value()) {
-    const std::shared_ptr<SkipNode<uint64_t, uint64_t>> &_x1 = *noneOpt;
     c2 = false;
   } else {
     c2 = true;
   }
-  return (c1 && c2);
+  return c1 && c2;
 }
 
 bool SkipListTest::stm_test_navigation() {
@@ -279,13 +275,11 @@ bool SkipListTest::stm_test_navigation() {
       } else {
         c3 = false;
       }
-      return (c1 && (c2 && c3));
-    } else {
-      return false;
+      return c1 && c2 && c3;
     }
-  } else {
     return false;
   }
+  return false;
 }
 
 bool SkipListTest::stm_test_bounds() {
@@ -322,7 +316,7 @@ bool SkipListTest::stm_test_bounds() {
   } else {
     c3 = false;
   }
-  return (c1 && (c2 && c3));
+  return c1 && c2 && c3;
 }
 
 bool SkipListTest::stm_test_remove_all() {
@@ -337,7 +331,7 @@ bool SkipListTest::stm_test_remove_all() {
   uint64_t len = sl.length();
   bool c1 = count == 3;
   bool c3 = len == 0;
-  return (c1 && (empty && c3));
+  return c1 && empty && c3;
 }
 
 bool SkipListTest::stm_test_bde_api() {
@@ -350,7 +344,7 @@ bool SkipListTest::stm_test_bde_api() {
       sl.bde_add(nat_lt, nat_eq, UINT64_C(3), UINT64_C(30), UINT64_C(0));
   auto [_, front3] =
       sl.bde_add(nat_lt, nat_eq, UINT64_C(7), UINT64_C(70), UINT64_C(0));
-  bool c3 = !(front3);
+  bool c3 = !front3;
   auto [status1, _] = sl.bde_find(nat_lt, nat_eq, UINT64_C(5));
   bool c4 = status1 == SkipList<int, int>::e_success;
   auto [status2, _] = sl.bde_find(nat_lt, nat_eq, UINT64_C(9));
@@ -377,9 +371,7 @@ bool SkipListTest::stm_test_bde_api() {
   } else {
     c10 = false;
   }
-  return (
-      front1 &&
-      (front2 && (c3 && (c4 && (c5 && (c6 && (c7 && (c8 && (c9 && c10)))))))));
+  return front1 && front2 && c3 && c4 && c5 && c6 && c7 && c8 && c9 && c10;
 }
 
 bool SkipListTest::test_insert_lookup() {

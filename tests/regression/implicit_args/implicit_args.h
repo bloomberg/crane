@@ -3,32 +3,30 @@
 /// Test implicit arguments
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
 struct ImplicitArgs {
-  template <typename T1> static T1 id(T1 x) { return x; }
+  template <typename A> static A id(A x) { return x; }
 
-  template <typename T1, typename T2> static T1 fst_of(T1 x, const T2 &) {
+  template <typename A, typename B> static A fst_of(A x, const B &) {
     return x;
   }
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, const T1 &>
-  static T2 apply(F0 &&f, const T1 &x0_) {
-    return f(x0_);
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, const A &>
+  static B apply(F0 &&f, const A &x) {
+    return f(x);
   }
 
-  template <typename T1, typename T2, typename T3, typename F0, typename F1>
-    requires std::is_invocable_r_v<T3, F0 &, T2> &&
-             std::is_invocable_r_v<T2, F1 &, const T1 &>
-  static T3 compose(F0 &&g, F1 &&f, const T1 &x) {
+  template <typename A, typename B, typename C, typename F0, typename F1>
+    requires std::is_invocable_r_v<C, F0 &, B> &&
+             std::is_invocable_r_v<B, F1 &, const A &>
+  static C compose(F0 &&g, F1 &&f, const A &x) {
     return g(f(x));
   }
 
@@ -54,31 +52,6 @@ struct ImplicitArgs {
     explicit mylist(Mynil _v) : v_(_v) {}
 
     explicit mylist(Mycons _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    mylist(const mylist<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename mylist<CraneU>::Mynil>(
-                    _other.v())) {
-              return Mynil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename mylist<CraneU>::Mycons>(_other.v());
-              return Mycons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a1 ? std::make_shared<mylist<A>>(
-                            crane_convert<mylist<A>>(*a1))
-                      : nullptr)};
-            }
-          }()) {}
 
     static mylist<A> mynil() { return mylist<A>(Mynil{}); }
 
@@ -116,65 +89,62 @@ struct ImplicitArgs {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rect(T2 f, F1 &&f0, const mylist<T1> &m) {
-    if (std::holds_alternative<typename mylist<T1>::Mynil>(m.v())) {
+  template <typename A, typename P, typename F1>
+  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
+    if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
       return f;
     } else {
-      const auto &[a0, a1] = std::get<typename mylist<T1>::Mycons>(m.v());
-      return f0(a0, *a1, mylist_rect<T1, T2>(std::move(f), f0, *a1));
+      const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+      return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
     }
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 mylist_rec(T2 f, F1 &&f0, const mylist<T1> &m) {
-    return mylist_rect<T1, T2>(std::move(f), f0, m);
+  template <typename A, typename P, typename F1>
+  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+    return mylist_rect<A, P>(std::move(f), f0, m);
   }
 
-  template <typename T1> static uint64_t length(const mylist<T1> &l) {
-    if (std::holds_alternative<typename mylist<T1>::Mynil>(l.v())) {
+  template <typename A> static uint64_t length(const mylist<A> &l) {
+    if (std::holds_alternative<typename mylist<A>::Mynil>(l.v())) {
       return 0;
     } else {
-      const auto &[_, a1] = std::get<typename mylist<T1>::Mycons>(l.v());
-      return 1 + length<T1>(*a1);
+      const auto &[_, rest] = std::get<typename mylist<A>::Mycons>(l.v());
+      return 1 + length<A>(*rest);
     }
   }
 
   static inline const uint64_t explicit_id = id<uint64_t>(UINT64_C(5));
   static inline const uint64_t explicit_fst =
       fst_of<uint64_t, bool>(UINT64_C(3), true);
-  static uint64_t add_one(uint64_t x0_);
+  static uint64_t add_one(uint64_t m);
   static uint64_t double_nat(uint64_t n);
-  static uint64_t add_implicit(uint64_t x0_, uint64_t x1_);
-  static inline const uint64_t use_add_implicit =
-      add_implicit(UINT64_C(5), UINT64_C(3));
-  static uint64_t scale(uint64_t x0_, uint64_t x1_);
-  static inline const uint64_t use_scale = scale(UINT64_C(3), UINT64_C(7));
+  static uint64_t add_implicit(uint64_t n, uint64_t m);
+  static inline const uint64_t use_add_implicit = add_implicit(5, 3);
+  static uint64_t scale(uint64_t n, uint64_t m);
+  static inline const uint64_t use_scale = scale(3, 7);
   static uint64_t combine(uint64_t a, uint64_t b, uint64_t x);
-  static inline const uint64_t use_combine =
-      combine(UINT64_C(2), UINT64_C(3), UINT64_C(4));
+  static inline const uint64_t use_combine = combine(2, 3, 4);
 
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-  static uint64_t apply_implicit(F0 &&f, uint64_t x0_) {
-    return f(x0_);
+  static uint64_t apply_implicit(F0 &&f, uint64_t x) {
+    return f(x);
   }
 
-  static inline const uint64_t use_apply_implicit = apply_implicit(
-      [](uint64_t _x0) -> uint64_t { return 1 + _x0; },
-      UINT64_C(5));
-  static uint64_t with_base(uint64_t x0_, uint64_t x1_);
-  static uint64_t from_zero(uint64_t x0_);
-  static uint64_t from_ten(uint64_t x0_);
-  static inline const uint64_t use_from_zero = from_zero(UINT64_C(5));
-  static inline const uint64_t use_from_ten = from_ten(UINT64_C(5));
+  static inline const uint64_t use_apply_implicit =
+      apply_implicit([](uint64_t _x0) -> uint64_t { return 1 + _x0; }, 5);
+  static uint64_t with_base(uint64_t n, uint64_t m);
+  static uint64_t from_zero(uint64_t offset);
+  static uint64_t from_ten(uint64_t offset);
+  static inline const uint64_t use_from_zero = from_zero(5);
+  static inline const uint64_t use_from_ten = from_ten(5);
 
-  template <typename T1> static T1 head_or(T1 default0, const mylist<T1> &l) {
-    if (std::holds_alternative<typename mylist<T1>::Mynil>(l.v())) {
-      return default0;
+  template <typename A> static A head_or(A default_, const mylist<A> &l) {
+    if (std::holds_alternative<typename mylist<A>::Mynil>(l.v())) {
+      return default_;
     } else {
-      const auto &[a0, _] = std::get<typename mylist<T1>::Mycons>(l.v());
-      return a0;
+      const auto &[x, _] = std::get<typename mylist<A>::Mycons>(l.v());
+      return x;
     }
   }
 
@@ -185,18 +155,14 @@ struct ImplicitArgs {
       mylist<uint64_t>::mycons(UINT64_C(7), mylist<uint64_t>::mynil()));
   static uint64_t sum_with_init(uint64_t init, const mylist<uint64_t> &l);
   static inline const uint64_t use_sum_init = sum_with_init(
-      UINT64_C(5),
-      mylist<uint64_t>::mycons(
-          UINT64_C(1),
-          mylist<uint64_t>::mycons(UINT64_C(2), mylist<uint64_t>::mynil())));
+      5, mylist<uint64_t>::mycons(
+             UINT64_C(1),
+             mylist<uint64_t>::mycons(UINT64_C(2), mylist<uint64_t>::mynil())));
   static uint64_t nested_implicits(uint64_t a, uint64_t b, uint64_t c);
-  static inline const uint64_t use_nested =
-      nested_implicits(UINT64_C(1), UINT64_C(2), UINT64_C(3));
+  static inline const uint64_t use_nested = nested_implicits(1, 2, 3);
   static uint64_t choose_branch(bool flag, uint64_t t, uint64_t f);
-  static inline const uint64_t use_choose_true =
-      choose_branch(true, UINT64_C(7), UINT64_C(3));
-  static inline const uint64_t use_choose_false =
-      choose_branch(false, UINT64_C(7), UINT64_C(3));
+  static inline const uint64_t use_choose_true = choose_branch(true, 7, 3);
+  static inline const uint64_t use_choose_false = choose_branch(false, 7, 3);
   static inline const uint64_t test_id = id<uint64_t>(UINT64_C(5));
   static inline const uint64_t test_fst =
       fst_of<uint64_t, uint64_t>(UINT64_C(3), UINT64_C(7));

@@ -2,17 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -37,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -122,26 +95,6 @@ struct MutualCoind {
     explicit streamA(ConsA _v)
         : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
 
-    template <typename CraneU>
-    streamA(const streamA<CraneU> &_other)
-        : lazy_v_(
-        crane::lazy<variant_t>::converted_from(
-            _other.lazy_cell(), [=]() -> variant_t {
-              const auto &[a0, a1] =
-                  std::get<typename streamA<CraneU>::ConsA>(_other.v());
-              return ConsA{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  crane_convert<streamB<A>>(a1)};
-            })) {}
-
     explicit streamA(crane::fn<variant_t()> _thunk)
         : lazy_v_(crane::lazy<variant_t>(std::move(_thunk))) {}
 
@@ -186,26 +139,6 @@ struct MutualCoind {
     explicit streamB(ConsB _v)
         : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
 
-    template <typename CraneU>
-    streamB(const streamB<CraneU> &_other)
-        : lazy_v_(
-        crane::lazy<variant_t>::converted_from(
-            _other.lazy_cell(), [=]() -> variant_t {
-              const auto &[a0, a1] =
-                  std::get<typename streamB<CraneU>::ConsB>(_other.v());
-              return ConsB{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  crane_convert<streamA<A>>(a1)};
-            })) {}
-
     explicit streamB(crane::fn<variant_t()> _thunk)
         : lazy_v_(crane::lazy<variant_t>(std::move(_thunk))) {}
 
@@ -228,53 +161,50 @@ struct MutualCoind {
     const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
   };
 
-  template <typename T1> static T1 headA(const streamA<T1> &s) {
-    const auto &[a0, _] = std::get<typename streamA<T1>::ConsA>(s.v());
-    return a0;
+  template <typename A> static A headA(const streamA<A> &s) {
+    const auto &[x, _] = std::get<typename streamA<A>::ConsA>(s.v());
+    return x;
   }
 
-  template <typename T1> static streamB<T1> tailA(const streamA<T1> &s) {
-    const auto &[_, a1] = std::get<typename streamA<T1>::ConsA>(s.v());
-    return a1;
+  template <typename A> static streamB<A> tailA(const streamA<A> &s) {
+    const auto &[_, t] = std::get<typename streamA<A>::ConsA>(s.v());
+    return t;
   }
 
-  template <typename T1> static T1 headB(const streamB<T1> &s) {
-    const auto &[a0, _] = std::get<typename streamB<T1>::ConsB>(s.v());
-    return a0;
+  template <typename A> static A headB(const streamB<A> &s) {
+    const auto &[x, _] = std::get<typename streamB<A>::ConsB>(s.v());
+    return x;
   }
 
-  template <typename T1> static streamA<T1> tailB(const streamB<T1> &s) {
-    const auto &[_, a1] = std::get<typename streamB<T1>::ConsB>(s.v());
-    return a1;
+  template <typename A> static streamA<A> tailB(const streamB<A> &s) {
+    const auto &[_, t] = std::get<typename streamB<A>::ConsB>(s.v());
+    return t;
   }
 
   static streamA<uint64_t> countA(uint64_t n);
   static streamB<uint64_t> countB(uint64_t n);
 
-  template <typename T1>
-  static List<T1> takeA(uint64_t fuel, const streamA<T1> &s) {
-    if (fuel <= 0) {
-      return List<T1>::nil();
+  template <typename A>
+  static List<A> takeA(uint64_t fuel, const streamA<A> &s) {
+    if (fuel == 0) {
+      return List<A>::nil();
     }
     uint64_t f = fuel - 1;
-    const auto &[a0, a1] = std::get<typename streamA<T1>::ConsA>(s.v());
-    return List<T1>::cons(a0, takeB<T1>(f, a1));
+    const auto &[x, t] = std::get<typename streamA<A>::ConsA>(s.v());
+    return List<A>::cons(x, takeB<A>(f, t));
   }
 
-  template <typename T1>
-  static List<T1> takeB(uint64_t fuel, const streamB<T1> &s) {
-    if (fuel <= 0) {
-      return List<T1>::nil();
+  template <typename A>
+  static List<A> takeB(uint64_t fuel, const streamB<A> &s) {
+    if (fuel == 0) {
+      return List<A>::nil();
     }
     uint64_t f = fuel - 1;
-    const auto &[a0, a1] = std::get<typename streamB<T1>::ConsB>(s.v());
-    return List<T1>::cons(a0, takeA<T1>(f, a1));
+    const auto &[x, t] = std::get<typename streamB<A>::ConsB>(s.v());
+    return List<A>::cons(x, takeA<A>(f, t));
   }
 
-  static inline const uint64_t test_headA =
-      headA<uint64_t>(countA(UINT64_C(0)));
-  static inline const uint64_t test_headB =
-      headB<uint64_t>(countB(UINT64_C(10)));
-  static inline const List<uint64_t> test_take5 =
-      takeA<uint64_t>(UINT64_C(5), countA(UINT64_C(0)));
+  static inline const uint64_t test_headA = headA<uint64_t>(countA(0));
+  static inline const uint64_t test_headB = headB<uint64_t>(countB(10));
+  static inline const List<uint64_t> test_take5 = takeA<uint64_t>(5, countA(0));
 };

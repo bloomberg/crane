@@ -1,11 +1,9 @@
 #pragma once
 /// @file
-/// A module type whose name contains a prime.  The name is used verbatim as a
+/// A module type whose name contains a prime. The name is used verbatim as a
 /// C++ concept identifier:
 ///
-/// {v
-/// concept OrderedType' = requires { ... }
-/// missing terminating ' character
+/// {v concept OrderedType' = requires { ... } missing terminating ' character
 /// v}
 
 #include "crane_fn.h"
@@ -15,15 +13,12 @@
 #include <utility>
 #include <variant>
 
-enum class Bool0;
-struct Nat;
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -79,27 +74,26 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  Bool0 eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+  Bool_ eqb(const Nat &m) const {
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
-          return Bool0::TRUE_;
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
+          return Bool_::TRUE_;
         } else {
-          return Bool0::FALSE_;
+          return Bool_::FALSE_;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
-          return Bool0::FALSE_;
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
+          return Bool_::FALSE_;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -111,21 +105,21 @@ concept Ord_ = requires {
   typename M::t;
   {
     M::cmp(std::declval<typename M::t>(), std::declval<typename M::t>())
-  } -> std::same_as<Bool0>;
+  } -> std::same_as<Bool_>;
 };
 
 struct ConceptNameWithPrime {
   struct NatOrd_ {
     using t = Nat;
-    static Bool0 cmp(const Nat &x0_, const Nat &x1_);
+    static Bool_ cmp(const Nat &n, const Nat &m);
   };
 
   template <Ord_ O> struct Use {
-    static Bool0 same(typename O::t x0_, typename O::t x1_) {
-      return O::cmp(std::move(x0_), std::move(x1_));
+    static Bool_ same(typename O::t x, typename O::t x0) {
+      return O::cmp(std::move(x), std::move(x0));
     }
   };
 
   using U = Use<NatOrd_>;
-  static inline const Bool0 test = U::same(Nat::s(Nat::o()), Nat::s(Nat::o()));
+  static inline const Bool_ test = U::same(Nat::s(Nat::o()), Nat::s(Nat::o()));
 };

@@ -1,21 +1,20 @@
 #pragma once
 /// @file
 /// Found by Ephyra (round 20). A local fixpoint over a list of primitive
-/// strings whose accumulator holds an `option` or a list, called with a
-/// literal `(None, 0)` or `(0, [])`, in a position whose result is
-/// discarded (<tt>let (p, q) := \.\.\. in nil</tt>).
+/// strings whose accumulator holds an `option` or a list, called with a literal
+/// `(None, 0)` or `(0, [])`, in a position whose result is discarded
+/// (<tt>let (p, q) := \.\.\. in nil</tt>).
 ///
 /// Expected: compiles; `t_opt = 0` and `t_deque = 0`.
 ///
 /// Fixed: compile error "no matching function for call to object of type
 /// 'crane::fn\<...\>'": the initial accumulator's `None` was printed
-/// `std::optional<crane::obj>` (under <tt>Mapping\.DequeList</tt> the empty
-/// list
-/// likewise as `std::deque<crane::obj>{}`): extraction leaves its type
-/// argument erased, and an argument of a local function's call was
-/// generated with no slot, so nothing refined it. A constructed argument is
-/// now generated against the callee's parameter, its Core type read from
-/// the binder's recorded type for a local function.
+/// `std::optional<crane::obj>` (under `Mapping.DequeList` the empty list
+/// likewise as `std::deque<crane::obj>{}`): extraction leaves its type argument
+/// erased, and an argument of a local function's call was generated with no
+/// slot, so nothing refined it. A constructed argument is now generated against
+/// the callee's parameter, its Core type read from the binder's recorded type
+/// for a local function.
 
 #include "fn.h"
 #include <cstdint>

@@ -2,34 +2,27 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-enum class Bool0;
-struct Nat;
-template <typename A, typename P> struct SigT;
+enum class Bool_;
 enum class Sumbool;
-struct Ascii;
-struct String;
 
 struct Bool {
-  static Sumbool bool_dec(Bool0 b1, Bool0 b2);
+  static Sumbool bool_dec(Bool_ b1, Bool_ b2);
 };
 
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -85,23 +78,22 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  Bool0 leb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+  Bool_ leb(const Nat &m) const {
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        return Bool0::TRUE_;
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        return Bool_::TRUE_;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
-          return Bool0::FALSE_;
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
+          return Bool_::FALSE_;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -118,57 +110,36 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator SigT<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-  }
-
   // CREATORS
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 
   A projT1() const {
-    const auto &[x0, _] = *this;
-    return x0;
+    const auto &[a, _] = *this;
+    return a;
   }
 };
 
-/// sumbool is a boolean type equipped with the justification of
-/// their value
+/// sumbool is a boolean type equipped with the justification of their value
 enum class Sumbool { LEFT, RIGHT };
 
 /// Definition of ascii character as a 8 bits constructor
 struct Ascii {
   // DATA
-  Bool0 a0;
-  Bool0 a1;
-  Bool0 a2;
-  Bool0 a3;
-  Bool0 a4;
-  Bool0 a5;
-  Bool0 a6;
-  Bool0 a7;
+  Bool_ a0;
+  Bool_ a1;
+  Bool_ a2;
+  Bool_ a3;
+  Bool_ a4;
+  Bool_ a5;
+  Bool_ a6;
+  Bool_ a7;
 
   // ACCESSORS
   Ascii clone() const { return {a0, a1, a2, a3, a4, a5, a6, a7}; }
 
   // CREATORS
-  static Ascii ascii0(Bool0 a0, Bool0 a1, Bool0 a2, Bool0 a3, Bool0 a4,
-                      Bool0 a5, Bool0 a6, Bool0 a7) {
+  static Ascii ascii0(Bool_ a0, Bool_ a1, Bool_ a2, Bool_ a3, Bool_ a4,
+                      Bool_ a5, Bool_ a6, Bool_ a7) {
     return {a0, a1, a2, a3, a4, a5, a6, a7};
   }
 
@@ -243,22 +214,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const String *_loop_self = this;
+    const String *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename String::EmptyString>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
         auto _value = Nat::o();
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[_, a1] = std::get<typename String::String0>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[_, s_] = std::get<String::String0>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a1);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = s_.get();
         continue;
       }
     }
@@ -319,28 +290,28 @@ struct Levenshtein {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F0, typename F1, typename F2>
-    T1 edit_rec(F0 &&f, F1 &&f0, F2 &&f1, const String &_x,
-                const String &_x0) const {
-      return this->template edit_rect<T1>(f, f0, f1, _x, _x0);
+    template <typename P, typename F0, typename F1, typename F2>
+    P edit_rec(F0 &&f, F1 &&f0, F2 &&f1, const String &_x,
+               const String &_x0) const {
+      return this->template edit_rect<P>(f, f0, f1, _x, _x0);
     }
 
-    template <typename T1, typename F0, typename F1, typename F2>
-      requires std::is_invocable_r_v<T1, F0 &, const Ascii &, const String &> &&
-               std::is_invocable_r_v<T1, F1 &, const Ascii &, const String &> &&
-               std::is_invocable_r_v<T1, F2 &, const Ascii &, const Ascii &,
+    template <typename P, typename F0, typename F1, typename F2>
+      requires std::is_invocable_r_v<P, F0 &, const Ascii &, const String &> &&
+               std::is_invocable_r_v<P, F1 &, const Ascii &, const String &> &&
+               std::is_invocable_r_v<P, F2 &, const Ascii &, const Ascii &,
                                      const String &>
-    T1 edit_rect(F0 &&f, F1 &&f0, F2 &&f1, const String &,
-                 const String &) const {
-      if (std::holds_alternative<typename edit::Insertion>(this->v())) {
-        const auto &[a0, s0] = std::get<typename edit::Insertion>(this->v());
-        return f(a0, s0);
-      } else if (std::holds_alternative<typename edit::Deletion>(this->v())) {
-        const auto &[a0, s0] = std::get<typename edit::Deletion>(this->v());
-        return f0(a0, s0);
+    P edit_rect(F0 &&f, F1 &&f0, F2 &&f1, const String &,
+                const String &) const {
+      if (std::holds_alternative<edit::Insertion>(this->v())) {
+        const auto &[a, s] = std::get<edit::Insertion>(this->v());
+        return f(a, s);
+      } else if (std::holds_alternative<edit::Deletion>(this->v())) {
+        const auto &[a, s] = std::get<edit::Deletion>(this->v());
+        return f0(a, s);
       } else {
-        const auto &[a0, a_1, neq] = std::get<typename edit::Update>(this->v());
-        return f1(a0, a_1, neq);
+        const auto &[a_, a, s] = std::get<edit::Update>(this->v());
+        return f1(a_, a, s);
       }
     }
   };
@@ -477,19 +448,18 @@ struct Levenshtein {
                                        crane::shared_child(this)));
     }
 
-    template <typename T1, typename F1, typename F2>
-    T1 chain_rec(T1 f, F1 &&f0, F2 &&f1, const String &_x, const String &_x0,
-                 const Nat &_x1) const {
-      return this->template chain_rect<T1>(std::move(f), f0, f1, _x, _x0, _x1);
+    template <typename P, typename F1, typename F2>
+    P chain_rec(P f, F1 &&f0, F2 &&f1, const String &_x, const String &_x0,
+                const Nat &_x1) const {
+      return this->template chain_rect<P>(std::move(f), f0, f1, _x, _x0, _x1);
     }
 
-    template <typename T1, typename F1, typename F2>
-    T1 chain_rect(T1 f, F1 &&f0, F2 &&f1, const String &_x, const String &_x0,
-                  const Nat &_x1) const {
+    template <typename P, typename F1, typename F2>
+    P chain_rect(P f, F1 &&f0, F2 &&f1, const String &_x, const String &_x0,
+                 const Nat &_x1) const {
       const chain *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of chain_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of chain_rect.
       struct _call {
         const chain *_self;
         const String *_x;
@@ -497,71 +467,59 @@ struct Levenshtein {
         const Nat *_x1;
       };
 
+      struct _after_chain_rect {
+        Ascii a;
+        String s;
+        String t;
+        Nat n;
+        std::shared_ptr<chain> c0;
+      };
+
       struct _after_chain_rect_in_Change {
-        String s0;
-        String t0;
-        String u0;
-        Nat n0;
-        edit a4;
-        std::shared_ptr<chain> a5;
+        String s;
+        String t;
+        String u;
+        Nat n;
+        edit e;
+        std::shared_ptr<chain> c0;
       };
 
-      struct _after_chain_rect_in_Skip {
-        Ascii a0;
-        String s0;
-        String t0;
-        Nat n0;
-        std::shared_ptr<chain> a4;
-      };
-
-      using _frame = std::variant<_call, _after_chain_rect_in_Change,
-                                  _after_chain_rect_in_Skip>;
-      T1 _result{};
+      using _frame =
+          std::variant<_call, _after_chain_rect, _after_chain_rect_in_Change>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self, &_x, &_x0, &_x1});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self, _x_ptr, _x0_ptr, _x1_ptr] =
+              std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const chain *_self = _f._self;
-          const String &_x = *_f._x;
-          const String &_x0 = *_f._x0;
-          const Nat &_x1 = *_f._x1;
+          const String &_x = *_x_ptr;
+          const String &_x0 = *_x0_ptr;
+          const Nat &_x1 = *_x1_ptr;
           auto &&_sv = *_self;
-          if (std::holds_alternative<typename chain::Empty>(_sv.v())) {
+          if (std::holds_alternative<chain::Empty>(_sv.v())) {
             _result = f;
-          } else if (std::holds_alternative<typename chain::Skip>(_sv.v())) {
-            const auto &[a0, s0, t0, n0, a4] =
-                std::get<typename chain::Skip>(_sv.v());
-            _stack.emplace_back(_after_chain_rect_in_Skip{a0, s0, t0, n0, a4});
-            _stack.emplace_back(_call{crane_raw(a4), &s0, &t0, &n0});
+          } else if (std::holds_alternative<chain::Skip>(_sv.v())) {
+            const auto &[a, s, t, n, c0] = std::get<chain::Skip>(_sv.v());
+            _stack.emplace_back(_after_chain_rect{a, s, t, n, c0});
+            _stack.emplace_back(_call{c0.get(), &s, &t, &n});
           } else {
-            const auto &[s0, t0, u0, n0, a4, a5] =
-                std::get<typename chain::Change>(_sv.v());
-            _stack.emplace_back(
-                _after_chain_rect_in_Change{s0, t0, u0, n0, a4, a5});
-            _stack.emplace_back(_call{crane_raw(a5), &t0, &u0, &n0});
+            const auto &[s, t, u, n, e, c0] = std::get<chain::Change>(_sv.v());
+            _stack.emplace_back(_after_chain_rect_in_Change{s, t, u, n, e, c0});
+            _stack.emplace_back(_call{c0.get(), &t, &u, &n});
           }
-        } else if (std::holds_alternative<_after_chain_rect_in_Change>(_popped)) {
-          auto _f = std::move(std::get<_after_chain_rect_in_Change>(_popped));
+        } else if (std::holds_alternative<_after_chain_rect>(_popped)) {
+          auto [a, s, t, n, c0] =
+              std::move(std::get<_after_chain_rect>(_popped));
           _stack.pop_back();
-          String s0 = std::move(_f.s0);
-          String t0 = std::move(_f.t0);
-          String u0 = std::move(_f.u0);
-          Nat n0 = std::move(_f.n0);
-          edit a4 = std::move(_f.a4);
-          std::shared_ptr<chain> a5 = std::move(_f.a5);
-          _result = f1(s0, t0, u0, n0, a4, *a5, std::move(_result));
+          _result = f0(a, s, t, n, *c0, std::move(_result));
         } else {
-          auto _f = std::move(std::get<_after_chain_rect_in_Skip>(_popped));
+          auto [s, t, u, n, e, c0] =
+              std::move(std::get<_after_chain_rect_in_Change>(_popped));
           _stack.pop_back();
-          Ascii a0 = std::move(_f.a0);
-          String s0 = std::move(_f.s0);
-          String t0 = std::move(_f.t0);
-          Nat n0 = std::move(_f.n0);
-          std::shared_ptr<chain> a4 = std::move(_f.a4);
-          _result = f0(a0, s0, t0, n0, *a4, std::move(_result));
+          _result = f1(s, t, u, n, e, *c0, std::move(_result));
         }
       }
       return _result;
@@ -575,19 +533,19 @@ struct Levenshtein {
   static chain deletes_chain_empty(const String &s);
   static chain aux_both_empty(const String &_x, const String &_x0);
 
-  template <typename T1, typename F3>
-    requires std::is_invocable_r_v<Nat, F3 &, T1 &>
-  static T1 min3_app(T1 x, T1 y, T1 z, F3 &&f) {
+  template <typename T, typename F3>
+    requires std::is_invocable_r_v<Nat, F3 &, T &>
+  static T min3_app(T x, T y, T z, F3 &&f) {
     Nat n1 = f(x);
     Nat n2 = f(y);
     Nat n3 = f(z);
     switch (n1.leb(n2)) {
-    case Bool0::TRUE_: {
+    case Bool_::TRUE_: {
       switch (n1.leb(std::move(n3))) {
-      case Bool0::TRUE_: {
+      case Bool_::TRUE_: {
         return x;
       }
-      case Bool0::FALSE_: {
+      case Bool_::FALSE_: {
         return z;
       }
       default:
@@ -595,12 +553,12 @@ struct Levenshtein {
       }
       break;
     }
-    case Bool0::FALSE_: {
+    case Bool_::FALSE_: {
       switch (n2.leb(std::move(n3))) {
-      case Bool0::TRUE_: {
+      case Bool_::TRUE_: {
         return y;
       }
-      case Bool0::FALSE_: {
+      case Bool_::FALSE_: {
         return z;
       }
       default:
@@ -613,29 +571,29 @@ struct Levenshtein {
     }
   }
 
-  static SigT<Nat, chain> levenshtein_chain(String s, const String &x0_);
+  static SigT<Nat, chain> levenshtein_chain(String s, const String &x);
   static Nat levenshtein_computed(String s, const String &t);
-  static Nat levenshtein(String x0_, const String &x1_);
+  static Nat levenshtein(String s, const String &t);
 };
 
 inline Sumbool Ascii::ascii_dec(const Ascii &b) const {
-  const auto &[a0, a1, a2, a3, a4, a5, a6, a7] = *this;
-  const auto &[a00, a10, a20, a30, a40, a50, a60, a70] = b;
-  switch (Bool::bool_dec(a0, a00)) {
+  const auto &[b0, b1, b2, b3, b4, b5, b6, b7] = *this;
+  const auto &[b8, b9, b10, b11, b12, b13, b14, b15] = b;
+  switch (Bool::bool_dec(b0, b8)) {
   case Sumbool::LEFT: {
-    switch (Bool::bool_dec(a1, a10)) {
+    switch (Bool::bool_dec(b1, b9)) {
     case Sumbool::LEFT: {
-      switch (Bool::bool_dec(a2, a20)) {
+      switch (Bool::bool_dec(b2, b10)) {
       case Sumbool::LEFT: {
-        switch (Bool::bool_dec(a3, a30)) {
+        switch (Bool::bool_dec(b3, b11)) {
         case Sumbool::LEFT: {
-          switch (Bool::bool_dec(a4, a40)) {
+          switch (Bool::bool_dec(b4, b12)) {
           case Sumbool::LEFT: {
-            switch (Bool::bool_dec(a5, a50)) {
+            switch (Bool::bool_dec(b5, b13)) {
             case Sumbool::LEFT: {
-              switch (Bool::bool_dec(a6, a60)) {
+              switch (Bool::bool_dec(b6, b14)) {
               case Sumbool::LEFT: {
-                switch (Bool::bool_dec(a7, a70)) {
+                switch (Bool::bool_dec(b7, b15)) {
                 case Sumbool::LEFT: {
                   return Sumbool::LEFT;
                 }
@@ -708,22 +666,22 @@ inline String String::append(String s2) const {
   // cell fills.
   std::optional<String> _root{};
   std::shared_ptr<String> *_write = nullptr;
-  const String *_loop_self = this;
+  const String *cur = this;
   while (true) {
-    auto &&_sv = *_loop_self;
-    if (std::holds_alternative<typename String::EmptyString>(_sv.v())) {
+    auto &&_sv = *cur;
+    if (std::holds_alternative<String::EmptyString>(_sv.v())) {
       auto _value = std::move(s2);
       (_write ? *(*_write = std::make_shared<String>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
     } else {
-      const auto &[a0, a1] = std::get<typename String::String0>(_sv.v());
-      auto _cell = typename String::String0(a0, nullptr);
+      const auto &[c, s1_] = std::get<String::String0>(_sv.v());
+      auto _cell = String::String0(c, nullptr);
       String &_node =
-          (_write ? *(*_write = std::make_shared<String>(std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write = &std::get<typename String::String0>(_node.v_mut()).a1;
-      _loop_self = crane_raw(a1);
+          _write ? *(*_write = std::make_shared<String>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<String::String0>(_node.v_mut()).a1;
+      cur = s1_.get();
       continue;
     }
   }

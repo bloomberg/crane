@@ -6,29 +6,26 @@ BoxedFields::shift(uint64_t d, const List<BoxedFields::point> &ps) {
   // cell fills.
   std::optional<List<BoxedFields::point>> _root{};
   std::shared_ptr<List<BoxedFields::point>> *_write = nullptr;
-  const List<BoxedFields::point> *_loop_ps = &ps;
+  const List<BoxedFields::point> *cur_ps = &ps;
   while (true) {
-    if (std::holds_alternative<typename List<BoxedFields::point>::Nil>(
-            _loop_ps->v())) {
+    if (std::holds_alternative<List<BoxedFields::point>::Nil>(cur_ps->v())) {
       auto _value = List<BoxedFields::point>::nil();
       (_write ? *(*_write = std::make_shared<List<BoxedFields::point>>(
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename List<BoxedFields::point>::Cons>(_loop_ps->v());
-      const auto &_sv0 = crane::unbox(a0);
-      const auto &[a00, a10] = _sv0;
-      auto _cell = typename List<BoxedFields::point>::Cons(
-          point::pt(a00 + d, a10), nullptr);
-      List<BoxedFields::point> &_node =
-          (_write ? *(*_write = std::make_shared<List<BoxedFields::point>>(
-                          std::move(_cell)))
-                  : _root.emplace(std::move(_cell)));
-      _write =
-          &std::get<typename List<BoxedFields::point>::Cons>(_node.v_mut()).l;
-      _loop_ps = crane_raw(a1);
+      const auto &[p, rest] =
+          std::get<List<BoxedFields::point>::Cons>(cur_ps->v());
+      const auto &_sv0 = crane::unbox(p);
+      const auto &[x, y] = _sv0;
+      auto _cell = List<BoxedFields::point>::Cons(point::pt(x + d, y), nullptr);
+      List<BoxedFields::point> &_node = _write
+          ? *(*_write =
+                  std::make_shared<List<BoxedFields::point>>(std::move(_cell)))
+          : _root.emplace(std::move(_cell));
+      _write = &std::get<List<BoxedFields::point>::Cons>(_node.v_mut()).l;
+      cur_ps = rest.get();
       continue;
     }
   }

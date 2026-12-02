@@ -1,19 +1,16 @@
 #pragma once
 /// @file
-/// Crane bug: an Equations definition by well-founded recursion on a measure
-/// of two arguments does not compile.  Equations packs the arguments into a
-/// `sigma` and recurses with `Fix_F`; Crane lifts that into a helper
-/// `template <typename T1> static uint64_t sw_crane_Fix_F(const T1 x)` in
-/// which `T1` is the packed argument's type, but the call site instantiates
-/// `T1` with the result type: <tt>sw_crane_Fix_F\<uint64_t\>(sigma\<\.\.\.\>{a,
-/// b})</tt>.
-/// The graph's correctness lemma, extracted alongside, gets the same helper
-/// shape and returns `uint64_t` where it builds a `sw_graph`.  One argument
-/// (`by wf n lt`) is fine.
+/// Crane bug: an Equations definition by well-founded recursion on a measure of
+/// two arguments does not compile. Equations packs the arguments into a `sigma`
+/// and recurses with `Fix_F`; Crane lifts that into a helper
+/// `template <typename T1> static uint64_t sw_crane_Fix_F(const T1 x)` in which
+/// `T1` is the packed argument's type, but the call site instantiates `T1` with
+/// the result type: `sw_crane_Fix_F<uint64_t>(sigma<...>{a, b})`. The graph's
+/// correctness lemma, extracted alongside, gets the same helper shape and
+/// returns `uint64_t` where it builds a `sw_graph`. One argument (`by wf n lt`)
+/// is fine.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
@@ -23,11 +20,9 @@
 #include <utility>
 #include <variant>
 
-template <typename A, typename B> struct sigma;
 /// The `FunctionalInduction f` typeclass is meant to register functional
-/// induction
-/// principles associated to a function `f`. Such principles are automatically
-/// generated for definitions made using `Equations`.
+/// induction principles associated to a function `f`. Such principles are
+/// automatically generated for definitions made using `Equations`.
 template <typename I, typename A>
 concept FunctionalInduction = requires {
   typename I::fun_ind_prf_ty;
@@ -72,11 +67,11 @@ template <typename A, typename B> struct sigma {
 struct WfFixSigmaDomain {
   template <typename F2>
   static uint64_t sw_functional(uint64_t a, uint64_t b, F2 &&sw0) {
-    if (a <= 0) {
+    if (a == 0) {
       return b;
     }
     uint64_t n = a - 1;
-    return (sw0(b, n) + 1);
+    return sw0(b, n) + 1;
   }
 
   static uint64_t sw(uint64_t a, uint64_t b);
@@ -148,50 +143,46 @@ struct WfFixSigmaDomain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 sw_graph_rect(F0 &&f, F1 &&f0, uint64_t, uint64_t, uint64_t,
-                          const sw_graph &s) {
-    if (std::holds_alternative<typename sw_graph::Sw_graph_equation_1>(s.v())) {
-      const auto &[b0] =
-          std::get<typename sw_graph::Sw_graph_equation_1>(s.v());
-      return f(b0);
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
+  static P sw_graph_rect(F0 &&f, F1 &&f0, uint64_t, uint64_t, uint64_t,
+                         const sw_graph &s) {
+    if (std::holds_alternative<sw_graph::Sw_graph_equation_1>(s.v())) {
+      const auto &[b] = std::get<sw_graph::Sw_graph_equation_1>(s.v());
+      return f(b);
     } else {
-      const auto &[a0, b0, hind0] =
-          std::get<typename sw_graph::Sw_graph_equation_2>(s.v());
-      return f0(a0, b0, *hind0,
-                sw_graph_rect<T1>(f, f0, b0, a0, sw(b0, a0), *hind0));
+      const auto &[a, b, hind] = std::get<sw_graph::Sw_graph_equation_2>(s.v());
+      return f0(a, b, *hind, sw_graph_rect<P>(f, f0, b, a, sw(b, a), *hind));
     }
   }
 
   static sw_graph sw_graph_correct(uint64_t a, uint64_t b);
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F1 &, const uint64_t &, const uint64_t &,
-                                   T1>
-  static T1 sw_elim(F0 &&f, F1 &&f0, uint64_t a, uint64_t b) {
+  template <typename P, typename F0, typename F1>
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F1 &, const uint64_t &, const uint64_t &,
+                                   P>
+  static P sw_elim(F0 &&f, F1 &&f0, uint64_t a, uint64_t b) {
     auto f1_impl = [&](auto &_self_f1, uint64_t, uint64_t, uint64_t,
-                       const sw_graph &s) -> T1 {
-      if (std::holds_alternative<typename sw_graph::Sw_graph_equation_1>(s.v())) {
-        const auto &[b1] =
-            std::get<typename sw_graph::Sw_graph_equation_1>(s.v());
-        return f(b1);
+                       const sw_graph &s) -> P {
+      if (std::holds_alternative<sw_graph::Sw_graph_equation_1>(s.v())) {
+        const auto &[b0] = std::get<sw_graph::Sw_graph_equation_1>(s.v());
+        return f(b0);
       } else {
-        const auto &[a1, b1, hind0] =
-            std::get<typename sw_graph::Sw_graph_equation_2>(s.v());
-        return f0(a1, b1, _self_f1(_self_f1, b1, a1, sw(b1, a1), *hind0));
+        const auto &[a0, b0, hind] =
+            std::get<sw_graph::Sw_graph_equation_2>(s.v());
+        return f0(a0, b0, _self_f1(_self_f1, b0, a0, sw(b0, a0), *hind));
       }
     };
-    uint64_t _lc1_x1 = sw(a, b);
-    const sw_graph &_lc1_s = sw_graph_correct(a, b);
-    return f1_impl(f1_impl, a, b, _lc1_x1, _lc1_s);
+    uint64_t _x2 = sw(a, b);
+    const sw_graph &s0 = sw_graph_correct(a, b);
+    return f1_impl(f1_impl, a, b, _x2, s0);
   }
 
   template <typename F0, typename F1>
-  static crane::obj FunctionalElimination_sw(F0 &&x0_, F1 &&x1_, uint64_t x2_,
-                                             uint64_t x3_) {
-    return sw_elim(x0_, x1_, x2_, x3_);
+  static crane::obj FunctionalElimination_sw(F0 &&f, F1 &&f0, uint64_t a,
+                                             uint64_t b) {
+    return sw_elim(f, f0, a, b);
   }
 
   struct FunctionalInduction_sw {
@@ -204,5 +195,5 @@ struct WfFixSigmaDomain {
 
   static_assert(FunctionalInduction<FunctionalInduction_sw,
                                     crane::fn<uint64_t(uint64_t, uint64_t)>>);
-  static inline const uint64_t result = sw(UINT64_C(3), UINT64_C(4));
+  static inline const uint64_t result = sw(3, 4);
 };

@@ -1,21 +1,17 @@
 #pragma once
 /// @file
 /// The second component of a `sigT` is stored at the erased type `std::any`,
-/// because the first component is a `Type`.  Projecting it out therefore has
-/// to cast it back to the type the projection's position expects.  It does
-/// not: the `std::any` is used directly, as a callee when the payload is a
-/// function and as a value when it is data.
+/// because the first component is a `Type`. Projecting it out therefore has to
+/// cast it back to the type the projection's position expects. It does not: the
+/// `std::any` is used directly, as a callee when the payload is a function and
+/// as a value when it is data.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <cstdint>
 #include <functional>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A, typename P> struct SigT;
 
 /// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
 /// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.
@@ -51,8 +47,8 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 
   P projT2() const {
-    const auto &[_, a1] = *this;
-    return a1;
+    const auto &[_, h] = *this;
+    return h;
   }
 };
 

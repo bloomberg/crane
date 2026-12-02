@@ -2,7 +2,7 @@
 
 uint64_t JinUsesPairForJump::get_reg(const JinUsesPairForJump::state &s,
                                      uint64_t r) {
-  return ListDef::template nth<uint64_t>(r, s.regs, UINT64_C(0));
+  return ListDef::nth<uint64_t>(r, s.regs, UINT64_C(0));
 }
 
 uint64_t JinUsesPairForJump::get_reg_pair(const JinUsesPairForJump::state &s,

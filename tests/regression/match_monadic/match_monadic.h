@@ -1,25 +1,20 @@
 #pragma once
 /// @file
-/// Tests for pattern matching in monadic context.
-/// Targets match on custom inductives, nested matches, and
-/// match arms with effects.
+/// Tests for pattern matching in monadic context. Targets match on custom
+/// inductives, nested matches, and match arms with effects.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <variant>
 
-enum class Color;
-template <typename A> struct Tree;
 /// A simple custom inductive for testing
 enum class Color { RED, GREEN, BLUE };
 
@@ -47,30 +42,6 @@ public:
   explicit Tree(Leaf _v) : v_(_v) {}
 
   explicit Tree(Node _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  Tree(const Tree<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Tree<CraneU>::Leaf>(_other.v())) {
-            return Leaf{};
-          } else {
-            const auto &[a0, a1, a2] =
-                std::get<typename Tree<CraneU>::Node>(_other.v());
-            return Node{
-                (a0 ? std::make_shared<Tree<A>>(crane_convert<Tree<A>>(*a0))
-                    : nullptr),
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a1);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (a2 ? std::make_shared<Tree<A>>(crane_convert<Tree<A>>(*a2))
-                    : nullptr)};
-          }
-        }()) {}
 
   static Tree<A> leaf() { return Tree<A>(Leaf{}); }
 

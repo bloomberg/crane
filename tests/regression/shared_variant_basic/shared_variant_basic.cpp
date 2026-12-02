@@ -3,54 +3,49 @@
 SharedVariantBasic::tree
 SharedVariantBasic::insert(uint64_t k, uint64_t v,
                            const SharedVariantBasic::tree &t) {
-  if (crane::holds_alternative<typename SharedVariantBasic::tree::Leaf>(t.v())) {
+  if (crane::holds_alternative<SharedVariantBasic::tree::Leaf>(t.v())) {
     return tree::node(tree::leaf(), k, v, tree::leaf());
   } else {
-    const auto &[a0, a1, a2, a3] =
-        crane::get<typename SharedVariantBasic::tree::Node>(t.v());
-    if (k < a1) {
-      return tree::node(insert(k, v, *a0), a1, a2, *a3);
+    const auto &[l, k_, v_, r] =
+        crane::get<SharedVariantBasic::tree::Node>(t.v());
+    if (k < k_) {
+      return tree::node(insert(k, v, *l), k_, v_, *r);
     }
-    if (a1 < k) {
-      return tree::node(*a0, a1, a2, insert(k, v, *a3));
-    }
-    return tree::node(*a0, k, v, *a3);
+    return k_ < k ? tree::node(*l, k_, v_, insert(k, v, *r))
+                  : tree::node(*l, k, v, *r);
   }
 }
 
 std::optional<uint64_t>
 SharedVariantBasic::find(uint64_t k, const SharedVariantBasic::tree &t) {
-  if (crane::holds_alternative<typename SharedVariantBasic::tree::Leaf>(t.v())) {
+  if (crane::holds_alternative<SharedVariantBasic::tree::Leaf>(t.v())) {
     return std::optional<uint64_t>();
   } else {
-    const auto &[a0, a1, a2, a3] =
-        crane::get<typename SharedVariantBasic::tree::Node>(t.v());
-    if (k < a1) {
-      return find(k, *a0);
+    const auto &[l, k_, v, r] =
+        crane::get<SharedVariantBasic::tree::Node>(t.v());
+    if (k < k_) {
+      return find(k, *l);
     }
-    if (a1 < k) {
-      return find(k, *a3);
-    }
-    return std::make_optional<uint64_t>(a2);
+    return k_ < k ? find(k, *r) : std::make_optional<uint64_t>(v);
   }
 }
 
 uint64_t SharedVariantBasic::size(const SharedVariantBasic::tree &t) {
-  if (crane::holds_alternative<typename SharedVariantBasic::tree::Leaf>(t.v())) {
+  if (crane::holds_alternative<SharedVariantBasic::tree::Leaf>(t.v())) {
     return 0;
   } else {
-    const auto &[a0, _, _, a3] =
-        crane::get<typename SharedVariantBasic::tree::Node>(t.v());
-    return 1 + size(*a0) + size(*a3);
+    const auto &[l, _, _, r] =
+        crane::get<SharedVariantBasic::tree::Node>(t.v());
+    return 1 + size(*l) + size(*r);
   }
 }
 
 List<uint64_t> SharedVariantBasic::bump(const List<uint64_t> &l) {
-  return l.template map<uint64_t>([](uint64_t x) { return (x + 1); });
+  return l.template map<uint64_t>([](uint64_t x) { return x + 1; });
 }
 
 uint64_t SharedVariantBasic::long_result(uint64_t n) {
-  return ListDef::seq(UINT64_C(0), n).length();
+  return ListDef::seq(0, n).length();
 }
 
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
@@ -58,24 +53,20 @@ List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
   // cell fills.
   std::optional<List<uint64_t>> _root{};
   crane::shared_box<List<uint64_t>> *_write = nullptr;
-  while (true) {
-    if (len <= 0) {
-      auto _value = List<uint64_t>::nil();
-      (_write ? *(*_write = crane::shared_box<List<uint64_t>>::make(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    }
-    uint64_t len0 = len - 1;
-    auto _cell = typename List<uint64_t>::Cons(start, nullptr);
+  while (len != 0) {
+    auto _cell = List<uint64_t>::Cons(start, nullptr);
     List<uint64_t> &_node =
-        (_write ? *(*_write = crane::shared_box<List<uint64_t>>::make(
-                        std::move(_cell)))
-                : _root.emplace(std::move(_cell)));
-    _write = &crane::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-    len = len0;
-    start = (start + 1);
+        _write ? *(*_write = crane::shared_box<List<uint64_t>>::make(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &crane::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    --len;
+    ++start;
     continue;
   }
+  auto _value = List<uint64_t>::nil();
+  (_write ? *(*_write =
+                  crane::shared_box<List<uint64_t>>::make(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }

@@ -1,13 +1,11 @@
 #pragma once
 /// @file
-/// A pattern lambda handed to another instance's method inside an
-/// instance's method, as Vellvm's `TFunctor_phi` does: the lambda maps
-/// pairs of the input element type to pairs of the output one, and its
-/// binder must be typed by the input.
+/// A pattern lambda handed to another instance's method inside an instance's
+/// method, as Vellvm's `TFunctor_phi` does: the lambda maps pairs of the input
+/// element type to pairs of the output one, and its binder must be typed by the
+/// input.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <cstdint>
@@ -17,8 +15,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -61,8 +57,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -104,18 +100,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -127,22 +122,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -165,18 +160,16 @@ concept TFunctor = requires {
 };
 
 struct PatternLambdaThroughInstance {
-  /// @tparam _tcI0 instance of class Endo
-  template <typename _tcI0, typename T1>
-    requires Endo<_tcI0, T1>
-  static T1 endo(const T1 &x0_) {
-    return _tcI0::endo(x0_);
+  template <typename EndoI, typename T>
+    requires Endo<EndoI, T>
+  static T endo(const T &x) {
+    return EndoI::endo(x);
   }
 
-  /// @tparam _tcI0 instance of class TFunctor
-  template <TFunctor _tcI0, typename T2, typename T3, typename F0>
-  static typename _tcI0::template T<T3>
-  tfmap(F0 &&f, typename _tcI0::template T<T2> x) {
-    return _tcI0::template tfmap<T2, T3>(f, std::move(x));
+  template <TFunctor TFunctorI, typename U, typename V, typename F0>
+  static typename TFunctorI::template T<V>
+  tfmap(F0 &&f, typename TFunctorI::template T<U> x) {
+    return TFunctorI::template tfmap<U, V>(f, std::move(x));
   }
 
   struct TFunctor_list {
@@ -219,8 +212,8 @@ struct PatternLambdaThroughInstance {
     template <typename T1, typename F0>
       requires std::is_invocable_r_v<T1, F0 &, const T &>
     T1 exp_rect(F0 &&f) const {
-      const auto &[a0] = *this;
-      return f(a0);
+      const auto &[t] = *this;
+      return f(t);
     }
   };
 
@@ -229,8 +222,8 @@ struct PatternLambdaThroughInstance {
 
     template <typename CraneA0, typename CraneA1>
     static exp<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, exp<CraneA0> e) {
-      auto &[a0] = e;
-      return exp<CraneA1>::lit(f(std::move(a0)));
+      auto &[x] = e;
+      return exp<CraneA1>::lit(f(std::move(x)));
     }
   };
 
@@ -262,43 +255,43 @@ struct PatternLambdaThroughInstance {
     }
   };
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, const T1 &,
-                                   const List<std::pair<uint64_t, exp<T1>>> &>
-  static T2 phi_rect(F0 &&f, const phi<T1> &p) {
-    const auto &[a0, a1] = p;
-    return f(a0, a1);
+  template <typename T, typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const T &,
+                                   const List<std::pair<uint64_t, exp<T>>> &>
+  static P phi_rect(F0 &&f, const phi<T> &p) {
+    const auto &[t, l] = p;
+    return f(t, l);
   }
 
-  template <typename T1, typename T2, typename F0>
-  static T2 phi_rec(F0 &&f, const phi<T1> &p) {
-    return phi_rect<T1, T2>(f, p);
+  template <typename T, typename P, typename F0>
+  static P phi_rec(F0 &&f, const phi<T> &p) {
+    return phi_rect<T, P>(f, p);
   }
 
-  template <typename _tcI0, TFunctor _tcI1>
-    requires Endo<_tcI0, uint64_t>
+  template <typename EndoI, TFunctor TFunctorI>
+    requires Endo<EndoI, uint64_t>
   struct TFunctor_phi {
     template <typename CraneA0> using T = phi<CraneA0>;
 
     template <typename CraneA0, typename CraneA1>
     static phi<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, phi<CraneA0> pat) {
-      auto &[a0, a1] = pat;
+      auto &[t, args] = pat;
       return phi<CraneA1>::phi0(
-          f(std::move(a0)),
+          f(std::move(t)),
           TFunctor_list::template tfmap<std::pair<uint64_t, exp<CraneA0>>,
                                         std::pair<uint64_t, exp<CraneA1>>>(
               [=](const std::pair<uint64_t, exp<CraneA0>> &pat0) {
                 const auto &[id, e] = pat0;
                 return std::make_pair(
-                    _tcI0::endo(id),
-                    _tcI1::template tfmap<CraneA0, CraneA1>(f, e));
+                    EndoI::endo(id),
+                    TFunctorI::template tfmap<CraneA0, CraneA1>(f, e));
               },
-              std::move(a1)));
+              std::move(args)));
     }
   };
 
   struct Endo_nat {
-    constexpr static uint64_t endo(uint64_t x) { return (x + 1); }
+    constexpr static uint64_t endo(uint64_t x) { return x + 1; }
   };
 
   static_assert(Endo<Endo_nat, uint64_t>);
@@ -316,13 +309,13 @@ struct PatternLambdaThroughInstance {
           p0);
   static inline const uint64_t result = []() {
     const auto &_sv = p1;
-    const auto &[a0, a1] = _sv;
-    return (a0 ? UINT64_C(100) : UINT64_C(0)) +
-           a1.template fold_left<uint64_t>(
+    const auto &[b, args] = _sv;
+    return (b ? UINT64_C(100) : UINT64_C(0)) +
+           args.template fold_left<uint64_t>(
                [](uint64_t acc, const std::pair<uint64_t, exp<bool>> &pat) {
                  const auto &[id, e] = pat;
-                 const auto &[a2] = e;
-                 return acc + id + (a2 ? UINT64_C(10) : UINT64_C(0));
+                 const auto &[x] = e;
+                 return acc + id + (x ? UINT64_C(10) : UINT64_C(0));
                },
                UINT64_C(0));
   }();

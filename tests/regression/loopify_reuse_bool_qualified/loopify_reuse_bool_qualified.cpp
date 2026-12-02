@@ -3,55 +3,49 @@
 LoopifyReuseBoolQualified::lst
 LoopifyReuseBoolQualified::build(uint64_t n,
                                  LoopifyReuseBoolQualified::lst acc) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  LoopifyReuseBoolQualified::lst _loop_acc = std::move(acc);
-  while (true) {
-    if (n <= 0) {
-      return _loop_acc;
-    }
+  // Tail recursion as a loop.
+  LoopifyReuseBoolQualified::lst cur_acc = std::move(acc);
+  while (n != 0) {
     uint64_t m = n - 1;
-    _loop_acc = lst::cons(n, std::move(_loop_acc));
+    cur_acc = lst::cons(n, std::move(cur_acc));
     n = m;
   }
+  return cur_acc;
 }
 
 uint64_t
 LoopifyReuseBoolQualified::sum(const LoopifyReuseBoolQualified::lst &l) {
-  // Explicit stack replaces the non-tail recursion of sum: _call frames are
-  // pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of sum.
   struct _call {
     const LoopifyReuseBoolQualified::lst *l;
   };
 
-  struct _after_sum_in_Cons {
-    uint64_t a0;
+  struct _after_sum {
+    uint64_t x;
   };
 
-  using _frame = std::variant<_call, _after_sum_in_Cons>;
+  using _frame = std::variant<_call, _after_sum>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&l});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [l_ptr] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const LoopifyReuseBoolQualified::lst &l = *_f.l;
-      if (std::holds_alternative<typename LoopifyReuseBoolQualified::lst::Nil>(
-              l.v())) {
+      const LoopifyReuseBoolQualified::lst &l = *l_ptr;
+      if (std::holds_alternative<LoopifyReuseBoolQualified::lst::Nil>(l.v())) {
         _result = 0;
       } else {
-        const auto &[a0, a1] =
-            std::get<typename LoopifyReuseBoolQualified::lst::Cons>(l.v());
-        _stack.emplace_back(_after_sum_in_Cons{a0});
-        _stack.emplace_back(_call{crane_raw(a1)});
+        const auto &[x, t] =
+            std::get<LoopifyReuseBoolQualified::lst::Cons>(l.v());
+        _stack.emplace_back(_after_sum{x});
+        _stack.emplace_back(_call{t.get()});
       }
     } else {
-      auto _f = std::move(std::get<_after_sum_in_Cons>(_popped));
+      auto [x] = std::move(std::get<_after_sum>(_popped));
       _stack.pop_back();
-      uint64_t a0 = _f.a0;
-      _result = a0 + _result;
+      _result = x + _result;
     }
   }
   return _result;
@@ -66,25 +60,22 @@ LoopifyReuseBoolQualified::incr(LoopifyReuseBoolQualified::lst l) {
   crane::rc<LoopifyReuseBoolQualified::lst> _own =
       crane::rc<LoopifyReuseBoolQualified::lst>();
   bool _uniq = true;
-  const LoopifyReuseBoolQualified::lst *_loop_l = &l;
+  const LoopifyReuseBoolQualified::lst *cur_l = &l;
   while (true) {
-    if (std::holds_alternative<typename LoopifyReuseBoolQualified::lst::Nil>(
-            _loop_l->v())) {
+    if (std::holds_alternative<LoopifyReuseBoolQualified::lst::Nil>(cur_l->v())) {
       *_write = crane::make_rc<LoopifyReuseBoolQualified::lst>(lst::nil());
       break;
     } else {
-      const auto &[a0, a1] =
-          std::get<typename LoopifyReuseBoolQualified::lst::Cons>(_loop_l->v());
-      auto _rs = crane::reuse_step(_own, _uniq, a1);
+      const auto &[x, t] =
+          std::get<LoopifyReuseBoolQualified::lst::Cons>(cur_l->v());
+      auto _rs = crane::reuse_step(_own, _uniq, t);
       *_write = crane::make_rc_reusing_unchecked(
           std::move(_rs.token),
-          typename LoopifyReuseBoolQualified::lst::Cons(a0 + 1, nullptr));
+          LoopifyReuseBoolQualified::lst::Cons(x + 1, nullptr));
       _write =
-          &std::get<typename LoopifyReuseBoolQualified::lst::Cons>(
-              (*_write)->v_mut())
-              .a1;
+          &std::get<LoopifyReuseBoolQualified::lst::Cons>((*_write)->v_mut()).a1;
       _own = std::move(_rs.next);
-      _loop_l = _own.get();
+      cur_l = _own.get();
       continue;
     }
   }

@@ -7,9 +7,9 @@
 #include <cstdint>
 #include <utility>
 
-/// A class method taking a rank-2 polymorphic function.  The instance
-/// applies it at `nat`, but the erased callback returns `std::any` where the
-/// method's declared `uint64_t` return type is required.
+/// A class method taking a rank-2 polymorphic function. The instance applies it
+/// at `nat`, but the erased callback returns `std::any` where the method's
+/// declared `uint64_t` return type is required.
 template <typename I>
 concept Applyer = requires {
   {

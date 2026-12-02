@@ -1,182 +1,182 @@
 #include "module_alias_target_handling.h"
 
 Uint Little::double_(const Uint &d) {
-  if (std::holds_alternative<typename Uint::Nil>(d.v())) {
+  if (std::holds_alternative<Uint::Nil>(d.v())) {
     return Uint::nil();
-  } else if (std::holds_alternative<typename Uint::D0>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D0>(d.v());
-    return Uint::d0(double_(*a0));
-  } else if (std::holds_alternative<typename Uint::D1>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D1>(d.v());
-    return Uint::d2(double_(*a0));
-  } else if (std::holds_alternative<typename Uint::D2>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D2>(d.v());
-    return Uint::d4(double_(*a0));
-  } else if (std::holds_alternative<typename Uint::D3>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D3>(d.v());
-    return Uint::d6(double_(*a0));
-  } else if (std::holds_alternative<typename Uint::D4>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D4>(d.v());
-    return Uint::d8(double_(*a0));
-  } else if (std::holds_alternative<typename Uint::D5>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D5>(d.v());
-    return Uint::d0(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint::D6>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D6>(d.v());
-    return Uint::d2(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint::D7>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D7>(d.v());
-    return Uint::d4(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint::D8>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D8>(d.v());
-    return Uint::d6(succ_double(*a0));
+  } else if (std::holds_alternative<Uint::D0>(d.v())) {
+    const auto &[d0] = std::get<Uint::D0>(d.v());
+    return Uint::d0(double_(*d0));
+  } else if (std::holds_alternative<Uint::D1>(d.v())) {
+    const auto &[d0] = std::get<Uint::D1>(d.v());
+    return Uint::d2(double_(*d0));
+  } else if (std::holds_alternative<Uint::D2>(d.v())) {
+    const auto &[d0] = std::get<Uint::D2>(d.v());
+    return Uint::d4(double_(*d0));
+  } else if (std::holds_alternative<Uint::D3>(d.v())) {
+    const auto &[d0] = std::get<Uint::D3>(d.v());
+    return Uint::d6(double_(*d0));
+  } else if (std::holds_alternative<Uint::D4>(d.v())) {
+    const auto &[d0] = std::get<Uint::D4>(d.v());
+    return Uint::d8(double_(*d0));
+  } else if (std::holds_alternative<Uint::D5>(d.v())) {
+    const auto &[d0] = std::get<Uint::D5>(d.v());
+    return Uint::d0(succ_double(*d0));
+  } else if (std::holds_alternative<Uint::D6>(d.v())) {
+    const auto &[d0] = std::get<Uint::D6>(d.v());
+    return Uint::d2(succ_double(*d0));
+  } else if (std::holds_alternative<Uint::D7>(d.v())) {
+    const auto &[d0] = std::get<Uint::D7>(d.v());
+    return Uint::d4(succ_double(*d0));
+  } else if (std::holds_alternative<Uint::D8>(d.v())) {
+    const auto &[d0] = std::get<Uint::D8>(d.v());
+    return Uint::d6(succ_double(*d0));
   } else {
-    const auto &[a0] = std::get<typename Uint::D9>(d.v());
-    return Uint::d8(succ_double(*a0));
+    const auto &[d0] = std::get<Uint::D9>(d.v());
+    return Uint::d8(succ_double(*d0));
   }
 }
 
 Uint Little::succ_double(const Uint &d) {
-  if (std::holds_alternative<typename Uint::Nil>(d.v())) {
+  if (std::holds_alternative<Uint::Nil>(d.v())) {
     return Uint::d1(Uint::nil());
-  } else if (std::holds_alternative<typename Uint::D0>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D0>(d.v());
-    return Uint::d1(double_(*a0));
-  } else if (std::holds_alternative<typename Uint::D1>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D1>(d.v());
-    return Uint::d3(double_(*a0));
-  } else if (std::holds_alternative<typename Uint::D2>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D2>(d.v());
-    return Uint::d5(double_(*a0));
-  } else if (std::holds_alternative<typename Uint::D3>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D3>(d.v());
-    return Uint::d7(double_(*a0));
-  } else if (std::holds_alternative<typename Uint::D4>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D4>(d.v());
-    return Uint::d9(double_(*a0));
-  } else if (std::holds_alternative<typename Uint::D5>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D5>(d.v());
-    return Uint::d1(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint::D6>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D6>(d.v());
-    return Uint::d3(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint::D7>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D7>(d.v());
-    return Uint::d5(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint::D8>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D8>(d.v());
-    return Uint::d7(succ_double(*a0));
+  } else if (std::holds_alternative<Uint::D0>(d.v())) {
+    const auto &[d0] = std::get<Uint::D0>(d.v());
+    return Uint::d1(double_(*d0));
+  } else if (std::holds_alternative<Uint::D1>(d.v())) {
+    const auto &[d0] = std::get<Uint::D1>(d.v());
+    return Uint::d3(double_(*d0));
+  } else if (std::holds_alternative<Uint::D2>(d.v())) {
+    const auto &[d0] = std::get<Uint::D2>(d.v());
+    return Uint::d5(double_(*d0));
+  } else if (std::holds_alternative<Uint::D3>(d.v())) {
+    const auto &[d0] = std::get<Uint::D3>(d.v());
+    return Uint::d7(double_(*d0));
+  } else if (std::holds_alternative<Uint::D4>(d.v())) {
+    const auto &[d0] = std::get<Uint::D4>(d.v());
+    return Uint::d9(double_(*d0));
+  } else if (std::holds_alternative<Uint::D5>(d.v())) {
+    const auto &[d0] = std::get<Uint::D5>(d.v());
+    return Uint::d1(succ_double(*d0));
+  } else if (std::holds_alternative<Uint::D6>(d.v())) {
+    const auto &[d0] = std::get<Uint::D6>(d.v());
+    return Uint::d3(succ_double(*d0));
+  } else if (std::holds_alternative<Uint::D7>(d.v())) {
+    const auto &[d0] = std::get<Uint::D7>(d.v());
+    return Uint::d5(succ_double(*d0));
+  } else if (std::holds_alternative<Uint::D8>(d.v())) {
+    const auto &[d0] = std::get<Uint::D8>(d.v());
+    return Uint::d7(succ_double(*d0));
   } else {
-    const auto &[a0] = std::get<typename Uint::D9>(d.v());
-    return Uint::d9(succ_double(*a0));
+    const auto &[d0] = std::get<Uint::D9>(d.v());
+    return Uint::d9(succ_double(*d0));
   }
 }
 
 Uint0 Coq_Little::double_(const Uint0 &d) {
-  if (std::holds_alternative<typename Uint0::Nil0>(d.v())) {
+  if (std::holds_alternative<Uint0::Nil0>(d.v())) {
     return Uint0::nil0();
-  } else if (std::holds_alternative<typename Uint0::D10>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D10>(d.v());
-    return Uint0::d10(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D11>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D11>(d.v());
-    return Uint0::d12(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D12>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D12>(d.v());
-    return Uint0::d14(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D13>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D13>(d.v());
-    return Uint0::d16(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D14>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D14>(d.v());
-    return Uint0::d18(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D15>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D15>(d.v());
-    return Uint0::da(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D16>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D16>(d.v());
-    return Uint0::dc(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D17>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D17>(d.v());
-    return Uint0::de(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D18>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D18>(d.v());
-    return Uint0::d10(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint0::D19>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D19>(d.v());
-    return Uint0::d12(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint0::Da>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Da>(d.v());
-    return Uint0::d14(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint0::Db>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Db>(d.v());
-    return Uint0::d16(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint0::Dc>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Dc>(d.v());
-    return Uint0::d18(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint0::Dd>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Dd>(d.v());
-    return Uint0::da(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint0::De>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::De>(d.v());
-    return Uint0::dc(succ_double(*a0));
+  } else if (std::holds_alternative<Uint0::D10>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D10>(d.v());
+    return Uint0::d10(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D11>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D11>(d.v());
+    return Uint0::d12(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D12>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D12>(d.v());
+    return Uint0::d14(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D13>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D13>(d.v());
+    return Uint0::d16(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D14>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D14>(d.v());
+    return Uint0::d18(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D15>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D15>(d.v());
+    return Uint0::da(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D16>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D16>(d.v());
+    return Uint0::dc(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D17>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D17>(d.v());
+    return Uint0::de(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D18>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D18>(d.v());
+    return Uint0::d10(succ_double(*d0));
+  } else if (std::holds_alternative<Uint0::D19>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D19>(d.v());
+    return Uint0::d12(succ_double(*d0));
+  } else if (std::holds_alternative<Uint0::Da>(d.v())) {
+    const auto &[d0] = std::get<Uint0::Da>(d.v());
+    return Uint0::d14(succ_double(*d0));
+  } else if (std::holds_alternative<Uint0::Db>(d.v())) {
+    const auto &[d0] = std::get<Uint0::Db>(d.v());
+    return Uint0::d16(succ_double(*d0));
+  } else if (std::holds_alternative<Uint0::Dc>(d.v())) {
+    const auto &[d0] = std::get<Uint0::Dc>(d.v());
+    return Uint0::d18(succ_double(*d0));
+  } else if (std::holds_alternative<Uint0::Dd>(d.v())) {
+    const auto &[d0] = std::get<Uint0::Dd>(d.v());
+    return Uint0::da(succ_double(*d0));
+  } else if (std::holds_alternative<Uint0::De>(d.v())) {
+    const auto &[d0] = std::get<Uint0::De>(d.v());
+    return Uint0::dc(succ_double(*d0));
   } else {
-    const auto &[a0] = std::get<typename Uint0::Df>(d.v());
-    return Uint0::de(succ_double(*a0));
+    const auto &[d0] = std::get<Uint0::Df>(d.v());
+    return Uint0::de(succ_double(*d0));
   }
 }
 
 Uint0 Coq_Little::succ_double(const Uint0 &d) {
-  if (std::holds_alternative<typename Uint0::Nil0>(d.v())) {
+  if (std::holds_alternative<Uint0::Nil0>(d.v())) {
     return Uint0::d11(Uint0::nil0());
-  } else if (std::holds_alternative<typename Uint0::D10>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D10>(d.v());
-    return Uint0::d11(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D11>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D11>(d.v());
-    return Uint0::d13(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D12>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D12>(d.v());
-    return Uint0::d15(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D13>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D13>(d.v());
-    return Uint0::d17(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D14>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D14>(d.v());
-    return Uint0::d19(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D15>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D15>(d.v());
-    return Uint0::db(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D16>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D16>(d.v());
-    return Uint0::dd(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D17>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D17>(d.v());
-    return Uint0::df(double_(*a0));
-  } else if (std::holds_alternative<typename Uint0::D18>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D18>(d.v());
-    return Uint0::d11(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint0::D19>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D19>(d.v());
-    return Uint0::d13(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint0::Da>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Da>(d.v());
-    return Uint0::d15(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint0::Db>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Db>(d.v());
-    return Uint0::d17(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint0::Dc>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Dc>(d.v());
-    return Uint0::d19(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint0::Dd>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Dd>(d.v());
-    return Uint0::db(succ_double(*a0));
-  } else if (std::holds_alternative<typename Uint0::De>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::De>(d.v());
-    return Uint0::dd(succ_double(*a0));
+  } else if (std::holds_alternative<Uint0::D10>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D10>(d.v());
+    return Uint0::d11(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D11>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D11>(d.v());
+    return Uint0::d13(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D12>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D12>(d.v());
+    return Uint0::d15(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D13>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D13>(d.v());
+    return Uint0::d17(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D14>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D14>(d.v());
+    return Uint0::d19(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D15>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D15>(d.v());
+    return Uint0::db(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D16>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D16>(d.v());
+    return Uint0::dd(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D17>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D17>(d.v());
+    return Uint0::df(double_(*d0));
+  } else if (std::holds_alternative<Uint0::D18>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D18>(d.v());
+    return Uint0::d11(succ_double(*d0));
+  } else if (std::holds_alternative<Uint0::D19>(d.v())) {
+    const auto &[d0] = std::get<Uint0::D19>(d.v());
+    return Uint0::d13(succ_double(*d0));
+  } else if (std::holds_alternative<Uint0::Da>(d.v())) {
+    const auto &[d0] = std::get<Uint0::Da>(d.v());
+    return Uint0::d15(succ_double(*d0));
+  } else if (std::holds_alternative<Uint0::Db>(d.v())) {
+    const auto &[d0] = std::get<Uint0::Db>(d.v());
+    return Uint0::d17(succ_double(*d0));
+  } else if (std::holds_alternative<Uint0::Dc>(d.v())) {
+    const auto &[d0] = std::get<Uint0::Dc>(d.v());
+    return Uint0::d19(succ_double(*d0));
+  } else if (std::holds_alternative<Uint0::Dd>(d.v())) {
+    const auto &[d0] = std::get<Uint0::Dd>(d.v());
+    return Uint0::db(succ_double(*d0));
+  } else if (std::holds_alternative<Uint0::De>(d.v())) {
+    const auto &[d0] = std::get<Uint0::De>(d.v());
+    return Uint0::dd(succ_double(*d0));
   } else {
-    const auto &[a0] = std::get<typename Uint0::Df>(d.v());
-    return Uint0::df(succ_double(*a0));
+    const auto &[d0] = std::get<Uint0::Df>(d.v());
+    return Uint0::df(succ_double(*d0));
   }
 }
 
@@ -186,30 +186,30 @@ unsigned int Pos::pred_double(unsigned int x) {
   }
   if (x % 2u != 0u) {
     unsigned int p = (x - 1u) / 2u;
-    return (2u * (2u * p) + 1u);
+    return 2u * (2u * p) + 1u;
   } else {
     unsigned int p = x / 2u;
-    return (2u * pred_double(p) + 1u);
+    return 2u * pred_double(p) + 1u;
   }
 }
 
 Pos::mask Pos::succ_double_mask(const Pos::mask &x) {
-  if (std::holds_alternative<typename Pos::mask::IsNul>(x.v())) {
+  if (std::holds_alternative<Pos::mask::IsNul>(x.v())) {
     return mask::ispos(1u);
-  } else if (std::holds_alternative<typename Pos::mask::IsPos>(x.v())) {
-    const auto &[a0] = std::get<typename Pos::mask::IsPos>(x.v());
-    return mask::ispos((2u * a0 + 1u));
+  } else if (std::holds_alternative<Pos::mask::IsPos>(x.v())) {
+    const auto &[p] = std::get<Pos::mask::IsPos>(x.v());
+    return mask::ispos(2u * p + 1u);
   } else {
     return mask::isneg();
   }
 }
 
 Pos::mask Pos::double_mask(const Pos::mask &x) {
-  if (std::holds_alternative<typename Pos::mask::IsNul>(x.v())) {
+  if (std::holds_alternative<Pos::mask::IsNul>(x.v())) {
     return mask::isnul();
-  } else if (std::holds_alternative<typename Pos::mask::IsPos>(x.v())) {
-    const auto &[a0] = std::get<typename Pos::mask::IsPos>(x.v());
-    return mask::ispos((2u * a0));
+  } else if (std::holds_alternative<Pos::mask::IsPos>(x.v())) {
+    const auto &[p] = std::get<Pos::mask::IsPos>(x.v());
+    return mask::ispos(2u * p);
   } else {
     return mask::isneg();
   }
@@ -221,10 +221,10 @@ Pos::mask Pos::double_pred_mask(unsigned int x) {
   }
   if (x % 2u != 0u) {
     unsigned int p = (x - 1u) / 2u;
-    return mask::ispos((2u * (2u * p)));
+    return mask::ispos(2u * (2u * p));
   } else {
     unsigned int p = x / 2u;
-    return mask::ispos((2u * pred_double(p)));
+    return mask::ispos(2u * pred_double(p));
   }
 }
 
@@ -233,18 +233,12 @@ Pos::mask Pos::sub_mask(unsigned int x, unsigned int y) {
     if (y == 1u) {
       return mask::isnul();
     }
-    if (y % 2u != 0u) {
-      unsigned int _x = (y - 1u) / 2u;
-      return mask::isneg();
-    } else {
-      unsigned int _x = y / 2u;
-      return mask::isneg();
-    }
+    return y % 2u != 0u ? mask::isneg() : mask::isneg();
   }
   if (x % 2u != 0u) {
     unsigned int p = (x - 1u) / 2u;
     if (y == 1u) {
-      return mask::ispos((2u * p));
+      return mask::ispos(2u * p);
     }
     if (y % 2u != 0u) {
       unsigned int q = (y - 1u) / 2u;
@@ -311,14 +305,14 @@ std::pair<unsigned int, Pos::mask> Pos::sqrtrem(unsigned int p) {
     if (p0 % 2u != 0u) {
       unsigned int p1 = (p0 - 1u) / 2u;
       return sqrtrem_step(
-          [](unsigned int x) { return (2u * x + 1u); },
-          [](unsigned int x) { return (2u * x + 1u); },
+          [](unsigned int x) { return 2u * x + 1u; },
+          [](unsigned int x) { return 2u * x + 1u; },
           sqrtrem(p1));
     } else {
       unsigned int p1 = p0 / 2u;
       return sqrtrem_step(
-          [](unsigned int x) { return (2u * x); },
-          [](unsigned int x) { return (2u * x + 1u); },
+          [](unsigned int x) { return 2u * x; },
+          [](unsigned int x) { return 2u * x + 1u; },
           sqrtrem(p1));
     }
   } else {
@@ -329,14 +323,14 @@ std::pair<unsigned int, Pos::mask> Pos::sqrtrem(unsigned int p) {
     if (p0 % 2u != 0u) {
       unsigned int p1 = (p0 - 1u) / 2u;
       return sqrtrem_step(
-          [](unsigned int x) { return (2u * x + 1u); },
-          [](unsigned int x) { return (2u * x); },
+          [](unsigned int x) { return 2u * x + 1u; },
+          [](unsigned int x) { return 2u * x; },
           sqrtrem(p1));
     } else {
       unsigned int p1 = p0 / 2u;
       return sqrtrem_step(
-          [](unsigned int x) { return (2u * x); },
-          [](unsigned int x) { return (2u * x); },
+          [](unsigned int x) { return 2u * x; },
+          [](unsigned int x) { return 2u * x; },
           sqrtrem(p1));
     }
   }
@@ -349,7 +343,7 @@ unsigned int Pos::Nsucc_double(unsigned int x) {
     return 1;
   }
   unsigned int p = x;
-  return (2u * p + 1u);
+  return 2u * p + 1u;
 }
 
 unsigned int Pos::Ndouble(unsigned int n) {
@@ -357,7 +351,7 @@ unsigned int Pos::Ndouble(unsigned int n) {
     return 0;
   }
   unsigned int p = n;
-  return (2u * p);
+  return 2u * p;
 }
 
 unsigned int Pos::lor(unsigned int p, unsigned int q) {
@@ -369,7 +363,7 @@ unsigned int Pos::lor(unsigned int p, unsigned int q) {
       return q;
     } else {
       unsigned int q0 = q / 2u;
-      return (2u * q0 + 1u);
+      return 2u * q0 + 1u;
     }
   }
   if (p % 2u != 0u) {
@@ -379,22 +373,22 @@ unsigned int Pos::lor(unsigned int p, unsigned int q) {
     }
     if (q % 2u != 0u) {
       unsigned int q0 = (q - 1u) / 2u;
-      return (2u * lor(p0, q0) + 1u);
+      return 2u * lor(p0, q0) + 1u;
     } else {
       unsigned int q0 = q / 2u;
-      return (2u * lor(p0, q0) + 1u);
+      return 2u * lor(p0, q0) + 1u;
     }
   } else {
     unsigned int p0 = p / 2u;
     if (q == 1u) {
-      return (2u * p0 + 1u);
+      return 2u * p0 + 1u;
     }
     if (q % 2u != 0u) {
       unsigned int q0 = (q - 1u) / 2u;
-      return (2u * lor(p0, q0) + 1u);
+      return 2u * lor(p0, q0) + 1u;
     } else {
       unsigned int q0 = q / 2u;
-      return (2u * lor(p0, q0));
+      return 2u * lor(p0, q0);
     }
   }
 }
@@ -405,12 +399,9 @@ unsigned int Pos::land(unsigned int p, unsigned int q) {
       return 1;
     }
     if (q % 2u != 0u) {
-      unsigned int _x = (q - 1u) / 2u;
       return 1;
-    } else {
-      unsigned int _x = q / 2u;
-      return 0;
     }
+    return 0;
   }
   if (p % 2u != 0u) {
     unsigned int p0 = (p - 1u) / 2u;
@@ -445,17 +436,14 @@ unsigned int Pos::ldiff(unsigned int p, unsigned int q) {
       return 0;
     }
     if (q % 2u != 0u) {
-      unsigned int _x = (q - 1u) / 2u;
       return 0;
-    } else {
-      unsigned int _x = q / 2u;
-      return 1;
     }
+    return 1;
   }
   if (p % 2u != 0u) {
     unsigned int p0 = (p - 1u) / 2u;
     if (q == 1u) {
-      return (2u * p0);
+      return 2u * p0;
     }
     if (q % 2u != 0u) {
       unsigned int q0 = (q - 1u) / 2u;
@@ -486,16 +474,16 @@ unsigned int Pos::lxor(unsigned int p, unsigned int q) {
     }
     if (q % 2u != 0u) {
       unsigned int q0 = (q - 1u) / 2u;
-      return (2u * q0);
+      return 2u * q0;
     } else {
       unsigned int q0 = q / 2u;
-      return (2u * q0 + 1u);
+      return 2u * q0 + 1u;
     }
   }
   if (p % 2u != 0u) {
     unsigned int p0 = (p - 1u) / 2u;
     if (q == 1u) {
-      return (2u * p0);
+      return 2u * p0;
     }
     if (q % 2u != 0u) {
       unsigned int q0 = (q - 1u) / 2u;
@@ -507,7 +495,7 @@ unsigned int Pos::lxor(unsigned int p, unsigned int q) {
   } else {
     unsigned int p0 = p / 2u;
     if (q == 1u) {
-      return (2u * p0 + 1u);
+      return 2u * p0 + 1u;
     }
     if (q % 2u != 0u) {
       unsigned int q0 = (q - 1u) / 2u;
@@ -526,35 +514,35 @@ unsigned int Coq_Pos::add_carry(unsigned int x, unsigned int y) {
     }
     if (y % 2u != 0u) {
       unsigned int q = (y - 1u) / 2u;
-      return (2u * (q + 1u) + 1u);
+      return 2u * (q + 1u) + 1u;
     } else {
       unsigned int q = y / 2u;
-      return (2u * (q + 1u));
+      return 2u * (q + 1u);
     }
   }
   if (x % 2u != 0u) {
     unsigned int p = (x - 1u) / 2u;
     if (y == 1u) {
-      return (2u * (p + 1u) + 1u);
+      return 2u * (p + 1u) + 1u;
     }
     if (y % 2u != 0u) {
       unsigned int q = (y - 1u) / 2u;
-      return (2u * add_carry(p, q) + 1u);
+      return 2u * add_carry(p, q) + 1u;
     } else {
       unsigned int q = y / 2u;
-      return (2u * add_carry(p, q));
+      return 2u * add_carry(p, q);
     }
   } else {
     unsigned int p = x / 2u;
     if (y == 1u) {
-      return (2u * (p + 1u));
+      return 2u * (p + 1u);
     }
     if (y % 2u != 0u) {
       unsigned int q = (y - 1u) / 2u;
-      return (2u * add_carry(p, q));
+      return 2u * add_carry(p, q);
     } else {
       unsigned int q = y / 2u;
-      return (2u * (p + q) + 1u);
+      return 2u * (p + q) + 1u;
     }
   }
 }
@@ -565,10 +553,10 @@ unsigned int Coq_Pos::pred_double(unsigned int x) {
   }
   if (x % 2u != 0u) {
     unsigned int p = (x - 1u) / 2u;
-    return (2u * (2u * p) + 1u);
+    return 2u * (2u * p) + 1u;
   } else {
     unsigned int p = x / 2u;
-    return (2u * pred_double(p) + 1u);
+    return 2u * pred_double(p) + 1u;
   }
 }
 
@@ -578,18 +566,18 @@ unsigned int Coq_Pos::pred_N(unsigned int x) {
   }
   if (x % 2u != 0u) {
     unsigned int p = (x - 1u) / 2u;
-    return (2u * p);
+    return 2u * p;
   } else {
     unsigned int p = x / 2u;
     return pred_double(p);
   }
 }
 
-unsigned int Coq_Pos::pow(unsigned int x, unsigned int x0_) {
+unsigned int Coq_Pos::pow(unsigned int x, unsigned int x0) {
   return iter<unsigned int>(
       [=](unsigned int _x0) -> unsigned int { return x * _x0; },
       1u,
-      x0_);
+      x0);
 }
 
 unsigned int Coq_Pos::square(unsigned int p) {
@@ -598,10 +586,10 @@ unsigned int Coq_Pos::square(unsigned int p) {
   }
   if (p % 2u != 0u) {
     unsigned int p0 = (p - 1u) / 2u;
-    return (2u * (2u * (square(p0) + p0)) + 1u);
+    return 2u * (2u * (square(p0) + p0)) + 1u;
   } else {
     unsigned int p0 = p / 2u;
-    return (2u * (2u * square(p0)));
+    return 2u * (2u * square(p0));
   }
 }
 
@@ -611,10 +599,10 @@ uint64_t Coq_Pos::size_nat(unsigned int p) {
   }
   if (p % 2u != 0u) {
     unsigned int p0 = (p - 1u) / 2u;
-    return (size_nat(p0) + 1);
+    return size_nat(p0) + 1;
   } else {
     unsigned int p0 = p / 2u;
-    return (size_nat(p0) + 1);
+    return size_nat(p0) + 1;
   }
 }
 
@@ -632,7 +620,7 @@ unsigned int Coq_Pos::size(unsigned int p) {
 }
 
 unsigned int Coq_Pos::gcdn(uint64_t n, unsigned int a, unsigned int b) {
-  if (n <= 0) {
+  if (n == 0) {
     return 1;
   }
   uint64_t n0 = n - 1;
@@ -652,10 +640,10 @@ unsigned int Coq_Pos::gcdn(uint64_t n, unsigned int a, unsigned int b) {
         return a;
       }
       case Comparison::LT: {
-        return gcdn(n0, (b_ > a_ ? b_ - a_ : 1u), a);
+        return gcdn(n0, b_ > a_ ? b_ - a_ : 1u, a);
       }
       case Comparison::GT: {
-        return gcdn(n0, (a_ > b_ ? a_ - b_ : 1u), b);
+        return gcdn(n0, a_ > b_ ? a_ - b_ : 1u, b);
       }
       default:
         std::unreachable();
@@ -673,7 +661,7 @@ unsigned int Coq_Pos::gcdn(uint64_t n, unsigned int a, unsigned int b) {
       return gcdn(n0, a0, b);
     } else {
       unsigned int b0 = b / 2u;
-      return (2u * gcdn(n0, a0, b0));
+      return 2u * gcdn(n0, a0, b0);
     }
   }
 }
@@ -684,7 +672,7 @@ unsigned int Coq_Pos::gcd(unsigned int a, unsigned int b) {
 
 std::pair<unsigned int, std::pair<unsigned int, unsigned int>>
 Coq_Pos::ggcdn(uint64_t n, unsigned int a, unsigned int b) {
-  if (n <= 0) {
+  if (n == 0) {
     return std::make_pair(1u, std::make_pair(a, b));
   }
   uint64_t n0 = n - 1;
@@ -704,13 +692,13 @@ Coq_Pos::ggcdn(uint64_t n, unsigned int a, unsigned int b) {
         return std::make_pair(a, std::make_pair(1u, 1u));
       }
       case Comparison::LT: {
-        auto [g, p] = ggcdn(n0, (b_ > a_ ? b_ - a_ : 1u), a);
+        auto [g, p] = ggcdn(n0, b_ > a_ ? b_ - a_ : 1u, a);
         const auto &[ba, aa] = p;
         return std::make_pair(g, std::make_pair(aa, aa + ((2u * ba))));
         break;
       }
       case Comparison::GT: {
-        auto [g, p] = ggcdn(n0, (a_ > b_ ? a_ - b_ : 1u), b);
+        auto [g, p] = ggcdn(n0, a_ > b_ ? a_ - b_ : 1u, b);
         const auto &[ab, bb] = p;
         return std::make_pair(g, std::make_pair(bb + ((2u * ab)), bb));
         break;
@@ -722,7 +710,7 @@ Coq_Pos::ggcdn(uint64_t n, unsigned int a, unsigned int b) {
       unsigned int b0 = b / 2u;
       auto [g, p] = ggcdn(n0, a, b0);
       const auto &[aa, bb] = p;
-      return std::make_pair(g, std::make_pair(aa, (2u * bb)));
+      return std::make_pair(g, std::make_pair(aa, 2u * bb));
     }
   } else {
     unsigned int a0 = a / 2u;
@@ -732,11 +720,11 @@ Coq_Pos::ggcdn(uint64_t n, unsigned int a, unsigned int b) {
     if (b % 2u != 0u) {
       auto [g, p] = ggcdn(n0, a0, b);
       const auto &[aa, bb] = p;
-      return std::make_pair(g, std::make_pair((2u * aa), bb));
+      return std::make_pair(g, std::make_pair(2u * aa, bb));
     } else {
       unsigned int b0 = b / 2u;
       auto [g, p] = ggcdn(n0, a0, b0);
-      return std::make_pair((2u * g), p);
+      return std::make_pair(2u * g, p);
     }
   }
 }
@@ -751,19 +739,19 @@ unsigned int Coq_Pos::shiftl(unsigned int p, unsigned int n) {
     return p;
   }
   unsigned int n0 = n;
-  return iter<unsigned int>([](unsigned int x) { return (2u * x); }, p, n0);
+  return iter<unsigned int>([](unsigned int x) { return 2u * x; }, p, n0);
 }
 
 bool Coq_Pos::testbit_nat(unsigned int p, uint64_t n) {
   if (p == 1u) {
-    if (n <= 0) {
+    if (n == 0) {
       return true;
     }
     return false;
   }
   if (p % 2u != 0u) {
     unsigned int p0 = (p - 1u) / 2u;
-    if (n <= 0) {
+    if (n == 0) {
       return true;
     } else {
       uint64_t n_ = n - 1;
@@ -771,7 +759,7 @@ bool Coq_Pos::testbit_nat(unsigned int p, uint64_t n) {
     }
   } else {
     unsigned int p0 = p / 2u;
-    if (n <= 0) {
+    if (n == 0) {
       return false;
     } else {
       uint64_t n_ = n - 1;
@@ -807,182 +795,182 @@ bool Coq_Pos::testbit(unsigned int p, unsigned int n) {
 }
 
 unsigned int Coq_Pos::of_uint_acc(const Uint &d, unsigned int acc) {
-  if (std::holds_alternative<typename Uint::Nil>(d.v())) {
+  if (std::holds_alternative<Uint::Nil>(d.v())) {
     return acc;
-  } else if (std::holds_alternative<typename Uint::D0>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D0>(d.v());
-    return of_uint_acc(*a0, 10 * acc);
-  } else if (std::holds_alternative<typename Uint::D1>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D1>(d.v());
-    return of_uint_acc(*a0, 1 + 10 * acc);
-  } else if (std::holds_alternative<typename Uint::D2>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D2>(d.v());
-    return of_uint_acc(*a0, 2 + 10 * acc);
-  } else if (std::holds_alternative<typename Uint::D3>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D3>(d.v());
-    return of_uint_acc(*a0, 3 + 10 * acc);
-  } else if (std::holds_alternative<typename Uint::D4>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D4>(d.v());
-    return of_uint_acc(*a0, 4 + 10 * acc);
-  } else if (std::holds_alternative<typename Uint::D5>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D5>(d.v());
-    return of_uint_acc(*a0, 5 + 10 * acc);
-  } else if (std::holds_alternative<typename Uint::D6>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D6>(d.v());
-    return of_uint_acc(*a0, 6 + 10 * acc);
-  } else if (std::holds_alternative<typename Uint::D7>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D7>(d.v());
-    return of_uint_acc(*a0, 7 + 10 * acc);
-  } else if (std::holds_alternative<typename Uint::D8>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D8>(d.v());
-    return of_uint_acc(*a0, 8 + 10 * acc);
+  } else if (std::holds_alternative<Uint::D0>(d.v())) {
+    const auto &[l] = std::get<Uint::D0>(d.v());
+    return of_uint_acc(*l, 10 * acc);
+  } else if (std::holds_alternative<Uint::D1>(d.v())) {
+    const auto &[l] = std::get<Uint::D1>(d.v());
+    return of_uint_acc(*l, 1 + 10 * acc);
+  } else if (std::holds_alternative<Uint::D2>(d.v())) {
+    const auto &[l] = std::get<Uint::D2>(d.v());
+    return of_uint_acc(*l, 2 + 10 * acc);
+  } else if (std::holds_alternative<Uint::D3>(d.v())) {
+    const auto &[l] = std::get<Uint::D3>(d.v());
+    return of_uint_acc(*l, 3 + 10 * acc);
+  } else if (std::holds_alternative<Uint::D4>(d.v())) {
+    const auto &[l] = std::get<Uint::D4>(d.v());
+    return of_uint_acc(*l, 4 + 10 * acc);
+  } else if (std::holds_alternative<Uint::D5>(d.v())) {
+    const auto &[l] = std::get<Uint::D5>(d.v());
+    return of_uint_acc(*l, 5 + 10 * acc);
+  } else if (std::holds_alternative<Uint::D6>(d.v())) {
+    const auto &[l] = std::get<Uint::D6>(d.v());
+    return of_uint_acc(*l, 6 + 10 * acc);
+  } else if (std::holds_alternative<Uint::D7>(d.v())) {
+    const auto &[l] = std::get<Uint::D7>(d.v());
+    return of_uint_acc(*l, 7 + 10 * acc);
+  } else if (std::holds_alternative<Uint::D8>(d.v())) {
+    const auto &[l] = std::get<Uint::D8>(d.v());
+    return of_uint_acc(*l, 8 + 10 * acc);
   } else {
-    const auto &[a0] = std::get<typename Uint::D9>(d.v());
-    return of_uint_acc(*a0, 9 + 10 * acc);
+    const auto &[l] = std::get<Uint::D9>(d.v());
+    return of_uint_acc(*l, 9 + 10 * acc);
   }
 }
 
 unsigned int Coq_Pos::of_uint(const Uint &d) {
-  if (std::holds_alternative<typename Uint::Nil>(d.v())) {
+  if (std::holds_alternative<Uint::Nil>(d.v())) {
     return 0;
-  } else if (std::holds_alternative<typename Uint::D0>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D0>(d.v());
-    return of_uint(*a0);
-  } else if (std::holds_alternative<typename Uint::D1>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D1>(d.v());
-    return of_uint_acc(*a0, 1u);
-  } else if (std::holds_alternative<typename Uint::D2>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D2>(d.v());
-    return of_uint_acc(*a0, 2u);
-  } else if (std::holds_alternative<typename Uint::D3>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D3>(d.v());
-    return of_uint_acc(*a0, 3u);
-  } else if (std::holds_alternative<typename Uint::D4>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D4>(d.v());
-    return of_uint_acc(*a0, 4u);
-  } else if (std::holds_alternative<typename Uint::D5>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D5>(d.v());
-    return of_uint_acc(*a0, 5u);
-  } else if (std::holds_alternative<typename Uint::D6>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D6>(d.v());
-    return of_uint_acc(*a0, 6u);
-  } else if (std::holds_alternative<typename Uint::D7>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D7>(d.v());
-    return of_uint_acc(*a0, 7u);
-  } else if (std::holds_alternative<typename Uint::D8>(d.v())) {
-    const auto &[a0] = std::get<typename Uint::D8>(d.v());
-    return of_uint_acc(*a0, 8u);
+  } else if (std::holds_alternative<Uint::D0>(d.v())) {
+    const auto &[l] = std::get<Uint::D0>(d.v());
+    return of_uint(*l);
+  } else if (std::holds_alternative<Uint::D1>(d.v())) {
+    const auto &[l] = std::get<Uint::D1>(d.v());
+    return of_uint_acc(*l, 1);
+  } else if (std::holds_alternative<Uint::D2>(d.v())) {
+    const auto &[l] = std::get<Uint::D2>(d.v());
+    return of_uint_acc(*l, 2);
+  } else if (std::holds_alternative<Uint::D3>(d.v())) {
+    const auto &[l] = std::get<Uint::D3>(d.v());
+    return of_uint_acc(*l, 3);
+  } else if (std::holds_alternative<Uint::D4>(d.v())) {
+    const auto &[l] = std::get<Uint::D4>(d.v());
+    return of_uint_acc(*l, 4);
+  } else if (std::holds_alternative<Uint::D5>(d.v())) {
+    const auto &[l] = std::get<Uint::D5>(d.v());
+    return of_uint_acc(*l, 5);
+  } else if (std::holds_alternative<Uint::D6>(d.v())) {
+    const auto &[l] = std::get<Uint::D6>(d.v());
+    return of_uint_acc(*l, 6);
+  } else if (std::holds_alternative<Uint::D7>(d.v())) {
+    const auto &[l] = std::get<Uint::D7>(d.v());
+    return of_uint_acc(*l, 7);
+  } else if (std::holds_alternative<Uint::D8>(d.v())) {
+    const auto &[l] = std::get<Uint::D8>(d.v());
+    return of_uint_acc(*l, 8);
   } else {
-    const auto &[a0] = std::get<typename Uint::D9>(d.v());
-    return of_uint_acc(*a0, 9u);
+    const auto &[l] = std::get<Uint::D9>(d.v());
+    return of_uint_acc(*l, 9);
   }
 }
 
 unsigned int Coq_Pos::of_hex_uint_acc(const Uint0 &d, unsigned int acc) {
-  if (std::holds_alternative<typename Uint0::Nil0>(d.v())) {
+  if (std::holds_alternative<Uint0::Nil0>(d.v())) {
     return acc;
-  } else if (std::holds_alternative<typename Uint0::D10>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D10>(d.v());
-    return of_hex_uint_acc(*a0, 16 * acc);
-  } else if (std::holds_alternative<typename Uint0::D11>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D11>(d.v());
-    return of_hex_uint_acc(*a0, 1 + 16 * acc);
-  } else if (std::holds_alternative<typename Uint0::D12>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D12>(d.v());
-    return of_hex_uint_acc(*a0, 2 + 16 * acc);
-  } else if (std::holds_alternative<typename Uint0::D13>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D13>(d.v());
-    return of_hex_uint_acc(*a0, 3 + 16 * acc);
-  } else if (std::holds_alternative<typename Uint0::D14>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D14>(d.v());
-    return of_hex_uint_acc(*a0, 4 + 16 * acc);
-  } else if (std::holds_alternative<typename Uint0::D15>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D15>(d.v());
-    return of_hex_uint_acc(*a0, 5 + 16 * acc);
-  } else if (std::holds_alternative<typename Uint0::D16>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D16>(d.v());
-    return of_hex_uint_acc(*a0, 6 + 16 * acc);
-  } else if (std::holds_alternative<typename Uint0::D17>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D17>(d.v());
-    return of_hex_uint_acc(*a0, 7 + 16 * acc);
-  } else if (std::holds_alternative<typename Uint0::D18>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D18>(d.v());
-    return of_hex_uint_acc(*a0, 8 + 16 * acc);
-  } else if (std::holds_alternative<typename Uint0::D19>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D19>(d.v());
-    return of_hex_uint_acc(*a0, 9 + 16 * acc);
-  } else if (std::holds_alternative<typename Uint0::Da>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Da>(d.v());
-    return of_hex_uint_acc(*a0, 10 + 16 * acc);
-  } else if (std::holds_alternative<typename Uint0::Db>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Db>(d.v());
-    return of_hex_uint_acc(*a0, 11 + 16 * acc);
-  } else if (std::holds_alternative<typename Uint0::Dc>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Dc>(d.v());
-    return of_hex_uint_acc(*a0, 12 + 16 * acc);
-  } else if (std::holds_alternative<typename Uint0::Dd>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Dd>(d.v());
-    return of_hex_uint_acc(*a0, 13 + 16 * acc);
-  } else if (std::holds_alternative<typename Uint0::De>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::De>(d.v());
-    return of_hex_uint_acc(*a0, 14 + 16 * acc);
+  } else if (std::holds_alternative<Uint0::D10>(d.v())) {
+    const auto &[l] = std::get<Uint0::D10>(d.v());
+    return of_hex_uint_acc(*l, 16 * acc);
+  } else if (std::holds_alternative<Uint0::D11>(d.v())) {
+    const auto &[l] = std::get<Uint0::D11>(d.v());
+    return of_hex_uint_acc(*l, 1 + 16 * acc);
+  } else if (std::holds_alternative<Uint0::D12>(d.v())) {
+    const auto &[l] = std::get<Uint0::D12>(d.v());
+    return of_hex_uint_acc(*l, 2 + 16 * acc);
+  } else if (std::holds_alternative<Uint0::D13>(d.v())) {
+    const auto &[l] = std::get<Uint0::D13>(d.v());
+    return of_hex_uint_acc(*l, 3 + 16 * acc);
+  } else if (std::holds_alternative<Uint0::D14>(d.v())) {
+    const auto &[l] = std::get<Uint0::D14>(d.v());
+    return of_hex_uint_acc(*l, 4 + 16 * acc);
+  } else if (std::holds_alternative<Uint0::D15>(d.v())) {
+    const auto &[l] = std::get<Uint0::D15>(d.v());
+    return of_hex_uint_acc(*l, 5 + 16 * acc);
+  } else if (std::holds_alternative<Uint0::D16>(d.v())) {
+    const auto &[l] = std::get<Uint0::D16>(d.v());
+    return of_hex_uint_acc(*l, 6 + 16 * acc);
+  } else if (std::holds_alternative<Uint0::D17>(d.v())) {
+    const auto &[l] = std::get<Uint0::D17>(d.v());
+    return of_hex_uint_acc(*l, 7 + 16 * acc);
+  } else if (std::holds_alternative<Uint0::D18>(d.v())) {
+    const auto &[l] = std::get<Uint0::D18>(d.v());
+    return of_hex_uint_acc(*l, 8 + 16 * acc);
+  } else if (std::holds_alternative<Uint0::D19>(d.v())) {
+    const auto &[l] = std::get<Uint0::D19>(d.v());
+    return of_hex_uint_acc(*l, 9 + 16 * acc);
+  } else if (std::holds_alternative<Uint0::Da>(d.v())) {
+    const auto &[l] = std::get<Uint0::Da>(d.v());
+    return of_hex_uint_acc(*l, 10 + 16 * acc);
+  } else if (std::holds_alternative<Uint0::Db>(d.v())) {
+    const auto &[l] = std::get<Uint0::Db>(d.v());
+    return of_hex_uint_acc(*l, 11 + 16 * acc);
+  } else if (std::holds_alternative<Uint0::Dc>(d.v())) {
+    const auto &[l] = std::get<Uint0::Dc>(d.v());
+    return of_hex_uint_acc(*l, 12 + 16 * acc);
+  } else if (std::holds_alternative<Uint0::Dd>(d.v())) {
+    const auto &[l] = std::get<Uint0::Dd>(d.v());
+    return of_hex_uint_acc(*l, 13 + 16 * acc);
+  } else if (std::holds_alternative<Uint0::De>(d.v())) {
+    const auto &[l] = std::get<Uint0::De>(d.v());
+    return of_hex_uint_acc(*l, 14 + 16 * acc);
   } else {
-    const auto &[a0] = std::get<typename Uint0::Df>(d.v());
-    return of_hex_uint_acc(*a0, 15 + 16 * acc);
+    const auto &[l] = std::get<Uint0::Df>(d.v());
+    return of_hex_uint_acc(*l, 15 + 16 * acc);
   }
 }
 
 unsigned int Coq_Pos::of_hex_uint(const Uint0 &d) {
-  if (std::holds_alternative<typename Uint0::Nil0>(d.v())) {
+  if (std::holds_alternative<Uint0::Nil0>(d.v())) {
     return 0;
-  } else if (std::holds_alternative<typename Uint0::D10>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D10>(d.v());
-    return of_hex_uint(*a0);
-  } else if (std::holds_alternative<typename Uint0::D11>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D11>(d.v());
-    return of_hex_uint_acc(*a0, 1u);
-  } else if (std::holds_alternative<typename Uint0::D12>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D12>(d.v());
-    return of_hex_uint_acc(*a0, 2u);
-  } else if (std::holds_alternative<typename Uint0::D13>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D13>(d.v());
-    return of_hex_uint_acc(*a0, 3u);
-  } else if (std::holds_alternative<typename Uint0::D14>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D14>(d.v());
-    return of_hex_uint_acc(*a0, 4u);
-  } else if (std::holds_alternative<typename Uint0::D15>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D15>(d.v());
-    return of_hex_uint_acc(*a0, 5u);
-  } else if (std::holds_alternative<typename Uint0::D16>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D16>(d.v());
-    return of_hex_uint_acc(*a0, 6u);
-  } else if (std::holds_alternative<typename Uint0::D17>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D17>(d.v());
-    return of_hex_uint_acc(*a0, 7u);
-  } else if (std::holds_alternative<typename Uint0::D18>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D18>(d.v());
-    return of_hex_uint_acc(*a0, 8u);
-  } else if (std::holds_alternative<typename Uint0::D19>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::D19>(d.v());
-    return of_hex_uint_acc(*a0, 9u);
-  } else if (std::holds_alternative<typename Uint0::Da>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Da>(d.v());
-    return of_hex_uint_acc(*a0, 10u);
-  } else if (std::holds_alternative<typename Uint0::Db>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Db>(d.v());
-    return of_hex_uint_acc(*a0, 11u);
-  } else if (std::holds_alternative<typename Uint0::Dc>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Dc>(d.v());
-    return of_hex_uint_acc(*a0, 12u);
-  } else if (std::holds_alternative<typename Uint0::Dd>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::Dd>(d.v());
-    return of_hex_uint_acc(*a0, 13u);
-  } else if (std::holds_alternative<typename Uint0::De>(d.v())) {
-    const auto &[a0] = std::get<typename Uint0::De>(d.v());
-    return of_hex_uint_acc(*a0, 14u);
+  } else if (std::holds_alternative<Uint0::D10>(d.v())) {
+    const auto &[l] = std::get<Uint0::D10>(d.v());
+    return of_hex_uint(*l);
+  } else if (std::holds_alternative<Uint0::D11>(d.v())) {
+    const auto &[l] = std::get<Uint0::D11>(d.v());
+    return of_hex_uint_acc(*l, 1);
+  } else if (std::holds_alternative<Uint0::D12>(d.v())) {
+    const auto &[l] = std::get<Uint0::D12>(d.v());
+    return of_hex_uint_acc(*l, 2);
+  } else if (std::holds_alternative<Uint0::D13>(d.v())) {
+    const auto &[l] = std::get<Uint0::D13>(d.v());
+    return of_hex_uint_acc(*l, 3);
+  } else if (std::holds_alternative<Uint0::D14>(d.v())) {
+    const auto &[l] = std::get<Uint0::D14>(d.v());
+    return of_hex_uint_acc(*l, 4);
+  } else if (std::holds_alternative<Uint0::D15>(d.v())) {
+    const auto &[l] = std::get<Uint0::D15>(d.v());
+    return of_hex_uint_acc(*l, 5);
+  } else if (std::holds_alternative<Uint0::D16>(d.v())) {
+    const auto &[l] = std::get<Uint0::D16>(d.v());
+    return of_hex_uint_acc(*l, 6);
+  } else if (std::holds_alternative<Uint0::D17>(d.v())) {
+    const auto &[l] = std::get<Uint0::D17>(d.v());
+    return of_hex_uint_acc(*l, 7);
+  } else if (std::holds_alternative<Uint0::D18>(d.v())) {
+    const auto &[l] = std::get<Uint0::D18>(d.v());
+    return of_hex_uint_acc(*l, 8);
+  } else if (std::holds_alternative<Uint0::D19>(d.v())) {
+    const auto &[l] = std::get<Uint0::D19>(d.v());
+    return of_hex_uint_acc(*l, 9);
+  } else if (std::holds_alternative<Uint0::Da>(d.v())) {
+    const auto &[l] = std::get<Uint0::Da>(d.v());
+    return of_hex_uint_acc(*l, 10);
+  } else if (std::holds_alternative<Uint0::Db>(d.v())) {
+    const auto &[l] = std::get<Uint0::Db>(d.v());
+    return of_hex_uint_acc(*l, 11);
+  } else if (std::holds_alternative<Uint0::Dc>(d.v())) {
+    const auto &[l] = std::get<Uint0::Dc>(d.v());
+    return of_hex_uint_acc(*l, 12);
+  } else if (std::holds_alternative<Uint0::Dd>(d.v())) {
+    const auto &[l] = std::get<Uint0::Dd>(d.v());
+    return of_hex_uint_acc(*l, 13);
+  } else if (std::holds_alternative<Uint0::De>(d.v())) {
+    const auto &[l] = std::get<Uint0::De>(d.v());
+    return of_hex_uint_acc(*l, 14);
   } else {
-    const auto &[a0] = std::get<typename Uint0::Df>(d.v());
-    return of_hex_uint_acc(*a0, 15u);
+    const auto &[l] = std::get<Uint0::Df>(d.v());
+    return of_hex_uint_acc(*l, 15);
   }
 }
 
@@ -1036,30 +1024,20 @@ std::pair<unsigned int, unsigned int> N::pos_div_eucl(unsigned int a,
     if (p == 1u) {
       return std::make_pair(1u, 0u);
     }
-    if (p % 2u != 0u) {
-      unsigned int _x = (p - 1u) / 2u;
-      return std::make_pair(0u, 1u);
-    } else {
-      unsigned int _x = p / 2u;
-      return std::make_pair(0u, 1u);
-    }
+    return p % 2u != 0u ? std::make_pair(0u, 1u) : std::make_pair(0u, 1u);
   }
   if (a % 2u != 0u) {
     unsigned int a_ = (a - 1u) / 2u;
     auto [q, r] = pos_div_eucl(a_, b);
     unsigned int r_ = r * 2u + 1u;
-    if (b <= r_) {
-      return std::make_pair(q * 2u + 1u, std::sub_sat(r_, b));
-    }
-    return std::make_pair(q * 2u, r_);
+    return b <= r_ ? std::make_pair(q * 2u + 1u, std::sub_sat(r_, b))
+                   : std::make_pair(q * 2u, r_);
   } else {
     unsigned int a_ = a / 2u;
     auto [q, r] = pos_div_eucl(a_, b);
     unsigned int r_ = r * 2u;
-    if (b <= r_) {
-      return std::make_pair(q * 2u + 1u, std::sub_sat(r_, b));
-    }
-    return std::make_pair(q * 2u, r_);
+    return b <= r_ ? std::make_pair(q * 2u + 1u, std::sub_sat(r_, b))
+                   : std::make_pair(q * 2u, r_);
   }
 }
 
@@ -1137,15 +1115,12 @@ bool N::even(unsigned int n) {
     return false;
   }
   if (p % 2u != 0u) {
-    unsigned int _x = (p - 1u) / 2u;
     return false;
-  } else {
-    unsigned int _x = p / 2u;
-    return true;
   }
+  return true;
 }
 
-bool N::odd(unsigned int n) { return !(even(n)); }
+bool N::odd(unsigned int n) { return !even(n); }
 
 unsigned int N::pow(unsigned int n, unsigned int p) {
   if (p == 0u) {
@@ -1206,10 +1181,7 @@ std::pair<unsigned int, unsigned int> N::div_eucl(unsigned int a,
     return std::make_pair(0u, 0u);
   }
   unsigned int na = a;
-  if (b == 0u) {
-    return std::make_pair(0u, a);
-  }
-  return pos_div_eucl(na, b);
+  return b == 0u ? std::make_pair(0u, a) : pos_div_eucl(na, b);
 }
 
 unsigned int N::gcd(unsigned int a, unsigned int b) {
@@ -1245,9 +1217,9 @@ std::pair<unsigned int, unsigned int> N::sqrtrem(unsigned int n) {
   }
   unsigned int p = n;
   auto [s, m] = Pos::sqrtrem(p);
-  if (std::holds_alternative<typename Pos::mask::IsPos>(m.v_mut())) {
-    auto &[a0] = std::get<typename Pos::mask::IsPos>(m.v_mut());
-    return std::make_pair(s, std::move(a0));
+  if (std::holds_alternative<Pos::mask::IsPos>(m.v_mut())) {
+    auto &[r] = std::get<Pos::mask::IsPos>(m.v_mut());
+    return std::make_pair(s, std::move(r));
   } else {
     return std::make_pair(s, 0u);
   }
@@ -1262,7 +1234,7 @@ unsigned int N::sqrt(unsigned int n) {
 }
 
 unsigned int N::shiftl_nat(unsigned int a, uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return a;
   }
   uint64_t n0 = n - 1;
@@ -1270,7 +1242,7 @@ unsigned int N::shiftl_nat(unsigned int a, uint64_t n) {
 }
 
 unsigned int N::shiftr_nat(unsigned int a, uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return a;
   }
   uint64_t n0 = n - 1;
@@ -1290,15 +1262,15 @@ unsigned int N::shiftr(unsigned int a, unsigned int n) {
     return a;
   }
   unsigned int p = n;
-  return Pos::template iter<unsigned int>(div2, a, p);
+  return Pos::iter<unsigned int>(div2, a, p);
 }
 
-bool N::testbit_nat(unsigned int a, uint64_t x0_) {
+bool N::testbit_nat(unsigned int a, uint64_t x) {
   if (a == 0u) {
     return false;
   }
   unsigned int p = a;
-  return Coq_Pos::testbit_nat(p, x0_);
+  return Coq_Pos::testbit_nat(p, x);
 }
 
 bool N::testbit(unsigned int a, unsigned int n) {
@@ -1309,27 +1281,25 @@ bool N::testbit(unsigned int a, unsigned int n) {
   return Coq_Pos::testbit(p, n);
 }
 
-unsigned int N::of_uint(const Uint &x0_) { return Coq_Pos::of_uint(x0_); }
+unsigned int N::of_uint(const Uint &d) { return Coq_Pos::of_uint(d); }
 
-unsigned int N::of_hex_uint(const Uint0 &x0_) {
-  return Coq_Pos::of_hex_uint(x0_);
-}
+unsigned int N::of_hex_uint(const Uint0 &d) { return Coq_Pos::of_hex_uint(d); }
 
 unsigned int N::of_num_uint(const Uint1 &d) {
-  if (std::holds_alternative<typename Uint1::UIntDecimal>(d.v())) {
-    const auto &[u] = std::get<typename Uint1::UIntDecimal>(d.v());
-    return of_uint(u);
+  if (std::holds_alternative<Uint1::UIntDecimal>(d.v())) {
+    const auto &[d0] = std::get<Uint1::UIntDecimal>(d.v());
+    return of_uint(d0);
   } else {
-    const auto &[u] = std::get<typename Uint1::UIntHexadecimal>(d.v());
-    return of_hex_uint(u);
+    const auto &[d0] = std::get<Uint1::UIntHexadecimal>(d.v());
+    return of_hex_uint(d0);
   }
 }
 
 std::optional<unsigned int> N::of_int(const Signed_int &d) {
   auto &&_sv = d.norm();
-  if (std::holds_alternative<typename Signed_int::Pos>(_sv.v())) {
-    const auto &[d1] = std::get<typename Signed_int::Pos>(_sv.v());
-    return std::make_optional<unsigned int>(Coq_Pos::of_uint(d1));
+  if (std::holds_alternative<Signed_int::Pos>(_sv.v())) {
+    const auto &[d0] = std::get<Signed_int::Pos>(_sv.v());
+    return std::make_optional<unsigned int>(Coq_Pos::of_uint(d0));
   } else {
     return std::optional<unsigned int>();
   }
@@ -1337,21 +1307,21 @@ std::optional<unsigned int> N::of_int(const Signed_int &d) {
 
 std::optional<unsigned int> N::of_hex_int(const Signed_int0 &d) {
   auto &&_sv = d.norm0();
-  if (std::holds_alternative<typename Signed_int0::Pos0>(_sv.v())) {
-    const auto &[d1] = std::get<typename Signed_int0::Pos0>(_sv.v());
-    return std::make_optional<unsigned int>(Coq_Pos::of_hex_uint(d1));
+  if (std::holds_alternative<Signed_int0::Pos0>(_sv.v())) {
+    const auto &[d0] = std::get<Signed_int0::Pos0>(_sv.v());
+    return std::make_optional<unsigned int>(Coq_Pos::of_hex_uint(d0));
   } else {
     return std::optional<unsigned int>();
   }
 }
 
 std::optional<unsigned int> N::of_num_int(const Signed_int1 &d) {
-  if (std::holds_alternative<typename Signed_int1::IntDecimal>(d.v())) {
-    const auto &[i] = std::get<typename Signed_int1::IntDecimal>(d.v());
-    return of_int(i);
+  if (std::holds_alternative<Signed_int1::IntDecimal>(d.v())) {
+    const auto &[d0] = std::get<Signed_int1::IntDecimal>(d.v());
+    return of_int(d0);
   } else {
-    const auto &[i] = std::get<typename Signed_int1::IntHexadecimal>(d.v());
-    return of_hex_int(i);
+    const auto &[d0] = std::get<Signed_int1::IntHexadecimal>(d.v());
+    return of_hex_int(d0);
   }
 }
 
@@ -1435,12 +1405,12 @@ bool N::Private_Dec::min_dec(unsigned int n, unsigned int m) {
       false);
 }
 
-bool N::max_dec(unsigned int x0_, unsigned int x1_) {
-  return Private_Dec::max_dec(x0_, x1_);
+bool N::max_dec(unsigned int n, unsigned int m) {
+  return Private_Dec::max_dec(n, m);
 }
 
-bool N::min_dec(unsigned int x0_, unsigned int x1_) {
-  return Private_Dec::min_dec(x0_, x1_);
+bool N::min_dec(unsigned int n, unsigned int m) {
+  return Private_Dec::min_dec(n, m);
 }
 
 unsigned int N::sqrt_up(unsigned int a) {
@@ -1489,14 +1459,14 @@ unsigned int N::b2n(bool b) {
 }
 
 unsigned int N::setbit(unsigned int a, unsigned int n) {
-  return lor(a, shiftl(1u, n));
+  return lor(a, shiftl(1, n));
 }
 
 unsigned int N::clearbit(unsigned int a, unsigned int n) {
-  return ldiff(a, shiftl(1u, n));
+  return ldiff(a, shiftl(1, n));
 }
 
-unsigned int N::ones(unsigned int n) { return std::sub_sat(shiftl(1u, n), 1u); }
+unsigned int N::ones(unsigned int n) { return std::sub_sat(shiftl(1, n), 1u); }
 
 unsigned int N::lnot(unsigned int a, unsigned int n) {
   return lxor(a, ones(n));

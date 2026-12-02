@@ -7,9 +7,6 @@
 #include <utility>
 #include <variant>
 
-struct RefNat;
-struct nat_ref;
-template <typename I> struct MyEvent;
 template <typename CraneInst, typename I>
 concept RefClass = requires {
   { CraneInst::refToIx(std::declval<crane::obj>()) } -> std::convertible_to<I>;
@@ -26,8 +23,8 @@ struct RefNat {
   static RefNat mkrefnat(uint64_t a) { return {a}; }
 
   uint64_t refToIxNat() const {
-    const auto &[a] = *this;
-    return a;
+    const auto &[i] = *this;
+    return i;
   }
 };
 

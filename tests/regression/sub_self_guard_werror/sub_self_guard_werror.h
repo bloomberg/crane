@@ -2,23 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-
-/// Every definitions and early properties about positive numbers
-/// are placed in a module `N` for qualification purpose.
-struct N {};
-
-/// Every definitions and early properties about positive numbers
-/// are placed in a module `Pos` for qualification purpose.
-struct Pos {};
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -43,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -106,18 +72,20 @@ public:
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// Subtraction of a variable from itself: the mapping guard compares the
-/// variable with itself (<tt>a \>= a \? a - a : 0u</tt> for <tt>N\.sub a
-/// a</tt>, `(a - a) > a`
-/// for `nat`), which -Wtautological-compare rejects under -Werror (the
-/// comparison forms in self_comparison_werror are fixed).  Values are right.
+/// variable with itself (<tt>a \>= a \? a - a : 0u</tt> for `N.sub a a`,
+/// `(a - a) > a` for `nat`), which -Wtautological-compare rejects under -Werror
+/// (the comparison forms in self_comparison_werror are fixed). Values are
+/// right.
 struct SubSelfGuardWerror {
   static unsigned int f(unsigned int a);
   static uint64_t g(uint64_t a);
-  /// <tt>Pos\.sub</tt> stops at one, so `p - p` is one.
+  /// `Pos.sub` stops at one, so `p - p` is one.
   static unsigned int h(unsigned int p);
   /// The subtraction inside a local fixpoint, of its accumulator.
   static unsigned int k(const List<uint64_t> &l, unsigned int acc);
-  static inline const unsigned int tk = k(List<uint64_t>::cons(
-      UINT64_C(1), List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-                                          5u);
+  static inline const unsigned int tk =
+      k(List<uint64_t>::cons(
+          UINT64_C(1),
+          List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
+        5);
 };

@@ -10,7 +10,7 @@ struct NestedMod {
   struct Outer {
     enum class Color { RED, GREEN, BLUE };
 
-    template <typename T1> static T1 color_rect(T1 f, T1 f0, T1 f1, Color c) {
+    template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
       switch (c) {
       case Color::RED: {
         return f;
@@ -26,8 +26,8 @@ struct NestedMod {
       }
     }
 
-    template <typename T1> static T1 color_rec(T1 f, T1 f0, T1 f1, Color c) {
-      return color_rect<T1>(std::move(f), std::move(f0), std::move(f1), c);
+    template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
+      return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
     }
 
     struct Inner {
@@ -78,27 +78,27 @@ struct NestedMod {
         const variant_t &v() const { return v_; }
       };
 
-      template <typename T1, typename F0, typename F1, typename F2>
-        requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-                 std::is_invocable_r_v<T1, F1 &, const uint64_t &> &&
-                 std::is_invocable_r_v<T1, F2 &, const uint64_t &,
+      template <typename P, typename F0, typename F1, typename F2>
+        requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+                 std::is_invocable_r_v<P, F1 &, const uint64_t &> &&
+                 std::is_invocable_r_v<P, F2 &, const uint64_t &,
                                        const uint64_t &, const uint64_t &>
-      static T1 shape_rect(F0 &&f, F1 &&f0, F2 &&f1, const shape &s) {
-        if (std::holds_alternative<typename shape::Circle>(s.v())) {
-          const auto &[a0] = std::get<typename shape::Circle>(s.v());
-          return f(a0);
-        } else if (std::holds_alternative<typename shape::Square>(s.v())) {
-          const auto &[a0] = std::get<typename shape::Square>(s.v());
-          return f0(a0);
+      static P shape_rect(F0 &&f, F1 &&f0, F2 &&f1, const shape &s) {
+        if (std::holds_alternative<shape::Circle>(s.v())) {
+          const auto &[n] = std::get<shape::Circle>(s.v());
+          return f(n);
+        } else if (std::holds_alternative<shape::Square>(s.v())) {
+          const auto &[n] = std::get<shape::Square>(s.v());
+          return f0(n);
         } else {
-          const auto &[a0, a1, a2] = std::get<typename shape::Triangle>(s.v());
-          return f1(a0, a1, a2);
+          const auto &[n, n0, n1] = std::get<shape::Triangle>(s.v());
+          return f1(n, n0, n1);
         }
       }
 
-      template <typename T1, typename F0, typename F1, typename F2>
-      static T1 shape_rec(F0 &&f, F1 &&f0, F2 &&f1, const shape &s) {
-        return shape_rect<T1>(f, f0, f1, s);
+      template <typename P, typename F0, typename F1, typename F2>
+      static P shape_rec(F0 &&f, F1 &&f0, F2 &&f1, const shape &s) {
+        return shape_rect<P>(f, f0, f1, s);
       }
 
       static uint64_t area(const shape &s);

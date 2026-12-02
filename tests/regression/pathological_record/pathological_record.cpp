@@ -25,7 +25,7 @@ PathologicalRecord::conditional_access(const PathologicalRecord::Rec &r,
 
 uint64_t PathologicalRecord::countdown(uint64_t n,
                                        const PathologicalRecord::Rec &r) {
-  if (n <= 0) {
+  if (n == 0) {
     return r.f1;
   }
   uint64_t n_ = n - 1;

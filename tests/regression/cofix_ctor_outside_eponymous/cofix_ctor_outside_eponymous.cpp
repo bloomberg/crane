@@ -3,8 +3,8 @@
 CofixCtorOutsideEponymous::Stream::stream
 CofixCtorOutsideEponymous::from(uint64_t n) {
   return Stream::stream::lazy_(
-      [=]() mutable -> typename CofixCtorOutsideEponymous::Stream::stream::Scons {
-        return {n, from((n + 1))};
+      [=]() mutable -> CofixCtorOutsideEponymous::Stream::stream::Scons {
+        return {n, from(n + 1)};
       });
 }
 

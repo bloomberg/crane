@@ -2,25 +2,18 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-enum class Bool0;
-struct Nat;
-template <typename A> struct EOU;
-struct Dv;
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -78,7 +71,7 @@ public:
 };
 
 struct PeanoNat {
-  static Bool0 eqb(const Nat &n, const Nat &m);
+  static Bool_ eqb(const Nat &n, const Nat &m);
 };
 
 template <typename A> struct EOU {
@@ -105,25 +98,6 @@ public:
 
   explicit EOU(Err _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  EOU(const EOU<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename EOU<CraneU>::Ok>(_other.v())) {
-            const auto &[a0] = std::get<typename EOU<CraneU>::Ok>(_other.v());
-            return Ok{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU &>) {
-                return crane_convert<A>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0] = std::get<typename EOU<CraneU>::Err>(_other.v());
-            return Err{a0};
-          }
-        }()) {}
-
   static EOU<A> ok(A a0) { return EOU<A>(Ok{std::move(a0)}); }
 
   static EOU<A> err(Nat a0) { return EOU<A>(Err{std::move(a0)}); }
@@ -138,21 +112,21 @@ public:
     requires std::is_invocable_r_v<EOU<T1>, F0 &, const A &>
   EOU<T1> bind0(F0 &&k) const {
     if (std::holds_alternative<typename EOU<A>::Ok>(this->v())) {
-      const auto &[a0] = std::get<typename EOU<A>::Ok>(this->v());
-      return k(a0);
+      const auto &[a] = std::get<typename EOU<A>::Ok>(this->v());
+      return k(a);
     } else {
-      const auto &[a0] = std::get<typename EOU<A>::Err>(this->v());
-      return EOU<T1>::err(a0);
+      const auto &[c] = std::get<typename EOU<A>::Err>(this->v());
+      return EOU<T1>::err(c);
     }
   }
 };
 
-template <typename T1> EOU<T1> ret(const T1 &a) { return EOU<T1>::ok(a); }
+template <typename A> EOU<A> ret(const A &a) { return EOU<A>::ok(a); }
 
 struct Dv {
   // TYPES
   struct DvBool {
-    Bool0 a0;
+    Bool_ a0;
   };
 
   struct DvNat {
@@ -173,7 +147,7 @@ public:
 
   explicit Dv(DvNat _v) : v_(std::move(_v)) {}
 
-  static Dv dvbool(Bool0 a0) { return Dv(DvBool{a0}); }
+  static Dv dvbool(Bool_ a0) { return Dv(DvBool{a0}); }
 
   static Dv dvnat(Nat a0) { return Dv(DvNat{std::move(a0)}); }
 
@@ -188,15 +162,15 @@ struct ErrorCtorTypeFromEnclosingReturn {
   static EOU<Dv> eval_icmp(const Nat &x, const Nat &y);
   static inline const Nat run = []() {
     auto &&_sv = eval_icmp(Nat::s(Nat::o()), Nat::s(Nat::o()));
-    if (std::holds_alternative<typename EOU<Dv>::Ok>(_sv.v())) {
-      const auto &[a0] = std::get<typename EOU<Dv>::Ok>(_sv.v());
-      if (std::holds_alternative<typename Dv::DvBool>(a0.v())) {
-        const auto &[a00] = std::get<typename Dv::DvBool>(a0.v());
-        switch (a00) {
-        case Bool0::TRUE_: {
+    if (std::holds_alternative<EOU<Dv>::Ok>(_sv.v())) {
+      const auto &[d] = std::get<EOU<Dv>::Ok>(_sv.v());
+      if (std::holds_alternative<Dv::DvBool>(d.v())) {
+        const auto &[b] = std::get<Dv::DvBool>(d.v());
+        switch (b) {
+        case Bool_::TRUE_: {
           return Nat::s(Nat::o());
         }
-        case Bool0::FALSE_: {
+        case Bool_::FALSE_: {
           return Nat::o();
         }
         default:

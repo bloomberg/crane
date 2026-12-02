@@ -3,20 +3,18 @@
 /// An exact mapping of `nat`: a test of the descriptors, not a default.
 /// `ExactNat` maps `nat` to `boost::multiprecision::cpp_int`, so no value
 /// wraps:
-/// - `O` is `cpp_int{0}`, `S n` is `n + 1`, a match tests `n > 0` and owns
-/// the predecessor `n - 1` (`OwnedProjection`);
+/// - `O` is `cpp_int{0}`, `S n` is `n + 1`, a match tests `n > 0` and owns the
+/// predecessor `n - 1` (`OwnedProjection`);
 /// - a numeral is a decimal string passed to `cpp_int`'s constructor
-/// (`DecimalConstructor`), so `big`, larger than any 64-bit integer, is
-/// written exactly;
-/// - `cpp_int` duplicates its digits on copy (`DuplicateValue`), so a
-/// read-only parameter is passed by `const cpp_int&`;
-/// - <tt>Nat\.add</tt>, <tt>Nat\.mul</tt>, <tt>Nat\.ltb</tt> read their
-/// arguments, and the result
-/// of an arithmetic operation is converted to `cpp_int` at once, so no
-/// Boost expression template outlives its operands.
+/// (`DecimalConstructor`), so `big`, larger than any 64-bit integer, is written
+/// exactly;
+/// - `cpp_int` duplicates its digits on copy (`DuplicateValue`), so a read-only
+/// parameter is passed by `const cpp_int&`;
+/// - `Nat.add`, `Nat.mul`, `Nat.ltb` read their arguments, and the result of an
+/// arithmetic operation is converted to `cpp_int` at once, so no Boost
+/// expression template outlives its operands.
 
 #include <boost/multiprecision/cpp_int.hpp>
-#include <utility>
 
 struct TypedMappingExactNumbers {
   static boost::multiprecision::cpp_int

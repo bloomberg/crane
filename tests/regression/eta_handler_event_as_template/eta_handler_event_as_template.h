@@ -1,19 +1,15 @@
 #pragma once
 /// @file
-/// A natural transformation passed as a higher-order argument is
-/// eta-expanded at the call site (`run base`).  Vellvm has the same
-/// construct via src/rocq/Semantics/InterpretationStack.v:79
-/// (fused_intrinsic).
+/// A natural transformation passed as a higher-order argument is eta-expanded
+/// at the call site (`run base`). Vellvm has the same construct via
+/// src/rocq/Semantics/InterpretationStack.v:79 (fused_intrinsic).
 ///
-/// `run`'s `h` keeps its quantifier: it is a deduced `F0 &&` called with
-/// the tag of the index it is applied at, `h(std::type_identity<T2>{}, e)(s)`,
-/// and `base` passed for it is the generic lambda
-/// `[]<typename T>(std::type_identity<T>, AE x0_) { return base<T1, T>(x0_);
-/// }`, which forwards the index `base`'s result alone names.
+/// `run`'s `h` keeps its quantifier: it is a deduced `F0 &&` called with the
+/// tag of the index it is applied at, `h(std::type_identity<T2>{}, e)(s)`, and
+/// `base` passed for it is the generic lambda
+/// `[]<typename T>(std::type_identity<T>, AE x0_) { return base<T1, T>(x0_); }`,
+/// which forwards the index `base`'s result alone names.
 
-#include "crane_fn.h"
-#include "fn.h"
-#include "shared_block.h"
 #include <atomic>
 #include <crane_itree.h>
 #include <memory>
@@ -21,14 +17,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-enum class AE;
-struct FailE;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -86,8 +77,8 @@ public:
 };
 
 struct Monads {
-  template <typename s, template <typename> class m, typename a>
-  using stateT = crane::fn<m<std::pair<s, a>>(s)>;
+  template <typename S, template <typename> class M, typename A>
+  using stateT = crane::fn<M<std::pair<S, A>>(S)>;
 };
 
 enum class AE { A0 };
@@ -109,25 +100,22 @@ using crane_carrier_tc_609e8855cd7ad294 = std::shared_ptr<ITree<CraneTcArg>>;
 
 struct M {
   template <typename T1, typename T2>
-  static Monads::template stateT<st, crane_carrier_tc_609e8855cd7ad294, T2>
-  base(AE) {
+  static Monads::stateT<st, crane_carrier_tc_609e8855cd7ad294, T2> base(AE) {
     return [](const Nat &s) {
       return itree_ret(std::make_pair(s, crane_convert<T2>(s)));
     };
   }
 
   template <typename T1, typename T2, typename F0>
-  static Monads::template stateT<st, crane_carrier_tc_609e8855cd7ad294, T2>
-  run(F0 &&h, AE e) {
+  static Monads::stateT<st, crane_carrier_tc_609e8855cd7ad294, T2> run(F0 &&h,
+                                                                       AE e) {
     return [=](const Nat &s) { return h(std::type_identity<T2>{}, e)(s); };
   }
 
   template <typename T1, typename T2>
-  static Monads::template stateT<st, crane_carrier_tc_609e8855cd7ad294, T2>
-  fused(AE e) {
+  static Monads::stateT<st, crane_carrier_tc_609e8855cd7ad294, T2> fused(AE e) {
     return run<T1, T2>(
-        []<typename T>(std::type_identity<T>,
-                       AE x0_) { return base<T1, T>(x0_); },
+        []<typename T>(std::type_identity<T>, AE x) { return base<T1, T>(x); },
         e);
   }
 

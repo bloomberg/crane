@@ -35,16 +35,7 @@ LetFixWrapperMovesInvariantArray::mk_empty() {
 
 std::shared_ptr<std::vector<uint64_t>>
 LetFixWrapperMovesInvariantArray::mk_of_list(const List<uint64_t> &xs) {
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(xs.v())) {
-    return std::make_shared<std::vector<uint64_t>>();
-  } else {
-    const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(xs.v());
-    std::shared_ptr<std::vector<uint64_t>> arr =
-        std::make_shared<std::vector<uint64_t>>(
-            static_cast<std::size_t>(a1->length_onto(UINT64_C(1))), a0);
-    ST::template write_from<uint64_t>(*arr, UINT64_C(1), *a1);
-    return arr;
-  }
+  return ST::array_of_list<uint64_t>(xs);
 }
 
 uint64_t LetFixWrapperMovesInvariantArray::st_1() {
@@ -52,14 +43,14 @@ uint64_t LetFixWrapperMovesInvariantArray::st_1() {
       std::make_shared<std::vector<uint64_t>>(3uz, UINT64_C(7));
   auto h1_impl = [](auto &_self_h1, uint64_t k2, uint64_t acc3,
                     std::shared_ptr<std::vector<uint64_t>> q4) -> uint64_t {
-    if (k2 <= 0) {
+    if (k2 == 0) {
       return acc3;
     } else {
       uint64_t km5 = k2 - 1;
-      uint64_t _x1 = ST::template for_each_with<uint64_t, uint64_t>(
-          ListDef::seq(UINT64_C(0), UINT64_C(4)), std::min(km5, UINT64_C(3)),
+      uint64_t _x1 = ST::for_each_with<uint64_t, uint64_t>(
+          ListDef::seq(0, 4), std::min(km5, UINT64_C(3)),
           [=](uint64_t s7, uint64_t j6) {
-            uint64_t v9 = std::as_const(*q4)[j6 % 3];
+            uint64_t v9 = (*q4)[j6 % 3];
             auto _once1 = s7 * 5 + obs_t(v9);
             return _once1 % UINT64_C(1000);
           });
@@ -80,15 +71,15 @@ uint64_t LetFixWrapperMovesInvariantArray::st_1() {
   uint64_t z13 = [&]() -> uint64_t {
     if (std::sub_sat(UINT64_C(0), y12) % 3 == (y11 + y12) % 1000 % 3) {
       std::shared_ptr<std::vector<uint64_t>> _x1 =
-          []() { return std::make_shared<std::vector<uint64_t>>(); }();
-      ST::template for_each_with<uint64_t, std::monostate>(
-          ListDef::seq(UINT64_C(0), UINT64_C(3)), std::monostate{},
+          ST::array_of_list<uint64_t>(List<uint64_t>::nil());
+      ST::for_each_with<uint64_t, std::monostate>(
+          ListDef::seq(0, 3), std::monostate{},
           [=](std::monostate, uint64_t j16) {
             (*a0)[j16 % 3] = j16;
             return std::monostate{};
           });
-      ST::template for_each_with<uint64_t, std::monostate>(
-          ListDef::seq(UINT64_C(0), UINT64_C(0)), std::monostate{},
+      ST::for_each_with<uint64_t, std::monostate>(
+          ListDef::seq(0, 0), std::monostate{},
           [=, a0 = std::move(a0)](std::monostate, uint64_t j17) {
             (*a0)[j17 % 3] = UINT64_C(2);
             return std::monostate{};
@@ -99,15 +90,12 @@ uint64_t LetFixWrapperMovesInvariantArray::st_1() {
     return std::min(_once5 % UINT64_C(1000), y12);
   }();
   auto _once6 = z13 + z13;
-  uint64_t _lc2_x = _once6 % UINT64_C(1000);
-  List<uint64_t> _lc2_xs =
-      List<uint64_t>::cons(y11, List<uint64_t>::cons(std::min(UINT64_C(0), y11),
-                                                     List<uint64_t>::nil()));
-  std::shared_ptr<std::vector<uint64_t>> _lc2_arr =
-      std::make_shared<std::vector<uint64_t>>(
-          static_cast<std::size_t>(_lc2_xs.length_onto(UINT64_C(1))), _lc2_x);
-  ST::template write_from<uint64_t>(*_lc2_arr, UINT64_C(1), std::move(_lc2_xs));
-  std::shared_ptr<std::vector<uint64_t>> _x1 = std::move(_lc2_arr);
+  std::shared_ptr<std::vector<uint64_t>> _x1 =
+      ST::array_of_list<uint64_t>(List<uint64_t>::cons(
+          _once6 % UINT64_C(1000),
+          List<uint64_t>::cons(y11,
+                               List<uint64_t>::cons(std::min(UINT64_C(0), y11),
+                                                    List<uint64_t>::nil()))));
   auto _once7 = z13 + 1;
   auto _once8 = z13 + 5;
   return std::sub_sat<uint64_t>(_once8 % UINT64_C(1000),
@@ -115,9 +103,9 @@ uint64_t LetFixWrapperMovesInvariantArray::st_1() {
 }
 
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
-  if (len <= 0) {
+  if (len == 0) {
     return List<uint64_t>::nil();
   }
   uint64_t len0 = len - 1;
-  return List<uint64_t>::cons(start, ListDef::seq((start + 1), len0));
+  return List<uint64_t>::cons(start, seq(start + 1, len0));
 }

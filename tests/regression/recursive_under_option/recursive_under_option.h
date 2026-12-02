@@ -10,7 +10,7 @@
 #include <variant>
 
 /// A constructor field holding the inductive under an `option`
-/// (`N : option c -> c`) is stored as `shared_ptr<optional<c>>`.  The pattern
+/// (`N : option c -> c`) is stored as `shared_ptr<optional<c>>`. The pattern
 /// match must dereference the pointer before testing `has_value()`.
 struct RecursiveUnderOption {
   struct c {
@@ -44,7 +44,7 @@ struct RecursiveUnderOption {
         if (auto *_alt = std::get_if<N>(&_v)) {
           if (_alt->a0 && _alt->a0.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
-            if ((*_alt->a0).has_value()) {
+            if (_alt->a0->has_value()) {
               _stack.push_back(std::make_shared<c>(std::move(*(*_alt->a0))));
             }
             _alt->a0.reset();
@@ -73,16 +73,16 @@ struct RecursiveUnderOption {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0> static T1 c_rect(F0 &&f, const c &c0) {
-    const auto &[a0] = std::get<typename c::N>(c0.v());
-    return f(*a0);
+  template <typename P, typename F0> static P c_rect(F0 &&f, const c &c0) {
+    const auto &[o] = std::get<c::N>(c0.v());
+    return f(*o);
   }
 
-  template <typename T1, typename F0> static T1 c_rec(F0 &&f, const c &c0) {
-    return c_rect<T1>(f, c0);
+  template <typename P, typename F0> static P c_rec(F0 &&f, const c &c0) {
+    return c_rect<P>(f, c0);
   }
 
   static c build(uint64_t n);
   static uint64_t depth(const c &x);
-  static inline const uint64_t go = depth(build(UINT64_C(1000)));
+  static inline const uint64_t go = depth(build(1000));
 };

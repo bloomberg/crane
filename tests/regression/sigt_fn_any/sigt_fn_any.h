@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -11,9 +9,6 @@
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -56,8 +51,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -148,8 +143,8 @@ template <SEM S> struct Make {
   /// `grammar_entry`-analog: a dependent pair carrying the function payload.
   using entry = SigT<prod2, pred_ty>;
 
-  /// Build an entry from a concrete index and a predicate lambda.
-  /// The lambda is stored at the erased type `pred_ty (a, [])` = `std::any`.
+  /// Build an entry from a concrete index and a predicate lambda. The lambda is
+  /// stored at the erased type `pred_ty (a, [])` = `std::any`.
   template <typename F1> static entry mk(typename S::idx a, F1 &&f) {
     return SigT<prod2, crane::obj>::existt(
         std::make_pair(std::move(a), List<typename S::idx>::nil()),
@@ -158,16 +153,15 @@ template <SEM S> struct Make {
 
   /// Look up + apply: destructure the entry and apply the stored predicate.
   /// Here the projected `f` has C++ static type `std::any`, so Crane emits
-  /// <tt>any_cast\<std::function\<\.\.\.\>\>(f)(\.\.\.)</tt> — the failing
-  /// cast.
+  /// `any_cast<std::function<...>>(f)(...)` — the failing cast.
   template <typename F1>
   static bool run(const SigT<std::pair<typename S::idx, List<typename S::idx>>,
                              crane::obj> &e,
                   F1 &&arg) {
-    const auto &[x0, a1] = e;
-    const auto &[a, _] = x0;
+    const auto &[x, f] = e;
+    const auto &[a, _] = x;
     if (crane::any_cast<bool>(
-            crane::any_cast<crane::fn<crane::obj(crane::obj)>>(a1)(
+            crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(
                 crane_call_erased(arg, a)))) {
       return true;
     }
@@ -185,7 +179,7 @@ using M = Make<Inst>;
     std::monostate{}, crane_erase_fn<bool>([](uint64_t n) { return n == 0; }));
 Inst::sem my_arg(std::monostate _x);
 /// In Rocq this evaluates to `true` ((fun n =\> n =? 0) 0), and the extracted
-/// C++ now returns `true` as well.  Kept as a function (not a value) so the C++
+/// C++ now returns `true` as well. Kept as a function (not a value) so the C++
 /// test driver can invoke it under try/catch (before the fix it threw
 /// `std::bad_any_cast`).
 bool check();

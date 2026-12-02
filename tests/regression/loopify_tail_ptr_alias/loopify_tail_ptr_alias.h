@@ -15,25 +15,23 @@
 /// different representation for each loop variable:
 ///
 /// - `acc` is only ever passed on as a sub-field of the scrutinee, so it
-/// becomes a raw pointer:      `const lst *_loop_acc`
+/// becomes a raw pointer: `const lst *_loop_acc`
 /// - `l` is sometimes given a freshly built value, so it becomes an owning
-/// value:                      `lst _loop_l`
+/// value: `lst _loop_l`
 ///
 /// The generated loop body is
 ///
-/// const auto \&`a0, a1` = std::get\<Cons\>(_loop_l.v());
-/// const lst *_next_acc = crane_raw(a1);                 // points INTO _loop_l
-/// _loop_s = _loop_s + hd(deref _loop_acc);
-/// _loop_l = lst::cons(0, lst::cons(m, lst::nil())); // frees the old _loop_l
-/// _loop_acc = _next_acc;                                // now dangling
+/// const auto \&`a0, a1` = std::get\<Cons\>(_loop_l.v()); const lst *_next_acc
+/// = crane_raw(a1); // points INTO _loop_l _loop_s = _loop_s + hd(deref
+/// _loop_acc); _loop_l = lst::cons(0, lst::cons(m, lst::nil())); // frees the
+/// old _loop_l _loop_acc = _next_acc; // now dangling
 ///
-/// `_next_acc` aliases the tail cell owned by `_loop_l`. Overwriting
-/// `_loop_l` drops the last `shared_ptr` to that cell, so the pointer
-/// published into `_loop_acc` is dangling before the next iteration reads it
-/// through `hd`.
+/// `_next_acc` aliases the tail cell owned by `_loop_l`. Overwriting `_loop_l`
+/// drops the last `shared_ptr` to that cell, so the pointer published into
+/// `_loop_acc` is dangling before the next iteration reads it through `hd`.
 ///
-/// Expected: `go 6 = 21` (checked with `Compute` in Rocq).
-/// Actual:   7, plus an ASan heap-use-after-free.
+/// Expected: `go 6 = 21` (checked with `Compute` in Rocq). Actual: 7, plus an
+/// ASan heap-use-after-free.
 ///
 /// Without `Set Crane Loopify` the same file extracts to correct code.
 struct LoopifyTailPtrAlias {
@@ -96,50 +94,47 @@ struct LoopifyTailPtrAlias {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 lst_rect(T1 f, F1 &&f0, const lst &l) {
-    // Explicit stack replaces the non-tail recursion of lst_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename P, typename F1>
+  static P lst_rect(P f, F1 &&f0, const lst &l) {
+    // Explicit stack for the non-tail recursion of lst_rect.
     struct _call {
       const lst *l;
     };
 
-    struct _after_lst_rect_in_Cons {
-      uint64_t a0;
-      std::shared_ptr<lst> a1;
+    struct _after_lst_rect {
+      uint64_t n;
+      std::shared_ptr<lst> l0;
     };
 
-    using _frame = std::variant<_call, _after_lst_rect_in_Cons>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_lst_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [l_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const lst &l = *_f.l;
-        if (std::holds_alternative<typename lst::Nil>(l.v())) {
+        const lst &l = *l_ptr;
+        if (std::holds_alternative<lst::Nil>(l.v())) {
           _result = f;
         } else {
-          const auto &[a0, a1] = std::get<typename lst::Cons>(l.v());
-          _stack.emplace_back(_after_lst_rect_in_Cons{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[n, l0] = std::get<lst::Cons>(l.v());
+          _stack.emplace_back(_after_lst_rect{n, l0});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_lst_rect_in_Cons>(_popped));
+        auto [n, l0] = std::move(std::get<_after_lst_rect>(_popped));
         _stack.pop_back();
-        uint64_t a0 = _f.a0;
-        std::shared_ptr<lst> a1 = std::move(_f.a1);
-        _result = f0(a0, *a1, std::move(_result));
+        _result = f0(n, *l0, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F1>
-  static T1 lst_rec(T1 f, F1 &&f0, const lst &l) {
-    return lst_rect<T1>(std::move(f), f0, l);
+  template <typename P, typename F1>
+  static P lst_rec(P f, F1 &&f0, const lst &l) {
+    return lst_rect<P>(std::move(f), f0, l);
   }
 
   static uint64_t hd(const lst &l);

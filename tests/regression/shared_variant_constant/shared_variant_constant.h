@@ -1,24 +1,19 @@
 #pragma once
 /// @file
-/// `Set Crane SharedVariant`: a closed constructor term -- a `positive`
-/// literal inside a function -- is built once and kept, so evaluating it
-/// again copies the same block rather than allocating, and every block it
-/// holds is immortal.  Arithmetic over the constants is unchanged.
+/// `Set Crane SharedVariant`: a closed constructor term -- a `positive` literal
+/// inside a function -- is built once and kept, so evaluating it again copies
+/// the same block rather than allocating, and every block it holds is immortal.
+/// Arithmetic over the constants is unchanged.
 
-#include "crane_fn.h"
 #include "crane_variant.h"
-#include "obj.h"
-#include "shared_block.h"
 #include "shared_variant.h"
 #include <cstdint>
-#include <stdexcept>
 #include <utility>
 
-template <typename A> struct List;
 struct Positive;
 
-/// Every definitions and early properties about positive numbers
-/// are placed in a module `Pos` for qualification purpose.
+/// Every definitions and early properties about positive numbers are placed in
+/// a module `Pos` for qualification purpose.
 struct Pos {
   static Positive succ(const Positive &x);
   static Positive add(const Positive &x, const Positive &y);
@@ -49,29 +44,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (crane::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                crane::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? crane::shared_box<List<A>>::make(
-                         crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, List<A> l) {
@@ -86,11 +58,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -142,9 +114,9 @@ struct SharedVariantConstant {
   static Positive add_ten(const Positive &p);
   static Positive sum_tens(uint64_t n, Positive acc);
   static inline const Positive result =
-      crane::immortal(sum_tens(UINT64_C(100), Positive::xh()));
-  /// 2^110: a constant nested deeper than a compiler parses, whose
-  /// initialiser is split into bindings that run once.
+      crane::immortal(sum_tens(100, Positive::xh()));
+  /// 2^110: a constant nested deeper than a compiler parses, whose initialiser
+  /// is split into bindings that run once.
   static Positive huge();
   /// A constant that is no numeral is named @p k; so is the parameter, read
   /// last -- and so moved -- where the constant is built.

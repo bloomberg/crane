@@ -6,17 +6,17 @@
 #include <variant>
 
 struct Monadic {
-  template <typename s, typename a> using State = crane::fn<std::pair<a, s>(s)>;
+  template <typename S, typename A> using State = crane::fn<std::pair<A, S>(S)>;
 
-  template <typename T1, typename T2> static State<T1, T2> state_return(T2 x) {
-    return [=, x = std::move(x)](const T1 &s) { return std::make_pair(x, s); };
+  template <typename S, typename A> static State<S, A> state_return(A x) {
+    return [=, x = std::move(x)](const S &s) { return std::make_pair(x, s); };
   }
 
-  template <typename T1, typename T2, typename T3>
-  static State<T1, T3>
-  state_bind(std::type_identity_t<State<T1, T2>> ma,
-             std::type_identity_t<crane::fn<State<T1, T3>(T2)>> f) {
-    return [=, f = std::move(f), ma = std::move(ma)](const T1 &s) {
+  template <typename S, typename A, typename B>
+  static State<S, B>
+  state_bind(std::type_identity_t<State<S, A>> ma,
+             std::type_identity_t<crane::fn<State<S, B>(A)>> f) {
+    return [=, f = std::move(f), ma = std::move(ma)](const S &s) {
       auto [a, s_] = ma(s);
       return crane::apply2(f, std::move(a), std::move(s_));
     };

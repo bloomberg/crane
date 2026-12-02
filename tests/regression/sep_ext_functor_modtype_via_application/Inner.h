@@ -17,7 +17,7 @@ concept Base = requires {
 
 template <Base X> struct F {
   template <F_S<X> Y> struct Use {
-    static typename X::t g(typename Y::u x0_) { return Y::f(std::move(x0_)); }
+    static typename X::t g(typename Y::u x) { return Y::f(std::move(x)); }
   };
 };
 } // namespace Inner

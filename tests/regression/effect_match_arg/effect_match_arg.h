@@ -1,11 +1,10 @@
 #pragma once
 /// @file
-/// Test: match/conditional expressions as arguments to effect functions.
-/// When `set_env key value` is called and `value` is a match expression,
-/// the C++ ternary <tt>flag \? "yes"s : "no"s</tt> is substituted for `%a1` in
-/// <tt>setenv(\%a0\.c_str(), \%a1\.c_str(), 1)</tt>. The <tt>\.c_str()</tt>
-/// binds to
-/// `"no"s` only (member access has highest precedence), producing
+/// Test: match/conditional expressions as arguments to effect functions. When
+/// `set_env key value` is called and `value` is a match expression, the C++
+/// ternary <tt>flag \? "yes"s : "no"s</tt> is substituted for `%a1` in
+/// `setenv(%a0.c_str(), %a1.c_str(), 1)`. The `.c_str()` binds to `"no"s` only
+/// (member access has highest precedence), producing
 /// <tt>flag \? "yes"s : "no"s\.c_str()</tt> where the ternary resolves to
 /// `std::string` but `setenv` expects `const char*`.
 
@@ -15,7 +14,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <variant>
 
 struct EffectMatchArg {
   /// 1. Bool match as value argument to set_env

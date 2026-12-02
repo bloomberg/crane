@@ -3,19 +3,15 @@
 /// Edge cases for polymorphic functions over effects and itrees.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <iostream>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -40,28 +36,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -103,17 +77,17 @@ struct EffectPoly {
   /// 1. Polymorphic monadic map
   ///
   /// @tparam F0 callable for parameter @p f
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, T1 &&>
-  static T2 map_result(F0 &&f, const T1 &m) {
-    T1 a = m;
+  template <typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<B, F0 &, A &&>
+  static B map_result(F0 &&f, const A &m) {
+    A a = m;
     return f(std::move(a));
   }
 
   static uint64_t test_map_result();
 
   /// 2. Polymorphic bind-and-return
-  template <typename T1> static T1 lift_pure(const T1 &x0_) { return x0_; }
+  template <typename A> static A lift_pure(const A &x) { return x; }
 
   static uint64_t test_lift_nat();
   static std::string test_lift_string();
@@ -129,13 +103,13 @@ struct EffectPoly {
   static void test_sequence_void();
 
   /// 6. Polymorphic fold over itree results
-  template <typename T1, typename T2, typename F0>
-  static T1 fold_m(F0 &&f, const T1 &init, const List<T2> &xs) {
-    if (std::holds_alternative<typename List<T2>::Nil>(xs.v())) {
+  template <typename A, typename B, typename F0>
+  static A fold_m(F0 &&f, const A &init, const List<B> &xs) {
+    if (std::holds_alternative<typename List<B>::Nil>(xs.v())) {
       return init;
     } else {
-      const auto &[a0, a1] = std::get<typename List<T2>::Cons>(xs.v());
-      return fold_m<T1, T2>(f, f(init, a0), *a1);
+      const auto &[x, rest] = std::get<typename List<B>::Cons>(xs.v());
+      return fold_m<A, B>(f, f(init, x), *rest);
     }
   }
 

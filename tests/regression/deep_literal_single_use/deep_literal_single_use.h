@@ -1,25 +1,20 @@
 #pragma once
 /// @file
-/// A unary `nat` literal, `3001`, inside a function body and inside a
-/// lambda.  {!Cpp_passes.Depth} splits the thousand nested `Nat::nat::s`
-/// calls into bindings of 32; `single_uses`, which runs after it, inlined
-/// each binding into the next one and rebuilt the 3001-deep expression:
-/// clang reported "stack nearly exhausted" (`-Wstack-exhausted`) and
-/// crashed.  Found by Ephyra round 32 (FZ_RANK2, no `nat` mapping).
+/// A unary `nat` literal, `3001`, inside a function body and inside a lambda.
+/// {!Cpp_passes.Depth} splits the thousand nested `Nat::nat::s` calls into
+/// bindings of 32; `single_uses`, which runs after it, inlined each binding
+/// into the next one and rebuilt the 3001-deep expression: clang reported
+/// "stack nearly exhausted" (`-Wstack-exhausted`) and crashed. Found by Ephyra
+/// round 32 (FZ_RANK2, no `nat` mapping).
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-template <typename A, typename B> struct Prod;
-
-/// `prod A B`, written `A * B`, is the product of `A` and `B`;
-/// the pair `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -28,40 +23,19 @@ template <typename A, typename B> struct Prod {
   // ACCESSORS
   Prod<A, B> clone() const { return {a0, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator Prod<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const B &>) {
-                return crane_convert<CraneU1>(a1);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-  }
-
   // CREATORS
   static Prod<A, B> pair(A a0, B a1) { return {std::move(a0), std::move(a1)}; }
 
   B snd() const {
-    const auto &[_, a1] = *this;
-    return a1;
+    const auto &[_, y] = *this;
+    return y;
   }
 };
 
 struct Nat {
   /// nat is the datatype of natural numbers built from `O` and successor `S`;
-  /// note that the constructor name is the letter O.
-  /// Numbers in nat can be denoted using a decimal notation;
-  /// e.g. `3%nat` abbreviates `S (S (S O))`
+  /// note that the constructor name is the letter O. Numbers in nat can be
+  /// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
   struct nat {
     // TYPES
     struct O {};
@@ -120,49 +94,48 @@ struct Nat {
     const variant_t &v() const { return v_; }
 
     Nat::nat modulo(const Nat::nat &y) const {
-      if (std::holds_alternative<typename Nat::nat::O>(y.v())) {
+      if (std::holds_alternative<Nat::nat::O>(y.v())) {
         return *this;
       } else {
-        const auto &[a0] = std::get<typename Nat::nat::S>(y.v());
-        return a0->sub(Nat::divmod(*this, *a0, Nat::nat::o(), *a0).snd());
+        const auto &[y_] = std::get<Nat::nat::S>(y.v());
+        return y_->sub(Nat::divmod(*this, *y_, Nat::nat::o(), *y_).snd());
       }
     }
 
     /// Truncated subtraction: `n-m` is `0` if `n<=m`
     Nat::nat sub(const Nat::nat &m) const {
-      // Loop replaces the tail recursion: each recursive call updates the loop
-      // variables.
-      const Nat::nat *_loop_self = this;
-      const Nat::nat *_loop_m = &m;
+      // Tail recursion as a loop.
+      const Nat::nat *cur = this;
+      const Nat::nat *cur_m = &m;
       while (true) {
-        auto &&_sv = *_loop_self;
-        if (std::holds_alternative<typename Nat::nat::O>(_sv.v())) {
-          return *_loop_self;
+        auto &&_sv = *cur;
+        if (std::holds_alternative<Nat::nat::O>(_sv.v())) {
+          return *cur;
         } else {
-          const auto &[a0] = std::get<typename Nat::nat::S>(_sv.v());
-          if (std::holds_alternative<typename Nat::nat::O>(_loop_m->v())) {
-            return *_loop_self;
+          const auto &[k] = std::get<Nat::nat::S>(_sv.v());
+          if (std::holds_alternative<Nat::nat::O>(cur_m->v())) {
+            return *cur;
           } else {
-            const auto &[a00] = std::get<typename Nat::nat::S>(_loop_m->v());
-            _loop_self = crane_raw(a0);
-            _loop_m = crane_raw(a00);
+            const auto &[l] = std::get<Nat::nat::S>(cur_m->v());
+            cur = k.get();
+            cur_m = l.get();
           }
         }
       }
     }
   };
 
-  /// This division is linear and tail-recursive.
-  /// In divmod, @p y is the predecessor of the actual divisor,
-  /// and @p u is @p y minus the real remainder
+  /// This division is linear and tail-recursive. In divmod, @p y is the
+  /// predecessor of the actual divisor, and @p u is @p y minus the real
+  /// remainder
   static Prod<Nat::nat, Nat::nat> divmod(const Nat::nat &x, const Nat::nat &y,
                                          const Nat::nat &q, const Nat::nat &u);
 };
 
 struct DeepLiteralSingleUse {
-  template <typename a> using sm = crane::fn<Prod<a, Nat::nat>(Nat::nat)>;
+  template <typename A> using sm = crane::fn<Prod<A, Nat::nat>(Nat::nat)>;
 
-  template <typename T1> static sm<T1> mm(std::type_identity_t<sm<T1>> m) {
+  template <typename X> static sm<X> mm(std::type_identity_t<sm<X>> m) {
     return [=, m = std::move(m)](const Nat::nat &s) {
       return [&]() {
         auto _lit0 =

@@ -2,7 +2,7 @@
 
 BakeFunctorApplicationConstant::N::t
 BakeFunctorApplicationConstant::N::mk(uint64_t n) {
-  return ListDef::template repeat<uint64_t>(n, UINT64_C(3));
+  return ListDef::repeat<uint64_t>(n, 3);
 }
 
 uint64_t BakeFunctorApplicationConstant::N::obs(const List<uint64_t> &x) {

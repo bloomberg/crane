@@ -7,8 +7,8 @@
 struct OpcodeOperandDecode {
   enum class Instruction { NOP_, WRM_, WRR_, RDM_, DCL_ };
 
-  template <typename T1>
-  static T1 instruction_rect(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, Instruction i) {
+  template <typename P>
+  static P instruction_rect(P f, P f0, P f1, P f2, P f3, Instruction i) {
     switch (i) {
     case Instruction::NOP_: {
       return f;
@@ -30,15 +30,15 @@ struct OpcodeOperandDecode {
     }
   }
 
-  template <typename T1>
-  static T1 instruction_rec(T1 f, T1 f0, T1 f1, T1 f2, T1 f3, Instruction i) {
-    return instruction_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                                std::move(f2), std::move(f3), i);
+  template <typename P>
+  static P instruction_rec(P f, P f0, P f1, P f2, P f3, Instruction i) {
+    return instruction_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                               std::move(f2), std::move(f3), i);
   }
 
   static Instruction decode(uint64_t b1, uint64_t _x);
   static inline const uint64_t t = []() {
-    switch (decode(UINT64_C(224), UINT64_C(0))) {
+    switch (decode(224, 0)) {
     case Instruction::WRM_: {
       return UINT64_C(1);
     }

@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -14,17 +13,17 @@
 struct NestedMatchClosure {
   /// NESTED MATCH WITH CLOSURES
   ///
-  /// BUG HYPOTHESIS: When two levels of pattern matching create
-  /// structured bindings, and a closure in the inner match captures
-  /// variables from BOTH levels, the outer bindings might be invalid
-  /// by the time the closure is invoked.
+  /// BUG HYPOTHESIS: When two levels of pattern matching create structured
+  /// bindings, and a closure in the inner match captures variables from BOTH
+  /// levels, the outer bindings might be invalid by the time the closure is
+  /// invoked.
   ///
   /// This is different from existing wip tests because:
   /// 1. The captured variables come from MULTIPLE nesting levels
-  /// 2. The structured bindings from outer match may reference
-  /// different shared_ptr nodes
-  /// 3. The inner match might consume/move its scrutinee, invalidating
-  /// outer bindings that reference the same shared_ptr
+  /// 2. The structured bindings from outer match may reference different
+  /// shared_ptr nodes
+  /// 3. The inner match might consume/move its scrutinee, invalidating outer
+  /// bindings that reference the same shared_ptr
   struct tree {
     // TYPES
     struct Leaf {};
@@ -102,32 +101,30 @@ struct NestedMatchClosure {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
+                tree_rect<P>(f, f0, *t1));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   static uint64_t tree_sum(const tree &t);
   /// Pattern 1: Nested match creating a closure that captures from both levels.
-  /// The fixpoint `go` captures `outer_val` from outer match and
-  /// `inner_val` from inner match. Both are structured binding refs.
+  /// The fixpoint `go` captures `outer_val` from outer match and `inner_val`
+  /// from inner match. Both are structured binding refs.
   static std::optional<crane::fn<uint64_t(uint64_t)>>
   make_combiner(const tree &t);
-  /// test1: Node (Node Leaf 10 Leaf) 20 Leaf
-  /// outer_val = 20, l = Node Leaf 10 Leaf
-  /// inner_val = 10, combined = 30
-  /// go(5) = 30 + 5 = 35
+  /// test1: Node (Node Leaf 10 Leaf) 20 Leaf outer_val = 20, l = Node Leaf 10
+  /// Leaf inner_val = 10, combined = 30 go(5) = 30 + 5 = 35
   static inline const uint64_t test1 = []() -> uint64_t {
     auto _cs = make_combiner(
         tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
@@ -142,9 +139,8 @@ struct NestedMatchClosure {
   /// Pattern 2: Triple nesting
   static std::optional<crane::fn<uint64_t(uint64_t)>>
   make_deep_combiner(const tree &t);
-  /// test2: Node (Node (Node Leaf 100 Leaf) 200 Leaf) 300 Leaf
-  /// v1=300, v2=200, v3=100, total=600
-  /// go(0) = 600
+  /// test2: Node (Node (Node Leaf 100 Leaf) 200 Leaf) 300 Leaf v1=300, v2=200,
+  /// v3=100, total=600 go(0) = 600
   static inline const uint64_t test2 = []() -> uint64_t {
     auto _cs = make_deep_combiner(tree::node(
         tree::node(tree::node(tree::leaf(), UINT64_C(100), tree::leaf()),
@@ -157,20 +153,20 @@ struct NestedMatchClosure {
       return 999;
     }
   }();
-  /// Pattern 3: Closure capturing variables from match AND function param.
-  /// The fixpoint captures BOTH pattern variables AND the function parameter.
-  /// After the function returns, BOTH the pattern variables AND the
-  /// function parameter are dead.
+  /// Pattern 3: Closure capturing variables from match AND function param. The
+  /// fixpoint captures BOTH pattern variables AND the function parameter. After
+  /// the function returns, BOTH the pattern variables AND the function
+  /// parameter are dead.
   static std::optional<crane::fn<uint64_t(uint64_t)>>
   make_param_combiner(const tree &t, uint64_t base);
-  /// test3: Node (Node Leaf 5 Leaf) 10 (Node Leaf 15 Leaf), base=1000
-  /// go(0) = 1000 + 10 + 5 + 15 = 1030
-  /// go(3) = 1030 + 3 = 1033
+  /// test3: Node (Node Leaf 5 Leaf) 10 (Node Leaf 15 Leaf), base=1000 go(0) =
+  /// 1000 + 10 + 5 + 15 = 1030 go(3) = 1030 + 3 = 1033
   static inline const uint64_t test3 = []() -> uint64_t {
-    auto _cs = make_param_combiner(tree::node(
-        tree::node(tree::leaf(), UINT64_C(5), tree::leaf()), UINT64_C(10),
-        tree::node(tree::leaf(), UINT64_C(15), tree::leaf())),
-                                   UINT64_C(1000));
+    auto _cs = make_param_combiner(
+        tree::node(tree::node(tree::leaf(), UINT64_C(5), tree::leaf()),
+                   UINT64_C(10),
+                   tree::node(tree::leaf(), UINT64_C(15), tree::leaf())),
+        1000);
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(3));
@@ -183,7 +179,7 @@ struct NestedMatchClosure {
     std::optional<crane::fn<uint64_t(uint64_t)>> f = make_param_combiner(
         tree::node(tree::node(tree::leaf(), UINT64_C(42), tree::leaf()),
                    UINT64_C(100), tree::leaf()),
-        UINT64_C(500));
+        500);
     if (f.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &g = *f;
       return g(UINT64_C(0));

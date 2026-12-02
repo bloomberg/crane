@@ -2,5 +2,5 @@
 
 TodoWithModuleConstraint::NatOuter::Inner::t
 TodoWithModuleConstraint::NatOuter::step(uint64_t n) {
-  return (n + 1);
+  return n + 1;
 }

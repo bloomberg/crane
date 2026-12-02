@@ -1,35 +1,27 @@
 #pragma once
 /// @file
-/// Crane bug (vanilla ITree): in a cofixpoint walking an itree, the call to
-/// an event handler whose result index is the `VisF`'s existential answer
-/// type is instantiated at the walker's *own* type variable.
+/// Crane bug (vanilla ITree): in a cofixpoint walking an itree, the call to an
+/// event handler whose result index is the `VisF`'s existential answer type is
+/// instantiated at the walker's *own* type variable.
 ///
-/// Observed (86aac86af), inside a `Context {Pa : Params}` section:
-/// template \<Params _tcI0, typename T1\>
-/// static Sum\<Run_error, T1\> handle_bot(const Sum1\<outE\<typename
-/// _tcI0::ptr\>, FailE, T1\> \&e) {
-/// ... return Sum\<Run_error, T1\>::inr(std::monostate{}); ... // `Out _ => inr
-/// tt`, T := unit
-/// ...
-/// // in run_bot\<_tcI0, T1\>, T1 = the tree's result type X:
-/// auto \&\&_sv0 = handle_bot\<_tcI0, T1\>(x);
-/// `handle_bot`'s `T` is the `VisF`'s existential (erased, `std::any`),
-/// not `run_bot`'s `X`.  Instantiated at `X := nat`:
-/// error: no viable conversion from 'std::monostate' to 'Nat'
-/// With closed families (no Params section) the same file compiles and
-/// runs.
+/// Observed (86aac86af), inside a `Context {Pa : Params}` section: template
+/// \<Params _tcI0, typename T1\> static Sum\<Run_error, T1\> handle_bot(const
+/// Sum1\<outE\<typename _tcI0::ptr\>, FailE, T1\> \&e) { ... return
+/// Sum\<Run_error, T1\>::inr(std::monostate{}); ... // `Out _ => inr tt`, T :=
+/// unit ... // in run_bot\<_tcI0, T1\>, T1 = the tree's result type X: auto
+/// \&\&_sv0 = handle_bot\<_tcI0, T1\>(x); `handle_bot`'s `T` is the `VisF`'s
+/// existential (erased, `std::any`), not `run_bot`'s `X`. Instantiated at
+/// `X := nat`: error: no viable conversion from 'std::monostate' to 'Nat' With
+/// closed families (no Params section) the same file compiles and runs.
 ///
-/// Reduced from Vellvm, <tt>Semantics/Run\.v</tt> `handle_bot` / `run_bot`: the
-/// remaining <tt>no viable conversion from 'std::monostate' to
-/// 'std::pair\<std::pair\<State\<\.\.\.\>, \.\.\.\>\>'</tt> (Vellvm's `X` is
-/// `Res dvalue`).
-/// The vanilla counterpart of handler_loop_call_drops_result_targ (which
-/// uses ITreeReified).
+/// Reduced from Vellvm, `Semantics/Run.v` `handle_bot` / `run_bot`: the
+/// remaining
+/// `no viable conversion from 'std::monostate' to 'std::pair<std::pair<State<...>, ...>>'`
+/// (Vellvm's `X` is `Res dvalue`). The vanilla counterpart of
+/// handler_loop_call_drops_result_targ (which uses ITreeReified).
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -38,16 +30,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A, typename B> struct Sum;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-template <typename E1, typename E2, typename X> struct Sum1;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -104,26 +89,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -195,8 +179,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -295,10 +279,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -348,18 +331,16 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
@@ -470,102 +451,97 @@ struct RunBotHandleExistential {
   };
 
   enum class FailE { FAIL };
-  template <typename ptr, typename x> using BotE = Sum1<outE<ptr>, FailE, x>;
+  template <typename ptr, typename X> using BotE = Sum1<outE<ptr>, FailE, X>;
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0, typename T1>
-  static Sum<Run_error, T1> handle_bot(const BotE<typename _tcI0::ptr, T1> &e) {
+  template <Params ParamsI, typename T>
+  static Sum<Run_error, T> handle_bot(const BotE<typename ParamsI::ptr, T> &e) {
     if (std::holds_alternative<
-            typename Sum1<outE<typename _tcI0::ptr>, FailE, T1>::Inl1>(e.v())) {
-      return Sum<Run_error, T1>::inr([]() -> T1 {
-        if constexpr (crane_convertible<T1, const std::monostate &>) {
-          return crane_convert<T1>(std::monostate{});
+            typename Sum1<outE<typename ParamsI::ptr>, FailE, T>::Inl1>(e.v())) {
+      return Sum<Run_error, T>::inr([]() -> T {
+        if constexpr (crane_convertible<T, const std::monostate &>) {
+          return crane_convert<T>(std::monostate{});
         } else {
           throw std::logic_error("unreachable: impossible dependent match "
                                  "branch");
         }
       }());
     } else {
-      return Sum<Run_error, T1>::inl(Run_error::FAILED);
+      return Sum<Run_error, T>::inl(Run_error::FAILED);
     }
   }
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0, typename T1>
-  static Itree<crane::obj, Sum<Run_error, T1>> run_bot(
-      const Itree<Sum1<outE<typename _tcI0::ptr>, FailE, crane::obj>, T1> &t) {
+  template <Params ParamsI, typename X>
+  static Itree<crane::obj, Sum<Run_error, X>> run_bot(
+      const Itree<Sum1<outE<typename ParamsI::ptr>, FailE, crane::obj>, X> &t) {
     auto &&_sv = t.observe();
     if (std::holds_alternative<typename ItreeF<
-            Sum1<outE<typename _tcI0::ptr>, FailE, crane::obj>, T1,
-            Itree<Sum1<outE<typename _tcI0::ptr>, FailE, crane::obj>,
-                  T1>>::RetF>(_sv.v())) {
-      const auto &[r] = std::get<typename ItreeF<
-          Sum1<outE<typename _tcI0::ptr>, FailE, crane::obj>, T1,
-          Itree<Sum1<outE<typename _tcI0::ptr>, FailE, crane::obj>, T1>>::RetF>(
-          _sv.v());
-      return Itree<crane::obj, Sum<Run_error, T1>>::go(
-          ItreeF<crane::obj, Sum<Run_error, T1>,
-                 Itree<crane::obj, Sum<Run_error, T1>>>::retf(
-              Sum<Run_error, T1>::inr(r)));
+            Sum1<outE<typename ParamsI::ptr>, FailE, crane::obj>, X,
+            Itree<Sum1<outE<typename ParamsI::ptr>, FailE, crane::obj>,
+                  X>>::RetF>(_sv.v())) {
+      const auto &[x] = std::get<typename ItreeF<
+          Sum1<outE<typename ParamsI::ptr>, FailE, crane::obj>, X,
+          Itree<Sum1<outE<typename ParamsI::ptr>, FailE, crane::obj>,
+                X>>::RetF>(_sv.v());
+      return Itree<crane::obj, Sum<Run_error, X>>::go(
+          ItreeF<crane::obj, Sum<Run_error, X>,
+                 Itree<crane::obj, Sum<Run_error, X>>>::retf(
+              Sum<Run_error, X>::inr(x)));
     } else if (std::holds_alternative<typename ItreeF<
-                   Sum1<outE<typename _tcI0::ptr>, FailE, crane::obj>, T1,
-                   Itree<Sum1<outE<typename _tcI0::ptr>, FailE, crane::obj>,
-                         T1>>::TauF>(_sv.v())) {
-      const auto &[t0] = std::get<typename ItreeF<
-          Sum1<outE<typename _tcI0::ptr>, FailE, crane::obj>, T1,
-          Itree<Sum1<outE<typename _tcI0::ptr>, FailE, crane::obj>, T1>>::TauF>(
-          _sv.v());
-      return Itree<crane::obj, Sum<Run_error, T1>>::lazy_(
-          [=]() mutable -> typename Itree<crane::obj,
-                                          Sum<Run_error,
-                                              T1>>::Go {
-            return {ItreeF<crane::obj, Sum<Run_error, T1>,
-                           Itree<crane::obj, Sum<Run_error, T1>>>::tauf(
-                run_bot<_tcI0, T1>(t0))};
+                   Sum1<outE<typename ParamsI::ptr>, FailE, crane::obj>, X,
+                   Itree<Sum1<outE<typename ParamsI::ptr>, FailE, crane::obj>,
+                         X>>::TauF>(_sv.v())) {
+      const auto &[t_] = std::get<typename ItreeF<
+          Sum1<outE<typename ParamsI::ptr>, FailE, crane::obj>, X,
+          Itree<Sum1<outE<typename ParamsI::ptr>, FailE, crane::obj>,
+                X>>::TauF>(_sv.v());
+      return Itree<crane::obj, Sum<Run_error, X>>::lazy_(
+          [=]() mutable -> typename Itree<crane::obj, Sum<Run_error, X>>::Go {
+            return {ItreeF<crane::obj, Sum<Run_error, X>,
+                           Itree<crane::obj, Sum<Run_error, X>>>::tauf(
+                run_bot<ParamsI, X>(t_))};
           });
     } else {
-      const auto &[x, e0] = std::get<typename ItreeF<
-          Sum1<outE<typename _tcI0::ptr>, FailE, crane::obj>, T1,
-          Itree<Sum1<outE<typename _tcI0::ptr>, FailE, crane::obj>, T1>>::VisF>(
-          _sv.v());
-      auto &&_sv0 = handle_bot<_tcI0>(x);
-      if (std::holds_alternative<typename Sum<Run_error, crane::obj>::Inl>(
-              _sv0.v())) {
-        return Itree<crane::obj, Sum<Run_error, T1>>::go(
-            ItreeF<crane::obj, Sum<Run_error, T1>,
-                   Itree<crane::obj, Sum<Run_error, T1>>>::retf(
-                Sum<Run_error, T1>::inl(Run_error::FAILED)));
+      const auto &[e, k] = std::get<typename ItreeF<
+          Sum1<outE<typename ParamsI::ptr>, FailE, crane::obj>, X,
+          Itree<Sum1<outE<typename ParamsI::ptr>, FailE, crane::obj>,
+                X>>::VisF>(_sv.v());
+      auto &&_sv0 = handle_bot<ParamsI>(e);
+      if (std::holds_alternative<Sum<Run_error, crane::obj>::Inl>(_sv0.v())) {
+        return Itree<crane::obj, Sum<Run_error, X>>::go(
+            ItreeF<crane::obj, Sum<Run_error, X>,
+                   Itree<crane::obj, Sum<Run_error, X>>>::retf(
+                Sum<Run_error, X>::inl(Run_error::FAILED)));
       } else {
-        const auto &[a00] =
-            std::get<typename Sum<Run_error, crane::obj>::Inr>(_sv0.v());
-        return Itree<crane::obj, Sum<Run_error, T1>>::lazy_(
-            [=, e0 = e0]() mutable -> typename Itree<crane::obj,
-                                                     Sum<Run_error,
-                                                         T1>>::Go {
-              return {ItreeF<crane::obj, Sum<Run_error, T1>,
-                             Itree<crane::obj, Sum<Run_error, T1>>>::tauf(
-                  run_bot<_tcI0, T1>(crane_call_erased(e0, a00)))};
+        const auto &[a] = std::get<Sum<Run_error, crane::obj>::Inr>(_sv0.v());
+        return Itree<crane::obj, Sum<Run_error, X>>::lazy_(
+            [=, k = k]() mutable -> typename Itree<crane::obj,
+                                                   Sum<Run_error, X>>::Go {
+              return {ItreeF<crane::obj, Sum<Run_error, X>,
+                             Itree<crane::obj, Sum<Run_error, X>>>::tauf(
+                  run_bot<ParamsI, X>(crane_call_erased(k, a)))};
             });
       }
     }
   }
 
-  /// @tparam _tcI0 instance of class Params
-  template <Params _tcI0>
-  static Itree<BotE<typename _tcI0::ptr, crane::obj>, Nat> prog() {
-    return Itree<BotE<typename _tcI0::ptr, crane::obj>, Nat>::go(ItreeF<
-        BotE<typename _tcI0::ptr, crane::obj>, Nat,
-        Itree<BotE<typename _tcI0::ptr, crane::obj>, Nat>>::visf(
-        Sum1<outE<typename _tcI0::ptr>, FailE, outE<typename _tcI0::ptr>>::inl1(
-            outE<typename _tcI0::ptr>::out(_tcI0::zero())),
-        crane::fn<Itree<BotE<typename _tcI0::ptr, crane::obj>, Nat>(crane::obj)>(
-            [](const crane::obj &)
-                -> Itree<BotE<typename _tcI0::ptr, crane::obj>, Nat> {
-              return Itree<BotE<typename _tcI0::ptr, crane::obj>, Nat>::go(
-                  ItreeF<BotE<typename _tcI0::ptr, crane::obj>, Nat,
-                         Itree<BotE<typename _tcI0::ptr, crane::obj>,
-                               Nat>>::retf(Nat::s(Nat::s(Nat::s(Nat::o())))));
-            })));
+  template <Params ParamsI>
+  static Itree<BotE<typename ParamsI::ptr, crane::obj>, Nat> prog() {
+    return Itree<BotE<typename ParamsI::ptr, crane::obj>, Nat>::go(
+        ItreeF<BotE<typename ParamsI::ptr, crane::obj>, Nat,
+               Itree<BotE<typename ParamsI::ptr, crane::obj>, Nat>>::visf(
+            Sum1<outE<typename ParamsI::ptr>, FailE,
+                 outE<typename ParamsI::ptr>>::inl1(
+                outE<typename ParamsI::ptr>::out(ParamsI::zero())),
+            crane::fn<
+                Itree<BotE<typename ParamsI::ptr, crane::obj>, Nat>(crane::obj)>(
+                [](const crane::obj &)
+                    -> Itree<BotE<typename ParamsI::ptr, crane::obj>, Nat> {
+                  return Itree<BotE<typename ParamsI::ptr, crane::obj>,
+                               Nat>::go(ItreeF<
+                      BotE<typename ParamsI::ptr, crane::obj>, Nat,
+                      Itree<BotE<typename ParamsI::ptr, crane::obj>,
+                            Nat>>::retf(Nat::s(Nat::s(Nat::s(Nat::o())))));
+                })));
   }
 
   struct natParams {
@@ -585,9 +561,11 @@ struct RunBotHandleExistential {
           Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit0)))))))))))))))))))))))))))))));
       auto _lit2 =
           Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit1)))))))))))))))))))))))))))))));
-      return run(Nat::s(Nat::s(Nat::s(Nat::s(
-          Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit2))))))))))),
-                 run_bot<natParams, Nat>(prog<natParams>()));
+      return run(
+          Nat::s(
+              Nat::s(Nat::s(Nat::s(Nat::s(
+                  Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit2))))))))))),
+          run_bot<natParams, Nat>(prog<natParams>()));
     }();
     if (_cs.has_value()) {
       const Nat &n = *_cs;

@@ -5,13 +5,12 @@
 #include <utility>
 #include <variant>
 
-/// A binding read only in a switch's `default` arm: dead-binding removal
-/// must see the arm, or the declaration goes and the arm names nothing.
+/// A binding read only in a switch's `default` arm: dead-binding removal must
+/// see the arm, or the declaration goes and the arm names nothing.
 struct SwitchDefaultReadsBinding {
   enum class Color { RED, GREEN, BLUE, BLACK };
 
-  template <typename T1>
-  static T1 color_rect(T1 f, T1 f0, T1 f1, T1 f2, Color c) {
+  template <typename P> static P color_rect(P f, P f0, P f1, P f2, Color c) {
     switch (c) {
     case Color::RED: {
       return f;
@@ -30,10 +29,9 @@ struct SwitchDefaultReadsBinding {
     }
   }
 
-  template <typename T1>
-  static T1 color_rec(T1 f, T1 f0, T1 f1, T1 f2, Color c) {
-    return color_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                          std::move(f2), c);
+  template <typename P> static P color_rec(P f, P f0, P f1, P f2, Color c) {
+    return color_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                         std::move(f2), c);
   }
 
   struct shade {
@@ -48,16 +46,16 @@ struct SwitchDefaultReadsBinding {
     static shade shade0(Color a, Color b) { return {a, b}; }
   };
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const Color &, const Color &>
-  static T1 shade_rect(F0 &&f, const shade &s) {
-    const auto &[a0, b0] = s;
-    return f(a0, b0);
+  template <typename P, typename F0>
+    requires std::is_invocable_r_v<P, F0 &, const Color &, const Color &>
+  static P shade_rect(F0 &&f, const shade &s) {
+    const auto &[a, b] = s;
+    return f(a, b);
   }
 
-  template <typename T1, typename F0>
-  static T1 shade_rec(F0 &&f, const shade &s) {
-    return shade_rect<T1>(f, s);
+  template <typename P, typename F0>
+  static P shade_rec(F0 &&f, const shade &s) {
+    return shade_rect<P>(f, s);
   }
 
   static shade pick(Color c);

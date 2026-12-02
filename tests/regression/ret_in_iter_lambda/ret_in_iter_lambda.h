@@ -1,33 +1,26 @@
 #pragma once
 /// @file
-/// Crane bug: ExtLib's `ret` at the itree monad, inside the step lambda
-/// given to <tt>ITree\.iter</tt>, names the family-parametric instance bare.
+/// Crane bug: ExtLib's `ret` at the itree monad, inside the step lambda given
+/// to `ITree.iter`, names the family-parametric instance bare.
 ///
-/// Observed (edb2edd97):
-/// template \<typename T1\> static top\<T1, Nat\> count(const Nat \&n) {
-/// return ITree::template iter\<AllE\<T1, std::any\>, Nat, Nat\>(
-/// `=`(Nat k) mutable { ...
-/// return Monad0::template ret\<Monad_itree, Sum\<Nat, Nat\>\>(Sum\<Nat,
-/// Nat\>::inr(k)); ...
-/// It should be `Monad_itree<AllE<T1, std::any>>`.  Diagnostic:
-/// error: no matching function for call to 'ret'
-/// note: candidate template ignored: invalid explicitly-specified
-/// argument for template parameter '_tcI0'
-/// edb2edd97 fixed this when the call's expected result is the enclosing
-/// definition's type (instance_use_drops_family_arg); here the expected
-/// type comes from <tt>ITree\.iter</tt>'s argument, `I -> itree E (I + R)`,
-/// inside
-/// a lambda.  Compile-only (the runtime check would also hit
-/// match_observe_alias_family).
+/// Observed (edb2edd97): template \<typename T1\> static top\<T1, Nat\>
+/// count(const Nat \&n) { return ITree::template iter\<AllE\<T1, std::any\>,
+/// Nat, Nat\>( `=`(Nat k) mutable { ... return Monad0::template
+/// ret\<Monad_itree, Sum\<Nat, Nat\>\>(Sum\<Nat, Nat\>::inr(k)); ... It should
+/// be `Monad_itree<AllE<T1, std::any>>`. Diagnostic: error: no matching
+/// function for call to 'ret' note: candidate template ignored: invalid
+/// explicitly-specified argument for template parameter '_tcI0' edb2edd97 fixed
+/// this when the call's expected result is the enclosing definition's type
+/// (instance_use_drops_family_arg); here the expected type comes from
+/// `ITree.iter`'s argument, `I -> itree E (I + R)`, inside a lambda.
+/// Compile-only (the runtime check would also hit match_observe_alias_family).
 ///
-/// Reduced from Vellvm, <tt>Semantics/Libraries\.v</tt> `puts_denotation` /
-/// `i8_str_index`'s <tt>ITree\.iter</tt> body: <tt>Monad0::template
-/// ret\<Monad_itree, \.\.\.\></tt> (35 errors in Vellvm on edb2edd97).
+/// Reduced from Vellvm, `Semantics/Libraries.v` `puts_denotation` /
+/// `i8_str_index`'s `ITree.iter` body: `Monad0::template ret<Monad_itree, ...>`
+/// (35 errors in Vellvm on edb2edd97).
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -35,12 +28,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A, typename B> struct Sum;
-template <typename E1, typename E2, typename X> struct Sum1;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-template <typename T1> struct Monad_itree;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -55,9 +42,8 @@ concept Monad = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -114,26 +100,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -206,9 +191,8 @@ public:
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
 };
 
 /// Sum of type constructors `Type -> Type`.
@@ -285,8 +269,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -385,10 +369,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -438,85 +421,77 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
-/// These are meant to be imported qualified, e.g., ITree::bind,
-/// ITree::trigger, to avoid ambiguity with identifiers of the same
-/// name (some of which are overloaded generalizations of these).
+/// These are meant to be imported qualified, e.g., ITree::bind, ITree::trigger,
+/// to avoid ambiguity with identifiers of the same name (some of which are
+/// overloaded generalizations of these).
 struct ITree {
   /// ITree::bind: monadic composition, tree substitution, sequencing of
   /// computations. `bind t k` is also denoted by `t >>= k` and using
   /// "do-notation" `x <- t ;; k x`.
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  subst(std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k,
-        const Itree<T1, T2> &u) {
+  template <typename E, typename T, typename U>
+  static Itree<E, U> subst(std::type_identity_t<crane::fn<Itree<E, U>(T)>> k,
+                           const Itree<E, T> &u) {
     auto &&_sv = u.observe();
-    if (std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(
+    if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::RetF>(
             _sv.v())) {
-      const auto &[r0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::RetF>(_sv.v());
-      return k(r0);
-    } else if (
-        std::holds_alternative<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(
-            _sv.v())) {
-      const auto &[t0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::TauF>(_sv.v());
-      return Itree<T1, T3>::lazy_(
-          [=, k = std::move(k)]() mutable -> typename Itree<T1,
-                                                            T3>::Go {
-            return {ItreeF<T1, T3, Itree<T1, T3>>::tauf(
-                subst<T1, T2, T3>(std::move(k), t0))};
+      const auto &[r] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::RetF>(_sv.v());
+      return k(r);
+    } else if (std::holds_alternative<typename ItreeF<E, T, Itree<E, T>>::TauF>(
+                   _sv.v())) {
+      const auto &[t] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::TauF>(_sv.v());
+      return Itree<E, U>::lazy_(
+          [=, k = std::move(k)]() mutable -> typename Itree<E, U>::Go {
+            return {ItreeF<E, U, Itree<E, U>>::tauf(
+                subst<E, T, U>(std::move(k), t))};
           });
     } else {
-      const auto &[x, e0] =
-          std::get<typename ItreeF<T1, T2, Itree<T1, T2>>::VisF>(_sv.v());
-      return Itree<T1, T3>::go(ItreeF<T1, T3, Itree<T1, T3>>::visf(
-          x,
-          crane::fn<Itree<T1, T3>(crane::obj)>([=, e0 = e0, k = std::move(k)](
-              const crane::obj &x0) -> Itree<T1, T3> {
-            return subst<T1, T2, T3>(k, crane_call_erased(e0, x0));
-          })));
+      const auto &[e, h] =
+          std::get<typename ItreeF<E, T, Itree<E, T>>::VisF>(_sv.v());
+      return Itree<E, U>::go(ItreeF<E, U, Itree<E, U>>::visf(
+          e, crane::fn<Itree<E, U>(crane::obj)>([=, h = h, k = std::move(k)](
+                 const crane::obj &x) -> Itree<E, U> {
+               return subst<E, T, U>(k, crane_call_erased(h, x));
+             })));
     }
   }
 
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T3>
-  bind(const Itree<T1, T2> &u,
-       std::type_identity_t<crane::fn<Itree<T1, T3>(T2)>> k) {
-    return subst<T1, T2, T3>(std::move(k), u);
+  template <typename E, typename T, typename U>
+  static Itree<E, U> bind(const Itree<E, T> &u,
+                          std::type_identity_t<crane::fn<Itree<E, U>(T)>> k) {
+    return subst<E, T, U>(std::move(k), u);
   }
 
-  template <typename T1, typename T2, typename T3>
-  static Itree<T1, T2>
-  iter(const std::type_identity_t<crane::fn<Itree<T1, Sum<T3, T2>>(T3)>> &step,
-       const T3 &i) {
-    return bind<T1, Sum<T3, T2>, T2>(
-        step(i), [=, step = step](const Sum<T3, T2> &lr) -> Itree<T1, T2> {
-          if (std::holds_alternative<typename Sum<T3, T2>::Inl>(lr.v())) {
-            const auto &[a0] = std::get<typename Sum<T3, T2>::Inl>(lr.v());
-            return Itree<T1, T2>::lazy_(
-                [=, a0 = a0, step = step]() mutable -> typename Itree<T1,
-                                                                      T2>::Go {
-                  return {ItreeF<T1, T2, Itree<T1, T2>>::tauf(
-                      iter<T1, T2, T3>(step, a0))};
+  template <typename E, typename R, typename I>
+  static Itree<E, R>
+  iter(const std::type_identity_t<crane::fn<Itree<E, Sum<I, R>>(I)>> &step,
+       const I &i) {
+    return bind<E, Sum<I, R>, R>(
+        step(i), [=, step = step](const Sum<I, R> &lr) -> Itree<E, R> {
+          if (std::holds_alternative<typename Sum<I, R>::Inl>(lr.v())) {
+            const auto &[l] = std::get<typename Sum<I, R>::Inl>(lr.v());
+            return Itree<E, R>::lazy_(
+                [=, l = l, step = step]() mutable -> typename Itree<E, R>::Go {
+                  return {
+                      ItreeF<E, R, Itree<E, R>>::tauf(iter<E, R, I>(step, l))};
                 });
           } else {
-            const auto &[a0] = std::get<typename Sum<T3, T2>::Inr>(lr.v());
-            return Itree<T1, T2>::go(ItreeF<T1, T2, Itree<T1, T2>>::retf(a0));
+            const auto &[r] = std::get<typename Sum<I, R>::Inr>(lr.v());
+            return Itree<E, R>::go(ItreeF<E, R, Itree<E, R>>::retf(r));
           }
         });
   }
@@ -561,18 +536,17 @@ struct RetInIterLambda {
   };
 
   enum class BE { B };
-  template <typename p, typename x> using AllE = Sum1<aE<p>, BE, x>;
-  template <typename p, typename r> using top = Itree<AllE<p, crane::obj>, r>;
+  template <typename P, typename X> using AllE = Sum1<aE<P>, BE, X>;
+  template <typename P, typename R> using top = Itree<AllE<P, crane::obj>, R>;
 
-  template <typename T1> static top<T1, Nat> count(const Nat &n) {
-    return ITree::template iter<AllE<T1, crane::obj>, Nat, Nat>(
-        [=, n = n](const Nat &k) -> Itree<AllE<T1, crane::obj>, Sum<Nat, Nat>> {
-          if (k.eqb(n)) {
-            return Monad_itree<AllE<T1, crane::obj>>::template ret<
-                Sum<Nat, Nat>>(Sum<Nat, Nat>::inr(k));
-          }
-          return Monad_itree<AllE<T1, crane::obj>>::template ret<Sum<Nat, Nat>>(
-              Sum<Nat, Nat>::inl(Nat::s(k)));
+  template <typename P> static top<P, Nat> count(const Nat &n) {
+    return ITree::iter<AllE<P, crane::obj>, Nat, Nat>(
+        [=, n = n](const Nat &k) -> Itree<AllE<P, crane::obj>, Sum<Nat, Nat>> {
+          return k.eqb(n)
+              ? Monad_itree<AllE<P, crane::obj>>::template ret<Sum<Nat, Nat>>(
+                    Sum<Nat, Nat>::inr(k))
+              : Monad_itree<AllE<P, crane::obj>>::template ret<Sum<Nat, Nat>>(
+                    Sum<Nat, Nat>::inl(Nat::s(k)));
         },
         Nat::o());
   }
@@ -581,7 +555,7 @@ struct RetInIterLambda {
       count<Nat>(Nat::s(Nat::s(Nat::s(Nat::o()))));
 };
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }

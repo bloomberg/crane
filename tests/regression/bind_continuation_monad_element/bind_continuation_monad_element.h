@@ -1,23 +1,20 @@
 #pragma once
 /// @file
-/// A `bind` continuation's binder, in a body generic in its monad, is typed
-/// at the element the monadic argument carries, not at the monad.
+/// A `bind` continuation's binder, in a body generic in its monad, is typed at
+/// the element the monadic argument carries, not at the monad.
 ///
-/// `map_monad_acc` is Vellvm's <tt>ListUtil\.map_monad_acc</tt>, in a section
-/// over
-/// a monad `m`.  Nothing names the type of `b` or of the accumulator but
-/// `bind`'s instantiation: `bind : m A -> (A -> m B) -> m B` applied to
-/// `f a : m T`.  Extraction instantiates `bind`'s `m` with a metavariable,
-/// and `m A` stands for an unknown of its own while the head is unsolved;
-/// the dictionary never names the carrier, so the unknown was unified with
-/// `m T` and `A` was left open.  The local fixpoint's variables are then
-/// minted from 1 ({!Core_passes.Local_types}), where the declaration's own
-/// variable 1 is `m`: the accumulator was a `List<typename _tcI0::m>`.
-/// Reading `m A` unified with `m T` as `A = T` gives it `List<T3>`.
+/// `map_monad_acc` is Vellvm's `ListUtil.map_monad_acc`, in a section over a
+/// monad `m`. Nothing names the type of `b` or of the accumulator but `bind`'s
+/// instantiation: `bind : m A -> (A -> m B) -> m B` applied to `f a : m T`.
+/// Extraction instantiates `bind`'s `m` with a metavariable, and `m A` stands
+/// for an unknown of its own while the head is unsolved; the dictionary never
+/// names the carrier, so the unknown was unified with `m T` and `A` was left
+/// open. The local fixpoint's variables are then minted from 1
+/// ({!Core_passes.Local_types}), where the declaration's own variable 1 is `m`:
+/// the accumulator was a `List<typename _tcI0::m>`. Reading `m A` unified with
+/// `m T` as `A = T` gives it `List<T3>`.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -26,10 +23,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-template <typename A> struct EOU;
-struct EOU_monad;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -44,9 +37,8 @@ concept Monad = requires {
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -103,21 +95,20 @@ public:
   const variant_t &v() const { return v_; }
 
   bool even() const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         return true;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto &&_sv0 = *a0;
-        if (std::holds_alternative<typename Nat::O>(_sv0.v())) {
+        const auto &[n0] = std::get<Nat::S>(_sv.v());
+        auto &&_sv0 = *n0;
+        if (std::holds_alternative<Nat::O>(_sv0.v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_sv0.v());
-          _loop_self = crane_raw(a00);
+          const auto &[n_] = std::get<Nat::S>(_sv0.v());
+          cur = n_.get();
         }
       }
     }
@@ -165,8 +156,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -207,30 +198,27 @@ public:
 
   /// An alternative tail-recursive definition for reverse
   List<A> rev_append(List<A> l_) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    List<A> _loop_l_ = std::move(l_);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    List<A> cur_l_ = std::move(l_);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_l_;
+        return cur_l_;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a1);
-        _loop_l_ = List<A>::cons(a0, std::move(_loop_l_));
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_l_ = List<A>::cons(a, std::move(cur_l_));
       }
     }
   }
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
+  template <Monad MonadI, typename T, typename U, typename F1>
+  static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
                                              F1 &&x0);
 };
 
@@ -298,11 +286,11 @@ struct EOU_monad {
   template <typename CraneA0, typename CraneA1>
   static EOU<CraneA1> bind(EOU<CraneA0> m, crane::fn<EOU<CraneA1>(CraneA0)> k) {
     if (std::holds_alternative<typename EOU<CraneA0>::Ok>(m.v_mut())) {
-      auto &[a0] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
-      return k(std::move(a0));
+      auto &[a] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
+      return k(std::move(a));
     } else {
-      auto &[a0] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
-      return EOU<CraneA1>::err(std::move(a0));
+      auto &[c] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
+      return EOU<CraneA1>::err(std::move(c));
     }
   }
 };
@@ -310,32 +298,31 @@ struct EOU_monad {
 static_assert(Monad<EOU_monad>);
 
 struct BindContinuationMonadElement {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F0>
-    requires std::is_invocable_r_v<typename _tcI0::template m<T3>, const F0 &,
-                                   T2 &&>
-  static typename _tcI0::template m<List<T3>> map_monad_acc(F0 &&f,
-                                                            const List<T2> &l) {
-    auto loop_impl = [=](auto &_self_loop, List<T3> acc,
-                         List<T2> l0) -> typename _tcI0::template m<List<T3>> {
-      if (std::holds_alternative<typename List<T2>::Nil>(l0.v_mut())) {
-        return _tcI0::template ret<List<T3>>(acc.rev_append(List<T3>::nil()));
+  template <Monad MonadI, typename A, typename B, typename F0>
+    requires std::is_invocable_r_v<typename MonadI::template m<B>, const F0 &,
+                                   A &&>
+  static typename MonadI::template m<List<B>> map_monad_acc(F0 &&f,
+                                                            const List<A> &l) {
+    auto loop_impl = [=](auto &_self_loop, List<B> acc,
+                         List<A> l0) -> typename MonadI::template m<List<B>> {
+      if (std::holds_alternative<typename List<A>::Nil>(l0.v_mut())) {
+        return MonadI::template ret<List<B>>(acc.rev_append(List<B>::nil()));
       } else {
-        auto &[a0, a1] = std::get<typename List<T2>::Cons>(l0.v_mut());
-        const List<T2> &a1_value = *a1;
-        return _tcI0::template bind<T3, List<T3>>(
-            f(std::move(a0)),
-            [=, a1_value = a1_value, acc = std::move(acc)](const T3 &b) {
-              return _self_loop(_self_loop, List<T3>::cons(b, acc), a1_value);
+        auto &[a, l_] = std::get<typename List<A>::Cons>(l0.v_mut());
+        const List<A> &l_value_ = *l_;
+        return MonadI::template bind<B, List<B>>(
+            f(std::move(a)),
+            [=, l_value_ = l_value_, acc = std::move(acc)](const B &b) {
+              return _self_loop(_self_loop, List<B>::cons(b, acc), l_value_);
             });
       }
     };
-    auto loop = [=, loop_impl = std::move(loop_impl)](List<T3> acc,
-                                                      List<T2> l0)
-        -> typename _tcI0::template m<List<T3>> {
+    auto loop = [=, loop_impl = std::move(loop_impl)](List<B> acc,
+                                                      List<A> l0)
+        -> typename MonadI::template m<List<B>> {
       return loop_impl(loop_impl, std::move(acc), std::move(l0));
     };
-    return loop(List<T3>::nil(), l);
+    return loop(List<B>::nil(), l);
   }
 
   static inline const EOU<List<bool>> run = map_monad_acc<EOU_monad, Nat, bool>(
@@ -345,13 +332,13 @@ struct BindContinuationMonadElement {
           List<Nat>::cons(Nat::s(Nat::s(Nat::o())), List<Nat>::nil())));
 };
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }
 
-template <Monad _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> Monad0::bind(typename _tcI0::template m<T2> x,
+template <Monad MonadI, typename T, typename U, typename F1>
+typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
                                             F1 &&x0) {
-  return _tcI0::template bind<T2, T3>(std::move(x), x0);
+  return MonadI::template bind<T, U>(std::move(x), x0);
 }

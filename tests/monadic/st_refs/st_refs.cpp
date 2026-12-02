@@ -13,7 +13,7 @@ uint64_t tree_simp_nat() {
 
 uint64_t tree_simp_another_nat() {
   uint64_t v = 5;
-  v = UINT64_C(6);
+  v = 6;
   return v;
 }
 

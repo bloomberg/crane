@@ -2,16 +2,11 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -36,28 +31,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -99,17 +72,17 @@ public:
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
 /// A function-typed recursive call `z r []` used as a local fixpoint's
-/// accumulator is eta-expanded to `[=](uint64_t) -> bool { return z(a1_value,
-/// _pa1, _loop_x0); }`: the lambda's parameter is left unnamed and the call
-/// passes the loop's accumulator (`crane::fn<bool(uint64_t)>`) in its place,
-/// "no viable conversion from 'const crane::fn\<bool (uint64_t)\>' to
-/// 'uint64_t'".  The eta-expansion's parameter is `_x0`, spelled like
-/// `go`'s accumulator, and the tail loop renamed every `_x0` to `_loop_x0`,
-/// the lambda's own included.  The renaming now stops at a lambda whose
-/// parameter shadows the name.
+/// accumulator is eta-expanded to
+/// `[=](uint64_t) -> bool { return z(a1_value, _pa1, _loop_x0); }`: the
+/// lambda's parameter is left unnamed and the call passes the loop's
+/// accumulator (`crane::fn<bool(uint64_t)>`) in its place, "no viable
+/// conversion from 'const crane::fn\<bool (uint64_t)\>' to 'uint64_t'". The
+/// eta-expansion's parameter is `_x0`, spelled like `go`'s accumulator, and the
+/// tail loop renamed every `_x0` to `_loop_x0`, the lambda's own included. The
+/// renaming now stops at a lambda whose parameter shadows the name.
 struct EtaPartialAppWrongArgument {
-  static bool z(const List<uint64_t> &l, const List<uint64_t> &m, uint64_t x0_);
+  static bool z(const List<uint64_t> &l, const List<uint64_t> &m, uint64_t x);
   static inline const bool t =
       z(List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()),
-        List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()), UINT64_C(0));
+        List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()), 0);
 };

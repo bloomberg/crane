@@ -2,6 +2,5 @@
 
 BankLookupDefault::ram_bank
 BankLookupDefault::get_bank(const BankLookupDefault::state &s, uint64_t b) {
-  return ListDef::template nth<BankLookupDefault::ram_bank>(b, s.ram_sys,
-                                                            empty_bank);
+  return ListDef::nth<BankLookupDefault::ram_bank>(b, s.ram_sys, empty_bank);
 }

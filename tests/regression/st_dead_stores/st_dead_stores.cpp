@@ -1,31 +1,23 @@
 #include "st_dead_stores.h"
 
 uint64_t written_only() {
-  uint64_t _lc1_k = 3;
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  uint64_t _lc1_loop_k = _lc1_k;
-  while (true) {
-    if (_lc1_loop_k <= 0) {
-      return 7;
-    }
-    uint64_t k_ = _lc1_loop_k - 1;
-    _lc1_loop_k = k_;
+  uint64_t k = 3;
+  // Tail recursion as a loop.
+  uint64_t cur_k = k;
+  while (cur_k != 0) {
+    --cur_k;
   }
+  return 7;
 }
 
 uint64_t read_by_dead_store() {
-  uint64_t _lc1_k = 4;
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  uint64_t _lc1_loop_k = _lc1_k;
-  while (true) {
-    if (_lc1_loop_k <= 0) {
-      return _lc1_loop_k;
-    }
-    uint64_t k_ = _lc1_loop_k - 1;
-    _lc1_loop_k = k_;
+  uint64_t k = 4;
+  // Tail recursion as a loop.
+  uint64_t cur_k = k;
+  while (cur_k != 0) {
+    --cur_k;
   }
+  return cur_k;
 }
 
 uint64_t written_in_branch(bool b) {
@@ -42,7 +34,7 @@ uint64_t written_in_unused_branch(bool b) {
   uint64_t s = 3;
   [&]() -> uint64_t {
     if (b) {
-      s = (s + 1);
+      ++s;
       return 1;
     }
     return 2;

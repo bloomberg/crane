@@ -1,27 +1,23 @@
 #pragma once
 /// @file
-/// Crane bug: `stateT S (itree E)` in a *function's result type*, generic
-/// in the family `E`, still writes the carrier as bare `Itree`.
+/// Crane bug: `stateT S (itree E)` in a *function's result type*, generic in
+/// the family `E`, still writes the carrier as bare `Itree`.
 ///
 /// Observed (e0242d8ea, which fixed constants typed through a carrier):
 /// template \<typename T1\> static stateT\<Nat, Itree, Nat\> get_st(Nat n) {
-/// Diagnostics:
-/// error: too few template arguments for class template 'Itree'
-/// error: no matching function for call to 'get_st'
-/// Expected: the carrier holder for `itree T1 _` (e.g.
-/// `_crane_carrier_tch<T1>::template c`).  `Itree` is file-scope here (the
-/// ITree library), unlike partial_app_carrier's nested `box`.
+/// Diagnostics: error: too few template arguments for class template 'Itree'
+/// error: no matching function for call to 'get_st' Expected: the carrier
+/// holder for `itree T1 _` (e.g. `_crane_carrier_tch<T1>::template c`). `Itree`
+/// is file-scope here (the ITree library), unlike partial_app_carrier's nested
+/// `box`.
 ///
 /// Reduced from Vellvm, whose handlers are typed `stateT global_env (itree E)`
-/// etc.: <tt>static Monads::template stateT\<global_env\<\.\.\.\>, Itree,
-/// T2\></tt>
-/// (66 errors on e0242d8ea, plus the 9 'call to non-static member function'
-/// and probably the 12 'this' capture errors in the same code).
+/// etc.: `static Monads::template stateT<global_env<...>, Itree, T2>` (66
+/// errors on e0242d8ea, plus the 9 'call to non-static member function' and
+/// probably the 12 'this' capture errors in the same code).
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -29,14 +25,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -93,26 +84,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
@@ -123,22 +113,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -146,8 +136,8 @@ public:
   }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -246,10 +236,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -299,18 +288,16 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
@@ -319,8 +306,8 @@ template <typename CraneP0> struct crane_carrier_tch_f0580980f5c54262 {
 };
 
 struct StatetItreeReturn {
-  template <typename s, template <typename> class m, typename a>
-  using stateT = crane::fn<m<std::pair<s, a>>(s)>;
+  template <typename S, template <typename> class M, typename A>
+  using stateT = crane::fn<M<std::pair<S, A>>(S)>;
 
   template <typename T1>
   static stateT<Nat, crane_carrier_tch_f0580980f5c54262<T1>::template c, Nat>
@@ -340,13 +327,13 @@ struct StatetItreeReturn {
       get_st<noE>(Nat::s(Nat::o()))(Nat::s(Nat::s(Nat::o())));
   static inline const bool is_three = []() {
     auto &&_sv = r.observe();
-    if (std::holds_alternative<
-            typename ItreeF<noE, std::pair<Nat, Nat>,
-                            Itree<noE, std::pair<Nat, Nat>>>::RetF>(_sv.v())) {
-      const auto &[r1] = std::get<typename ItreeF<
-          noE, std::pair<Nat, Nat>, Itree<noE, std::pair<Nat, Nat>>>::RetF>(
-          _sv.v());
-      const auto &[a, _] = r1;
+    if (std::holds_alternative<ItreeF<noE, std::pair<Nat, Nat>,
+                                      Itree<noE, std::pair<Nat, Nat>>>::RetF>(
+            _sv.v())) {
+      const auto &[r0] =
+          std::get<ItreeF<noE, std::pair<Nat, Nat>,
+                          Itree<noE, std::pair<Nat, Nat>>>::RetF>(_sv.v());
+      const auto &[a, _] = r0;
       return a.eqb(Nat::s(Nat::s(Nat::s(Nat::o()))));
     } else {
       return false;

@@ -7,18 +7,17 @@ DoubleOptionNest::t DoubleOptionNest::wrap(uint64_t k,
 }
 
 uint64_t DoubleOptionNest::peek(const DoubleOptionNest::t &x) {
-  const auto &[a0, a1] = std::get<typename DoubleOptionNest::t::Node>(x.v());
-  if ((*a1).has_value()) {
-    const std::optional<DoubleOptionNest::t> &i = *(*a1);
+  const auto &[k, o] = std::get<DoubleOptionNest::t::Node>(x.v());
+  if ((*o).has_value()) {
+    const std::optional<DoubleOptionNest::t> &i = **o;
     if (i.has_value()) {
       const DoubleOptionNest::t &u = *i;
-      const auto &[a00, _] =
-          std::get<typename DoubleOptionNest::t::Node>(u.v());
-      return a0 + a00;
+      const auto &[j, _] = std::get<DoubleOptionNest::t::Node>(u.v());
+      return k + j;
     } else {
-      return a0 + 1;
+      return k + 1;
     }
   } else {
-    return a0;
+    return k;
   }
 }

@@ -4,14 +4,13 @@
 /// case-insensitively, collides with that type in the generated C++, and the
 /// module wins.
 ///
-/// ExtLib's <tt>Structures/Monad\.v</tt> declares the class `Monad`. Crane
-/// emits a
+/// ExtLib's `Structures/Monad.v` declares the class `Monad`. Crane emits a
 /// struct (namespace-like) `Monad` for the file and a concept `Monad` for the
 /// class, in the same scope.
 ///
-/// Expected: one of the two is renamed.
-/// Actual:   error: redefinition of 'Monad' as different kind of symbol
-/// error: 'Monad' is not a class, namespace, or enumeration
+/// Expected: one of the two is renamed. Actual: error: redefinition of 'Monad'
+/// as different kind of symbol error: 'Monad' is not a class, namespace, or
+/// enumeration
 ///
 /// `Crane Extraction Blacklist Monad` works around it by renaming the module.
 /// This test also shows the instance-qualification bug of
@@ -19,16 +18,13 @@
 /// one blacklists `Monad` to isolate it.
 ///
 /// Seen in Vellvm on five names at once -- `CFG`, `Compare`, `Functor`, `EOU`,
-/// `Monad`.  Two of the symptoms are worse than a redefinition error: the
-/// record `cfg` in <tt>Syntax/CFG\.v</tt> came out with no name at all, and
-/// everything
-/// in <tt>Semantics/Operations/Compare\.v</tt> was emitted *inside* the stdlib
-/// `Compare` inductive's struct, which dragged it thousands of lines ahead of
-/// every definition it refers to.
+/// `Monad`. Two of the symptoms are worse than a redefinition error: the record
+/// `cfg` in `Syntax/CFG.v` came out with no name at all, and everything in
+/// `Semantics/Operations/Compare.v` was emitted *inside* the stdlib `Compare`
+/// inductive's struct, which dragged it thousands of lines ahead of every
+/// definition it refers to.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -37,9 +33,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename X> struct Opt;
-struct opt_monad;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -52,15 +45,16 @@ concept Monad = requires {
         std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
+struct Nat;
+template <typename X> struct Opt;
 
 struct ModuleTypeNameCollision {
   static Opt<Nat> use(Nat n);
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -121,22 +115,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -145,12 +139,10 @@ public:
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
+  template <Monad MonadI, typename T, typename U, typename F1>
+  static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
                                              F1 &&x0);
 };
 
@@ -217,22 +209,22 @@ struct opt_monad {
     if (std::holds_alternative<typename Opt<CraneA0>::None>(c.v_mut())) {
       return Opt<CraneA1>::none();
     } else {
-      auto &[x0] = std::get<typename Opt<CraneA0>::Some>(c.v_mut());
-      return k(std::move(x0));
+      auto &[x] = std::get<typename Opt<CraneA0>::Some>(c.v_mut());
+      return k(std::move(x));
     }
   }
 };
 
 static_assert(Monad<opt_monad>);
-Opt<Nat> double0(Nat n);
+Opt<Nat> double_(Nat n);
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }
 
-template <Monad _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> Monad0::bind(typename _tcI0::template m<T2> x,
+template <Monad MonadI, typename T, typename U, typename F1>
+typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
                                             F1 &&x0) {
-  return _tcI0::template bind<T2, T3>(std::move(x), x0);
+  return MonadI::template bind<T, U>(std::move(x), x0);
 }

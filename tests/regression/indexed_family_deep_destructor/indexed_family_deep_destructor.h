@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -14,12 +13,12 @@
 /// Tearing down a deep value of a type-indexed family.
 ///
 /// A plain inductive whose constructors hold children of its own type is
-/// destroyed iteratively: its destructor drains the children it owns into
-/// a worklist rather than recursing.  An indexed family -- `expr`, whose
-/// index a constructor fixes -- got no such destructor, its children
-/// `expr nat` and `expr bool` not being recognised as its own type, though
-/// its C++ type takes no index: destroying a `succE` chain recursed once
-/// per node, and a chain a hundred thousand deep exhausted the stack.
+/// destroyed iteratively: its destructor drains the children it owns into a
+/// worklist rather than recursing. An indexed family -- `expr`, whose index a
+/// constructor fixes -- got no such destructor, its children `expr nat` and
+/// `expr bool` not being recognised as its own type, though its C++ type takes
+/// no index: destroying a `succE` chain recursed once per node, and a chain a
+/// hundred thousand deep exhausted the stack.
 struct IndexedFamilyDeepDestructor {
   struct expr {
     // TYPES
@@ -182,69 +181,69 @@ struct IndexedFamilyDeepDestructor {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1, typename F2, typename F3,
+  template <typename P, typename F0, typename F1, typename F2, typename F3,
             typename F4, typename F5>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F1 &, const bool &>
-  static T1 expr_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4,
-                      const expr &e) {
-    if (std::holds_alternative<typename expr::Lit>(e.v())) {
-      const auto &[a0] = std::get<typename expr::Lit>(e.v());
-      return f(a0);
-    } else if (std::holds_alternative<typename expr::Bl>(e.v())) {
-      const auto &[a0] = std::get<typename expr::Bl>(e.v());
-      return f0(a0);
-    } else if (std::holds_alternative<typename expr::SuccE>(e.v())) {
-      const auto &[a0] = std::get<typename expr::SuccE>(e.v());
-      return f1(*a0, expr_rect<T1>(f, f0, f1, f2, f3, f4, *a0));
-    } else if (std::holds_alternative<typename expr::Ite>(e.v())) {
-      const auto &[a, a1, a2] = std::get<typename expr::Ite>(e.v());
-      return crane_any_cast<T1>(
-          f2(*a, expr_rect<T1>(f, f0, f1, f2, f3, f4, *a), *a1,
-             expr_rect<T1>(f, f0, f1, f2, f3, f4, *a1), *a2,
-             expr_rect<T1>(f, f0, f1, f2, f3, f4, *a2)));
-    } else if (std::holds_alternative<typename expr::PairE>(e.v())) {
-      const auto &[a, b] = std::get<typename expr::PairE>(e.v());
-      return crane_any_cast<T1>(
-          f3(*a, expr_rect<T1>(f, f0, f1, f2, f3, f4, *a), *b,
-             expr_rect<T1>(f, f0, f1, f2, f3, f4, *b)));
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F1 &, const bool &>
+  static P expr_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4,
+                     const expr &e) {
+    if (std::holds_alternative<expr::Lit>(e.v())) {
+      const auto &[n] = std::get<expr::Lit>(e.v());
+      return f(n);
+    } else if (std::holds_alternative<expr::Bl>(e.v())) {
+      const auto &[b] = std::get<expr::Bl>(e.v());
+      return f0(b);
+    } else if (std::holds_alternative<expr::SuccE>(e.v())) {
+      const auto &[e0] = std::get<expr::SuccE>(e.v());
+      return f1(*e0, expr_rect<P>(f, f0, f1, f2, f3, f4, *e0));
+    } else if (std::holds_alternative<expr::Ite>(e.v())) {
+      const auto &[e0, e1, e2] = std::get<expr::Ite>(e.v());
+      return crane_any_cast<P>(
+          f2(*e0, expr_rect<P>(f, f0, f1, f2, f3, f4, *e0), *e1,
+             expr_rect<P>(f, f0, f1, f2, f3, f4, *e1), *e2,
+             expr_rect<P>(f, f0, f1, f2, f3, f4, *e2)));
+    } else if (std::holds_alternative<expr::PairE>(e.v())) {
+      const auto &[e0, e1] = std::get<expr::PairE>(e.v());
+      return crane_any_cast<P>(
+          f3(*e0, expr_rect<P>(f, f0, f1, f2, f3, f4, *e0), *e1,
+             expr_rect<P>(f, f0, f1, f2, f3, f4, *e1)));
     } else {
-      const auto &[a] = std::get<typename expr::FstE>(e.v());
-      return crane_any_cast<T1>(
-          f4(*a, expr_rect<T1>(f, f0, f1, f2, f3, f4, *a)));
+      const auto &[e0] = std::get<expr::FstE>(e.v());
+      return crane_any_cast<P>(
+          f4(*e0, expr_rect<P>(f, f0, f1, f2, f3, f4, *e0)));
     }
   }
 
-  template <typename T1, typename F0, typename F1, typename F2, typename F3,
+  template <typename P, typename F0, typename F1, typename F2, typename F3,
             typename F4, typename F5>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<T1, F1 &, const bool &>
-  static T1 expr_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4,
-                     const expr &e) {
-    if (std::holds_alternative<typename expr::Lit>(e.v())) {
-      const auto &[a0] = std::get<typename expr::Lit>(e.v());
-      return f(a0);
-    } else if (std::holds_alternative<typename expr::Bl>(e.v())) {
-      const auto &[a0] = std::get<typename expr::Bl>(e.v());
-      return f0(a0);
-    } else if (std::holds_alternative<typename expr::SuccE>(e.v())) {
-      const auto &[a0] = std::get<typename expr::SuccE>(e.v());
-      return f1(*a0, expr_rec<T1>(f, f0, f1, f2, f3, f4, *a0));
-    } else if (std::holds_alternative<typename expr::Ite>(e.v())) {
-      const auto &[a, a1, a2] = std::get<typename expr::Ite>(e.v());
-      return crane_any_cast<T1>(
-          f2(*a, expr_rec<T1>(f, f0, f1, f2, f3, f4, *a), *a1,
-             expr_rec<T1>(f, f0, f1, f2, f3, f4, *a1), *a2,
-             expr_rec<T1>(f, f0, f1, f2, f3, f4, *a2)));
-    } else if (std::holds_alternative<typename expr::PairE>(e.v())) {
-      const auto &[a, b] = std::get<typename expr::PairE>(e.v());
-      return crane_any_cast<T1>(f3(*a, expr_rec<T1>(f, f0, f1, f2, f3, f4, *a),
-                                   *b,
-                                   expr_rec<T1>(f, f0, f1, f2, f3, f4, *b)));
+    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
+             std::is_invocable_r_v<P, F1 &, const bool &>
+  static P expr_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4,
+                    const expr &e) {
+    if (std::holds_alternative<expr::Lit>(e.v())) {
+      const auto &[n] = std::get<expr::Lit>(e.v());
+      return f(n);
+    } else if (std::holds_alternative<expr::Bl>(e.v())) {
+      const auto &[b] = std::get<expr::Bl>(e.v());
+      return f0(b);
+    } else if (std::holds_alternative<expr::SuccE>(e.v())) {
+      const auto &[e0] = std::get<expr::SuccE>(e.v());
+      return f1(*e0, expr_rec<P>(f, f0, f1, f2, f3, f4, *e0));
+    } else if (std::holds_alternative<expr::Ite>(e.v())) {
+      const auto &[e0, e1, e2] = std::get<expr::Ite>(e.v());
+      return crane_any_cast<P>(f2(*e0, expr_rec<P>(f, f0, f1, f2, f3, f4, *e0),
+                                  *e1, expr_rec<P>(f, f0, f1, f2, f3, f4, *e1),
+                                  *e2,
+                                  expr_rec<P>(f, f0, f1, f2, f3, f4, *e2)));
+    } else if (std::holds_alternative<expr::PairE>(e.v())) {
+      const auto &[e0, e1] = std::get<expr::PairE>(e.v());
+      return crane_any_cast<P>(f3(*e0, expr_rec<P>(f, f0, f1, f2, f3, f4, *e0),
+                                  *e1,
+                                  expr_rec<P>(f, f0, f1, f2, f3, f4, *e1)));
     } else {
-      const auto &[a] = std::get<typename expr::FstE>(e.v());
-      return crane_any_cast<T1>(f4(*a,
-                                   expr_rec<T1>(f, f0, f1, f2, f3, f4, *a)));
+      const auto &[e0] = std::get<expr::FstE>(e.v());
+      return crane_any_cast<P>(f4(*e0,
+                                  expr_rec<P>(f, f0, f1, f2, f3, f4, *e0)));
     }
   }
 

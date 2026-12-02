@@ -1,30 +1,22 @@
 #pragma once
 /// @file
-/// <tt>ST\.array_length</tt>, <tt>ST\.empty_array</tt>, and
-/// <tt>ST\.array_of_list</tt> and
-/// <tt>ST\.array_to_list</tt>, which are Rocq loops over the primitives, at
-/// `nat`
-/// (a `std::vector`) and at `bool` (a `std::valarray<bool>`, which
-/// <tt>ST\.bool_array_constructions</tt> builds from the value first): on the
-/// empty list and on longer ones, an array made from a list and returned,
-/// and an empty array that escapes.
+/// `ST.array_length`, `ST.empty_array`, and `ST.array_of_list` and
+/// `ST.array_to_list`, which are Rocq loops over the primitives, at `nat` (a
+/// `std::vector`) and at `bool` (a `std::valarray<bool>`, which
+/// `ST.bool_array_constructions` builds from the value first): on the empty
+/// list and on longer ones, an array made from a list and returned, and an
+/// empty array that escapes.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
-#include <crane_itree.h>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
-#include <stdexcept>
-#include <string>
-#include <string_view>
 #include <utility>
 #include <valarray>
 #include <variant>
 #include <vector>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -49,28 +41,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -109,34 +79,37 @@ public:
 
   /// @p n plus the length of `xs`.
   uint64_t length_onto(uint64_t n) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         return n;
       } else {
-        const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a1);
-        n = (n + 1);
+        const auto &[_, xs_] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = xs_.get();
+        ++n;
       }
     }
   }
 };
 
 struct ST {
-  /// The elements of @p arr below position @p i, in order, in front of
-  /// @p acc: read from position `i - 1` down, each consed on, so the loop
-  /// builds the list in place.
-  template <typename T3>
-  static List<T3> read_below(std::span<const T3> arr, uint64_t i,
-                             const List<T3> &acc);
+  /// The elements of @p arr below position @p i, in order, in front of @p acc:
+  /// read from position `i - 1` down, each consed on, so the loop builds the
+  /// list in place.
+  template <typename A>
+  static List<A> read_below(std::span<const A> arr, uint64_t i,
+                            const List<A> &acc);
   /// A snapshot of the elements, in order; later writes do not change it.
-  template <typename T3> static List<T3> array_to_list(std::span<const T3> arr);
+  template <typename A> static List<A> array_to_list(std::span<const A> arr);
   /// Write @p xs into @p arr from position @p i on.
-  template <typename T3>
-  static void write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs);
+  template <typename A>
+  static void write_from(std::span<A> arr, uint64_t i, const List<A> &xs);
+  /// A fresh array holding @p elems, in order: filled with the first element,
+  /// the others then written over it.
+  template <typename A>
+  static std::shared_ptr<std::vector<A>> array_of_list(const List<A> &elems);
 };
 
 struct STArrayConversions {
@@ -160,40 +133,48 @@ struct STArrayConversions {
   static std::pair<uint64_t, List<bool>> empty_bools();
 };
 
-template <typename T3>
-List<T3> ST::read_below(std::span<const T3> arr, uint64_t i,
-                        const List<T3> &acc) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  List<T3> _loop_acc = acc;
-  while (true) {
-    if (i <= 0) {
-      return _loop_acc;
-    }
+template <typename A>
+List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
+  // Tail recursion as a loop.
+  List<A> cur_acc = acc;
+  while (i != 0) {
     uint64_t i_ = i - 1;
-    _loop_acc = List<T3>::cons(arr[i_], std::move(_loop_acc));
+    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
     i = i_;
+  }
+  return cur_acc;
+}
+
+template <typename A> List<A> ST::array_to_list(std::span<const A> arr) {
+  uint64_t n = static_cast<uint64_t>(arr.size());
+  return read_below<A>(arr, n, List<A>::nil());
+}
+
+template <typename A>
+void ST::write_from(std::span<A> arr, uint64_t i, const List<A> &xs) {
+  // Tail recursion as a loop.
+  const List<A> *cur_xs = &xs;
+  while (true) {
+    if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
+      return;
+    } else {
+      const auto &[x, xs_] = std::get<typename List<A>::Cons>(cur_xs->v());
+      arr[i] = x;
+      cur_xs = xs_.get();
+      ++i;
+    }
   }
 }
 
-template <typename T3> List<T3> ST::array_to_list(std::span<const T3> arr) {
-  uint64_t n = static_cast<uint64_t>(arr.size());
-  return ST::template read_below<T3>(arr, n, List<T3>::nil());
-}
-
-template <typename T3>
-void ST::write_from(std::span<T3> arr, uint64_t i, const List<T3> &xs) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  const List<T3> *_loop_xs = &xs;
-  while (true) {
-    if (std::holds_alternative<typename List<T3>::Nil>(_loop_xs->v())) {
-      return;
-    } else {
-      const auto &[a0, a1] = std::get<typename List<T3>::Cons>(_loop_xs->v());
-      arr[i] = a0;
-      _loop_xs = crane_raw(a1);
-      i = (i + 1);
-    }
+template <typename A>
+std::shared_ptr<std::vector<A>> ST::array_of_list(const List<A> &elems) {
+  if (std::holds_alternative<typename List<A>::Nil>(elems.v())) {
+    return std::make_shared<std::vector<A>>();
+  } else {
+    const auto &[x, xs] = std::get<typename List<A>::Cons>(elems.v());
+    std::shared_ptr<std::vector<A>> arr = std::make_shared<std::vector<A>>(
+        static_cast<std::size_t>(xs->length_onto(UINT64_C(1))), x);
+    write_from<A>(*arr, 1, *xs);
+    return arr;
   }
 }

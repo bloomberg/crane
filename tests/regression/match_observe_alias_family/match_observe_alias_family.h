@@ -1,31 +1,25 @@
 #pragma once
 /// @file
-/// Crane bug: matching on `observe t` for `t : itree AllE R`, where `AllE`
-/// is a family alias over a section variable, writes the scrutinee's
-/// alternatives with the family as `std::any`.
+/// Crane bug: matching on `observe t` for `t : itree AllE R`, where `AllE` is a
+/// family alias over a section variable, writes the scrutinee's alternatives
+/// with the family as `std::any`.
 ///
-/// Observed (edb2edd97), in `run`:
-/// auto \&\&_sv0 = t.observe(); // ItreeF\<Sum1\<aE\<Nat\>, BE, std::any\>,
-/// Nat, ...\>
-/// if (std::holds_alternative\<typename ItreeF\<std::any, Nat, Itree\<std::any,
-/// Nat\>\>::RetF\>(_sv0.v()))
-/// The alternative types must be <tt>ItreeF\<Sum1\<aE\<Nat\>, BE, std::any\>,
-/// \.\.\.\>::RetF</tt>
-/// (the parameter `t` is spelled correctly).  Diagnostic, from libc++:
-/// error: static assertion failed due to requirement 'value != __not_found':
-/// type not found in type list
-/// With a closed local family (`Variant noE`) the same `run` compiles
-/// (itree_interp, itree_mrec).
+/// Observed (edb2edd97), in `run`: auto \&\&_sv0 = t.observe(); //
+/// ItreeF\<Sum1\<aE\<Nat\>, BE, std::any\>, Nat, ...\> if
+/// (std::holds_alternative\<typename ItreeF\<std::any, Nat, Itree\<std::any,
+/// Nat\>\>::RetF\>(_sv0.v())) The alternative types must be
+/// `ItreeF<Sum1<aE<Nat>, BE, std::any>, ...>::RetF` (the parameter `t` is
+/// spelled correctly). Diagnostic, from libc++: error: static assertion failed
+/// due to requirement 'value != __not_found': type not found in type list With
+/// a closed local family (`Variant noE`) the same `run` compiles (itree_interp,
+/// itree_mrec).
 ///
 /// Reduced from Vellvm: the same static_assert appears twice in the
-/// interpretation stack on edb2edd97 (<tt>Run\.run_bot</tt> and friends match
-/// on
+/// interpretation stack on edb2edd97 (`Run.run_bot` and friends match on
 /// `observe` at `MCFGEbot` / `CFGEbot`).
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -33,15 +27,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename E, typename R, typename itree> struct ItreeF;
-template <typename E, typename R> struct Itree;
-template <typename E1, typename E2, typename X> struct Sum1;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -98,34 +86,33 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
+    // Tail recursion as a loop.
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return true;
         } else {
           return false;
         }
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
+        const auto &[n_] = std::get<Nat::S>(_sv.v());
+        if (std::holds_alternative<Nat::O>(cur_m->v())) {
           return false;
         } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
+          const auto &[m_] = std::get<Nat::S>(cur_m->v());
+          cur = n_.get();
+          cur_m = m_.get();
         }
       }
     }
   }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest
-/// fixed point") of the functor itreeF.
+/// The type itree is defined as the final coalgebra ("greatest fixed point") of
+/// the functor itreeF.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -224,10 +211,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant`
-/// command. The main practical difference from `Inductive` is that
-/// `Variant` does not generate any induction schemes (which are
-/// unnecessary).
+/// We define non-recursive types such as itreeF using the `Variant` command.
+/// The main practical difference from `Inductive` is that `Variant` does not
+/// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
   template <typename CraneS0 = Itree<E, R>> struct Go_ {
@@ -277,18 +263,16 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function
-  /// observe.
+  /// We wrap the primitive projection observe_ in a function observe.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[_observe] = std::get<typename Itree<E, R>::Go>(this->v());
-    return _observe;
+    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    return observe_;
   }
 };
 
@@ -390,8 +374,8 @@ struct MatchObserveAliasFamily {
   };
 
   enum class BE { B };
-  template <typename p, typename x> using AllE = Sum1<aE<p>, BE, x>;
-  template <typename p, typename r> using top = Itree<AllE<p, crane::obj>, r>;
+  template <typename P, typename X> using AllE = Sum1<aE<P>, BE, X>;
+  template <typename P, typename R> using top = Itree<AllE<P, crane::obj>, R>;
 
   struct noE {
     noE() = delete;
@@ -407,12 +391,14 @@ struct MatchObserveAliasFamily {
           Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit0)))))))))))))))))))))))))))))));
       auto _lit2 =
           Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit1)))))))))))))))))))))))))))))));
-      return run(Nat::s(Nat::s(Nat::s(Nat::s(
-          Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit2))))))))))),
-                 Itree<Sum1<aE<Nat>, BE, crane::obj>, Nat>::go(
-                     ItreeF<Sum1<aE<Nat>, BE, crane::obj>, Nat,
-                            Itree<Sum1<aE<Nat>, BE, crane::obj>, Nat>>::retf(
-                         Nat::s(Nat::s(Nat::s(Nat::o()))))));
+      return run(
+          Nat::s(
+              Nat::s(Nat::s(Nat::s(Nat::s(
+                  Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(std::move(_lit2))))))))))),
+          Itree<Sum1<aE<Nat>, BE, crane::obj>, Nat>::go(
+              ItreeF<Sum1<aE<Nat>, BE, crane::obj>, Nat,
+                     Itree<Sum1<aE<Nat>, BE, crane::obj>, Nat>>::retf(
+                  Nat::s(Nat::s(Nat::s(Nat::o()))))));
     }();
     if (_cs.has_value()) {
       const Nat &n = *_cs;

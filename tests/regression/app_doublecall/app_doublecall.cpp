@@ -1,7 +1,7 @@
 #include "app_doublecall.h"
 
 std::deque<uint64_t> AppDoublecall::gen_list(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return std::deque<uint64_t>{};
   }
   uint64_t m = n - 1;

@@ -1,18 +1,16 @@
 #pragma once
 /// @file
-/// Found by Ephyra (round 21, BDE flavour). A match that reads only the
-/// middle field of a three-field constructor, under <tt>Mapping\.BDE</tt>,
-/// built
-/// the way BDE tests are (<tt>scripts/compile-bde\.sh</tt>, `-std=c++20`).
+/// Found by Ephyra (round 21, BDE flavour). A match that reads only the middle
+/// field of a three-field constructor, under `Mapping.BDE`, built the way BDE
+/// tests are (`scripts/compile-bde.sh`, `-std=c++20`).
 ///
 /// Expected: compiles; `result = 7`.
 ///
-/// Fixed: the unread fields were both printed `_` in one structured
-/// binding (<tt>const auto \&[_, x, _] = \.\.\.</tt>), and a repeated `_` is a
-/// C++26
-/// placeholder ("placeholder variables are a C++2c extension").  A flavour
-/// whose build predates C++26 (BDE) writes an unread binding by its own
-/// name (<tt>const auto \&[d_l, d_x, d_r] = \.\.\.</tt>).
+/// Fixed: the unread fields were both printed `_` in one structured binding
+/// (`const auto &[_, x, _] = ...`), and a repeated `_` is a C++26 placeholder
+/// ("placeholder variables are a C++2c extension"). A flavour whose build
+/// predates C++26 (BDE) writes an unread binding by its own name
+/// (`const auto &[d_l, d_x, d_r] = ...`).
 
 #include "small_vector.h"
 #include <atomic>
@@ -112,20 +110,19 @@ struct PlaceholderBindingBde {
     const variant_t &v() const { return d_v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (bsl::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (bsl::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[d_l, d_x, d_r] = bsl::get<typename tree::Node>(t.v());
-      return f0(*d_l, tree_rect<T1>(f, f0, *d_l), d_x, *d_r,
-                tree_rect<T1>(f, f0, *d_r));
+      const auto &[l, x, r] = bsl::get<tree::Node>(t.v());
+      return f0(*l, tree_rect<P>(f, f0, *l), x, *r, tree_rect<P>(f, f0, *r));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(bsl::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(bsl::move(f), f0, t);
   }
 
   static unsigned int middle(const tree &t);

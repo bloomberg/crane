@@ -1,7 +1,7 @@
 #include "unit_void_stress.h"
 
 void UnitVoidStress::consume(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return;
   }
   uint64_t m = n - 1;
@@ -25,7 +25,7 @@ std::optional<std::monostate> UnitVoidStress::some_void_call(uint64_t n) {
   }());
 }
 
-void UnitVoidStress::id_void_call(uint64_t x0_) { consume(x0_); }
+void UnitVoidStress::id_void_call(uint64_t n) { consume(n); }
 
 std::pair<uint64_t, std::monostate>
 UnitVoidStress::pair_with_discard(uint64_t n) {
@@ -35,7 +35,7 @@ UnitVoidStress::pair_with_discard(uint64_t n) {
   }());
 }
 
-void UnitVoidStress::store_and_call(uint64_t x0_) { consume(x0_); }
+void UnitVoidStress::store_and_call(uint64_t n) { consume(n); }
 
 std::pair<uint64_t, std::monostate> UnitVoidStress::pair_via_let(uint64_t n) {
   consume(n);
@@ -51,7 +51,7 @@ void UnitVoidStress::cond_void(bool b, uint64_t n) {
 }
 
 void UnitVoidStress::match_nat_void(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return;
   }
   uint64_t m = n - 1;
@@ -91,7 +91,7 @@ uint64_t UnitVoidStress::void_in_one_branch(bool b, uint64_t n) {
 }
 
 void UnitVoidStress::even_void(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return;
   }
   uint64_t m = n - 1;
@@ -99,7 +99,7 @@ void UnitVoidStress::even_void(uint64_t n) {
 }
 
 void UnitVoidStress::odd_void(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return;
   }
   uint64_t m = n - 1;
@@ -110,8 +110,5 @@ void UnitVoidStress::match_opt_void(std::optional<uint64_t> o) {
   if (o.has_value()) {
     const uint64_t &n = *o;
     consume(n);
-    return;
-  } else {
-    return;
   }
 }

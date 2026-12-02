@@ -1,14 +1,14 @@
 #include "computational_proof.h"
 
 bool ComputationalProof::nat_eq_dec(uint64_t n, uint64_t x) {
-  if (n <= 0) {
-    if (x <= 0) {
+  if (n == 0) {
+    if (x == 0) {
       return true;
     }
     return false;
   }
   uint64_t n0 = n - 1;
-  if (x <= 0) {
+  if (x == 0) {
     return false;
   }
   uint64_t n1 = x - 1;
@@ -26,11 +26,11 @@ bool ComputationalProof::nat_eqb_dec(uint64_t n, uint64_t m) {
 }
 
 bool ComputationalProof::le_dec(uint64_t n, uint64_t m) {
-  if (n <= 0) {
+  if (n == 0) {
     return true;
   }
   uint64_t n0 = n - 1;
-  if (m <= 0) {
+  if (m == 0) {
     return false;
   }
   uint64_t n1 = m - 1;
@@ -64,23 +64,23 @@ uint64_t ComputationalProof::max_dec(uint64_t n, uint64_t m) {
 
 List<uint64_t> ComputationalProof::insert_dec(uint64_t x,
                                               const List<uint64_t> &l) {
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return List<uint64_t>::cons(x, List<uint64_t>::nil());
   } else {
-    const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-    if (le_dec(x, a0)) {
-      return List<uint64_t>::cons(
-          x, List<uint64_t>::cons(a0, crane::shared_child(a1)));
-    }
-    return List<uint64_t>::cons(a0, insert_dec(x, *a1));
+    const auto &[y, rest] = std::get<List<uint64_t>::Cons>(l.v());
+    return le_dec(x, y) ? List<uint64_t>::cons(
+                              x,
+                              List<uint64_t>::cons(y,
+                                                   crane::shared_child(rest)))
+                        : List<uint64_t>::cons(y, insert_dec(x, *rest));
   }
 }
 
 List<uint64_t> ComputationalProof::isort_dec(const List<uint64_t> &l) {
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return List<uint64_t>::nil();
   } else {
-    const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(l.v());
-    return insert_dec(a0, isort_dec(*a1));
+    const auto &[x, rest] = std::get<List<uint64_t>::Cons>(l.v());
+    return insert_dec(x, isort_dec(*rest));
   }
 }

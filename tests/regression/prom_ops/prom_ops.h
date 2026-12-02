@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 struct Bool {
   static bool eqb(bool b1, bool b2);
@@ -40,28 +36,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -99,68 +73,50 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
 struct ListDef {
-  template <typename T1>
-  static T1 nth(uint64_t n, const List<T1> &l, T1 default0);
+  template <typename A> static A nth(uint64_t n, const List<A> &l, A default_);
 };
 
 struct PromOps {
   static bool nat_list_eqb(const List<uint64_t> &xs, const List<uint64_t> &ys);
 
-  template <typename T1>
-  static List<T1> update_nth(uint64_t n, const T1 &x, const List<T1> &l) {
-    if (n <= 0) {
-      if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-        return List<T1>::nil();
+  template <typename A>
+  static List<A> update_nth(uint64_t n, const A &x, const List<A> &l) {
+    if (n == 0) {
+      if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+        return List<A>::nil();
       } else {
-        const auto &[_, a1] = std::get<typename List<T1>::Cons>(l.v());
-        return List<T1>::cons(x, crane::shared_child(a1));
+        const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
+        return List<A>::cons(x, crane::shared_child(xs));
       }
     } else {
       uint64_t n_ = n - 1;
-      if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-        return List<T1>::nil();
+      if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+        return List<A>::nil();
       } else {
-        const auto &[a00, a10] = std::get<typename List<T1>::Cons>(l.v());
-        return List<T1>::cons(a00, update_nth<T1>(n_, x, *a10));
+        const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
+        return List<A>::cons(y, update_nth<A>(n_, x, *ys));
       }
     }
   }
@@ -218,8 +174,7 @@ struct PromOps {
                          UINT64_C(8), List<uint64_t>::cons(
                                           UINT64_C(9), List<uint64_t>::nil())),
         true, UINT64_C(0), UINT64_C(0), false};
-    state3 s_ =
-        set_prom_params3(std::move(s), UINT64_C(21), UINT64_C(144), true);
+    state3 s_ = set_prom_params3(s, 21, 144, true);
     return s_.prom_addr3 + (s_.prom_enable3 ? s_.prom_data3 : UINT64_C(0)) +
            s_.regs3.length();
   }();
@@ -236,8 +191,7 @@ struct PromOps {
                          UINT64_C(8), List<uint64_t>::cons(
                                           UINT64_C(9), List<uint64_t>::nil())),
         true, UINT64_C(0), UINT64_C(0), false};
-    state3 s_ =
-        set_prom_params3(std::move(s), UINT64_C(21), UINT64_C(144), true);
+    state3 s_ = set_prom_params3(s, 21, 144, true);
     return s_.prom_addr3 + (s_.prom_enable3 ? s_.prom_data3 : UINT64_C(0)) +
            s_.regs3.length();
   }();
@@ -264,8 +218,7 @@ struct PromOps {
                 UINT64_C(8),
                 List<uint64_t>::cons(UINT64_C(7), List<uint64_t>::nil()))),
         UINT64_C(0), UINT64_C(0), false};
-    state5 s_ =
-        set_prom_params5(std::move(s), UINT64_C(23), UINT64_C(77), true);
+    state5 s_ = set_prom_params5(s, 23, 77, true);
     return s_.acc5 + s_.prom_addr5 +
            (s_.prom_enable5 ? s_.prom_data5 : UINT64_C(0));
   }();
@@ -279,18 +232,17 @@ struct PromOps {
 
   static state6 set_prom_params6(const state6 &s, uint64_t addr, uint64_t data,
                                  bool enable);
-  static inline const state6 sample6 =
-      state6{List<uint64_t>::cons(
+  static inline const state6 sample6 = state6{
+      List<uint64_t>::cons(
           UINT64_C(10),
           List<uint64_t>::cons(
               UINT64_C(11),
               List<uint64_t>::cons(
                   UINT64_C(12),
                   List<uint64_t>::cons(UINT64_C(13), List<uint64_t>::nil())))),
-             UINT64_C(0), UINT64_C(0), false};
-  static inline const bool test6 = Bool::eqb(
-      set_prom_params6(sample6, UINT64_C(2), UINT64_C(99), true).prom_enable6,
-      true);
+      UINT64_C(0), UINT64_C(0), false};
+  static inline const bool test6 =
+      Bool::eqb(set_prom_params6(sample6, 2, 99, true).prom_enable6, true);
 
   struct state7 {
     List<uint64_t> regs7;
@@ -302,21 +254,20 @@ struct PromOps {
 
   static state7 set_prom_params7(const state7 &s, uint64_t addr, uint64_t data,
                                  bool enable);
-  static inline const state7 sample7 =
-      state7{List<uint64_t>::cons(
+  static inline const state7 sample7 = state7{
+      List<uint64_t>::cons(
           UINT64_C(1),
           List<uint64_t>::cons(
               UINT64_C(2),
               List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))),
-             List<uint64_t>::cons(
-                 UINT64_C(9),
-                 List<uint64_t>::cons(
-                     UINT64_C(8),
-                     List<uint64_t>::cons(UINT64_C(7), List<uint64_t>::nil()))),
-             UINT64_C(0), UINT64_C(0), false};
+      List<uint64_t>::cons(
+          UINT64_C(9),
+          List<uint64_t>::cons(
+              UINT64_C(8),
+              List<uint64_t>::cons(UINT64_C(7), List<uint64_t>::nil()))),
+      UINT64_C(0), UINT64_C(0), false};
   static inline const bool test7 = nat_list_eqb(
-      set_prom_params7(sample7, UINT64_C(12), UINT64_C(99), true).ram_sys7,
-      sample7.ram_sys7);
+      set_prom_params7(sample7, 12, 99, true).ram_sys7, sample7.ram_sys7);
 
   struct state8 {
     List<uint64_t> regs8;
@@ -328,19 +279,18 @@ struct PromOps {
 
   static state8 set_prom_params8(const state8 &s, uint64_t addr, uint64_t data,
                                  bool enable);
-  static inline const state8 sample8 =
-      state8{List<uint64_t>::cons(
+  static inline const state8 sample8 = state8{
+      List<uint64_t>::cons(
           UINT64_C(1),
           List<uint64_t>::cons(
               UINT64_C(2),
               List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))),
-             List<uint64_t>::cons(
-                 UINT64_C(9),
-                 List<uint64_t>::cons(UINT64_C(8), List<uint64_t>::nil())),
-             UINT64_C(0), UINT64_C(0), false};
+      List<uint64_t>::cons(
+          UINT64_C(9),
+          List<uint64_t>::cons(UINT64_C(8), List<uint64_t>::nil())),
+      UINT64_C(0), UINT64_C(0), false};
   static inline const bool test8 = nat_list_eqb(
-      set_prom_params8(sample8, UINT64_C(12), UINT64_C(99), true).regs8,
-      sample8.regs8);
+      set_prom_params8(sample8, 12, 99, true).regs8, sample8.regs8);
 
   struct state9 {
     List<uint64_t> rom9;
@@ -351,19 +301,17 @@ struct PromOps {
 
   static state9 set_prom_params9(const state9 &s, uint64_t addr, uint64_t data,
                                  bool enable);
-  static inline const state9 sample9 =
-      state9{List<uint64_t>::cons(
+  static inline const state9 sample9 = state9{
+      List<uint64_t>::cons(
           UINT64_C(10),
           List<uint64_t>::cons(
               UINT64_C(11),
               List<uint64_t>::cons(
                   UINT64_C(12),
                   List<uint64_t>::cons(UINT64_C(13), List<uint64_t>::nil())))),
-             UINT64_C(0), UINT64_C(0), false};
+      UINT64_C(0), UINT64_C(0), false};
   static inline const bool test9 =
-      set_prom_params9(sample9, UINT64_C(12), UINT64_C(99),
-                       true)
-          .rom9.length() ==
+      set_prom_params9(sample9, 12, 99, true).rom9.length() ==
       sample9.rom9.length();
 
   struct state10 {
@@ -384,103 +332,91 @@ struct PromOps {
                                    uint64_t data, bool enable);
   static state10 execute_wpm10(const state10 &s);
   static inline const state10 sample10 =
-      state10{List<uint64_t>::cons(
-          UINT64_C(1),
+      state10{
           List<uint64_t>::cons(
-              UINT64_C(2),
+              UINT64_C(1),
               List<uint64_t>::cons(
-                  UINT64_C(3),
-                  List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil())))),
-              List<uint64_t>::cons(
-                  UINT64_C(10),
+                  UINT64_C(2),
                   List<uint64_t>::cons(
-                      UINT64_C(11),
-                      List<uint64_t>::cons(
-                          UINT64_C(12),
-                          List<uint64_t>::cons(
-                              UINT64_C(13),
-                              List<uint64_t>::cons(
-                                  UINT64_C(14),
-                                  List<uint64_t>::cons(
-                                      UINT64_C(15),
-                                      List<uint64_t>::cons(
-                                          UINT64_C(16),
-                                          List<uint64_t>::cons(
-                                              UINT64_C(17),
-                                              List<uint64_t>::nil())))))))),
-              UINT64_C(7), UINT64_C(1025),
-              List<uint64_t>::cons(
-                  UINT64_C(7),
-                  List<uint64_t>::cons(UINT64_C(9), List<uint64_t>::nil())),
-              UINT64_C(2),
-              List<uint64_t>::cons(
-                  UINT64_C(3),
-                  List<uint64_t>::cons(
-                      UINT64_C(4),
-                      List<uint64_t>::cons(
-                          UINT64_C(5), List<uint64_t>::cons(
-                                           UINT64_C(6),
+                      UINT64_C(3),
+                      List<uint64_t>::cons(UINT64_C(4),
                                            List<uint64_t>::nil())))),
-              UINT64_C(5), UINT64_C(0), UINT64_C(0), false};
+          List<uint64_t>::cons(
+              UINT64_C(10),
+              List<uint64_t>::cons(
+                  UINT64_C(11),
+                  List<uint64_t>::cons(
+                      UINT64_C(12),
+                      List<uint64_t>::cons(
+                          UINT64_C(13),
+                          List<uint64_t>::cons(
+                              UINT64_C(14),
+                              List<uint64_t>::cons(
+                                  UINT64_C(15),
+                                  List<uint64_t>::cons(
+                                      UINT64_C(16),
+                                      List<uint64_t>::cons(
+                                          UINT64_C(17),
+                                          List<uint64_t>::nil())))))))),
+          UINT64_C(7), UINT64_C(1025),
+          List<uint64_t>::cons(
+              UINT64_C(7),
+              List<uint64_t>::cons(UINT64_C(9), List<uint64_t>::nil())),
+          UINT64_C(2),
+          List<uint64_t>::cons(
+              UINT64_C(3),
+              List<uint64_t>::cons(
+                  UINT64_C(4),
+                  List<uint64_t>::cons(
+                      UINT64_C(5),
+                      List<uint64_t>::cons(UINT64_C(6),
+                                           List<uint64_t>::nil())))),
+          UINT64_C(5), UINT64_C(0), UINT64_C(0), false};
   static inline const bool check_pc_bound = []() {
-    state10 after = execute_wpm10(
-        set_prom_params10(sample10, UINT64_C(3), UINT64_C(99), true));
+    state10 after = execute_wpm10(set_prom_params10(sample10, 3, 99, true));
     return after.pc10 < UINT64_C(4096);
   }();
   static inline const bool check_acc_bound = []() {
-    state10 after = execute_wpm10(
-        set_prom_params10(sample10, UINT64_C(3), UINT64_C(99), true));
+    state10 after = execute_wpm10(set_prom_params10(sample10, 3, 99, true));
     return after.acc10 < UINT64_C(16);
   }();
   static inline const bool check_bank_bound = []() {
-    state10 after = execute_wpm10(
-        set_prom_params10(sample10, UINT64_C(3), UINT64_C(99), true));
+    state10 after = execute_wpm10(set_prom_params10(sample10, 3, 99, true));
     return after.cur_bank10 < UINT64_C(8);
   }();
   static inline const bool check_regs_length = []() {
-    state10 after = execute_wpm10(
-        set_prom_params10(sample10, UINT64_C(3), UINT64_C(99), true));
+    state10 after = execute_wpm10(set_prom_params10(sample10, 3, 99, true));
     return std::move(after).regs10.length() == UINT64_C(4);
   }();
   static inline const bool check_rom_ports_length = []() {
-    state10 after = execute_wpm10(
-        set_prom_params10(sample10, UINT64_C(3), UINT64_C(99), true));
+    state10 after = execute_wpm10(set_prom_params10(sample10, 3, 99, true));
     return std::move(after).rom_ports10.length() == UINT64_C(4);
   }();
   static inline const bool check_sel_rom_bound = []() {
-    state10 after = execute_wpm10(
-        set_prom_params10(sample10, UINT64_C(3), UINT64_C(99), true));
+    state10 after = execute_wpm10(set_prom_params10(sample10, 3, 99, true));
     return after.sel_rom10 < UINT64_C(16);
   }();
   static inline const bool check_stack_length = []() {
-    state10 after = execute_wpm10(
-        set_prom_params10(sample10, UINT64_C(3), UINT64_C(99), true));
+    state10 after = execute_wpm10(set_prom_params10(sample10, 3, 99, true));
     return std::move(after).stack10.length() <= UINT64_C(3);
   }();
   static inline const bool check_prom_addr_bound = []() {
-    state10 after = execute_wpm10(
-        set_prom_params10(sample10, UINT64_C(2048), UINT64_C(99), true));
+    state10 after = execute_wpm10(set_prom_params10(sample10, 2048, 99, true));
     return after.prom_addr10 < UINT64_C(4096);
   }();
   static inline const bool check_prom_data_bound = []() {
-    state10 after = execute_wpm10(
-        set_prom_params10(sample10, UINT64_C(3), UINT64_C(155), true));
+    state10 after = execute_wpm10(set_prom_params10(sample10, 3, 155, true));
     return after.prom_data10 < UINT64_C(256);
   }();
   static inline const bool check_rom_length = []() {
-    state10 after = execute_wpm10(
-        set_prom_params10(sample10, UINT64_C(3), UINT64_C(99), true));
+    state10 after = execute_wpm10(set_prom_params10(sample10, 3, 99, true));
     return std::move(after).rom10.length() == UINT64_C(8);
   }();
   static inline const bool test10 =
-      (((((((((check_pc_bound && check_acc_bound) && check_bank_bound) &&
-             check_regs_length) &&
-            check_rom_ports_length) &&
-           check_sel_rom_bound) &&
-          check_stack_length) &&
-         check_prom_addr_bound) &&
-        check_prom_data_bound) &&
-       check_rom_length);
+      check_pc_bound && check_acc_bound && check_bank_bound &&
+      check_regs_length && check_rom_ports_length && check_sel_rom_bound &&
+      check_stack_length && check_prom_addr_bound && check_prom_data_bound &&
+      check_rom_length;
 
   struct state11 {
     List<uint64_t> rom11;
@@ -490,52 +426,66 @@ struct PromOps {
   };
 
   static state11 execute_wpm11(const state11 &s);
-  static inline const state11 sample11 =
-      state11{List<uint64_t>::cons(
+  static inline const state11 sample11 = state11{
+      List<uint64_t>::cons(
           UINT64_C(0),
           List<uint64_t>::cons(
               UINT64_C(0),
               List<uint64_t>::cons(UINT64_C(0), List<uint64_t>::nil()))),
-              UINT64_C(1), UINT64_C(9), true};
-  static inline const uint64_t test11 = ListDef::template nth<uint64_t>(
-      UINT64_C(1), execute_wpm11(sample11).rom11, UINT64_C(0));
+      UINT64_C(1), UINT64_C(9), true};
+  static inline const uint64_t test11 =
+      ListDef::nth<uint64_t>(1, execute_wpm11(sample11).rom11, UINT64_C(0));
   static inline const std::pair<
-      std::pair<std::pair<std::pair<std::pair<std::pair<std::pair<std::pair<
-          std::pair<std::pair<uint64_t, uint64_t>, uint64_t>, uint64_t>,
-                                                                  uint64_t>,
-                                                        bool>,
-                                              bool>,
-                                    bool>,
+      std::pair<
+          std::pair<
+              std::pair<
+                  std::pair<
+                      std::pair<
+                          std::pair<
+                              std::pair<std::pair<std::pair<uint64_t, uint64_t>,
+                                                  uint64_t>,
+                                        uint64_t>,
+                              uint64_t>,
                           bool>,
-                bool>,
-      uint64_t> t = std::make_pair(std::make_pair(std::make_pair(std::make_pair(
-      std::make_pair(std::make_pair(std::make_pair(std::make_pair(
-          std::make_pair(std::make_pair(test1, test2), test3), test4),
-                                                   test5),
-                                    test6),
-                     test7),
-      test8),
-                                                                 test9),
-                                                  test10),
-                                   test11);
+                      bool>,
+                  bool>,
+              bool>,
+          bool>,
+      uint64_t> t = std::make_pair(
+      std::make_pair(
+          std::make_pair(
+              std::make_pair(
+                  std::make_pair(
+                      std::make_pair(
+                          std::make_pair(
+                              std::make_pair(
+                                  std::make_pair(std::make_pair(test1, test2),
+                                                 test3),
+                                  test4),
+                              test5),
+                          test6),
+                      test7),
+                  test8),
+              test9),
+          test10),
+      test11);
 };
 
-template <typename T1>
-T1 ListDef::nth(uint64_t n, const List<T1> &l, T1 default0) {
-  if (n <= 0) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return default0;
+template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
+  if (n == 0) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return default_;
     } else {
-      const auto &[a0, _] = std::get<typename List<T1>::Cons>(l.v());
-      return a0;
+      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+      return x;
     }
   } else {
     uint64_t m = n - 1;
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
-      return default0;
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      return default_;
     } else {
-      const auto &[_, a10] = std::get<typename List<T1>::Cons>(l.v());
-      return ListDef::template nth<T1>(m, *a10, std::move(default0));
+      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+      return nth<A>(m, *l_, std::move(default_));
     }
   }
 }

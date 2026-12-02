@@ -1,32 +1,26 @@
 #pragma once
 /// @file
-/// Crane bug: a rank-2 callback whose type mentions a type family, passed to
-/// a callee that keeps it as a `crane::fn` -- here because a local fixpoint
-/// captures it -- gets an adapter of the wrong signature, and the callee's
-/// body casts the callback's result to the wrong type.
+/// Crane bug: a rank-2 callback whose type mentions a type family, passed to a
+/// callee that keeps it as a `crane::fn` -- here because a local fixpoint
+/// captures it -- gets an adapter of the wrong signature, and the callee's body
+/// casts the callback's result to the wrong type.
 /// - `both` declares `g` as `crane::fn<T1(crane::obj, List<crane::obj>, T1)>`,
 /// erased only where the family is; the caller builds the fully erased
 /// `crane_erase_fn<crane::obj>` adapter, a
-/// `crane::fn<crane::obj(crane::obj, crane::obj, crane::obj)>`, which does
-/// not convert: "no matching function for call to 'both'".
+/// `crane::fn<crane::obj(crane::obj, crane::obj, crane::obj)>`, which does not
+/// convert: "no matching function for call to 'both'".
 /// - Inside `both`, the local fixpoint casts `g`'s result to the enclosing
-/// function's return type `std::pair<T1, T1>` rather than to the
-/// fixpoint's own `T1`.
-/// A callee that deduces the callback works
+/// function's return type `std::pair<T1, T1>` rather than to the fixpoint's own
+/// `T1`. A callee that deduces the callback works
 /// (`regression/rank2_family_argument_adapter`).
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "shared_block.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -69,8 +63,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -111,29 +105,29 @@ public:
 };
 
 struct Rank2CallbackKeptAsFn {
-  template <typename T1, typename T2>
-  static std::pair<T1, T1>
-  both(T1 f,
-       std::type_identity_t<crane::fn<T1(crane::obj, List<crane::obj>, T1)>> g,
-       const List<T2> &l) {
-    auto f0_impl = [&](auto &_self_f0, const List<T2> &m) -> T1 {
-      if (std::holds_alternative<typename List<T2>::Nil>(m.v())) {
+  template <typename P, typename A>
+  static std::pair<P, P>
+  both(P f,
+       std::type_identity_t<crane::fn<P(crane::obj, List<crane::obj>, P)>> g,
+       const List<A> &l) {
+    auto f0_impl = [&](auto &_self_f0, const List<A> &m) -> P {
+      if (std::holds_alternative<typename List<A>::Nil>(m.v())) {
         return f;
       } else {
-        const auto &[a0, a1] = std::get<typename List<T2>::Cons>(m.v());
-        return crane_any_cast<T1>(g(a0, *a1, _self_f0(_self_f0, *a1)));
+        const auto &[x, t] = std::get<typename List<A>::Cons>(m.v());
+        return crane_any_cast<P>(g(x, *t, _self_f0(_self_f0, *t)));
       }
     };
-    auto f0 = [&](const List<T2> &m) -> T1 { return f0_impl(f0_impl, m); };
+    auto f0 = [&](const List<A> &m) -> P { return f0_impl(f0_impl, m); };
     return std::make_pair(f0(l), f0(l));
   }
 
-  template <typename T1> static uint64_t len(const List<T1> &l) {
+  template <typename A> static uint64_t len(const List<A> &l) {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
     static const auto erased_fn = crane::immortal(crane_erase_fn<uint64_t>(
-        [](crane::obj, List<crane::obj>, uint64_t k) { return (k + 1); }));
-    return both<uint64_t, T1>(
+        [](crane::obj, List<crane::obj>, uint64_t k) { return k + 1; }));
+    return both<uint64_t, A>(
         []() { return UINT64_C(0); }(),
         erased_fn,
         l)

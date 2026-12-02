@@ -3,7 +3,7 @@
 uint64_t double_n(uint64_t n) {
   return crane::rec<uint64_t, uint64_t>(
       [](uint64_t n0) -> uint64_t {
-        if (n0 <= 0) {
+        if (n0 == 0) {
           return 0;
         }
         uint64_t x = n0 - 1;

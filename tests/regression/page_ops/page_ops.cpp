@@ -29,34 +29,31 @@ uint64_t PageOps::recompose(uint64_t p) {
 }
 
 PageOps::instruction PageOps::decode(uint64_t b1, uint64_t b2) {
-  if (b1 == 0) {
-    return instruction::nop();
-  }
-  return instruction::ldm(b2 % 16);
+  return b1 == 0 ? instruction::nop() : instruction::ldm(b2 % 16);
 }
 
 std::optional<std::pair<PageOps::instruction, uint64_t>>
 PageOps::disassemble(const List<uint64_t> &rom, uint64_t addr) {
   auto &&_sv = drop<uint64_t>(addr, rom);
-  if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv.v())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
     return std::optional<std::pair<PageOps::instruction, uint64_t>>();
   } else {
-    const auto &[a0, a1] = std::get<typename List<uint64_t>::Cons>(_sv.v());
-    auto &&_sv0 = *a1;
-    if (std::holds_alternative<typename List<uint64_t>::Nil>(_sv0.v())) {
+    const auto &[b1, l] = std::get<List<uint64_t>::Cons>(_sv.v());
+    auto &&_sv0 = *l;
+    if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
       return std::optional<std::pair<PageOps::instruction, uint64_t>>();
     } else {
-      const auto &[a00, _] = std::get<typename List<uint64_t>::Cons>(_sv0.v());
+      const auto &[b2, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
       return std::make_optional<std::pair<PageOps::instruction, uint64_t>>(
-          std::make_pair(decode(a0, a00), addr + 2));
+          std::make_pair(decode(b1, b2), addr + 2));
     }
   }
 }
 
 uint64_t Nat::pow(uint64_t n, uint64_t m) {
-  if (m <= 0) {
+  if (m == 0) {
     return 1;
   }
   uint64_t m0 = m - 1;
-  return n * Nat::pow(n, m0);
+  return n * pow(n, m0);
 }

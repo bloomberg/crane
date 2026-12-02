@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -12,11 +10,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A, typename B> struct Sum;
-enum class Exc;
-struct Dv;
-struct Monad_option;
 template <typename I>
 concept Functor = requires {
   typename I::template F<crane::obj>;
@@ -38,15 +31,18 @@ concept Monad = requires {
         std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
+struct Nat;
+template <typename A, typename B> struct Sum;
+enum class Exc;
+struct Dv;
 
 struct FmapErasedLambdaParam {
   static std::optional<Sum<Exc, Dv>> go(const Nat &n);
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -169,19 +165,16 @@ public:
 };
 
 struct Functor0 {
-  /// @tparam _tcI0 instance of class Functor
-  template <Functor _tcI0, typename T2, typename T3, typename F0>
-  static typename _tcI0::template F<T3> fmap(F0 &&x,
-                                             typename _tcI0::template F<T2> x0);
+  template <Functor FunctorI, typename A, typename B, typename F0>
+  static typename FunctorI::template F<B>
+  fmap(F0 &&x, typename FunctorI::template F<A> x0);
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
+  template <Monad MonadI, typename T, typename U, typename F1>
+  static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
                                              F1 &&x0);
 };
 
@@ -198,16 +191,16 @@ struct Dv {
   static Dv DV_(Nat n) { return {std::move(n)}; }
 };
 
-template <Monad _tcI0> struct Functor_Monad {
-  template <typename CraneA0> using m = typename _tcI0::template m<CraneA0>;
-  template <typename CraneA0> using F = typename _tcI0::template m<CraneA0>;
+template <Monad MonadI> struct Functor_Monad {
+  template <typename CraneA0> using m = typename MonadI::template m<CraneA0>;
+  template <typename CraneA0> using F = typename MonadI::template m<CraneA0>;
 
   template <typename CraneA0, typename CraneA1>
-  static typename _tcI0::template m<CraneA1>
-  fmap(crane::fn<CraneA1(CraneA0)> f, typename _tcI0::template m<CraneA0> x) {
-    return _tcI0::template bind<CraneA0, CraneA1>(
+  static typename MonadI::template m<CraneA1>
+  fmap(crane::fn<CraneA1(CraneA0)> f, typename MonadI::template m<CraneA0> x) {
+    return MonadI::template bind<CraneA0, CraneA1>(
         std::move(x), [=, f = std::move(f)](const CraneA0 &a) {
-          return _tcI0::template ret<CraneA1>(f(a));
+          return MonadI::template ret<CraneA1>(f(a));
         });
   }
 };
@@ -225,36 +218,34 @@ struct Monad_option {
     if (m.has_value()) {
       const CraneA0 &x = *m;
       return f(x);
-    } else {
-      return std::optional<CraneA1>();
     }
+    return std::optional<CraneA1>();
   }
 };
 
 static_assert(Monad<Monad_option>);
 
-/// @tparam _tcI0 instance of class Monad
-template <Monad _tcI0>
-typename _tcI0::template m<Sum<Exc, Dv>>
-raise_right(typename _tcI0::template m<Dv> m) {
-  return Functor_Monad<_tcI0>::template fmap<Dv, Sum<Exc, Dv>>(
+template <Monad MonadI>
+typename MonadI::template m<Sum<Exc, Dv>>
+raise_right(typename MonadI::template m<Dv> m) {
+  return Functor_Monad<MonadI>::template fmap<Dv, Sum<Exc, Dv>>(
       [](const Dv &x) { return Sum<Exc, Dv>::inr(x); },
       std::move(m));
 }
 
-template <Functor _tcI0, typename T2, typename T3, typename F0>
-typename _tcI0::template F<T3>
-Functor0::fmap(F0 &&x, typename _tcI0::template F<T2> x0) {
-  return _tcI0::template fmap<T2, T3>(x, std::move(x0));
+template <Functor FunctorI, typename A, typename B, typename F0>
+typename FunctorI::template F<B>
+Functor0::fmap(F0 &&x, typename FunctorI::template F<A> x0) {
+  return FunctorI::template fmap<A, B>(x, std::move(x0));
 }
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }
 
-template <Monad _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> Monad0::bind(typename _tcI0::template m<T2> x,
+template <Monad MonadI, typename T, typename U, typename F1>
+typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
                                             F1 &&x0) {
-  return _tcI0::template bind<T2, T3>(std::move(x), x0);
+  return MonadI::template bind<T, U>(std::move(x), x0);
 }

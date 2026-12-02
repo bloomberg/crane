@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -54,8 +50,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -98,33 +94,30 @@ public:
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
 /// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
 ///
-/// A local fixpoint returning a function, called with literal arguments so
-/// the call is inlined (the beta-redex form in local_fix_returns_function is
+/// A local fixpoint returning a function, called with literal arguments so the
+/// call is inlined (the beta-redex form in local_fix_returns_function is
 /// fixed).
 /// - `t`: under an applied observer, "no matching function for call to object
 /// of type 'const (lambda ...)'": the closure for the partial application
 /// passed `go`'s written arguments last first.
 /// - `u`: a branch returning a lambda next to one returning the accumulator:
-/// "return type '(lambda ...)' must match previous return type
-/// 'crane::fn\<bool (uint64_t)\>'": the let the inlined body became, in
-/// expression position, was an IIFE with no declared return type.
+/// "return type '(lambda ...)' must match previous return type 'crane::fn\<bool
+/// (uint64_t)\>'": the let the inlined body became, in expression position, was
+/// an IIFE with no declared return type.
 struct LocalFixFunctionResultInlined {
   static inline const uint64_t t = []() {
     return []() {
       crane::fn<bool(List<uint64_t>)> w;
       auto go = [](List<uint64_t> l, crane::fn<bool(List<uint64_t>)>,
                    List<uint64_t>) -> bool {
-        // Loop replaces the tail recursion: each recursive call updates the
-        // loop variables.
-        List<uint64_t> _loop_l = std::move(l);
+        // Tail recursion as a loop.
+        List<uint64_t> cur_l = std::move(l);
         while (true) {
-          if (std::holds_alternative<typename List<uint64_t>::Nil>(
-                  _loop_l.v_mut())) {
+          if (std::holds_alternative<List<uint64_t>::Nil>(cur_l.v_mut())) {
             return true;
           } else {
-            auto &[_, a1] =
-                std::get<typename List<uint64_t>::Cons>(_loop_l.v_mut());
-            _loop_l = List<uint64_t>(*a1);
+            auto &[_, r] = std::get<List<uint64_t>::Cons>(cur_l.v_mut());
+            cur_l = List<uint64_t>(*r);
           }
         }
       };
@@ -146,7 +139,7 @@ struct LocalFixFunctionResultInlined {
           []() -> crane::fn<bool(uint64_t)> {
             List<uint64_t> l = List<uint64_t>::nil();
             crane::fn<bool(uint64_t)> acc = [](uint64_t) { return false; };
-            if (std::holds_alternative<typename List<uint64_t>::Nil>(l.v_mut())) {
+            if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
               return acc;
             } else {
               return [](uint64_t) { return true; };

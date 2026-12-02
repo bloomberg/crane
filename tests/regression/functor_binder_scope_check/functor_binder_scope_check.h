@@ -2,18 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-struct Positive;
-struct Z;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -56,8 +50,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -97,11 +91,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// positive is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
+/// will also be denoted using a decimal notation; e.g. `6%positive` will
+/// abbreviate `xO (xI xH)`
 struct Positive {
   // TYPES
   struct XI {
@@ -176,12 +170,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way.
-/// An integer is either zero or a strictly positive number
-/// (coded as a positive) or a strictly negative number
-/// (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation;
-/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
+/// Z is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a positive) or a
+/// strictly negative number (whose opposite is stored as a positive value).
+/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`
 struct Z {
   // TYPES
   struct Z0 {};
@@ -224,28 +217,26 @@ public:
 };
 
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
-/// testing of Crane: a generated program, shrunk by ephyra and reduced by
-/// hand.  The original was in a functor body; the functor is not needed.
+/// testing of Crane: a generated program, shrunk by ephyra and reduced by hand.
+/// The original was in a functor body; the functor is not needed.
 ///
 /// A local fixpoint's step matches on a match of a `Z` parameter, and one
-/// branch matches a list literal against `_`, which Core writes as a let
-/// in a wildcard branch.  Lowering that branch's statements pushed the let's
-/// binder type and nothing popped it, so the sibling argument `rest` read
-/// the binder one further in: under CRANE_CHECK_IR=1 extraction failed the
-/// Core check "binder scopes: the variable at index 3 is x0_0 to the names
-/// in scope and _x to the binders typed in scope".
+/// branch matches a list literal against `_`, which Core writes as a let in a
+/// wildcard branch. Lowering that branch's statements pushed the let's binder
+/// type and nothing popped it, so the sibling argument `rest` read the binder
+/// one further in: under CRANE_CHECK_IR=1 extraction failed the Core check
+/// "binder scopes: the variable at index 3 is x0_0 to the names in scope and _x
+/// to the binders typed in scope".
 struct FunctorBinderScopeCheck {
-  static uint64_t h(uint64_t a, Z z, const List<uint64_t> &l, uint64_t x0_);
-  static inline const uint64_t r_zero =
-      h(UINT64_C(5), Z::z0(),
-        List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()), UINT64_C(7));
+  static uint64_t h(uint64_t a, Z z, const List<uint64_t> &l, uint64_t x);
+  static inline const uint64_t r_zero = h(
+      5, Z::z0(), List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()), 7);
   static inline const uint64_t r_pos =
-      h(UINT64_C(5), Z::zpos(Positive::xi(Positive::xh())),
+      h(5, Z::zpos(Positive::xi(Positive::xh())),
         List<uint64_t>::cons(
             UINT64_C(1),
             List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-        UINT64_C(7));
+        7);
   static inline const uint64_t r_empty =
-      h(UINT64_C(5), Z::zpos(Positive::xi(Positive::xh())),
-        List<uint64_t>::nil(), UINT64_C(7));
+      h(5, Z::zpos(Positive::xi(Positive::xh())), List<uint64_t>::nil(), 7);
 };

@@ -2,16 +2,12 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -54,8 +50,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -97,22 +93,20 @@ public:
 
 /// A tail loop whose new arguments read a field of the list it walks.
 ///
-/// One call passes a fresh list, so `fs` is kept by value in `_loop_fs`,
-/// and the match binds `f` and `rest` by reference into that value.  The
-/// updates were staged in a temporary only where one names another's
-/// variable, and `f v` names `f`, not `_loop_fs`: `_loop_fs` was assigned
-/// `rest` first, and `f` then read the same storage, now the next cell's
-/// function.
+/// One call passes a fresh list, so `fs` is kept by value in `_loop_fs`, and
+/// the match binds `f` and `rest` by reference into that value. The updates
+/// were staged in a temporary only where one names another's variable, and
+/// `f v` names `f`, not `_loop_fs`: `_loop_fs` was assigned `rest` first, and
+/// `f` then read the same storage, now the next cell's function.
 struct LoopifyShadowUpdateReadsBinding {
   static uint64_t apply_n(uint64_t n, uint64_t v,
                           const List<crane::fn<uint64_t(uint64_t)>> &fs);
-  static inline const uint64_t result = apply_n(
-      UINT64_C(4), UINT64_C(2),
-      List<crane::fn<uint64_t(uint64_t)>>::cons(
-          [](uint64_t x) { return x + 1; },
-          List<crane::fn<uint64_t(uint64_t)>>::cons(
-              [](uint64_t x) { return x * 10; },
-              List<crane::fn<uint64_t(uint64_t)>>::cons(
-                  [](uint64_t x) { return x + 3; },
-                  List<crane::fn<uint64_t(uint64_t)>>::nil()))));
+  static inline const uint64_t result =
+      apply_n(4, 2, List<crane::fn<uint64_t(uint64_t)>>::cons(
+                        [](uint64_t x) { return x + 1; },
+                        List<crane::fn<uint64_t(uint64_t)>>::cons(
+                            [](uint64_t x) { return x * 10; },
+                            List<crane::fn<uint64_t(uint64_t)>>::cons(
+                                [](uint64_t x) { return x + 3; },
+                                List<crane::fn<uint64_t(uint64_t)>>::nil()))));
 };

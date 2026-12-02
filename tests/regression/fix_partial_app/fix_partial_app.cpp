@@ -2,21 +2,19 @@
 
 uint64_t FixPartialApp::count_nodes(const FixPartialApp::tree &t,
                                     uint64_t base) {
-  if (std::holds_alternative<typename FixPartialApp::tree::Leaf>(t.v())) {
+  if (std::holds_alternative<FixPartialApp::tree::Leaf>(t.v())) {
     return base;
   } else {
-    const auto &[a0, _, a2] =
-        std::get<typename FixPartialApp::tree::Node>(t.v());
-    return count_nodes(*a0, count_nodes(*a2, base + 1));
+    const auto &[l, _, r] = std::get<FixPartialApp::tree::Node>(t.v());
+    return count_nodes(*l, count_nodes(*r, base + 1));
   }
 }
 
 uint64_t FixPartialApp::tree_sum(const FixPartialApp::tree &t) {
-  if (std::holds_alternative<typename FixPartialApp::tree::Leaf>(t.v())) {
+  if (std::holds_alternative<FixPartialApp::tree::Leaf>(t.v())) {
     return 0;
   } else {
-    const auto &[a0, a1, a2] =
-        std::get<typename FixPartialApp::tree::Node>(t.v());
-    return tree_sum(*a0) + a1 + tree_sum(*a2);
+    const auto &[l, v, r] = std::get<FixPartialApp::tree::Node>(t.v());
+    return tree_sum(*l) + v + tree_sum(*r);
   }
 }

@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <memory>
@@ -11,15 +10,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-struct Tree;
-struct Branch;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -80,22 +73,22 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
+    const Nat *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<Nat::O>(_sv.v())) {
         auto _value = std::move(m);
         (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
+        const auto &[p] = std::get<Nat::S>(_sv.v());
+        auto _cell = Nat::S(nullptr);
         Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
+            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Nat::S>(_node.v_mut()).a0;
+        cur = p.get();
         continue;
       }
     }
@@ -144,8 +137,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -185,21 +178,22 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+struct Branch;
 struct tree;
 struct branch;
 
 /// A mutual inductive group whose cycle runs through a container.
 ///
-/// tree holds its children as a `list branch`, and branch holds a tree
-/// back.  Neither struct can be written whole before the other: `Tree::leaf`
-/// takes a `List<Branch>` by value, which instantiates `List<Branch>` and so
-/// needs `Branch` complete, while `Branch::branch0` takes a `Tree` by value
-/// and needs `Tree` complete.  The members that cross the cycle are written
-/// after the whole group, which is the order that exists.
+/// tree holds its children as a `list branch`, and branch holds a tree back.
+/// Neither struct can be written whole before the other: `Tree::leaf` takes a
+/// `List<Branch>` by value, which instantiates `List<Branch>` and so needs
+/// `Branch` complete, while `Branch::branch0` takes a `Tree` by value and needs
+/// `Tree` complete. The members that cross the cycle are written after the
+/// whole group, which is the order that exists.
 ///
 /// The group is at the top level on purpose: inside a module a nested class's
-/// member bodies are only compiled once the enclosing class is complete, so
-/// the cycle would not bite.
+/// member bodies are only compiled once the enclosing class is complete, so the
+/// cycle would not bite.
 ///
 /// Reported as bug \#130.
 struct Tree {
@@ -271,22 +265,22 @@ inline Tree Tree::leaf(List<Branch> a0) {
 }
 
 inline Nat Tree::tree_size() const {
-  const auto &[a0] = std::get<typename Tree::Leaf>(this->v());
+  const auto &[bs] = std::get<Tree::Leaf>(this->v());
   Nat _tmp3;
   auto branches_size_impl =
       [](auto &_self_branches_size, const List<Branch> &l) -> Nat {
-        if (std::holds_alternative<typename List<Branch>::Nil>(l.v())) {
+        if (std::holds_alternative<List<Branch>::Nil>(l.v())) {
           return Nat::o();
         } else {
-          const auto &[a00, a10] = std::get<typename List<Branch>::Cons>(l.v());
-          return a00.branch_size().add(
-              _self_branches_size(_self_branches_size, *a10));
+          const auto &[b, rest] = std::get<List<Branch>::Cons>(l.v());
+          return b.branch_size().add(
+              _self_branches_size(_self_branches_size, *rest));
         }
       };
   auto branches_size = [&](const List<Branch> &l) -> Nat {
     return branches_size_impl(branches_size_impl, l);
   };
-  _tmp3 = branches_size(*a0);
+  _tmp3 = branches_size(*bs);
   return Nat::s(std::move(_tmp3));
 }
 
@@ -310,21 +304,20 @@ inline Branch::~Branch() {
     auto _cur = std::move(_stack.back());
     _stack.pop_back();
     if (auto *_sp = crane::any_cast<std::shared_ptr<Branch>>(&_cur)) {
-      if (*_sp && (*_sp).use_count() == 1) {
+      if (*_sp && _sp->use_count() == 1) {
         std::atomic_thread_fence(std::memory_order_acquire);
         _drain_self((*_sp)->v_mut());
       }
     } else {
       if (auto *_sp = crane::any_cast<std::shared_ptr<Tree>>(&_cur)) {
-        if (*_sp && (*_sp).use_count() == 1) {
+        if (*_sp && _sp->use_count() == 1) {
           auto &_pv = (*_sp)->v_mut();
-          if (auto *_alt = std::get_if<typename Tree::Leaf>(&_pv)) {
+          if (auto *_alt = std::get_if<Tree::Leaf>(&_pv)) {
             if (_alt->a0 && _alt->a0.use_count() == 1) {
               std::atomic_thread_fence(std::memory_order_acquire);
               auto _lp = _alt->a0.get();
-              while (
-                  std::holds_alternative<typename List<Branch>::Cons>(_lp->v())) {
-                auto &_lc = std::get<typename List<Branch>::Cons>(_lp->v_mut());
+              while (std::holds_alternative<List<Branch>::Cons>(_lp->v())) {
+                auto &_lc = std::get<List<Branch>::Cons>(_lp->v_mut());
                 _stack.push_back(std::make_shared<Branch>(std::move(_lc.a)));
                 if (_lc.l && _lc.l.use_count() == 1) {
                   std::atomic_thread_fence(std::memory_order_acquire);
@@ -343,6 +336,6 @@ inline Branch::~Branch() {
 }
 
 inline Nat Branch::branch_size() const {
-  const auto &[_, a1] = std::get<typename Branch::Branch0>(this->v());
-  return Nat::s(a1->tree_size());
+  const auto &[_, t] = std::get<Branch::Branch0>(this->v());
+  return Nat::s(t->tree_size());
 }

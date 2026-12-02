@@ -1,13 +1,12 @@
 #pragma once
 /// @file
-/// Inductives whose parameter context has let-in parameters.  A let-in
-/// parameter binds a de Bruijn index in the constructors' types like any
-/// other, but is not a parameter the inductive is applied to, so the type
-/// variables of the fields after it are found by de Bruijn level over all
-/// the parameter declarations, let-ins included.
+/// Inductives whose parameter context has let-in parameters. A let-in parameter
+/// binds a de Bruijn index in the constructors' types like any other, but is
+/// not a parameter the inductive is applied to, so the type variables of the
+/// fields after it are found by de Bruijn level over all the parameter
+/// declarations, let-ins included.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -17,8 +16,6 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -61,8 +58,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -104,18 +101,17 @@ public:
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
   T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
+    // Tail recursion as a loop.
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
+        return cur_a0;
       } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
+        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        cur = l0.get();
+        cur_a0 = f(std::move(cur_a0), b);
       }
     }
   }
@@ -159,18 +155,18 @@ struct InductiveLetinParams {
     }
 
     List<A> tri_rest() const {
-      const auto &[_, _, a2] = *this;
-      return a2;
+      const auto &[_, _, l] = *this;
+      return l;
     }
 
     B tri_second() const {
-      const auto &[_, a1, _] = *this;
-      return a1;
+      const auto &[_, b, _] = *this;
+      return b;
     }
 
     A tri_first() const {
-      const auto &[a0, _, _] = *this;
-      return a0;
+      const auto &[a, _, _] = *this;
+      return a;
     }
 
     template <typename T1, typename F0> T1 tri_rec(F0 &&f) const {
@@ -181,8 +177,8 @@ struct InductiveLetinParams {
       requires std::is_invocable_r_v<T1, F0 &, const A &, const B &,
                                      const List<A> &>
     T1 tri_rect(F0 &&f) const {
-      const auto &[a0, a1, a2] = *this;
-      return f(a0, a1, a2);
+      const auto &[a, b, l] = *this;
+      return f(a, b, l);
     }
   };
 
@@ -232,9 +228,9 @@ struct InductiveLetinParams {
               const auto &[a0, a1] = std::get<
                   typename tagged<CraneU0, CraneU1>::Tcons>(_other.v());
               return Tcons{std::pair<A, B>(a0),
-                           (a1 ? std::make_shared<tagged<A, B>>(
-                                     crane_convert<tagged<A, B>>(*a1))
-                               : nullptr)};
+                           a1 ? std::make_shared<tagged<A, B>>(
+                                    crane_convert<tagged<A, B>>(*a1))
+                              : nullptr};
             }
           }()) {}
 
@@ -279,23 +275,23 @@ struct InductiveLetinParams {
       // next cell fills.
       std::optional<List<B>> _root{};
       std::shared_ptr<List<B>> *_write = nullptr;
-      const tagged<A, B> *_loop_self = this;
+      const tagged<A, B> *cur = this;
       while (true) {
-        auto &&_sv = *_loop_self;
+        auto &&_sv = *cur;
         if (std::holds_alternative<typename tagged<A, B>::Tnil>(_sv.v())) {
           auto _value = List<B>::nil();
           (_write ? *(*_write = std::make_shared<List<B>>(std::move(_value)))
                   : _root.emplace(std::move(_value)));
           break;
         } else {
-          const auto &[a0, a1] =
+          const auto &[p, rest] =
               std::get<typename tagged<A, B>::Tcons>(_sv.v());
-          auto _cell = typename List<B>::Cons(a0.second, nullptr);
+          auto _cell = typename List<B>::Cons(p.second, nullptr);
           List<B> &_node =
-              (_write ? *(*_write = std::make_shared<List<B>>(std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
+              _write ? *(*_write = std::make_shared<List<B>>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
           _write = &std::get<typename List<B>::Cons>(_node.v_mut()).l;
-          _loop_self = crane_raw(a1);
+          cur = rest.get();
           continue;
         }
       }
@@ -307,23 +303,23 @@ struct InductiveLetinParams {
       // next cell fills.
       std::optional<List<A>> _root{};
       std::shared_ptr<List<A>> *_write = nullptr;
-      const tagged<A, B> *_loop_self = this;
+      const tagged<A, B> *cur = this;
       while (true) {
-        auto &&_sv = *_loop_self;
+        auto &&_sv = *cur;
         if (std::holds_alternative<typename tagged<A, B>::Tnil>(_sv.v())) {
           auto _value = List<A>::nil();
           (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                   : _root.emplace(std::move(_value)));
           break;
         } else {
-          const auto &[a0, a1] =
+          const auto &[p, rest] =
               std::get<typename tagged<A, B>::Tcons>(_sv.v());
-          auto _cell = typename List<A>::Cons(a0.first, nullptr);
+          auto _cell = typename List<A>::Cons(p.first, nullptr);
           List<A> &_node =
-              (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
+              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
           _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          _loop_self = crane_raw(a1);
+          cur = rest.get();
           continue;
         }
       }
@@ -337,42 +333,38 @@ struct InductiveLetinParams {
     template <typename T1, typename F1> T1 tagged_rect(T1 f, F1 &&f0) const {
       const tagged<A, B> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tagged_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // Explicit stack for the non-tail recursion of tagged_rect.
       struct _call {
         const tagged<A, B> *_self;
       };
 
-      struct _after_tagged_rect_in_Tcons {
-        std::pair<A, B> a0;
-        std::shared_ptr<tagged<A, B>> a1;
+      struct _after_tagged_rect {
+        std::pair<A, B> p;
+        std::shared_ptr<tagged<A, B>> t0;
       };
 
-      using _frame = std::variant<_call, _after_tagged_rect_in_Tcons>;
+      using _frame = std::variant<_call, _after_tagged_rect>;
       T1 _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tagged<A, B> *_self = _f._self;
           auto &&_sv = *_self;
           if (std::holds_alternative<typename tagged<A, B>::Tnil>(_sv.v())) {
             _result = f;
           } else {
-            const auto &[a0, a1] =
+            const auto &[p, t0] =
                 std::get<typename tagged<A, B>::Tcons>(_sv.v());
-            _stack.emplace_back(_after_tagged_rect_in_Tcons{a0, a1});
-            _stack.emplace_back(_call{crane_raw(a1)});
+            _stack.emplace_back(_after_tagged_rect{p, t0});
+            _stack.emplace_back(_call{t0.get()});
           }
         } else {
-          auto _f = std::move(std::get<_after_tagged_rect_in_Tcons>(_popped));
+          auto [p, t0] = std::move(std::get<_after_tagged_rect>(_popped));
           _stack.pop_back();
-          std::pair<A, B> a0 = std::move(_f.a0);
-          std::shared_ptr<tagged<A, B>> a1 = std::move(_f.a1);
-          _result = f0(a0, *a1, std::move(_result));
+          _result = f0(p, *t0, std::move(_result));
         }
       }
       return _result;
@@ -386,8 +378,8 @@ struct InductiveLetinParams {
                                         tagged<uint64_t, bool>::tnil()));
 
   /// A let-in parameter before an index the constructor binds: the field
-  /// `x : T` reads its type through the binder of `T`, found by de Bruijn
-  /// level past the parameter context, the let-in counted.
+  /// `x : T` reads its type through the binder of `T`, found by de Bruijn level
+  /// past the parameter context, the let-in counted.
   struct wrap {
     // DATA
     crane::obj t;
@@ -398,20 +390,19 @@ struct InductiveLetinParams {
     // CREATORS
     static wrap wrap0(crane::obj t) { return {std::move(t)}; }
 
-    template <typename T1> T1 unwrap() const {
+    template <typename T> T unwrap() const {
+      const auto &[x] = *this;
+      return crane_any_cast<T>(x);
+    }
+
+    template <typename P, typename T, typename F0> P wrap_rec(F0 &&f) const {
       const auto &[t] = *this;
-      return crane_any_cast<T1>(t);
+      return crane_any_cast<P>(crane_call_erased(f, crane_any_cast<T>(t)));
     }
 
-    template <typename T1, typename T2, typename F0> T1 wrap_rec(F0 &&f) const {
-      const auto &[t0] = *this;
-      return crane_any_cast<T1>(crane_call_erased(f, crane_any_cast<T2>(t0)));
-    }
-
-    template <typename T1, typename T2, typename F0>
-    T1 wrap_rect(F0 &&f) const {
-      const auto &[t0] = *this;
-      return crane_any_cast<T1>(crane_call_erased(f, crane_any_cast<T2>(t0)));
+    template <typename P, typename T, typename F0> P wrap_rect(F0 &&f) const {
+      const auto &[t] = *this;
+      return crane_any_cast<P>(crane_call_erased(f, crane_any_cast<T>(t)));
     }
   };
 

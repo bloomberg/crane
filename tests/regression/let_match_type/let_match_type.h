@@ -1,7 +1,7 @@
 #pragma once
 /// @file
-/// Tests for let-binding match expressions.
-/// Targets the type inference of variables that hold match results.
+/// Tests for let-binding match expressions. Targets the type inference of
+/// variables that hold match results.
 
 #include <cstdint>
 #include <iostream>
@@ -10,7 +10,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <variant>
 
 struct LetMatchType {
   /// 1. let-bound bool match returning nat
@@ -30,8 +29,8 @@ struct LetMatchType {
   /// 8. let-bound match of custom type
   enum class Direction { NORTH, SOUTH, EAST, WEST };
 
-  template <typename T1>
-  static T1 direction_rect(T1 f, T1 f0, T1 f1, T1 f2, Direction d) {
+  template <typename P>
+  static P direction_rect(P f, P f0, P f1, P f2, Direction d) {
     switch (d) {
     case Direction::NORTH: {
       return f;
@@ -50,10 +49,10 @@ struct LetMatchType {
     }
   }
 
-  template <typename T1>
-  static T1 direction_rec(T1 f, T1 f0, T1 f1, T1 f2, Direction d) {
-    return direction_rect<T1>(std::move(f), std::move(f0), std::move(f1),
-                              std::move(f2), d);
+  template <typename P>
+  static P direction_rec(P f, P f0, P f1, P f2, Direction d) {
+    return direction_rect<P>(std::move(f), std::move(f0), std::move(f1),
+                             std::move(f2), d);
   }
 
   static std::pair<uint64_t, uint64_t> direction_offset(Direction d);

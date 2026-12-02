@@ -1,11 +1,9 @@
 #pragma once
 /// @file
-/// WIP test: Crane emits spurious dereference in functor-generated code
-/// when destructuring a pair whose second element is a recursive type.
+/// WIP test: Crane emits spurious dereference in functor-generated code when
+/// destructuring a pair whose second element is a recursive type.
 
-#include "crane_fn.h"
 #include "small_vector.h"
-#include <atomic>
 #include <concepts>
 #include <memory>
 #include <optional>
@@ -29,10 +27,11 @@ template <HasKey K> struct Collector {
       typename K::key, typename Datatypes::template List<typename K::key>>;
 
   static typename Datatypes::template List<
-      typename Datatypes::template List<typename K::key>>
-  rhss_for(const typename Datatypes::template List<std::pair<
-      typename K::key, typename Datatypes::template List<typename K::key>>> &ps,
-           typename K::key x) {
+      typename Datatypes::template List<typename K::key>> rhss_for(
+      const typename Datatypes::template List<std::pair<
+          typename K::key,
+          typename Datatypes::template List<typename K::key>>> &ps,
+      typename K::key x) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<typename Datatypes::template List<
@@ -41,12 +40,12 @@ template <HasKey K> struct Collector {
         typename Datatypes::template List<typename K::key>>> *_write = nullptr;
     const typename Datatypes::template List<std::pair<
         typename K::key,
-        typename Datatypes::template List<typename K::key>>> *_loop_ps = &ps;
+        typename Datatypes::template List<typename K::key>>> *cur_ps = &ps;
     while (true) {
       if (std::holds_alternative<typename Datatypes::template List<
               std::pair<typename K::key,
                         typename Datatypes::template List<typename K::key>>>::Nil>(
-              _loop_ps->v())) {
+              cur_ps->v())) {
         auto _value = Datatypes::template List<
             typename Datatypes::template List<typename K::key>>::nil();
         (_write ? *(*_write =
@@ -56,34 +55,33 @@ template <HasKey K> struct Collector {
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] =
+        const auto &[p, ps_] =
             std::get<
                 typename Datatypes::template List<std::pair<
                     typename K::key,
                     typename Datatypes::template List<typename K::key>>>::Cons>(
-                _loop_ps->v());
-        const auto &[x_, gamma] = a0;
+                cur_ps->v());
+        const auto &[x_, gamma] = p;
         if (K::key_eq_dec(x_, x)) {
           auto _cell =
               typename Datatypes::template List<
                   typename Datatypes::template List<typename K::key>>::Cons(
                   gamma, nullptr);
           typename Datatypes::template List<
-              typename Datatypes::template List<typename K::key>> &_node =
-              (_write ? *(*_write = std::make_shared<
-                              typename Datatypes::template List<
-                                  typename Datatypes::template List<
-                                      typename K::key>>>(std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
+              typename Datatypes::template List<typename K::key>> &_node = _write
+              ? *(*_write = std::make_shared<typename Datatypes::template List<
+                      typename Datatypes::template List<typename K::key>>>(
+                      std::move(_cell)))
+              : _root.emplace(std::move(_cell));
           _write =
               &std::get<typename Datatypes::template List<
                   typename Datatypes::template List<typename K::key>>::Cons>(
                   _node.v_mut())
                   .l;
-          _loop_ps = crane_raw(a1);
+          cur_ps = ps_.get();
           continue;
         }
-        _loop_ps = crane_raw(a1);
+        cur_ps = ps_.get();
         continue;
       }
     }
@@ -98,9 +96,9 @@ struct NatKey {
 
 using C = Collector<NatKey>;
 [[gnu::used]] inline const Datatypes::List<C::production> test_prods =
-    Datatypes::template List<C::production>::cons(
-        std::make_pair(Datatypes::Nat::s(Datatypes::Nat::o()), Datatypes::template List<Datatypes::Nat>::cons(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())))))))))), Datatypes::template List<Datatypes::Nat>::cons(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())))))))))))))))))))), Datatypes::template List<Datatypes::Nat>::nil()))),
-        Datatypes::template List<C::production>::cons(std::make_pair(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())), Datatypes::template List<Datatypes::Nat>::cons(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())))))))))))))))))))))))))))))), Datatypes::template List<Datatypes::Nat>::nil())), Datatypes::template List<C::production>::cons(std::make_pair(Datatypes::Nat::s(Datatypes::Nat::o()), Datatypes::template List<Datatypes::Nat>::cons(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())))))))))))))))))))))))))))))))))))))))), Datatypes::template List<Datatypes::Nat>::nil())), Datatypes::template List<C::production>::nil())));
+    Datatypes::List<C::production>::cons(
+        std::make_pair(Datatypes::Nat::s(Datatypes::Nat::o()), Datatypes::List<Datatypes::Nat>::cons(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())))))))))), Datatypes::List<Datatypes::Nat>::cons(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())))))))))))))))))))), Datatypes::List<Datatypes::Nat>::nil()))),
+        Datatypes::List<C::production>::cons(std::make_pair(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())), Datatypes::List<Datatypes::Nat>::cons(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())))))))))))))))))))))))))))))), Datatypes::List<Datatypes::Nat>::nil())), Datatypes::List<C::production>::cons(std::make_pair(Datatypes::Nat::s(Datatypes::Nat::o()), Datatypes::List<Datatypes::Nat>::cons(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())))))))))))))))))))))))))))))))))))))))), Datatypes::List<Datatypes::Nat>::nil())), Datatypes::List<C::production>::nil())));
 const Datatypes::List<Datatypes::List<Datatypes::Nat>> test_result =
     C::rhss_for(test_prods, Datatypes::Nat::s(Datatypes::Nat::o()));
 } // namespace PairDerefValue

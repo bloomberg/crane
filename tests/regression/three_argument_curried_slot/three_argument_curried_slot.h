@@ -1,27 +1,20 @@
 #pragma once
 /// @file
-/// Crane bug: a function of three arguments passed where a type variable
-/// stands for its type -- `wrap add3`, `idp add3` -- is curried only one
-/// level. The slot is
-/// `crane::fn<fn<fn<uint64_t(uint64_t)>(uint64_t)>(uint64_t)>`,
-/// and the generated adapter is <tt>[](uint64_t _ec0) { return [=](uint64_t
-/// _ec1, uint64_t _ec2) { \.\.\. }; }</tt>: its inner lambda still takes two
-/// arguments, and `crane::fn`'s curried call path invokes it with one --
-/// "no matching function for call to 'invoke'" in <tt>fn\.h</tt>. Two arguments
-/// are curried correctly.
+/// Crane bug: a function of three arguments passed where a type variable stands
+/// for its type -- `wrap add3`, `idp add3` -- is curried only one level. The
+/// slot is `crane::fn<fn<fn<uint64_t(uint64_t)>(uint64_t)>(uint64_t)>`, and the
+/// generated adapter is
+/// <tt>[](uint64_t _ec0) { return [=](uint64_t _ec1, uint64_t _ec2) { \.\.\. }; }</tt>:
+/// its inner lambda still takes two arguments, and `crane::fn`'s curried call
+/// path invokes it with one -- "no matching function for call to 'invoke'" in
+/// `fn.h`. Two arguments are curried correctly.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "shared_block.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -46,28 +39,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -106,31 +77,29 @@ public:
 };
 
 struct ThreeArgumentCurriedSlot {
-  template <typename T1> static T1 idp(T1 x) { return x; }
+  template <typename A> static A idp(A x) { return x; }
 
   static uint64_t add3(uint64_t a, uint64_t b, uint64_t c);
-  static uint64_t f3(uint64_t x0_, uint64_t x1_, uint64_t x2_);
+  static uint64_t f3(uint64_t x, uint64_t x0, uint64_t x1);
 
-  template <typename T1> static List<T1> wrap(const T1 &x) {
-    return List<T1>::cons(x, List<T1>::nil());
+  template <typename A> static List<A> wrap(const A &x) {
+    return List<A>::cons(x, List<A>::nil());
   }
 
   static inline const List<crane::fn<uint64_t(uint64_t, uint64_t,
                                               uint64_t)>> ws =
       wrap<crane::fn<uint64_t(uint64_t, uint64_t, uint64_t)>>(add3);
-  static inline const uint64_t result =
-      f3(UINT64_C(1), UINT64_C(2), UINT64_C(3)) + []() {
-        auto &&_sv = ws;
-        if (std::holds_alternative<typename List<
-                crane::fn<uint64_t(uint64_t, uint64_t, uint64_t)>>::Nil>(
-                _sv.v())) {
-          return UINT64_C(0);
-        } else {
-          const auto &[a0, _] =
-              std::get<typename List<
-                  crane::fn<uint64_t(uint64_t, uint64_t, uint64_t)>>::Cons>(
-                  _sv.v());
-          return a0(UINT64_C(1), UINT64_C(1), UINT64_C(1));
-        }
-      }();
+  static inline const uint64_t result = f3(1, 2, 3) + []() {
+    auto &&_sv = ws;
+    if (std::holds_alternative<
+            List<crane::fn<uint64_t(uint64_t, uint64_t, uint64_t)>>::Nil>(
+            _sv.v())) {
+      return UINT64_C(0);
+    } else {
+      const auto &[g, _] = std::get<
+          List<crane::fn<uint64_t(uint64_t, uint64_t, uint64_t)>>::Cons>(
+          _sv.v());
+      return g(UINT64_C(1), UINT64_C(1), UINT64_C(1));
+    }
+  }();
 };

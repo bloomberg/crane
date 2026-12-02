@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -88,89 +87,86 @@ struct PartialAppMove {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    // Explicit stack replaces the non-tail recursion of tree_rect: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    // Explicit stack for the non-tail recursion of tree_rect.
     struct _call {
       const tree *t;
     };
 
-    struct _after_tree_rect_in_Node {
-      std::shared_ptr<tree> a0;
-      uint64_t a1;
-      const tree *a2;
+    struct _after_first_tree_rect {
+      std::shared_ptr<tree> t0;
+      uint64_t n;
+      const tree *t1;
     };
 
-    struct _after_tree_rect_in_Node_2 {
-      std::shared_ptr<tree> a0;
-      uint64_t a1;
-      const tree *a2;
-      T1 _tmp2;
+    struct _after_second_tree_rect {
+      std::shared_ptr<tree> t0;
+      uint64_t n;
+      const tree *t1;
+      P tree_rect_result;
     };
 
-    using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                _after_tree_rect_in_Node_2>;
-    T1 _result{};
+    using _frame =
+        std::variant<_call, _after_first_tree_rect, _after_second_tree_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&t});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [t_ptr] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree &t = *_f.t;
-        if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+        const tree &t = *t_ptr;
+        if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
-          const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-          _stack.emplace_back(_after_tree_rect_in_Node{a0, a1, crane_raw(a2)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+          _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
+          _stack.emplace_back(_call{t0.get()});
         }
-      } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-        auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+      } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+        auto [t0, n, t1_ptr] =
+            std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<tree> a0 = std::move(_f.a0);
-        uint64_t a1 = _f.a1;
-        const tree &a2 = *_f.a2;
-        _stack.emplace_back(_after_tree_rect_in_Node_2{std::move(a0), a1, &a2,
-                                                       std::move(_result)});
-        _stack.emplace_back(_call{&a2});
+        const tree &t1 = *t1_ptr;
+        _stack.emplace_back(
+            _after_second_tree_rect{std::move(t0), n, &t1, std::move(_result)});
+        _stack.emplace_back(_call{&t1});
       } else {
-        auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+        auto [t0, n, t1_ptr, tree_rect_result] =
+            std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<tree> a0 = std::move(_f.a0);
-        uint64_t a1 = _f.a1;
-        const tree &a2 = *_f.a2;
-        _result = f0(*a0, std::move(_f._tmp2), a1, a2, std::move(_result));
+        const tree &t1 = *t1_ptr;
+        _result =
+            f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
-  /// A function taking two args: tree -\> nat -\> nat.
-  /// Partial application of this to a tree creates a
-  /// closure nat -\> nat in C++ via `&` lambda.
+  /// A function taking two args: tree -\> nat -\> nat. Partial application of
+  /// this to a tree creates a closure nat -\> nat in C++ via `&` lambda.
   static uint64_t sum_values(const tree &t, uint64_t x);
-  /// Wrap a tree inside another Node.
-  /// In C++, this calls tree::node() which has rvalue ref overloads.
-  /// If escape analysis adds std::move(t) here, the move is REAL.
+  /// Wrap a tree inside another Node. In C++, this calls tree::node() which has
+  /// rvalue ref overloads. If escape analysis adds std::move(t) here, the move
+  /// is REAL.
   static tree wrap(const tree &t);
-  /// BUG TRIGGER: partial application creates a `&` lambda capturing t,
-  /// then t is passed to a constructor (actually moved via rvalue ref),
-  /// then the lambda accesses the moved-from t.
+  /// BUG TRIGGER: partial application creates a `&` lambda capturing t, then t
+  /// is passed to a constructor (actually moved via rvalue ref), then the
+  /// lambda accesses the moved-from t.
   static uint64_t trigger_bug(tree t);
   /// Build a tree and trigger the bug.
   static inline const uint64_t run_bug = trigger_bug(tree::node(
       tree::node(tree::leaf(), UINT64_C(10), tree::leaf()), UINT64_C(20),
       tree::node(tree::leaf(), UINT64_C(30), tree::leaf())));
-  /// Inline version: t is a local variable, not a function parameter.
-  /// This is where move optimization might actually move t.
+  /// Inline version: t is a local variable, not a function parameter. This is
+  /// where move optimization might actually move t.
   static inline const uint64_t inline_bug = []() {
     return []() {
       tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
@@ -179,7 +175,7 @@ struct PartialAppMove {
       crane::fn<uint64_t(uint64_t)> f =
           [=](uint64_t _x0) -> uint64_t { return sum_values(t, _x0); };
       tree w = tree::node(std::move(t), UINT64_C(42), tree::leaf());
-      if (std::holds_alternative<typename tree::Leaf>(w.v_mut())) {
+      if (std::holds_alternative<tree::Leaf>(w.v_mut())) {
         return f(UINT64_C(0));
       } else {
         return f(UINT64_C(99));
@@ -194,8 +190,8 @@ struct PartialAppMove {
                           tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
       crane::fn<uint64_t(uint64_t)> f =
           [=](uint64_t _x0) -> uint64_t { return sum_values(t, _x0); };
-      tree w = wrap(std::move(t));
-      if (std::holds_alternative<typename tree::Leaf>(w.v_mut())) {
+      tree w = wrap(t);
+      if (std::holds_alternative<tree::Leaf>(w.v_mut())) {
         return f(UINT64_C(0));
       } else {
         return f(UINT64_C(99));

@@ -2,17 +2,13 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
-
-template <typename A> struct List;
 
 /// Polymorphic lists and some operations
 template <typename A> struct List {
@@ -37,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -97,24 +71,24 @@ public:
 };
 
 struct BindTypeInference {
-  template <typename T1> static T1 ignoreAndReturn(const T1 &b) { return b; }
+  template <typename B> static B ignoreAndReturn(const B &b) { return b; }
 
   static int64_t test1();
 
-  template <typename T1, typename T2, typename F1>
-    requires std::is_invocable_r_v<T2, F1 &, T1 &&>
-  static T2 transform(const T1 &ma, F1 &&f) {
-    T1 x = ma;
+  template <typename A, typename B, typename F1>
+    requires std::is_invocable_r_v<B, F1 &, A &&>
+  static B transform(const A &ma, F1 &&f) {
+    A x = ma;
     return f(std::move(x));
   }
 
   static int64_t test2();
 
-  template <typename T1, typename T2, typename T3, typename F1, typename F2>
-    requires std::is_invocable_r_v<T2, F1 &, T1 &&> &&
-             std::is_invocable_r_v<T3, F2 &, T2 &&>
-  static T3 nested(const T1 &a, F1 &&f, F2 &&g) {
-    T1 x = a;
+  template <typename A, typename B, typename C, typename F1, typename F2>
+    requires std::is_invocable_r_v<B, F1 &, A &&> &&
+             std::is_invocable_r_v<C, F2 &, B &&>
+  static C nested(const A &a, F1 &&f, F2 &&g) {
+    A x = a;
     return g(f(std::move(x)));
   }
 

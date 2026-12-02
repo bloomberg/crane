@@ -2,19 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "small_vector.h"
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-template <typename A> struct List;
-template <typename A, typename P> struct SigT;
 
 struct Sumbool {
   /// Any decidability function in type `sumbool` can be turned into a function
@@ -63,8 +58,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -109,26 +104,26 @@ public:
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<A>::nil();
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        if (f(a0)) {
-          auto _cell = typename List<A>::Cons(a0, nullptr);
+        const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        if (f(x)) {
+          auto _cell = typename List<A>::Cons(x, nullptr);
           List<A> &_node =
-              (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                      : _root.emplace(std::move(_cell)));
+              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
           _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          _loop_self = crane_raw(a1);
+          cur = l0.get();
           continue;
         }
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -136,41 +131,24 @@ public:
   }
 
   uint64_t length() const {
-    const List<A> *_self = this;
-
-    // Explicit stack replaces the non-tail recursion of length: _call frames
-    // are pending calls, _after frames resume a caller.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_length_in_Cons {};
-
-    using _frame = std::variant<_call, _after_length_in_Cons>;
-    uint64_t _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = 0;
-        } else {
-          const auto &[_, a1] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_length_in_Cons{});
-          _stack.emplace_back(_call{crane_raw(a1)});
+    // Loop replaces the recursion; _pending counts the calls still to finish.
+    std::size_t _pending = 0;
+    const List<A> *cur = this;
+    while (true) {
+      auto &&_sv = *cur;
+      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        uint64_t _result = 0;
+        while (_pending != 0) {
+          ++_result;
+          --_pending;
         }
+        return _result;
       } else {
-        auto _f = std::move(std::get<_after_length_in_Cons>(_popped));
-        _stack.pop_back();
-        _result = (_result + 1);
+        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
+        ++_pending;
+        cur = l_.get();
       }
     }
-    return _result;
   }
 };
 
@@ -208,53 +186,52 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 
   A projT1() const {
-    const auto &[x0, _] = *this;
-    return x0;
+    const auto &[a, _] = *this;
+    return a;
   }
 };
 
-/// The EqDec class gives a decision procedure for a particular
-/// setoid equality.
-template <typename a> using EqDec = crane::fn<bool(a, a)>;
+/// The EqDec class gives a decision procedure for a particular setoid equality.
+template <typename A> using EqDec = crane::fn<bool(A, A)>;
 
 struct EquivDec {
-  template <typename T1>
-  static bool equiv_dec(const std::type_identity_t<EqDec<T1>> &eqDec,
-                        const T1 &x0_, const T1 &x1_);
+  template <typename A>
+  static bool equiv_dec(const std::type_identity_t<EqDec<A>> &eqDec, const A &x,
+                        const A &x0);
 };
 
 /// A dependent association list; halist_add keeps keys unique, and
 /// halist_lookup reads the first binding.
-template <typename k, typename v> using halist = List<SigT<k, v>>;
+template <typename K, typename V> using halist = List<SigT<K, V>>;
 
 struct HAList0 {
   /// Drop every binding of @p k.
-  template <typename T1, typename T2>
-  static halist<T1, T2> halist_remove(const std::type_identity_t<EqDec<T1>> &eq,
-                                      const T1 &k, const List<SigT<T1, T2>> &m);
+  template <typename K, typename V>
+  static halist<K, V> halist_remove(const std::type_identity_t<EqDec<K>> &eq,
+                                    const K &k, const List<SigT<K, V>> &m);
   /// Bind @p k to @p v at the front, replacing any old binding.
-  template <typename T1, typename T2>
-  static halist<T1, T2> halist_add(const std::type_identity_t<EqDec<T1>> &eq,
-                                   const T1 &k, const T2 &v,
-                                   const List<SigT<T1, T2>> &m);
-  /// The first binding of @p k, its value cast to `V k` along the decided
-  /// key equality.
-  template <typename T1, typename T2>
-  static std::optional<T2>
-  halist_lookup(const std::type_identity_t<EqDec<T1>> &eq, const T1 &k,
-                const List<SigT<T1, T2>> &l);
+  template <typename K, typename V>
+  static halist<K, V> halist_add(const std::type_identity_t<EqDec<K>> &eq,
+                                 const K &k, const V &v,
+                                 const List<SigT<K, V>> &m);
+  /// The first binding of @p k, its value cast to `V k` along the decided key
+  /// equality.
+  template <typename K, typename V>
+  static std::optional<V>
+  halist_lookup(const std::type_identity_t<EqDec<K>> &eq, const K &k,
+                const List<SigT<K, V>> &l);
 };
 
-/// `halist K V` is indexed by a value family `V : K -> Type`.  Crane gives
-/// `halist_add` the signature <tt>halist\<T1,T2\> halist_add(EqDec\<T1\>, T1 k,
-/// T2 v, \.\.\.)</tt> -- the same template parameter `T2` stands for the family
-/// and for the
-/// value.  `T2` is deduced as `vty` from the map argument, so passing a
-/// `uint64_t` for `v` leaves no viable overload.
+/// `halist K V` is indexed by a value family `V : K -> Type`. Crane gives
+/// `halist_add` the signature
+/// `halist<T1,T2> halist_add(EqDec<T1>, T1 k, T2 v, ...)` -- the same template
+/// parameter `T2` stands for the family and for the value. `T2` is deduced as
+/// `vty` from the map argument, so passing a `uint64_t` for `v` leaves no
+/// viable overload.
 struct HalistDependentValue {
   enum class Key { KNAT, KLIST };
 
-  template <typename T1> static T1 key_rect(T1 f, T1 f0, Key k) {
+  template <typename P> static P key_rect(P f, P f0, Key k) {
     switch (k) {
     case Key::KNAT: {
       return f;
@@ -267,8 +244,8 @@ struct HalistDependentValue {
     }
   }
 
-  template <typename T1> static T1 key_rec(T1 f, T1 f0, Key k) {
-    return key_rect<T1>(std::move(f), std::move(f0), k);
+  template <typename P> static P key_rec(P f, P f0, Key k) {
+    return key_rect<P>(std::move(f), std::move(f0), k);
   }
 
   using vty = crane::obj;
@@ -334,44 +311,41 @@ struct HalistDependentValue {
   }();
 };
 
-template <typename T1>
-bool EquivDec::equiv_dec(const std::type_identity_t<EqDec<T1>> &eqDec,
-                         const T1 &x0_, const T1 &x1_) {
-  return eqDec(x0_, x1_);
+template <typename A>
+bool EquivDec::equiv_dec(const std::type_identity_t<EqDec<A>> &eqDec,
+                         const A &x, const A &x0) {
+  return eqDec(x, x0);
 }
 
-template <typename T1, typename T2>
-halist<T1, T2> HAList0::halist_remove(const std::type_identity_t<EqDec<T1>> &eq,
-                                      const T1 &k,
-                                      const List<SigT<T1, T2>> &m) {
-  return m.filter([=, eq = eq, k = k](const SigT<T1,
-                                                 T2> &k_v) {
-    return !(Sumbool::bool_of_sumbool(
-                 EquivDec::template equiv_dec<T1>(eq, k_v.projT1(), k)));
+template <typename K, typename V>
+halist<K, V> HAList0::halist_remove(const std::type_identity_t<EqDec<K>> &eq,
+                                    const K &k, const List<SigT<K, V>> &m) {
+  return m.filter([=, eq = eq, k = k](const SigT<K, V> &k_v) {
+    return !Sumbool::bool_of_sumbool(
+        EquivDec::equiv_dec<K>(eq, k_v.projT1(), k));
   });
 }
 
-template <typename T1, typename T2>
-halist<T1, T2> HAList0::halist_add(const std::type_identity_t<EqDec<T1>> &eq,
-                                   const T1 &k, const T2 &v,
-                                   const List<SigT<T1, T2>> &m) {
-  return List<SigT<T1, T2>>::cons(
-      SigT<T1, T2>::existt(k, v),
-      HAList0::template halist_remove<T1, T2>(eq, k, m));
+template <typename K, typename V>
+halist<K, V> HAList0::halist_add(const std::type_identity_t<EqDec<K>> &eq,
+                                 const K &k, const V &v,
+                                 const List<SigT<K, V>> &m) {
+  return List<SigT<K, V>>::cons(SigT<K, V>::existt(k, v),
+                                halist_remove<K, V>(eq, k, m));
 }
 
-template <typename T1, typename T2>
-std::optional<T2>
-HAList0::halist_lookup(const std::type_identity_t<EqDec<T1>> &eq, const T1 &k,
-                       const List<SigT<T1, T2>> &l) {
-  if (std::holds_alternative<typename List<SigT<T1, T2>>::Nil>(l.v())) {
-    return std::optional<T2>();
+template <typename K, typename V>
+std::optional<V>
+HAList0::halist_lookup(const std::type_identity_t<EqDec<K>> &eq, const K &k,
+                       const List<SigT<K, V>> &l) {
+  if (std::holds_alternative<typename List<SigT<K, V>>::Nil>(l.v())) {
+    return std::optional<V>();
   } else {
-    const auto &[a0, a1] = std::get<typename List<SigT<T1, T2>>::Cons>(l.v());
-    const auto &[x0, a10] = a0;
-    if (EquivDec::template equiv_dec<T1>(eq, x0, k)) {
-      return std::make_optional<T2>(a10);
+    const auto &[s, l_] = std::get<typename List<SigT<K, V>>::Cons>(l.v());
+    const auto &[k_, v] = s;
+    if (EquivDec::equiv_dec<K>(eq, k_, k)) {
+      return std::make_optional<V>(v);
     }
-    return HAList0::template halist_lookup<T1, T2>(eq, k, *a1);
+    return halist_lookup<K, V>(eq, k, *l_);
   }
 }

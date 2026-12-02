@@ -1,10 +1,9 @@
 #pragma once
 /// @file
-/// A functor whose body is a module rather than a structure: `Id` is its
-/// own parameter and `Const` is `Nat_T` whatever it is applied to.  Each
-/// becomes a struct template deriving from that module, as a functor
-/// whose body applies another functor does, so its applications have the
-/// module's members.
+/// A functor whose body is a module rather than a structure: `Id` is its own
+/// parameter and `Const` is `Nat_T` whatever it is applied to. Each becomes a
+/// struct template deriving from that module, as a functor whose body applies
+/// another functor does, so its applications have the module's members.
 
 #include <concepts>
 #include <cstdint>

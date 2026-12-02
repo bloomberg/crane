@@ -12,11 +12,11 @@ std::string EffectGetlineStress::get_or_default(bool ask) {
 }
 
 std::string EffectGetlineStress::get_nth_line(uint64_t n) {
-  if (n <= 0) {
+  if (n == 0) {
     return "none";
   }
   uint64_t n0 = n - 1;
-  if (n0 <= 0) {
+  if (n0 == 0) {
     return []() -> std::string {
       std::string _r;
       std::getline(std::cin, _r);
@@ -34,7 +34,7 @@ std::string EffectGetlineStress::get_nth_line(uint64_t n) {
 
 List<std::string>
 EffectGetlineStress::read_lines(uint64_t n, const List<std::string> &acc) {
-  if (n <= 0) {
+  if (n == 0) {
     return acc;
   }
   uint64_t n_ = n - 1;

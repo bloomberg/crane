@@ -12,23 +12,13 @@ uint64_t pair_parts() {
 uint64_t fib_step(uint64_t n) {
   uint64_t a = 0;
   uint64_t b = 1;
-  auto go = [&]() -> void {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    uint64_t _loop_k = n;
-    while (true) {
-      if (_loop_k <= 0) {
-        return;
-      }
-      uint64_t k_ = _loop_k - 1;
-      uint64_t x = a;
-      a = b;
-      b = (x + b);
-      _loop_k = k_;
-    }
-    return;
-  };
-  go();
+  // Tail recursion as a loop.
+  while (n != 0) {
+    uint64_t x = a;
+    a = b;
+    b = x + b;
+    --n;
+  }
   return a;
 }
 
@@ -40,50 +30,44 @@ uint64_t add_at(std::span<const uint64_t> arr, uint64_t acc, uint64_t i) {
 uint64_t sum_with() {
   std::shared_ptr<std::vector<uint64_t>> arr =
       std::make_shared<std::vector<uint64_t>>(4uz, UINT64_C(3));
-  (*arr)[UINT64_C(2)] = UINT64_C(10);
-  return ST::template for_each_with<uint64_t, uint64_t>(
-      ListDef::seq(UINT64_C(0), UINT64_C(4)), UINT64_C(0),
-      [=, arr = std::move(arr)](uint64_t _x0,
-                                uint64_t _x1) -> uint64_t {
-        return add_at(std::as_const(*arr), _x0, _x1);
-      });
+  (*arr)[2] = UINT64_C(10);
+  return ST::for_each_with<uint64_t, uint64_t>(
+      ListDef::seq(0, 4), UINT64_C(0), [=, arr = std::move(arr)](uint64_t _x0,
+                                                                 uint64_t _x1)
+          -> uint64_t { return add_at(*arr, _x0, _x1); });
 }
 
 uint64_t count_back(std::span<uint64_t> arr, uint64_t k) {
-  // Explicit stack replaces the non-tail recursion of count_back: _call frames
-  // are pending calls, _after frames resume a caller.
+  // Explicit stack for the non-tail recursion of count_back.
   struct _call {
     uint64_t k;
   };
 
-  struct _after_count_back_in_S {
+  struct _after_count_back {
     uint64_t k;
     uint64_t k_;
   };
 
-  using _frame = std::variant<_call, _after_count_back_in_S>;
+  using _frame = std::variant<_call, _after_count_back>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{k});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [k] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t k = _f.k;
-      if (k <= 0) {
+      if (k == 0) {
         _result = 0;
       } else {
         uint64_t k_ = k - 1;
-        _stack.emplace_back(_after_count_back_in_S{k, k_});
+        _stack.emplace_back(_after_count_back{k, k_});
         _stack.emplace_back(_call{k_});
       }
     } else {
-      auto _f = std::move(std::get<_after_count_back_in_S>(_popped));
+      auto [k, k_] = std::move(std::get<_after_count_back>(_popped));
       _stack.pop_back();
-      uint64_t k = _f.k;
-      uint64_t k_ = _f.k_;
-      arr[k_ % 4] = _result;
+      arr[k_ % UINT64_C(4)] = _result;
       _result = _result + k;
     }
   }
@@ -92,14 +76,14 @@ uint64_t count_back(std::span<uint64_t> arr, uint64_t k) {
 
 uint64_t run_count_back() {
   std::vector<uint64_t> arr(4uz, UINT64_C(0));
-  return count_back(arr, UINT64_C(5));
+  return count_back(arr, 5);
 }
 
 uint64_t ignore_ref(const uint64_t *, uint64_t n) { return n + 1; }
 
 uint64_t pass_view(uint64_t *r0) {
   *r0 = UINT64_C(2);
-  return ignore_ref(r0, UINT64_C(4));
+  return ignore_ref(r0, 4);
 }
 
 uint64_t unused_param() {
@@ -114,22 +98,18 @@ List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
   // cell fills.
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
-  while (true) {
-    if (len <= 0) {
-      auto _value = List<uint64_t>::nil();
-      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    }
-    uint64_t len0 = len - 1;
-    auto _cell = typename List<uint64_t>::Cons(start, nullptr);
-    List<uint64_t> &_node = (
+  while (len != 0) {
+    auto _cell = List<uint64_t>::Cons(start, nullptr);
+    List<uint64_t> &_node =
         _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
-               : _root.emplace(std::move(_cell)));
-    _write = &std::get<typename List<uint64_t>::Cons>(_node.v_mut()).l;
-    len = len0;
-    start = (start + 1);
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    --len;
+    ++start;
     continue;
   }
+  auto _value = List<uint64_t>::nil();
+  (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }

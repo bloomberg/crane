@@ -1,9 +1,8 @@
 #pragma once
 /// @file
-/// Test: void-returning effects used as bare function bodies
-/// (without explicit bind or Ret tt sequencing).
-/// Tests whether gen_stmts correctly handles void calls in tail position
-/// when the function return type is void.
+/// Test: void-returning effects used as bare function bodies (without explicit
+/// bind or Ret tt sequencing). Tests whether gen_stmts correctly handles void
+/// calls in tail position when the function return type is void.
 
 #include <cstdlib>
 #include <iostream>
@@ -11,7 +10,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <variant>
 
 struct EffectBareVoid {
   /// 1. Bare print_endline as function body (no bind, no Ret)

@@ -4,14 +4,14 @@
 #include <concepts>
 #include <utility>
 
-enum class Bool0;
+enum class Bool_;
 
 struct Datatypes {
-  static Bool0 negb(Bool0 b);
+  static Bool_ negb(Bool_ b);
 };
 
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 template <typename I, typename A>
 concept HasEndo = requires {
   { I::endo(std::declval<A>()) } -> std::convertible_to<A>;
@@ -19,17 +19,16 @@ concept HasEndo = requires {
 
 struct TypeclassFunctionFieldProbe {
   struct boolEndo {
-    constexpr static Bool0 endo(Bool0 a0) { return Datatypes::negb(a0); }
+    constexpr static Bool_ endo(Bool_ a0) { return Datatypes::negb(a0); }
   };
 
-  static_assert(HasEndo<boolEndo, Bool0>);
+  static_assert(HasEndo<boolEndo, Bool_>);
 
-  /// @tparam _tcI0 instance of class HasEndo
-  template <typename _tcI0, typename T1>
-    requires HasEndo<_tcI0, T1>
-  static T1 use(const T1 &x) {
-    return _tcI0::endo(_tcI0::endo(x));
+  template <typename HasEndoI, typename A>
+    requires HasEndo<HasEndoI, A>
+  static A use(const A &x) {
+    return HasEndoI::endo(HasEndoI::endo(x));
   }
 
-  static inline const Bool0 sample = use<boolEndo, Bool0>(Bool0::TRUE_);
+  static inline const Bool_ sample = use<boolEndo, Bool_>(Bool_::TRUE_);
 };

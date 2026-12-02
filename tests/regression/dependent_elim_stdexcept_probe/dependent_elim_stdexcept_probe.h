@@ -4,17 +4,15 @@
 #include <stdexcept>
 #include <utility>
 
-enum class Unit;
-enum class Bool0;
 /// unit is a singleton datatype with sole inhabitant `tt`
 enum class Unit { TT };
 /// bool_ is the datatype of the boolean values `true` and `false`
-enum class Bool0 { TRUE_, FALSE_ };
+enum class Bool_ { TRUE_, FALSE_ };
 
 struct DependentElimStdexceptProbe {
   enum class Avail { PRESENT, ABSENT };
 
-  template <typename T1> static T1 avail_rect(T1 f, T1 f0, Bool0, Avail a) {
+  template <typename P> static P avail_rect(P f, P f0, Bool_, Avail a) {
     switch (a) {
     case Avail::PRESENT: {
       return f;
@@ -27,8 +25,8 @@ struct DependentElimStdexceptProbe {
     }
   }
 
-  template <typename T1> static T1 avail_rec(T1 f, T1 f0, Bool0 _x, Avail a) {
-    return avail_rect<T1>(std::move(f), std::move(f0), _x, a);
+  template <typename P> static P avail_rec(P f, P f0, Bool_ _x, Avail a) {
+    return avail_rect<P>(std::move(f), std::move(f0), _x, a);
   }
 
   static void get_present(Avail a);

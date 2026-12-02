@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -11,12 +9,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -74,12 +69,11 @@ public:
 };
 
 /// A curried two-argument lambda passed to HktCurriedPureArity::pure is typed
-/// as an uncurried
-/// `std::function`, so the partially-applied HktCurriedPureArity::ap no longer
-/// matches:
+/// as an uncurried `std::function`, so the partially-applied
+/// HktCurriedPureArity::ap no longer matches:
 ///
-/// pure\<ApOpt, std::function\<Nat(Nat, Nat)\>\>(
-/// [](const auto \&x, const auto \&) { return x; })
+/// pure\<ApOpt, std::function\<Nat(Nat, Nat)\>\>( [](const auto \&x, const auto
+/// \&) { return x; })
 ///
 /// should be `std::function<std::function<Nat(Nat)>(Nat)>`.
 ///
@@ -91,26 +85,23 @@ concept Apply = requires {
     I::template pure<crane::obj>(std::declval<crane::obj>())
   } -> std::convertible_to<typename I::template F<crane::obj>>;
   {
-    I::template ap<crane::obj, crane::obj>(std::declval<
-        typename I::template F<crane::fn<crane::obj(crane::obj)>>>(),
-                                           std::declval<typename I::template F<
-                                               crane::obj>>())
+    I::template ap<crane::obj, crane::obj>(
+        std::declval<typename I::template F<crane::fn<crane::obj(crane::obj)>>>(),
+        std::declval<typename I::template F<crane::obj>>())
   } -> std::convertible_to<typename I::template F<crane::obj>>;
 };
 
 struct HktCurriedPureArity {
-  /// @tparam _tcI0 instance of class Apply
-  template <Apply _tcI0, typename T2>
-  static typename _tcI0::template F<T2> pure(const T2 &x) {
-    return _tcI0::template pure<T2>(x);
+  template <Apply ApplyI, typename A>
+  static typename ApplyI::template F<A> pure(const A &x) {
+    return ApplyI::template pure<A>(x);
   }
 
-  /// @tparam _tcI0 instance of class Apply
-  template <Apply _tcI0, typename T2, typename T3>
-  static typename _tcI0::template F<T3>
-  ap(typename _tcI0::template F<crane::fn<T3(T2)>> x,
-     typename _tcI0::template F<T2> x0) {
-    return _tcI0::template ap<T2, T3>(std::move(x), std::move(x0));
+  template <Apply ApplyI, typename A, typename B>
+  static typename ApplyI::template F<B>
+  ap(typename ApplyI::template F<crane::fn<B(A)>> x,
+     typename ApplyI::template F<A> x0) {
+    return ApplyI::template ap<A, B>(std::move(x), std::move(x0));
   }
 
   struct ApOpt {
@@ -128,12 +119,10 @@ struct HktCurriedPureArity {
         if (o.has_value()) {
           const CraneA0 &x = *o;
           return std::make_optional<CraneA1>(g(x));
-        } else {
-          return std::optional<CraneA1>();
         }
-      } else {
         return std::optional<CraneA1>();
       }
+      return std::optional<CraneA1>();
     }
   };
 

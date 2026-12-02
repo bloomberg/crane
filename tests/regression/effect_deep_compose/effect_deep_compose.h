@@ -1,7 +1,7 @@
 #pragma once
 /// @file
-/// Stress test for deep effect composition (3+ effects in one function).
-/// Tests that ReSum infrastructure types are properly erased.
+/// Stress test for deep effect composition (3+ effects in one function). Tests
+/// that ReSum infrastructure types are properly erased.
 
 #include <chrono>
 #include <cstdint>
@@ -11,7 +11,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <variant>
 
 struct EffectDeepCompose {
   /// 1. Function using all three effects

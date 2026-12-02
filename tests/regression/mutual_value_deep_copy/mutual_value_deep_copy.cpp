@@ -1,38 +1,31 @@
 #include "mutual_value_deep_copy.h"
 
 bool MutualValueDeepCopy::reaches_end_a(const MutualValueDeepCopy::a &x) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  const MutualValueDeepCopy::a *_loop_x = &x;
+  // Tail recursion as a loop.
+  const MutualValueDeepCopy::a *cur_x = &x;
   while (true) {
-    if (std::holds_alternative<typename MutualValueDeepCopy::a::AEnd>(
-            _loop_x->v())) {
+    if (std::holds_alternative<MutualValueDeepCopy::a::AEnd>(cur_x->v())) {
       return true;
     } else {
-      const auto &[_, a1] =
-          std::get<typename MutualValueDeepCopy::a::ANode>(_loop_x->v());
-      auto &&_sv0 = *a1;
-      const auto &[a00] =
-          std::get<typename MutualValueDeepCopy::b::BNode>(_sv0.v());
-      _loop_x = crane_raw(a00);
+      const auto &[_, y] = std::get<MutualValueDeepCopy::a::ANode>(cur_x->v());
+      auto &&_sv0 = *y;
+      const auto &[x0] = std::get<MutualValueDeepCopy::b::BNode>(_sv0.v());
+      cur_x = x0.get();
     }
   }
 }
 
 bool MutualValueDeepCopy::reaches_end_b(const MutualValueDeepCopy::b &y) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  const MutualValueDeepCopy::b *_loop_y = &y;
+  // Tail recursion as a loop.
+  const MutualValueDeepCopy::b *cur_y = &y;
   while (true) {
-    const auto &[a0] =
-        std::get<typename MutualValueDeepCopy::b::BNode>(_loop_y->v());
-    auto &&_sv0 = *a0;
-    if (std::holds_alternative<typename MutualValueDeepCopy::a::AEnd>(_sv0.v())) {
+    const auto &[x] = std::get<MutualValueDeepCopy::b::BNode>(cur_y->v());
+    auto &&_sv0 = *x;
+    if (std::holds_alternative<MutualValueDeepCopy::a::AEnd>(_sv0.v())) {
       return true;
     } else {
-      const auto &[_, a10] =
-          std::get<typename MutualValueDeepCopy::a::ANode>(_sv0.v());
-      _loop_y = crane_raw(a10);
+      const auto &[_, y0] = std::get<MutualValueDeepCopy::a::ANode>(_sv0.v());
+      cur_y = y0.get();
     }
   }
 }
@@ -44,5 +37,5 @@ MutualValueDeepCopy::dup_a(const MutualValueDeepCopy::a &x) {
 
 bool MutualValueDeepCopy::copied_reaches_end(const MutualValueDeepCopy::a &x) {
   auto [x1, x2] = dup_a(x);
-  return (reaches_end_a(std::move(x1)) && reaches_end_a(std::move(x2)));
+  return reaches_end_a(x1) && reaches_end_a(x2);
 }

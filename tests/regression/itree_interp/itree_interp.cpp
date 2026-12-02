@@ -2,27 +2,26 @@
 
 std::optional<Nat> ItreeInterp::run(const Nat &fuel,
                                     const Itree<ItreeInterp::noE, Nat> &t) {
-  if (std::holds_alternative<typename Nat::O>(fuel.v())) {
+  if (std::holds_alternative<Nat::O>(fuel.v())) {
     return std::optional<Nat>();
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(fuel.v());
+    const auto &[f] = std::get<Nat::S>(fuel.v());
     auto &&_sv0 = t.observe();
     if (std::holds_alternative<
-            typename ItreeF<ItreeInterp::noE, Nat,
-                            Itree<ItreeInterp::noE, Nat>>::RetF>(_sv0.v())) {
-      const auto &[r0] =
-          std::get<typename ItreeF<ItreeInterp::noE, Nat,
-                                   Itree<ItreeInterp::noE, Nat>>::RetF>(
-              _sv0.v());
-      return std::make_optional<Nat>(r0);
-    } else if (std::holds_alternative<typename ItreeF<
-                   ItreeInterp::noE, Nat, Itree<ItreeInterp::noE, Nat>>::TauF>(
-                   _sv0.v())) {
-      const auto &[t0] =
-          std::get<typename ItreeF<ItreeInterp::noE, Nat,
-                                   Itree<ItreeInterp::noE, Nat>>::TauF>(
-              _sv0.v());
-      return run(*a0, t0);
+            ItreeF<ItreeInterp::noE, Nat, Itree<ItreeInterp::noE, Nat>>::RetF>(
+            _sv0.v())) {
+      const auto &[r] = std::get<
+          ItreeF<ItreeInterp::noE, Nat, Itree<ItreeInterp::noE, Nat>>::RetF>(
+          _sv0.v());
+      return std::make_optional<Nat>(r);
+    } else if (
+        std::holds_alternative<
+            ItreeF<ItreeInterp::noE, Nat, Itree<ItreeInterp::noE, Nat>>::TauF>(
+            _sv0.v())) {
+      const auto &[t_] = std::get<
+          ItreeF<ItreeInterp::noE, Nat, Itree<ItreeInterp::noE, Nat>>::TauF>(
+          _sv0.v());
+      return run(*f, t_);
     } else {
       throw std::logic_error("absurd case");
     }

@@ -45,8 +45,8 @@ bool BoolOps::complex_bool(bool a, bool b, bool c) {
   return my_orb(my_andb(a, b), my_andb(my_negb(a), c));
 }
 
-bool BoolOps::nat_eq(uint64_t x0_, uint64_t x1_) { return x0_ == x1_; }
+bool BoolOps::nat_eq(uint64_t n, uint64_t m) { return n == m; }
 
-bool BoolOps::nat_lt(uint64_t x0_, uint64_t x1_) { return x0_ < x1_; }
+bool BoolOps::nat_lt(uint64_t n, uint64_t m) { return n < m; }
 
-bool BoolOps::nat_le(uint64_t x0_, uint64_t x1_) { return x0_ <= x1_; }
+bool BoolOps::nat_le(uint64_t n, uint64_t m) { return n <= m; }

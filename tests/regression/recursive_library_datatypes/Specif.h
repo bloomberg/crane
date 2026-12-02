@@ -3,8 +3,6 @@
 /// Basic specifications : sets that may contain logical information
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -14,34 +12,29 @@
 #include <variant>
 
 namespace Specif {
-template <typename A, typename P> struct SigT;
-template <typename A, typename P, typename Q> struct SigT2;
-template <typename A> struct Sumor;
-
 struct SigTNotations {};
 
-template <typename T1, typename T2, typename F0>
-T2 sig_rect(F0 &&f, const T1 &s) {
+template <typename A, typename P0, typename F0>
+P0 sig_rect(F0 &&f, const A &s) {
   // Precondition: P
-  const T1 &x = s;
+  const A &x = s;
   return f(x);
 }
 
-template <typename T1, typename T2, typename F0>
-T2 sig_rec(F0 &&f, const T1 &s) {
+template <typename A, typename P0, typename F0> P0 sig_rec(F0 &&f, const A &s) {
   // Precondition: P
-  return sig_rect<T1, T2>(f, s);
+  return sig_rect<A, P0>(f, s);
 }
 
-template <typename T1, typename T2, typename F0>
-T2 sig2_rect(F0 &&f, const T1 &s) {
-  const T1 &x = s;
+template <typename A, typename P0, typename F0>
+P0 sig2_rect(F0 &&f, const A &s) {
+  const A &x = s;
   return f(x);
 }
 
-template <typename T1, typename T2, typename F0>
-T2 sig2_rec(F0 &&f, const T1 &s) {
-  return sig2_rect<T1, T2>(f, s);
+template <typename A, typename P0, typename F0>
+P0 sig2_rec(F0 &&f, const A &s) {
+  return sig2_rect<A, P0>(f, s);
 }
 
 /// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
@@ -80,8 +73,8 @@ template <typename A, typename P> struct SigT {
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, const A &, const P &>
   T1 sigT_rect(F0 &&f) const {
-    const auto &[x0, a1] = *this;
-    return f(x0, a1);
+    const auto &[x, p] = *this;
+    return f(x, p);
   }
 
   template <typename T1, typename F0> T1 sigT_rec(F0 &&f) const {
@@ -89,13 +82,13 @@ template <typename A, typename P> struct SigT {
   }
 
   A projT1() const {
-    const auto &[x0, _] = *this;
-    return x0;
+    const auto &[a, _] = *this;
+    return a;
   }
 
   P projT2() const {
-    const auto &[_, a1] = *this;
-    return a1;
+    const auto &[_, h] = *this;
+    return h;
   }
 
   /// sigT of a predicate is equivalent to sig
@@ -112,13 +105,13 @@ template <typename A, typename P> struct SigT {
   }
 
   template <typename T1>
-  T1 eq_sigT_rec(const SigT<A, P> &x1_, const T1 &x2_) const {
-    return this->template eq_sigT_rect<T1>(x1_, x2_);
+  T1 eq_sigT_rec(const SigT<A, P> &f, const T1 &p) const {
+    return this->template eq_sigT_rect<T1>(f, p);
   }
 
-  /// In order to have a performant `inversion_sigma`, we define
-  /// specialized versions for when we have constructors on one or
-  /// both sides of the equality
+  /// In order to have a performant `inversion_sigma`, we define specialized
+  /// versions for when we have constructors on one or both sides of the
+  /// equality
   template <typename T1>
   T1 eq_sigT_rect_existT_l(const A &u1, const P &u2, const T1 &f) const {
     return SigT<A, P>::existt(u1, u2).template eq_sigT_rect<T1>(*this, f);
@@ -129,10 +122,9 @@ template <typename A, typename P> struct SigT {
     return this->template eq_sigT_rect<T1>(SigT<A, P>::existt(v1, v2), f);
   }
 
-  /// We want uncurried versions so `inversion_sigma` can accept
-  /// intropatterns, but we use `ex` types for the induction
-  /// hypothesis to avoid extraction errors about informative
-  /// inductive types having Prop instances
+  /// We want uncurried versions so `inversion_sigma` can accept intropatterns,
+  /// but we use `ex` types for the induction hypothesis to avoid extraction
+  /// errors about informative inductive types having Prop instances
   template <typename T1>
   T1 eq_sigT_rect_uncurried(const SigT<A, P> &v, T1 f) const {
     return this->template eq_sigT_rect<T1>(
@@ -140,8 +132,8 @@ template <typename A, typename P> struct SigT {
   }
 
   template <typename T1>
-  T1 eq_sigT_rec_uncurried(const SigT<A, P> &x1_, T1 x2_) const {
-    return this->template eq_sigT_rect_uncurried<T1>(x1_, std::move(x2_));
+  T1 eq_sigT_rec_uncurried(const SigT<A, P> &f, T1 p) const {
+    return this->template eq_sigT_rect_uncurried<T1>(f, std::move(p));
   }
 };
 
@@ -190,8 +182,8 @@ template <typename A, typename P, typename Q> struct SigT2 {
   template <typename T1, typename F0>
     requires std::is_invocable_r_v<T1, F0 &, const A &, const P &, const Q &>
   T1 sigT2_rect(F0 &&f) const {
-    const auto &[x0, a1, a2] = *this;
-    return f(x0, a1, a2);
+    const auto &[x, p, q] = *this;
+    return f(x, p, q);
   }
 
   template <typename T1, typename F0> T1 sigT2_rec(F0 &&f) const {
@@ -202,24 +194,23 @@ template <typename A, typename P, typename Q> struct SigT2 {
   ///
   /// This allows projT1 and projT2 to be usable with sigT2.
   ///
-  /// The `let` statements occur in the body of the `existT` so that
-  /// projT1 of a coerced `X : sigT2 P Q` will unify with `let (a, _, _) := X in
-  /// a`
+  /// The `let` statements occur in the body of the `existT` so that projT1 of a
+  /// coerced `X : sigT2 P Q` will unify with `let (a, _, _) := X in a`
   SigT<A, P> sigT_of_sigT2() const {
     return SigT<A, P>::existt(
         [&]() {
-          const auto &[x0, _, _] = *this;
-          return x0;
+          const auto &[a, _, _] = *this;
+          return a;
         }(),
         [&]() {
-          const auto &[_, a10, _] = *this;
-          return a10;
+          const auto &[_, p, _] = *this;
+          return p;
         }());
   }
 
   Q projT3() const {
-    const auto &[_, _, a2] = *this;
-    return a2;
+    const auto &[_, _, c] = *this;
+    return c;
   }
 
   /// sigT2 of a predicate is equivalent to sig2
@@ -232,13 +223,13 @@ template <typename A, typename P, typename Q> struct SigT2 {
   }
 
   template <typename T1>
-  T1 eq_sigT2_rec(const SigT2<A, P, Q> &x1_, const T1 &x2_) const {
-    return this->template eq_sigT2_rect<T1>(x1_, x2_);
+  T1 eq_sigT2_rec(const SigT2<A, P, Q> &f, const T1 &p) const {
+    return this->template eq_sigT2_rect<T1>(f, p);
   }
 
-  /// In order to have a performant `inversion_sigma`, we define
-  /// specialized versions for when we have constructors on one or
-  /// both sides of the equality
+  /// In order to have a performant `inversion_sigma`, we define specialized
+  /// versions for when we have constructors on one or both sides of the
+  /// equality
   template <typename T1>
   T1 eq_sigT2_rect_existT2_l(const A &u1, const P &u2, const Q &u3,
                              const T1 &f) const {
@@ -253,10 +244,9 @@ template <typename A, typename P, typename Q> struct SigT2 {
                                             f);
   }
 
-  /// We want uncurried versions so `inversion_sigma` can accept
-  /// intropatterns, but we use `ex2` types for the induction
-  /// hypothesis to avoid extraction errors about informative
-  /// inductive types having Prop instances
+  /// We want uncurried versions so `inversion_sigma` can accept intropatterns,
+  /// but we use `ex2` types for the induction hypothesis to avoid extraction
+  /// errors about informative inductive types having Prop instances
   template <typename T1>
   T1 eq_sigT2_rect_uncurried(const SigT2<A, P, Q> &v, T1 f) const {
     return this->template eq_sigT2_rect<T1>(
@@ -264,8 +254,8 @@ template <typename A, typename P, typename Q> struct SigT2 {
   }
 
   template <typename T1>
-  T1 eq_sigT2_rec_uncurried(const SigT2<A, P, Q> &x1_, T1 x2_) const {
-    return this->template eq_sigT2_rect_uncurried<T1>(x1_, std::move(x2_));
+  T1 eq_sigT2_rec_uncurried(const SigT2<A, P, Q> &f, T1 p) const {
+    return this->template eq_sigT2_rect_uncurried<T1>(f, std::move(p));
   }
 };
 
@@ -273,157 +263,150 @@ template <typename A, typename P, typename Q> struct SigT2 {
 ///
 /// This allows proj1_sig and proj2_sig to be usable with sig2.
 ///
-/// The `let` statements occur in the body of the `exist` so that
-/// proj1_sig of a coerced `X : sig2 P Q` will unify with `let (a, _, _) := X in
-/// a`
-template <typename T1> T1 sig_of_sig2(const T1 &x) {
-  const T1 &a = x;
-  return crane_any_cast<T1>(a);
+/// The `let` statements occur in the body of the `exist` so that proj1_sig of a
+/// coerced `X : sig2 P Q` will unify with `let (a, _, _) := X in a`
+template <typename A> A sig_of_sig2(const A &x) {
+  const A &a = x;
+  return crane_any_cast<A>(a);
 }
 
-template <typename T1> SigT<T1, crane::obj> sigT_of_sig(const T1 &x) {
+template <typename A> SigT<A, crane::obj> sigT_of_sig(const A &x) {
   // Precondition: P
-  return SigT<T1, crane::obj>::existt(x, crane::obj());
+  return SigT<A, crane::obj>::existt(x, crane::obj());
 }
 
-template <typename T1>
-SigT2<T1, crane::obj, crane::obj> sigT2_of_sig2(const T1 &x) {
-  return SigT2<T1, crane::obj, crane::obj>::existt2(sig_of_sig2<T1>(x),
-                                                    crane::obj(), crane::obj());
+template <typename A>
+SigT2<A, crane::obj, crane::obj> sigT2_of_sig2(const A &x) {
+  return SigT2<A, crane::obj, crane::obj>::existt2(sig_of_sig2<A>(x),
+                                                   crane::obj(), crane::obj());
 }
 
-template <typename T1, typename T2>
-SigT<T1, T2> sigT_of_prod(const std::pair<T1, T2> &p) {
-  return SigT<T1, T2>::existt(p.first, p.second);
+template <typename A, typename B>
+SigT<A, B> sigT_of_prod(const std::pair<A, B> &p) {
+  return SigT<A, B>::existt(p.first, p.second);
 }
 
-template <typename T1, typename T2, typename T3>
-T3 eq_sigT_rect_existT(const T1 &u1, const T2 &u2, const T1 &v1, const T2 &v2,
-                       const T3 &f) {
-  return SigT<T1, T2>::existt(u1, u2).template eq_sigT_rect<T3>(
-      SigT<T1, T2>::existt(v1, v2), f);
+template <typename A, typename P, typename Q>
+Q eq_sigT_rect_existT(const A &u1, const P &u2, const A &v1, const P &v2,
+                      const Q &f) {
+  return SigT<A, P>::existt(u1, u2).template eq_sigT_rect<Q>(
+      SigT<A, P>::existt(v1, v2), f);
 }
 
 /// Induction principle for `@eq (sig _)`
-template <typename T1, typename T2>
-T2 eq_sig_rect(const T1 &u, const T1 &, const T2 &f) {
+template <typename A, typename Q>
+Q eq_sig_rect(const A &, const A &, const Q &f) {
   // Precondition: (P a)
   // Precondition: (P a)
-  T2 f0 = f;
-  const T1 &_x0 = u;
+  Q f0 = f;
   return f0;
 }
 
-template <typename T1, typename T2>
-T2 eq_sig_rec(const T1 &x0_, const T1 &x1_, const T2 &x2_) {
+template <typename A, typename Q>
+Q eq_sig_rec(const A &q, const A &f, const Q &p) {
   // Precondition: (P a)
   // Precondition: (P a)
-  return eq_sig_rect<T1, T2>(x0_, x1_, x2_);
+  return eq_sig_rect<A, Q>(q, f, p);
 }
 
-/// In order to have a performant `inversion_sigma`, we define
-/// specialized versions for when we have constructors on one or
-/// both sides of the equality
-template <typename T1, typename T2>
-T2 eq_sig_rect_exist_l(const T1 &u1, const T1 &v, const T2 &f) {
+/// In order to have a performant `inversion_sigma`, we define specialized
+/// versions for when we have constructors on one or both sides of the equality
+template <typename A, typename Q>
+Q eq_sig_rect_exist_l(const A &u1, const A &v, const Q &f) {
   // Precondition: (P a)
-  return eq_sig_rect<T1, T2>(u1, v, f);
+  return eq_sig_rect<A, Q>(u1, v, f);
 }
 
-template <typename T1, typename T2>
-T2 eq_sig_rect_exist_r(const T1 &u, const T1 &v1, const T2 &f) {
+template <typename A, typename Q>
+Q eq_sig_rect_exist_r(const A &u, const A &v1, const Q &f) {
   // Precondition: (P a)
-  return eq_sig_rect<T1, T2>(u, v1, f);
+  return eq_sig_rect<A, Q>(u, v1, f);
 }
 
-template <typename T1, typename T2>
-T2 eq_sig_rect_exist(const T1 &u1, const T1 &v1, const T2 &f) {
-  return eq_sig_rect<T1, T2>(u1, v1, f);
+template <typename A, typename Q>
+Q eq_sig_rect_exist(const A &u1, const A &v1, const Q &f) {
+  return eq_sig_rect<A, Q>(u1, v1, f);
 }
 
-/// We want uncurried versions so `inversion_sigma` can accept
-/// intropatterns, but we use `ex` types for the induction
-/// hypothesis to avoid extraction errors about informative
-/// inductive types having Prop instances
-template <typename T1, typename T2>
-T2 eq_sig_rect_uncurried(const T1 &u, const T1 &v, T2 f) {
+/// We want uncurried versions so `inversion_sigma` can accept intropatterns,
+/// but we use `ex` types for the induction hypothesis to avoid extraction
+/// errors about informative inductive types having Prop instances
+template <typename A, typename Q>
+Q eq_sig_rect_uncurried(const A &u, const A &v, Q f) {
   // Precondition: (P a)
   // Precondition: (P a)
-  return eq_sig_rect<T1, T2>(u, v, [=, f = std::move(f)]() { return f; }());
+  return eq_sig_rect<A, Q>(u, v, [=, f = std::move(f)]() { return f; }());
 }
 
-template <typename T1, typename T2>
-T2 eq_sig_rec_uncurried(const T1 &x0_, const T1 &x1_, T2 x2_) {
+template <typename A, typename Q>
+Q eq_sig_rec_uncurried(const A &q, const A &f, Q p) {
   // Precondition: (P a)
   // Precondition: (P a)
-  return eq_sig_rect_uncurried<T1, T2>(x0_, x1_, std::move(x2_));
+  return eq_sig_rect_uncurried<A, Q>(q, f, std::move(p));
 }
 
-template <typename T1, typename T2, typename T3, typename T4>
-T4 eq_sigT2_rect_existT2(const T1 &u1, const T2 &u2, const T3 &u3, const T1 &v1,
-                         const T2 &v2, const T3 &v3, const T4 &f) {
-  return SigT2<T1, T2, T3>::existt2(u1, u2, u3).template eq_sigT2_rect<T4>(
-      SigT2<T1, T2, T3>::existt2(v1, v2, v3), f);
+template <typename A, typename P, typename Q, typename R>
+R eq_sigT2_rect_existT2(const A &u1, const P &u2, const Q &u3, const A &v1,
+                        const P &v2, const Q &v3, const R &f) {
+  return SigT2<A, P, Q>::existt2(u1, u2, u3).template eq_sigT2_rect<R>(
+      SigT2<A, P, Q>::existt2(v1, v2, v3), f);
 }
 
 /// Induction principle for `@eq (sig2 _ _)`
-template <typename T1, typename T2>
-T2 eq_sig2_rect(const T1 &u, const T1 &, const T2 &f) {
-  T2 f0 = f;
-  const T1 &_x0 = u;
+template <typename A, typename R>
+R eq_sig2_rect(const A &, const A &, const R &f) {
+  R f0 = f;
   return f0;
 }
 
-template <typename T1, typename T2>
-T2 eq_sig2_rec(const T1 &x0_, const T1 &x1_, const T2 &x2_) {
-  return eq_sig2_rect<T1, T2>(x0_, x1_, x2_);
+template <typename A, typename R>
+R eq_sig2_rec(const A &r, const A &f, const R &p) {
+  return eq_sig2_rect<A, R>(r, f, p);
 }
 
-/// In order to have a performant `inversion_sigma`, we define
-/// specialized versions for when we have constructors on one or
-/// both sides of the equality
-template <typename T1, typename T2>
-T2 eq_sig2_rect_exist2_l(const T1 &u1, const T1 &v, const T2 &f) {
-  return eq_sig2_rect<T1, T2>(u1, v, f);
+/// In order to have a performant `inversion_sigma`, we define specialized
+/// versions for when we have constructors on one or both sides of the equality
+template <typename A, typename R>
+R eq_sig2_rect_exist2_l(const A &u1, const A &v, const R &f) {
+  return eq_sig2_rect<A, R>(u1, v, f);
 }
 
-template <typename T1, typename T2>
-T2 eq_sig2_rect_exist2_r(const T1 &u, const T1 &v1, const T2 &f) {
-  return eq_sig2_rect<T1, T2>(u, v1, f);
+template <typename A, typename R>
+R eq_sig2_rect_exist2_r(const A &u, const A &v1, const R &f) {
+  return eq_sig2_rect<A, R>(u, v1, f);
 }
 
-template <typename T1, typename T2>
-T2 eq_sig2_rect_exist2(const T1 &u1, const T1 &v1, const T2 &f) {
-  return eq_sig2_rect<T1, T2>(u1, v1, f);
+template <typename A, typename R>
+R eq_sig2_rect_exist2(const A &u1, const A &v1, const R &f) {
+  return eq_sig2_rect<A, R>(u1, v1, f);
 }
 
-/// We want uncurried versions so `inversion_sigma` can accept
-/// intropatterns, but we use `ex2` types for the induction
-/// hypothesis to avoid extraction errors about informative
-/// inductive types having Prop instances
-template <typename T1, typename T2>
-T2 eq_sig2_rect_uncurried(const T1 &u, const T1 &v, T2 f) {
-  return eq_sig2_rect<T1, T2>(u, v, [=, f = std::move(f)]() { return f; }());
+/// We want uncurried versions so `inversion_sigma` can accept intropatterns,
+/// but we use `ex2` types for the induction hypothesis to avoid extraction
+/// errors about informative inductive types having Prop instances
+template <typename A, typename R>
+R eq_sig2_rect_uncurried(const A &u, const A &v, R f) {
+  return eq_sig2_rect<A, R>(u, v, [=, f = std::move(f)]() { return f; }());
 }
 
-template <typename T1, typename T2>
-T2 eq_sig2_rec_uncurried(const T1 &x0_, const T1 &x1_, T2 x2_) {
-  return eq_sig2_rect_uncurried<T1, T2>(x0_, x1_, std::move(x2_));
+template <typename A, typename R>
+R eq_sig2_rec_uncurried(const A &r, const A &f, R p) {
+  return eq_sig2_rect_uncurried<A, R>(r, f, std::move(p));
 }
 
-template <typename T1> T1 sumbool_rect(const T1 &f, const T1 &f0, bool s) {
+template <typename P> P sumbool_rect(const P &f, const P &f0, bool s) {
   if (s) {
     return f;
   }
   return f0;
 }
 
-template <typename T1> T1 sumbool_rec(const T1 &f, const T1 &f0, bool s) {
-  return sumbool_rect<T1>(f, f0, s);
+template <typename P> P sumbool_rec(const P &f, const P &f0, bool s) {
+  return sumbool_rect<P>(f, f0, s);
 }
 
-/// sumor is an option type equipped with the justification of why
-/// it may not be a regular value
+/// sumor is an option type equipped with the justification of why it may not be
+/// a regular value
 template <typename A> struct Sumor {
   // TYPES
   struct Inleft {
@@ -479,8 +462,8 @@ public:
     requires std::is_invocable_r_v<T1, F0 &, const A &>
   T1 sumor_rect(F0 &&f, const T1 &f0) const {
     if (std::holds_alternative<typename Sumor<A>::Inleft>(this->v())) {
-      const auto &[a0] = std::get<typename Sumor<A>::Inleft>(this->v());
-      return f(a0);
+      const auto &[a] = std::get<typename Sumor<A>::Inleft>(this->v());
+      return f(a);
     } else {
       return f0;
     }
@@ -491,26 +474,26 @@ public:
   }
 };
 
-template <typename T1, typename T2>
-crane::fn<T2(T1)> Choice(std::type_identity_t<crane::fn<T2(T1)>> h) {
-  return [=, h = std::move(h)](const T1 &z) { return h(z); };
+template <typename S, typename S_>
+crane::fn<S_(S)> Choice(std::type_identity_t<crane::fn<S_(S)>> h) {
+  return [=, h = std::move(h)](const S &z) { return h(z); };
 }
 
-template <typename T1, typename T2, typename T3>
-SigT<crane::fn<T2(T1)>, crane::fn<T3(T1)>>
-Choice2(std::type_identity_t<crane::fn<SigT<T2, T3>(T1)>> h) {
-  return SigT<crane::fn<T2(T1)>, crane::fn<T3(T1)>>::existt(
-      [=](const T1 &z) { return h(z).projT1(); },
-      [=](const T1 &z) {
-        SigT<T2, T3> s = h(z);
-        auto &[_, a1] = s;
-        return std::move(a1);
+template <typename S, typename S_, typename R_>
+SigT<crane::fn<S_(S)>, crane::fn<R_(S)>>
+Choice2(std::type_identity_t<crane::fn<SigT<S_, R_>(S)>> h) {
+  return SigT<crane::fn<S_(S)>, crane::fn<R_(S)>>::existt(
+      [=](const S &z) { return h(z).projT1(); },
+      [=](const S &z) {
+        SigT<S_, R_> s = h(z);
+        auto &[_, r] = s;
+        return std::move(r);
       });
 }
 
-template <typename T1>
-crane::fn<bool(T1)> bool_choice(std::type_identity_t<crane::fn<bool(T1)>> h) {
-  return [=, h = std::move(h)](const T1 &z) -> bool {
+template <typename S>
+crane::fn<bool(S)> bool_choice(std::type_identity_t<crane::fn<bool(S)>> h) {
+  return [=, h = std::move(h)](const S &z) -> bool {
     if (h(z)) {
       return true;
     }
@@ -518,32 +501,32 @@ crane::fn<bool(T1)> bool_choice(std::type_identity_t<crane::fn<bool(T1)>> h) {
   };
 }
 
-template <typename T1>
-crane::fn<T1(uint64_t)>
-dependent_choice(std::type_identity_t<crane::fn<T1(T1)>> h, T1 x0) {
+template <typename X>
+crane::fn<X(uint64_t)> dependent_choice(std::type_identity_t<crane::fn<X(X)>> h,
+                                        X x0) {
   auto f_impl = [=, h = std::move(h), x0 = std::move(x0)](auto &_self_f,
-                                                          uint64_t n) -> T1 {
-    if (n <= 0) {
+                                                          uint64_t n) -> X {
+    if (n == 0) {
       return x0;
     }
     uint64_t n_ = n - 1;
     return h(_self_f(_self_f, n_));
   };
-  auto f = [=, f_impl = std::move(f_impl)](uint64_t n) -> T1 {
+  auto f = [=, f_impl = std::move(f_impl)](uint64_t n) -> X {
     return f_impl(f_impl, n);
   };
   return f;
 }
 
-template <typename a> using Exc = std::optional<a>;
+template <typename A> using Exc = std::optional<A>;
 
-template <typename T1> std::optional<T1> value(const T1 &x) {
-  return std::make_optional<T1>(x);
+template <typename A> std::optional<A> value(const A &x) {
+  return std::make_optional<A>(x);
 }
 
 template <typename T1> const std::optional<T1> error = std::optional<T1>();
 
-template <typename T1> T1 except() { throw std::logic_error("absurd case"); }
+template <typename P> P except() { throw std::logic_error("absurd case"); }
 
 template <typename T1>
 const T1 absurd_set = [](crane::obj) { return except<T1>(); };

@@ -9,25 +9,22 @@
 #include <variant>
 
 struct Nat;
-struct Ident;
-/// Keyed is declared in a file whose child module `Ident` collides
-/// with <tt>Cls\.ident</tt>, so everything the file declares is written inside
-/// the
-/// struct `AstLike`.  A concept cannot be a member, and the class's
-/// declaration generates none inside a struct, the module frame around a
-/// class otherwise declaring it at file scope -- but this struct has no
-/// such frame.  Its concept is generated and declared at the top of the
-/// file, as a nested module's are, where the instance's assertion and
-/// same's constraint inside the struct can name it.
+/// Keyed is declared in a file whose child module `Ident` collides with
+/// `Cls.ident`, so everything the file declares is written inside the struct
+/// `AstLike`. A concept cannot be a member, and the class's declaration
+/// generates none inside a struct, the module frame around a class otherwise
+/// declaring it at file scope -- but this struct has no such frame. Its concept
+/// is generated and declared at the top of the file, as a nested module's are,
+/// where the instance's assertion and same's constraint inside the struct can
+/// name it.
 template <typename I, typename A>
 concept Keyed = requires {
   { I::key_of(std::declval<A>()) } -> std::convertible_to<Nat>;
 };
 
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -88,8 +85,8 @@ struct PeanoNat {
   static bool eqb(const Nat &n, const Nat &m);
 };
 
-/// Declared in a file other than `AstLike`, so that `AstLike`'s child
-/// module `Ident` collides with it and `AstLike` is written as a struct.
+/// Declared in a file other than `AstLike`, so that `AstLike`'s child module
+/// `Ident` collides with it and `AstLike` is written as a struct.
 struct Ident {
   // TYPES
   struct Global {
@@ -126,7 +123,7 @@ public:
 };
 
 struct AstLike {
-  static bool eq(const Nat &x0_, const Nat &x1_);
+  static bool eq(const Nat &n, const Nat &m);
 
   struct keyed_nat {
     static Nat key_of(Nat n) { return n; }
@@ -134,14 +131,13 @@ struct AstLike {
 
   static_assert(Keyed<keyed_nat, Nat>);
 
-  /// @tparam _tcI0 instance of class Keyed
-  template <typename _tcI0, typename T1>
-    requires Keyed<_tcI0, T1>
-  static bool same(const T1 &x, const T1 &y) {
-    return AstLike::eq(_tcI0::key_of(x), _tcI0::key_of(y));
+  template <typename KeyedI, typename A>
+    requires Keyed<KeyedI, A>
+  static bool same(const A &x, const A &y) {
+    return eq(KeyedI::key_of(x), KeyedI::key_of(y));
   }
 };
 
 Ident to_ident(const Nat &n);
-const bool check = AstLike::template same<AstLike::keyed_nat, Nat>(
+const bool check = AstLike::same<AstLike::keyed_nat, Nat>(
     Nat::s(Nat::s(Nat::s(Nat::o()))), Nat::s(Nat::s(Nat::s(Nat::o()))));

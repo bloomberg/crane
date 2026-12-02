@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
@@ -14,19 +12,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-template <typename t> struct Exp;
-template <typename t> struct Decl;
-struct TFunctor_exp;
-struct TFunctor_decl;
-struct Endo_nat;
-template <typename t> struct modu;
-
 /// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// note that the constructor name is the letter O. Numbers in nat can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
 struct Nat {
   // TYPES
   struct O {};
@@ -124,8 +112,8 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -171,22 +159,22 @@ public:
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
+    const List<A> *cur = this;
     while (true) {
-      auto &&_sv = *_loop_self;
+      auto &&_sv = *cur;
       if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
         auto _value = List<T1>::nil();
         (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
+        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+        auto _cell = typename List<T1>::Cons(f(a), nullptr);
         List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
+            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
+        cur = l0.get();
         continue;
       }
     }
@@ -196,20 +184,20 @@ public:
 
 /// Reduced from Vellvm's `TFunctor_modul` (rocq/Syntax/Traversal.v:859).
 ///
-/// Three adjacent tfmap calls in one instance body came out with each
-/// other's carriers -- `m_globals` and `m_declarations` both got the carrier
-/// of a sibling Endo dictionary, and `m_definitions` got `m_globals`'s. The
-/// distinguishing feature of that context is that the dictionary list is
-/// {e mixed-class}: a non-higher-kinded Endo parameter sits between the
+/// Three adjacent tfmap calls in one instance body came out with each other's
+/// carriers -- `m_globals` and `m_declarations` both got the carrier of a
+/// sibling Endo dictionary, and `m_definitions` got `m_globals`'s. The
+/// distinguishing feature of that context is that the dictionary list is {e
+/// mixed-class}: a non-higher-kinded Endo parameter sits between the
 /// higher-kinded TFunctor ones. Every context the carrier recovery had been
 /// exercised on before was pure TFunctor.
 ///
-/// `dict_carrier_type_args` finds the class parameter by scanning the
-/// callee's domains for the first one whose argument is a `Tapp` -- a carrier
-/// of arrow kind -- and then takes the {e argument} at that position. A
-/// dictionary whose class parameter is an ordinary type has the same outer
-/// shape and a non-`Tapp` argument, so whether it is counted decides whether
-/// every later position is off by one.
+/// `dict_carrier_type_args` finds the class parameter by scanning the callee's
+/// domains for the first one whose argument is a `Tapp` -- a carrier of arrow
+/// kind -- and then takes the {e argument} at that position. A dictionary whose
+/// class parameter is an ordinary type has the same outer shape and a
+/// non-`Tapp` argument, so whether it is counted decides whether every later
+/// position is off by one.
 template <typename t> struct Exp {
   // TYPES
   struct E_leaf {
@@ -253,10 +241,10 @@ public:
             const auto &[a0, a1] =
                 std::get<typename Exp<CraneU>::E_node>(_other.v());
             return E_node{
-                (a0 ? std::make_shared<Exp<t>>(crane_convert<Exp<t>>(*a0))
-                    : nullptr),
-                (a1 ? std::make_shared<Exp<t>>(crane_convert<Exp<t>>(*a1))
-                    : nullptr)};
+                a0 ? std::make_shared<Exp<t>>(crane_convert<Exp<t>>(*a0))
+                   : nullptr,
+                a1 ? std::make_shared<Exp<t>>(crane_convert<Exp<t>>(*a1))
+                   : nullptr};
           }
         }()) {}
 
@@ -312,55 +300,54 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const t &>
-  Exp<T1> exp_map(F0 &&f) const {
+  template <typename A, typename F0>
+    requires std::is_invocable_r_v<A, F0 &, const t &>
+  Exp<A> exp_map(F0 &&f) const {
     const Exp<t> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of exp_map: _call frames
-    // are pending calls, _after frames resume a caller.
+    // Explicit stack for the non-tail recursion of exp_map.
     struct _call {
       const Exp<t> *_self;
     };
 
-    struct _after_exp_map_in_E_node {
-      const Exp<t> *a1;
+    struct _after_first_exp_map {
+      const Exp<t> *r;
     };
 
-    struct _after_exp_map_in_E_node_2 {
-      Exp<T1> _tmp2;
+    struct _after_second_exp_map {
+      Exp<A> exp_map_result;
     };
 
-    using _frame = std::variant<_call, _after_exp_map_in_E_node,
-                                _after_exp_map_in_E_node_2>;
-    Exp<T1> _result{};
+    using _frame =
+        std::variant<_call, _after_first_exp_map, _after_second_exp_map>;
+    Exp<A> _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const Exp<t> *_self = _f._self;
         auto &&_sv = *_self;
         if (std::holds_alternative<typename Exp<t>::E_leaf>(_sv.v())) {
-          const auto &[a0] = std::get<typename Exp<t>::E_leaf>(_sv.v());
-          _result = Exp<T1>::e_leaf(f(a0));
+          const auto &[x] = std::get<typename Exp<t>::E_leaf>(_sv.v());
+          _result = Exp<A>::e_leaf(f(x));
         } else {
-          const auto &[a0, a1] = std::get<typename Exp<t>::E_node>(_sv.v());
-          _stack.emplace_back(_after_exp_map_in_E_node{crane_raw(a1)});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[l, r] = std::get<typename Exp<t>::E_node>(_sv.v());
+          _stack.emplace_back(_after_first_exp_map{r.get()});
+          _stack.emplace_back(_call{l.get()});
         }
-      } else if (std::holds_alternative<_after_exp_map_in_E_node>(_popped)) {
-        auto _f = std::move(std::get<_after_exp_map_in_E_node>(_popped));
+      } else if (std::holds_alternative<_after_first_exp_map>(_popped)) {
+        auto [r_ptr] = std::move(std::get<_after_first_exp_map>(_popped));
         _stack.pop_back();
-        const Exp<t> &a1 = *_f.a1;
-        _stack.emplace_back(_after_exp_map_in_E_node_2{std::move(_result)});
-        _stack.emplace_back(_call{_f.a1});
+        const Exp<t> &r = *r_ptr;
+        _stack.emplace_back(_after_second_exp_map{std::move(_result)});
+        _stack.emplace_back(_call{r_ptr});
       } else {
-        auto _f = std::move(std::get<_after_exp_map_in_E_node_2>(_popped));
+        auto [exp_map_result] =
+            std::move(std::get<_after_second_exp_map>(_popped));
         _stack.pop_back();
-        _result = Exp<T1>::e_node(std::move(_f._tmp2), std::move(_result));
+        _result = Exp<A>::e_node(std::move(exp_map_result), std::move(_result));
       }
     }
     return _result;
@@ -399,11 +386,10 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
-/// @tparam _tcI0 instance of class TFunctor
-template <TFunctor _tcI0, typename T2, typename T3, typename F0>
-typename _tcI0::template T<T3> tfmap(F0 &&x,
-                                     typename _tcI0::template T<T2> x0) {
-  return _tcI0::template tfmap<T2, T3>(x, std::move(x0));
+template <TFunctor TFunctorI, typename U, typename V, typename F0>
+typename TFunctorI::template T<V> tfmap(F0 &&x,
+                                        typename TFunctorI::template T<U> x0) {
+  return TFunctorI::template tfmap<U, V>(x, std::move(x0));
 }
 
 /// Not higher-kinded: its parameter is an ordinary type, so it has no carrier
@@ -413,11 +399,10 @@ concept Endo = requires {
   { I::endo(std::declval<T>()) } -> std::convertible_to<T>;
 };
 
-/// @tparam _tcI0 instance of class Endo
-template <typename _tcI0, typename T1>
-  requires Endo<_tcI0, T1>
-T1 endo(const T1 &x0_) {
-  return _tcI0::endo(x0_);
+template <typename EndoI, typename T>
+  requires Endo<EndoI, T>
+T endo(const T &x) {
+  return EndoI::endo(x);
 }
 
 struct TFunctor_exp {
@@ -436,24 +421,24 @@ struct TFunctor_decl {
 
   template <typename CraneA0, typename CraneA1>
   static Decl<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, Decl<CraneA0> d) {
-    auto &[a0] = d;
-    return Decl<CraneA1>::d_mk(f(std::move(a0)));
+    auto &[x] = d;
+    return Decl<CraneA1>::d_mk(f(std::move(x)));
   }
 };
 
 static_assert(TFunctor<TFunctor_decl>);
 
-template <TFunctor _tcI0> struct TFunctor_list {
+template <TFunctor TFunctorI> struct TFunctor_list {
   template <typename CraneA0>
-  using T = List<typename _tcI0::template T<CraneA0>>;
+  using T = List<typename TFunctorI::template T<CraneA0>>;
 
   template <typename CraneA0, typename CraneA1>
-  static List<typename _tcI0::template T<CraneA1>>
+  static List<typename TFunctorI::template T<CraneA1>>
   tfmap(crane::fn<CraneA1(CraneA0)> f,
-        List<typename _tcI0::template T<CraneA0>> l) {
-    return l.template map<typename _tcI0::template T<CraneA1>>(
-        [=, f = std::move(f)](typename _tcI0::template T<CraneA0> a0) {
-          return _tcI0::template tfmap<CraneA0, CraneA1>(f, std::move(a0));
+        List<typename TFunctorI::template T<CraneA0>> l) {
+    return l.template map<typename TFunctorI::template T<CraneA1>>(
+        [=, f = std::move(f)](typename TFunctorI::template T<CraneA0> a0) {
+          return TFunctorI::template tfmap<CraneA0, CraneA1>(f, std::move(a0));
         });
   }
 };
@@ -477,17 +462,18 @@ template <typename t> struct modu {
 };
 
 /// The mixed-class context: `Endo nat` between the two TFunctors.
-template <TFunctor _tcI0, typename _tcI1, TFunctor _tcI2>
-  requires Endo<_tcI1, Nat>
+template <TFunctor TFunctorI, typename EndoI, TFunctor TFunctorI0>
+  requires Endo<EndoI, Nat>
 struct TFunctor_modu {
   template <typename CraneA0> using T = modu<CraneA0>;
 
   template <typename CraneA0, typename CraneA1>
   static modu<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, modu<CraneA0> m) {
     return modu<CraneA1>{
-        _tcI1::endo(m.m_tag),
-        TFunctor_list<_tcI0>::template tfmap<CraneA0, CraneA1>(f, m.m_exps),
-        TFunctor_list<_tcI2>::template tfmap<CraneA0, CraneA1>(f, m.m_decls)};
+        EndoI::endo(m.m_tag),
+        TFunctor_list<TFunctorI>::template tfmap<CraneA0, CraneA1>(f, m.m_exps),
+        TFunctor_list<TFunctorI0>::template tfmap<CraneA0, CraneA1>(f,
+                                                                    m.m_decls)};
   }
 };
 

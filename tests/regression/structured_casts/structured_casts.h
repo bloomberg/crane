@@ -6,14 +6,14 @@
 #include <numeric>
 
 struct StructuredCasts {
-  static int64_t f_wrap_u8(int64_t x0_);
-  static int64_t f_wrap_i8(int64_t x0_);
-  static int64_t f_sat_u8(int64_t x0_);
-  static int64_t f_sat_i8(int64_t x0_);
-  static bool f_is_size_max(int64_t x0_);
-  static bool f_is_u64_max(uint64_t x0_);
-  static int64_t f_low_byte(uint64_t x0_);
-  static int64_t f_same(int64_t x0_);
+  static int64_t f_wrap_u8(int64_t x);
+  static int64_t f_wrap_i8(int64_t x);
+  static int64_t f_sat_u8(int64_t x);
+  static int64_t f_sat_i8(int64_t x);
+  static bool f_is_size_max(int64_t x);
+  static bool f_is_u64_max(uint64_t x);
+  static int64_t f_low_byte(uint64_t x);
+  static int64_t f_same(int64_t x);
   static inline const int64_t wrap_u8_m1 = 255;
   static inline const int64_t wrap_u8_255 = 255;
   static inline const int64_t wrap_u8_256 = 0;

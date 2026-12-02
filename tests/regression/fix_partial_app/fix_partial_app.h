@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -89,53 +88,44 @@ struct FixPartialApp {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 tree_rect(T1 f, F1 &&f0, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+  template <typename P, typename F1>
+  static P tree_rect(P f, F1 &&f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return f0(*a0, tree_rect<T1>(f, f0, *a0), a1, *a2,
-                tree_rect<T1>(f, f0, *a2));
+      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
+                tree_rect<P>(f, f0, *t1));
     }
   }
 
-  template <typename T1, typename F1>
-  static T1 tree_rec(T1 f, F1 &&f0, const tree &t) {
-    return tree_rect<T1>(std::move(f), f0, t);
+  template <typename P, typename F1>
+  static P tree_rec(P f, F1 &&f0, const tree &t) {
+    return tree_rect<P>(std::move(f), f0, t);
   }
 
   /// count_nodes: counts nodes in a tree. Will be partially applied.
   static uint64_t count_nodes(const tree &t, uint64_t base);
-  /// BUG HYPOTHESIS: Partially applying a fixpoint.
-  /// f := count_nodes big_tree creates a closure (nat -\> nat).
-  /// The closure captures the fixpoint AND the tree.
-  /// If either is captured by `&`, it's a dangling reference.
+  /// BUG HYPOTHESIS: Partially applying a fixpoint. f := count_nodes big_tree
+  /// creates a closure (nat -\> nat). The closure captures the fixpoint AND the
+  /// tree. If either is captured by `&`, it's a dangling reference.
   ///
-  /// big_tree = Node(Node(Leaf,0,Leaf), 0, Node(Leaf,0,Leaf))
-  /// count_nodes big_tree 0 = count_nodes left (count_nodes right (0+1))
-  /// = count_nodes left (count_nodes right 1)
-  /// = count_nodes Leaf (count_nodes Leaf (1+1))
-  /// = count_nodes Leaf (count_nodes Leaf 2)
-  /// = count_nodes Leaf 2 = 2
-  /// Wait that's wrong. Let me recalculate:
-  /// count_nodes (Node l v r) base = count_nodes l (count_nodes r (base + 1))
+  /// big_tree = Node(Node(Leaf,0,Leaf), 0, Node(Leaf,0,Leaf)) count_nodes
+  /// big_tree 0 = count_nodes left (count_nodes right (0+1)) = count_nodes left
+  /// (count_nodes right 1) = count_nodes Leaf (count_nodes Leaf (1+1)) =
+  /// count_nodes Leaf (count_nodes Leaf 2) = count_nodes Leaf 2 = 2 Wait that's
+  /// wrong. Let me recalculate: count_nodes (Node l v r) base = count_nodes l
+  /// (count_nodes r (base + 1))
   ///
-  /// tree = Node(Node(Leaf,0,Leaf), 0, Node(Leaf,0,Leaf))
-  /// count_nodes tree 0
-  /// = count_nodes (Node(Leaf,0,Leaf)) (count_nodes (Node(Leaf,0,Leaf)) (0+1))
-  /// = count_nodes (Node(Leaf,0,Leaf)) (count_nodes (Node(Leaf,0,Leaf)) 1)
+  /// tree = Node(Node(Leaf,0,Leaf), 0, Node(Leaf,0,Leaf)) count_nodes tree 0 =
+  /// count_nodes (Node(Leaf,0,Leaf)) (count_nodes (Node(Leaf,0,Leaf)) (0+1)) =
+  /// count_nodes (Node(Leaf,0,Leaf)) (count_nodes (Node(Leaf,0,Leaf)) 1)
   ///
-  /// count_nodes (Node(Leaf,0,Leaf)) 1
-  /// = count_nodes Leaf (count_nodes Leaf (1+1))
-  /// = count_nodes Leaf (count_nodes Leaf 2)
-  /// = count_nodes Leaf 2
-  /// = 2
+  /// count_nodes (Node(Leaf,0,Leaf)) 1 = count_nodes Leaf (count_nodes Leaf
+  /// (1+1)) = count_nodes Leaf (count_nodes Leaf 2) = count_nodes Leaf 2 = 2
   ///
-  /// count_nodes (Node(Leaf,0,Leaf)) 2
-  /// = count_nodes Leaf (count_nodes Leaf (2+1))
-  /// = count_nodes Leaf 3
-  /// = 3
+  /// count_nodes (Node(Leaf,0,Leaf)) 2 = count_nodes Leaf (count_nodes Leaf
+  /// (2+1)) = count_nodes Leaf 3 = 3
   ///
   /// So count_nodes tree 0 = 3
   static inline const uint64_t fix_partial_bug = []() {
@@ -145,7 +135,7 @@ struct FixPartialApp {
                           tree::node(tree::leaf(), UINT64_C(0), tree::leaf()));
       crane::fn<uint64_t(uint64_t)> f =
           [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-            return count_nodes(std::move(t), _x0);
+            return count_nodes(t, _x0);
           };
       return f(UINT64_C(0)) + f(UINT64_C(100));
     }();
@@ -158,7 +148,7 @@ struct FixPartialApp {
                           tree::node(tree::leaf(), UINT64_C(0), tree::leaf()));
       crane::fn<uint64_t(uint64_t)> f =
           [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-            return count_nodes(std::move(t), _x0);
+            return count_nodes(t, _x0);
           };
       std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p =
           std::make_pair(std::move(f), UINT64_C(42));
@@ -172,18 +162,18 @@ struct FixPartialApp {
   template <typename F0>
     requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
   static tree tree_map(F0 &&f, const tree &t) {
-    if (std::holds_alternative<typename tree::Leaf>(t.v())) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return tree::leaf();
     } else {
-      const auto &[a0, a1, a2] = std::get<typename tree::Node>(t.v());
-      return tree::node(tree_map(f, *a0), f(a1), tree_map(f, *a2));
+      const auto &[l, v, r] = std::get<tree::Node>(t.v());
+      return tree::node(tree_map(f, *l), f(v), tree_map(f, *r));
     }
   }
 
   static uint64_t tree_sum(const tree &t);
-  /// Partial app of tree_map: g := tree_map (fun x =\> x + 1)
-  /// Then apply g to two different trees.
-  /// If the closure for g captures the function arg by `&`, it could dangle.
+  /// Partial app of tree_map: g := tree_map (fun x =\> x + 1) Then apply g to
+  /// two different trees. If the closure for g captures the function arg by
+  /// `&`, it could dangle.
   static inline const uint64_t map_partial_bug = []() {
     crane::fn<tree(tree)> g = [](tree _x0) -> tree {
       return tree_map([](uint64_t x) { return x + 1; }, _x0);
