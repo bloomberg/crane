@@ -5,7 +5,6 @@
     [contextual_spelling.mli]. *)
 
 open Names
-module It = Cpp_ir.Integer_type
 
 type ty = Cpp_ir.Lowered.Type.t
 type expr = Cpp_ir.Lowered.Expr.t
@@ -17,25 +16,12 @@ let rec unqualified (ty : ty) : ty = match ty with Const t -> unqualified t | t 
 
 let same (a : ty) (b : ty) = try unqualified a = unqualified b with Invalid_argument _ -> false
 
-(* A literal with a bare spelling: its own type, and the literal spelled
-   bare.  A numeral whose mapping offers one ({!Cpp_ir.Grammar.Numeral.t}),
-   at its typed mapping's canonical type; an integer of a [<cstdint>] type
-   spelled with its macro, which a structured mapping folded to, whose
-   value is an [int]; either as the whole of a structured mapping's
-   body. *)
-let rec contextual (e : expr) : (ty * expr) option =
-  match e with
-  | Mapped_operation (r, e) -> Option.map (fun (t, b) -> (t, (Mapped_operation (r, b) : expr))) (contextual e)
-  | Numeral (r, ({bare = Some b; _} as n)) when Base.Mapping_plan.is_type_head r ->
-    Some (Base.Mapping_plan.cpp_type (Base.Mapping_plan.find r) [], Numeral (r, {n with text = b; bare = None}))
-  | Literal (Integer (((I64 | U64) as t), v)) when It.fits I32 v -> Some (External (It.spelling t, []), Literal (Integer (I32, v)))
-  | _ -> None
+let contextual = Deduced_literals.contextual
 
 (* [e] spelled bare where it is a literal of type [ty] with a bare spelling. *)
 let bare_at ty (e : expr) : expr = match contextual e with Some (t, b) when same t ty -> b | _ -> e
 
-(* [e] spelled bare where it is a literal with a bare spelling. *)
-let bare (e : expr) : expr = match contextual e with Some (_, b) -> b | None -> e
+let bare = Deduced_literals.bare
 
 (* What is in scope: the type each local is declared at, the return type a
    [return] converts to, where it is stated, and the unit, whose plans state
@@ -59,7 +45,8 @@ let literal_type r ty =
 (* The type the value of [e] has, where it is known and [e] is not a literal
    with a bare spelling: a local's declared type, an arithmetic operator's on
    operands of that type (one of them may be such a literal), a shift's left
-   operand's, a conversion's target, a call's stated result. *)
+   operand's, a conversion's target, a call's stated result, a record
+   field's read at its type. *)
 let rec value_type scope (e : expr) : ty option =
   match e with
   | Local x -> Id.Map.find_opt x scope.locals
@@ -73,7 +60,7 @@ let rec value_type scope (e : expr) : ty option =
     | _ -> None )
   | Binary ((Shift_left | Shift_right), a, _) -> value_type scope a
   | Integer_conversion (_, ty, _) -> Some ty
-  | Call ({yields = Typed ty; _}, _, _) -> Some ty
+  | Call ({yields = Typed ty; _}, _, _) | Project (_, _, Some ty) -> Some ty
   | Named_call (f, [ty], [_; _]) when saturating f -> Some ty
   | Named_call (f, [], [a; b]) when saturating f -> (
     match (value_type scope a, value_type scope b) with Some t, Some t' when same t t' -> Some t | _ -> None )
@@ -102,6 +89,70 @@ let spelled (ty : ty) : ty =
 
 let local_type scope x = Id.Map.find_opt x scope.locals
 
+(* Whether [f] is a factory constructing its one template argument from its
+   arguments, [T(args...)], in place. *)
+let in_place f = List.mem f ["std::make_shared"; "std::make_unique"]
+
+(* Whether the aggregate initialisation [a] is of the struct [t] and may be
+   the factory's: its values, evaluated in an unspecified order there, have
+   no effect but for at most one, and none is a braced list, which a
+   factory cannot forward. *)
+let aggregate_of (a : (GlobRef.t, _) Cpp_ir.Grammar.Aggregate.t) (t : ty) =
+  (match unqualified t with
+   | Entity_application (g, tys, []) -> GlobRef.CanOrd.equal g a.struct_ && tys = a.type_args
+   | _ -> false)
+  && List.length (List.filter (fun v -> not (Cpp_ir.Variables.pure v)) a.values) <= 1
+  && not (List.exists (function (Braced _ : expr) -> true | _ -> false) a.values)
+
+(* [p], a parameter type of the callee [plan] plans, with the template
+   arguments a call states, [tys], in place of the variables of the
+   parameters they are given for: explicit, they are not deduced. *)
+let explicitly plan (tys : ty list) (p : ty) : ty =
+  let module Abi = Core_plan.Callable_abi in
+  let given i =
+    List.find_map
+      (fun (tp : Abi.template_parameter) ->
+        match tp.origin with
+        | From_scheme v when Core.Scheme.Var.ordinal v = i -> List.nth_opt tys (Abi.Template_param.position tp.id)
+        | _ -> None)
+      (Abi.template_head plan)
+  in
+  if tys = [] then p else Cpp_ir.Types.substitute given p
+
+(* The C++ types of the fields of the constructor [c] of an inductive, or
+   of the record [c], at its type arguments [tys], those of its own
+   variables and of mapped types applied to nothing; [None] where they do
+   not align with the arguments, [n] of them. *)
+let field_types (c : GlobRef.t) (tys : ty list) n : ty option list option =
+  let fields =
+    match c with
+    | GlobRef.ConstructRef _ -> Base.Table.get_ctor_ip_types_opt c
+    | GlobRef.IndRef _ -> Some (Base.Table.record_field_types c)
+    | _ -> None
+  in
+  let ind = match c with GlobRef.ConstructRef (i, _) -> GlobRef.IndRef i | c -> c in
+  match fields with
+  | Some fields when List.length tys = List.length (Base.Table.get_ind_ip_vars ind) -> (
+    let fields = List.filter (fun t -> not (Base.Core_util.is_erased_type t)) fields in
+    if List.length fields <> n then None
+    else
+      Some
+        (List.map
+           (fun (t : Core.Type.t) : ty option ->
+             match t with
+             | Variable {variable = j; _} -> List.nth_opt tys (j - 1)
+             | Global_app {head = g; type_arguments = []; _} when Base.Mapping_plan.is_type_head g ->
+               Some (Base.Mapping_plan.cpp_type (Base.Mapping_plan.find g) [])
+             | _ -> None)
+           fields) )
+  | _ -> None
+
+(* [args] converted to the fields of [c] at [tys], where they are known. *)
+let to_fields c tys (args : expr list) =
+  match field_types c tys (List.length args) with
+  | Some fts -> List.map2 (fun ft a -> match ft with Some t -> converted_to t a | None -> a) fts args
+  | None -> args
+
 (* Each context is decided on the operands as they were, not as this pass
    rewrote them: a bare literal no longer says what type it stands in. *)
 let rec expr scope (e : expr) : expr =
@@ -126,15 +177,32 @@ let rec expr scope (e : expr) : expr =
   | Foreign (use, fr) ->
     let fr = Cpp_ir.Map.foreign (rw scope) fr in
     let subscripts = Cpp_ir.Foreign.subscripts fr.pieces in
-    Foreign (use, {fr with values = List.mapi (fun i v -> if List.mem i subscripts then bare v else v) fr.values})
-  | Call (sg, (Entity (r, _, _) as f), args) when not (Base.Table.is_custom r) -> (
-    let params =
-      Option.bind (Core_plan.Callable_abi.lookup scope.unit.callables r) Core_plan.Callable_abi.signature
+    let stored i =
+      Base.Table.is_mapped_operation fr.custom
+      &&
+      let op = Base.Mapping_operation.find fr.custom in
+      List.exists (fun (a : Base.Mapping_operation.argument) -> a.position = i && Base.Mapping_operation.stored op a) op.arguments
     in
-    match params with
+    Foreign (use, {fr with values = List.mapi (fun i v -> if List.mem i subscripts || stored i then bare v else v) fr.values})
+  | Call (sg, (Entity (r, tys, _) as f), args) when not (Base.Table.is_custom r) -> (
+    let plan = Core_plan.Callable_abi.lookup scope.unit.callables r in
+    match Option.bind plan Core_plan.Callable_abi.signature with
     | Some {params; _} when List.length params = List.length args ->
-      Call (sg, f, List.map2 (fun p a -> converted_to (spelled (dereferenced p)) (sub a)) params args)
+      let explicitly = explicitly (Option.get plan) tys in
+      Call (sg, f, List.map2 (fun p a -> converted_to (spelled (dereferenced (explicitly p))) (sub a)) params args)
     | _ -> Cpp_ir.Map.expr (rw scope) e )
+  (* A constructor's factory, of a class its type arguments state. *)
+  | Call (({constructs = Some c; _} as sg), (Type_member (Entity_application (_, tys, _), _) as f), args) ->
+    Call (sg, f, to_fields c tys (List.map sub args))
+  | Named_call (f, [t], [Aggregate a]) when in_place f && aggregate_of a t ->
+    Named_call (f, [t], List.map sub a.values)
+  | Aggregate a -> Aggregate {a with values = to_fields a.struct_ a.type_args (List.map sub a.values)}
+  | Method_call m -> (
+    let m = {m with receiver = sub m.receiver; args = List.map sub m.args} in
+    match Option.bind (Core_plan.Callable_abi.lookup scope.unit.callables m.method_) Core_plan.Callable_abi.receiver with
+    | Some {params; _} when List.length params = List.length m.args ->
+      Method_call {m with args = List.map2 (fun p a -> converted_to (spelled (dereferenced p)) a) params m.args}
+    | _ -> Method_call m )
   | Binary (((Shift_left | Shift_right) as o), a, b) -> Binary (o, sub a, bare (sub b))
   | Binary (Assign, (Local x as l), v) -> (
     match local_type scope x with Some ty -> Binary (Assign, l, converted_to ty (sub v)) | None -> Binary (Assign, l, sub v) )
@@ -149,7 +217,8 @@ let rec expr scope (e : expr) : expr =
     let a, b = operands scope a b in
     Conditional (sub c, a, b)
   | Named_call (f, [ty], [a; b]) when saturating f ->
-    Named_call (f, (if evidently scope ty a && evidently scope ty b then [] else [ty]), [sub a; sub b])
+    if evidently scope ty a && evidently scope ty b then Named_call (f, [], [sub a; sub b])
+    else Named_call (f, [ty], [converted_to ty (sub a); converted_to ty (sub b)])
   | _ -> Cpp_ir.Map.expr (rw scope) e
 
 (* [a] and [b] rewritten, one of them spelled bare where it is a literal of

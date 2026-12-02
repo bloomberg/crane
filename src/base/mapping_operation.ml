@@ -504,6 +504,13 @@ let owns p a =
   | Ignore | Read | Read_canonical | Write | Write_canonical | Replace ->
     List.exists (function Retains_argument (x, _) -> x = a.name | _ -> false) p.facts
 
+let stored p a =
+  List.exists (function Writes_component (_, Some x) -> x = a.name | _ -> false) p.facts
+  ||
+  match p.result with
+  | Return_fresh_identity inits -> List.exists (fun i -> i.initial_source_argument = Some a.name) inits
+  | _ -> false
+
 let slot_binder = function Argument a -> a.binder | Instance k -> k
 
 let text p = match p.body with Structured t -> Mapping_term.text t | Text s -> s

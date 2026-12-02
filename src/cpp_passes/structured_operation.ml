@@ -57,6 +57,8 @@ let lower_term r body ~(instantiate : expr -> expr) ~(types : ty list) ~(result 
       | Some t -> t
       | None -> CErrors.anomaly Pp.(str "a structured operation names ResultType at a use with no type: " ++ GlobRef.print r) )
     | Plan e -> Base.Mapping_plan.instantiate e types
+  and string_literal (e : T.t) : expr option =
+    match e with Arg i when i < Array.length values -> ( match values.(i) with Literal (String _) as v -> Some v | _ -> None ) | _ -> None
   and go (e : T.t) : expr =
     match e with
     | Arg i -> (
@@ -67,13 +69,22 @@ let lower_term r body ~(instantiate : expr -> expr) ~(types : ty list) ~(result 
          prints as. *)
       match values.(i) with
       | Literal (String s) as v -> Stdlib.Option.fold ~none:v ~some:instantiate (Deduced_literals.string_object s)
+      (* A numeral stored as a component is converted to its type. *)
+      | v when List.exists (fun (a : Base.Mapping_operation.argument) -> a.position = i && Base.Mapping_operation.stored op a) op.arguments ->
+        Deduced_literals.bare v
       | v -> v )
     | Lit (t, v) -> Literal (Integer (t, v))
     | Bool_lit b -> Literal (Bool b)
     (* No longer than a string can be: checked when the body was resolved. *)
     | String_lit s -> Literal (Characters (Option.get (Pstring.of_string s)))
     | Unop (o, a) -> Unary ((match o with Neg -> Negate | Not -> Not | Bit_not -> Bit_not), go a)
-    | Binop (o, a, b) -> Binary (o, go a, go b)
+    (* A string literal beside a string object converts to it: [", " + s].
+       Only two literals need one of them made the object. *)
+    | Binop (o, a, b) -> (
+      match (string_literal a, string_literal b) with
+      | Some l, None -> ( match go b with Literal (Characters _) as b -> Binary (o, go a, b) | b -> Binary (o, l, b) )
+      | None, Some l -> ( match go a with Literal (Characters _) as a -> Binary (o, a, go b) | a -> Binary (o, a, l) )
+      | _ -> Binary (o, go a, go b) )
     (* At the operands' one type, where it is known: [std::sub_sat]
        deduces it from both operands, which a value of another integer type
        a mapping supplies for an argument -- a [std::size_t] length --

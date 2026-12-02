@@ -14,7 +14,12 @@
        mapping's error;}
     {- R2: a conversion to the integer type its operand has is the operand;}
     {- R3: [Convert k A (Convert Exact B e)] is [Convert k A e] where [B]
-       holds every value of [e]'s type.  Never through [Wrap].}}
+       holds every value of [e]'s type.  Never through [Wrap];}
+    {- R6: an argument of a constructor ([Build]), or of a call stating its
+       template arguments, converted [Exact] to a type holding every value
+       of its operand's type is the operand, and a literal so converted
+       that is an [int] the [int] literal: C++ converts either to the
+       parameter, losing nothing.}}
     Operators are folded where every operand is a literal of a known type,
     with C++'s exact semantics for that type:
     {ul
@@ -92,7 +97,7 @@ val resolve :
   Cpp.term ->
   t
 
-(** [e] with R1-R5 applied bottom up.  [arg_literal i] is the value of the
+(** [e] with R1-R6 applied bottom up.  [arg_literal i] is the value of the
     argument at position [i] where a use supplies a literal. *)
 val fold :
   fail:(Pp.t -> unit) ->

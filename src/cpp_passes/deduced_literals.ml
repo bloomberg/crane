@@ -1,10 +1,30 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** String literals where C++ deduces the type.  See [deduced_literals.mli]. *)
+(** Literals and the types C++ gives them.  See [deduced_literals.mli]. *)
 
+module It = Cpp_ir.Integer_type
+
+type ty = Cpp_ir.Lowered.Type.t
 type expr = Cpp_ir.Lowered.Expr.t
 type stmt = Cpp_ir.Lowered.Stmt.t
+
+(* A literal with a bare spelling: its own type, and the literal spelled
+   bare.  A numeral whose mapping offers one ({!Cpp_ir.Grammar.Numeral.t}),
+   at its typed mapping's canonical type; an integer of a [<cstdint>] type
+   spelled with its macro, which a structured mapping folded to, whose
+   value is an [int]; either as the whole of a structured mapping's
+   body. *)
+let rec contextual (e : expr) : (ty * expr) option =
+  match e with
+  | Mapped_operation (r, e) -> Option.map (fun (t, b) -> (t, (Mapped_operation (r, b) : expr))) (contextual e)
+  | Numeral (r, ({bare = Some b; _} as n)) when Base.Mapping_plan.is_type_head r ->
+    Some (Base.Mapping_plan.cpp_type (Base.Mapping_plan.find r) [], Numeral (r, {n with text = b; bare = None}))
+  | Literal (Integer (((I64 | U64) as t), v)) when It.fits I32 v -> Some (External (It.spelling t, []), Literal (Integer (I32, v)))
+  | _ -> None
+
+(* [e] spelled bare where it is a literal with a bare spelling. *)
+let bare (e : expr) : expr = match contextual e with Some (_, b) -> b | None -> e
 
 let string_object s : expr option =
   Option.map

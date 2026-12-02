@@ -257,8 +257,10 @@ let fold_unop (o : Cpp.unop) ((t : It.t), v) : t option =
   | Bit_not -> value (Z.lognot v)
   | Not -> Some (Bool_lit (Z.equal v Z.zero))
 
-let rec fold ~fail ~arg_type ?(arg_literal = fun _ -> None) (e : t) : t =
-  let fold = fold ~fail ~arg_type ~arg_literal in
+let rec fold ~fail ~arg_type ?arg_literal (e : t) : t =
+  let implicit = implicit ~fail ~arg_type ?arg_literal in
+  let fold = fold ~fail ~arg_type ?arg_literal in
+  let arg_literal i = match arg_literal with Some f -> f i | None -> None in
   let type_of = type_of ~arg_type in
   let literal (e : t) =
     match e with
@@ -348,6 +350,7 @@ let rec fold ~fail ~arg_type ?(arg_literal = fun _ -> None) (e : t) : t =
         | Enum_value (ta, _), Enum_value (tb, _) when ta = tb -> x
         | _ when a = b -> x
         | _ -> Cond (c, a, b) ) ) )
+  | Call (f, (_ :: _ as ts), args) -> Call (f, ts, List.map implicit args)
   | Call (f, ts, args) -> Call (f, ts, List.map fold args)
   | Method (r, m, args) ->
     let r = fold r in
@@ -356,7 +359,29 @@ let rec fold ~fail ~arg_type ?(arg_literal = fun _ -> None) (e : t) : t =
   | Index (r, i) ->
     let r = fold r in
     Index (r, fold i)
-  | Build (t, args) -> Build (t, List.map fold args)
+  | Build (t, args) -> Build (t, List.map implicit args)
+
+(* R6: an argument a constructor, or a call stating its template arguments,
+   converts to its parameter, [Exact] to a type holding every value of its
+   operand's type, is the operand; a literal so converted, the [int]
+   literal C++ converts.  An argument's conversion is decided at the use,
+   which knows whether it is a literal. *)
+and implicit ~fail ~arg_type ?arg_literal (e : t) : t =
+  let fold = fold ~fail ~arg_type ?arg_literal in
+  match e with
+  | Convert (Exact, Plan (Int t), inner) -> (
+    let inner = fold inner in
+    let literal =
+      match (inner, arg_literal) with
+      | Lit (_, v), _ -> Some v
+      | Arg i, Some arg_literal -> ( match (arg_type i, arg_literal i) with Some t', Some v when It.fits t' v -> Some v | _ -> None )
+      | _ -> None
+    in
+    match (literal, type_of ~arg_type inner) with
+    | Some v, _ when It.fits t v && It.fits I32 v -> Lit (I32, v)
+    | None, Some te when It.includes t te && (match inner with Arg _ -> Option.has_some arg_literal | _ -> true) -> inner
+    | _ -> fold e )
+  | e -> fold e
 
 (* {1 Arguments} *)
 

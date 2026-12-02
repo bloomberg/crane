@@ -1,7 +1,8 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** String literals where C++ deduces the type.
+(** Literals and the types C++ gives them: a numeral's bare spelling, and
+    string literals where C++ deduces the type.
 
     A Rocq string literal ([Literal (String _)]) is printed as the C++
     string literal, a character array, which converts to the mapped string
@@ -21,5 +22,16 @@
     read as a string stops at it); none where no mapping maps Rocq's
     primitive string. *)
 val string_object : Pstring.t -> Cpp_ir.Lowered.Expr.t option
+
+(** A literal with a bare spelling: its own type, and the literal spelled
+    bare.  A numeral whose mapping offers one ({!Cpp_ir.Grammar.Numeral.t}),
+    at its typed mapping's canonical type; an integer of a [<cstdint>] type
+    whose value is an [int]; either as the whole of a structured mapping's
+    body.  Spelled bare only where C++ converts it to its type
+    ({!Contextual_spelling}). *)
+val contextual : Cpp_ir.Lowered.Expr.t -> (Cpp_ir.Lowered.Type.t * Cpp_ir.Lowered.Expr.t) option
+
+(** [e] spelled bare where it is a literal with a bare spelling. *)
+val bare : Cpp_ir.Lowered.Expr.t -> Cpp_ir.Lowered.Expr.t
 
 val transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t

@@ -137,6 +137,12 @@ val construction : t -> Mapping_plan.t -> Mapping_term.t
     borrow it for the call. *)
 val owns : t -> argument -> bool
 
+(** Whether the operation stores argument [a] as a component: the value a
+    [WritesComponent] fact writes, or one its fresh result's component is
+    initialised from.  Its value becomes the component, of the component's
+    type, whatever the text passes it through. *)
+val stored : t -> argument -> bool
+
 (** The binder of the operation's type a call slot passes. *)
 val slot_binder : call_slot -> int
 
