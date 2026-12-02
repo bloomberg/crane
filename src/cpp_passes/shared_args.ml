@@ -90,7 +90,7 @@ let prepare_operation_args fx fresh bind discard {splices; in_place; pure} (args
             if Effects.may_have_effect fx a then discard a;
             a
           | _ ->
-            let x = fresh () in
+            let x = fresh a in
             bind ~by_value:(match a with Move _ -> true | a -> not (names_storage a)) x a;
             (Local x : expr))
       args
@@ -104,7 +104,7 @@ let prepare_operation_args fx fresh bind discard {splices; in_place; pure} (args
             if Effects.may_have_effect fx a then discard a;
             a
           | n ->
-            let x = fresh () in
+            let x = fresh a in
             let by_value = match a with Move _ -> true | a -> not (names_storage a) in
             bind ~by_value x a;
             if by_value && n = 1 && not (List.mem i in_place) then (Move (Local x) : expr) else (Local x : expr))
@@ -126,7 +126,7 @@ let rec name_args fx fresh bind discard (e : expr) : expr =
           List.mapi
             (fun i a ->
               if Cpp_ir.Foreign.evaluations t i > 1 && not (free_to_repeat a) then (
-                let x = fresh () in
+                let x = fresh a in
                 bind ~by_value:(not (names_storage a)) x a;
                 (Local x : expr) )
               else a )
@@ -156,19 +156,62 @@ let in_stmt fx fresh (s : stmt) : stmt list =
   in
   List.rev !bound @ [s]
 
+(* What a local holding the value of [e] is called: after the function or
+   field [e] reads, [f] for a function, or [value]. *)
+let rec hint (e : expr) =
+  match e with
+  | Call (_, f, _) -> hint f
+  | Entity (r, _, _) | Own_member (r, _) | Project (_, r, _) | Projection_value r
+  | Method_call {method_ = r; _} | Projection {projection = r; _} ->
+    Base.Table.safe_basename_of_global r
+  | Scope (_, x, _) | Type_member (_, x) | Member (_, x) | Access (_, _, x) | Access_call (_, _, x, _) -> x
+  | Dereference e | Move e -> hint e
+  | Lambda _ -> Id.of_string "f"
+  | _ -> Id.of_string "value"
+
+(* The globals [d] may name without qualification, as values or types: a
+   local of the same name would hide them.  A projection is read through
+   its record or its instance, never bare. *)
+let bare_globals d =
+  let found = ref Id.Set.empty in
+  let note r = found := Id.Set.add (Base.Table.safe_basename_of_global r) !found in
+  let rec expr (e : expr) =
+    ( match e with
+    | (Entity (r, _, _) | Own_member (r, _)) when not (Base.Table.is_projection r) -> note r
+    | _ -> () );
+    Cpp_ir.Children.expr v e
+  and type_ (t : Cpp_ir.Lowered.Type.t) =
+    ( match t with
+    | Entity_application (r, _, _) -> note r
+    | _ -> () );
+    Cpp_ir.Children.type_children type_ t
+  and v : Cpp_ir.Lowered.phase Cpp_ir.Children.visitor = {expr; stmt = (fun s -> Cpp_ir.Children.stmt v s); type_} in
+  Cpp_ir.Children.decl v d;
+  !found
+
 (* Fresh names avoid every name declared or read in a block seen so far,
-   each block noted before its statements are rewritten. *)
+   each block noted before its statements are rewritten, every global the
+   declaration names bare, and C++'s reserved words. *)
 let transform_decl d =
   let fx = Effects.of_decl d in
-  let used = ref Id.Set.empty in
+  let used = ref (bare_globals d) in
   let note_ids stmts =
     used := Id.Set.union !used (Id.Set.of_list (Cpp_ir.Variables.declared stmts @ Cpp_ir.Variables.free_in_body stmts))
   in
-  let n = ref 0 in
-  let rec fresh () =
-    incr n;
-    let x = Id.of_string (Printf.sprintf "_once%d" !n) in
-    if Id.Set.mem x !used then fresh () else x
+  let fresh e =
+    let base = Id.to_string (hint e) in
+    let base =
+      if Base.Generated_name.plain base && not (Base.Common.is_reserved_cpp_name base)
+      then base
+      else "value"
+    in
+    let rec pick k =
+      let x = Id.of_string (if k = 0 then base else base ^ string_of_int k) in
+      if Id.Set.mem x !used then pick (k + 1) else x
+    in
+    let x = pick 0 in
+    used := Id.Set.add x !used;
+    x
   in
   let rec block stmts =
     note_ids stmts;

@@ -532,6 +532,31 @@ let params m =
   in
   extract 0 (count_leading_lams m.body) [] m.body
 
+(* The names of the [n] binders the global [body] applies, partially, still
+   awaits, from its Rocq type, where they are named, distinct and plain
+   C++ identifiers; [None] for each otherwise. *)
+let callee_binder_names body n =
+  let callee, given =
+    match body with
+    | Core.Expr.Global {callee; _} -> (Some callee, 0)
+    | Core.Expr.Apply {callee = Core.Expr.Global {callee; _}; arguments} -> (Some callee, List.length arguments)
+    | _ -> (None, 0)
+  in
+  let unnamed = List.init n (fun _ -> None) in
+  match callee with
+  | Some (GlobRef.ConstRef c as r) when Environ.mem_constant c (Global.env ()) ->
+    let env = Global.env () in
+    let prods, _ = Reduction.whd_decompose_prod env (fst (Typeops.type_of_global_in_context env r)) in
+    let spine = List.rev_map Context.Rel.Declaration.get_name prods in
+    if List.length spine <> given + n then unnamed
+    else
+      let awaited = List.filteri (fun i _ -> i >= given) spine in
+      let ids = List.map (function Name.Name id -> Some id | Name.Anonymous -> None) awaited in
+      let plain id = Base.Generated_name.plain (Id.to_string id) && not (Base.Common.is_reserved_cpp_name (Id.to_string id)) in
+      let distinct id = List.length (List.filter (Option.equal Id.equal (Some id)) ids) = 1 in
+      if List.for_all (function Some id -> plain id && distinct id | None -> false) ids then ids else unnamed
+  | _ -> unnamed
+
 let eta_call m inner_body =
   let all_arg_types, _ = args_and_ret m in
   (* Filter out type class instance and erased args *)
@@ -560,7 +585,14 @@ let eta_call m inner_body =
           end )
         all_arg_types
     in
-    let params = List.mapi (fun i t -> (Id.of_string ("a" ^ string_of_int i), t)) arg_types in
+    let names = callee_binder_names inner_body (List.length all_arg_types) in
+    let params =
+      List.mapi
+        (fun i (t, name) -> (Option.default (Id.of_string ("a" ^ string_of_int i)) name, t))
+        (List.filter
+           (fun (t, _) -> (not (Base.Table.is_typeclass_type t)) && not (erased_by_extraction t))
+           (List.combine all_arg_types names))
+    in
     (* The body's de Bruijn indices lifted over the new parameters. *)
     Some (params, Core_passes.Spines.apply (Base.Core_util.ast_lift nparams inner_body) core_rels)
 
