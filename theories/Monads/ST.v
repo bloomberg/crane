@@ -383,7 +383,9 @@ Crane Extraction Implicit array_of_list [R].
     that container: the generic function makes the generic one. *)
 Crane Loopify read_below write_from.
 
-(** A reference is a [std::shared_ptr<A>], viewed as [const A*] or [A*]. *)
+(** A reference is a [std::shared_ptr<A>], viewed as [const A*] or [A*]:
+    the address of what it points to, so that a read or write through the
+    view of an owner is one through the owner, [*p]. *)
 #[global] Instance ref_mapping (R : Refs) (A : Type)
   : TypeMapping (@ref R A) :=
   {| type_headers := ["memory"%pstring];
@@ -397,11 +399,11 @@ Crane Loopify read_below write_from.
        ReadWriteViews
          {| view_headers := [];
             view_cpp := Crane.Cpp.Pointer (Crane.Cpp.Const (Crane.Cpp.StoredComponent "contents"));
-            view_from_canonical := "%value.get()";
+            view_from_canonical := "&*%value";
             view_escape := BorrowOnly |}
          {| view_headers := [];
             view_cpp := Crane.Cpp.Pointer (Crane.Cpp.StoredComponent "contents");
-            view_from_canonical := "%value.get()";
+            view_from_canonical := "&*%value";
             view_escape := BorrowOnly |}
          "%view";
      type_interface := AbstractInterface;

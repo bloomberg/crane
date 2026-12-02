@@ -604,14 +604,14 @@ let read_before_step (step : Reuse_cursor.step) varying shadow_params cells args
     with no reuse branch of its own:
 
     {[
-      const auto& [a0, a1] = std::get<Cons>(_loop_l->v());
+      const auto& [a0, a1] = std::get<Cons>(cur_l->v());
       auto _rs   = crane::reuse_step(_own, _uniq, a1);
       auto _cell = crane::make_rc_reusing_unchecked(std::move(_rs.token),
                                                     lst::Cons(f(a0), nullptr));
       *_write = std::move(_cell);
       _write  = &std::get<Cons>(_cell->v_mut()).a1;   // via the new cell
       _own    = std::move(_rs.next);
-      _loop_l = _own.get();
+      cur_l = _own.get();
     ]}
 
     A turn that walks on building nothing steps alike, and drops the token:
@@ -907,7 +907,7 @@ let transform_tmc ?(param_inits = []) ?(jumped = ignore) ?cursor ~unit ~varying 
   let planned = planned_result shapes ret_ty in
   let { Tail.Shadow_setup.varying = varying; varying_params = varying_params; varying_modes;
         shadow_params = shadow_params; subs = subs } =
-    build_shadow_setup ~unit ~varying ~parts ~modes ~sites:(recursive_arguments check body) tparams params
+    build_shadow_setup ~unit ~varying ~parts ~modes ~sites:(recursive_arguments check body) tparams params body
   in
   (* Shadow variable declarations.
      For pointer params with custom inits (e.g., _self = this in methods), only

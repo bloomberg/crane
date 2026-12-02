@@ -49,6 +49,11 @@ val companion : Names.Id.t -> string -> Names.Id.t
 val is_companion : string -> Names.Id.t -> bool
 
 (** [prefixed p x] is a local derived from [x] and marked by [p] (a prefix
-    such as ["_loop"], with no trailing underscore): [_loop_x], or [_loop_self]
-    for [x = _self] rather than [_loop__self]. *)
+    such as ["_next"], with no trailing underscore): [_next_x], or [_next_self]
+    for [x = _self] rather than [_next__self]. *)
 val prefixed : string -> Names.Id.t -> Names.Id.t
+
+(** [cursor (Some x)] is the variable a loop keeps the current value of the
+    parameter [x] in ([cur_x]); [cursor None] the one it keeps the current
+    receiver in ([cur]), the receiver being [this], which no name spells. *)
+val cursor : Names.Id.t option -> Names.Id.t

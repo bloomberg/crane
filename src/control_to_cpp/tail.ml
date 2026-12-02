@@ -23,20 +23,16 @@ open Analysis
     parameters and falls through to the next iteration.
 
     {[
-      auto _loop_x = x; auto _loop_l = l;
+      auto cur_x = x; auto cur_l = l;
       while (true) \{
-        auto &&_sv = _loop_l->v();
+        auto &&_sv = cur_l->v();
         if (std::holds_alternative<Base>(_sv)) \{
           return base_val;
         \} else \{
-          _loop_x = new_x; _loop_l = new_l;
+          cur_x = new_x; cur_l = new_l;
         \}
       \}
     ]} *)
-
-(** Create a shadow variable name for tail-recursion loop variables:
-    [_loop_x], or [_loop_self] for [_self]. *)
-let shadow_name (id : Id.t) : Id.t = Base.Generated_name.prefixed "_loop" id
 
 (** Strip reference and const modifiers from a type, converting it to a value
     type suitable for local variable declarations. [const shared_ptr<T> &]
@@ -52,7 +48,7 @@ let rec strip_ref_type = function
     keeps its own, [Pointer (Const tree)] ([const tree *]) stays, because
     the pointer variable itself is mutable (can be reassigned), while the
     [const] just prevents modification through the pointer; removing it
-    would break [_loop_self = this] when [this] is [const T *] in a const
+    would break [cur = this] when [this] is [const T *] in a const
     method. *)
 let rec strip_ref_and_const_type = function
   | Reference (_, t) -> strip_ref_and_const_type t
@@ -157,7 +153,7 @@ let tail_shadow_type u ~tparams ~pointer_safe mode ty =
 (** A shadow variable: its name, the type it is declared at, and how it
     holds the parameter it shadows ([hold]): as a value of its own; through
     a pointer to the value the caller lent ({!tail_shadow_type}); the
-    receiver's, [_loop_self], as the pointer the receiver is, which is no
+    receiver's, [cur], as the pointer the receiver is, which is no
     value borrowed through it; or, a parameter the caller lends by mutable
     reference ({!Cpp_ir.Param_mode} [By_reference], a typed mapping's write
     or replace in place), as that reference: the loop rebinds the caller's
@@ -172,6 +168,7 @@ module Shadow = struct
 
   type t = {
     name : Id.t;
+    param : Id.t;
     ty : ty;
     hold : hold;
   }
@@ -182,10 +179,11 @@ module Shadow = struct
   let by_value s = s.hold = Value
 end
 
-(** The shadow of a parameter passed as [mode] says, declared at [ty],
-    named [name], pointer-safe where [pointer_safe] says
-    ({!pointer_safe_flags}). *)
-let make_shadow u ~tparams ~pointer_safe name mode ty =
+(** The shadow of the parameter [param] passed as [mode] says, declared at
+    [ty], pointer-safe where [pointer_safe] says ({!pointer_safe_flags}).
+    It is named for what it holds, the current value of the parameter
+    ({!Base.Generated_name.cursor}), away from the names in [avoid]. *)
+let make_shadow u ~tparams ~pointer_safe ~avoid param mode ty =
   let shadow_ty = tail_shadow_type u ~tparams ~pointer_safe mode ty in
   let hold : Shadow.hold =
     if pointer_safe && Option.has_some (borrowed_value_param_pointee u mode ty) then Through_pointer
@@ -193,7 +191,9 @@ let make_shadow u ~tparams ~pointer_safe name mode ty =
     else if mode.form = By_reference then In_place
     else Value
   in
-  {Shadow.name; ty = shadow_ty; hold}
+  let of_ = if hold = Receiver then None else Some param in
+  let name = Base.Common.rename_id (Base.Generated_name.cursor of_) avoid in
+  {Shadow.name; param; ty = shadow_ty; hold}
 
 (** Whether the shadow [s] holds a borrowed value through a pointer
     ({!tail_shadow_type}).  The receiver's shadow is a pointer of the same
@@ -377,12 +377,12 @@ let return_result expr =
 
 (** Generate temp-based parameter updates to avoid read-after-write hazards. For
     a recursive call like [f b (a mod b)], we must evaluate all argument
-    expressions (which reference [_loop_] variables) before overwriting any of
+    expressions (which reference cursors ([cur_x])) before overwriting any of
     them. We emit [auto _next_a = expr_for_a; auto _next_b = expr_for_b;
-    _loop_a = std::move(_next_a); _loop_b = std::move(_next_b);], staging
+    cur_a = std::move(_next_a); cur_b = std::move(_next_b);], staging
     through a temporary only the variables another update reads.
 
-    Self-assignments ([_loop_x = _loop_x]) are skipped entirely. With at most
+    Self-assignments ([cur_x = cur_x]) are skipped entirely. With at most
     one non-trivial assignment no temporary is made.
 
     [Dereference] arguments (advancing a list tail via [*(d_a1)]) are NOT moved
@@ -391,8 +391,8 @@ let return_result expr =
 
     [aliases] are the binders that lie inside the storage of a shadow kept
     by value, each with its shadow: a structured binding of a match on
-    [_loop_l.v()].  Reading one reads the shadow, so an update reading [a0]
-    of [_loop_l] is evaluated before [_loop_l] is overwritten, which
+    [cur_l.v()].  Reading one reads the shadow, so an update reading [a0]
+    of [cur_l] is evaluated before [cur_l] is overwritten, which
     overwrites [a0] with the next cell's field.
 
     [derefs] are the variables declared as references to a dereference
@@ -430,7 +430,7 @@ let make_shadow_updates ?(aliases = []) ?(derefs = []) ?(last_reads = []) shadow
   in
   (* Assigning an *owning* value-type shadow from a dereference is a
      self-destruction hazard: the pointee is very often a cell owned by that
-     same shadow (walking a list tail via [_loop_l = *a1]).  [operator=] on the
+     same shadow (walking a list tail via [cur_l = *a1]).  [operator=] on the
      underlying [std::variant] is destroy-then-construct across alternatives, so
      it runs the old node's destructor -- dropping the last reference to the
      cell it is about to read -- and then constructs from freed storage.
@@ -527,16 +527,8 @@ let make_shadow_updates ?(aliases = []) ?(derefs = []) ?(last_reads = []) shadow
       List.exists (fun (((id, _), _), staged) -> staged && Id.equal id shadow_id) staged
     in
     let temp_name (id : Id.t) : Id.t =
-      let s = Id.to_string id in
-      let base =
-        if String.length s > 6 && String.sub s 0 6 = "_loop_" then
-          String.sub s 6 (String.length s - 6)
-        else if String.length s > 5 && String.sub s 0 5 = "_loop" then
-          String.sub s 5 (String.length s - 5)
-        else
-          s
-      in
-      Base.Generated_name.prefixed "_next" (Id.of_string base)
+      let param = List.find_map (fun (s : Shadow.t) -> if Id.equal s.name id then Some s.param else None) shadow_params in
+      Base.Generated_name.prefixed "_next" (Option.default id param)
     in
     (* Phase 1: emit temp declarations for hazardous variables, and direct
        assignments for non-hazardous ones. *)
@@ -888,7 +880,7 @@ module Shadow_setup = struct
     varying_modes : Cpp_ir.Param_mode.t list;
         (** How each of {!Shadow_setup.varying_params} is passed. *)
     shadow_params : Shadow.t list;
-        (** The shadow variable ([_loop_X]) of each varying parameter,
+        (** The shadow variable ([cur_X]) of each varying parameter,
             respecting pointer-safety (borrowed params become [const T*]
             shadows). *)
     subs : (Id.t * Id.t) list;
@@ -1002,7 +994,7 @@ let recursive_arguments check body =
 (** [params], each passed by read view ({!Cpp_ir.Param_mode.view}) that
     the loop cannot keep a view declared at the mapped type's canonical type
     instead.  A loop variable is reassigned at every turn, and a view of
-    what a turn computes -- [crane::string_sub(_loop_s, 1, n)], an owner
+    what a turn computes -- [crane::string_sub(cur_s, 1, n)], an owner
     made for the call -- dangles once the statement assigning it ends; a
     call would have kept the temporary alive until it returned.  So a
     parameter the recursive calls vary ([varying], parallel to [params])
@@ -1056,7 +1048,7 @@ let held_across_turns ~varying ~sites ~modes params =
 
     Computes pointer-safety flags (whether a parameter can be borrowed as
     [const T*] instead of copied, {!pointer_safe_flags}), derives shadow
-    variable names ([_loop_X]) and types, and builds the old-to-new
+    variable names ([cur_X]) and types, and builds the old-to-new
     substitution list.
 
     @param varying Which parameters the recursive calls change, parallel to
@@ -1068,16 +1060,24 @@ let held_across_turns ~varying ~sites ~modes params =
     @param params  Function parameters [(id, type)]
     @param modes   How each of [params] is passed, parallel to it
     @return {!shadow_setup} record consumed by the caller *)
-let build_shadow_setup ~unit ~varying ~parts ~modes ~sites tparams params =
+let build_shadow_setup ~unit ~varying ~parts ~modes ~sites tparams params body =
   let pointer_safe = pointer_safe_flags unit ~parts ~modes params in
   let params = held_across_turns ~varying ~sites ~modes params in
   let varying_params = filter_by_mask varying params in
   let varying_modes = filter_by_mask varying modes in
   let varying_pointer_safe = filter_by_mask varying pointer_safe in
+  let used =
+    Id.Set.of_list (List.map fst params @ Cpp_ir.Variables.free_in_body body @ Cpp_ir.Variables.declared body)
+  in
   let shadow_params =
-    List.map2
-      (fun ((id, ty), mode) safe -> make_shadow unit ~tparams ~pointer_safe:safe (shadow_name id) mode ty)
-      (List.combine varying_params varying_modes) varying_pointer_safe
+    List.rev
+      (snd
+         (List.fold_left
+            (fun (avoid, made) (((id, ty), mode), safe) ->
+              let s = make_shadow unit ~tparams ~pointer_safe:safe ~avoid id mode ty in
+              (Id.Set.add s.Shadow.name avoid, s :: made) )
+            (used, [])
+            (List.combine (List.combine varying_params varying_modes) varying_pointer_safe) ) )
   in
   let subs =
     List.map2 (fun (id, _) (s : Shadow.t) -> (id, s.name)) varying_params shadow_params
@@ -1157,10 +1157,10 @@ let drop_unread_shadows shadow_decls body =
     {v
     let rec f x = if base(x) then result else f(next(x))
     ->
-    auto _loop_x = x;
+    auto cur_x = x;
     while (true) {
-      if (base(_loop_x)) { return result; }
-      else { _loop_x = next(_loop_x); }
+      if (base(cur_x)) { return result; }
+      else { cur_x = next(cur_x); }
     }
     v}
 
@@ -1170,8 +1170,8 @@ let drop_unread_shadows shadow_decls body =
     {v
     CoFixpoint forever n := Tau (forever (S n))
     ->
-    auto _loop_n = n;
-    while (true) { _loop_n = _loop_n + 1; }
+    auto cur_n = n;
+    while (true) { cur_n = cur_n + 1; }
     return;
     v}
 
@@ -1201,7 +1201,7 @@ let transform_tail ?(param_inits = []) ?(jumped = ignore) ?(moves = []) ~unit ~v
   check params ret_ty body =
   let { Shadow_setup.varying = varying; varying_params = varying_params; varying_modes;
         shadow_params = shadow_params; subs = subs } =
-    build_shadow_setup ~unit ~varying ~parts ~modes ~sites:(recursive_arguments check body) tparams params
+    build_shadow_setup ~unit ~varying ~parts ~modes ~sites:(recursive_arguments check body) tparams params body
   in
   let is_void = ret_ty = Void in
   (* Shadow variable declarations (only for varying params) *)

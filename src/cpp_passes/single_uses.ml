@@ -66,11 +66,11 @@ let decl (d : decl) : decl =
       | _ -> a = b
     in
     (* An element a pure operation reads out of a view ([arr[i]], the read
-       view's element): a copy of it, which the next statement may make
+       view's element, or [*p], what it points to): a copy of it, which the next statement may make
        where it moves the variable, sparing the move. *)
     let element_read (init : expr) =
       match init with
-      | Mapped_operation (r, Index _) ->
+      | Mapped_operation (r, (Index _ | Dereference _)) ->
         Base.Table.is_mapped_operation r
         && (Base.Mapping_operation.find r).purity = Base.Mapping_operation.Pure
       | _ -> false

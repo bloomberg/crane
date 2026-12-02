@@ -720,6 +720,10 @@ and Expr : sig
     | Entity : GlobRef.t * 'p Type.t list * 'p Foreign.custom option -> 'p t
         (** a global named as a value, with its explicit template arguments
             and, where it is mapped, its custom extraction metadata *)
+    | Own_member : GlobRef.t * 'p Type.t list -> 'p t
+        (** a member of the struct the definition holding it is a member
+            of, which nothing in scope there hides, named as a value by its
+            own name, with its explicit template arguments: [f<Ts...>] *)
     | Call : 'p Call.signature * 'p t * 'p t list -> 'p t
         (** what lowering knew about the call, the callee, and its arguments
             in source order *)
