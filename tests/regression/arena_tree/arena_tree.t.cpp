@@ -47,9 +47,9 @@ int main() {
     crane::arena_scope s;
 
     // leaf / node discrimination
-    ASSERT(T::leaf().is_leaf() == Bool0::TRUE_);
+    ASSERT(T::leaf().is_leaf() == Bool_::TRUE_);
     T n = T::node(T::leaf(), 42, T::leaf());
-    ASSERT(n.is_leaf() == Bool0::FALSE_);
+    ASSERT(n.is_leaf() == Bool_::FALSE_);
     ASSERT(root_val(n) == 42);
 
     // sizes of full trees: depth d has 2^(d+1)-1 nodes
@@ -88,8 +88,8 @@ int main() {
     // Rebinding one handle must not affect the other: assignment rebinds this
     // handle's smart pointers only, leaving the source's untouched.
     copy_of_orig = T::leaf();
-    ASSERT(copy_of_orig.is_leaf() == Bool0::TRUE_);
-    ASSERT(orig.is_leaf() == Bool0::FALSE_);
+    ASSERT(copy_of_orig.is_leaf() == Bool_::TRUE_);
+    ASSERT(orig.is_leaf() == Bool_::FALSE_);
     ASSERT(count(orig) == 15);
   } // arena dropped here — frees all nodes in O(1)
 

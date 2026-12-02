@@ -273,7 +273,9 @@ let finish ~check_control u jobs =
         finished := (id, f) :: !finished;
         sources := Id_map.add id d !sources )
     jobs;
-  let converts = converted u (List.map snd !finished) in
+  (* Another unit including this one's header may convert where this one
+     does not. *)
+  let converts = Base.Table.modular () || converted u (List.map snd !finished) in
   let declarations = List.rev_map (fun (id, f) -> {id; finished = settle_conversions converts f}) !finished in
   let newest_first f = List.fold_left (fun acc d -> List.rev_append (f d.finished) acc) [] declarations in
   { !program with

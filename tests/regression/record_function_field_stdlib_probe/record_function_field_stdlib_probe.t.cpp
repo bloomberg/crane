@@ -13,8 +13,8 @@ int main() {
   // If this compiles and runs, the bug is fixed.
   auto r = RecordFunctionFieldStdlibProbe::sample;
   // negb(true) = false
-  std::cout << "sample = " << (r == Bool0::FALSE_ ? "false" : "true") << std::endl;
-  assert(r == Bool0::FALSE_);
+  std::cout << "sample = " << (r == Bool_::FALSE_ ? "false" : "true") << std::endl;
+  assert(r == Bool_::FALSE_);
 
   return 0;
 }

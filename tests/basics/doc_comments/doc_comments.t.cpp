@@ -54,7 +54,8 @@ int main() {
   // translated: a parameter as @p, a declaration by its C++ name
   ASSERT(file_contains(header, "/// DocComments::add computes the sum of two "
                                "natural numbers @p n and @p m."));
-  ASSERT(file_contains(header, "/// It works by structural recursion on @p n."));
+  // a paragraph is reflowed: its second source line joins the first
+  ASSERT(file_contains(header, "works by structural recursion on @p n."));
   ASSERT(file_contains(
       header,
       "/// A simple pair holding two values of possibly different types."));

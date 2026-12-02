@@ -12,7 +12,7 @@ int main() {
   // hands back [7], the [U] value.
   const Nat &n = M::test;
   assert(std::holds_alternative<Nat::S>(n.v()));
-  assert(M::test2 == Bool0::TRUE_);
+  assert(M::test2 == Bool_::TRUE_);
   std::cout << "rank2_nested_abstraction: PASSED" << std::endl;
   return 0;
 }

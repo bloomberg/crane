@@ -299,12 +299,18 @@ let borrow_const_matches =
   and within consts = Cpp_ir.Map.make ~stmts:(block consts) ~expr:(expr consts) ~stmt:(stmt consts) ~type_:Fun.id () in
   within Id.Set.empty
 
+(* Whether [s] can put no name in the scope it is written in: a custom
+   match may bind its fields in place once instantiated, and foreign text,
+   local structs and aliases declare names [declared_here] does not list. *)
+let scopes_nothing (s : stmt) =
+  match s with
+  | Custom_match _ | Foreign_text _ | Local_struct _ | Local_type_alias _ -> false
+  | s -> V.declared_here s = []
+
 (* A block declaring nothing at its top is its statements: it scopes
    nothing. *)
 let unblock (ss : stmt list) : stmt list =
-  List.concat_map
-    (fun (s : stmt) -> match s with Block b when List.for_all (fun s -> V.declared_here s = []) b -> b | s -> [s])
-    ss
+  List.concat_map (fun (s : stmt) -> match s with Block b when List.for_all scopes_nothing b -> b | s -> [s]) ss
 
 let rec stmts ss = bind_by_reference (drop_unused (unblock (List.map stmt ss)))
 

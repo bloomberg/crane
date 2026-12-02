@@ -72,7 +72,9 @@ int main() {
 
   // A class, its instance's dictionary parameter, a module type
   ASSERT(file_contains(header, "/// Things that have a size.\ntemplate"));
-  ASSERT(file_contains(header, "/// @tparam _tcI0 instance of class Sized"));
+  // the dictionary parameter is named after its class, so no @tparam line
+  ASSERT(file_contains(header, "template <typename SizedI, typename A>\n    requires Sized<SizedI, A>"));
+  ASSERT(!file_contains(header, "@tparam SizedI"));
   ASSERT(file_contains(header, "/// Something that can be scaled.\ntemplate"));
 
   // One name in two modules: each keeps its own comment

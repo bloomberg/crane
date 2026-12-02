@@ -35,4 +35,10 @@ Arguments depth {T}.
 
 Definition run (e : exp dt) : nat := depth e.
 
-Crane Extraction "boxed_pair_field_conv_ctor" run.
+(** An expression over a type chosen by a value: its type erases, so the
+    unit converts between instantiations of [exp] and keeps the converting
+    constructor the driver instantiates at [crane::obj]. *)
+Definition pick (b : bool) : exp (if b then nat else dt) :=
+  if b as b return exp (if b then nat else dt) then EV 0 else EV DP.
+
+Crane Extraction "boxed_pair_field_conv_ctor" run pick.

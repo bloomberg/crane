@@ -27,9 +27,9 @@ int main() {
 
   // Rank three from the C++ side: a consumer handed the handler that
   // [runWith2] builds, applied at a type the consumer picks.
-  const Option<Bool0> b =
-      runWith2([](auto &&f) { return f(ReqA<Bool0>::mka(Bool0::TRUE_)); });
-  assert(std::get<Option<Bool0>::Some>(b.v()).a == Bool0::TRUE_);
+  const Option<Bool_> b =
+      runWith2([](auto &&f) { return f(ReqA<Bool_>::mka(Bool_::TRUE_)); });
+  assert(std::get<Option<Bool_>::Some>(b.v()).a == Bool_::TRUE_);
 
   return 0;
 }

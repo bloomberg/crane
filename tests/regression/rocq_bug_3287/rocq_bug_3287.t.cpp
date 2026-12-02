@@ -9,7 +9,7 @@
 #include <cassert>
 
 int main() {
-  assert(RocqBug3287::bar1 == Bool0::TRUE_);
-  assert(RocqBug3287::bar2 == Bool0::TRUE_);
+  assert(RocqBug3287::bar1 == Bool_::TRUE_);
+  assert(RocqBug3287::bar2 == Bool_::TRUE_);
   return 0;
 }

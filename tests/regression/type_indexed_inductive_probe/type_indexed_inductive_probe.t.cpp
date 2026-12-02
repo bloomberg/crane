@@ -5,13 +5,13 @@
 
 int main() {
   // WIP: matching a type-indexed inductive at a concrete index should
-  // recover the erased crane::obj payload via crane::any_cast<Bool0>.
+  // recover the erased crane::obj payload via crane::any_cast<Bool_>.
   // Currently fails to compile: the generated match returns d_a (crane::obj)
-  // directly as Bool0 without a cast.
+  // directly as Bool_ without a cast.
   auto s = TypeIndexedInductiveProbe::sample;
-  std::cout << "sample = " << (s == Bool0::TRUE_ ? "true" : "false")
+  std::cout << "sample = " << (s == Bool_::TRUE_ ? "true" : "false")
             << std::endl;
-  assert(s == Bool0::TRUE_);
+  assert(s == Bool_::TRUE_);
 
   return 0;
 }
