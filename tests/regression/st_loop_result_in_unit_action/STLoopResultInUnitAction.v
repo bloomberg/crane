@@ -3,8 +3,11 @@
     action's [void] result, so its exit was [return;] in a lambda declared
     [-> uint64_t] (non-void block should return a value).  The helper's
     own result type, [itree E nat], names its events through an erased
-    argument, which made it look erased.  Ephyra round 42.  Expected: [t]
-    is 2, as [vm_compute] gives. *)
+    argument, which made it look erased.  Ephyra round 42.
+
+    Fixed: a sequential monad's result is checked for erasure as its C++
+    is, the result type alone.  Expected: [t] is 2, as [vm_compute]
+    gives. *)
 
 From Stdlib Require Import PrimString.
 From ITree Require Import ITree Events.Exception.

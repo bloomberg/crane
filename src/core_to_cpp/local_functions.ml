@@ -538,8 +538,15 @@ let gen_fix cx (slot : Slot.slot) env ?(all_fix_ids = []) ?(by_value = false) ?l
       let returns_nothing =
         n_values > 0 && (match t with Function _ -> false | _ -> Types.result_is_void cod t)
       in
+      (* A sequential monad's C++ is its result's: an erased argument
+         naming its events is not part of it. *)
+      let written =
+        if is_monadic_core_type cod && not (Monadic.codomain_is_reified_monad cod) then
+          Types.cpp_of_core cx env (Monadic.core_result_type cod)
+        else t
+      in
       if returns_nothing then Some Cpp_ir.Type.Void
-      else if not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any t) then Some t
+      else if not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any written) then Some t
       else ret
     | None -> ret
   in

@@ -4,7 +4,10 @@
     flattened element type, [List<fn<pair(fn<...>, nat)>>], while the
     branches and [nth_or] use the curried one, [List<fn<st<bool>(st<nat>)>>]
     (typed-fit check; no viable conversion without it).  Ephyra round 42.
-    Expected: [t] is 1. *)
+
+    Fixed: a lambda computing a value of a type holding functions is
+    declared at its slot's type where that groups the functions' arrows
+    otherwise ([Match_types.declared_at]).  Expected: [t] is 1. *)
 
 From Crane Require Import Mapping.NatInt Mapping.Std.
 From Crane Require Extraction.

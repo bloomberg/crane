@@ -17353,3 +17353,25 @@
   (alias runtest)
   (deps list_literal_factory.t.exe)
   (action (run ./list_literal_factory.t.exe))))
+
+(subdir st_loop_result_in_unit_action
+ (rule
+  (targets st_loop_result_in_unit_action.t.exe)
+  (deps STLoopResultInUnitAction.vo st_loop_result_in_unit_action.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} st_loop_result_in_unit_action.t.exe st_loop_result_in_unit_action.t.cpp st_loop_result_in_unit_action.cpp)))
+ (rule
+  (alias runtest)
+  (deps st_loop_result_in_unit_action.t.exe)
+  (action (run ./st_loop_result_in_unit_action.t.exe))))
+
+(subdir option_match_alias_function_list
+ (rule
+  (targets option_match_alias_function_list.t.exe)
+  (deps OptionMatchAliasFunctionList.vo option_match_alias_function_list.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} option_match_alias_function_list.t.exe option_match_alias_function_list.t.cpp option_match_alias_function_list.cpp)))
+ (rule
+  (alias runtest)
+  (deps option_match_alias_function_list.t.exe)
+  (action (run ./option_match_alias_function_list.t.exe))))
