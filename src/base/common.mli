@@ -290,9 +290,13 @@ val emitted_module_name : ModPath.t -> string
     nothing, as {!decided_global_name}. *)
 val decided_module_name : ModPath.t -> string option
 
+(** The factory a list-shaped inductive's struct declares to build a value
+    from its elements ([of]). *)
+val list_factory : Id.t
+
 (** The members every inductive's C++ struct declares for itself (the variant
-    alias, its accessors, the deep copy).  Whatever else is emitted inside that
-    struct has to keep clear of these names. *)
+    alias, its accessors, the deep copy, the list factory).  Whatever else is
+    emitted inside that struct has to keep clear of these names. *)
 val inductive_generated_members : Id.Set.t
 
 (** Record that [r] is emitted as a member of the struct of inductive [ind], so

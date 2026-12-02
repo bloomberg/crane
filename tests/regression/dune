@@ -17342,3 +17342,14 @@
   (alias runtest)
   (deps deque_alias_function_elements.t.exe)
   (action (run ./deque_alias_function_elements.t.exe))))
+
+(subdir list_literal_factory
+ (rule
+  (targets list_literal_factory.t.exe)
+  (deps ListLiteralFactory.vo list_literal_factory.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} list_literal_factory.t.exe list_literal_factory.t.cpp list_literal_factory.cpp)))
+ (rule
+  (alias runtest)
+  (deps list_literal_factory.t.exe)
+  (action (run ./list_literal_factory.t.exe))))

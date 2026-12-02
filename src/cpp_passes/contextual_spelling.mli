@@ -18,6 +18,8 @@
        declared return type is the numeral's type (not deduced);}
     {- the value assigned to a variable declared at the numeral's type;}
     {- an index, [a[5]], converted to the subscript's own parameter type;}
+    {- an element of a list built by its list factory, where the type the
+       factory takes it at is known ({!List_literals});}
     {- an argument of a call of a function the unit plans, whose parameter
        is declared at the numeral's type, by value or by reference: a
        template parameter the call states the argument of (not deduced)

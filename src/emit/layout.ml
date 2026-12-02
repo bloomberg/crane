@@ -559,7 +559,9 @@ type doc =
   | Last_space of int  (** restores {!out.last_space} after a list *)
   | Operand  (** an operand or a list item starts: {!out.last_space} moves here *)
   | Mark of int ref  (** records the line a call starts on *)
-  | Mark_column of int ref  (** records the column a chain of calls starts at *)
+  | Mark_column of int ref * int
+      (** records the column a chain of calls starts at, less the width of
+          the keyword before it, if any *)
   | Member_break of int ref * int ref
       (** a line break before a member access, to the column of the chain's
           start, when the call before it took more than one line *)
@@ -891,11 +893,12 @@ let leading_keywords = ["return"; "throw"; "co_return"; "co_yield"; "co_await"; 
     input spaced them; the structure that may break is, loosest first: a
     leading keyword, an assignment, a conditional, binary operators by
     precedence, bracketed lists. *)
-let rec seq_doc (nodes : node list) : doc =
+let rec seq_doc ?(keyword = 0) (nodes : node list) : doc =
   match nodes with
   | [] -> Text ""
   | Atom t :: (nd :: _ as rest) when t.kind = Word && one_of t.text leading_keywords ->
-    Cat [Text t.text; (if gap_before nd then Text " " else Text ""); seq_doc rest]
+    let gap = gap_before nd in
+    Cat [Text t.text; (if gap then Text " " else Text ""); seq_doc ~keyword:(width t.text + Bool.to_int gap) rest]
   | _ -> (
     let arr = Array.of_list nodes in
     let n = Array.length arr in
@@ -945,10 +948,12 @@ let rec seq_doc (nodes : node list) : doc =
           done;
           let parts = List.rev (seq_doc (sub_list arr !start n) :: !parts) in
           Align (fill (interleave (Break " ") parts))
-        | None -> atoms_doc nodes )
+        | None -> atoms_doc ~keyword nodes )
 
-(** Nodes joined as the input spaced them. *)
-and atoms_doc nodes =
+(** Nodes joined as the input spaced them.  A chain of member calls after
+    a leading keyword of [keyword] columns breaks before a member indented
+    from the keyword, as clang-format does after [return]. *)
+and atoms_doc ?(keyword = 0) nodes =
   let arr = Array.of_list nodes in
   let n = Array.length arr in
   let is_call k = k >= 0 && k < n && match arr.(k) with Brack (o, _ :: _, _) -> is_punct o "(" | _ -> false in
@@ -1028,7 +1033,7 @@ and atoms_doc nodes =
       @ Choose (Flatten (Cat (List.filteri (fun k _ -> k >= a && k < b) parts)), own_line)
         :: List.filteri (fun k _ -> k >= b) parts
   in
-  if !chained then Cat (Mark start :: Mark_column start :: parts) else Cat parts
+  if !chained then Cat (Mark_column (start, keyword) :: parts) else Cat parts
 
 and atom_doc t =
   match t.kind with
@@ -1494,6 +1499,14 @@ let rec holds_body = function
   | Operand ->
     false
 
+(** Whether [d] is a lambda: holds a block not inside a bracketed list. *)
+let rec is_lambda = function
+  | Body _ -> true
+  | Cat ds -> List.exists is_lambda ds
+  | Choose (a, _) -> is_lambda a
+  | Group d | Nest (_, d) | Align d | Anchor d | Flatten d -> is_lambda d
+  | _ -> false
+
 (** The string literal [d] is, if it is one ({!is_literal}). *)
 let rec literal_text = function
   | Lit s -> Some s
@@ -1586,6 +1599,40 @@ let smaller_than limit d =
 (** Whether the choice of a layout for [d] at [o] may be made by laying out
     the alternatives on trial. *)
 let may_try o d = o.trial < trial_depth && smaller_than (trial_limit lsr (2 * o.trial)) d
+
+(** [d] up to the end of the first item of its first bracketed list, and
+    whether it stopped there: a list of several items may break after that
+    item, aligned, and one holding a lambda after its bracket. *)
+let rec to_first_item = function
+  | Args (item :: _, _, _, _) when holds_body item -> (Text "", true)
+  | Args ([item], close, _, _) -> (Cat [item; Text close], false)
+  | Args (item :: _, _, _, _) -> (item, true)
+  | Cat ds ->
+    let rec go acc = function
+      | [] -> (Cat (List.rev acc), false)
+      | d :: ds -> (
+        match to_first_item d with
+        | d, true -> (Cat (List.rev (d :: acc)), true)
+        | d, false -> go (d :: acc) ds )
+    in
+    go [] ds
+  | d -> (d, false)
+
+(** What must fit on the line for a member access of the chain whose call
+    lines [r] records to stay on it: the commands after it up to the
+    chain's next member access or the next place the line may break outside
+    it, up to the first item of an argument list, flat.  clang-format breaks
+    inside the arguments rather than before the member where both fit. *)
+let member_segment r rest =
+  let rec take = function
+    | (_, _, Member_break (r', _)) :: _ when r' == r -> []
+    | (_, _, (Fill_next _ | Hard)) :: _ | (_, Broken, Break _) :: _ | [] -> []
+    | (_, _, d) :: rest -> (
+      match to_first_item d with
+      | d, true -> [(Flat, d)]
+      | d, false -> (Flat, d) :: take rest )
+  in
+  take rest
 
 let rec run o (cmds : (int * mode * doc) list) =
   match cmds with
@@ -1687,6 +1734,14 @@ let rec run o (cmds : (int * mode * doc) list) =
            what follows the lambda's closing brace would hang under the
            parenthesis. *)
         else if lambda_inside || List.exists holds_body (but_last items) then broken (one_per_line items)
+        (* A lambda last of several items whose opening brace the line
+           cannot hold: aligned, its body would hang under the bracket. *)
+        else if
+          ni < o.col
+          && List.length items > 1
+          && is_lambda (List.nth items (List.length items - 1))
+          && not (fits_line ~body_breaks:true o [] [(ind, Flat, Cat (interleave (Text " ") items))])
+        then broken (fill items)
         else if may_try o (fill items) then
           let tail = closers rest in
           let aligned_cmds = (o.col, Broken, fill items) :: tail in
@@ -1784,11 +1839,14 @@ let rec run o (cmds : (int * mode * doc) list) =
           if (eb, tb, kb, lb) < (ea, ta, ka, la) then b else a
       in
       run o ((ind, m, pick) :: rest)
-    | Mark_column r ->
-      r := o.col;
+    | Mark_column (r, k) ->
+      r := o.col - k;
       run o rest
     | Member_break (r, c) ->
-      if o.line <> !r && m = Broken then newline o (!c + continuation_width);
+      let ni = !c + continuation_width in
+      if m = Broken && (o.line <> !r || (o.col > ni && not (fits_line o (member_segment r rest) []))) then (
+        newline o ni;
+        o.last_space <- ni );
       run o rest )
 
 (** Lays [cmds] out on trial from where [o] stands, giving up past

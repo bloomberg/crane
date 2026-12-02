@@ -167,6 +167,7 @@ let rec expr scope (e : expr) : expr =
     in
     Lambda (Cpp_ir.Map.lambda (rw inner) l)
   | Index (o, i) -> Index (sub o, bare (sub i))
+  | List_literal (r, f, Some ty, es) -> List_literal (r, sub f, Some ty, List.map (fun e -> converted_to (spelled ty) (sub e)) es)
   (* The raw pointer a counted pointer holds is its [get()]: every counted
      pointer a unit writes has one. *)
   | Call (_, Runtime Cpp_ir.Crane_rt.Raw, [Local x])

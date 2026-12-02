@@ -169,6 +169,7 @@ and expr : l Expr.t -> r Expr.t = function
   | In_place -> In_place
   | In_place_index i -> In_place_index i
   | Braced es -> Braced (list expr es)
+  | List_literal (r, f, t, es) -> List_literal (r, expr f, opt type_ t, list expr es)
   | Variant_get (t, e) -> Variant_get (type_ t, opt expr e)
   | Holds_alternative t -> Holds_alternative (type_ t)
   | Declval t -> Declval (type_ t)

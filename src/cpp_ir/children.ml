@@ -141,6 +141,10 @@ let expr : type p. p visitor -> p Expr.t -> unit =
     v.expr e;
     each v.type_ ts
   | Braced es -> each v.expr es
+  | List_literal (_, f, t, es) ->
+    v.expr f;
+    opt v.type_ t;
+    each v.expr es
   | Variant_get (t, e) ->
     v.type_ t;
     opt v.expr e

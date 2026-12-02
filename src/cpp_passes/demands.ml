@@ -10,6 +10,7 @@ let of_external name =
   else if String.equal name Cpp_ir.Crane_rt.field then Some (Base.Table.Runtime Cpp_ir.Crane_rt.field_header)
   else if String.equal name (Unit_plan.Cpp_state.std_namespace () ^ "::optional") then Some (Base.Table.Standard "optional")
   else if String.equal name "std::vector" then Some (Base.Table.Standard "vector")
+  else if String.equal name "std::initializer_list" then Some (Base.Table.Standard "initializer_list")
   else if String.equal name Cpp_ir.Crane_rt.constant_tc then Some (Base.Table.Runtime Cpp_ir.Crane_rt.obj_header)
   else if String.equal name Cpp_ir.Crane_rt.shared_box || String.equal name Cpp_ir.Crane_rt.shared_or then
     Some (Base.Table.Runtime Cpp_ir.Crane_rt.shared_variant_header)
@@ -155,6 +156,11 @@ module Ir = struct
       | Converting_construct (t, _) when at_type_variable t -> obj ()
       | Conditional (_, Call (_, Allocate (Heap, _), _), Literal Null_pointer) -> std "memory"
       | Convertible_to _ -> std "concepts"
+      (* A standard function named by its C++ name, as [std::views::reverse]. *)
+      | Named_call (f, _, _) when CString.is_prefix "std::" f -> (
+        match String.split_on_char ':' (String.sub f 5 (String.length f - 5)) with
+        | name :: _ -> Option.iter std (Cpp_ir.Foreign_template.standard_header_of name)
+        | [] -> () )
       | Abort _ -> std "stdexcept"
       | Variant_get _ | Holds_alternative _ | Variant_get_if _ -> variant ()
       | Runtime h -> (

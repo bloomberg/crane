@@ -332,7 +332,7 @@ let rec pure : type p. p Expr.t -> bool = function
   | Local _ | Literal _ | Enum_value _ | Numeral _ | Entity (GlobRef.ConstructRef _, _, _) -> true
   | Aggregate a -> List.for_all pure a.values
   | Local_aggregate a -> List.for_all pure a.values
-  | Braced es -> List.for_all pure es
+  | Braced es | List_literal (_, _, _, es) -> List.for_all pure es
   | Call (_, Entity (GlobRef.ConstructRef _, _, _), args) -> List.for_all pure args
   | Mapped_operation (GlobRef.ConstructRef _, e) -> pure e
   | Binary (o, a, b) -> o <> Assign && pure a && pure b

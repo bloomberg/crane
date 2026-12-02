@@ -3075,6 +3075,45 @@ let gen_ind_header_v2 cx
                 tys ) )
       in
 
+      (* A list-shaped inductive's list factory: the value of the elements
+         [xs], in the order the constructors are written, built from the
+         end of the list without recursion.  Kept only where the unit
+         builds a list with it ({!Cpp_passes.Unit_program}). *)
+      let list_factory =
+        match Core_plan.List_shape.of_inductive name with
+        | None -> []
+        | Some {nil; cons; tail_first} ->
+          let factory c = Id.of_string (Naming.factory_name_of_ctor c) in
+          let element_ty =
+            List.find_map
+              (function
+                | (F.Method {name = n; params = [a; b]; _}, _, _) when Id.equal n (factory cons) ->
+                  Some (snd (if tail_first then b else a))
+                | _ -> None )
+              factory_methods
+          in
+          match element_ty with
+          | None -> []
+          | Some element_ty ->
+            let xs = Id.of_string "xs" and x = Id.of_string "x" and l = Id.of_string "l" in
+            let build c args = B.call (E.Type_member (self_ty, factory c)) args in
+            let elements : Cpp_ir.Lowered.Expr.t =
+              if tail_first then E.Local xs else E.Named_call ("std::views::reverse", [], [E.Local xs])
+            in
+            let rest : Cpp_ir.Lowered.Expr.t = E.Move (E.Local l) in
+            let body =
+              [ Cpp_ir.Typed.bind l self_ty (build nil []);
+                S.For_range
+                  (x, elements, [S.Assign (E.Local l, build cons (if tail_first then [rest; E.Local x] else [E.Local x; rest]))]);
+                S.Return (Some (E.Local l)) ]
+            in
+            [ ( F.Method
+                  (static_method ~name:Base.Common.list_factory ~ret:self_ty
+                     ~params:[(xs, T.External ("std::initializer_list", [element_ty]))] ~body),
+                V.Public,
+                Sec.Creators ) ]
+      in
+
       (* For coinductive types, the [lazy_] factory: the value [thunk]
          returns, once it is asked for.  The thunk yields a whole coinductive
          value, so the new cell delegates to that value's cell rather than
@@ -3424,6 +3463,7 @@ let gen_ind_header_v2 cx
         @ value_copy_clone_methods
         @ lazy_ctor
         @ factory_methods
+        @ list_factory
         @ lazy_factory
         @ iterative_destructor
         (* A user-declared destructor (the iterative drain above) suppresses the

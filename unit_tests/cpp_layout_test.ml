@@ -130,3 +130,41 @@ let () =
       "/// Writes its first array and passes both to the `ST.pick_one helper`, so\n\
        /// @p arr is kept.\n\
        int x;\n"
+let () =
+  check "a member call breaks before its dot where its arguments cannot follow"
+    ~input:
+      "void f() {\nif (x) {\nif (y) {\n_result = quicksort_fun_result.app(List<uint64_t>::cons(n, \
+       List<uint64_t>::nil()).app(std::move(_result)));\n}\n}\n}"
+    ~expected:
+      "void f() {\n\
+      \  if (x) {\n\
+      \    if (y) {\n\
+      \      _result = quicksort_fun_result.app(\n\
+      \          List<uint64_t>::cons(n, List<uint64_t>::nil())\n\
+      \              .app(std::move(_result)));\n\
+      \    }\n\
+      \  }\n\
+       }\n";
+  check "a chain after return breaks indented from the keyword"
+    ~input:
+      "void f() {\nreturn ListDef::seq(0, n).template fold_left<Monadic::State<std::pair<uint64_t, uint64_t>, \
+       std::monostate>>(aaa, bbbb);\n}"
+    ~expected:
+      "void f() {\n\
+      \  return ListDef::seq(0, n)\n\
+      \      .template fold_left<\n\
+      \          Monadic::State<std::pair<uint64_t, uint64_t>, std::monostate>>(aaa,\n\
+      \                                                                         bbbb);\n\
+       }\n";
+  check "a lambda last of several arguments that cannot open on the call's line breaks after the parenthesis"
+    ~input:
+      "void f() {\nST::for_each_with<uint64_t, std::monostate>(xs, std::monostate{}, [=](std::monostate, \
+       uint64_t x) {\nbump(tbl, x);\nreturn std::monostate{};\n});\n}"
+    ~expected:
+      "void f() {\n\
+      \  ST::for_each_with<uint64_t, std::monostate>(\n\
+      \      xs, std::monostate{}, [=](std::monostate, uint64_t x) {\n\
+      \        bump(tbl, x);\n\
+      \        return std::monostate{};\n\
+      \      });\n\
+       }\n"

@@ -75,6 +75,9 @@ let expr : type p. expr:(p Expr.t -> unit) -> stmts:(p Stmt.t list -> unit) -> p
     expr a;
     expr b
   | Braced es -> each es
+  | List_literal (_, f, _, es) ->
+    expr f;
+    each es
   | Variant_get (_, e) -> Option.iter expr e
   | Foreign (_, f) -> each f.values
   | Integer_conversion (_, _, e) | Mapped_operation (_, e) -> expr e

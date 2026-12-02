@@ -1213,6 +1213,8 @@ and pp_cpp_expr ctx env args (t : expr) =
     str ((sn ctx.unit).ns ^ "::in_place_index<" ^ string_of_int i ^ ">")
   | Braced es ->
     str "{" ++ pp_list (pp_delimited ctx env args) es ++ str "}"
+  | List_literal (_, f, _, es) ->
+    pp_cpp_expr ctx env args f ++ str "({" ++ pp_list (pp_delimited ctx env args) es ++ str "})"
   | Variant_get (ty, None) ->
     writes_variant ctx;
     str ((sn ctx.unit).get ^ "<") ++ pp_cpp_type ctx false [] ty ++ str ">"

@@ -118,6 +118,10 @@ let copies = Base.Pipeline_trace.pass "copies" Erasure.propagate_copies
     ({!Erasure.inline_single_uses}). *)
 let single_uses = Base.Pipeline_trace.pass "single_uses" Erasure.inline_single_uses
 
+(** A list written out in full is built by its inductive's list factory
+    ({!List_literals}), before {!depth} would split it. *)
+let list_literals = Base.Pipeline_trace.pass "list_literals" Erasure.build_list_literals
+
 (** An expression nested deeper than a compiler will parse becomes a run of
     bindings, everything shallower left as it stands: after {!single_uses},
     the last pass that nests one expression into another
@@ -303,7 +307,7 @@ let settled_passes u : Erasure.settled Base.Pipeline_trace.pass list =
     struct bare.  [u] is
     the unit the declaration is of. *)
 let instantiation_passes u =
-  [scrutinee_bindings; foreign; local_derefs; dead_stores; counted_sums; copies; single_uses; lent_moves u; borrowed_reads; depth; loop_shape; trailing_returns; common_suffixes; branch_order; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u; injected_names]
+  [scrutinee_bindings; foreign; local_derefs; dead_stores; counted_sums; copies; single_uses; lent_moves u; borrowed_reads; list_literals; depth; loop_shape; trailing_returns; common_suffixes; branch_order; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u; injected_names]
 
 let pass_names =
   Base.Pipeline_trace.names (lowered_passes ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached)

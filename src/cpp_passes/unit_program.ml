@@ -111,7 +111,14 @@ type t = {
   converts : bool;
       (** Whether the structs keep their conversions between
           instantiations ({!converted}). *)
+  lists : lists;
+      (** The list-shaped inductives whose structs keep their list factory
+          ({!listed}). *)
 }
+
+and lists =
+  | Every  (** another unit including this one's header may build a list *)
+  | Only of Names.GlobRef.t list
 
 and entry_point = {
   name : Names.Id.t;
@@ -129,7 +136,8 @@ let empty =
     promoted = [];
     entry_point = None;
     dropped = Id_set.empty;
-    converts = false }
+    converts = false;
+    lists = Only [] }
 
 let entities t = List.rev t.entities
 let declarations t = t.declarations
@@ -204,22 +212,39 @@ let record_ahead e =
 let same_source d d' = d == d' || compare d d' = 0
 
 (* [d] with its structs' conversions between instantiations of their
-   templates where [keep], and without them otherwise. *)
-let rec settle_conversions keep (d : Cpp_ir.Resolved.Decl.t) : Cpp_ir.Resolved.Decl.t =
-  let rec members ms = List.filter_map member ms
-  and member ((f, v, s) as m : Cpp_ir.Resolved.phase Cpp_ir.Field.member) =
+   templates where [converts], and without them otherwise; and with the
+   list factory of the inductives [lists] and of no other. *)
+let rec settle ~converts ~lists (d : Cpp_ir.Resolved.Decl.t) : Cpp_ir.Resolved.Decl.t =
+  let rec members ~listed ms = List.filter_map (member ~listed) ms
+  and member ~listed ((f, v, s) as m : Cpp_ir.Resolved.phase Cpp_ir.Field.member) =
     match f with
     | Cpp_ir.Field.Constructor {from_instantiation = true; _} | Method {is_conversion = true; _} ->
-      if keep then Some m else None
-    | Nested_struct (r, x, ms) -> Some (Cpp_ir.Field.Nested_struct (r, x, members ms), v, s)
+      if converts then Some m else None
+    | Method {name; _} when Id.equal name Base.Common.list_factory -> if listed then Some m else None
+    | Nested_struct (r, x, ms) -> Some (Cpp_ir.Field.Nested_struct (r, x, members ~listed ms), v, s)
     | _ -> Some m
   in
+  let listed r = match lists with Every -> true | Only rs -> List.exists (Base.Common.globref_equal r) rs in
   match d with
-  | Cpp_ir.Decl.Template (ps, c, d) -> Template (ps, c, settle_conversions keep d)
-  | Namespace (w, ds) -> Namespace (w, List.map (settle_conversions keep) ds)
-  | Struct st -> Struct {st with fields = members st.fields}
-  | Merged_struct_members st -> Merged_struct_members {st with fields = members st.fields}
+  | Cpp_ir.Decl.Template (ps, c, d) -> Template (ps, c, settle ~converts ~lists d)
+  | Namespace (w, ds) -> Namespace (w, List.map (settle ~converts ~lists) ds)
+  | Struct st -> Struct {st with fields = members ~listed:(listed st.ref_) st.fields}
+  | Merged_struct_members st -> Merged_struct_members {st with fields = members ~listed:(listed st.ref_) st.fields}
   | d -> d
+
+(* The inductives the declarations [ds] build a list of by the list
+   factory. *)
+let listed (ds : Cpp_ir.Resolved.Decl.t list) =
+  let found = ref [] in
+  let rec expr (e : Cpp_ir.Resolved.Expr.t) =
+    ( match e with
+    | List_literal (r, _, _, _) when not (List.exists (Base.Common.globref_equal r) !found) -> found := r :: !found
+    | _ -> () );
+    Cpp_ir.Children.expr v e
+  and stmt s = Cpp_ir.Children.stmt v s
+  and v : Cpp_ir.Resolved.phase Cpp_ir.Children.visitor = {expr; stmt; type_ = ignore} in
+  List.iter (Cpp_ir.Children.decl v) ds;
+  !found
 
 (* Whether the declarations [ds] of the unit [u], their conversions
    between instantiations dropped, write anything a value may be converted
@@ -230,7 +255,7 @@ let rec settle_conversions keep (d : Cpp_ir.Resolved.Decl.t) : Cpp_ir.Resolved.D
    A program that writes none of them gives every value the type it is
    used at, so it calls no conversion. *)
 let converted u (ds : Cpp_ir.Resolved.Decl.t list) =
-  let ds = List.map (settle_conversions false) ds in
+  let ds = List.map (settle ~converts:false ~lists:(Only [])) ds in
   let erases d = List.mem (Base.Table.Runtime Cpp_ir.Crane_rt.obj_header) (Demands.of_decl u d) in
   let exception Found in
   let rec converts_to (t : Cpp_ir.Resolved.Type.t) =
@@ -276,7 +301,8 @@ let finish ~check_control u jobs =
   (* Another unit including this one's header may convert where this one
      does not. *)
   let converts = Base.Table.modular () || converted u (List.map snd !finished) in
-  let declarations = List.rev_map (fun (id, f) -> {id; finished = settle_conversions converts f}) !finished in
+  let lists = if Base.Table.modular () then Every else Only (listed (List.map snd !finished)) in
+  let declarations = List.rev_map (fun (id, f) -> {id; finished = settle ~converts ~lists f}) !finished in
   let newest_first f = List.fold_left (fun acc d -> List.rev_append (f d.finished) acc) [] declarations in
   { !program with
     declarations;
@@ -284,7 +310,8 @@ let finish ~check_control u jobs =
     demands = List.sort_uniq compare (newest_first (Demands.of_decl u));
     globals = newest_first Demands.globals_of_decl;
     promoted = List.rev (newest_first Demands.promoted_of_decl);
-    converts }
+    converts;
+    lists }
 
 let without u drop t =
   let dropped_entity = function
@@ -332,7 +359,7 @@ let installed_finished () = List.map (fun d -> d.finished) !program.declarations
 let installed_promoted () = !program.promoted
 
 let finishes_as ~check_control u d f =
-  compare f (settle_conversions !program.converts (Pipeline.finish ~check_control u d)) = 0
+  compare f (settle ~converts:!program.converts ~lists:!program.lists (Pipeline.finish ~check_control u d)) = 0
 
 let find_declaration id = Id_map.find_opt id !program.by_id
 
