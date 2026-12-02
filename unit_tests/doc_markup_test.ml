@@ -41,13 +41,14 @@ let () =
   check "lone hash and percent escaped" (tr "50% #" = ["50\\% \\#"]);
   check "a backtick in text is no code span" (tr "`{C A}" = ["\\`{C A}"]);
   check "blank lines tidied" (tr "\n\na\n\n\n\nb\n\n" = ["a"; ""; "b"]);
-  check "CRLF and bare CR are line breaks" (tr "a\r\nb\rc" = ["a"; "b"; "c"]);
+  check "CRLF and bare CR are line breaks" (tr "- a\r\n- b\r- c" = ["- a"; "- b"; "- c"]);
+  check "prose lines rejoined up to a list item" (tr "a\nb\n- c\nd\n1. e" = ["a b"; "- c d"; "1. e"]);
   check "no line ends in a backslash" (List.for_all (fun l -> l = "" || l.[String.length l - 1] <> '\\') (tr "a\\\n[[\nb\\\n]]"));
   check "normalize_line_endings" (M.normalize_line_endings "a\r\nb\rc\n" = "a\nb\nc\n");
   check "safe_line marks a trailing backslash" (M.safe_line "a \\" = "a \\_");
   check "safe_line leaves other lines" (M.safe_line "a b" = "a b");
   check "empty reference" (tr "a [] b" = ["a [] b"]);
   check "code span ending in a backslash is padded" (tr "[a\\]" = ["` a\\ `"]);
-  check "code holding sentence punctuation is escaped tt" (tr "is [0 =? 0] or [a.b!]" = ["is <tt>0 =\\? 0</tt> or <tt>a\\.b\\!</tt>"]);
-  check "tt code escapes as text" (tr "[a.<b>`]" = ["<tt>a\\.\\<b\\>\\`</tt>"]);
+  check "code ending a sentence inside is escaped tt" (tr "is [0 =? 0] or [a.b!]" = ["is <tt>0 =\\? 0</tt> or `a.b!`"]);
+  check "tt code escapes as text" (tr "[a. <b>`]" = ["<tt>a\\. \\<b\\>\\`</tt>"]);
   check "escape" (M.escape "@\\<>&#%x" = "\\@\\\\\\<\\>\\&\\#\\%x")

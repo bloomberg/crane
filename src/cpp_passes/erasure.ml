@@ -688,7 +688,6 @@ let rec instantiated_type ~boxing (t : ty) : ty =
          ({!Emit.Leaf_plan.ctor_alias_at}). *)
       | Type_constructor (Entity_application (r, (_ :: _ as tys), _)) when Base.Mapping_plan.is_type_head r ->
         let plan = Base.Mapping_plan.find r in
-        Base.Mapping_plan.note_instantiated r;
         let tys = List.map (instantiated_type ~boxing) tys in
         let tys = tys @ List.init (max 0 (plan.type_arity - List.length tys)) (fun _ : ty -> Any) in
         let last = List.length tys - 1 in
@@ -698,7 +697,6 @@ let rec instantiated_type ~boxing (t : ty) : ty =
          never text ({!Base.Mapping_plan.cpp_type}). *)
       | (Entity_application (r, tys, _) | In_namespace (_, Entity_application (r, tys, _)))
         when Base.Mapping_plan.is_type_head r ->
-        Base.Mapping_plan.note_instantiated r;
         let plan = Base.Mapping_plan.find r in
         (* An element recursing through the container is boxed, as the
            element hole of a constructor's text is ({!boxed_by}). *)

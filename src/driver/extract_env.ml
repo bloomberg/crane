@@ -787,131 +787,38 @@ let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.
     else
       h
   in
-  let h =
-    if Base.Table.demanded Cpp_ir.Crane_rt.fn_header then
-      h ++ mk_include_quoted Cpp_ir.Crane_rt.fn_header ++ fnl ()
-    else
-      h
+  (* The runtime headers the code demands, each once: not one a mapping's
+     import already writes, nor one another of them includes
+     ({!Cpp_ir.Crane_rt.includes_header}).  [crane::immortal], for a
+     function's constants, is shared_block.h's ({!Cpp_passes.Constants});
+     [crane::erase_fn], for function values stored into erased fields,
+     crane_fn.h's, so that separate extraction does not write the template
+     into every header; [crane::rc] (selected by [Crane NonAtomicRc]) is
+     rc.h's, and [crane::counting_ptr] (selected by [CRANE_COUNT_RC])
+     count_rc.h's. *)
+  let runtime =
+    List.filter_map
+      (fun (wanted, header) -> if wanted && not (List.mem header included) then Some header else None)
+      [ (Base.Table.demanded Cpp_ir.Crane_rt.fn_header, Cpp_ir.Crane_rt.fn_header);
+        (Base.Table.demanded Cpp_ir.Crane_rt.variant_header, Cpp_ir.Crane_rt.variant_header);
+        (Base.Table.demanded Cpp_ir.Crane_rt.shared_variant_header, Cpp_ir.Crane_rt.shared_variant_header);
+        (Base.Table.demanded Cpp_ir.Crane_rt.shared_block_header, Cpp_ir.Crane_rt.shared_block_header);
+        (Base.Table.demanded Cpp_ir.Crane_rt.field_header, Cpp_ir.Crane_rt.field_header);
+        (Base.Table.demanded Cpp_ir.Crane_rt.obj_header, Cpp_ir.Crane_rt.obj_header);
+        (Base.Table.has_any_coinductive (), Cpp_ir.Crane_rt.lazy_header);
+        (Base.Table.needs_itree_header (), Cpp_ir.Crane_rt.itree_header);
+        (Base.Table.needs_erase_fn (), Cpp_ir.Crane_rt.erasure_header);
+        (Base.Table.needs_arena (), "arena.h");
+        (Base.Table.non_atomic_rc_for config, "rc.h");
+        (Base.Table.count_rc_for config, "count_rc.h");
+        (Base.Table.needs_small_vector (), "small_vector.h") ]
   in
   let h =
-    if Base.Table.demanded Cpp_ir.Crane_rt.variant_header then
-      h ++ mk_include_quoted Cpp_ir.Crane_rt.variant_header ++ fnl ()
-    else
-      h
-  in
-  let h =
-    if Base.Table.demanded Cpp_ir.Crane_rt.shared_variant_header then
-      h ++ mk_include_quoted Cpp_ir.Crane_rt.shared_variant_header ++ fnl ()
-    else
-      h
-  in
-  (* [crane::immortal], for a function's constants (see {!Cpp_passes.Constants}). *)
-  let h =
-    if Base.Table.demanded Cpp_ir.Crane_rt.shared_block_header then
-      h ++ mk_include_quoted Cpp_ir.Crane_rt.shared_block_header ++ fnl ()
-    else
-      h
-  in
-  let h =
-    if Base.Table.demanded Cpp_ir.Crane_rt.field_header then
-      h ++ mk_include_quoted Cpp_ir.Crane_rt.field_header ++ fnl ()
-    else
-      h
-  in
-  let h =
-    if Base.Table.demanded Cpp_ir.Crane_rt.obj_header then
-      h ++ mk_include_quoted Cpp_ir.Crane_rt.obj_header ++ fnl ()
-    else
-      h
-  in
-  let h =
-    if Base.Table.has_any_coinductive () then
-      h ++ mk_include_quoted Cpp_ir.Crane_rt.lazy_header ++ fnl ()
-    else
-      h
-  in
-  (* Reified ITree types require the crane_itree.h runtime header.  Only
-     add it when the header isn't already pulled in by a user-specified
-     [From "crane_itree.h"] directive. *)
-  let h =
-    if Base.Table.needs_itree_header ()
-       && not
-            (List.exists
-               (fun s -> String.equal s Cpp_ir.Crane_rt.itree_header)
-               included )
-    then
-      h ++ mk_include_quoted Cpp_ir.Crane_rt.itree_header ++ fnl ()
-    else
-      h
-  in
-  (* [crane::erase_fn] (for function values stored into erased [std::any]
-     fields) lives in the crane_fn.h runtime header so separate extraction does
-     not emit the template into every generated header (which would be an ODR
-     redefinition when several are included in one translation unit). *)
-  let h =
-    if Base.Table.needs_erase_fn ()
-       && not
-            (List.exists
-               (fun s -> String.equal s Cpp_ir.Crane_rt.erasure_header)
-               included )
-    then
-      h ++ mk_include_quoted Cpp_ir.Crane_rt.erasure_header ++ fnl ()
-    else
-      h
-  in
-  (* [crane::arena]/[arena_alloc] (for opt-in arena-mode recursive inductives)
-     live in the arena.h runtime header. *)
-  let h =
-    if Base.Table.needs_arena ()
-       && not (List.exists (fun s -> String.equal s "arena.h") included)
-    then
-      h ++ mk_include_quoted "arena.h" ++ fnl ()
-    else
-      h
-  in
-  (* [crane::rc]/[crane::make_rc]/[crane::enable_rc_from_this] (the non-atomic
-     reference-counted pointer selected by [Crane NonAtomicRc]) live in rc.h. *)
-  let h =
-    if Base.Table.non_atomic_rc_for config
-       && not (List.exists (fun s -> String.equal s "rc.h") included)
-    then
-      h ++ mk_include_quoted "rc.h" ++ fnl ()
-    else
-      h
-  in
-  (* [crane::counting_ptr] (the measurement-only reference-count-counting
-     shared pointer selected by [CRANE_COUNT_RC]) lives in count_rc.h. *)
-  let h =
-    if Base.Table.count_rc_for config
-       && not (List.exists (fun s -> String.equal s "count_rc.h") included)
-    then
-      h ++ mk_include_quoted "count_rc.h" ++ fnl ()
-    else
-      h
-  in
-  (* [crane::small_vector] (the small-buffer-optimized destructor drain
-     worklist) lives in small_vector.h. *)
-  let h =
-    if Base.Table.needs_small_vector ()
-       && not (List.exists (fun s -> String.equal s "small_vector.h") included)
-    then
-      h ++ mk_include_quoted "small_vector.h" ++ fnl ()
-    else
-      h
-  in
-  (* The generated destructor drains establish sole ownership with
-     [use_count() == 1] before mutating a node in place.  Against an atomic
-     control block that relaxed load needs an acquire fence to pair with the
-     release-decrement of the owner that dropped the other reference, so those
-     drains reach for [std::atomic_thread_fence].  [Crane NonAtomicRc] emits no
-     fence and so needs no include. *)
-  let h =
-    if Base.Table.needs_small_vector () && not (Base.Table.non_atomic_rc_for config)
-       && not (List.exists (fun s -> String.equal s "atomic") included)
-    then
-      h ++ mk_include "atomic" ++ fnl ()
-    else
-      h
+    List.fold_left
+      (fun h header ->
+        if List.exists (fun other -> Cpp_ir.Crane_rt.includes_header other header) (runtime @ included) then h
+        else h ++ mk_include_quoted header ++ fnl ())
+      h runtime
   in
   (* A unit that runs on several threads (it starts them, or uses
      transactional memory, as its configuration says) needs atomic counts
@@ -1364,6 +1271,7 @@ let core_passes cx to_appear : Core.Program.extracted Base.Pipeline_trace.pass l
     pass "specialize" Core_passes.Specialize.structure;
     pass "knot" Core_passes.Knot.structure;
     pass "fix_shape" Core_passes.Fix_shape.structure;
+    pass "prune" (Core_passes.Modutil.prune to_appear);
     pass "fresh_occurrences" Core_passes.Fresh_occurrences.structure;
     effect_ "local_types" (Core_passes.Local_types.structure (Core_to_cpp.Calls.local_types_lowering cx));
     effect_ "ir_check" Core_passes.Check.structure ]

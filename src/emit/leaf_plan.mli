@@ -224,7 +224,7 @@ val ctor_aliases_declared_in : Unit_plan.Cpp_state.plans -> file:Base.Common.fil
     plan [plans] has. *)
 val check_ctor_alias_plan : Unit_plan.Cpp_state.plans -> file:Base.Common.file -> unit
 
-(** The structs the file being written has constrained forward declarations
-    of; a written declaration needs those it names or defines
-    ({!write_decl}). *)
-val constrained_structs : GlobRef.t list ref
+(** The structs the file being written has forward declarations of, in the
+    order it defines them; a written declaration needs those it names or
+    defines ({!write_decl}). *)
+val forwarded_structs : GlobRef.t list ref

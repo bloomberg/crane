@@ -42,6 +42,18 @@ let shared_block_header = "shared_block.h"
 let field = "crane::field"
 let field_header = "field.h"
 
+let includes =
+  [ (erasure_header, [obj_header; fn_header]);
+    (itree_header, [obj_header; erasure_header; field_header]);
+    (lazy_header, [fn_header]);
+    (obj_header, [shared_block_header]);
+    (fn_header, [shared_block_header]);
+    (field_header, [shared_block_header]);
+    (shared_variant_header, [shared_block_header]) ]
+
+let rec includes_header h h' =
+  List.exists (fun i -> String.equal i h' || includes_header i h') (Option.default [] (List.assoc_opt h includes))
+
 (* [CRANE_COUNT_RC]: the measurement-only counting shared pointer (count_rc.h). *)
 let counting_ptr = "crane::counting_ptr"
 let make_counting = "crane::make_counting"

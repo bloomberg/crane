@@ -3373,21 +3373,18 @@ let get_ref_import_list r =
   | Some imports -> StringSet.elements imports
   | None -> Mapping_plan.headers r @ Mapping_operation.headers r
 
-let imports_of refs =
+(* The imports of [refs]: their [From] clauses and their typed mappings'
+   headers, a typed type head's only with [types] (a type written takes its
+   headers from what is written, {!Cpp_passes.Demands}). *)
+let imports_of ?(types = true) refs =
   Core.Ref.User.Set.fold
     (fun r acc ->
-      let acc = List.fold_right StringSet.add (Mapping_plan.headers r @ Mapping_operation.headers r) acc in
+      let typed = if types || not (Mapping_plan.is_type_head r) then Mapping_plan.headers r else [] in
+      let acc = List.fold_right StringSet.add (typed @ Mapping_operation.headers r) acc in
       match Core.Ref.Can.Map.find_opt r !ref_imports with
       | Some imports -> StringSet.union imports acc
       | None -> acc )
     refs StringSet.empty
-
-(* The imports of the customs the unit's files write, and the headers of
-   the typed-mapped types written (a structured type no longer names its
-   head). *)
-let get_custom_imports () =
-  StringSet.elements
-    (List.fold_right StringSet.add (Mapping_plan.instantiated_headers ()) (imports_of (written_customs ())))
 
 (* The headers whose mappings put the program's values on several threads:
    [std::thread] and [std::async], BDE's [bsl::thread] and [bsl::async], and
@@ -3556,6 +3553,9 @@ let signature_imports types =
     | _ -> Constr.fold refs seen c
   in
   GlobRef.Set.fold (fun r acc -> get_ref_import_list r @ acc) (List.fold_left refs GlobRef.Set.empty types) []
+
+(* The imports of the customs the unit's files write. *)
+let get_custom_imports () = StringSet.elements (imports_of ~types:false (written_customs ()))
 
 let warn_borrowed_standard_header =
   CWarnings.create ~name:"crane-mapping-standard-header" ~category:CWarnings.CoreCategories.extraction

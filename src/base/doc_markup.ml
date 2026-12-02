@@ -55,13 +55,14 @@ let squash s =
 (** [s] as code.  A Markdown code span, delimited by more backticks than
     it holds in a row and padded where it starts or ends with one or ends
     with a backslash, which would escape the closing backtick; but where it
-    holds a [.], [?] or [!], which Doxygen's autobrief may take for the end
-    of the first sentence even inside a span, [<tt>] with those escaped, as
-    the text around it is.  Nothing is no code: it is written as the
-    brackets it came from. *)
+    holds a [.], [?] or [!] before a blank, which Doxygen's autobrief may
+    take for the end of the first sentence even inside a span, [<tt>] with
+    those escaped, as the text around it is.  Nothing is no code: it is
+    written as the brackets it came from. *)
 let code_span s =
+  let ends_sentence i = (s.[i] = '.' || s.[i] = '?' || s.[i] = '!') && i + 1 < String.length s && is_blank s.[i + 1] in
   if s = "" then "[]"
-  else if String.exists (fun c -> c = '.' || c = '?' || c = '!') s then
+  else if List.exists ends_sentence (List.init (String.length s) Fun.id) then
     let buf = Buffer.create (String.length s + 16) in
     String.iter
       (fun c ->
@@ -230,8 +231,26 @@ let blocks ~headings lines =
   and flush acc = function [] -> acc | prose -> Prose (List.rev prose) :: acc in
   go [] [] lines
 
+(** Whether the prose line [l] opens a list item, which starts a line of
+    its own. *)
+let opens_item l =
+  let n = String.length l in
+  let rec digits i = if i < n && l.[i] >= '0' && l.[i] <= '9' then digits (i + 1) else i in
+  let k = digits 0 in
+  (n >= 2 && (l.[0] = '-' || l.[0] = '*' || l.[0] = '+') && l.[1] = ' ')
+  || (k > 0 && k + 1 < n && (l.[k] = '.' || l.[k] = ')') && l.[k + 1] = ' ')
+
+(** The lines of a paragraph as one line each up to the next list item: the
+    source's breaks are not the output's, which the layout chooses
+    ({!Emit.Layout}). *)
+let rejoin lines =
+  List.rev
+    (List.fold_left
+       (fun acc l -> match acc with prev :: rest when not (opens_item l) -> (prev ^ " " ^ l) :: rest | _ -> l :: acc)
+       [] lines)
+
 let render ~resolve = function
-  | Prose lines -> String.split_on_char '\n' (inline ~resolve (String.concat "\n" lines))
+  | Prose lines -> rejoin (String.split_on_char '\n' (inline ~resolve (String.concat "\n" lines)))
   | Code_block code -> ("@code" :: code) @ ["@endcode"]
   | Heading (level, text) -> [String.make (level + 1) '#' ^ " " ^ inline ~resolve text]
   | Blank -> [""]

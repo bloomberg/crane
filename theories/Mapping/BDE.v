@@ -147,10 +147,10 @@ From Corelib Require Import PrimString.
      operation_contract :=
        PureOperation [{| argument_name := "s"; argument_use := Read |}] ReturnValue [] |}.
 
-(** Cut to [max_length] bytes, as Rocq's. *)
+(** [crane::pstring_cat]: [+], cut to [max_length] bytes, as Rocq's. *)
 #[export] Instance bde_string_cat_mapping : OperationMapping (Ref PrimString.cat) :=
-  {| operation_headers := ["bsl_string.h"];
-     operation_cpp := Structured (Method (Binop (Add Unchecked) (Arg "s1") (Arg "s2")) "substr" [(lit 0); (lit 16777211)]);
+  {| operation_headers := ["bsl_string.h"; "crane_string.h"];
+     operation_cpp := Structured (Call "crane::pstring_cat" [] [(Arg "s1"); (Arg "s2")]);
      operation_contract :=
        PureOperation
          [{| argument_name := "s1"; argument_use := ReadCanonical |};
