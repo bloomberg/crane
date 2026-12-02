@@ -34,6 +34,14 @@
     is a parameter, a sibling's, or an enclosing block's, which it would
     then redeclare or shadow).
 
+    {!choose_returns}: a block ending [if (c) return a; return b;], or [if
+    (c) return a; else return b;], returns [c ? a : b] where [a] and [b]
+    are prvalues of one stated type -- a call's result or a mapping's -- and
+    each small.  A branch binding a mapped type's field it reads once in the
+    value it returns, [const A &x = *o; return f(x);], returns the value
+    with the field's read in its place: the binding only names a read of
+    the scrutinee the test held of.
+
     Passes of {!Pipeline}, run through {!Erasure} after the mappings are
     instantiated: a match on a [bool] is a custom match until then, and
     only its instantiation makes it the [if] these passes read. *)
@@ -41,3 +49,10 @@
 val drop_trailing_returns : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
 val hoist_common_suffixes : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
 val flatten_exits : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
+val choose_returns : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
+
+(** The negation of the condition [c], where it is written plainly: an
+    equality flipped, a negation dropped, a variable negated, and one
+    constructor's test of a mapped type of two constructors the other's,
+    each view's test recognising its constructor. *)
+val negation : Cpp_ir.Lowered.Expr.t -> Cpp_ir.Lowered.Expr.t option

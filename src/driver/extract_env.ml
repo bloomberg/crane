@@ -1353,6 +1353,9 @@ let core_passes cx to_appear : Core.Program.extracted Base.Pipeline_trace.pass l
   let open Base.Pipeline_trace in
   [ pass "rank_storage" Core_passes.Rank_storage.structure;
     pass "modutil" (Core_passes.Modutil.optimize_struct to_appear);
+    (* A match on a variable a match around it took apart takes the branch
+       known to apply. *)
+    pass "known_constructors" Core_passes.Known_constructors.structure;
     (* Which inductives are shared variants is a property of their
        declarations, final from here; the method registry {!Core_plan.Normalize} builds
        already asks. *)

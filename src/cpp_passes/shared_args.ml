@@ -9,11 +9,20 @@ open Names
 type expr = Cpp_ir.Lowered.Expr.t
 type stmt = Cpp_ir.Lowered.Stmt.t
 
+(* The record a field read reads from: a projection's call on the record
+   alone, before {!Erasure.lower_projections} makes it the field read. *)
+let field_read_of : expr -> expr option = function
+  | Project (e, _, _) | Access (_, e, _) | Projection {record = e; args = []; _} -> Some e
+  | Call (_, Entity (r, _, (None | Some {inline = None; _})), [e]) when Base.Table.is_projection r -> Some e
+  | _ -> None
+
 (* Whether evaluating [e] a second time costs nothing and does nothing. *)
-let rec free_to_repeat : expr -> bool = function
+let rec free_to_repeat (e : expr) =
+  match e with
   | Local _ | Literal _ | Enum_value _ | Numeral _ -> true
-  | Dereference e | Project (e, _, _) | Access (_, e, _) -> free_to_repeat e
-  | _ -> false
+  (* A cast the seam may still find to be none, of something free. *)
+  | Dereference e | Any_cast (_, e) -> free_to_repeat e
+  | e -> ( match field_read_of e with Some e -> free_to_repeat e | None -> false )
 
 (* The template of a mapping that splices some argument more than once. *)
 let repeating_template : expr -> Cpp_ir.Foreign.template option = function
@@ -28,10 +37,11 @@ let repeating_template : expr -> Cpp_ir.Foreign.template option = function
    temporaries, and so may any mapping's text or function returning a
    reference.  Such an argument is bound by value: a prvalue initialises the
    local in place, and a reference is copied out while it is still live. *)
-let rec names_storage : expr -> bool = function
+let rec names_storage (e : expr) =
+  match e with
   | Local _ | This -> true
-  | Dereference e | Move e | Member (e, _) | Project (e, _, _) | Access (_, e, _) -> names_storage e
-  | _ -> false
+  | Dereference e | Move e | Member (e, _) -> names_storage e
+  | e -> ( match field_read_of e with Some e -> names_storage e | None -> false )
 
 (* What a call to an operation mapping ({!Base.Mapping_operation}) needs to
    know of it: how many times its body names each argument, the positions

@@ -781,6 +781,12 @@ and instantiated_expr ~boxing (e : expr) : expr =
        type, whatever arrows its Core type had. *)
     let result = Option.map (function (Function (_, t) : ty) -> t | t -> t) custom_yields in
     Structured_operation.lower n ~instantiate:(instantiated_expr ~boxing) ~types:(List.map (instantiated_type ~boxing) tys) ~result ~yields ~values:[]
+  (* The successor on an integer type is [n + 1]
+     ({!Base.Mapping_plan.successor}), an operator the passes after this one
+     read. *)
+  | Call (_, Entity ((GlobRef.ConstructRef k as n), _, Some {inline = Some _; _}), [arg])
+    when Base.Mapping_plan.successor k <> None ->
+    Mapped_operation (n, Binary (Add, instantiated_expr ~boxing arg, Literal (Int 1)))
   | Call (res, Entity (n, tys, Some {inline = Some ({form = Templated; _} as tmpl); _}), args) ->
     let tokens = Cpp_ir.Foreign_template.term_template tmpl.text in
     (* An argument past the last one the text names is not its own: the
@@ -863,9 +869,10 @@ let type_pieces r text (tys : ty list) =
 (** A custom match whose template is a chain of conditionals on its
     scrutinee ({!Cpp_ir.Foreign_template.conditional_chain}), as the
     conditionals: [if] statements, each test the mapping's text on the
-    scrutinee.  A branch's binders the template declares by value before
-    its statements -- [nat]'s [uint64_t m = n - 1;] -- are declarations of
-    them, initialised by the mapping's text, where the branch reads them.
+    scrutinee.  A branch's binders the template declares before its
+    statements, by value or by [const] reference -- [nat]'s [uint64_t m =
+    n - 1;], [option]'s [const A &x = *o;] -- are declarations of them,
+    initialised by the mapping's text, where the branch reads them.
     Its branches are then statements like any other, and an [else] holding
     one more test continues the chain. *)
 let conditional_match (m : phase Custom_match.t) : stmt option =
@@ -898,7 +905,17 @@ let conditional_match (m : phase Custom_match.t) : stmt option =
               Some (External (String.trim (String.concat "" (List.map (function Cpp_ir.Foreign_template.Text t -> t | _ -> "") tokens)), []))
             | _ -> None
           in
-          if p.used then Some [(Bind_variable (p.name, Declare (type_, p.binder), on_scrutinee d.init) : stmt)] else Some []
+          let type_ : ty = if d.borrowed then Reference (Lvalue, Const type_) else type_ in
+          (* The successor's field is the predecessor, [n - 1]
+             ({!Base.Mapping_plan.successor}). *)
+          let init : expr =
+            match m.inductive with
+            | GlobRef.IndRef ind when d.binder = 0 && Base.Mapping_plan.successor (ind, branch + 1) <> None ->
+              Mapped_operation (GlobRef.ConstructRef (ind, branch + 1), Binary (Subtract, m.scrutinee, Literal (Int 1)))
+            | _ -> on_scrutinee d.init
+          in
+          if p.used && Cpp_ir.Variables.mem p.name (Cpp_ir.Variables.free_in_body b.body) then
+            Some [(Bind_variable (p.name, Declare (type_, p.binder), init) : stmt)] else Some []
         in
         let* decls = List.fold_right (fun d acc -> let* acc = acc in let* ds = declaration d in Some (ds @ acc)) bindings (Some []) in
         Some (decls @ b.body)
@@ -984,9 +1001,13 @@ let drop_local_derefs (d : settled) : settled =
   let rec fe (e : expr) : expr =
     match Map.expr (rw ()) e with
     | Foreign (use, f) -> (
-      (* A read through the view that is the local alone is the local. *)
+      (* A read through the view that is the local alone is the local, and
+         a store through it an assignment of the local. *)
       match simplify f with
       | {pieces = [Value 0]; values = [v]; _} when f.pieces <> [Value 0] -> v
+      | {pieces = [Value 0; Text t; Value 1]; values = [Local x; v]; custom; _}
+        when String.trim t = "=" && f.pieces <> [Value 0; Text t; Value 1] ->
+        Mapped_operation (custom, Binary (Assign, Local x, v))
       | f -> Foreign (use, f) )
     | e -> e
   and fs s : stmt =
@@ -1016,8 +1037,21 @@ let hoist_common_suffixes (d : settled) : settled = Branch_tails.hoist_common_su
     the [if] ({!Branch_tails.flatten_exits}). *)
 let flatten_exits (d : settled) : settled = Branch_tails.flatten_exits d
 
+(** A move into a [const] reference parameter dropped ({!Plain_moves.drop_lent}). *)
+let drop_lent_moves u (d : settled) : settled = Plain_moves.drop_lent u d
+
+(** A loop tests where it starts ({!Loop_shape}). *)
+let shape_loops (d : settled) : settled = Loop_shape.transform_decl d
+
+(** A local stepped by one is written as the step ({!Increments}). *)
+let write_increments (d : settled) : settled = Increments.transform_decl d
+
+(** A choice between two returned values returns the choice
+    ({!Branch_tails.choose_returns}). *)
+let choose_returns (d : settled) : settled = Branch_tails.choose_returns d
+
 (** What the context states is not spelled again ({!Contextual_spelling}). *)
-let spell_contextually (d : settled) : settled = Contextual_spelling.transform_decl d
+let spell_contextually u (d : settled) : settled = Contextual_spelling.transform_decl u d
 
 (** Copies of a local propagated ({!Copies.decl}). *)
 let propagate_copies (d : settled) : settled = Copies.decl d

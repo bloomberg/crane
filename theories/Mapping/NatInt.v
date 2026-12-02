@@ -33,7 +33,7 @@ Local Open Scope pstring_scope.
 Import Crane.Cpp.
 
 (** [nat] is a [uint64_t]: [O] is [0], [S n] is [n + 1], a match tests
-    [n <= 0] and reads the predecessor as [n - 1], and a numeral is a
+    [n == 0] and reads the predecessor as [n - 1], and a numeral is a
     [UINT64_C] literal. *)
 #[export] Instance std_nat_mapping : TypeMapping nat :=
   {| type_headers := ["cstdint"];
@@ -48,13 +48,13 @@ Import Crane.Cpp.
              ctor_build := Expr "0";
              ctor_view :=
                Some {| view_requirement := PreferredObservation;
-                       case_test := "%scrut <= 0";
+                       case_test := "%scrut == 0";
                        case_fields := [] |} |};
           {| ctor_source := Ref S;
              ctor_build := Expr "(%a0 + 1)";
              ctor_view :=
                Some {| view_requirement := PreferredObservation;
-                       case_test := "%scrut > 0";
+                       case_test := "%scrut != 0";
                        case_fields := [(0, OwnedProjection "%scrut - 1")] |} |}];
      type_model := Structural;
      type_lifetime := NativeRAII;

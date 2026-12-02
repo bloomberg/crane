@@ -652,6 +652,15 @@ let boxing plan =
 
 let integer plan = match plan.canonical with Int t -> Some t | _ -> None
 
+let successor ((ind, j) : Names.constructor) =
+  let r = GlobRef.IndRef ind in
+  if not (is_type_head r) then None
+  else
+    let p = find r in
+    match (integer p, p.numerals) with
+    | Some t, Some {cases; _} when List.assoc_opt j cases = Some (Numeral_successor 0) -> Some t
+    | _ -> None
+
 let wrapper_text plan =
   Option.map
     (fun (i, w) ->

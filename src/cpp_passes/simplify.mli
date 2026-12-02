@@ -6,6 +6,7 @@
 
     {ul
     {- A condition that is a literal selects its branch.}
+    {- A block declaring nothing at its top is its statements.}
     {- [if (c) return true; else return false;] returns [c], for a [c] that
        is a comparison or a connective, and so a [bool].}
     {- A binding of a pure value nothing reads is dropped, and so is a local

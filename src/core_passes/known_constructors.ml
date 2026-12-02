@@ -1,0 +1,97 @@
+(* Copyright 2026 Bloomberg Finance L.P. *)
+(* Distributed under the terms of the GNU LGPL v2.1 license. *)
+
+(** A match on a variable already known to hold one constructor is that
+    constructor's branch.  See [known_constructors.mli]. *)
+
+open Names
+
+(* What a branch knows of the value it matched: at the binder depth
+   [matched] of the matched variable, the constructor, and the levels and
+   types of its fields, in order.  A variable read at depth [d] as [Rel i]
+   is at level [d - i]. *)
+type fact = {matched : int; constructor : GlobRef.t; fields : (int * Core.Type.extracted) list}
+
+(* Whether a field bound at [t] has lost its type: a read of it at a
+   type a branch states would not fit. *)
+let vague (t : Core.Type.extracted) = match t with Core.Type.Erased _ | Core.Type.Unknown -> true | _ -> false
+
+(* The body of the branch of [branches] for [r], its binders read as
+   [fields], at depth [d]; [None] where no branch binding every field
+   matches [r] alone, reading each at the type it was bound at or at a
+   generic one -- an inlined definition's -- that a stated type
+   instantiates. *)
+let known_branch d (branches : _ Core.Match.Branch.at array) r fields =
+  let n = List.length fields in
+  let branch =
+    Array.find_opt
+      (fun (b : _ Core.Match.Branch.at) ->
+        match b.pattern with
+        | Core.Pattern.Constructor {constructor; _} ->
+          GlobRef.CanOrd.equal constructor r
+          && Core.Pattern.binds_all n b.pattern
+          && List.length b.binders = n
+          && List.for_all Fun.id
+               (List.mapi
+                  (fun i ((_, t), (_, t')) ->
+                    let t = Base.Type_util.resolve_meta t and t' = Base.Type_util.resolve_meta t' in
+                    Base.Core_util.eq_core_type t t'
+                    || (Base.Type_util.has_tvar t' && not (vague t))
+                    || not (Base.Core_util.ast_occurs (n - i) b.body) )
+                  (List.combine fields b.binders) )
+        | _ -> false )
+      branches
+  in
+  Option.map
+    (fun (b : _ Core.Match.Branch.at) ->
+      (* [Rel 1] of the body is its last field: substituted, the body is
+         one binder shallower, and [Rel 1] the field before. *)
+      let rec subst i body =
+        if i = 0 then body
+        else
+          let level = fst (List.nth fields (i - 1)) in
+          let var = Core.Expr.Bound_variable {index = d + i - 1 - level; occurrence = Core.Occurrence.fresh ()} in
+          subst (i - 1) (Base.Core_util.ast_subst var body)
+      in
+      subst n b.body )
+    branch
+
+(* Whether [r] is a constructor of an inductive of several: a branch
+   known for it drops the others.  A record's projections, one constructor
+   taken apart again, are left as written. *)
+let several = function
+  | GlobRef.ConstructRef ((kn, i), _) -> ( match Base.Table.get_ind_nb_ctors_opt kn i with Some n -> n > 1 | None -> false )
+  | _ -> false
+
+let rec expr facts d (e : Core.Expr.extracted) : Core.Expr.extracted =
+  match e with
+  | Core.Expr.Match ({scrutinee = Core.Expr.Bound_variable {index; _}; branches; _} as m) -> (
+    let matched = d - index in
+    let rest () = Core.Expr.Match {m with branches = Array.map (branch facts d matched) branches} in
+    match List.find_opt (fun f -> f.matched = matched) facts with
+    | Some f -> ( match known_branch d branches f.constructor f.fields with Some body -> expr facts d body | None -> rest () )
+    | None -> rest () )
+  | e -> Base.Core_util.ast_map_lift (expr facts) d e
+
+(* A branch of a match on the variable at [matched], at depth [d]: one
+   binding every field of a constructor knows the variable holds it. *)
+and branch facts d matched (b : _ Core.Match.Branch.at) =
+  let n = List.length b.binders in
+  let facts =
+    match b.pattern with
+    | Core.Pattern.Constructor {constructor; _} when Core.Pattern.binds_all n b.pattern && several constructor ->
+      {matched; constructor; fields = List.mapi (fun i (_, t) -> (d + i, t)) b.binders} :: facts
+    | _ -> facts
+  in
+  {b with body = expr facts (d + n) b.body}
+
+let decl = function
+  | Core.Decl.Value {entity = r; body = b; type_ = ty} -> Core.Decl.Value {entity = r; body = expr [] 0 b; type_ = ty}
+  | Core.Decl.Recursive_group fds ->
+    Core.Decl.Recursive_group
+      (Core.Nonempty.map
+         (fun (fd : Core.Recursion.Definition.extracted) -> {fd with Core.Recursion.Definition.body = expr [] 0 fd.body})
+         fds )
+  | d -> d
+
+let structure = Modutil.map_struct_decls decl

@@ -140,7 +140,8 @@ obtain a `normalized program`, which every backend entry point takes, is
 - **optimize** runs the `core` pass list: `rank_storage` (a quantified
   value stored where C++ cannot make it polymorphic, boxed explicitly as a
   `Core.Type.Boxed_quantifier`), `modutil` (beta/iota, inlining,
-  pruning), `shared_variants`, `dedup`, `specialize`, `knot` (well-founded
+  pruning), `known_constructors` (a match on a variable an enclosing
+  match took apart takes the branch known to apply), `shared_variants`, `dedup`, `specialize`, `knot` (well-founded
   recursion tied directly), `fix_shape`, `fresh_occurrences`, `local_types`,
   `ir_check` ([`core_passes/check.ml`](../src/core_passes/check.ml)).
 - **freeze** checks structural invariants and removes every `Meta`: a solved
@@ -518,8 +519,14 @@ program. The passes, in order:
    `method_calls`, `projections`, `conditionals`, `access_moves`,
    `constexpr`, `immortal_globals`.
 4. Instantiation: `foreign` (mapping text instantiated, typed heads spelled),
-   `qualifiers`, `pointer_slots`, `unused_bindings`, `scrutinees`,
-   `capture_scrutinees`, `narrow_captures`, `captures`, `initialisers`.
+   `lent_moves` (no `std::move` of an argument passed to a `const`
+   reference parameter), `loop_shape` (a `while (true)` opening with its exit tests where it
+   starts; a loop variable's next value is computed where it is assigned),
+   `trailing_returns`, `return_choices` (`if (c) return a; return b;`
+   written `return c ? a : b;` for two small prvalues of one type),
+   `contextual_spelling`, `qualifiers`, `pointer_slots`, `unused_bindings`,
+   `scrutinees`, `capture_scrutinees`, `narrow_captures`, `captures`,
+   `initialisers`, `increments` (`x = x + 1;` written `++x;`).
 
 Each obligation is discharged by one named pass (`describe` in
 `pipeline.ml` names it). Under `CRANE_CHECK_IR`, `finish` fails if any obligation is
