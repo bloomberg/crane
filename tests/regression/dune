@@ -17210,3 +17210,14 @@
   (alias runtest)
   (deps known_constructor_match.t.exe)
   (action (run ./known_constructor_match.t.exe))))
+
+(subdir statement_loops_and_reads
+ (rule
+  (targets statement_loops_and_reads.t.exe)
+  (deps StatementLoopsAndReads.vo statement_loops_and_reads.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} statement_loops_and_reads.t.exe statement_loops_and_reads.t.cpp statement_loops_and_reads.cpp)))
+ (rule
+  (alias runtest)
+  (deps statement_loops_and_reads.t.exe)
+  (action (run ./statement_loops_and_reads.t.exe))))

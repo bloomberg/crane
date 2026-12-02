@@ -14,6 +14,10 @@
        fields becomes those lambdas' bodies at the calls;}
     {- a lambda bound once and called once, as what the function returns,
        becomes the end of the function, wherever in its body it is bound;}
+    {- a lambda run once as a statement -- invoked where it is written, or
+       bound and called by the next statement -- becomes its statements,
+       its result dropped, where it leaves only at its end or by the loop it
+       ends with;}
     {- a lambda only ever called directly borrows its scope, and drops a
        parameter of a mapped type that every call passes the same
        variable, capturing the variable instead.}}
@@ -23,6 +27,6 @@
     local. *)
 
 (** Apply every rule to each function and method body [d] defines, each
-    body on its own: R1 and R2 at the statement level of the body itself,
-    the last two in every statement list of it but none inside a lambda. *)
+    body on its own: R2 and R3 at the statement level of the body itself,
+    R1, R5 and R4 in every statement list of it but none inside a lambda. *)
 val transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
