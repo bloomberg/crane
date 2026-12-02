@@ -331,14 +331,17 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) env id pl
       else
         match (Option.map resolve_meta (Core_plan.Param_pos.nth fn_param_core_tys_orig param_index), expr) with
         | _, Function_value _ -> expr
-        | Some (Core.Type.Variable _), _ -> (
+        | Some (Core.Type.Variable _ as orig), _ -> (
           match Option.map resolve_meta param_core_ty with
           | Some (Core.Type.Arrow _ as t) ->
             let spelled =
               match Types.template_params_of_core cx ~site:Cpp_ir.Types.Declared env [t] with
               | [(Function _ as f)]
-                when Types.names_only_scoped_tvars cx f && not (Base.Type_util.has_tany_written f) ->
-                Some f
+                when Types.names_only_scoped_tvars cx f && not (Base.Type_util.has_tany_written f) -> (
+                (* As the call groups the variable ({!Calls.grouped_parameter}). *)
+                match Calls.grouped_parameter cx env (Lazy.force plan.Calls.grouping) orig with
+                | Some g when Cpp_ir.Types.same_arrows_unqualified f g -> Some (Cpp_ir.Types.regroup_as f g)
+                | _ -> Some f )
               | _ -> None
             in
             let value = if expr == arg_typed.expr then arg_typed else Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated expr in
@@ -1519,6 +1522,23 @@ let eta_fun cx (slot : Slot.slot) env f args :
              result to the missing parameters grouped as the instantiation
              flattens them rather than as the type argument the call writes
              spells its codomain. *)
+          (* A position that takes the closure's first group of
+             parameters and no more ([twice]'s [f] at a function type) is
+             handed the callee's result past that group, at the grouping
+             the position states, once the group fills the callee. *)
+          let untaken, eta_args, eta_vars =
+            let n_taken =
+              match (expected_ty, callee_arity) with
+              | Some (Function (exp_dom, _)), Some arity
+                when exp_dom <> []
+                     && List.length exp_dom < List.length eta_args
+                     && List.length exp_dom >= arity - List.length args ->
+                List.length exp_dom
+              | _ -> List.length eta_args
+            in
+            let taken l = List.filteri (fun i _ -> i < n_taken) l in
+            (List.filteri (fun i _ -> i >= n_taken) missing_args, taken eta_args, taken eta_vars)
+          in
           let saturated =
             (not (is_inline_custom id))
             && match callee_arity with Some arity -> List.length args >= arity | None -> false
@@ -1562,6 +1582,13 @@ let eta_fun cx (slot : Slot.slot) env f args :
               ->
               slot
             | _ -> cod
+          in
+          let cod : Cpp_ir.Lowered.Type.t =
+            match (untaken, expected_ty) with
+            | [], _ -> cod
+            | _, Some (Function (_, exp_cod)) when Cpp_ir.Types.same_arrows_unqualified (Function (untaken, cod)) exp_cod ->
+              Cpp_ir.Types.regroup_as (Function (untaken, cod)) exp_cod
+            | _ -> Function (untaken, cod)
           in
           (* The call the lambda makes is the application completed, made of
              the global's use as a saturated one is. *)

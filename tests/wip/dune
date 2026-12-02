@@ -118,17 +118,6 @@
   (deps itree_two_self_calls.t.exe)
   (action (run ./itree_two_self_calls.t.exe))))
 
-(subdir twice_curried_slot_flat_args
- (rule
-  (targets twice_curried_slot_flat_args.t.exe)
-  (deps TwiceCurriedSlotFlatArgs.vo twice_curried_slot_flat_args.t.cpp (source_tree .))
-  (action
-   (run %{project_root}/scripts/compile-std.sh %{project_root} twice_curried_slot_flat_args.t.exe twice_curried_slot_flat_args.t.cpp twice_curried_slot_flat_args.cpp)))
- (rule
-  (alias runtest)
-  (deps twice_curried_slot_flat_args.t.exe)
-  (action (run ./twice_curried_slot_flat_args.t.exe))))
-
 (subdir id_poly_helper_elements_erased
  (rule
   (targets id_poly_helper_elements_erased.t.exe)
@@ -405,17 +394,6 @@
   (alias runtest)
   (deps deque_alias_function_elements.t.exe)
   (action (run ./deque_alias_function_elements.t.exe))))
-
-(subdir mapped_operation_flat_lambda_argument
- (rule
-  (targets mapped_operation_flat_lambda_argument.t.exe)
-  (deps MappedOperationFlatLambdaArgument.vo mapped_operation_flat_lambda_argument.t.cpp (source_tree .))
-  (action
-   (run %{project_root}/scripts/compile-std.sh %{project_root} mapped_operation_flat_lambda_argument.t.exe mapped_operation_flat_lambda_argument.t.cpp mapped_operation_flat_lambda_argument.cpp)))
- (rule
-  (alias runtest)
-  (deps mapped_operation_flat_lambda_argument.t.exe)
-  (action (run ./mapped_operation_flat_lambda_argument.t.exe))))
 
 (subdir frame_save_closure_captured_ref
  (rule

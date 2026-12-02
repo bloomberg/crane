@@ -753,7 +753,7 @@ let written_at_variables cx id (by_var : (int * Cpp_ir.Lowered.Type.t) list) =
        ~scheme:(fun v -> List.assoc_opt (Core.Scheme.Var.ordinal v) by_var) )
 
 (** A call lowered against its callee's plan: the plan its arguments are
-    lowered by, the callee's C++ type at the call, the written type arguments by
+    lowered by, the callee's C++ type at the call ({!grouped_callee_type}), the written type arguments by
     scheme variable after the evidence stage, the callee's ABI and the
     template application planned against it, and each scheme variable's
     written C++ type. *)
@@ -778,11 +778,13 @@ type lowered_call = {
     read there, and a type argument is a choice the call makes.  The
     variable's spelling is read off the expected type where the callee's
     codomain names the variable, bare or under inductives or a carrier
-    variable. *)
-let regroup_by_expected cx env ?(expected : Cpp_ir.Lowered.Type.t option) id
+    variable.  A partial application [call] is a value of the callee's
+    remaining arrows, which are read against the expected type
+    domain by domain. *)
+let regroup_by_expected cx env ?(expected : Cpp_ir.Lowered.Type.t option) (call : Core_plan.Elaborated_call.t)
     (by_var : (Core.Scheme.Var.t * Cpp_ir.Lowered.Type.t) list) =
   let has_function = Cpp_ir.Types.exists (function Cpp_ir.Type.Function _ -> true | _ -> false) in
-  match (expected, callee_core_type cx id) with
+  match (expected, callee_core_type cx call.callee) with
   | Some exp, Some core_ty when List.exists (fun (_, t) -> has_function t) by_var ->
     let rec bind acc (p : Core.Type.t) (t : Cpp_ir.Lowered.Type.t) =
       match (resolve_meta p, t) with
@@ -792,9 +794,16 @@ let regroup_by_expected cx env ?(expected : Cpp_ir.Lowered.Type.t option) id
           Entity_application (_, ts, _) )
         when List.compare_lengths ps ts = 0 ->
         List.fold_left2 bind acc ps ts
+      | Core.Type.Arrow {parameter = p; result = r}, t when is_erased_type p -> bind acc r t
+      | Core.Type.Arrow {parameter = p; result = r}, Function (d :: ds, c) ->
+        bind (bind acc p d) r (if ds = [] then c else Function (ds, c))
       | _ -> acc
     in
-    let bound = bind [] (core_codomain core_ty) (Types.unfold_cpp_typedef cx env exp) in
+    let given = List.length call.primary in
+    let remaining =
+      if given < count_core_value_arrows core_ty then core_drop_arrows given core_ty else core_codomain core_ty
+    in
+    let bound = bind [] remaining (Types.unfold_cpp_typedef cx env exp) in
     List.map
       (fun (v, t) ->
         match List.assoc_opt (Core.Scheme.Var.ordinal v) bound with
@@ -802,6 +811,33 @@ let regroup_by_expected cx env ?(expected : Cpp_ir.Lowered.Type.t option) id
         | _ -> (v, t) )
       by_var
   | _ -> by_var
+
+(** [grouped_callee_type id grouping ty]: [ty], the C++ type of the callee
+    [id] at the call's instantiation, each domain at the call's [grouping]
+    ({!grouped_instantiation}) where that is the instantiation grouped
+    otherwise, as the call's arguments are built: what the parameters an
+    eta-expansion adds take.  The codomain's own arrows stay flattened into
+    the domains, as the instantiation spells them.  An inline mapping has no
+    declared signature to group. *)
+let grouped_callee_type cx env id grouping (ty : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t =
+  let rec spine (t : Cpp_ir.Lowered.Type.t) =
+    match t with
+    | Function (dom, cod) ->
+      let dom', cod' = spine cod in
+      (dom @ dom', cod')
+    | t -> ([], t)
+  in
+  match (ty, callee_core_type cx id) with
+  | Function _, Some core_ty when grouping <> [] && not (Base.Table.is_inline_custom id) -> (
+    match Types.cpp_of_core cx env core_ty with
+    | Function _ as declared ->
+      let at_grouping = Cpp_ir.Types.substitute (fun i -> Core.Scheme.Var.assoc_tvar i grouping) declared in
+      let dom, cod = spine ty and gdom, gcod = spine at_grouping in
+      let regroup t g = if Cpp_ir.Types.same_arrows_unqualified t g then Cpp_ir.Types.regroup_as t g else t in
+      if List.compare_lengths dom gdom = 0 then Function (List.map2 regroup dom gdom, regroup cod gcod) else ty
+    | _ -> ty
+    | exception e when CErrors.noncritical e -> ty )
+  | _ -> ty
 
 (** [call_type_args ~caller ?expected_ty env id plan args] -- the type
     arguments a call to [id] from the declaration [caller] writes, given its
@@ -1152,7 +1188,7 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
      there, and a type argument is a choice the call makes.  The variable's
      spelling is read off the expected type where the callee's codomain
      names the variable under inductives or a carrier variable. *)
-  let regular_type_args = regroup_by_expected cx env ?expected:expected_ty id regular_type_args in
+  let regular_type_args = regroup_by_expected cx env ?expected:expected_ty call regular_type_args in
   (* Recover erased type args that C++ cannot deduce. Two cases: (a) tys is
      non-empty but all entries were erased (Core.Type.Erased Core.Erasure_reason.Type_argument) →
      filter_erased_type_args drops them all. (b) tys is empty — the Rocq
@@ -1469,7 +1505,7 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
   {
     callee = id;
     plan = plan;
-    callee_type = ty;
+    callee_type = grouped_callee_type cx env id (Lazy.force plan.grouping) ty;
     written = tys;
     abi = abi;
     application = application;
@@ -1906,7 +1942,7 @@ let grouped_instantiation cx env ?expected (inst : Core_plan.Elaborated_call.ins
         | exception e when CErrors.noncritical e -> None )
       (Base.Core_util.Var_types.bindings inst.tys)
   in
-  regroup_by_expected cx env ?expected inst.call.callee by_var
+  regroup_by_expected cx env ?expected inst.call by_var
 
 (** [plan_call ?expected_ty env inst] -- what the instantiated call [inst]
     ({!Core_plan.Elaborate.instantiate}) needs to know before its arguments are
@@ -2456,8 +2492,7 @@ let argument_position cx ~ret ~local_callable env id plan i core_arg =
   let arg_expected_ty =
     let grouping = Lazy.force plan.grouping in
     let grouped =
-      if Base.Table.is_custom id then None
-      else Option.bind (Core_plan.Param_pos.nth fn_param_core_tys_orig param_index) (grouped_parameter cx env grouping)
+      Option.bind (Core_plan.Param_pos.nth fn_param_core_tys_orig param_index) (grouped_parameter cx env grouping)
     in
     let at_grouping e = Cpp_ir.Types.substitute (fun i -> Core.Scheme.Var.assoc_tvar i grouping) e in
     match (grouped, arg_expected_ty) with
