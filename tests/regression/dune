@@ -17243,3 +17243,14 @@
   (alias runtest)
   (deps nat_pred_constant_conditional_bde.t.exe)
   (action (run ./nat_pred_constant_conditional_bde.t.exe))))
+
+(subdir loop_variable_dead_store_chain
+ (rule
+  (targets loop_variable_dead_store_chain.t.exe)
+  (deps LoopVariableDeadStoreChain.vo loop_variable_dead_store_chain.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} loop_variable_dead_store_chain.t.exe loop_variable_dead_store_chain.t.cpp loop_variable_dead_store_chain.cpp)))
+ (rule
+  (alias runtest)
+  (deps loop_variable_dead_store_chain.t.exe)
+  (action (run ./loop_variable_dead_store_chain.t.exe))))

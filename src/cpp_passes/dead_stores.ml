@@ -76,15 +76,16 @@ let decl (d : decl) : decl =
        evaluated where it may have an effect; [None] where that cannot be
        said, which keeps every statement as it is. *)
     let blocked = ref false in
+    let changed = ref false in
     let rec removed (e : expr) : stmt list option =
       if Effects.effect_free fx e then Some [] else if a_call e then Some [Expression (Map.expr (rw ()) e)] else None
     and rs (s : stmt) : stmt list =
       match (store s, s) with
       | Some (x, e), _ when dead x -> (
-        match removed e with Some r -> r | None -> blocked := true; [s] )
+        match removed e with Some r -> changed := true; r | None -> blocked := true; [s] )
       | None, Bind_variable (x, (Declare _ | Declare_deduced _), init) when dead x -> (
-        match removed init with Some r -> r | None -> blocked := true; [s] )
-      | None, (Declare (x, _, _) | Declare_value_initialized (x, _)) when dead x -> []
+        match removed init with Some r -> changed := true; r | None -> blocked := true; [s] )
+      | None, (Declare (x, _, _) | Declare_value_initialized (x, _)) when dead x -> changed := true; []
       | _ -> [Map.stmt (rw ()) s]
     and stmts ss = List.concat_map rs ss
     and rw () =
@@ -93,12 +94,14 @@ let decl (d : decl) : decl =
     in
     if Hashtbl.fold (fun x _ any -> any || dead x) decls false then
       let ss' = stmts ss in
-      if !blocked then None else Some ss'
+      if !blocked || not !changed then None else Some ss'
     else None
   in
-  (* Dropping one store may leave what it read unread: again, a few times. *)
+  (* Dropping one store may leave what it read unread: again, while a
+     store is dropped (a chain of temporaries through a loop's variables
+     can take more than a few rounds). *)
   let rec fixpoint params ss n =
     match body params ss with Some ss' when n > 0 -> fixpoint params ss' (n - 1) | Some ss' -> ss' | None -> ss
   in
-  Cpp_ir.Decl.map_bodies (fun s ss -> fixpoint s.params ss 4) d
+  Cpp_ir.Decl.map_bodies (fun s ss -> fixpoint s.params ss 64) d
 

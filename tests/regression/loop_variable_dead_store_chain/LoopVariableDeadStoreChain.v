@@ -1,11 +1,13 @@
-(** Crane bug (Ephyra round 40, pre-existing): a tail-recursive loop's
+(** Ephyra round 40: a tail-recursive loop's
     accumulator, initialised from the parameter [x], is read only by a
     nested loop's argument that a chain of dead temporaries makes dead
-    ([b], the unused reference [r]).  Dead_stores drops one store per round
-    and stops after a fixed few rounds: the parameter, unread, is written
-    without its name, and the store [x = 0;] the loop makes on its tail call
-    stays (clang: use of undeclared identifier 'x'; in other shapes:
-    variable 'cur_acc' set but not used).  Expected: [t = 0]. *)
+    ([b], the unused reference [r]).  Dead_stores, which drops what a dropped
+    store leaves unread round by round, stopped after a fixed few rounds:
+    the parameter, unread, was written without its name, and the store
+    [x = 0;] the loop makes on its tail call stayed (clang: use of
+    undeclared identifier 'x'; in other shapes: variable 'cur_acc' set but
+    not used).  Fixed: it goes on while a round drops a store.  Expected:
+    [t = 0]. *)
 From Stdlib Require Import PrimString.
 From ITree Require Import ITree Events.Exception.
 From Crane Require Import Extraction Mapping.NatInt Monads.ITree Monads.Error.
