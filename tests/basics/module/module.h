@@ -171,12 +171,12 @@ template <OrderedType K, BaseType V> struct MakeMap {
 
   static std::optional<value> find(typename K::t k, const tree &m) {
     if (std::holds_alternative<typename tree::Empty>(m.v())) {
-      return std::optional<typename V::t>();
+      return std::optional<value>();
     } else {
       const auto &[l, k_, v_, r] = std::get<typename tree::Node>(m.v());
       switch (K::compare(k, k_)) {
       case Comparison::EQ: {
-        return std::make_optional<typename V::t>(v_);
+        return std::make_optional<value>(v_);
       }
       case Comparison::LT: {
         return find(std::move(k), *l);

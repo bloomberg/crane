@@ -224,7 +224,7 @@ template <typename R> using CFGtop = std::shared_ptr<ITree<R>>;
 
 template <Params ParamsI>
 std::optional<exc<typename ParamsI::ptr>> exc_of_event(FailE) {
-  return std::optional<Dvalue<typename ParamsI::ptr>>();
+  return std::optional<exc<typename ParamsI::ptr>>();
 }
 
 template <Params ParamsI, typename A>

@@ -22,22 +22,24 @@ std::optional<T0<PendantSumtreeRoundtripCase::digit>>
 PendantSumtreeRoundtripCase::list_to_vector_opt(uint64_t n, const List<T> &xs) {
   if (n == 0) {
     if (std::holds_alternative<List<T>::Nil>(xs.v())) {
-      return std::make_optional<T0<T>>(T0<T>::nil0());
+      return std::make_optional<T0<PendantSumtreeRoundtripCase::digit>>(
+          T0<T>::nil0());
     } else {
-      return std::optional<T0<T>>();
+      return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
     }
   } else {
     uint64_t n_ = n - 1;
     if (std::holds_alternative<List<T>::Nil>(xs.v())) {
-      return std::optional<T0<T>>();
+      return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
     } else {
       const auto &[x, tl] = std::get<List<T>::Cons>(xs.v());
       auto _cs = list_to_vector_opt(n_, *tl);
       if (_cs.has_value()) {
         const T0<T> &v = *_cs;
-        return std::make_optional<T0<T>>(T0<T>::cons0(x, n_, v));
+        return std::make_optional<T0<PendantSumtreeRoundtripCase::digit>>(
+            T0<T>::cons0(x, n_, v));
       }
-      return std::optional<T0<T>>();
+      return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
     }
   }
 }
@@ -70,13 +72,16 @@ PendantSumtreeRoundtripCase::decode_multi(uint64_t n,
           const T0<T> &v = *ov;
           if (acc.has_value()) {
             const List<T0<T>> &vs = *acc;
-            return std::make_optional<List<T0<T>>>(List<T0<T>>::cons(v, vs));
+            return std::make_optional<
+                List<T0<PendantSumtreeRoundtripCase::digit>>>(
+                List<T0<T>>::cons(v, vs));
           }
-          return std::optional<List<T0<T>>>();
+          return std::optional<List<T0<PendantSumtreeRoundtripCase::digit>>>();
         }
-        return std::optional<List<T0<T>>>();
+        return std::optional<List<T0<PendantSumtreeRoundtripCase::digit>>>();
       },
-      std::make_optional<List<T0<T>>>(List<T0<T>>::nil()));
+      std::make_optional<List<T0<PendantSumtreeRoundtripCase::digit>>>(
+          List<T0<T>>::nil()));
 }
 
 std::optional<T0<PendantSumtreeRoundtripCase::digit>>
@@ -87,18 +92,18 @@ PendantSumtreeRoundtripCase::pendant_digits(
   if (_cs.has_value()) {
     const List<T0<T>> &l = *_cs;
     if (std::holds_alternative<List<T0<T>>::Nil>(l.v())) {
-      return std::optional<T0<T>>();
+      return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
     } else {
       const auto &[ds, l0] = std::get<List<T0<T>>::Cons>(l.v());
       auto &&_sv = *l0;
       if (std::holds_alternative<List<T0<T>>::Nil>(_sv.v())) {
-        return std::make_optional<T0<T>>(ds);
+        return std::make_optional<T0<PendantSumtreeRoundtripCase::digit>>(ds);
       } else {
-        return std::optional<T0<T>>();
+        return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
       }
     }
   } else {
-    return std::optional<T0<T>>();
+    return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
   }
 }
 

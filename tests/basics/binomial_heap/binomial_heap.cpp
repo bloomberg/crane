@@ -161,12 +161,12 @@ BinomialHeap::find_max_helper(uint64_t current,
 std::optional<BinomialHeap::key>
 BinomialHeap::find_max(const List<BinomialHeap::tree> &q) {
   if (std::holds_alternative<List<BinomialHeap::tree>::Nil>(q.v())) {
-    return std::optional<uint64_t>();
+    return std::optional<BinomialHeap::key>();
   } else {
     const auto &[t, q_] = std::get<List<BinomialHeap::tree>::Cons>(q.v());
     if (std::holds_alternative<BinomialHeap::tree::Node>(t.v())) {
       const auto &[x, _, _] = std::get<BinomialHeap::tree::Node>(t.v());
-      return std::make_optional<uint64_t>(find_max_helper(x, *q_));
+      return std::make_optional<BinomialHeap::key>(find_max_helper(x, *q_));
     } else {
       return find_max(*q_);
     }
@@ -217,10 +217,12 @@ BinomialHeap::delete_max(const List<BinomialHeap::tree> &q) {
   if (_cs.has_value()) {
     const uint64_t &m = *_cs;
     auto [p_, q_] = delete_max_aux(m, q);
-    return std::make_optional<std::pair<uint64_t, List<BinomialHeap::tree>>>(
+    return std::make_optional<
+        std::pair<BinomialHeap::key, BinomialHeap::priqueue>>(
         std::make_pair(m, join(p_, q_, tree::leaf())));
   } else {
-    return std::optional<std::pair<uint64_t, List<BinomialHeap::tree>>>();
+    return std::optional<std::pair<BinomialHeap::key,
+                                   BinomialHeap::priqueue>>();
   }
 }
 

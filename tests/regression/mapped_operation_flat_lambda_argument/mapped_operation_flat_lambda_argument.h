@@ -1,12 +1,12 @@
 #pragma once
 /// @file
-/// Crane bug (Ephyra round 40, pre-existing): `twice` at a function type whose
-/// argument is a function, `A := (nat -> nat) -> nat -> nat`, applied to a text
-/// operation mapping (mb_get) whose two arguments the text takes as `auto`. The
-/// `Just` payload is a curried `fn<fn<nat(nat)>(fn<nat(nat)>)>`; the default
-/// `d` is lowered as a flat two-argument lambda `fn<nat(fn<nat(nat)>, nat)>`,
-/// so the mapping's <tt>_m\.has_value() \? *_m : _d</tt> has incompatible
-/// operand types. Without `twice` it works. Expected: `t = 10`.
+/// Ephyra round 40: `twice` whose `f` is the text operation mapping mb_get
+/// applied to a curried `Just` payload and a default, both of type
+/// `(nat -> nat) -> nat -> nat`. The default is built at the grouping the call
+/// writes the payload at, curried, so the mapping's
+/// <tt>_m\.has_value() \? *_m : _d</tt> has one operand type; the closure
+/// handed to `twice` takes one argument, as `f`'s slot does. Expected:
+/// `t = 10`.
 
 #include "fn.h"
 #include <cstdint>
@@ -34,15 +34,13 @@ struct MappedOperationFlatLambdaArgument {
                       return k(n + 1);
                     };
                   })};
-          return [=](crane::fn<uint64_t(uint64_t)> _x0) {
-            return [=](uint64_t _x1) -> uint64_t {
-              return [](const auto &_m, auto _d) {
-                return _m.has_value() ? *_m : _d;
-              }(_pa0,
-                crane::fn<uint64_t(crane::fn<uint64_t(uint64_t)>, uint64_t)>([](
-                    const crane::fn<uint64_t(uint64_t)> &k,
-                    uint64_t x) { return k(x); }))(_x0, _x1);
-            };
+          return [=](crane::fn<uint64_t(uint64_t)> _x0)
+              -> crane::fn<uint64_t(uint64_t)> {
+            return [](const auto &_m, auto _d) {
+              return _m.has_value() ? *_m : _d;
+            }(_pa0, crane::fn<crane::fn<uint64_t(uint64_t)>(
+                        crane::fn<uint64_t(uint64_t)>)>(
+                        [](crane::fn<uint64_t(uint64_t)> k) { return k; }))(_x0);
           };
         }(),
         [](uint64_t n) { return n * 2; })(UINT64_C(3));

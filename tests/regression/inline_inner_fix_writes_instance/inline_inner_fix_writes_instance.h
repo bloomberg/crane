@@ -272,7 +272,7 @@ collect(const Nat &n, const List<std::pair<typename ParamsI::PTR::ptr,
           typename List<std::pair<typename ParamsI::PTR::ptr,
                                   typename ParamsI::IPTR::iptr>>::Nil>(xs.v())) {
     return std::optional<
-        std::pair<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>();
+        dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>();
   } else {
     const auto &[x, xs_] = std::get<typename List<
         std::pair<typename ParamsI::PTR::ptr,

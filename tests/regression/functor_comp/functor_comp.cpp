@@ -8,10 +8,10 @@ FunctorComp::Stack::t FunctorComp::Stack::push(uint64_t x,
 std::optional<std::pair<uint64_t, FunctorComp::Stack::t>>
 FunctorComp::Stack::pop(const List<uint64_t> &s) {
   if (std::holds_alternative<List<uint64_t>::Nil>(s.v())) {
-    return std::optional<std::pair<uint64_t, List<uint64_t>>>();
+    return std::optional<std::pair<uint64_t, FunctorComp::Stack::t>>();
   } else {
     const auto &[x, rest] = std::get<List<uint64_t>::Cons>(s.v());
-    return std::make_optional<std::pair<uint64_t, List<uint64_t>>>(
+    return std::make_optional<std::pair<uint64_t, FunctorComp::Stack::t>>(
         std::make_pair(x, *rest));
   }
 }
@@ -34,18 +34,15 @@ FunctorComp::Queue::pop(std::pair<List<uint64_t>, List<uint64_t>> q) {
   if (std::holds_alternative<List<uint64_t>::Nil>(front.v_mut())) {
     auto &&_sv0 = back.rev();
     if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
-      return std::optional<
-          std::pair<uint64_t, std::pair<List<uint64_t>, List<uint64_t>>>>();
+      return std::optional<std::pair<uint64_t, FunctorComp::Queue::t>>();
     } else {
       const auto &[x, rest] = std::get<List<uint64_t>::Cons>(_sv0.v());
-      return std::make_optional<
-          std::pair<uint64_t, std::pair<List<uint64_t>, List<uint64_t>>>>(
+      return std::make_optional<std::pair<uint64_t, FunctorComp::Queue::t>>(
           std::make_pair(x, std::make_pair(*rest, List<uint64_t>::nil())));
     }
   } else {
     auto &[x, rest] = std::get<List<uint64_t>::Cons>(front.v_mut());
-    return std::make_optional<
-        std::pair<uint64_t, std::pair<List<uint64_t>, List<uint64_t>>>>(
+    return std::make_optional<std::pair<uint64_t, FunctorComp::Queue::t>>(
         std::make_pair(std::move(x), std::make_pair(*rest, std::move(back))));
   }
 }

@@ -558,9 +558,10 @@ ValidatedPumpDeliveryTraceCase::prec_result_twentieths(
           ValidatedPumpDeliveryTraceCase::PrecisionResult::PrecOK>(r.v())) {
     const auto &[t, _] = std::get<
         ValidatedPumpDeliveryTraceCase::PrecisionResult::PrecOK>(r.v());
-    return std::make_optional<uint64_t>(t);
+    return std::make_optional<ValidatedPumpDeliveryTraceCase::Insulin_twentieth>(
+        t);
   } else {
-    return std::optional<uint64_t>();
+    return std::optional<ValidatedPumpDeliveryTraceCase::Insulin_twentieth>();
   }
 }
 
@@ -625,9 +626,10 @@ ValidatedPumpDeliveryTraceCase::final_delivery(
     const auto &[t, _] =
         std::get<ValidatedPumpDeliveryTraceCase::PrecisionResult::PrecOK>(
             result.v());
-    return std::make_optional<uint64_t>(apply_rounding(mode, t));
+    return std::make_optional<ValidatedPumpDeliveryTraceCase::Insulin_twentieth>(
+        apply_rounding(mode, t));
   } else {
-    return std::optional<uint64_t>();
+    return std::optional<ValidatedPumpDeliveryTraceCase::Insulin_twentieth>();
   }
 }
 

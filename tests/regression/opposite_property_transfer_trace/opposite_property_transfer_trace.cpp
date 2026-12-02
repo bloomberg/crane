@@ -22,15 +22,15 @@ OppositePropertyTransferTraceCase::EquivT<
 OppositePropertyTransferTraceCase::triangle_identity_duality(
     const OppositePropertyTransferTraceCase::PreStableCategory &) {
   return std::make_pair(
-      crane::fn<OppositePropertyTransferTraceCase::Triangle2Witness(
-          OppositePropertyTransferTraceCase::Triangle1Witness)>(
+      crane::fn<OppositePropertyTransferTraceCase::satisfies_triangle_2(
+          OppositePropertyTransferTraceCase::satisfies_triangle_1)>(
           [](const OppositePropertyTransferTraceCase::Triangle1Witness &h) {
             uint64_t t1_seed0 = h.t1_seed;
             uint64_t t1_value0 = h.t1_value;
             return Triangle2Witness{t1_seed0, t1_value0};
           }),
-      crane::fn<OppositePropertyTransferTraceCase::Triangle1Witness(
-          OppositePropertyTransferTraceCase::Triangle2Witness)>(
+      crane::fn<OppositePropertyTransferTraceCase::satisfies_triangle_1(
+          OppositePropertyTransferTraceCase::satisfies_triangle_2)>(
           [](const OppositePropertyTransferTraceCase::Triangle2Witness &h) {
             uint64_t t2_seed0 = h.t2_seed;
             uint64_t t2_value0 = h.t2_value;

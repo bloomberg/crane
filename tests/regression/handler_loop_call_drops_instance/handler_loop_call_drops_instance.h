@@ -256,12 +256,12 @@ struct Denot {
     if (std::holds_alternative<typename std::decay_t<decltype(e)>::Inl1>(e.v())) {
       const auto &_x =
           std::get<typename std::decay_t<decltype(e)>::Inl1>(e.v()).a0;
-      return std::optional<dvalue<typename ParamsI::ptr>>();
+      return std::optional<exc<typename ParamsI::ptr>>();
     } else {
       const auto &f =
           std::get<typename std::decay_t<decltype(e)>::Inr1>(e.v()).a0;
       const auto &[d] = f;
-      return std::make_optional<dvalue<typename ParamsI::ptr>>(d);
+      return std::make_optional<exc<typename ParamsI::ptr>>(d);
     }
   }
 
