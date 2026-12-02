@@ -1070,6 +1070,9 @@ let borrow_reads (d : settled) : settled = Borrowed_reads.transform_decl d
 (** A loop tests where it starts ({!Loop_shape}). *)
 let shape_loops (d : settled) : settled = Loop_shape.transform_decl d
 
+(** A loop adding a constant once per count is the sum ({!Counted_sums}). *)
+let sum_counted_loops (d : settled) : settled = Counted_sums.transform_decl d
+
 (** A local stepped by one is written as the step ({!Increments}). *)
 let write_increments (d : settled) : settled = Increments.transform_decl d
 

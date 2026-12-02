@@ -13,11 +13,24 @@
        with the loop's one [break] is the same loop, followed by [exit]'s
        other statements and then by what follows the loop.}
     {- In a loop's body, a local bound to a value with no effect, read only
-       as the next value of a loop variable,
-       [T k = e; ... x = k; ...], where nothing in between assigns what [e]
-       reads, is the value itself: [... x = e; ...].}}
+       as the next value of a loop variable, [T k = e; ... x = k; ...] --
+       the update in the body or in a branch of it -- where nothing else
+       assigns, moves or redeclares what [e] reads, is the value itself:
+       [... x = e; ...].}
+    {- In a loop's body, a local holding a loop variable's next value and
+       read before the update, [T k = e; between x = k; after], steps the
+       variable first: [x = e; between after], reading [x] for [k], where
+       [x] is declared at [k]'s type and holds [k]'s value wherever [k] is
+       read -- [between] does not mention [x], [after] does not assign it
+       where it reads [k] -- and nothing assigns or moves [k] nor a lambda
+       reads it: [uint64_t i_ = i - 1; f(arr[i_]); i = i_;] is
+       [i = i - 1; f(arr[i]);].}}
 
     A pass of {!Pipeline}, once the mappings are instantiated: a match on a
     mapped type is a conditional by then. *)
+
+(** Whether no path through the statements falls through: each ends with a
+    [return] or a [throw]. *)
+val ends : Cpp_ir.Lowered.Stmt.t list -> bool
 
 val transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t

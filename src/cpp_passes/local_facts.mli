@@ -37,3 +37,9 @@ val rewrite_read :
   Id.t ->
   Cpp_ir.Lowered.Expr.t ->
   Cpp_ir.Lowered.Expr.t option
+
+(** [declared_types signature body]: the type of each variable of [body], a
+    body of [signature], declared once only -- a parameter included -- at a
+    type said where it is declared. *)
+val declared_types :
+  Cpp_ir.Lowered.phase Cpp_ir.Decl.signature -> Cpp_ir.Lowered.Stmt.t list -> Cpp_ir.Lowered.Type.t Id.Map.t

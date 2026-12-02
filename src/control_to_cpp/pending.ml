@@ -20,7 +20,8 @@
     v}
 
     The continuations run in the order the machine would run them, after the
-    base case, each on the value the previous one made. *)
+    base case, each on the value the previous one made; where each adds a
+    constant, {!Cpp_passes.Counted_sums} writes their sum. *)
 
 open Names
 open Cpp_ir.Type
@@ -125,9 +126,6 @@ let counted check ret_ty (x, k) body =
 let loop ~tail check ret_ty body =
   Option.map
     (fun c ->
-      let looped = tail (counted check ret_ty c body) in
-      let looped = match looped with Comment _ :: rest -> rest | l -> l in
-      Comment "Loop replaces the recursion; _pending counts the calls still to finish."
-      :: Cpp_ir.Typed.bind id_pending (External (Cpp_ir.Integer_type.spelling Size, [])) (Literal (Int 0))
-      :: looped )
+      Cpp_ir.Typed.bind id_pending (External (Cpp_ir.Integer_type.spelling Size, [])) (Literal (Int 0))
+      :: tail (counted check ret_ty c body) )
     (continuation check ret_ty body)

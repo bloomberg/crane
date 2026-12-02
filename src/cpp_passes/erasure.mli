@@ -215,6 +215,10 @@ val borrow_reads : settled -> settled
     ({!Loop_shape}). *)
 val shape_loops : settled -> settled
 
+(** [sum_counted_loops decl]: each loop of [decl] adding a constant once
+    per count written as the sum ({!Counted_sums}). *)
+val sum_counted_loops : settled -> settled
+
 (** [write_increments decl]: each statement of [decl] stepping a local by
     one written as the step ({!Increments}). *)
 val write_increments : settled -> settled

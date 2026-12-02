@@ -104,6 +104,12 @@ let local_derefs = Base.Pipeline_trace.pass "local_derefs" Erasure.drop_local_de
     kept ({!Erasure.drop_dead_stores}). *)
 let dead_stores = Base.Pipeline_trace.pass "dead_stores" Erasure.drop_dead_stores
 
+(** A loop adding a constant once per count is the sum: after {!foreign},
+    which writes a successor's addition as the operator, and before
+    {!copies}, which takes [T x = n;] for the copy it then is
+    ({!Erasure.sum_counted_loops}). *)
+let counted_sums = Base.Pipeline_trace.pass "counted_sums" Erasure.sum_counted_loops
+
 (** A copy of a local copied as its bits is the local
     ({!Erasure.propagate_copies}). *)
 let copies = Base.Pipeline_trace.pass "copies" Erasure.propagate_copies
@@ -289,7 +295,7 @@ let settled_passes u : Erasure.settled Base.Pipeline_trace.pass list =
     struct bare.  [u] is
     the unit the declaration is of. *)
 let instantiation_passes u =
-  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; lent_moves u; borrowed_reads; depth; loop_shape; trailing_returns; common_suffixes; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u]
+  [scrutinee_bindings; foreign; local_derefs; dead_stores; counted_sums; copies; single_uses; lent_moves u; borrowed_reads; depth; loop_shape; trailing_returns; common_suffixes; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u]
 
 let pass_names =
   Base.Pipeline_trace.names (lowered_passes ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached)

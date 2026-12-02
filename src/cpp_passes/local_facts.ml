@@ -84,3 +84,26 @@ let rec rewrite_read ~beside ~at x (e : expr) : expr option =
     in
     let e' = Map.expr (Map.make ~expr:child ~stmt:Fun.id ~type_:Fun.id ()) e in
     if !found && !ok then Some e' else None
+
+(* The type of each variable of a body of [signature] declared once only, a
+   parameter included, at a type said where it is declared. *)
+let declared_types (signature : phase Cpp_ir.Decl.signature) (body : stmt list) : Cpp_ir.Lowered.Type.t Id.Map.t =
+  let types = Hashtbl.create 16 in
+  List.iter (fun (x, t) -> Hashtbl.add types x (Some t)) signature.params;
+  let rec visitor : phase Cpp_ir.Children.visitor = {expr; stmt; type_ = ignore}
+  and expr (e : expr) =
+    (match e with
+     | Lambda l -> List.iter (fun (_, x) -> Option.iter (fun x -> Hashtbl.add types x None) x) l.params
+     | _ -> ());
+    Cpp_ir.Children.expr visitor e
+  and stmt (s : stmt) =
+    (match s with
+     | Bind_variable (x, Declare (t, _), _) | Declare (x, t, _) | Declare_value_initialized (x, t) ->
+       Hashtbl.add types x (Some t)
+     | _ -> List.iter (fun x -> Hashtbl.add types x None) (Cpp_ir.Variables.declared_here s @ bound_otherwise s));
+    Cpp_ir.Children.stmt visitor s
+  in
+  List.iter stmt body;
+  Hashtbl.fold
+    (fun x _ acc -> match Hashtbl.find_all types x with [Some t] -> Id.Map.add x t acc | _ -> acc)
+    types Id.Map.empty
